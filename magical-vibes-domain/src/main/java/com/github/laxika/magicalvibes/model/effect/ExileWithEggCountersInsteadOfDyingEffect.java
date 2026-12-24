@@ -4,8 +4,7 @@ package com.github.laxika.magicalvibes.model.effect;
  * Replacement effect (CR 614): "If [this creature] would die, instead exile it
  * with {@code count} egg counters on it."
  *
- * <p>Checked in {@code GraveyardService.addCardToGraveyard()} when the card would
- * be put into the graveyard from the battlefield (i.e. "die"). When matched, the
+ * <p>Applies only to a move from the battlefield (i.e. "die"). The
  * card is exiled and its egg counters are tracked in
  * {@code GameData.exiledCardCounters} (kind {@code EGG}).</p>
  *

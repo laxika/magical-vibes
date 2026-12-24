@@ -6,13 +6,14 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
@@ -69,7 +70,6 @@ public class AuraAttachmentService {
     private final GameQueryService gameQueryService;
     private final DurationClock durationClock;
     private final GameLogService gameLogService;
-    private final GraveyardService graveyardService;
     private final CreatureControlService creatureControlService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final TargetLegalityService targetLegalityService;
@@ -177,29 +177,21 @@ public class AuraAttachmentService {
                                                 UUID controllerId, boolean enchantingNothing, GameText reason) {
         snapshotDepartingSource(gameData, aura, enchantingNothing);
         UUID ownerId = auraOwner(gameData, aura, controllerId);
-        // "If this would leave the battlefield, exile it instead" (Storm Herald's Auras) is a replacement effect
-        // (CR 614.1a), judged while the Aura is still on the battlefield: it goes to its owner's exile and never
-        // reaches a graveyard.
-        boolean exiledInstead = permanentRemovalServiceProvider.getObject()
-                .exileIfLeavesBattlefieldApplies(gameData, aura);
+        // Judged while the Aura is still on the battlefield; one whose controller has a choice is left there for the
+        // departure batch.
+        PermanentRemovalService permanentRemovalService = permanentRemovalServiceProvider.getObject();
+        MoveOutcome outcome = permanentRemovalService.moveOutcomes(gameData, aura, Destination.graveyard()).getFirst();
         emitSweptDeparture(gameData, aura, controllerId, ownerId, enchantingNothing);
         it.remove();
         durationClock.sourceLeft(gameData, aura.getId());
         durationClock.affectedLeft(gameData, aura.getId());
-        if (exiledInstead) {
-            gameData.addToExile(ownerId, aura.getOriginalCard());
-            gameLogService.append(gameData, GameLog.cardThen(aura.getCard(),
-                    " is exiled instead of being put into the graveyard."));
+        if (!permanentRemovalService.placeDeparted(gameData, aura, ownerId, controllerId, Destination.graveyard(),
+                outcome, false)) {
             return null;
         }
-        boolean wentToGraveyard = graveyardService.addCardToGraveyard(
-                gameData, ownerId, aura.getOriginalCard(), Zone.BATTLEFIELD, controllerId, aura);
         gameLogService.append(gameData, GameLog.builder().card(aura.getCard()).text(" is put into the graveyard (")
                 .text(reason).text(").").build());
         log.info("Game {} - {} put into the graveyard ({})", gameData.id, aura.getCard().getName(), reason);
-        if (!wentToGraveyard) {
-            return null;
-        }
         gameData.markUnattachedAuraPutIntoGraveyard(aura);
         return new OrphanedAuraRemoval(aura.getCard(), controllerId, aura);
     }

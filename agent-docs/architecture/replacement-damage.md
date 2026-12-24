@@ -174,10 +174,10 @@ Why: doubled and added tokens each get a choice and enter together.
 
 ## Death replacements and departures
 
-### One option per distinct death outcome (CR 616.1)
-Death replacements are not `ReplacementEvent`s: the controller picks from options ordered card-keeping first, then one plain exile, then exiles with riders (the AI takes the first). A new distinct outcome needs an option kind.
-Owner: `PermanentRemovalService` (`deathExileReplacementOptions`).
-Why: a fixed pipeline order must not override the choice.
+### What replaces a zone change is one list (CR 616.1)
+"… instead" of a graveyard, or of leaving the battlefield, is a `MoveReplacement` a source in `service/effect/replacement/move` lists for a `ZoneMoveEvent`: the moving object's own, permanents', lasting ones. A source only names the new destination and the `MoveRider`s; a new effect is one entry there, and nothing else decides where the object goes. `outcomes` orders every distinct end: card-keeping first, then plain exile, then exiles with riders (the AI takes the first). One is applied; several are one `ZoneMoveChoice` of the object's controller, or owner when it has none.
+Owner: `ZoneMoveReplacementService` (`outcomes`), `PermanentRemovalService.placeDeparted` (carries one out for a permanent).
+Why: a fixed pipeline order must not override the choice, and a question is asked only when the order can change the result.
 
 ### A resolving spell's graveyard replacements are one choice (CR 616.1, 616.1a)
 A spell-cast trigger that exiles the spell "instead of putting it into a graveyard" records a `SpellExileReplacement` on the spell's entry; as the spell resolves its controller picks one distinct outcome among those, rebound, flashback, the entry's exile/bottom-of-library flags and, when any of those applies, the battlefield-wide `GraveyardExileReplacementEffect`s. Its own move instruction comes first; omen and Adventure exile are applied before the choice (CR 614.15).
@@ -185,7 +185,7 @@ Owner: `StackResolutionService` (`resolvingSpellReplacementOptions`), `Graveyard
 Why: a marking order (first trigger wins) must not decide which replacement applies.
 
 ### Departures are batches, asked before anything leaves
-Whatever the zone, a permanent leaves through a `DepartureBatch` whose `DepartureIntent`s name a `Destination`, by `depart` / `departNow`; `removePermanentTo…` is a batch of one that can't stop for an answer. Anything done per permanent (its log, a delayed return) goes into `Hooks.afterEach`, which says where it really went; questions are answered in APNAP order while every member is on the battlefield. A removal needing an answer where its caller can't be stopped and rerun is an engine error (`LegacyDepartureFallback`), never a late prompt.
+What becomes of each member (`MoveOutcome`) is settled in the choose stage; performing the batch only carries it out. Whatever the zone, a permanent leaves through a `DepartureBatch` whose `DepartureIntent`s name a `Destination`, by `depart` / `departNow`; `removePermanentTo…` is a batch of one that can't stop for an answer. Anything done per permanent (its log, a delayed return) goes into `Hooks.afterEach`, which says where it really went; questions are answered in APNAP order while every member is on the battlefield. A removal needing an answer where its caller can't be stopped and rerun is an engine error (`LegacyDepartureFallback`), never a late prompt.
 Owner: `DepartureService`.
 Why: permanents of one event leave together, each with its chosen replacement.
 

@@ -46,8 +46,9 @@ public class ExileTargetPermanentManaAbilityEffectHandler implements ManaAbility
             return;
         }
         if (exile.outsideGame()) {
-            permanentRemovalService.removePermanentTo(gameData, permanent, Destination.outsideGame());
-            gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is removed from the game."));
+            if (permanentRemovalService.removePermanentTo(gameData, permanent, Destination.outsideGame())) {
+                gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is removed from the game."));
+            }
         } else {
             if (!permanentRemovalService.removePermanentToExile(gameData, permanent)) {
                 return;

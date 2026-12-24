@@ -26,10 +26,8 @@ public final class LegacyDepartureFallback {
 
     /** Which question the removal would have had to ask before the event. */
     public enum Kind {
-        /** Which of its competing death or graveyard replacements applies. */
+        /** Which outcome its competing death or graveyard replacements lead to. */
         COMPETING_DEATH_REPLACEMENTS,
-        /** Whether its lone "may" library replacement (Pulmonic Sliver) applies. */
-        MAY_LIBRARY_REPLACEMENT,
         /** Which of its competing destruction replacements saves it. */
         COMPETING_DESTRUCTION_REPLACEMENTS
     }

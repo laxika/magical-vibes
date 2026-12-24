@@ -5,9 +5,7 @@ package com.github.laxika.magicalvibes.model.effect;
  *
  * <p>Only replaces a creature moving from the battlefield to a graveyard (dying), and only for
  * creatures controlled by an opponent of this permanent's controller. Because the creature never
- * reaches a graveyard, its dies-triggers do not fire. Applied in {@code PermanentRemovalService},
- * which is the one place that knows both the dying permanent's controller and that it was a
- * creature. Used by Liesa, Forgotten Archangel. The parameterized form also models Draugr
+ * reaches a graveyard, its dies-triggers do not fire. Used by Liesa, Forgotten Archangel. The parameterized form also models Draugr
  * Necromancer's nontoken-only variant, Valentin's optional exile rider, and Head of the Hunt's
  * mandatory reflexive token trigger.
  *

@@ -129,8 +129,10 @@ class PhantasmalForcesTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactlyInAnyOrder(MAGEMARK_RETURN, "Kalitas, Traitor of Ghet");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOfSatisfying(ChoiceContext.DeathExileReplacementChoice.class,
-                        choice -> assertThat(choice.inDepartureBatch()).isTrue());
+                .isInstanceOfSatisfying(ChoiceContext.ZoneMoveChoice.class,
+                        choice -> assertThat(choice.subject()).isInstanceOfSatisfying(
+                                ChoiceContext.ZoneMoveChoice.Subject.OfPermanent.class,
+                                subject -> assertThat(subject.inDepartureBatch()).isTrue()));
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(forces);
         assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("sacrific")).isEmpty();
 
@@ -163,8 +165,10 @@ class PhantasmalForcesTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactlyInAnyOrder(MAGEMARK_RETURN, "Kalitas, Traitor of Ghet");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOfSatisfying(ChoiceContext.DeathExileReplacementChoice.class,
-                        choice -> assertThat(choice.inDepartureBatch()).isTrue());
+                .isInstanceOfSatisfying(ChoiceContext.ZoneMoveChoice.class,
+                        choice -> assertThat(choice.subject()).isInstanceOfSatisfying(
+                                ChoiceContext.ZoneMoveChoice.Subject.OfPermanent.class,
+                                subject -> assertThat(subject.inDepartureBatch()).isTrue()));
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(forces);
         assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("sacrific")).isEmpty();
 

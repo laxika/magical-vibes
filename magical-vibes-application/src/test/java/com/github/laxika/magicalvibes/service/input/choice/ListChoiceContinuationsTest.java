@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import com.github.laxika.magicalvibes.testutil.TestDepartures;
+import com.github.laxika.magicalvibes.model.Destination;
+import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
+import com.github.laxika.magicalvibes.model.ChoiceContext.ZoneMoveChoice.Subject;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -279,21 +284,22 @@ class ListChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A death replacement answer goes to its departure batch, or to the stopped removal otherwise")
-        void deathExileReplacement() {
+        @DisplayName("What becomes of a dying permanent goes to its departure batch, or to the stopped removal otherwise")
+        void zoneMoveChoice() {
             PermanentRemovalService permanentRemovalService = mock(PermanentRemovalService.class);
-            var continuation = new DeathExileReplacementContinuation(departureService, permanentRemovalService);
-            var inBatch = new ChoiceContext.DeathExileReplacementChoice(UUID.randomUUID(), List.of(), true);
-            var stopped = new ChoiceContext.DeathExileReplacementChoice(UUID.randomUUID(), List.of(), false);
+            var continuation = new ZoneMoveChoiceContinuation(permanentRemovalService, departureService);
+            MoveOutcome toHand = TestDepartures.outcome(Destination.hand());
+            var inBatch = new Subject.OfPermanent(UUID.randomUUID(), true);
+            var stopped = new Subject.OfPermanent(UUID.randomUUID(), false);
+            for (Subject subject : List.of(inBatch, stopped)) {
+                var choice = new ChoiceContext.ZoneMoveChoice(subject, List.of(toHand));
+                assertThat(continuation.apply(gameData, alice, choice, answer(choice, List.of("0"), "0")))
+                        .isEqualTo(Epilogue.DEATH_REPLAY_OR_SBA);
+            }
 
-            assertThat(continuation.apply(gameData, alice, inBatch, answer(inBatch, List.of("0"), "0")))
-                    .isEqualTo(Epilogue.DEATH_REPLAY_OR_SBA);
-            assertThat(continuation.apply(gameData, alice, stopped, answer(stopped, List.of("0"), "0")))
-                    .isEqualTo(Epilogue.DEATH_REPLAY_OR_SBA);
-
-            verify(departureService).recordReplacementAnswer(gameData, inBatch.permanentId(), List.of(), "0");
-            verify(permanentRemovalService).resolveDeathExileReplacementChoice(gameData, stopped, "0");
-            verify(permanentRemovalService, never()).resolveDeathExileReplacementChoice(gameData, inBatch, "0");
+            verify(departureService).recordOutcome(gameData, inBatch.permanentId(), toHand);
+            verify(permanentRemovalService).recordOutcomeForRerun(gameData, stopped.permanentId(), toHand);
+            verifyNoMoreInteractions(permanentRemovalService);
         }
     }
 

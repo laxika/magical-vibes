@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
@@ -397,6 +398,7 @@ class SpellCastingServiceTest {
 
     @BeforeEach
     void setUp() {
+        TestDepartures.withoutReplacements(permanentRemovalService);
         lenient().when(gameQueryService.withQueryScope(any(), any()))
                 .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get());
         // The mocked total cost change is the stubbed cast cost modifier plus the change priced outside it, as the

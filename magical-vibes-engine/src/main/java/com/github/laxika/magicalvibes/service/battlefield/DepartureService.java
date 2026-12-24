@@ -3,12 +3,13 @@ package com.github.laxika.magicalvibes.service.battlefield;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ChoiceContext.DeathExileReplacement;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureCause;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
+import com.github.laxika.magicalvibes.model.Destination;
+import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.model.DepartureStage;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -64,7 +65,7 @@ import java.util.function.Predicate;
  * <p>While a question is open, {@link #depart} returns {@link Outcome.Pending}: nothing has left, and the batch
  * waits in {@link GameData#pendingDepartureBatch} with the asked permanents in
  * {@link DepartureBatch#awaitingAnswerIds()}. The answer handlers record each answer on that batch
- * ({@link #recordDestructionAnswer}, {@link #recordReplacementAnswer}, {@link #recordMayLibraryAnswer}); once
+ * ({@link #recordDestructionAnswer}, {@link #recordOutcome}); once
  * none is outstanding, the caller passes the pending batch to {@link #depart} again and it resumes at its stage.
  * Because the batch is data in {@code GameData} and names its permanents by id, a simulation copy taken while a
  * question is open resumes on its own battlefield.
@@ -362,8 +363,8 @@ public class DepartureService {
             return Set.of();
         }
         gameData.pendingDepartureBatch = null;
-        gameData.chosenDeathReplacementsForRerun.putAll(pending.replacementAnswers());
-        return Set.copyOf(pending.replacementAnswers().keySet());
+        gameData.chosenDeathReplacementsForRerun.putAll(pending.outcomes());
+        return Set.copyOf(pending.outcomes().keySet());
     }
 
     /**
@@ -506,37 +507,19 @@ public class DepartureService {
     }
 
     /**
-     * Records the CR 616.1 death replacement keyed {@code key} that {@code permanentId}'s controller chose
-     * from {@code options} for the pending batch. Returns {@code false} when the pending batch did not ask about it.
+     * Records {@code chosen}, what {@code permanentId}'s controller chose to become of it, for the pending batch.
+     * Returns {@code false} when the pending batch did not ask about it.
      */
-    public boolean recordReplacementAnswer(GameData gameData, UUID permanentId,
-                                           List<DeathExileReplacement> options, String key) {
+    public boolean recordOutcome(GameData gameData, UUID permanentId, MoveOutcome chosen) {
         DepartureBatch pending = gameData.pendingDepartureBatch;
         if (pending == null || !pending.awaitingAnswerIds().contains(permanentId)) {
             return false;
         }
-        DeathExileReplacement chosen = PermanentRemovalService.chosenOption(options, key);
         Permanent permanent = findOnBattlefield(gameData, permanentId);
         if (permanent != null) {
-            gameLogService.append(gameData, PermanentRemovalService.choiceLogLine(permanent, chosen));
+            gameLogService.append(gameData, PermanentRemovalService.choiceLogLine(permanent.getCard(), chosen));
         }
-        gameData.pendingDepartureBatch = pending.withReplacementAnswer(permanentId, chosen);
-        answeredForRerun(gameData, pending);
-        return true;
-    }
-
-    /**
-     * Records the answer to the "you may put it on top of its owner's library instead" asked for
-     * {@code permanentId} for the pending batch. Returns {@code false} when the pending batch did not ask about
-     * it, so the caller applies the answer at once.
-     */
-    public boolean recordMayLibraryAnswer(GameData gameData, UUID permanentId, boolean accepted) {
-        DepartureBatch pending = gameData.pendingDepartureBatch;
-        if (pending == null || !pending.awaitingAnswerIds().contains(permanentId)) {
-            return false;
-        }
-        gameData.pendingDepartureBatch = pending.withReplacementAnswer(permanentId,
-                PermanentRemovalService.mayLibraryAnswer(accepted));
+        gameData.pendingDepartureBatch = pending.withOutcome(permanentId, chosen);
         answeredForRerun(gameData, pending);
         return true;
     }
@@ -642,9 +625,9 @@ public class DepartureService {
         // A caller that asked its deaths ahead of the batch the older way (askDeathReplacementsBeforeRemoval) has
         // its answers waiting for the rerun; they answer the batch's question too.
         for (DepartureIntent intent : batch.intents()) {
-            DeathExileReplacement earlier = gameData.chosenDeathReplacementsForRerun.remove(intent.permanentId());
+            MoveOutcome earlier = gameData.chosenDeathReplacementsForRerun.remove(intent.permanentId());
             if (earlier != null && !batch.survivorIds().contains(intent.permanentId())) {
-                batch = batch.withReplacementAnswer(intent.permanentId(), earlier);
+                batch = batch.withOutcome(intent.permanentId(), earlier);
             }
         }
         if (!canAsk) {
@@ -652,90 +635,81 @@ public class DepartureService {
         }
         // Finding the questions changes nothing and scans the whole board per permanent, so it shares one query
         // scope; they are asked once it closes.
-        DepartureBatch answered = batch;
-        Map<Departing, List<DeathExileReplacement>> questions = new LinkedHashMap<>();
-        batch = gameQueryService.withQueryScope(gameData, () -> chooseInScope(gameData, answered, questions));
+        DepartureBatch choosing = batch;
+        Map<Permanent, List<MoveOutcome>> questions = new LinkedHashMap<>();
+        batch = gameQueryService.withQueryScope(gameData, () -> chooseInScope(gameData, choosing, questions));
         if (questions.isEmpty()) {
             return batch.withStage(DepartureStage.PERFORM);
         }
         gameData.pendingDepartureBatch = batch;
-        permanentRemovalService.beginDeathReplacementChoiceBatch(gameData);
-        try {
-            questions.forEach((departing, options) -> {
-                if (options.isEmpty()) {
-                    permanentRemovalService.offerMayLibraryReplacement(gameData, departing.permanent());
-                } else {
-                    permanentRemovalService.askDepartureDeathReplacement(gameData, departing.permanent(), options,
-                            departing.intent());
-                }
-            });
-        } finally {
-            permanentRemovalService.endDeathReplacementChoiceBatch(gameData);
-        }
+        questions.forEach((permanent, outcomes) ->
+                permanentRemovalService.askMoveOutcome(gameData, permanent, outcomes, true));
         return batch;
     }
 
     private DepartureBatch chooseInScope(GameData gameData, DepartureBatch batch,
-                                         Map<Departing, List<DeathExileReplacement>> questions) {
+                                         Map<Permanent, List<MoveOutcome>> questions) {
         DepartureBatch choosing = batch;
         for (Departing departing : inApnapOrder(gameData, locate(gameData, choosing, intent ->
                 intent.toGraveyard() && !choosing.survivorIds().contains(intent.permanentId())
-                        && !choosing.replacementAnswers().containsKey(intent.permanentId())))) {
+                        && !choosing.outcomes().containsKey(intent.permanentId())))) {
             if (isUnaffected(gameData, departing)) {
                 continue;
             }
-            List<DeathExileReplacement> options =
-                    permanentRemovalService.deathExileReplacementOptions(gameData, departing.permanent());
-            if (options.size() > 1) {
-                questions.put(departing, options);
-            } else if (permanentRemovalService.hasMayLibraryReplacement(gameData, departing.permanent())) {
-                // Its only replacement is a "may": asked through the usual may prompt.
-                questions.put(departing, List.of());
+            List<MoveOutcome> outcomes = permanentRemovalService.moveOutcomes(gameData, departing.permanent(),
+                    departing.intent().destination());
+            if (outcomes.size() > 1) {
+                questions.put(departing.permanent(), outcomes);
+                batch = batch.awaitingAnswer(departing.intent().permanentId());
             } else {
-                continue;
+                batch = batch.withOutcome(departing.intent().permanentId(), outcomes.getFirst());
             }
-            batch = batch.awaitingAnswer(departing.intent().permanentId());
         }
-        return askPlanarLifeLossSacrifices(gameData, batch, questions);
+        return askLifeLossSacrifices(gameData, batch, questions);
     }
 
     /**
      * CR 616.1f for a face-up plane's "instead exile it and that creature's controller loses N life" (The Doctor's
      * Tomb): the loss is part of the modified event, so the Lich's Duel Mastery sacrifice that replaces it
-     * ({@link PermanentRemovalService#planarLifeLossSacrifice}) has its own death replacements chosen in this choose
-     * stage, once the dying creature's replacement is known (it has none to choose, or its controller chose the
-     * plane's). The Mastery is not one of the batch's intents; its answer waits in the batch and is handed to its
-     * sacrifice when the batch is performed.
+     * ({@link PermanentRemovalService#lifeLossSacrifice}) has its own replacements chosen in this choose stage, once
+     * what becomes of the dying creature is known. The Mastery is not one of the batch's intents; its answer waits in
+     * the batch and is handed to its sacrifice when the batch is performed.
      */
-    private DepartureBatch askPlanarLifeLossSacrifices(GameData gameData, DepartureBatch batch,
-                                                       Map<Departing, List<DeathExileReplacement>> questions) {
-        DepartureBatch choosing = batch;
+    private DepartureBatch askLifeLossSacrifices(GameData gameData, DepartureBatch batch,
+                                                 Map<Permanent, List<MoveOutcome>> questions) {
         Set<UUID> leavingIds = new HashSet<>();
         batch.intents().forEach(intent -> leavingIds.add(intent.permanentId()));
-        for (Departing departing : inApnapOrder(gameData, locate(gameData, choosing, intent ->
-                intent.toGraveyard() && !choosing.survivorIds().contains(intent.permanentId())))) {
-            UUID dyingId = departing.intent().permanentId();
-            if (isUnaffected(gameData, departing) || choosing.awaitingAnswerIds().contains(dyingId)) {
-                continue;
-            }
-            Permanent mastery = permanentRemovalService.planarLifeLossSacrifice(gameData, departing.permanent(),
-                    departing.controllerId(), choosing.replacementAnswers().get(dyingId),
-                    () -> permanentRemovalService.deathExileReplacementOptions(gameData, departing.permanent()));
+        for (Departing departing : inApnapOrder(gameData, locate(gameData, batch, DepartureIntent::toGraveyard))) {
+            MoveOutcome outcome = batch.outcomes().get(departing.intent().permanentId());
+            Permanent mastery = outcome == null ? null
+                    : permanentRemovalService.lifeLossSacrifice(gameData, departing.controllerId(), outcome);
             if (mastery == null || leavingIds.contains(mastery.getId())
-                    || batch.replacementAnswers().containsKey(mastery.getId())
+                    || batch.outcomes().containsKey(mastery.getId())
                     || batch.awaitingAnswerIds().contains(mastery.getId())) {
                 continue;
             }
-            List<DeathExileReplacement> options = permanentRemovalService.deathExileReplacementOptions(gameData, mastery);
-            if (options.size() <= 1) {
-                continue;
+            List<MoveOutcome> outcomes =
+                    permanentRemovalService.moveOutcomes(gameData, mastery, Destination.graveyard());
+            if (outcomes.size() > 1) {
+                questions.put(mastery, outcomes);
+                batch = batch.awaitingAnswer(mastery.getId());
             }
-            DepartureIntent sacrifice = DepartureIntent.sacrifice(mastery.getId());
-            questions.put(new Departing(sacrifice, mastery, gameQueryService.findPermanentController(
-                    gameData, mastery.getId())), options);
-            batch = batch.awaitingAnswer(mastery.getId());
         }
         return batch;
+    }
+
+    /**
+     * What becomes of {@code leaving}, for one the choose stage didn't settle: it goes somewhere else than a graveyard,
+     * or its caller can't be asked, and then more than one outcome is an engine error.
+     */
+    private MoveOutcome onlyOutcome(GameData gameData, Departing leaving) {
+        List<MoveOutcome> outcomes = permanentRemovalService.moveOutcomes(gameData, leaving.permanent(),
+                leaving.intent().destination());
+        if (outcomes.size() > 1) {
+            LegacyDepartureFallback.reached(gameData,
+                    LegacyDepartureFallback.Kind.COMPETING_DEATH_REPLACEMENTS, leaving.permanent());
+        }
+        return outcomes.getFirst();
     }
 
     private DepartureBatch perform(GameData gameData, DepartureBatch batch, Map<UUID, List<UUID>> cardIds,
@@ -748,7 +722,7 @@ public class DepartureService {
         // sacrifices) waits for that permanent's own departure, which consumes it.
         Set<UUID> intentIds = new HashSet<>();
         batch.intents().forEach(intent -> intentIds.add(intent.permanentId()));
-        batch.replacementAnswers().forEach((permanentId, answer) -> {
+        batch.outcomes().forEach((permanentId, answer) -> {
             if (!intentIds.contains(permanentId)) {
                 gameData.chosenDeathReplacementsForRerun.put(permanentId, answer);
             }
@@ -769,10 +743,16 @@ public class DepartureService {
         DepartureBatch performing = batch;
         List<Departing> departing = locate(gameData, performing,
                 intent -> !performing.survivorIds().contains(intent.permanentId()));
+        Map<UUID, MoveOutcome> outcomes = new HashMap<>(batch.outcomes());
         // Taking the snapshots changes nothing on the battlefield (it fills new last-known copies), so every
         // leaving permanent's layered reads share one query scope.
         List<DepartureSnapshot> snapshots = gameQueryService.withQueryScope(gameData, () -> {
             List<DepartureSnapshot> taken = new ArrayList<>();
+            for (Departing leaving : departing) {
+                if (!isUnaffected(gameData, leaving)) {
+                    outcomes.computeIfAbsent(leaving.intent().permanentId(), id -> onlyOutcome(gameData, leaving));
+                }
+            }
             for (Departing leaving : departing) {
                 if (isUnaffected(gameData, leaving)) {
                     continue;
@@ -805,7 +785,6 @@ public class DepartureService {
             // One event, so a player who sacrifices several of them sacrificed "one or more permanents" once.
             gameData.simultaneousSacrificeDepth++;
         }
-        permanentRemovalService.beginDeathReplacementChoiceBatch(gameData);
         permanentRemovalService.holdExileReturns(gameData);
         // What the caller does as each one leaves (a sacrifice, say) triggers together with its leaving (CR 603.3b).
         gameData.rulesEvents.beginBatch();
@@ -814,7 +793,7 @@ public class DepartureService {
                 DepartureSnapshot snapshot = batch.snapshots().get(leaving.intent().permanentId());
                 Zone leftFor = snapshot == null ? null : permanentRemovalService.depart(gameData,
                         leaving.permanent(), leaving.intent(),
-                        batch.replacementAnswers().get(leaving.intent().permanentId()));
+                        outcomes.get(leaving.intent().permanentId()));
                 hooks.afterEach().departed(leaving.intent(), leaving.permanent(), snapshot, leftFor);
             }
         } finally {
@@ -829,7 +808,6 @@ public class DepartureService {
             }
             gameData.leavingTogether.clear();
             gameData.leavingTogether.putAll(enclosing);
-            permanentRemovalService.endDeathReplacementChoiceBatch(gameData);
             permanentRemovalService.releaseExileReturns(gameData);
         }
         return batch.withStage(DepartureStage.REPORT);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.StepKind;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -95,8 +96,8 @@ class SacrificePermanentsEffectHandlerTest {
                 new SacrificePermanentsEffect(2, new PermanentTruePredicate(), Subjects.you())
                         .withSimultaneousChoices());
 
-        verify(permanentRemovalService).depart(gd, first, DepartureIntent.sacrifice(first.getId()), null);
-        verify(permanentRemovalService).depart(gd, second, DepartureIntent.sacrifice(second.getId()), null);
+        verify(permanentRemovalService).depart(eq(gd), eq(first), eq(DepartureIntent.sacrifice(first.getId())), any());
+        verify(permanentRemovalService).depart(eq(gd), eq(second), eq(DepartureIntent.sacrifice(second.getId())), any());
         assertThat(gd.leavingTogether).isEmpty();
     }
 
@@ -185,6 +186,7 @@ class SacrificePermanentsEffectHandlerTest {
             return gd.playerBattlefields.values().stream().flatMap(List::stream)
                     .filter(permanent -> permanent.getId().equals(permanentId)).findFirst().orElse(null);
         });
+        TestDepartures.withoutReplacements(permanentRemovalService);
         org.springframework.test.util.ReflectionTestUtils.setField(destructionSupport, "departureService",
                 new DepartureService(gameQueryService, permanentRemovalService, graveyardService,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport.class), gameLogService));
@@ -232,7 +234,7 @@ class SacrificePermanentsEffectHandlerTest {
 
             handler.resolve(gd, entry(player1Id, player2Id), creatureSac(Subjects.targetPlayer()));
 
-            verify(permanentRemovalService).depart(gd, bears, DepartureIntent.sacrifice(bears.getId()), null);
+            verify(permanentRemovalService).depart(eq(gd), eq(bears), eq(DepartureIntent.sacrifice(bears.getId())), any());
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Player2 sacrifices Grizzly Bears.")));
         }
 
@@ -363,7 +365,7 @@ class SacrificePermanentsEffectHandlerTest {
 
             handler.resolve(gd, entry(player1Id, player2Id), landSac());
 
-            verify(permanentRemovalService).depart(gd, forest, DepartureIntent.sacrifice(forest.getId()), null);
+            verify(permanentRemovalService).depart(eq(gd), eq(forest), eq(DepartureIntent.sacrifice(forest.getId())), any());
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Player2 sacrifices Forest.")));
         }
 
@@ -384,8 +386,8 @@ class SacrificePermanentsEffectHandlerTest {
                     .withRecordedSacrificeCount());
 
             assertThat(resolvingEntry.getEventValue()).isEqualTo(2);
-            verify(permanentRemovalService).depart(gd, firstForest, DepartureIntent.sacrifice(firstForest.getId()), null);
-            verify(permanentRemovalService).depart(gd, secondForest, DepartureIntent.sacrifice(secondForest.getId()), null);
+            verify(permanentRemovalService).depart(eq(gd), eq(firstForest), eq(DepartureIntent.sacrifice(firstForest.getId())), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(secondForest), eq(DepartureIntent.sacrifice(secondForest.getId())), any());
         }
 
         @Test
@@ -406,7 +408,7 @@ class SacrificePermanentsEffectHandlerTest {
                     .withRecordedSacrificedPower());
 
             assertThat(resolvingEntry.getEventValue()).isEqualTo(3);
-            verify(permanentRemovalService).depart(gd, giant, DepartureIntent.sacrifice(giant.getId()), null);
+            verify(permanentRemovalService).depart(eq(gd), eq(giant), eq(DepartureIntent.sacrifice(giant.getId())), any());
         }
 
         @Test
@@ -493,7 +495,7 @@ class SacrificePermanentsEffectHandlerTest {
             handler.resolveForPlayer(gd, entry(player1Id, null), new SacrificePermanentsEffect(
                     1, new PermanentIsLandPredicate(), Subjects.you()), player2Id);
 
-            verify(permanentRemovalService).depart(gd, forest, DepartureIntent.sacrifice(forest.getId()), null);
+            verify(permanentRemovalService).depart(eq(gd), eq(forest), eq(DepartureIntent.sacrifice(forest.getId())), any());
         }
     }
 
@@ -511,7 +513,7 @@ class SacrificePermanentsEffectHandlerTest {
 
             handler.resolve(gd, entry(player1Id, null), creatureSac(Subjects.you()));
 
-            verify(permanentRemovalService).depart(gd, bears, DepartureIntent.sacrifice(bears.getId()), null);
+            verify(permanentRemovalService).depart(eq(gd), eq(bears), eq(DepartureIntent.sacrifice(bears.getId())), any());
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Player1 sacrifices Grizzly Bears.")));
         }
     }
@@ -530,7 +532,7 @@ class SacrificePermanentsEffectHandlerTest {
 
             handler.resolve(gd, entry(player1Id, null), creatureSac(Subjects.eachOpponent()));
 
-            verify(permanentRemovalService).depart(gd, bears, DepartureIntent.sacrifice(bears.getId()), null);
+            verify(permanentRemovalService).depart(eq(gd), eq(bears), eq(DepartureIntent.sacrifice(bears.getId())), any());
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Player2 sacrifices Grizzly Bears.")));
         }
 
@@ -566,8 +568,8 @@ class SacrificePermanentsEffectHandlerTest {
 
             handler.resolve(gd, entry(player1Id, null), landSac(Subjects.eachPlayer()));
 
-            verify(permanentRemovalService).depart(gd, forest, DepartureIntent.sacrifice(forest.getId()), null);
-            verify(permanentRemovalService).depart(gd, island, DepartureIntent.sacrifice(island.getId()), null);
+            verify(permanentRemovalService).depart(eq(gd), eq(forest), eq(DepartureIntent.sacrifice(forest.getId())), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(island), eq(DepartureIntent.sacrifice(island.getId())), any());
         }
 
         @Test
@@ -605,7 +607,7 @@ class SacrificePermanentsEffectHandlerTest {
 
             handler.resolve(gd, entry(player1Id, player2Id), anyPermanentSac());
 
-            verify(permanentRemovalService).depart(gd, forest, DepartureIntent.sacrifice(forest.getId()), null);
+            verify(permanentRemovalService).depart(eq(gd), eq(forest), eq(DepartureIntent.sacrifice(forest.getId())), any());
             verify(gameLogService).append(gd, GameLog.playerSacrifices("Player2", forest.getCard()));
         }
 
@@ -621,7 +623,7 @@ class SacrificePermanentsEffectHandlerTest {
 
             handler.resolve(gd, entry(player1Id, planeswalkerId), anyPermanentSac());
 
-            verify(permanentRemovalService).depart(gd, forest, DepartureIntent.sacrifice(forest.getId()), null);
+            verify(permanentRemovalService).depart(eq(gd), eq(forest), eq(DepartureIntent.sacrifice(forest.getId())), any());
             verify(gameLogService).append(gd, GameLog.playerSacrifices("Player2", forest.getCard()));
         }
 

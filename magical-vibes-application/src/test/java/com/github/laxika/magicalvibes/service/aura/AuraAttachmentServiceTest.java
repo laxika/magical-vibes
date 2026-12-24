@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.aura;
 
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
+import com.github.laxika.magicalvibes.model.Destination;
+import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import static org.mockito.Mockito.lenient;
@@ -30,7 +34,6 @@ import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.UnattachTriggerSupport;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -61,7 +64,6 @@ class AuraAttachmentServiceTest {
     @Mock private GameQueryService gameQueryService;
     @Mock private GameLogService gameLogService;
     @Mock private DurationClock durationClock;
-    @Mock private GraveyardService graveyardService;
     @Mock private CreatureControlService creatureControlService;
     @Mock private PredicateEvaluationService predicateEvaluationService;
     @Mock private UnattachTriggerSupport unattachTriggerSupport;
@@ -70,6 +72,8 @@ class AuraAttachmentServiceTest {
     @Mock private PermanentRemovalService permanentRemovalService;
 
     @InjectMocks private AuraAttachmentService service;
+
+    private static final MoveOutcome GRAVEYARD = TestDepartures.outcome(Destination.graveyard());
 
     private GameData gd;
     private UUID player1Id;
@@ -86,6 +90,9 @@ class AuraAttachmentServiceTest {
         org.mockito.Mockito.lenient().when(permanentRemovalServiceProvider.getObject()).thenReturn(permanentRemovalService);
         org.mockito.Mockito.lenient().when(permanentRemovalService.snapshotEffectivePermanentCard(any(), any()))
                 .thenAnswer(invocation -> ((Permanent) invocation.getArgument(1)).getCard());
+        TestDepartures.withoutReplacements(permanentRemovalService);
+        org.mockito.Mockito.lenient().when(permanentRemovalService.placeDeparted(any(), any(), any(), any(), any(),
+                eq(GRAVEYARD), anyBoolean())).thenReturn(true);
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");
@@ -118,8 +125,8 @@ class AuraAttachmentServiceTest {
             service.removeOrphanedAuras(gd);
 
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(aura);
-            verify(graveyardService).addCardToGraveyard(
-                    eq(gd), eq(player1Id), eq(aura.getOriginalCard()), eq(Zone.BATTLEFIELD), eq(player1Id), eq(aura));
+            verify(permanentRemovalService).placeDeparted(
+                    gd, aura, player1Id, player1Id, Destination.graveyard(), GRAVEYARD, false);
         }
 
         @Test
@@ -127,16 +134,13 @@ class AuraAttachmentServiceTest {
         void unattachedAuraGoesToGraveyard() {
             Permanent aura = createAura("Errantry");
             gd.playerBattlefields.get(player1Id).add(aura);
-            when(graveyardService.addCardToGraveyard(
-                    gd, player1Id, aura.getOriginalCard(), Zone.BATTLEFIELD, player1Id, aura)).thenReturn(true);
-
             var result = service.removeOrphanedAuras(gd);
 
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(aura);
             assertThat(result.removals()).containsExactly(
                     new AuraAttachmentService.OrphanedAuraRemoval(aura.getCard(), player1Id, aura));
-            verify(graveyardService).addCardToGraveyard(
-                    gd, player1Id, aura.getOriginalCard(), Zone.BATTLEFIELD, player1Id, aura);
+            verify(permanentRemovalService).placeDeparted(
+                    gd, aura, player1Id, player1Id, Destination.graveyard(), GRAVEYARD, false);
         }
 
         @Test
@@ -152,10 +156,10 @@ class AuraAttachmentServiceTest {
             service.removeOrphanedAuras(gd);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(kept);
-            verify(graveyardService).addCardToGraveyard(
-                    gd, player1Id, first.getOriginalCard(), Zone.BATTLEFIELD, player1Id, first);
-            verify(graveyardService).addCardToGraveyard(
-                    gd, player1Id, second.getOriginalCard(), Zone.BATTLEFIELD, player1Id, second);
+            verify(permanentRemovalService).placeDeparted(
+                    gd, first, player1Id, player1Id, Destination.graveyard(), GRAVEYARD, false);
+            verify(permanentRemovalService).placeDeparted(
+                    gd, second, player1Id, player1Id, Destination.graveyard(), GRAVEYARD, false);
         }
 
         @Test
@@ -170,7 +174,8 @@ class AuraAttachmentServiceTest {
 
             assertThat(gd.playerBattlefields.get(player1Id)).contains(aura);
             assertThat(result.anyChange()).isFalse();
-            verify(graveyardService, never()).addCardToGraveyard(any(), any(), any(), any(), any(), any(Permanent.class));
+            verify(permanentRemovalService, never()).placeDeparted(
+                    any(), any(), any(), any(), any(), any(), anyBoolean());
             assertThat(service.aurasPutIntoGraveyardByAttachmentSweeps(gd)).containsExactly(aura);
         }
 
@@ -187,8 +192,8 @@ class AuraAttachmentServiceTest {
 
             assertThat(gd.playerBattlefields.get(player1Id)).contains(aura);
             assertThat(result.anyChange()).isFalse();
-            verify(graveyardService, never()).addCardToGraveyard(
-                    gd, player1Id, aura.getOriginalCard(), Zone.BATTLEFIELD, player1Id, aura);
+            verify(permanentRemovalService, never()).placeDeparted(
+                    gd, aura, player1Id, player1Id, Destination.graveyard(), GRAVEYARD, false);
         }
 
         @Test
@@ -207,10 +212,10 @@ class AuraAttachmentServiceTest {
             service.removeOrphanedAuras(gd);
 
             assertThat(gd.playerBattlefields.get(player1Id)).isEmpty();
-            verify(graveyardService).addCardToGraveyard(
-                    gd, player1Id, aura1.getOriginalCard(), Zone.BATTLEFIELD, player1Id, aura1);
-            verify(graveyardService).addCardToGraveyard(
-                    gd, player1Id, aura2.getOriginalCard(), Zone.BATTLEFIELD, player1Id, aura2);
+            verify(permanentRemovalService).placeDeparted(
+                    gd, aura1, player1Id, player1Id, Destination.graveyard(), GRAVEYARD, false);
+            verify(permanentRemovalService).placeDeparted(
+                    gd, aura2, player1Id, player1Id, Destination.graveyard(), GRAVEYARD, false);
         }
 
         @Test
@@ -226,8 +231,8 @@ class AuraAttachmentServiceTest {
             service.removeOrphanedAuras(gd);
 
             assertThat(gd.playerBattlefields.get(player2Id)).doesNotContain(aura);
-            verify(graveyardService).addCardToGraveyard(
-                    gd, player2Id, aura.getOriginalCard(), Zone.BATTLEFIELD, player2Id, aura);
+            verify(permanentRemovalService).placeDeparted(
+                    gd, aura, player2Id, player2Id, Destination.graveyard(), GRAVEYARD, false);
         }
 
         @Test
@@ -246,7 +251,8 @@ class AuraAttachmentServiceTest {
 
             assertThat(gd.playerBattlefields.get(player1Id)).contains(aura);
             assertThat(aura.getAttachedTo()).isEqualTo(creature.getId());
-            verify(graveyardService, never()).addCardToGraveyard(any(), any(), any(), any());
+            verify(permanentRemovalService, never()).placeDeparted(
+                    any(), any(), any(), any(), any(), any(), anyBoolean());
         }
 
         @Test
@@ -276,8 +282,8 @@ class AuraAttachmentServiceTest {
 
             service.removeOrphanedAuras(gd);
 
-            verify(graveyardService).addCardToGraveyard(
-                    gd, player2Id, aura.getOriginalCard(), Zone.BATTLEFIELD, player1Id, aura);
+            verify(permanentRemovalService).placeDeparted(
+                    gd, aura, player2Id, player1Id, Destination.graveyard(), GRAVEYARD, false);
         }
 
         @Test
@@ -292,9 +298,8 @@ class AuraAttachmentServiceTest {
 
             service.removeOrphanedAuras(gd);
 
-            verify(graveyardService).addCardToGraveyard(
-                    eq(gd), eq(player1Id), any(), eq(Zone.BATTLEFIELD), eq(player1Id), eq(aura));
-            verify(graveyardService, never()).addCardToGraveyard(eq(gd), eq(player2Id), any(), any());
+            verify(permanentRemovalService).placeDeparted(
+                    gd, aura, player1Id, player1Id, Destination.graveyard(), GRAVEYARD, false);
         }
     }
 
@@ -384,8 +389,8 @@ class AuraAttachmentServiceTest {
 
             // Aura should be removed from battlefield
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(aura);
-            verify(graveyardService).addCardToGraveyard(
-                    gd, player1Id, aura.getOriginalCard(), Zone.BATTLEFIELD, player1Id, aura);
+            verify(permanentRemovalService).placeDeparted(
+                    gd, aura, player1Id, player1Id, Destination.graveyard(), GRAVEYARD, false);
 
             // Equipment should stay on battlefield, unattached
             assertThat(gd.playerBattlefields.get(player1Id)).contains(equipment);
@@ -408,9 +413,6 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
             when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(true);
-            when(graveyardService.addCardToGraveyard(
-                    gd, player1Id, aura.getOriginalCard(), Zone.BATTLEFIELD, player1Id, aura)).thenReturn(true);
-
             var result = service.enforceAttachmentLegality(gd);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host);
@@ -476,9 +478,6 @@ class AuraAttachmentServiceTest {
             when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(false);
             when(predicateEvaluationService.checkTargetFilter(eq(filter), eq(host), any()))
                     .thenReturn(Optional.of(GameText.plain("Target must be a creature")));
-            when(graveyardService.addCardToGraveyard(
-                    gd, player1Id, aura.getOriginalCard(), Zone.BATTLEFIELD, player1Id, aura)).thenReturn(true);
-
             var result = service.enforceAttachmentLegality(gd);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host);
@@ -511,15 +510,12 @@ class AuraAttachmentServiceTest {
 
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
             when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(true);
-            when(graveyardService.addCardToGraveyard(
-                    gd, player2Id, aura.getOriginalCard(), Zone.BATTLEFIELD, player1Id, aura)).thenReturn(true);
-
             var result = service.enforceAttachmentLegality(gd);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host);
             assertThat(result.removals()).hasSize(1);
-            verify(graveyardService, never()).addCardToGraveyard(
-                    eq(gd), eq(player1Id), any(), any(), any(), any(Permanent.class));
+            verify(permanentRemovalService, never()).placeDeparted(
+                    eq(gd), any(), eq(player1Id), any(), any(), any(), anyBoolean());
         }
 
         @Test
@@ -531,17 +527,17 @@ class AuraAttachmentServiceTest {
             gd.playerBattlefields.get(player1Id).add(host);
             gd.playerBattlefields.get(player1Id).add(aura);
 
-            when(permanentRemovalService.exileIfLeavesBattlefieldApplies(gd, aura)).thenReturn(true);
+            MoveOutcome exiled = TestDepartures.outcome(Destination.exile());
+            when(permanentRemovalService.moveOutcomes(gd, aura, Destination.graveyard())).thenReturn(List.of(exiled));
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
             when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(true);
 
             var result = service.enforceAttachmentLegality(gd);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host);
-            assertThat(gd.getPlayerExiledCards(player2Id)).containsExactly(aura.getOriginalCard());
             assertThat(result.removals()).isEmpty();
-            verify(graveyardService, never()).addCardToGraveyard(
-                    any(), any(), any(), any(), any(), any(Permanent.class));
+            verify(permanentRemovalService).placeDeparted(
+                    gd, aura, player2Id, player1Id, Destination.graveyard(), exiled, false);
         }
 
         @Test
@@ -593,9 +589,6 @@ class AuraAttachmentServiceTest {
             when(gameQueryService.getEffectiveColors(gd, aura)).thenReturn(Set.of(CardColor.BLACK));
             when(gameQueryService.playerProtectionFrom(eq(gd), eq(player2Id),
                     argThat(source -> source.colors().contains(CardColor.BLACK)))).thenReturn("black");
-            when(graveyardService.addCardToGraveyard(
-                    gd, player1Id, aura.getOriginalCard(), Zone.BATTLEFIELD, player1Id, aura)).thenReturn(true);
-
             var result = service.enforceAttachmentLegality(gd);
 
             assertThat(gd.playerBattlefields.get(player1Id)).isEmpty();
@@ -748,7 +741,8 @@ class AuraAttachmentServiceTest {
             service.removeOrphanedAuras(gd);
 
             assertThat(gd.playerBattlefields.get(player2Id)).contains(creature);
-            verify(graveyardService, never()).addCardToGraveyard(any(), any(), any(), any());
+            verify(permanentRemovalService, never()).placeDeparted(
+                    any(), any(), any(), any(), any(), any(), anyBoolean());
         }
 
         @Test

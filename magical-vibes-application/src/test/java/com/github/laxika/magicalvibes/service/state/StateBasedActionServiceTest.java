@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.state;
 
+import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PlaneswalkersYouControlSurviveZeroLoyaltyEffect;
@@ -113,6 +114,7 @@ class StateBasedActionServiceTest {
 
     @BeforeEach
     void setUp() {
+        TestDepartures.withoutReplacements(permanentRemovalService);
         sut = new StateBasedActionService(gameOutcomeService, gameQueryService, gameLogService,
                 permanentRemovalService, graveyardService, creatureControlService, stateTriggerService,
                 legendRuleService, battleDefeatSupport,

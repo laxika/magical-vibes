@@ -12184,6 +12184,11 @@ public class SpellCastingService {
         if (gameQueryService.hasLostAllAbilities(gameData, permanent)) {
             throw new IllegalStateException("Permanent has lost its spellmorph ability");
         }
+        if (!permanentRemovalService.moveOutcomes(gameData, permanent, Destination.stack()).getFirst().destination()
+                .equals(Destination.stack())) {
+            // A replacement effect keeps the card off the stack, so it can't be cast (CR 601.2a).
+            throw new IllegalStateException("Permanent can't be put on the stack");
+        }
         return new BattlefieldCastUse(permanent);
     }
 

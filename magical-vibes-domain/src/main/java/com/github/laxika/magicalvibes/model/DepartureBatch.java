@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
+
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -20,9 +22,9 @@ import java.util.UUID;
  * @param stage                the stage reached; a pending batch resumes here
  * @param destructionAnswers   chosen destruction replacement option (as the regeneration choice names it)
  *                             by permanent id, answered in the {@link DepartureStage#GATHER} stage
- * @param replacementAnswers   chosen CR 616.1 death replacement by permanent id, answered in the
- *                             {@link DepartureStage#CHOOSE} stage; a declined "may" is
- *                             {@link ChoiceContext.DeathExileReplacement.Kind#NO_REPLACEMENT}
+ * @param outcomes             what becomes of each permanent once replacement effects have changed where it goes
+ *                             (CR 616.1), by permanent id: chosen by its controller, or the only one there is. Found
+ *                             in the {@link DepartureStage#CHOOSE} stage, or as the batch is performed
  * @param awaitingAnswerIds    permanents whose question has been asked and not yet answered
  * @param survivorIds          permanents a destruction replacement (indestructible, regeneration, ...) keeps on
  *                             the battlefield, found in the {@link DepartureStage#GATHER} stage and applied
@@ -37,7 +39,7 @@ import java.util.UUID;
  */
 public record DepartureBatch(List<DepartureIntent> intents, DepartureStage stage,
                              Map<UUID, String> destructionAnswers,
-                             Map<UUID, ChoiceContext.DeathExileReplacement> replacementAnswers,
+                             Map<UUID, MoveOutcome> outcomes,
                              Set<UUID> awaitingAnswerIds, Set<UUID> survivorIds,
                              Map<UUID, DepartureSnapshot> snapshots, UUID ownerStackEntryId) {
 
@@ -45,7 +47,7 @@ public record DepartureBatch(List<DepartureIntent> intents, DepartureStage stage
         Objects.requireNonNull(stage, "stage");
         intents = List.copyOf(intents);
         destructionAnswers = orderedCopy(destructionAnswers);
-        replacementAnswers = orderedCopy(replacementAnswers);
+        outcomes = orderedCopy(outcomes);
         awaitingAnswerIds = Collections.unmodifiableSet(new LinkedHashSet<>(awaitingAnswerIds));
         survivorIds = Collections.unmodifiableSet(new LinkedHashSet<>(survivorIds));
         snapshots = orderedCopy(snapshots);
@@ -66,7 +68,7 @@ public record DepartureBatch(List<DepartureIntent> intents, DepartureStage stage
 
     /** This batch, departed by the resolution step of the stack entry {@code stackEntryId}. */
     public DepartureBatch ownedBy(UUID stackEntryId) {
-        return new DepartureBatch(intents, stage, destructionAnswers, replacementAnswers, awaitingAnswerIds,
+        return new DepartureBatch(intents, stage, destructionAnswers, outcomes, awaitingAnswerIds,
                 survivorIds, snapshots, stackEntryId);
     }
 
@@ -76,7 +78,7 @@ public record DepartureBatch(List<DepartureIntent> intents, DepartureStage stage
     }
 
     public DepartureBatch withStage(DepartureStage newStage) {
-        return new DepartureBatch(intents, newStage, destructionAnswers, replacementAnswers, awaitingAnswerIds,
+        return new DepartureBatch(intents, newStage, destructionAnswers, outcomes, awaitingAnswerIds,
                 survivorIds, snapshots, ownerStackEntryId);
     }
 
@@ -84,20 +86,20 @@ public record DepartureBatch(List<DepartureIntent> intents, DepartureStage stage
     public DepartureBatch awaitingAnswer(UUID permanentId) {
         Set<UUID> awaiting = new LinkedHashSet<>(awaitingAnswerIds);
         awaiting.add(permanentId);
-        return new DepartureBatch(intents, stage, destructionAnswers, replacementAnswers, awaiting, survivorIds,
+        return new DepartureBatch(intents, stage, destructionAnswers, outcomes, awaiting, survivorIds,
                 snapshots, ownerStackEntryId);
     }
 
     public DepartureBatch withDestructionAnswer(UUID permanentId, String option) {
         Map<UUID, String> answers = new LinkedHashMap<>(destructionAnswers);
         answers.put(permanentId, option);
-        return new DepartureBatch(intents, stage, answers, replacementAnswers, answered(permanentId), survivorIds,
+        return new DepartureBatch(intents, stage, answers, outcomes, answered(permanentId), survivorIds,
                 snapshots, ownerStackEntryId);
     }
 
-    public DepartureBatch withReplacementAnswer(UUID permanentId, ChoiceContext.DeathExileReplacement replacement) {
-        Map<UUID, ChoiceContext.DeathExileReplacement> answers = new LinkedHashMap<>(replacementAnswers);
-        answers.put(permanentId, replacement);
+    public DepartureBatch withOutcome(UUID permanentId, MoveOutcome outcome) {
+        Map<UUID, MoveOutcome> answers = new LinkedHashMap<>(outcomes);
+        answers.put(permanentId, outcome);
         return new DepartureBatch(intents, stage, destructionAnswers, answers, answered(permanentId), survivorIds,
                 snapshots, ownerStackEntryId);
     }
@@ -106,7 +108,7 @@ public record DepartureBatch(List<DepartureIntent> intents, DepartureStage stage
     public DepartureBatch survivor(UUID permanentId) {
         Set<UUID> survivors = new LinkedHashSet<>(survivorIds);
         survivors.add(permanentId);
-        return new DepartureBatch(intents, stage, destructionAnswers, replacementAnswers, awaitingAnswerIds,
+        return new DepartureBatch(intents, stage, destructionAnswers, outcomes, awaitingAnswerIds,
                 survivors, snapshots, ownerStackEntryId);
     }
 
@@ -114,14 +116,14 @@ public record DepartureBatch(List<DepartureIntent> intents, DepartureStage stage
     public DepartureBatch withoutSurvivor(UUID permanentId) {
         Set<UUID> survivors = new LinkedHashSet<>(survivorIds);
         survivors.remove(permanentId);
-        return new DepartureBatch(intents, stage, destructionAnswers, replacementAnswers, awaitingAnswerIds,
+        return new DepartureBatch(intents, stage, destructionAnswers, outcomes, awaitingAnswerIds,
                 survivors, snapshots, ownerStackEntryId);
     }
 
     public DepartureBatch withSnapshot(DepartureSnapshot snapshot) {
         Map<UUID, DepartureSnapshot> updated = new LinkedHashMap<>(snapshots);
         updated.put(snapshot.permanentId(), snapshot);
-        return new DepartureBatch(intents, stage, destructionAnswers, replacementAnswers, awaitingAnswerIds,
+        return new DepartureBatch(intents, stage, destructionAnswers, outcomes, awaitingAnswerIds,
                 survivorIds, updated, ownerStackEntryId);
     }
 

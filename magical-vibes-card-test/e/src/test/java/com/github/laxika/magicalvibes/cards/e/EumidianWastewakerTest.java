@@ -126,7 +126,7 @@ class EumidianWastewakerTest extends BaseCardTest {
         harness.handleCardChosen(player2, 0);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOf(ChoiceContext.DeathExileReplacementChoice.class);
+                .isInstanceOf(ChoiceContext.ZoneMoveChoice.class);
         assertThat(gd.playerHands.get(player2.getId())).extracting(card -> card.getName()).containsExactly("Forest");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
 

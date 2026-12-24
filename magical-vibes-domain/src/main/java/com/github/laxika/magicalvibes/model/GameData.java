@@ -61,6 +61,7 @@ import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.effect.RemoveAllMireCountersFromChosenLandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
@@ -2209,14 +2210,6 @@ public class GameData {
     }
 
     /**
-     * Depth counter for a group of simultaneous deaths. While it is positive, CR 616.1 death
-     * replacement prompts wait in {@link #deferredDeathReplacementChoices} and are opened in APNAP
-     * order when the outermost group ends.
-     */
-    public int deathReplacementChoiceBatchDepth;
-    /** Death replacement prompts raised inside the current group of simultaneous deaths. */
-    public final List<PendingInteraction.ColorChoice> deferredDeathReplacementChoices = new ArrayList<>();
-    /**
      * CR 616.1 outside state-based actions: {@code true} while the resolving effect's handler has
      * changed nothing yet, so a creature it would kill that has competing death replacements (one of
      * them keeping the card) can be asked about before anything happens, and the effect resolved
@@ -2269,14 +2262,8 @@ public class GameData {
      * Death replacements chosen before the resolving effect is resolved again, by dying permanent.
      * The rerun consumes them as its deaths happen; whatever is left is dropped when the rerun ends.
      */
-    public final Map<UUID, ChoiceContext.DeathExileReplacement> chosenDeathReplacementsForRerun =
+    public final Map<UUID, MoveOutcome> chosenDeathReplacementsForRerun =
             new ConcurrentHashMap<>();
-    /**
-     * Permanents whose only death replacement, a "you may put it on top of its owner's library
-     * instead", is being asked ahead of a stopped effect or choice completion; the answer is recorded
-     * in {@link #chosenDeathReplacementsForRerun}.
-     */
-    public final Set<UUID> rerunMayLibraryChoices = ConcurrentHashMap.newKeySet();
     /**
      * A permanent choice, multi-permanent choice, list choice or "you may" answer whose completion was stopped before its first removal so
      * that a creature it would kill could have its death replacement chosen first (CR 616.1). Once
@@ -3354,7 +3341,7 @@ public class GameData {
                     "rerunCurrentEffectAfterInteraction", "deathReplacementsCanRerunEffect", "stepDepartureEffect",
                     "coinFlipChoicesCanRerunEffect", "recordedCoinFlips", "replayedCoinFlips", "pokeyReplacementAnswer",
                     "coinFlipCheckpointEffect", "coinFlipResumePoint", "pendingCoinFlipChoiceReplay",
-                    "chosenDeathReplacementsForRerun", "rerunMayLibraryChoices", "pendingDeathReplacementChoiceReplay",
+                    "chosenDeathReplacementsForRerun", "pendingDeathReplacementChoiceReplay",
                     "deferPlayerLossCheck",
                     "effectResolutionDepth", "restartTurnRequested", "simulation",
                     "triggerRoutingDepth", "triggerRecordHandedOff", "interactionWithoutTriggerRecord",

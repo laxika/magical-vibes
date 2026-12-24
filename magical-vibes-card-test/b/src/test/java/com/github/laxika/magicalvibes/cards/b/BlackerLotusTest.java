@@ -34,6 +34,21 @@ class BlackerLotusTest extends BaseCardTest {
         harness.assertNotInHand(player1, "Blacker Lotus");
     }
 
+    @Test
+    @DisplayName("Is exiled instead of torn up when it would be exiled if it left the battlefield")
+    void isExiledWhenItWouldBeExiledIfItLeft() {
+        var lotus = harness.addToBattlefieldAndReturn(player1, new BlackerLotus());
+        lotus.setExileIfLeavesBattlefield(true);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, "GREEN");
+
+        harness.assertNotOnBattlefield(player1, "Blacker Lotus");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(lotus.getCard());
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(4);
+        assertThat(gd.gameLog).noneMatch(entry -> entry.plainText().contains("removed from the game"));
+    }
+
     @ParameterizedTest
     @EnumSource(value = ManaColor.class, names = {"WHITE", "BLUE", "BLACK", "RED", "GREEN"})
     @DisplayName("Adds all four mana in exactly one chosen color")

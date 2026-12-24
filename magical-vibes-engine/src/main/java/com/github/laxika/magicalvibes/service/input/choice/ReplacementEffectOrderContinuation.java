@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.replacement.LifeGainEvent;
 import com.github.laxika.magicalvibes.model.replacement.MillEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementEvent;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
+import com.github.laxika.magicalvibes.model.replacement.ZoneMoveEvent;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
@@ -106,6 +107,7 @@ public class ReplacementEffectOrderContinuation
                 yield Epilogue.SBA_MAY_THEN_AUTO_PASS;
             }
             case DamageEvent damage -> throw new IllegalStateException("Damage finishes in DamageSupport");
+            case ZoneMoveEvent move -> throw new IllegalStateException("A zone move is asked about by its outcomes");
         };
     }
 

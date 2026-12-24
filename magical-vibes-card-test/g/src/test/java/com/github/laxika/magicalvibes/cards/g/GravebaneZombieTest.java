@@ -125,7 +125,7 @@ class GravebaneZombieTest extends BaseCardTest {
         assertThat(library).containsExactly(zombie.getCard(), filler);
 
         // Log confirms the replacement
-        assertThat(gameLogContains("Gravebane Zombie is put on top of its owner's library instead of dying."))
+        assertThat(gameLogContains("Gravebane Zombie is put on top of its owner's library instead of being put into a graveyard."))
                 .isTrue();
     }
 
@@ -1912,8 +1912,10 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.handlePermanentChosen(player2, zombie.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOfSatisfying(ChoiceContext.DeathExileReplacementChoice.class,
-                        choice -> assertThat(choice.inDepartureBatch()).isFalse());
+                .isInstanceOfSatisfying(ChoiceContext.ZoneMoveChoice.class,
+                        choice -> assertThat(choice.subject()).isInstanceOfSatisfying(
+                                ChoiceContext.ZoneMoveChoice.Subject.OfPermanent.class,
+                                subject -> assertThat(subject.inDepartureBatch()).isFalse()));
         assertMayAnswerAskedWhileTheZombieStays();
 
         harness.handleListChoice(player2, "Put it into its owner's library");
@@ -1939,8 +1941,10 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOfSatisfying(ChoiceContext.DeathExileReplacementChoice.class,
-                        choice -> assertThat(choice.inDepartureBatch()).isTrue());
+                .isInstanceOfSatisfying(ChoiceContext.ZoneMoveChoice.class,
+                        choice -> assertThat(choice.subject()).isInstanceOfSatisfying(
+                                ChoiceContext.ZoneMoveChoice.Subject.OfPermanent.class,
+                                subject -> assertThat(subject.inDepartureBatch()).isTrue()));
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
         assertMayAnswerAskedWhileTheZombieStays();
 
@@ -1969,8 +1973,10 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOfSatisfying(ChoiceContext.DeathExileReplacementChoice.class,
-                        choice -> assertThat(choice.inDepartureBatch()).isTrue());
+                .isInstanceOfSatisfying(ChoiceContext.ZoneMoveChoice.class,
+                        choice -> assertThat(choice.subject()).isInstanceOfSatisfying(
+                                ChoiceContext.ZoneMoveChoice.Subject.OfPermanent.class,
+                                subject -> assertThat(subject.inDepartureBatch()).isTrue()));
         assertMayAnswerAskedWhileTheZombieStays();
 
         harness.handleListChoice(player2, "Put it into its owner's library");
@@ -1999,7 +2005,7 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player2, List.of(zombie.getId()));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOf(ChoiceContext.DeathExileReplacementChoice.class);
+                .isInstanceOf(ChoiceContext.ZoneMoveChoice.class);
         assertMayAnswerAskedWhileTheZombieStays();
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
 
@@ -2156,8 +2162,10 @@ class GravebaneZombieTest extends BaseCardTest {
         // The spell is stopped (its destruction is a departure batch) and resolved again with the answer,
         // rather than carrying on without the Zombie.
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOfSatisfying(ChoiceContext.DeathExileReplacementChoice.class,
-                        choice -> assertThat(choice.inDepartureBatch()).isTrue());
+                .isInstanceOfSatisfying(ChoiceContext.ZoneMoveChoice.class,
+                        choice -> assertThat(choice.subject()).isInstanceOfSatisfying(
+                                ChoiceContext.ZoneMoveChoice.Subject.OfPermanent.class,
+                                subject -> assertThat(subject.inDepartureBatch()).isTrue()));
         harness.assertOnBattlefield(player2, "Gravebane Zombie");
 
         harness.handleListChoice(player2, "Put it into its owner's library");
@@ -2561,8 +2569,8 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player2, List.of(zombie.getId(), fountain1.getId(), fountain2.getId()));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet",
-                        "Exile it with Valgavoth, Terror Eater");
+                .containsExactly("Put it into its owner's library", "Exile it with Valgavoth, Terror Eater",
+                        "Kalitas, Traitor of Ghet");
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(zombie, fountain1, fountain2);
         assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("Bob sacrifices")).isEmpty();
 

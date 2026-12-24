@@ -25,6 +25,9 @@ import static org.assertj.core.api.Assertions.assertThat;
         SquallLine.class, DevourFlesh.class, WrathOfGod.class})
 class PulmonicSliverTest extends BaseCardTest {
 
+    private static final String TO_LIBRARY = "Put it into its owner's library";
+    private static final String TO_GRAVEYARD = "Put it into its owner's graveyard";
+
     @Test
     @DisplayName("Pulmonic Sliver gives flying to all Sliver creatures")
     void givesFlyingToSliverCreatures() {
@@ -46,9 +49,9 @@ class PulmonicSliverTest extends BaseCardTest {
         Permanent sliver = addCreatureReady(player2, new BonesplitterSliver());
         killWithSuddenDeath(sliver);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleListChoice(player2, TO_LIBRARY);
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(sliver.getCard(), filler);
         assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(sliver.getCard());
@@ -61,7 +64,7 @@ class PulmonicSliverTest extends BaseCardTest {
         Permanent sliver = addCreatureReady(player1, new BonesplitterSliver());
         killWithSuddenDeath(sliver);
 
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, TO_GRAVEYARD);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(sliver.getCard());
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(sliver.getCard());
@@ -81,12 +84,12 @@ class PulmonicSliverTest extends BaseCardTest {
         harness.castInstant(player2, 0, 3, null);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+        harness.handleListChoice(player1, TO_LIBRARY);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, TO_LIBRARY);
 
         assertThat(gd.playerDecks.get(player1.getId())).contains(filler, pulmonic.getCard(), sliver.getCard());
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -101,7 +104,7 @@ class PulmonicSliverTest extends BaseCardTest {
         Permanent pulmonic = addCreatureReady(player1, new PulmonicSliver());
 
         killWithSuddenDeath(pulmonic);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, TO_LIBRARY);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(pulmonic);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(pulmonic.getCard(), filler);
@@ -119,9 +122,9 @@ class PulmonicSliverTest extends BaseCardTest {
         Permanent stolen = addCreatureReady(player1, stolenCard);
 
         killWithSuddenDeath(stolen);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, TO_LIBRARY);
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(stolenCard, filler);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(stolenCard);
@@ -151,12 +154,12 @@ class PulmonicSliverTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player2.getId());
         castDevourFlesh();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player2.getId());
         harness.assertOnBattlefield(player2, "Bonesplitter Sliver");
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore);
 
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleListChoice(player2, TO_LIBRARY);
 
         harness.assertNotOnBattlefield(player2, "Bonesplitter Sliver");
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(sliver.getCard(), filler);
@@ -177,12 +180,12 @@ class PulmonicSliverTest extends BaseCardTest {
         castDevourFlesh();
         harness.handlePermanentChosen(player2, sliver.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player2.getId());
         harness.assertOnBattlefield(player2, "Bonesplitter Sliver");
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore);
 
-        harness.handleMayAbilityChosen(player2, false);
+        harness.handleListChoice(player2, TO_GRAVEYARD);
 
         harness.assertNotOnBattlefield(player2, "Bonesplitter Sliver");
         harness.assertOnBattlefield(player2, "Ashcoat Bear");
@@ -205,15 +208,15 @@ class PulmonicSliverTest extends BaseCardTest {
         harness.castFromHand(player2, new WrathOfGod(), "{2}{W}{W}");
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player1.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(pulmonic, sliver, bear);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, TO_LIBRARY);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player1.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(pulmonic, sliver, bear);
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, TO_GRAVEYARD);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(pulmonic, sliver, bear);
         Card libraryBound = gd.playerDecks.get(player1.getId()).getFirst();

@@ -5,10 +5,9 @@ import java.util.Objects;
 /**
  * Replacement effect (CR 614.1a): "If [this creature] would die, put it on top of its owner's library instead", "on
  * the bottom of its owner's library", "shuffle it into your library": the creature goes to its owner's library and
- * never dies (CR 614.6). Its "you may" form (Pulmonic Sliver's grant) is asked through the may prompt, on top only.
+ * never dies (CR 614.6). Its "you may" form (Pulmonic Sliver's grant) is one of the outcomes its controller picks from, on top only.
  *
- * <p>Checked in {@code GraveyardService.addCardToGraveyard()} when the card would be put into the graveyard from the
- * battlefield (i.e. "die"). Gravebane Zombie, Nissa's Chosen, Saiba Syphoner, Pulmonic Sliver.</p>
+ * <p>Applies only to a move from the battlefield (i.e. "die"). Gravebane Zombie, Nissa's Chosen, Saiba Syphoner, Pulmonic Sliver.</p>
  *
  * @param mayChoose whether its controller may decline it
  * @param position  where in the library it goes

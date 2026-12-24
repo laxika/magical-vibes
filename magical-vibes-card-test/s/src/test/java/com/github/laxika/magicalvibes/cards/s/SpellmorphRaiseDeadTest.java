@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -182,6 +183,25 @@ class SpellmorphRaiseDeadTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(spellmorph);
         assertThat(spellmorph.isFaceDown()).isTrue();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Can't be cast from the battlefield while leaving it would exile the card instead")
+    void cannotBeCastFromTheBattlefieldWhenLeavingWouldExileIt() {
+        Card bears = new com.github.laxika.magicalvibes.cards.g.GrizzlyBears();
+        harness.setGraveyard(player1, List.of(bears));
+        Permanent spellmorph = castFaceDown();
+        spellmorph.setExileIfLeavesBattlefield(true);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.ensurePriority(player1);
+
+        assertThatThrownBy(() -> gs.playCardWithSpellmorph(gd, player1,
+                gd.playerBattlefields.get(player1.getId()).indexOf(spellmorph), 0, bears.getId(), List.of()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(spellmorph);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
 

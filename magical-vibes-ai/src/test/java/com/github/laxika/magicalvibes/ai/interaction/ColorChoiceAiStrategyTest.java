@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.Destination;
+import com.github.laxika.magicalvibes.model.replacement.MoveRider;
+import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -161,14 +164,14 @@ class ColorChoiceAiStrategyTest {
 
     @Test
     @DisplayName("Competing death replacements pick the plain exile listed first")
-    void deathExileReplacementChoicePicksFirstOption() {
-        List<ChoiceContext.DeathExileReplacement> options = List.of(
-                new ChoiceContext.DeathExileReplacement("Exile it",
-                        ChoiceContext.DeathExileReplacement.Kind.PLAIN, null, null, null, null),
-                new ChoiceContext.DeathExileReplacement("Kalitas, Traitor of Ghet",
-                        ChoiceContext.DeathExileReplacement.Kind.OPPONENT, null, null, null, null));
+    void zoneMoveChoicePicksFirstOption() {
+        List<MoveOutcome> outcomes = List.of(
+                new MoveOutcome("Exile it", GameText.plain("Exile it"), Destination.exile(), List.of()),
+                new MoveOutcome("Kalitas, Traitor of Ghet", GameText.plain("Kalitas, Traitor of Ghet"),
+                        Destination.exile(), List.of(new MoveRider.LifeLoss(1, "Kalitas, Traitor of Ghet"))));
         PendingInteraction.ColorChoice interaction = new PendingInteraction.ColorChoice(aiPlayerId, null, null,
-                new ChoiceContext.DeathExileReplacementChoice(UUID.randomUUID(), options, true),
+                new ChoiceContext.ZoneMoveChoice(
+                        new ChoiceContext.ZoneMoveChoice.Subject.OfPermanent(UUID.randomUUID(), true), outcomes),
                 List.of("Exile it", "Kalitas, Traitor of Ghet"), "Choose");
 
         strategy.answer(interaction, new AiInteractionContext(

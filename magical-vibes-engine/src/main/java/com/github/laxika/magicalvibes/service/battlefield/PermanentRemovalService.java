@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCreaturesInsteadOfDyingThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileControlledPermanentsInsteadOfDyingThisTurnEffect;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -28,7 +26,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
-import com.github.laxika.magicalvibes.model.ChoiceContext.DeathExileReplacement;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
@@ -39,7 +36,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -52,16 +48,7 @@ import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.effect.ExileAllPermanentsUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimateNoncreatureArtifactsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.DyingCreatureReturnToHandReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.ExileCreaturesDamagedByControlledSourceInsteadOfDyingEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCreaturesDamagedBySourceInsteadOfDyingEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCreaturesInsteadOfDyingWithLifeLossEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileNontokenCreaturesInsteadOfDyingWithBloodCounterEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileOwnCreaturesOfSubtypeInsteadOfDyingEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileOpponentCreaturesInsteadOfDyingEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PersistReturnEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCreaturesUntilSourceLeavesEffect;
@@ -69,7 +56,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSour
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
 import com.github.laxika.magicalvibes.model.ResolutionResults;
-import com.github.laxika.magicalvibes.model.effect.PutOnTopOfLibraryInsteadOfDyingEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -98,7 +84,6 @@ import java.util.Optional;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -106,7 +91,11 @@ import com.github.laxika.magicalvibes.model.effect.CardRevealedInHandEffect;
 import com.github.laxika.magicalvibes.model.effect.CardCantBePlayedFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
-import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
+import com.github.laxika.magicalvibes.model.replacement.MoveRider;
+import com.github.laxika.magicalvibes.model.replacement.ZoneMoveEvent;
+import com.github.laxika.magicalvibes.service.replacement.ZoneMoveReplacementService;
 
 /**
  * Handles removing permanents from the battlefield and moving them to their destination zones
@@ -154,6 +143,8 @@ public class PermanentRemovalService {
     private BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     @org.springframework.beans.factory.annotation.Autowired @Lazy
     private DepartureService departureService;
+    @org.springframework.beans.factory.annotation.Autowired @Lazy
+    private ZoneMoveReplacementService zoneMoveReplacementService;
 
     public PermanentRemovalService(GraveyardService graveyardService,
                                    BattlefieldEntryService battlefieldEntryService,
@@ -300,22 +291,17 @@ public class PermanentRemovalService {
 
     /**
      * Performs one intent of a {@link DepartureBatch} (see {@link DepartureService}): moves {@code target} off the
-     * battlefield to the intent's destination, or where a replacement effect sends it instead (CR 614.6).
+     * battlefield to where {@code outcome} sends it.
      *
-     * @param chosenReplacement the CR 616.1 death replacement its controller chose before the batch was performed
-     *                          ({@code null} when none was asked)
      * @return the zone it left for, or {@code null} if it stayed on the battlefield
      */
-    public Zone depart(GameData gameData, Permanent target, DepartureIntent intent,
-                       DeathExileReplacement chosenReplacement) {
+    public Zone depart(GameData gameData, Permanent target, DepartureIntent intent, MoveOutcome outcome) {
         if (!canDepart(gameData, target, intent)) {
             return null;
         }
         ZoneChangeCause previousCause = gameData.rulesEvents.setCause(target.getId(), ZoneChangeCause.of(intent.cause()));
         try {
-            Zone leftFor = intent.destination() instanceof Destination.Graveyard graveyard
-                    ? leaveForGraveyard(gameData, target, intent.cause(), graveyard.playerId(), chosenReplacement)
-                    : leave(gameData, target, intent.destination());
+            Zone leftFor = leave(gameData, target, intent, outcome);
             if (leftFor != null) {
                 emitLeaveCue(gameData, target, intent);
             }
@@ -323,6 +309,24 @@ public class PermanentRemovalService {
         } finally {
             gameData.rulesEvents.restoreCause(target.getId(), previousCause);
         }
+    }
+
+    /**
+     * What can become of {@code target} when it is put into {@code destination} from the battlefield, once replacement
+     * effects have changed where it goes (CR 616.1): one outcome when no choice could matter. Changes nothing. What
+     * replaces a move to exile is applied as the cards arrive there.
+     */
+    public List<MoveOutcome> moveOutcomes(GameData gameData, Permanent target, Destination destination) {
+        if (destination instanceof Destination.Exile) {
+            return List.of(new MoveOutcome("0", GameText.empty(), destination, List.of()));
+        }
+        UUID controllerId = gameData.leavingTogether.containsKey(target.getId())
+                ? gameData.controllerAsItLeft(target.getId())
+                : gameQueryService.findPermanentController(gameData, target.getId());
+        UUID ownerId = destination instanceof Destination.Graveyard graveyard && graveyard.playerId() != null
+                ? graveyard.playerId() : resolvePermanentOwner(gameData, target, controllerId);
+        return zoneMoveReplacementService.outcomes(gameData,
+                ZoneMoveEvent.ofPermanent(target, ownerId, controllerId, destination));
     }
 
     /**
@@ -342,6 +346,12 @@ public class PermanentRemovalService {
     }
 
     private boolean canBeSacrificedOrExiled(GameData gameData, Permanent target) {
+        return canBeSacrificedOrExiled(gameQueryService, gameData, target);
+    }
+
+    /** Whether what is moving {@code target} now can sacrifice it or put it into exile. */
+    public static boolean canBeSacrificedOrExiled(GameQueryService gameQueryService, GameData gameData,
+                                                  Permanent target) {
         return gameQueryService.triggeredAbilityCanMoveCreatureToken(gameData, target)
                 && !gameQueryService.cantBeAffectedByOwnEffects(gameData, target, gameData.causingControllerId());
     }
@@ -355,145 +365,133 @@ public class PermanentRemovalService {
     }
 
     /**
-     * Puts {@code target} into a graveyard, or where a death replacement sends it instead (CR 614.6).
-     *
-     * @param destinationPlayerId whose graveyard, or {@code null} for its owner's
-     * @param chosenReplacement   the death replacement the dying creature's controller already chose
-     *                            (CR 616.1), or {@code null} when none has been chosen
-     * @return the zone it left for, or {@code null} if it stayed on the battlefield
-     */
-    private Zone leaveForGraveyard(GameData gameData, Permanent target, DepartureCause cause, UUID destinationPlayerId,
-                                   DeathExileReplacement chosenReplacement) {
-        gameData.rulesEvents.beginBatch();
-        try {
-            markDynamicToken(gameData, target);
-            if (chosenReplacement == null) {
-                chosenReplacement = gameData.chosenDeathReplacementsForRerun.remove(target.getId());
-            }
-            boolean declinedMayLibrary = chosenReplacement != null
-                    && chosenReplacement.kind() == DeathExileReplacement.Kind.NO_REPLACEMENT;
-            if (declinedMayLibrary) {
-                chosenReplacement = null;
-            } else if (chosenReplacement == null) {
-                if (isDeathExileReplacementChoicePending(gameData, target.getId())) {
-                    return null;
-                }
-                boolean competing = deathExileReplacementOptions(gameData, target).size() > 1;
-                // A lone "may" (Pulmonic Sliver) is asked before the creature leaves too, if the effect can be rerun.
-                askDeathReplacementsBeforeRemoval(gameData, List.of(target));
-                if (competing) {
-                    LegacyDepartureFallback.reached(gameData,
-                            LegacyDepartureFallback.Kind.COMPETING_DEATH_REPLACEMENTS, target);
-                }
-            }
-
-            DeathExileReplacement.Kind chosenKind = chosenReplacement == null ? null : chosenReplacement.kind();
-            if ((chosenKind == null || chosenKind == DeathExileReplacement.Kind.TRACKED)
-                    && exiledInsteadOfDying(gameData, target) && canBeSacrificedOrExiled(gameData, target)) {
-                return leaveForExileInstead(gameData, target,
-                        gameData.exileInsteadOfDyingLinkedSource(target.getId()), Zone.GRAVEYARD);
-            }
-
-            if (chosenKind == null || chosenKind == DeathExileReplacement.Kind.RETURN_TO_HAND) {
-                ReturnToHandReplacement returnToHand = findReturnToHandReplacement(gameData, target);
-                if (returnToHand != null) {
-                    return leaveForHandInsteadOfDying(gameData, target, returnToHand);
-                }
-            }
-
-            // A granted "may" (Pulmonic Sliver) was chosen while it applied; it still applies if its
-            // source left in the same batch.
-            if (chosenKind == DeathExileReplacement.Kind.LIBRARY
-                    && graveyardService.ownDeathReplacementKind(gameData, target) != DeathExileReplacement.Kind.LIBRARY) {
-                return leave(gameData, target, Destination.libraryTop());
-            }
-
-            if (chosenKind == null && !declinedMayLibrary && hasMayLibraryReplacement(gameData, target)) {
-                LegacyDepartureFallback.reached(gameData, LegacyDepartureFallback.Kind.MAY_LIBRARY_REPLACEMENT, target);
-            }
-
-            DeathLookBack lookBack = gameQueryService.withQueryScope(gameData, () -> lookBackAtDeath(gameData, target));
-            Optional<RemovedPermanentInfo> removed = removeFromBattlefield(gameData, target, Zone.GRAVEYARD);
-            if (removed.isEmpty()) {
-                return null;
-            }
-            UUID controllerId = removed.get().controllerId();
-            UUID ownerId = destinationPlayerId == null ? removed.get().ownerId() : destinationPlayerId;
-
-            processGraveyardAndTriggers(gameData, target, lookBack.wasCreature(), lookBack.wasLand(),
-                    lookBack.creatureSubtypes(), lookBack.undyingInstances(), lookBack.persistInstances(),
-                    controllerId, ownerId, lookBack.power(), lookBack.toughness(),
-                    lookBack.creatureDeathTriggersSuppressed(), cause == DepartureCause.SACRIFICE,
-                    removed.get().hadPrintedAbilities(), chosenReplacement);
-            handleExileReturnOnLeave(gameData, target, controllerId, removed.get().hadPrintedAbilities());
-            return Zone.GRAVEYARD;
-        } finally {
-            gameData.rulesEvents.endBatch();
-        }
-    }
-
-    /**
-     * Moves {@code target} off the battlefield to {@code destination}, any but a graveyard, unless it is exiled
-     * instead of being put anywhere else (CR 614.6).
+     * Moves {@code target} off the battlefield to where {@code outcome} sends it.
      *
      * @return the zone it left for, or {@code null} if it wasn't on the battlefield
      */
-    private Zone leave(GameData gameData, Permanent target, Destination destination) {
+    private Zone leave(GameData gameData, Permanent target, DepartureIntent intent, MoveOutcome outcome) {
         gameData.rulesEvents.beginBatch();
         try {
             // Taken before it leaves, while the effect that makes it a token still applies.
             boolean effectMadeToken = markDynamicToken(gameData, target);
-            if (!(destination instanceof Destination.Exile || destination instanceof Destination.Unplaced)
-                    && exileIfLeavesBattlefieldApplies(gameData, target) && canBeSacrificedOrExiled(gameData, target)) {
-                return leaveForExileInstead(gameData, target, null, destination.zone());
+            if (intent.toGraveyard()) {
+                snapshotEffectiveSubtypes(gameData, target);
             }
-            Optional<RemovedPermanentInfo> removed = removeFromBattlefield(gameData, target, destination.zone());
+            boolean deathTriggersSuppressed = gameQueryService.areCreatureDeathTriggersSuppressed(gameData, target);
+            Optional<RemovedPermanentInfo> removed =
+                    removeFromBattlefield(gameData, target, outcome.destination().zone());
             if (removed.isEmpty()) {
                 return null;
             }
-            placeCards(gameData, target, removed.get().ownerId(), destination, effectMadeToken);
-            handleExileReturnOnLeave(gameData, target, removed.get().controllerId(), removed.get().hadPrintedAbilities());
-            return destination.zone();
+            UUID controllerId = removed.get().controllerId();
+            UUID ownerId = intent.destination() instanceof Destination.Graveyard graveyard
+                    && graveyard.playerId() != null ? graveyard.playerId() : removed.get().ownerId();
+            boolean died = placeDeparted(gameData, target, ownerId, controllerId, intent.destination(), outcome,
+                    effectMadeToken);
+            if (died) {
+                DepartureSnapshot leaving = gameData.leavingTogether.get(target.getId());
+                if (!deathTriggersSuppressed) {
+                    collectUndyingTrigger(gameData, target, controllerId,
+                            leaving.triggerKeywordInstances().getOrDefault(Keyword.UNDYING, 0), leaving.creature());
+                    collectPersistTriggers(gameData, target, controllerId,
+                            leaving.triggerKeywordInstances().getOrDefault(Keyword.PERSIST, 0), leaving.creature());
+                }
+                recordEnchantedPermanentDeparture(gameData, target.getId(), controllerId);
+            }
+            handleExileReturnOnLeave(gameData, target, controllerId, removed.get().hadPrintedAbilities());
+            return outcome.destination().zone();
         } finally {
             gameData.rulesEvents.endBatch();
         }
     }
 
-    private Zone leaveForExileInstead(GameData gameData, Permanent target, UUID exiledWithId, Zone replacedZone) {
-        Zone leftFor = leave(gameData, target, Destination.exiledWith(exiledWithId));
-        if (leftFor != null) {
-            gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " is exiled instead of "
-                    + switch (replacedZone) {
-                        case GRAVEYARD -> "going to the graveyard";
-                        case HAND -> "returning to hand";
-                        case LIBRARY -> "going to the library";
-                        case COMMAND -> "going to the command zone";
-                        default -> throw new IllegalArgumentException("Nothing replaces a move to " + replacedZone);
-                    } + "."));
-            removeOrphanedAuras(gameData);
+    /**
+     * Puts the cards that represented {@code target}, which has just left the battlefield, where {@code outcome} sends
+     * them, every component of a melded or merged permanent alike (CR 713.8d, 731.3d), and does what else it does.
+     *
+     * @return whether a card was put into a graveyard
+     */
+    public boolean placeDeparted(GameData gameData, Permanent target, UUID ownerId, UUID controllerId,
+                                 Destination intended, MoveOutcome outcome, boolean effectMadeToken) {
+        if (outcome.destination() instanceof Destination.Unplaced) {
+            return false;
         }
-        return leftFor;
+        List<Card> cards = cardsAfterLeaving(gameData, target);
+        boolean replaced = !outcome.destination().equals(intended);
+        if (replaced) {
+            cards.forEach(card -> gameLogService.append(gameData,
+                    ZoneMoveReplacementService.logLine(card, intended.zone(), outcome)));
+        }
+        boolean died = placeCards(gameData, target, cards, ownerId, outcome, effectMadeToken);
+        if (replaced && outcome.destination().equals(Destination.libraryToShuffle())) {
+            LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
+        }
+        applyRiders(gameData, target, controllerId, outcome);
+        return died;
+    }
+
+    /** What {@code outcome} does besides moving {@code target}'s cards, once for the permanent. */
+    private void applyRiders(GameData gameData, Permanent target, UUID controllerId, MoveOutcome outcome) {
+        for (MoveRider rider : outcome.riders()) {
+            switch (rider) {
+                case MoveRider.ExtraTurn ignored -> {
+                    gameData.queueExtraTurnFirst(controllerId, false);
+                    gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(controllerId)
+                            + " takes an extra turn after this one."));
+                }
+                case MoveRider.LifeLoss loss ->
+                        lifeSupport.applyLifeLoss(gameData, controllerId, loss.amount(), loss.sourceName());
+                case MoveRider.OpponentReplacement replacement -> applyOpponentReplacement(gameData, target,
+                        replacement, outcome.destination() instanceof Destination.Exile);
+                case MoveRider.ReturnAtNextEndStep ignored -> returnAtNextEndStep(gameData, target, controllerId);
+                case MoveRider.Counters ignored -> { }
+                case MoveRider.InHandUntilOwnersNextTurn ignored -> { }
+            }
+        }
+    }
+
+    private void returnAtNextEndStep(GameData gameData, Permanent target, UUID controllerId) {
+        for (Card card : target.cardsLeavingBattlefield()) {
+            if (!isToken(gameData, card) && gameData.findExiledCard(card.getId()) != null) {
+                gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+                        controllerId, card,
+                        new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY),
+                                new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE))),
+                        null, null, null,
+                        DelayedExiledCardReturns.exiled(gameData, List.of(card.getId()))));
+            }
+        }
     }
 
     /**
-     * Puts the cards that represented {@code target}, which has just left the battlefield, into {@code destination}. A
-     * token goes to a hand, exile or command zone and ceases to exist at the next state-based check (CR 111.7), but is
-     * never put into a library, whose cards are counted, ordered and drawn before that. A card that was a token only by
-     * a continuous effect isn't put into exile either: the effects that return exiled cards tell tokens by their card.
+     * Puts {@code cards}, which represented {@code target}, where {@code outcome} sends them. A token goes to a hand,
+     * exile or command zone and ceases to exist at the next state-based check (CR 111.7), but is never put into a
+     * library, whose cards are counted, ordered and drawn before that. A card that was a token only by a continuous
+     * effect isn't put into exile either: the effects that return exiled cards tell tokens by their card.
+     *
+     * @return whether they were put into a graveyard
      */
-    private void placeCards(GameData gameData, Permanent target, UUID ownerId, Destination destination,
-                            boolean effectMadeToken) {
-        if (destination instanceof Destination.Unplaced) {
-            return;
-        }
-        List<Card> cards = cardsAfterLeaving(gameData, target);
+    private boolean placeCards(GameData gameData, Permanent target, List<Card> cards, UUID ownerId,
+                               MoveOutcome outcome, boolean effectMadeToken) {
+        Destination destination = outcome.destination();
         if (effectMadeToken && (destination instanceof Destination.Exile || destination instanceof Destination.Library)) {
             clearDynamicToken(gameData, target);
-            return;
+            return false;
         }
         switch (destination) {
-            case Destination.Hand ignored -> cards.forEach(card ->
-                    gameData.addCardToHand(ownerOfComponent(gameData, target, card, ownerId), card));
+            case Destination.Graveyard ignored -> {
+                cards.forEach(card -> graveyardService.putIntoGraveyard(gameData,
+                        ownerOfComponent(gameData, target, card, ownerId), card));
+                if (target.isMergedByMutation()) {
+                    queueComponentOrders(gameData, cards, ownerId, Zone.GRAVEYARD, null);
+                }
+            }
+            case Destination.Hand ignored -> cards.forEach(card -> {
+                UUID cardOwnerId = ownerOfComponent(gameData, target, card, ownerId);
+                gameData.addCardToHand(cardOwnerId, card);
+                outcome.riders(MoveRider.InHandUntilOwnersNextTurn.class)
+                        .forEach(rider -> markInHandUntilOwnersNextTurn(gameData, cardOwnerId, card, rider));
+            });
             case Destination.CommandZone ignored -> cards.forEach(card -> gameData.playerCommandZones
                     .computeIfAbsent(ownerOfComponent(gameData, target, card, ownerId), id -> new ArrayList<>())
                     .add(card));
@@ -506,10 +504,14 @@ public class PermanentRemovalService {
                 } else {
                     exileService.exileCard(gameData, cardOwnerId, card);
                 }
+                outcome.riders(MoveRider.Counters.class).forEach(counters ->
+                        gameData.addExiledCardCounters(card.getId(), counters.type(), counters.count()));
             });
             case Destination.Library library -> placeInLibrary(gameData, target, cards, ownerId, library);
-            default -> throw new IllegalArgumentException("Its cards aren't placed here: " + destination);
+            case Destination.Unplaced ignored ->
+                    throw new IllegalArgumentException("Its cards aren't placed here: " + destination);
         }
+        return destination instanceof Destination.Graveyard;
     }
 
     /**
@@ -552,322 +554,46 @@ public class PermanentRemovalService {
         }
     }
 
-    /**
-     * What a permanent dying to a graveyard looks back to as it leaves (CR 603.10a), read just before it leaves the
-     * battlefield.
-     */
-    private record DeathLookBack(boolean wasCreature, boolean wasLand, int power, int toughness,
-                                 List<TriggeredAbility> grantedZoneChangeAbilities,
-                                 Set<CardSubtype> creatureSubtypes, int undyingInstances, int persistInstances,
-                                 boolean creatureDeathTriggersSuppressed) {
-    }
-
-    /**
-     * Reads {@code target}'s {@link DeathLookBack} under the caller's query scope. Nothing here changes the game but
-     * the last-known subtypes recorded on {@code target} at the very end, which no layered read looks at.
-     */
-    private DeathLookBack lookBackAtDeath(GameData gameData, Permanent target) {
-        // CR 603.10a: a permanent that dies in the same batch as the effect giving it its creature type
-        // (e.g. an Aura that animates the land it enchants) was still a creature when the batch began.
-        DepartureSnapshot dying = gameData.leavingTogether.get(target.getId());
-        boolean wasCreature = dying.creature();
-        boolean wasLand = gameQueryService.isLand(gameData, target);
-        int dyingPowerAtDeath = wasCreature ? dying.power() : 0;
-        int dyingToughnessAtDeath = wasCreature ? dying.permanent().getLastKnownToughness() : 0;
-        List<TriggeredAbility> grantedZoneChangeAbilities = grantedZoneChangeAbilities(gameData, target);
-        Set<CardSubtype> creatureSubtypesAtDeath = wasCreature
-                ? effectiveCreatureSubtypesAtDeath(gameData, target)
-                : Set.of();
-        int undyingInstances = countUndyingInstances(gameData, target);
-        int persistInstances = countPersistInstances(gameData, target);
-        boolean creatureDeathTriggersSuppressed = gameQueryService.areCreatureDeathTriggersSuppressed(gameData, target);
-        snapshotEffectiveSubtypes(gameData, target);
-        return new DeathLookBack(wasCreature, wasLand, dyingPowerAtDeath, dyingToughnessAtDeath,
-                grantedZoneChangeAbilities, creatureSubtypesAtDeath, undyingInstances,
-                persistInstances, creatureDeathTriggersSuppressed);
-    }
-
-    /**
-     * The replacements of "put into a graveyard from the battlefield" that currently apply to the
-     * permanent {@code target}, one option per distinct outcome. Every permanent gets the ones that
-     * apply to any card or permanent (Rest in Peace, Leyline of the Void, Wheel of Sun and Moon, its own
-     * replacements, ...); only a creature gets the "if a creature would die" ones (Kalitas, blood
-     * counters, ...), matching what {@link #processGraveyardAndTriggers} applies. Replacements that only
-     * exile it collapse into a single {@link DeathExileReplacement.Kind#PLAIN} option. Options that keep
-     * the card (hand, library, the bottom of the library) come first, then the plain exile, then exiles
-     * with riders. Changes nothing, so its many board scans share one query scope.
-     */
-    public List<DeathExileReplacement> deathExileReplacementOptions(GameData gameData, Permanent target) {
-        return gameQueryService.withQueryScope(gameData, () -> deathExileReplacementOptionsInScope(gameData, target));
-    }
-
-    private List<DeathExileReplacement> deathExileReplacementOptionsInScope(GameData gameData, Permanent target) {
-        // The same test removePermanentToGraveyard uses: one leaving with the effect that animated it counts.
-        boolean creature = gameData.leftAsCreature(target.getId())
-                || gameQueryService.isCreature(gameData, target);
-        UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        if (controllerId == null) {
-            return List.of();
-        }
-        UUID ownerId = resolvePermanentOwner(gameData, target, controllerId);
-        boolean plain = false;
-        List<DeathExileReplacement> riders = new ArrayList<>();
-
-        if (exiledInsteadOfDying(gameData, target)) {
-            UUID trackingSourceId = gameData.exileInsteadOfDyingLinkedSource(target.getId());
-            if (trackingSourceId == null) {
-                plain = true;
-            } else {
-                Permanent source = gameQueryService.findPermanentById(gameData, trackingSourceId);
-                riders.add(new DeathExileReplacement(
-                        source != null ? GameText.builder().text("Exile it with ")
-                                .ref(FaceDownVisibility.ref(gameData, source)).build()
-                                : GameText.plain("Exile it with its source"),
-                        DeathExileReplacement.Kind.TRACKED, null, source != null ? source.getCard() : null,
-                        null, trackingSourceId));
-            }
-        }
-
-        boolean nontoken = !isToken(gameData, target.getCard());
-        NontokenCreatureDyingExileReplacement bloodCounter = creature && nontoken
-                ? nontokenCreatureDyingExileReplacement(gameData, target) : null;
-        if (bloodCounter != null) {
-            riders.add(new DeathExileReplacement(
-                    GameText.builder().text("Exile it with a blood counter (")
-                            .ref(FaceDownVisibility.ref(gameData, bloodCounter.sourceCard())).text(")").build(),
-                    DeathExileReplacement.Kind.BLOOD_COUNTER, null, bloodCounter.sourceCard(), null,
-                    bloodCounter.sourcePermanentId()));
-        }
-
-        List<OpponentDyingCreatureExileReplacement> opponentReplacements = creature
-                ? opponentDyingCreatureExileReplacements(gameData, controllerId, target.getCard()) : List.of();
-        for (OpponentDyingCreatureExileReplacement replacement : opponentReplacements) {
-            ExileOpponentCreaturesInsteadOfDyingEffect effect = replacement.effect();
-            if (!effect.addIceCounter() && effect.whenExiledEffect() == null && !effect.trackWithSource()
-                    && effect.lifeGainOnExile() == 0) {
-                plain = true;
-                continue;
-            }
-            boolean sameOutcomeOffered = !effect.trackWithSource() && riders.stream()
-                    .anyMatch(offered -> effect.equals(offered.effect())
-                            && replacement.controllerId().equals(offered.sourceControllerId()));
-            if (!sameOutcomeOffered) {
-                riders.add(new DeathExileReplacement(
-                        GameText.of(FaceDownVisibility.ref(gameData, replacement.sourceCard())),
-                        DeathExileReplacement.Kind.OPPONENT, effect, replacement.sourceCard(),
-                        replacement.controllerId(), replacement.sourcePermanentId()));
-            }
-        }
-
-        for (GraveyardService.GraveyardExile rider : graveyardService.graveyardExileRiders(
-                gameData, ownerId, controllerId, target)) {
-            GameText.ObjectRef sourceName = FaceDownVisibility.ref(gameData, rider.sourceCard());
-            riders.add(rider.effect().rider() == GraveyardExileReplacementEffect.Rider.VOID_COUNTER
-                    ? new DeathExileReplacement(GameText.builder().text("Exile it with a void counter (")
-                            .ref(sourceName).text(")").build(),
-                            DeathExileReplacement.Kind.VOID_COUNTER, null, rider.sourceCard(), null,
-                            rider.sourcePermanentId())
-                    : new DeathExileReplacement(GameText.builder().text("Exile it with ").ref(sourceName).build(),
-                            DeathExileReplacement.Kind.EXILED_WITH_PERMANENT, null, rider.sourceCard(), null,
-                            rider.sourcePermanentId()));
-        }
-
-        PlanarCreatureExileReplacement planar = creature ? planarCreatureExileReplacement(gameData) : null;
-        if (planar != null) {
-            riders.add(new DeathExileReplacement(planar.sourceCard().getName(),
-                    DeathExileReplacement.Kind.PLANAR, null, planar.sourceCard(), null, null));
-        }
-        if (gameData.hasFloatingEffectOnPlayer(controllerId, ExileControlledPermanentsInsteadOfDyingThisTurnEffect.class)) {
-            riders.add(new DeathExileReplacement("Exile it and return it at the beginning of the next end step",
-                    DeathExileReplacement.Kind.RETURN_AT_END_STEP, null, null, null, null));
-        }
-
-        plain = plain
-                || (!gameQueryService.hasLostPrintedAbilities(gameData, target)
-                        && GraveyardService.hasExileInsteadOfGraveyardReplacementEffect(target.getCard()))
-                || creature && ownSubtypeExileReplacement(gameData, target, controllerId,
-                        effectiveCreatureSubtypesAtDeath(gameData, target))
-                || creature && damagerExilesDyingCreature(gameData, target)
-                || creature && creatureExiledInsteadOfDyingThisTurn(gameData, controllerId)
-                || graveyardService.exilesBattlefieldCardPlainlyInsteadOfGraveyard(
-                        gameData, ownerId, target.getCard(), controllerId, target);
-
-        List<DeathExileReplacement> options = new ArrayList<>();
-        ReturnToHandReplacement returnToHand = findReturnToHandReplacement(gameData, target);
-        if (returnToHand != null) {
-            options.add(new DeathExileReplacement(
-                    GameText.builder().text("Return it to its owner's hand (")
-                            .ref(FaceDownVisibility.ref(gameData, returnToHand.source())).text(")").build(),
-                    DeathExileReplacement.Kind.RETURN_TO_HAND, null, returnToHand.source().getCard(), null,
-                    returnToHand.source().getId()));
-        }
-        DeathExileReplacement.Kind ownKind = graveyardService.ownDeathReplacementKind(gameData, target);
-        if (ownKind == DeathExileReplacement.Kind.LIBRARY || findMayLibraryReplacement(gameData, target) != null) {
-            options.add(new DeathExileReplacement("Put it into its owner's library",
-                    DeathExileReplacement.Kind.LIBRARY, null, null, null, null));
-        } else if (ownKind == DeathExileReplacement.Kind.EGG_COUNTERS) {
-            riders.add(new DeathExileReplacement("Exile it with egg counters",
-                    DeathExileReplacement.Kind.EGG_COUNTERS, null, target.getCard(), null, null));
-        } else if (ownKind == DeathExileReplacement.Kind.EXTRA_TURN) {
-            riders.add(new DeathExileReplacement("Exile it and take an extra turn",
-                    DeathExileReplacement.Kind.EXTRA_TURN, null, target.getCard(), null, null));
-        }
-        if (graveyardService.shufflesBattlefieldCardIntoLibrary(gameData, target)) {
-            options.add(new DeathExileReplacement("Shuffle it into its owner's library",
-                    DeathExileReplacement.Kind.SHUFFLE_INTO_LIBRARY, null, target.getCard(), null, null));
-        }
-        if (graveyardService.putsCardOnBottomOfLibraryInsteadOfGraveyard(gameData, ownerId, target.getCard(), target)) {
-            options.add(new DeathExileReplacement("Put it on the bottom of its owner's library",
-                    DeathExileReplacement.Kind.BOTTOM_OF_LIBRARY, null, null, null, null));
-        }
-        if (plain) {
-            options.add(new DeathExileReplacement("Exile it", DeathExileReplacement.Kind.PLAIN,
-                    null, null, null, null));
-        }
-        options.addAll(riders);
-        return withPositionKeys(options);
-    }
-
-    /**
-     * {@code options} each keyed by its position, so an answer picks one by key; labels that read the same to the
-     * chooser, such as two Void Maws or two face-down sources to an opponent, are numbered apart as the prompt renders
-     * them ({@link ChoiceOption#labelsFor}).
-     */
-    private static List<DeathExileReplacement> withPositionKeys(List<DeathExileReplacement> options) {
-        List<DeathExileReplacement> keyed = new ArrayList<>(options.size());
-        for (int i = 0; i < options.size(); i++) {
-            keyed.add(options.get(i).withKey(String.valueOf(i)));
-        }
-        return keyed;
-    }
-
-    private boolean isDeathExileReplacementChoicePending(GameData gameData, UUID permanentId) {
-        PendingInteraction.ColorChoice active = gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        return isDeathExileReplacementChoiceFor(active, permanentId)
-                || gameData.pendingInteractions.stream()
-                        .anyMatch(pending -> isDeathExileReplacementChoiceFor(pending, permanentId))
-                || gameData.deferredDeathReplacementChoices.stream()
-                        .anyMatch(pending -> isDeathExileReplacementChoiceFor(pending, permanentId));
-    }
-
-    private static boolean isDeathExileReplacementChoiceFor(PendingInteraction interaction, UUID permanentId) {
-        return interaction instanceof PendingInteraction.ColorChoice choice
-                && choice.context() instanceof ChoiceContext.DeathExileReplacementChoice context
-                && context.permanentId().equals(permanentId);
-    }
-
-    /**
-     * CR 616.1: asks the dying creature's controller which of {@code options} applies, before it
-     * leaves the battlefield: for the pending departure batch ({@code inDepartureBatch}), or for the
-     * stopped effect or choice completion that runs again once it is answered.
-     */
-    private void promptDeathExileReplacement(GameData gameData, Permanent target,
-                                             List<DeathExileReplacement> options, boolean inDepartureBatch) {
-        UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        openDeathReplacementChoice(gameData, new PendingInteraction.ColorChoice(
-                controllerId, target.getId(), null,
-                new ChoiceContext.DeathExileReplacementChoice(target.getId(), options, inDepartureBatch),
-                options.stream().map(DeathExileReplacement::option).toList(),
+    /** Asks {@code target}'s controller which of {@code outcomes} happens before it leaves the battlefield (CR 616.1). */
+    public void askMoveOutcome(GameData gameData, Permanent target, List<MoveOutcome> outcomes,
+                               boolean inDepartureBatch) {
+        zoneMoveReplacementService.ask(gameData, gameQueryService.findPermanentController(gameData, target.getId()),
+                target.getId(), new ChoiceContext.ZoneMoveChoice(new ChoiceContext.ZoneMoveChoice.Subject.OfPermanent(
+                        target.getId(), inDepartureBatch), outcomes),
                 GameText.builder().text("Choose which replacement effect applies to ")
-                        .ref(FaceDownVisibility.ref(gameData, target)).text(" dying.").build()));
+                        .ref(FaceDownVisibility.ref(gameData, target)).text(" dying.").build());
     }
 
     /**
-     * Opens a death replacement prompt, or holds it until the current group of simultaneous deaths
-     * ends so that every group's prompts open in APNAP order (CR 616.1, CR 101.4). One a mana ability
-     * activated during a payment prompt asks for its sacrifice nests in front of that prompt (CR 605.3a).
-     */
-    private void openDeathReplacementChoice(GameData gameData, PendingInteraction.ColorChoice choice) {
-        if (gameData.deathReplacementChoiceBatchDepth > 0) {
-            gameData.deferredDeathReplacementChoices.add(choice);
-        } else if (gameData.interaction.isAwaitingInput() && !gameData.interaction.nestsNewPrompt()) {
-            gameData.queueInteraction(choice);
-        } else {
-            interactionHandlerRegistry.begin(gameData, choice);
-        }
-    }
-
-    /** Starts a group of simultaneous deaths whose CR 616.1 prompts open together in APNAP order. */
-    public void beginDeathReplacementChoiceBatch(GameData gameData) {
-        gameData.deathReplacementChoiceBatchDepth++;
-    }
-
-    /** Ends a group started by {@link #beginDeathReplacementChoiceBatch}, opening its prompts in APNAP order. */
-    public void endDeathReplacementChoiceBatch(GameData gameData) {
-        if (gameData.deathReplacementChoiceBatchDepth <= 0 || --gameData.deathReplacementChoiceBatchDepth > 0) {
-            return;
-        }
-        List<PendingInteraction.ColorChoice> choices = new ArrayList<>(gameData.deferredDeathReplacementChoices);
-        gameData.deferredDeathReplacementChoices.clear();
-        int playerCount = gameData.orderedPlayerIds.size();
-        int activeIndex = Math.max(0, gameData.orderedPlayerIds.indexOf(gameData.activePlayerId));
-        choices.sort(java.util.Comparator.comparingInt(choice ->
-                Math.floorMod(gameData.orderedPlayerIds.indexOf(choice.playerId()) - activeIndex, playerCount)));
-        choices.forEach(choice -> openDeathReplacementChoice(gameData, choice));
-    }
-
-    /**
-     * CR 616.1 for one permanent of a {@link DepartureBatch} (see {@link DepartureService}): asks its
-     * controller which of {@code options} applies before the batch is performed. The answer is
-     * recorded on the pending batch.
-     */
-    public void askDepartureDeathReplacement(GameData gameData, Permanent target,
-                                             List<DeathExileReplacement> options, DepartureIntent intent) {
-        promptDeathExileReplacement(gameData, target, options, true);
-    }
-
-    /**
-     * Whether putting {@code permanent} into a graveyard from the battlefield needs its controller's answer first:
-     * two or more replacements compete (CR 616.1), or its only one is a "may". The departure batch asks exactly
-     * these. Changes nothing.
+     * Whether putting {@code permanent} into a graveyard from the battlefield needs its controller's answer first
+     * (CR 616.1). The departure batch asks exactly these. Changes nothing.
      */
     public boolean hasDeathReplacementQuestion(GameData gameData, Permanent permanent) {
-        return deathExileReplacementOptions(gameData, permanent).size() > 1
-                || hasMayLibraryReplacement(gameData, permanent);
-    }
-
-    /** Whether the dying creature {@code target} has a "you may put it on top of its owner's library instead". */
-    public boolean hasMayLibraryReplacement(GameData gameData, Permanent target) {
-        return findMayLibraryReplacement(gameData, target) != null;
+        return moveOutcomes(gameData, permanent, Destination.graveyard()).size() > 1;
     }
 
     /**
      * CR 616.1 for deaths a resolving effect causes: while that effect has changed nothing yet
-     * ({@link GameData#deathReplacementsCanRerunEffect}), asks each controller of a creature in
-     * {@code dying} with competing death replacements which one applies (or, when its only
-     * replacement is a granted "may" such as Pulmonic Sliver's, whether to apply it), in APNAP order, then stops the effect with {@link DeathReplacementChoicePending} so
-     * it is resolved again once every answer is in. The creatures stay on the battlefield until
-     * then, and the rerun's deaths consume the answers. Does nothing when no such choice is needed
-     * or the effect has already changed the game.
+     * ({@link GameData#deathReplacementsCanRerunEffect}), asks each controller of a permanent in {@code dying} whose
+     * replacements have several outcomes which one happens, in APNAP order, then stops the effect with
+     * {@link DeathReplacementChoicePending} so it is resolved again once every answer is in. The permanents stay on
+     * the battlefield until then, and the rerun's deaths consume the answers. Does nothing when no such choice is
+     * needed or the effect has already changed the game.
      */
     public void askDeathReplacementsBeforeRemoval(GameData gameData, List<Permanent> dying) {
         if (!gameData.deathReplacementsCanRerunEffect) {
             return;
         }
         boolean prompted = false;
-        beginDeathReplacementChoiceBatch(gameData);
-        try {
-            for (Permanent permanent : inApnapOrder(gameData, dying)) {
-                if (gameData.chosenDeathReplacementsForRerun.containsKey(permanent.getId())
-                        || isDeathExileReplacementChoicePending(gameData, permanent.getId())) {
-                    continue;
-                }
-                if (gameData.rerunMayLibraryChoices.contains(permanent.getId())) {
-                    continue;
-                }
-                List<DeathExileReplacement> options = deathExileReplacementOptions(gameData, permanent);
-                if (options.size() > 1) {
-                    promptDeathExileReplacement(gameData, permanent, options, false);
-                    prompted = true;
-                } else if (findMayLibraryReplacement(gameData, permanent) != null) {
-                    // Its only replacement is a "may": asked through the usual prompt, recorded for the rerun.
-                    gameData.rerunMayLibraryChoices.add(permanent.getId());
-                    offerMayLibraryReplacement(gameData, permanent);
-                    prompted = true;
-                }
+        for (Permanent permanent : inApnapOrder(gameData, dying)) {
+            if (gameData.chosenDeathReplacementsForRerun.containsKey(permanent.getId())) {
+                continue;
             }
-        } finally {
-            endDeathReplacementChoiceBatch(gameData);
+            List<MoveOutcome> outcomes = moveOutcomes(gameData, permanent, Destination.graveyard());
+            if (outcomes.size() > 1) {
+                askMoveOutcome(gameData, permanent, outcomes, false);
+                prompted = true;
+            }
         }
         if (prompted) {
             gameData.deathReplacementsCanRerunEffect = false;
@@ -883,18 +609,16 @@ public class PermanentRemovalService {
      */
     public boolean awaitsDeathReplacementChoiceBeforeRerun(GameData gameData) {
         PendingInteraction.ColorChoice active = gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        return !gameData.rerunMayLibraryChoices.isEmpty()
-                || gameData.pendingDepartureBatch != null && gameData.pendingDepartureBatch.isAwaitingAnswer()
+        return gameData.pendingDepartureBatch != null && gameData.pendingDepartureBatch.isAwaitingAnswer()
                 || isRerunDeathReplacementChoice(active)
-                || gameData.pendingInteractions.stream().anyMatch(PermanentRemovalService::isRerunDeathReplacementChoice)
-                || gameData.deferredDeathReplacementChoices.stream()
-                        .anyMatch(PermanentRemovalService::isRerunDeathReplacementChoice);
+                || gameData.pendingInteractions.stream().anyMatch(PermanentRemovalService::isRerunDeathReplacementChoice);
     }
 
     private static boolean isRerunDeathReplacementChoice(PendingInteraction interaction) {
         return interaction instanceof PendingInteraction.ColorChoice choice
-                && choice.context() instanceof ChoiceContext.DeathExileReplacementChoice context
-                && !context.inDepartureBatch();
+                && choice.context() instanceof ChoiceContext.ZoneMoveChoice move
+                && move.subject() instanceof ChoiceContext.ZoneMoveChoice.Subject.OfPermanent permanent
+                && !permanent.inDepartureBatch();
     }
 
     private List<Permanent> inApnapOrder(GameData gameData, List<Permanent> permanents) {
@@ -908,98 +632,69 @@ public class PermanentRemovalService {
     }
 
     /**
-     * Records the answer to a "you may put it on top of its owner's library instead" asked ahead of
-     * a stopped effect or choice completion (see {@link #askDeathReplacementsBeforeRemoval}), for its
-     * rerun to consume. Returns {@code false} when the choice for {@code permanentId} was not asked
-     * that way.
-     */
-    public boolean recordRerunMayLibraryChoice(GameData gameData, UUID permanentId, boolean accepted) {
-        if (!gameData.rerunMayLibraryChoices.remove(permanentId)) {
-            return false;
-        }
-        if (gameData.pendingDeathReplacementChoiceReplay == null) {
-            // The effect waiting on this answer was parked to resolve again; it must not rerun twice.
-            gameData.rerunCurrentEffectAfterInteraction = false;
-        }
-        gameData.chosenDeathReplacementsForRerun.put(permanentId, mayLibraryAnswer(accepted));
-        return true;
-    }
-
-    static DeathExileReplacement mayLibraryAnswer(boolean accepted) {
-        return accepted
-                ? new DeathExileReplacement("Put it into its owner's library",
-                        DeathExileReplacement.Kind.LIBRARY, null, null, null, null)
-                : new DeathExileReplacement("Put it into its owner's graveyard",
-                        DeathExileReplacement.Kind.NO_REPLACEMENT, null, null, null, null);
-    }
-
-    /**
-     * Records the replacement the creature's controller chose from {@code choice}, asked ahead of a stopped effect
+     * Records {@code chosen}, what becomes of the permanent {@code permanentId}, asked ahead of a stopped effect
      * or choice completion (see {@link #askDeathReplacementsBeforeRemoval}), for its rerun to consume. A choice
-     * asked for a departure batch is answered through {@link DepartureService#recordReplacementAnswer} instead.
+     * asked for a departure batch is answered through {@link DepartureService#recordOutcome} instead.
      */
-    public void resolveDeathExileReplacementChoice(GameData gameData,
-                                                   ChoiceContext.DeathExileReplacementChoice choice,
-                                                   String key) {
-        DeathExileReplacement chosen = chosenOption(choice.options(), key);
+    public void recordOutcomeForRerun(GameData gameData, UUID permanentId, MoveOutcome chosen) {
         if (gameData.pendingDeathReplacementChoiceReplay == null) {
             // The effect waiting on this answer was parked to resolve again; it must not rerun twice.
             // A stopped choice completion is completed again instead and leaves the parked effect alone.
             gameData.rerunCurrentEffectAfterInteraction = false;
         }
-        Permanent target = gameQueryService.findPermanentById(gameData, choice.permanentId());
+        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
         if (target == null) {
             return;
         }
-        gameLogService.append(gameData, choiceLogLine(target, chosen));
+        gameLogService.append(gameData, choiceLogLine(target.getCard(), chosen));
         gameData.chosenDeathReplacementsForRerun.put(target.getId(), chosen);
     }
 
     /**
-     * The public log line of a death replacement choice: the chosen option's label as {@link GameText}, so a
+     * The public log line of a replacement choice: the chosen option's label as {@link GameText}, so a
      * face-down source it names is named only to who could look at it, never the string the chooser was shown.
      */
-    static GameLogEntry choiceLogLine(Permanent target, DeathExileReplacement chosen) {
-        return GameLog.builder().card(target.getCard()).text(": its controller chooses \"").text(chosen.label())
+    static GameLogEntry choiceLogLine(Card moving, MoveOutcome chosen) {
+        return GameLog.builder().card(moving).text(": its controller chooses \"").text(chosen.label())
                 .text("\" as the replacement effect.").build();
     }
 
-    static DeathExileReplacement chosenOption(List<DeathExileReplacement> options, String key) {
-        return options.stream()
-                .filter(option -> option.key().equals(key))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Invalid replacement effect: " + key));
-    }
-
     /**
-     * Applies the parts of an opponent's "exile it instead" replacement that follow the exile: the
-     * replacement controller's life gain, and its rider once a card was actually exiled.
+     * What an opponent's "exile it instead" does besides exiling {@code dying}: life for its controller, then its
+     * effect, unless that is an ability that triggers "when you do" and the creature wasn't {@code exiled} after all.
      */
-    private void applyOpponentExileReplacementRiders(GameData gameData,
-                                                     OpponentDyingCreatureExileReplacement replacement,
-                                                     boolean exiled, boolean creatureExiled, int dyingPower) {
+    private void applyOpponentReplacement(GameData gameData, Permanent dying,
+                                          MoveRider.OpponentReplacement replacement, boolean exiled) {
         if (replacement.effect().lifeGainOnExile() > 0) {
             lifeSupport.applyGainLife(gameData, replacement.controllerId(),
                     replacement.effect().lifeGainOnExile(), replacement.sourceCard().getName());
         }
-        if (!exiled) {
+        CardEffect effect = replacement.effect().whenExiledEffect();
+        boolean asked = effect instanceof UnlessPaysEffect || effect instanceof MayEffect;
+        if (effect == null || !exiled && (asked || effect instanceof QueueReflexiveAbilityEffect)) {
             return;
         }
-        CardEffect whenExiledEffect = replacement.effect().whenExiledEffect();
-        if (whenExiledEffect == null) {
-            return;
-        }
-        if (whenExiledEffect instanceof UnlessPaysEffect || whenExiledEffect instanceof MayEffect) {
+        if (asked) {
             // "When you do, you may pay {2}. If you do, …" (Valentin, Dean of the Vein): a reflexive ability the
             // replacement made (CR 603.12), its "you may" asked as it resolves (CR 603.5).
             StackEntry reflexive = TriggeredAbilityStackService.madeAbility(replacement.sourceCard(),
                     replacement.controllerId(), replacement.sourceCard().getName() + "'s ability",
-                    List.of(whenExiledEffect), 0, replacement.sourcePermanentId());
+                    List.of(effect), 0, replacement.sourcePermanentId());
             reflexive.setNonTargeting(true);
             triggeredAbilityStackService.putMade(gameData, reflexive);
-        } else {
-            resolveMandatoryOpponentExileRider(gameData, replacement, whenExiledEffect, creatureExiled, dyingPower);
+            return;
         }
+        EffectHandler handler = effectHandlerRegistry.getHandler(effect);
+        if (handler == null) {
+            log.warn("No handler for opponent-exile rider: {}", effect.getClass().getSimpleName());
+            return;
+        }
+        // The replacement's own record, never put on the stack: its rider makes the "when you do" ability.
+        StackEntry carrier = StackEntry.carrier(replacement.sourceCard(), replacement.controllerId(),
+                replacement.sourceCard().getName() + "'s replacement effect", new ArrayList<>(List.of(effect)), 0,
+                replacement.sourcePermanentId());
+        carrier.setEventValue(Math.max(0, dying.getLastKnownPower() == null ? 0 : dying.getLastKnownPower()));
+        handler.resolve(gameData, carrier, effect);
     }
 
     /**
@@ -1013,23 +708,6 @@ public class PermanentRemovalService {
     /** {@code permanent} as it was before the event it is leaving in. */
     private static Permanent snapshotOfLeaving(GameData gameData, Permanent permanent) {
         return gameData.leavingTogether.get(permanent.getId()).permanent();
-    }
-
-    private Set<CardSubtype> effectiveCreatureSubtypesAtDeath(GameData gameData, Permanent permanent) {
-        // Its death replacements are also looked for before it leaves, when there is no snapshot yet.
-        DepartureSnapshot leaving = gameData.leavingTogether.get(permanent.getId());
-        Permanent subtypeSource = leaving != null ? leaving.permanent() : permanent;
-        return gameQueryService.withQueryScope(gameData, () -> {
-            Set<CardSubtype> subtypes = new java.util.HashSet<>(
-                    gameQueryService.effectiveCreatureSubtypes(gameData, subtypeSource));
-            for (CardSubtype subtype : CardSubtype.values()) {
-                if (gameQueryService.isCreatureSubtype(subtype)
-                        && gameQueryService.hasEffectiveSubtype(gameData, subtypeSource, subtype)) {
-                    subtypes.add(subtype);
-                }
-            }
-            return Set.copyOf(subtypes);
-        });
     }
 
     /**
@@ -1055,89 +733,19 @@ public class PermanentRemovalService {
         permanent.setLastKnownSubtypes(subtypes);
     }
 
-    private Zone leaveForHandInsteadOfDying(GameData gameData, Permanent target, ReturnToHandReplacement found) {
-        UUID dyingCreatureControllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        List<Card> leavingCards = new ArrayList<>(target.cardsLeavingBattlefield());
-        UUID ownerId = gameData.stolenCreatures.getOrDefault(target.getId(), dyingCreatureControllerId);
-        Zone leftFor = leave(gameData, target, Destination.hand());
-        if (leftFor == Zone.HAND && found.replacement().revealsReturnedCardUntilOwnerNextTurn()) {
-            markCardsRevealedInHandUntilOwnerNextTurn(gameData, found.source(), ownerId, leavingCards);
-        }
-        if (leftFor == Zone.HAND && found.replacement().preventsPlayingReturnedCardUntilOwnerNextTurn()) {
-            markCardsUnplayableInHandUntilOwnerNextTurn(gameData, found.source(), ownerId, leavingCards);
-        }
-        return leftFor;
-    }
-
-    private record ReturnToHandReplacement(Permanent source, DyingCreatureReturnToHandReplacementEffect replacement) {}
-
-    /**
-     * The first "return it to its owner's hand instead" replacement that applies to the dying {@code target}. The
-     * board scan shares one query scope, so each source's ability loss doesn't re-fingerprint the board.
-     */
-    private ReturnToHandReplacement findReturnToHandReplacement(GameData gameData, Permanent target) {
-        return gameQueryService.withQueryScope(gameData, () -> findReturnToHandReplacementInScope(gameData, target));
-    }
-
-    private ReturnToHandReplacement findReturnToHandReplacementInScope(GameData gameData, Permanent target) {
-        if (!gameQueryService.isCreature(gameData, target)) {
-            return null;
-        }
-
-        UUID dyingCreatureControllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        if (dyingCreatureControllerId == null) {
-            return null;
-        }
-
-        boolean dyingCreatureIsEnchanted = gameQueryService.isEnchanted(gameData, target);
-        for (UUID sourceControllerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
-            if (battlefield == null) {
-                continue;
-            }
-            for (Permanent source : battlefield) {
-                if (gameQueryService.hasLostAllAbilities(gameData, source)) {
-                    continue;
-                }
-                for (CardEffect effect : source.getCard().getStaticEffects()) {
-                    if (effect instanceof DyingCreatureReturnToHandReplacementEffect replacement
-                            && replacement.appliesTo(source, target, dyingCreatureIsEnchanted,
-                            sourceControllerId, dyingCreatureControllerId)) {
-                        return new ReturnToHandReplacement(source, replacement);
-                    }
-                }
-            }
-        }
-        return null;
-    }
-
-    private void markCardsRevealedInHandUntilOwnerNextTurn(GameData gameData, Permanent source, UUID ownerId,
-                                                            List<Card> cards) {
-        List<Card> hand = gameData.playerHands.get(ownerId);
-        if (hand == null) {
+    private void markInHandUntilOwnersNextTurn(GameData gameData, UUID ownerId, Card card,
+                                               MoveRider.InHandUntilOwnersNextTurn rider) {
+        if (gameData.playerHands.getOrDefault(ownerId, List.of()).stream()
+                .noneMatch(held -> held.getId().equals(card.getId()))) {
             return;
         }
-        for (Card card : cards) {
-            if (hand.stream().anyMatch(handCard -> handCard.getId().equals(card.getId()))) {
-                gameData.addFloatingEffect(FloatingContinuousEffect.onCard(
-                        FaceDownVisibility.ref(gameData, source).renderPublic(), source.getId(),
-                        ownerId, new CardRevealedInHandEffect(), card.getId(), Zone.HAND, Duration.UNTIL_YOUR_NEXT_TURN));
-            }
+        if (rider.revealed()) {
+            gameData.addFloatingEffect(FloatingContinuousEffect.onCard(rider.sourceName(), rider.sourceId(), ownerId,
+                    new CardRevealedInHandEffect(), card.getId(), Zone.HAND, Duration.UNTIL_YOUR_NEXT_TURN));
         }
-    }
-
-    private void markCardsUnplayableInHandUntilOwnerNextTurn(GameData gameData, Permanent source, UUID ownerId,
-                                                              List<Card> cards) {
-        List<Card> hand = gameData.playerHands.get(ownerId);
-        if (hand == null) {
-            return;
-        }
-        for (Card card : cards) {
-            if (hand.stream().anyMatch(handCard -> handCard.getId().equals(card.getId()))) {
-                gameData.addFloatingEffect(FloatingContinuousEffect.onCard(
-                        FaceDownVisibility.ref(gameData, source).renderPublic(), source.getId(),
-                        ownerId, new CardCantBePlayedFromHandEffect(), card.getId(), Zone.HAND, Duration.UNTIL_YOUR_NEXT_TURN));
-            }
+        if (rider.unplayable()) {
+            gameData.addFloatingEffect(FloatingContinuousEffect.onCard(rider.sourceName(), rider.sourceId(), ownerId,
+                    new CardCantBePlayedFromHandEffect(), card.getId(), Zone.HAND, Duration.UNTIL_YOUR_NEXT_TURN));
         }
     }
 
@@ -1392,104 +1000,18 @@ public class PermanentRemovalService {
     }
 
     /**
-     * Whether a resolved effect makes the creatures {@code controllerId} controls be exiled instead of dying this turn
-     * (CR 614.1): the one that exiles every creature, or one that exiles only an opponent's creatures, resolved by
-     * another player.
+     * The Lich's Duel Mastery that the life loss {@code outcome} brings with a permanent of {@code controllerId}'s
+     * (The Doctor's Tomb: "instead exile it and that creature's controller loses N life") would sacrifice instead
+     * (CR 614.6), or {@code null}. Its own death replacements are chosen inside the same replacement process, before
+     * anything happens (CR 616.1f).
      */
-    private static boolean creatureExiledInsteadOfDyingThisTurn(GameData gameData, UUID controllerId) {
-        return gameData.floatingEffectsOfTypes(ExileCreaturesInsteadOfDyingThisTurnEffect.class).stream()
-                .anyMatch(fe -> !((ExileCreaturesInsteadOfDyingThisTurnEffect) fe.effect()).opponentsOnly()
-                        || !controllerId.equals(fe.affectedPlayerId()));
-    }
-
-    private PlanarCreatureExileReplacement planarCreatureExileReplacement(GameData gameData) {
-        if (gameData.planechase == null) {
-            return null;
-        }
-        for (var planar : gameData.planechase.faceUp) {
-            ExileCreaturesInsteadOfDyingWithLifeLossEffect effect = planar.getCard()
-                    .getStaticEffects().stream()
-                    .filter(ExileCreaturesInsteadOfDyingWithLifeLossEffect.class::isInstance)
-                    .map(ExileCreaturesInsteadOfDyingWithLifeLossEffect.class::cast)
-                    .findFirst().orElse(null);
-            if (effect != null) {
-                return new PlanarCreatureExileReplacement(effect, planar.getCard());
-            }
-        }
-        return null;
-    }
-
-    private record PlanarCreatureExileReplacement(
-            ExileCreaturesInsteadOfDyingWithLifeLossEffect effect,
-            Card sourceCard) {}
-
-    /**
-     * The Lich's Duel Mastery that the life loss of a face-up plane's "if a creature would die, instead exile it and
-     * that creature's controller loses N life" (The Doctor's Tomb) would sacrifice instead (CR 614.6) if
-     * {@code dying} died now with {@code chosen} as its controller's choice ({@code null} when nothing was chosen,
-     * then the plane's is the replacement when it is its only option), or {@code null}. Its own death replacements
-     * are chosen inside the same replacement process, before anything happens (CR 616.1f). {@code options}
-     * supplies {@code dying}'s death replacement options and is only computed when such a plane is face up.
-     */
-    public Permanent planarLifeLossSacrifice(GameData gameData, Permanent dying, UUID controllerId,
-                                             DeathExileReplacement chosen,
-                                             Supplier<List<DeathExileReplacement>> options) {
-        PlanarCreatureExileReplacement planar = planarCreatureExileReplacement(gameData);
-        if (planar == null || controllerId == null || planar.effect().lifeLoss() <= 0
-                || !gameQueryService.isCreature(gameData, dying)) {
-            return null;
-        }
-        boolean planarApplies;
-        if (chosen != null) {
-            planarApplies = chosen.kind() == DeathExileReplacement.Kind.PLANAR;
-        } else {
-            List<DeathExileReplacement> dyingOptions = options.get();
-            planarApplies = dyingOptions.size() == 1
-                    && dyingOptions.getFirst().kind() == DeathExileReplacement.Kind.PLANAR;
-        }
-        if (!planarApplies || !gameQueryService.canPlayerLoseLife(gameData, controllerId)) {
+    public Permanent lifeLossSacrifice(GameData gameData, UUID controllerId, MoveOutcome outcome) {
+        if (outcome.riders(MoveRider.LifeLoss.class).stream().noneMatch(loss -> loss.amount() > 0)
+                || !gameQueryService.canPlayerLoseLife(gameData, controllerId)) {
             return null;
         }
         var sacrifice = lifeSupport.lifeLossSacrifice(gameData, controllerId);
         return sacrifice == null ? null : gameQueryService.findPermanentById(gameData, sacrifice.permanentId());
-    }
-
-    /** Whether {@code target} is exiled instead of being put into a graveyard, with no choice. Changes nothing. */
-    private boolean exiledInsteadOfDying(GameData gameData, Permanent target) {
-        return gameQueryService.withQueryScope(gameData, () -> exiledInsteadOfDyingInScope(gameData, target));
-    }
-
-    /** {@link #exiledInsteadOfDying}'s reads, which share one query scope. */
-    private boolean exiledInsteadOfDyingInScope(GameData gameData, Permanent target) {
-        boolean permanentGraveyardReplacement = !gameQueryService.hasLostPrintedAbilities(gameData, target)
-                && (GraveyardService.exilesItsOwnPermanentInsteadOfGraveyard(target.getCard())
-                        || GraveyardService.hasExileInsteadOfGraveyardReplacementEffect(target.getCard()));
-        // A perpetual change is made to the card; a face-down permanent has none of its card's text (CR 708.2a).
-        boolean perpetualGraveyardReplacement = !gameQueryService.hasLostAllAbilities(gameData, target)
-                && !target.isFaceDown()
-                && target.getOriginalCard() != null
-                && gameData.perpetualExileInsteadOfDyingCardIds.contains(target.getOriginalCard().getId());
-        return exileIfLeavesBattlefieldApplies(gameData, target)
-                || target.isExileIfDying() && gameQueryService.grantedAbilitySurvivesRemoval(
-                        gameData, target, target.getExileIfDyingTimestamp())
-                || gameData.exilesInsteadOfDying(target.getId())
-                || target.getCounterCount(CounterType.FINALITY) > 0
-                || permanentGraveyardReplacement
-                || perpetualGraveyardReplacement;
-    }
-
-    /**
-     * Whether "if this would leave the battlefield, exile it instead of putting it anywhere else" applies to
-     * {@code target}: the replacement a resolving spell or ability created ({@link Permanent#isExileIfLeavesBattlefield},
-     * Whip of Erebos, unearth), which isn't an ability of the permanent and so survives it losing its abilities, or
-     * the permanent's own {@link ExileIfLeavesBattlefieldEffect} ability as the layer system leaves it: a printed one
-     * (Personal Decoy) is gone while it has lost its abilities, a gained one (Geth, Thane of Contracts) only to a
-     * removal newer than the grant (CR 613.1f, 613.7). Changes nothing.
-     */
-    public boolean exileIfLeavesBattlefieldApplies(GameData gameData, Permanent target) {
-        return target.isExileIfLeavesBattlefield()
-                || !gameQueryService.currentStaticEffectsOfType(gameData, target, ExileIfLeavesBattlefieldEffect.class)
-                        .isEmpty();
     }
 
     private record RemovedPermanentInfo(UUID controllerId, UUID ownerId, boolean hadPrintedAbilities, Card lastKnownCard) {}
@@ -1952,547 +1474,6 @@ public class PermanentRemovalService {
         }
     }
 
-    /**
-     * Liesa, Forgotten Archangel: true when a player other than {@code controllerId} controls a
-     * permanent with "if a creature an opponent controls would die, exile it instead".
-     */
-    private OpponentDyingCreatureExileReplacement opponentDyingCreatureExileReplacement(
-            GameData gameData, UUID controllerId, Card dyingCard) {
-        List<OpponentDyingCreatureExileReplacement> replacements =
-                opponentDyingCreatureExileReplacements(gameData, controllerId, dyingCard);
-        return replacements.isEmpty() ? null : replacements.getFirst();
-    }
-
-    /** Every applicable "exile it instead" replacement controlled by an opponent of {@code controllerId}. */
-    private List<OpponentDyingCreatureExileReplacement> opponentDyingCreatureExileReplacements(
-            GameData gameData, UUID controllerId, Card dyingCard) {
-        List<OpponentDyingCreatureExileReplacement> replacements = new ArrayList<>();
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (playerId.equals(controllerId)) {
-                continue;
-            }
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) {
-                continue;
-            }
-            for (Permanent permanent : battlefield) {
-                if (gameQueryService.hasLostAllAbilities(gameData, permanent)) {
-                    continue;
-                }
-                permanent.getCard().getStaticEffects().stream()
-                        .filter(ExileOpponentCreaturesInsteadOfDyingEffect.class::isInstance)
-                        .map(ExileOpponentCreaturesInsteadOfDyingEffect.class::cast)
-                        .filter(candidate -> !candidate.nontokenOnly() || !isToken(gameData, dyingCard))
-                        .findFirst()
-                        .ifPresent(effect -> replacements.add(new OpponentDyingCreatureExileReplacement(
-                                effect, permanent.getCard(), playerId, permanent.getId())));
-            }
-        }
-        for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
-            if (leaving.controllerId().equals(controllerId)
-                    || gameQueryService.findPermanentById(gameData, leaving.permanentId()) != null) {
-                continue;
-            }
-            Permanent permanent = leaving.permanent();
-            permanent.getCard().getStaticEffects().stream()
-                    .filter(ExileOpponentCreaturesInsteadOfDyingEffect.class::isInstance)
-                    .map(ExileOpponentCreaturesInsteadOfDyingEffect.class::cast)
-                    .filter(candidate -> !candidate.nontokenOnly() || !isToken(gameData, dyingCard))
-                    .findFirst()
-                    .ifPresent(effect -> replacements.add(new OpponentDyingCreatureExileReplacement(
-                            effect, permanent.getCard(), leaving.controllerId(), permanent.getId())));
-        }
-        return replacements;
-    }
-
-    private record OpponentDyingCreatureExileReplacement(
-            ExileOpponentCreaturesInsteadOfDyingEffect effect,
-            Card sourceCard,
-            UUID controllerId,
-            UUID sourcePermanentId) {}
-
-    private boolean ownSubtypeExileReplacement(GameData gameData, Permanent dyingPermanent,
-                                               UUID dyingControllerId,
-                                               Set<CardSubtype> dyingSubtypes) {
-        if (dyingSubtypes.isEmpty()) {
-            return false;
-        }
-
-        if (!gameData.losesAllAbilitiesByEffect(dyingPermanent)
-                && hasOwnSubtypeExileReplacement(dyingPermanent.getCard(), dyingSubtypes)) {
-            return true;
-        }
-
-        List<Permanent> battlefield = gameData.playerBattlefields.get(dyingControllerId);
-        if (battlefield != null && battlefield.stream()
-                .anyMatch(source -> hasOwnSubtypeExileReplacement(
-                        LayerSystemService.currentCard(gameData, source), dyingSubtypes)
-                        && !gameQueryService.hasLostPrintedAbilities(gameData, source))) {
-            return true;
-        }
-
-        for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
-            if (dyingControllerId.equals(leaving.controllerId())
-                    && !gameData.losesAllAbilitiesByEffect(leaving.permanent())
-                    && hasOwnSubtypeExileReplacement(leaving.permanent().getCard(), dyingSubtypes)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private NontokenCreatureDyingExileReplacement nontokenCreatureDyingExileReplacement(
-            GameData gameData, Permanent dyingPermanent) {
-        if (dyingPermanent != null && hasBloodCounterExileReplacement(gameData, dyingPermanent)) {
-            return new NontokenCreatureDyingExileReplacement(
-                    dyingPermanent.getCard(), dyingPermanent.getId());
-        }
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            if (battlefield == null) {
-                continue;
-            }
-            for (Permanent permanent : battlefield) {
-                if (hasBloodCounterExileReplacement(gameData, permanent)) {
-                    return new NontokenCreatureDyingExileReplacement(
-                            permanent.getCard(), permanent.getId());
-                }
-            }
-        }
-        for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
-            Permanent permanent = leaving.permanent();
-            if (!gameData.losesAllAbilitiesByEffect(permanent)
-                    && permanent.getCard().getStaticEffects().stream()
-                    .anyMatch(ExileNontokenCreaturesInsteadOfDyingWithBloodCounterEffect.class::isInstance)) {
-                return new NontokenCreatureDyingExileReplacement(
-                        permanent.getCard(), permanent.getId());
-            }
-        }
-        return null;
-    }
-
-    private boolean hasBloodCounterExileReplacement(GameData gameData, Permanent permanent) {
-        return permanent.getCard().getStaticEffects().stream()
-                .anyMatch(ExileNontokenCreaturesInsteadOfDyingWithBloodCounterEffect.class::isInstance)
-                && !gameQueryService.hasLostPrintedAbilities(gameData, permanent);
-    }
-
-    private record NontokenCreatureDyingExileReplacement(Card sourceCard, UUID sourcePermanentId) {
-    }
-
-    private boolean hasOwnSubtypeExileReplacement(Card sourceCard, Set<CardSubtype> dyingSubtypes) {
-        return sourceCard.getStaticEffects().stream()
-                .filter(ExileOwnCreaturesOfSubtypeInsteadOfDyingEffect.class::isInstance)
-                .map(ExileOwnCreaturesOfSubtypeInsteadOfDyingEffect.class::cast)
-                .anyMatch(effect -> dyingSubtypes.contains(effect.subtype()));
-    }
-
-    /**
-     * Frostwielder / Kumano's Blessing: true when a permanent that damaged {@code dying} this turn
-     * has "if a creature dealt damage by this creature this turn would die, exile it instead" —
-     * printed on the permanent itself, or on an Aura currently attached to it.
-     */
-    private boolean damagerExilesDyingCreature(GameData gameData, Permanent dying) {
-        UUID dyingId = dying.getId();
-        if (damagedBy(gameData, dying.getId(), dyingId)
-                && (hasExileDamagedCreaturesInsteadOfDying(gameData, dying)
-                || auraOnSourceExilesDamagedCreatures(gameData, dying.getId()))) {
-            return true;
-        }
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent source : battlefield) {
-                if (!damagedBy(gameData, source.getId(), dyingId)) {
-                    continue;
-                }
-                if (hasExileDamagedCreaturesInsteadOfDying(gameData, source)
-                        || auraOnSourceExilesDamagedCreatures(gameData, source.getId())) {
-                    return true;
-                }
-            }
-        }
-        if (controlledSourceExilesDyingCreature(gameData, dyingId)) {
-            return true;
-        }
-        // A resolved "exile it instead" effect on what a creature does (Runesword) applies to the creature as it last
-        // existed after it leaves the battlefield, until end of turn.
-        if (gameData.floatingEffectsOfTypes(ExileCreaturesDamagedBySourceInsteadOfDyingEffect.class).stream()
-                .anyMatch(effect -> effect.affectedPermanentId() != null
-                        && damagedBy(gameData, effect.affectedPermanentId(), dyingId))) {
-            return true;
-        }
-        for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
-            Permanent source = leaving.permanent();
-            if (leaving.creature() && damagedBy(gameData, source.getId(), dyingId)
-                    && (hasExileDamagedCreaturesInsteadOfDying(gameData, source)
-                    || auraOnSourceExilesDamagedCreatures(gameData, source.getId()))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Whether the permanent {@code sourceId} dealt damage this turn to the creature {@code dyingId}: the dying permanent
-     * itself, read by its id even once its departure is recorded (a creature that left and returned is a new object
-     * with a new id, CR 400.7).
-     */
-    private static boolean damagedBy(GameData gameData, UUID sourceId, UUID dyingId) {
-        return DamageHistory.any(gameData.turnHistory(), DamageHistory.by(sourceId)
-                .and(DamageHistory.toPermanent(dyingId)).and(DamageHistory.toCreature()));
-    }
-
-    private boolean controlledSourceExilesDyingCreature(GameData gameData, UUID dyingId) {
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent effectSource : battlefield) {
-                if (!hasControlledSourceExileReplacement(gameData, effectSource)) {
-                    continue;
-                }
-                UUID controllerId = gameQueryService.findPermanentController(gameData, effectSource.getId());
-                if (controllerId != null && DamageHistory.any(gameData.turnHistory(),
-                        DamageHistory.byController(controllerId).and(DamageHistory.toPermanent(dyingId))
-                                .and(DamageHistory.toCreature()))) {
-                    return true;
-                }
-            }
-        }
-        for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
-            if (leaving.creature()
-                    && hasControlledSourceExileReplacement(gameData, leaving.permanent())
-                    && DamageHistory.any(gameData.turnHistory(), DamageHistory.byController(leaving.controllerId())
-                    .and(DamageHistory.toPermanent(dyingId)).and(DamageHistory.toCreature()))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean hasControlledSourceExileReplacement(GameData gameData, Permanent effectSource) {
-        return LayerSystemService.currentCard(gameData, effectSource).getStaticEffects().stream()
-                .anyMatch(ExileCreaturesDamagedByControlledSourceInsteadOfDyingEffect.class::isInstance)
-                && !gameQueryService.hasLostAllAbilities(gameData, effectSource);
-    }
-
-    private boolean hasExileDamagedCreaturesInsteadOfDying(GameData gameData, Permanent permanent) {
-        return gameData.hasFloatingEffectOnPermanent(permanent.getId(),
-                ExileCreaturesDamagedBySourceInsteadOfDyingEffect.class)
-                || (LayerSystemService.currentCard(gameData, permanent).getStaticEffects().stream()
-                        .anyMatch(ExileCreaturesDamagedBySourceInsteadOfDyingEffect.class::isInstance)
-                && !gameQueryService.hasLostAllAbilities(gameData, permanent));
-    }
-
-    private boolean auraOnSourceExilesDamagedCreatures(GameData gameData, UUID sourceId) {
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent aura : battlefield) {
-                if (aura.isAttached()
-                        && sourceId.equals(aura.getAttachedTo())
-                        && hasExileDamagedCreaturesInsteadOfDying(gameData, aura)) {
-                    return true;
-                }
-            }
-        }
-        for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
-            Permanent aura = leaving.permanent();
-            if (aura.isAttached()
-                    && sourceId.equals(aura.getAttachedTo())
-                    && hasExileDamagedCreaturesInsteadOfDying(gameData, aura)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Runs one event's trigger detection under one query scope. Its abilities all trigger on that event
-     * (CR 603.2) and are put on the stack later (CR 603.3), and the collectors write only state the layered
-     * board and the static-bonus assembly never read (triggered abilities, queued choices and may abilities,
-     * log lines, once-per-turn markers), so their per-permanent queries share one board and bonus memo
-     * instead of each re-fingerprinting the board. State an assembly may read (the death counts, the
-     * graveyard look-back exclusions) is written between such scopes, never inside one.
-     */
-    private void collectTriggersInScope(GameData gameData, Runnable collectors) {
-        gameQueryService.withQueryScope(gameData, () -> {
-            collectors.run();
-            return null;
-        });
-    }
-
-    /**
-     * Sends a removed permanent's card to the graveyard and fires all death/graveyard triggers.
-     */
-    private void processGraveyardAndTriggers(GameData gameData, Permanent target,
-                                              boolean wasCreature,
-                                              boolean wasLand,
-                                              Set<CardSubtype> creatureSubtypesAtDeath,
-                                              int undyingInstances, int persistInstances,
-                                              UUID controllerId, UUID ownerId,
-                                              int dyingPowerAtDeath,
-                                              int dyingToughnessAtDeath,
-                                              boolean creatureDeathTriggersSuppressed,
-                                              boolean wasSacrificed,
-                                              boolean hadPrintedAbilitiesAtDeparture,
-                                              DeathExileReplacement chosenReplacement) {
-        Permanent graveyardSnapshot = new Permanent(target);
-        graveyardSnapshot.setLastKnownLostPrintedAbilities(!hadPrintedAbilitiesAtDeparture);
-        boolean wentToGraveyard = false;
-        int exiledFromBattlefield = 0;
-        PlanarCreatureExileReplacement planarExileReplacement = wasCreature
-                ? planarCreatureExileReplacement(gameData) : null;
-        // Disturb back-face (etc.): exile-instead is printed on the current face; the physical
-        // card that leaves is still originalCard / meld components.
-        NontokenCreatureDyingExileReplacement bloodCounterReplacement = wasCreature
-                && !isToken(gameData, target.getCard())
-                ? nontokenCreatureDyingExileReplacement(gameData, target)
-                : null;
-        OpponentDyingCreatureExileReplacement opponentExileReplacement = wasCreature
-                && bloodCounterReplacement == null
-                ? opponentDyingCreatureExileReplacement(gameData, controllerId, target.getCard())
-                : null;
-        boolean ownSubtypeExileReplacement = wasCreature
-                && ownSubtypeExileReplacement(gameData, target, controllerId, creatureSubtypesAtDeath);
-        boolean controlledPermanentExileReplacement = gameData.hasFloatingEffectOnPlayer(
-                controllerId, ExileControlledPermanentsInsteadOfDyingThisTurnEffect.class);
-        boolean exileInstead = (hadPrintedAbilitiesAtDeparture
-                        && GraveyardService.hasExileInsteadOfGraveyardReplacementEffect(target.getCard()))
-                || opponentExileReplacement != null
-                || bloodCounterReplacement != null
-                || ownSubtypeExileReplacement
-                || (wasCreature && damagerExilesDyingCreature(gameData, target))
-                || planarExileReplacement != null
-                || (wasCreature && creatureExiledInsteadOfDyingThisTurn(gameData, controllerId))
-                || controlledPermanentExileReplacement;
-        if (chosenReplacement != null && EnumSet.of(DeathExileReplacement.Kind.LIBRARY,
-                DeathExileReplacement.Kind.BOTTOM_OF_LIBRARY, DeathExileReplacement.Kind.SHUFFLE_INTO_LIBRARY,
-                DeathExileReplacement.Kind.EGG_COUNTERS, DeathExileReplacement.Kind.EXTRA_TURN)
-                .contains(chosenReplacement.kind())) {
-            // The card's own replacement, or a library replacement for its owner's graveyard, was chosen; it
-            // applies as the card heads to the graveyard.
-            exileInstead = false;
-            bloodCounterReplacement = null;
-            opponentExileReplacement = null;
-            planarExileReplacement = null;
-            controlledPermanentExileReplacement = false;
-        } else if (chosenReplacement != null && chosenReplacement.kind().exiles()
-                && chosenReplacement.kind() != DeathExileReplacement.Kind.TRACKED) {
-            // CR 616.1: only the replacement the creature's controller chose applies.
-            DeathExileReplacement.Kind kind = chosenReplacement.kind();
-            exileInstead = true;
-            if (kind != DeathExileReplacement.Kind.BLOOD_COUNTER) {
-                bloodCounterReplacement = null;
-            } else if (bloodCounterReplacement == null) {
-                bloodCounterReplacement = new NontokenCreatureDyingExileReplacement(
-                        chosenReplacement.sourceCard(), chosenReplacement.sourcePermanentId());
-            }
-            opponentExileReplacement = kind == DeathExileReplacement.Kind.OPPONENT
-                    ? new OpponentDyingCreatureExileReplacement(chosenReplacement.effect(),
-                            chosenReplacement.sourceCard(), chosenReplacement.sourceControllerId(),
-                            chosenReplacement.sourcePermanentId())
-                    : null;
-            if (kind != DeathExileReplacement.Kind.PLANAR) {
-                planarExileReplacement = null;
-            }
-            controlledPermanentExileReplacement = kind == DeathExileReplacement.Kind.RETURN_AT_END_STEP;
-        }
-        Card werewhatCompanion = detachWerewhatCompanion(gameData, target);
-        List<Card> leavingCards = new ArrayList<>(target.cardsLeavingBattlefield());
-        if (werewhatCompanion != null) {
-            leavingCards.add(werewhatCompanion);
-        }
-        for (Card leaving : leavingCards) {
-            UUID leavingOwnerId = target.isMergedByMutation() || (werewhatCompanion != null
-                    && werewhatCompanion.getId().equals(leaving.getId()))
-                    ? ownerOfCard(gameData, leaving, ownerId) : ownerId;
-            if (exileInstead) {
-                boolean isBloodCounterExile = bloodCounterReplacement != null
-                        && leaving.getId().equals(target.getCard().getId());
-                if (isBloodCounterExile) {
-                    exileService.exileCard(gameData, leavingOwnerId, leaving,
-                            bloodCounterReplacement.sourcePermanentId());
-                    gameData.addExiledCardCounters(leaving.getId(), CounterType.BLOOD, 1);
-                } else if (chosenReplacement != null
-                        && chosenReplacement.kind() == DeathExileReplacement.Kind.EXILED_WITH_PERMANENT
-                        && leaving.getId().equals(target.getCard().getId())) {
-                    exileService.exileCard(gameData, leavingOwnerId, leaving,
-                            chosenReplacement.sourcePermanentId());
-                } else if (chosenReplacement != null
-                        && chosenReplacement.kind() == DeathExileReplacement.Kind.VOID_COUNTER
-                        && leaving.getId().equals(target.getCard().getId())) {
-                    exileService.exileCard(gameData, leavingOwnerId, leaving);
-                    gameData.addExiledCardCounters(leaving.getId(), CounterType.VOID, 1);
-                } else if (opponentExileReplacement != null
-                        && opponentExileReplacement.effect().trackWithSource()) {
-                    exileService.exileCard(gameData, leavingOwnerId, leaving,
-                            opponentExileReplacement.sourcePermanentId());
-                } else {
-                    exileService.exileCard(gameData, leavingOwnerId, leaving);
-                }
-                if (opponentExileReplacement != null && opponentExileReplacement.effect().addIceCounter()) {
-                    gameData.addExiledCardCounters(leaving.getId(), CounterType.ICE, 1);
-                }
-                exiledFromBattlefield++;
-                gameLogService.append(gameData,
-                        isBloodCounterExile
-                                ? GameLog.cardThen(leaving,
-                                " is exiled with a blood counter instead of being put into a graveyard.")
-                                : GameLog.cardThen(leaving,
-                                " is exiled instead of being put into a graveyard."));
-                if (controlledPermanentExileReplacement
-                        && !isToken(gameData, leaving)
-                        && gameData.findExiledCard(leaving.getId()) != null) {
-                    gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
-                            controllerId, leaving,
-                            new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY),
-                                    new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE))),
-                            null, null, null,
-                            DelayedExiledCardReturns.exiled(gameData, List.of(leaving.getId()))));
-                }
-                } else if (chosenReplacement != null
-                        && chosenReplacement.kind() == DeathExileReplacement.Kind.SHUFFLE_INTO_LIBRARY
-                        && leaving.getId().equals(target.getCard().getId())) {
-                    graveyardService.shuffleIntoLibraryInsteadOfGraveyard(gameData, leavingOwnerId, leaving);
-                } else if (chosenReplacement != null
-                        && chosenReplacement.kind() == DeathExileReplacement.Kind.BOTTOM_OF_LIBRARY
-                        && graveyardService.putsCardOnBottomOfLibraryInsteadOfGraveyard(
-                                gameData, leavingOwnerId, leaving, graveyardSnapshot)) {
-                    graveyardService.putOnBottomOfLibraryInsteadOfGraveyard(gameData, leavingOwnerId, leaving);
-                } else {
-                    boolean enteredGraveyard = graveyardService.addCardToGraveyard(
-                            gameData, leavingOwnerId, leaving, Zone.BATTLEFIELD, controllerId, graveyardSnapshot,
-                            creatureDeathTriggersSuppressed);
-                if (enteredGraveyard) {
-                    wentToGraveyard = true;
-                } else if (gameData.findExiledCard(leaving.getId()) != null) {
-                    exiledFromBattlefield++;
-                }
-            }
-        }
-        if (target.isMergedByMutation()) {
-            queueComponentOrders(gameData, target.cardsLeavingBattlefield(), ownerId, Zone.GRAVEYARD, null);
-        }
-        if (opponentExileReplacement != null) {
-            applyOpponentExileReplacementRiders(gameData, opponentExileReplacement,
-                    exiledFromBattlefield > 0, wasCreature && exiledFromBattlefield > 0, dyingPowerAtDeath);
-        }
-        if (planarExileReplacement != null && exiledFromBattlefield > 0) {
-            lifeSupport.applyLifeLoss(gameData, controllerId,
-                    planarExileReplacement.effect().lifeLoss(),
-                    planarExileReplacement.sourceCard().getName());
-        }
-        if (wasCreature) {
-            target.setLastKnownToughness(dyingToughnessAtDeath);
-        }
-        if (wentToGraveyard) {
-            if (!creatureDeathTriggersSuppressed) {
-                collectUndyingTrigger(gameData, target, controllerId, undyingInstances, wasCreature);
-                collectPersistTriggers(gameData, target, controllerId, persistInstances, wasCreature);
-            }
-            recordEnchantedPermanentDeparture(gameData, target.getId(),
-                    controllerId);
-        }
-    }
-
-    private UUID exilingControllerId(GameData gameData) {
-        if (gameData.currentlyResolvingControllerId != null) {
-            return gameData.currentlyResolvingControllerId;
-        }
-        return gameData.pendingEffectResolutionEntry == null
-                ? null : gameData.pendingEffectResolutionEntry.getControllerId();
-    }
-
-    private void resolveMandatoryOpponentExileRider(
-            GameData gameData, OpponentDyingCreatureExileReplacement replacement,
-            CardEffect rider, boolean creatureExiled, int dyingPowerAtDeath) {
-        if (!creatureExiled) {
-            return;
-        }
-        EffectHandler handler = effectHandlerRegistry.getHandler(rider);
-        if (handler == null) {
-            log.warn("No handler for mandatory opponent-exile rider: {}", rider.getClass().getSimpleName());
-            return;
-        }
-        // The replacement's own record, never put on the stack: its rider makes the "when you do" ability.
-        StackEntry riderEntry = StackEntry.carrier(
-                replacement.sourceCard(),
-                replacement.controllerId(),
-                replacement.sourceCard().getName() + "'s replacement effect",
-                new ArrayList<>(List.of(rider)),
-                0,
-                replacement.sourcePermanentId());
-        riderEntry.setEventValue(Math.max(0, dyingPowerAtDeath));
-        handler.resolve(gameData, riderEntry, rider);
-    }
-
-    /**
-     * Asks whether to apply the dying creature {@code target}'s "you may put it on top of its owner's
-     * library instead" through the usual may prompt; the answer's handler decides what happens to it.
-     * Returns {@code false} when it has no such replacement.
-     */
-    public boolean offerMayLibraryReplacement(GameData gameData, Permanent target) {
-        PutOnTopOfLibraryInsteadOfDyingEffect replacement = findMayLibraryReplacement(gameData, target);
-        if (replacement == null) {
-            return false;
-        }
-
-        UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        if (controllerId == null) {
-            return false;
-        }
-        if (gameData.pendingMayAbilities.stream()
-                .anyMatch(ability -> target.getId().equals(ability.sourcePermanentId())
-                        && ability.effects().stream().anyMatch(PutOnTopOfLibraryInsteadOfDyingEffect.class::isInstance))) {
-            return true;
-        }
-        gameData.pendingMayAbilities.add(new PendingMayAbility(
-                target.getCard(),
-                controllerId,
-                List.of(replacement),
-                GameText.builder()
-                        .ref(FaceDownVisibility.ref(gameData, target))
-                        .text(" — Put it on top of its owner's library instead of putting it into a graveyard?")
-                        .build(),
-                target.getId(),
-                null,
-                target.getId()));
-        if (!gameData.interaction.isAwaitingInput()) {
-            playerInputService.processNextMayAbility(gameData);
-        }
-        return true;
-    }
-
-    /** The dying creature's own or granted "you may put it on top of its owner's library instead" replacement. */
-    private PutOnTopOfLibraryInsteadOfDyingEffect findMayLibraryReplacement(GameData gameData, Permanent target) {
-        return target.getCard().getStaticEffects().stream()
-                .filter(PutOnTopOfLibraryInsteadOfDyingEffect.class::isInstance)
-                .map(PutOnTopOfLibraryInsteadOfDyingEffect.class::cast)
-                .filter(PutOnTopOfLibraryInsteadOfDyingEffect::mayChoose)
-                .findFirst()
-                .orElseGet(() -> {
-                    var bonus = gameQueryService.computeStaticBonus(gameData, target);
-                    if (bonus == null) {
-                        return null;
-                    }
-                    return bonus.grantedEffects().stream()
-                            .filter(PutOnTopOfLibraryInsteadOfDyingEffect.class::isInstance)
-                            .map(PutOnTopOfLibraryInsteadOfDyingEffect.class::cast)
-                            .filter(PutOnTopOfLibraryInsteadOfDyingEffect::mayChoose)
-                            .findFirst()
-                            .orElse(null);
-                });
-    }
-
-    /**
-     * Undying (CR 702.93): when a permanent with undying, creature or not, is put into a graveyard from the
-     * battlefield, if it had no +1/+1 counters on it, push a triggered ability that returns it with a +1/+1 counter. The
-     * "if it had no +1/+1 counters" intervening-if uses the counter count at the moment it died (the
-     * permanent has already left the battlefield, so this is last-known information).
-     */
-    private int countUndyingInstances(GameData gameData, Permanent permanent) {
-        return triggerKeywordInstancesAtDeath(gameData, permanent, Keyword.UNDYING);
-    }
-
-    private int triggerKeywordInstancesAtDeath(GameData gameData, Permanent permanent, Keyword keyword) {
-        DepartureSnapshot leaving = gameData.leavingTogether.get(permanent.getId());
-        return leaving.triggerKeywordInstances().getOrDefault(keyword, 0);
-    }
-
     private void collectUndyingTrigger(GameData gameData, Permanent dyingPermanent, UUID controllerId,
                                        int undyingInstances, boolean wasCreature) {
         if (undyingInstances == 0) return;
@@ -2502,16 +1483,6 @@ public class PermanentRemovalService {
         }
         log.info("Game {} - {} undying triggers ({} instance(s))", gameData.id,
                 dyingPermanent.getOriginalCard().getName(), undyingInstances);
-    }
-
-    /**
-     * Persist (CR 702.79): when a permanent with persist, creature or not, is put into a graveyard from the
-     * battlefield, if it had no -1/-1 counters on it, push a triggered ability that returns it with a -1/-1 counter. The
-     * "if it had no -1/-1 counters" intervening-if uses the counter count at the moment it died (the
-     * permanent has already left the battlefield, so this is last-known information).
-     */
-    private int countPersistInstances(GameData gameData, Permanent permanent) {
-        return triggerKeywordInstancesAtDeath(gameData, permanent, Keyword.PERSIST);
     }
 
     private void collectPersistTriggers(GameData gameData, Permanent dyingPermanent, UUID controllerId,

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.testutil;
 
+import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
@@ -75,5 +78,16 @@ public final class TestDepartures {
             case GRAVEYARD -> gameData.playerGraveyards.getOrDefault(ownerId, new ArrayList<>()).add(card);
             default -> { }
         }
+    }
+
+    /** The one thing that becomes of a permanent or card going to {@code destination}. */
+    public static MoveOutcome outcome(Destination destination) {
+        return new MoveOutcome("0", GameText.empty(), destination, List.of());
+    }
+
+    /** Makes the mocked {@code permanentRemovalService} find no replacement effect for what leaves. */
+    public static void withoutReplacements(PermanentRemovalService permanentRemovalService) {
+        lenient().when(permanentRemovalService.moveOutcomes(any(), any(), any()))
+                .thenAnswer(invocation -> List.of(outcome(invocation.getArgument(2))));
     }
 }

@@ -470,100 +470,35 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * One "if it would die, ... instead" replacement offered to a dying creature's controller.
-     * Effects whose outcomes are identical are offered as a single {@link Kind#PLAIN} option.
-     *
-     * @param key                the stable answer key of its option, its position among the options offered
-     * @param label              what the choosing player reads; a face-down source is named only to a player who
-     *                           may look at it (CR 708.5, 708.6), and the log line of the choice keeps it as
-     *                           {@link GameText} so it is rendered per reader too
-     * @param kind               what the replacement does instead of putting the creature into a graveyard
-     * @param effect             the opponent-controlled replacement, for {@link Kind#OPPONENT}
-     * @param sourceCard         the card generating the replacement, when it matters to the outcome
-     * @param sourceControllerId the player controlling that card, for {@link Kind#OPPONENT}
-     * @param sourcePermanentId  the permanent generating the replacement, when it matters to the outcome
+     * CR 616.1: the replacement effects that apply to a card or permanent changing zones can lead to several
+     * {@code outcomes}, so its controller, or its owner when it has none, picks one before it moves.
      */
-    record DeathExileReplacement(String key, GameText label, Kind kind,
-                                 com.github.laxika.magicalvibes.model.effect.ExileOpponentCreaturesInsteadOfDyingEffect effect,
-                                 Card sourceCard, UUID sourceControllerId, UUID sourcePermanentId) {
+    record ZoneMoveChoice(Subject subject, List<com.github.laxika.magicalvibes.model.replacement.MoveOutcome> outcomes)
+            implements ChoiceContext {
 
-        /** A replacement read as {@code label}, keyed by its kind until {@link #withKey} gives its position. */
-        public DeathExileReplacement(GameText label, Kind kind,
-                                     com.github.laxika.magicalvibes.model.effect.ExileOpponentCreaturesInsteadOfDyingEffect effect,
-                                     Card sourceCard, UUID sourceControllerId, UUID sourcePermanentId) {
-            this(kind.name(), label, kind, effect, sourceCard, sourceControllerId, sourcePermanentId);
+        public ZoneMoveChoice {
+            outcomes = List.copyOf(outcomes);
         }
 
-        /** A replacement that names no object: {@code label} is also its key. */
-        public DeathExileReplacement(String label, Kind kind,
-                                     com.github.laxika.magicalvibes.model.effect.ExileOpponentCreaturesInsteadOfDyingEffect effect,
-                                     Card sourceCard, UUID sourceControllerId, UUID sourcePermanentId) {
-            this(label, GameText.plain(label), kind, effect, sourceCard, sourceControllerId, sourcePermanentId);
+        /** The outcome answered by {@code key}. */
+        public com.github.laxika.magicalvibes.model.replacement.MoveOutcome chosen(String key) {
+            return outcomes.stream()
+                    .filter(outcome -> outcome.key().equals(key))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Invalid replacement effect: " + key));
         }
 
-        /** This replacement answered by {@code newKey}. */
-        public DeathExileReplacement withKey(String newKey) {
-            return new DeathExileReplacement(newKey, label, kind, effect, sourceCard, sourceControllerId,
-                    sourcePermanentId);
-        }
+        /** What the question is about, and where its answer goes. */
+        public sealed interface Subject {
 
-        /** Its option in the replacement prompt. */
-        public ChoiceOption option() {
-            return new ChoiceOption(key, label);
-        }
-
-        public enum Kind {
-            /** Another replacement returns it to its owner's hand (Firestorm Phoenix). */
-            RETURN_TO_HAND,
-            /** Its own replacement puts it into its owner's library (Gravebane Zombie). */
-            LIBRARY,
-            /** Its card is revealed and put on the bottom of its owner's library (Wheel of Sun and Moon). */
-            BOTTOM_OF_LIBRARY,
-            /** Its own replacement reveals it and shuffles it into its owner's library (Progenitus). */
-            SHUFFLE_INTO_LIBRARY,
-            /** Exiles the creature with no further effect. */
-            PLAIN,
-            /** An opponent's replacement with a rider (Kalitas's Zombie, Gisa's tracking, ...). */
-            OPPONENT,
-            /** A spell's "exile it instead" that links the exiled card to its source. */
-            TRACKED,
-            /** A permanent's graveyard replacement that exiles the card with it (Void Maw, Valgavoth). */
-            EXILED_WITH_PERMANENT,
-            /** Exiles the card with a blood counter. */
-            BLOOD_COUNTER,
-            /** An opponent's graveyard replacement exiles the card with a void counter (Dauthi Voidwalker). */
-            VOID_COUNTER,
-            /** A face-up plane's exile replacement that also costs its controller life. */
-            PLANAR,
-            /** Exiles the permanent and returns it at the beginning of the next end step. */
-            RETURN_AT_END_STEP,
-            /** Its own replacement exiles it with egg counters (Darigaaz Reincarnated). */
-            EGG_COUNTERS,
-            /** Its own replacement exiles it and gives its controller an extra turn. */
-            EXTRA_TURN,
-            /** Its controller declined its only replacement, a "may" (Pulmonic Sliver); it dies normally. */
-            NO_REPLACEMENT;
-
-            /** Whether choosing it leaves the card in exile, so only its rider depends on the choice. */
-            public boolean exiles() {
-                return this != RETURN_TO_HAND && this != LIBRARY && this != BOTTOM_OF_LIBRARY
-                        && this != SHUFFLE_INTO_LIBRARY && this != NO_REPLACEMENT;
+            /**
+             * A permanent that is still on the battlefield. For one of a departure batch ({@code inDepartureBatch})
+             * the answer is recorded on the pending batch, which is performed once every question of it is answered.
+             * Otherwise it was asked before the resolving effect or choice completion changed anything: the answer
+             * is kept and the effect is resolved again, its departure consuming the answer.
+             */
+            record OfPermanent(UUID permanentId, boolean inDepartureBatch) implements Subject {
             }
-        }
-    }
-
-    /**
-     * CR 616.1: the controller of the dying creature {@code permanentId} picks which of
-     * {@code options} applies before the creature leaves the battlefield. For a creature of a departure
-     * batch ({@code inDepartureBatch}) the choice is recorded on the pending batch, which is performed
-     * once every such choice is made. Otherwise it was asked before the resolving effect or choice
-     * completion changed anything: the choice is recorded and the effect is resolved again, its death
-     * consuming the choice.
-     */
-    record DeathExileReplacementChoice(UUID permanentId, List<DeathExileReplacement> options,
-                                       boolean inDepartureBatch) implements ChoiceContext {
-        public DeathExileReplacementChoice {
-            options = List.copyOf(options);
         }
     }
 

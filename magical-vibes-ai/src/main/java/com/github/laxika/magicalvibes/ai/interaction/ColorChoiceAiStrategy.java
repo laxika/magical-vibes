@@ -94,10 +94,10 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
-        if (context instanceof ChoiceContext.DeathExileReplacementChoice) {
+        if (context instanceof ChoiceContext.ZoneMoveChoice) {
             // Options keeping the card come first, then the plain exile that gives no rider to anyone.
             String chosen = interaction.keys().getFirst();
-            log.info("AI: Choosing death replacement \"{}\" in game {}", chosen, gameId);
+            log.info("AI: Choosing where a card goes \"{}\" in game {}", chosen, gameId);
             answerWith(ctx, interaction, chosen);
             return;
         }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
@@ -2329,9 +2330,8 @@ class GameDataDeepCopyTest {
         bearsSnapshot.setLastKnownPower(2);
         bearsSnapshot.setLastKnownToughness(2);
         UUID ownerStackEntryId = UUID.randomUUID();
-        ChoiceContext.DeathExileReplacement toHand = new ChoiceContext.DeathExileReplacement(
-                "Return it to its owner's hand", ChoiceContext.DeathExileReplacement.Kind.RETURN_TO_HAND,
-                null, null, null, null);
+        MoveOutcome toHand = new MoveOutcome("0", GameText.plain("Return it to its owner's hand"),
+                Destination.hand(), List.of());
         DepartureBatch batch = DepartureBatch.of(List.of(
                         new DepartureIntent(bears.getId(), DepartureCause.STATE_BASED_DESTROY),
                         new DepartureIntent(angel.getId(), DepartureCause.SACRIFICE,
@@ -2340,7 +2340,7 @@ class GameDataDeepCopyTest {
                 .withStage(DepartureStage.CHOOSE)
                 .withSnapshot(new DepartureSnapshot(bearsSnapshot, player1.getId(), true,
                         Map.of(Keyword.PERSIST, 0, Keyword.UNDYING, 0), List.of()))
-                .withReplacementAnswer(bears.getId(), toHand)
+                .withOutcome(bears.getId(), toHand)
                 .awaitingAnswer(angel.getId())
                 .ownedBy(ownerStackEntryId);
         gd.pendingDepartureBatch = batch;
@@ -2361,13 +2361,13 @@ class GameDataDeepCopyTest {
         assertThat(copiedSnapshot).isNotSameAs(bearsSnapshot);
 
         copiedSnapshot.setLastKnownPower(7);
-        copy.pendingDepartureBatch = copied.withReplacementAnswer(angel.getId(), toHand)
+        copy.pendingDepartureBatch = copied.withOutcome(angel.getId(), toHand)
                 .withStage(DepartureStage.PERFORM);
 
         assertThat(gd.pendingDepartureBatch).isSameAs(batch);
         assertThat(batch.stage()).isEqualTo(DepartureStage.CHOOSE);
         assertThat(batch.awaitingAnswerIds()).containsExactly(angel.getId());
-        assertThat(batch.replacementAnswers()).containsOnlyKeys(bears.getId());
+        assertThat(batch.outcomes()).containsOnlyKeys(bears.getId());
         assertThat(bearsSnapshot.getLastKnownPower()).isEqualTo(2);
     }
 

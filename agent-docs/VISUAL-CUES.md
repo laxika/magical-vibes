@@ -318,7 +318,7 @@ and only when it is really gone from the battlefield afterwards:
   replaced by exile is still `RETURNED_TO_HAND`. `PermanentRemovalService.depart` shows it once,
   whatever replaced the move.
 - **Pending replacement choices emit nothing.** When competing death replacements open a
-  `DeathExileReplacementChoice` (or a "may put it on top of its library" prompt), the permanent
+  `ZoneMoveChoice`, the permanent
   stays put and no cue goes out until it is answered and the permanent leaves.
 - **Survivors emit nothing**: indestructible, regeneration, shield counters and other destruction
   replacements return before anything moves.

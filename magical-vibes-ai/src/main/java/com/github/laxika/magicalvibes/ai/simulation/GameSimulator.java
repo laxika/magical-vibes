@@ -1046,7 +1046,7 @@ public class GameSimulator {
                 } else if (ccCtx.context() instanceof ChoiceContext.ChooseModeChoice
                         || ccCtx.context() instanceof ChoiceContext.GraveyardArrangement
                         || ccCtx.context() instanceof ChoiceContext.StackedModalTriggerModeChoice
-                        || ccCtx.context() instanceof ChoiceContext.DeathExileReplacementChoice
+                        || ccCtx.context() instanceof ChoiceContext.ZoneMoveChoice
                         || ccCtx.context() instanceof ChoiceContext.GraveyardExileReplacementChoice
                         || ccCtx.context() instanceof ChoiceContext.CastStepChoice) {
                     gameService.handleInteractionAnswer(gd, senderFor(gd, player),

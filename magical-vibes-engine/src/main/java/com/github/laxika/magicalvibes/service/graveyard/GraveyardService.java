@@ -747,11 +747,21 @@ public class GraveyardService {
                 return false;
             }
 
+            putIntoGraveyard(gameData, ownerId, card);
+            return true;
+        } finally {
+            gameData.rulesEvents.endBatch();
+        }
+    }
+
+    /** Puts {@code card} into {@code ownerId}'s graveyard, once no replacement effect sends it anywhere else. */
+    public void putIntoGraveyard(GameData gameData, UUID ownerId, Card card) {
+        gameData.rulesEvents.beginBatch();
+        try {
             card = gameData.restoreBombardmentCardForZoneChange(card);
             gameData.playerGraveyards.get(ownerId).add(card);
             gameData.markGraveyardEntry(card);
             updateThisCombatGraveyardTracking(gameData, ownerId, card);
-            return true;
         } finally {
             gameData.rulesEvents.endBatch();
         }
@@ -1343,16 +1353,6 @@ public class GraveyardService {
                 .anyMatch(e -> e instanceof ShuffleIntoLibraryReplacementEffect);
     }
 
-    /**
-     * Whether the leaving permanent {@code dying}'s own "if this would be put into a graveyard from anywhere,
-     * reveal it and shuffle it into its owner's library instead" (Progenitus, Blightsteel Colossus) applies.
-     * Changes nothing.
-     */
-    public boolean shufflesBattlefieldCardIntoLibrary(GameData gameData, Permanent dying) {
-        return hasShuffleIntoLibraryReplacementEffect(dying.getCard()) && !dying.isFaceDown()
-                && !gameQueryService.hasLostPrintedAbilities(gameData, dying);
-    }
-
     /** Applies a card's own "reveal it and shuffle it into its owner's library instead" replacement. */
     public void shuffleIntoLibraryInsteadOfGraveyard(GameData gameData, UUID ownerId, Card card) {
         gameData.playerDecks.get(ownerId).add(card);
@@ -1378,58 +1378,6 @@ public class GraveyardService {
     private boolean hasExileAndTakeExtraTurnReplacementEffect(Card card) {
         return card.getStaticEffects().stream()
                 .anyMatch(ExileAndTakeExtraTurnReplacementEffect.class::isInstance);
-    }
-
-    /**
-     * True when the card's own exile-instead replacement applies to a move from the
-     * battlefield to a graveyard. Every variant covers dying, so no zone check is needed.
-     */
-    public static boolean hasExileInsteadOfGraveyardReplacementEffect(Card card) {
-        return card.getStaticEffects().stream()
-                .anyMatch(e -> e instanceof ExileInsteadOfGraveyardReplacementEffect);
-    }
-
-    /**
-     * True when a graveyard replacement with no further effect (Rest in Peace, Leyline of the
-     * Void, Forbidden Crypt, ...) would exile {@code card} as it moves from the battlefield to
-     * {@code ownerId}'s graveyard. Changes nothing. Replacements that track the exiled card with
-     * their source or add counters to it are not plain; {@link #graveyardExileRiders} reports them.
-     */
-    public boolean exilesBattlefieldCardPlainlyInsteadOfGraveyard(GameData gameData, UUID ownerId, Card card,
-                                                                  UUID battlefieldControllerId,
-                                                                  Permanent battlefieldSnapshot) {
-        if (appliesExileInsteadOfGraveyard(battlefieldSnapshot.getCard(), Zone.BATTLEFIELD)
-                && !gameQueryService.hasLostPrintedAbilities(gameData, battlefieldSnapshot)) {
-            return true;
-        }
-        if (!isToken(gameData, card)
-                && gameData.hasFloatingEffectOnPlayer(ownerId, ExileOwnCardsInsteadOfGraveyardUntilEndOfTurnEffect.class)) {
-            return true;
-        }
-        return graveyardExileReplacements(gameData, ownerId, card, Zone.BATTLEFIELD, battlefieldControllerId,
-                battlefieldSnapshot, battlefieldControllerId != null ? battlefieldControllerId : ownerId)
-                .stream().anyMatch(GraveyardExile::plain);
-    }
-
-    /**
-     * The kind of the dying creature's own "if this would die, ... instead" replacement that
-     * {@link #addCardToGraveyard} would apply to its card — an extra-turn exile, an egg-counter exile
-     * or a mandatory library move — or {@code null} when it has none. Changes nothing.
-     */
-    public ChoiceContext.DeathExileReplacement.Kind ownDeathReplacementKind(GameData gameData, Permanent dying) {
-        Card card = dying.getCard();
-        if (hasExileAndTakeExtraTurnReplacementEffect(card)
-                && !gameQueryService.hasLostPrintedAbilities(gameData, dying)) {
-            return ChoiceContext.DeathExileReplacement.Kind.EXTRA_TURN;
-        }
-        if (gameQueryService.hasLostPrintedAbilities(gameData, dying)) {
-            return null;
-        }
-        if (hasExileWithEggCountersReplacementEffect(card)) {
-            return ChoiceContext.DeathExileReplacement.Kind.EGG_COUNTERS;
-        }
-        return getDyingCreatureLibraryReplacementEffect(card) != null
-                ? ChoiceContext.DeathExileReplacement.Kind.LIBRARY : null;
     }
 
     /**
@@ -1618,19 +1566,6 @@ public class GraveyardService {
     }
 
     /**
-     * The graveyard exile replacements with riders ({@link GraveyardExileReplacementEffect.Rider}) that would exile
-     * the card of {@code battlefieldSnapshot}, controlled by {@code controllerId}, as it dies into {@code ownerId}'s
-     * graveyard, one per distinct outcome. Plain ones are reported by
-     * {@link #exilesBattlefieldCardPlainlyInsteadOfGraveyard}. Changes nothing.
-     */
-    public List<GraveyardExile> graveyardExileRiders(GameData gameData, UUID ownerId, UUID controllerId,
-                                                     Permanent battlefieldSnapshot) {
-        return distinctGraveyardExileOutcomes(graveyardExileReplacements(gameData, ownerId,
-                battlefieldSnapshot.getCard(), Zone.BATTLEFIELD, controllerId, battlefieldSnapshot, controllerId))
-                .stream().filter(exile -> !exile.plain()).toList();
-    }
-
-    /**
      * The graveyard exile replacements that would exile a resolving instant or sorcery's {@code card}, controlled by
      * {@code controllerId}, as it moves from the stack to {@code ownerId}'s graveyard, one per distinct outcome,
      * plain first. Its controller weighs them against the spell's own replacements in one choice (CR 616.1).
@@ -1732,18 +1667,6 @@ public class GraveyardService {
                 : " is exiled instead of being put into a graveyard."));
         log.info("Game {} - {} replacement effect: exiled instead of graveyard ({})", gameData.id, card.getName(),
                 rider);
-    }
-
-    /**
-     * Whether {@code card} has a {@link GraveyardExileReplacementEffect} for every permanent put into a graveyard
-     * (Samurai of the Pale Curtain), which also exiles the card itself as it dies.
-     */
-    public static boolean exilesItsOwnPermanentInsteadOfGraveyard(Card card) {
-        return card.getStaticEffects().stream()
-                .anyMatch(e -> e instanceof GraveyardExileReplacementEffect replacement
-                        && replacement.permanentsOnly() && replacement.permanentFilter() == null
-                        && !replacement.excludesSource()
-                        && replacement.graveyards() == GraveyardExileReplacementEffect.Graveyards.ANY);
     }
 
     private void updateThisCombatGraveyardTracking(GameData gameData, UUID ownerId, Card card) {

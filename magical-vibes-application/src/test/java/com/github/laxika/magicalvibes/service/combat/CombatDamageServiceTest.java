@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.combat;
 
+import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -120,6 +121,7 @@ class CombatDamageServiceTest {
 
     @BeforeEach
     void setUp() throws ReflectiveOperationException {
+        TestDepartures.withoutReplacements(permanentRemovalService);
         com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry registry =
                 new com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry(
                         () -> org.mockito.Mockito.mock(GameMutationCoordinator.class));

@@ -16,8 +16,9 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -127,14 +128,22 @@ public class ReplacementOrderService {
      * modifying the event. The returned events carry no applied keys.
      */
     public <E extends ReplacementEvent> Set<E> possibleOutcomes(GameData gameData, E event) {
+        return possibleOutcomesWithEffects(gameData, event).keySet();
+    }
+
+    /** As {@link #possibleOutcomes}, each with the effects that lead to it, in the first order found that does. */
+    public <E extends ReplacementEvent> Map<E, List<ReplacementOption>> possibleOutcomesWithEffects(GameData gameData,
+                                                                                                    E event) {
         return gameQueryService.withQueryScope(gameData, () -> {
-            Set<E> outcomes = new LinkedHashSet<>();
-            collectOutcomes(gameData, event, outcomes, new int[]{0});
+            Map<E, List<ReplacementOption>> outcomes = new LinkedHashMap<>();
+            collectOutcomes(gameData, event, List.of(), outcomes, new int[]{0});
             return outcomes;
         });
     }
 
-    private <E extends ReplacementEvent> void collectOutcomes(GameData gameData, E event, Set<E> outcomes,
+    private <E extends ReplacementEvent> void collectOutcomes(GameData gameData, E event,
+                                                              List<ReplacementOption> applied,
+                                                              Map<E, List<ReplacementOption>> outcomes,
                                                               int[] leaves) {
         if (leaves[0] >= MAX_PREVIEW_LEAVES) {
             return;
@@ -142,11 +151,13 @@ public class ReplacementOrderService {
         List<Candidate<E>> candidates = applicable(gameData, event);
         if (candidates.isEmpty()) {
             leaves[0]++;
-            outcomes.add(withoutAppliedKeys(event));
+            outcomes.putIfAbsent(withoutAppliedKeys(event), applied);
             return;
         }
         for (Candidate<E> candidate : candidates) {
-            collectOutcomes(gameData, preview(gameData, event, candidate), outcomes, leaves);
+            List<ReplacementOption> next = new ArrayList<>(applied);
+            next.add(candidate.option());
+            collectOutcomes(gameData, preview(gameData, event, candidate), next, outcomes, leaves);
         }
     }
 

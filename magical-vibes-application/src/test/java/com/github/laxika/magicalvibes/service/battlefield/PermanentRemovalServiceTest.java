@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.service.replacement.ZoneMoveReplacementService;
+import com.github.laxika.magicalvibes.service.replacement.ReplacementOrderService;
+import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
@@ -25,7 +28,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.effect.ReturnEnchantedCreaturesYouControlToHandInsteadOfDyingEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.DamagePreventionService;
@@ -47,7 +49,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -216,6 +217,8 @@ class PermanentRemovalServiceTest {
     @Mock
     private LayerSystemService layerSystemService;
 
+    private ZoneMoveReplacementService zoneMoveReplacementService;
+
     @InjectMocks
     private PermanentRemovalService prs;
     private DepartureService departureService;
@@ -244,6 +247,10 @@ class PermanentRemovalServiceTest {
         departureService = new DepartureService(gameQueryService, prs, graveyardService,
                 grantedTriggeredAbilitySupport, gameLogService);
         org.springframework.test.util.ReflectionTestUtils.setField(prs, "departureService", departureService);
+        zoneMoveReplacementService = spy(new ZoneMoveReplacementService(
+                new ReplacementOrderService(List.of(), null, gameQueryService), null));
+        org.springframework.test.util.ReflectionTestUtils.setField(prs, "zoneMoveReplacementService",
+                zoneMoveReplacementService);
         // The stack door puts a delayed ability on the stack (its own routes are TriggeredAbilityStackServiceTest's).
         org.springframework.test.util.ReflectionTestUtils.setField(prs, "triggeredAbilityStackService",
                 triggeredAbilityStackService);
@@ -336,12 +343,14 @@ class PermanentRemovalServiceTest {
                 .map(com.github.laxika.magicalvibes.model.BattlefieldEntryCard::card).toList().equals(List.of(cards))));
     }
 
-    private void stubGraveyardForCreature(Permanent target, UUID ownerId) {
+    private void replaceMoveWith(Destination destination) {
+        doReturn(List.of(TestDepartures.outcome(destination))).when(zoneMoveReplacementService).outcomes(any(), any());
+    }
+
+    private void stubCreature(Permanent target) {
         when(gameQueryService.isCreature(gd, target)).thenReturn(true);
         lenient().when(gameQueryService.isArtifact(gd, target)).thenReturn(false);
         lenient().when(gameQueryService.isArtifact(target)).thenReturn(false);
-        when(graveyardService.addCardToGraveyard(eq(gd), eq(ownerId), any(Card.class), eq(Zone.BATTLEFIELD),
-                any(UUID.class), any(Permanent.class), eq(false))).thenReturn(true);
     }
 
     @Nested
@@ -352,21 +361,20 @@ class PermanentRemovalServiceTest {
         @DisplayName("A permanent put into another player's graveyard keeps its battlefield controller for death processing")
         void explicitDestinationKeepsTheBattlefieldControllerForDeathProcessing() {
             Permanent creature = addPermanent(player1Id, createCreature("Exchanged creature"));
-            stubGraveyardForCreature(creature, player2Id);
+            stubCreature(creature);
 
             boolean result = prs.removePermanentTo(gd, creature, new Destination.Graveyard(player2Id));
 
             assertThat(result).isTrue();
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(creature);
-            verify(graveyardService).addCardToGraveyard(eq(gd), eq(player2Id), eq(creature.getOriginalCard()),
-                    eq(Zone.BATTLEFIELD), eq(player1Id), samePermanent(creature), eq(false));
+            verify(graveyardService).putIntoGraveyard(gd, player2Id, creature.getOriginalCard());
         }
 
         @Test
         @DisplayName("A triggering permanent leaving while its ability resolves updates that ability's last-known power")
         void triggeringPermanentLeavingDuringItsOwnResolutionUpdatesTheResolvingEntry() {
             Permanent creature = addPermanent(player1Id, createCreature("Pumped creature"));
-            stubGraveyardForCreature(creature, player1Id);
+            stubCreature(creature);
             when(gameQueryService.getEffectivePower(gd, creature)).thenReturn(5);
             StackEntry resolving = new StackEntry(StackEntryType.ACTIVATED_ABILITY, createCreature("Watcher"),
                     player1Id, "Watcher's ability", List.of());
@@ -383,7 +391,7 @@ class PermanentRemovalServiceTest {
         @DisplayName("Sacrificing a permanent records that its controller sacrificed a permanent")
         void sacrificeRecordsThatItsControllerSacrificed() {
             Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
-            stubGraveyardForCreature(bears, player1Id);
+            stubCreature(bears);
             when(gameQueryService.findPermanentController(gd, bears.getId())).thenReturn(player1Id);
 
             boolean result = prs.sacrificePermanentToGraveyard(gd, bears);
@@ -397,33 +405,27 @@ class PermanentRemovalServiceTest {
         @DisplayName("Removes permanent from battlefield and puts card in graveyard")
         void removesFromBattlefieldAndAddsToGraveyard() {
             Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
-            stubGraveyardForCreature(bears, player1Id);
+            stubCreature(bears);
 
             boolean result = prs.removePermanentToGraveyard(gd, bears);
 
             assertThat(result).isTrue();
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(bears);
-            verify(graveyardService).addCardToGraveyard(eq(gd), eq(player1Id), eq(bears.getOriginalCard()),
-                    eq(Zone.BATTLEFIELD), eq(player1Id), samePermanent(bears), eq(false));
+            verify(graveyardService).putIntoGraveyard(gd, player1Id, bears.getOriginalCard());
         }
 
         @Test
-        @DisplayName("Returns an enchanted creature to hand through a static replacement")
+        @DisplayName("Returns a creature to hand when that is what a replacement effect makes of its death")
         void returnsEnchantedCreatureToHandInsteadOfGraveyard() {
             Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
-            Card magemark = createEnchantment("Necromancer's Magemark");
-            magemark.addStaticEffect(new ReturnEnchantedCreaturesYouControlToHandInsteadOfDyingEffect());
-            addPermanent(player1Id, magemark);
-            when(gameQueryService.isCreature(gd, bears)).thenReturn(true);
-            when(gameQueryService.isEnchanted(gd, bears)).thenReturn(true);
-            when(gameQueryService.findPermanentController(gd, bears.getId())).thenReturn(player1Id);
+            replaceMoveWith(Destination.hand());
 
             boolean result = prs.removePermanentToGraveyard(gd, bears);
 
             assertThat(result).isTrue();
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(bears);
             assertThat(gd.playerHands.get(player1Id)).contains(bears.getOriginalCard());
-            verify(graveyardService, never()).addCardToGraveyard(any(), any(), any(Card.class), any(), any(), any(Permanent.class), anyBoolean());
+            verify(graveyardService, never()).putIntoGraveyard(any(), any(), any());
         }
 
         @Test
@@ -434,7 +436,7 @@ class PermanentRemovalServiceTest {
             Permanent blocker = addPermanent(player2Id, createCreature("Blocker"));
             blocker.setBlocking(true);
             blocker.addBlockingTargetId(attacker.getId());
-            stubGraveyardForCreature(blocker, player2Id);
+            stubCreature(blocker);
 
             prs.removePermanentToGraveyard(gd, blocker);
 
@@ -449,54 +451,22 @@ class PermanentRemovalServiceTest {
             boolean result = prs.removePermanentToGraveyard(gd, bears);
 
             assertThat(result).isFalse();
-            verify(graveyardService, never()).addCardToGraveyard(any(), any(), any(Card.class), any(), any(), any(Permanent.class), anyBoolean());
+            verify(graveyardService, never()).putIntoGraveyard(any(), any(), any());
         }
 
         @Test
-        @DisplayName("Permanent with exileIfLeavesBattlefield is exiled instead of going to graveyard")
+        @DisplayName("A permanent whose move is replaced by exile is exiled instead of going to graveyard")
         void exileReplacementExileIfLeaves() {
             Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
-            bears.setExileIfLeavesBattlefield(true);
+            replaceMoveWith(Destination.exile());
 
             boolean result = prs.removePermanentToGraveyard(gd, bears);
 
             assertThat(result).isTrue();
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(bears);
             verify(exileService).exileCard(gd, player1Id, bears.getOriginalCard());
-            verify(graveyardService, never()).addCardToGraveyard(any(), any(), any(Card.class), any(), any(), any(Permanent.class), anyBoolean());
-            verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) -> logEntry.plainText().contains("exiled instead of going to the graveyard")));
-        }
-
-        @Test
-        @DisplayName("Permanent with exileIfDying is exiled instead of going to graveyard")
-        void exileReplacementExileIfDying() {
-            Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
-            bears.setExileIfDying(true);
-            when(gameQueryService.grantedAbilitySurvivesRemoval(eq(gd), samePermanent(bears),
-                    eq(bears.getExileIfDyingTimestamp()))).thenReturn(true);
-
-            boolean result = prs.removePermanentToGraveyard(gd, bears);
-
-            assertThat(result).isTrue();
-            assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(bears);
-            verify(exileService).exileCard(gd, player1Id, bears.getOriginalCard());
-            verify(graveyardService, never()).addCardToGraveyard(any(), any(), any(Card.class), any(), any(), any(Permanent.class), anyBoolean());
-        }
-
-        @Test
-        @DisplayName("A permanent under an exile-instead-of-dying effect is exiled instead of going to graveyard")
-        void exileReplacementExileInsteadOfDie() {
-            Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
-            gd.addFloatingEffect(com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect.onPermanent("Test",
-                    null, player1Id, new com.github.laxika.magicalvibes.model.effect.MarkTargetCreatureExileInsteadOfDieThisTurnEffect(),
-                    bears.getId(), com.github.laxika.magicalvibes.model.effect.Duration.UNTIL_END_OF_TURN));
-
-            boolean result = prs.removePermanentToGraveyard(gd, bears);
-
-            assertThat(result).isTrue();
-            assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(bears);
-            verify(exileService).exileCard(gd, player1Id, bears.getOriginalCard());
-            verify(graveyardService, never()).addCardToGraveyard(any(), any(), any(Card.class), any(), any(), any(Permanent.class), anyBoolean());
+            verify(graveyardService, never()).putIntoGraveyard(any(), any(), any());
+            verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) -> logEntry.plainText().contains("exiled instead of being put into a graveyard")));
         }
 
         @Test
@@ -504,14 +474,12 @@ class PermanentRemovalServiceTest {
         void stolenCreatureGoesToOriginalOwnersGraveyard() {
             Permanent stolen = addPermanent(player1Id, createCreature("Grizzly Bears"));
             gd.stolenCreatures.put(stolen.getId(), player2Id);
-            stubGraveyardForCreature(stolen, player2Id);
+            stubCreature(stolen);
 
             prs.removePermanentToGraveyard(gd, stolen);
 
-            verify(graveyardService).addCardToGraveyard(eq(gd), eq(player2Id), eq(stolen.getOriginalCard()),
-                    eq(Zone.BATTLEFIELD), eq(player1Id), samePermanent(stolen), eq(false));
-            verify(graveyardService, never()).addCardToGraveyard(eq(gd), eq(player1Id), any(Card.class),
-                    any(), any(), any(Permanent.class), anyBoolean());
+            verify(graveyardService).putIntoGraveyard(gd, player2Id, stolen.getOriginalCard());
+            verify(graveyardService, never()).putIntoGraveyard(eq(gd), eq(player1Id), any());
         }
 
         @Test
@@ -519,7 +487,7 @@ class PermanentRemovalServiceTest {
         void cleansUpStolenCreaturesEntry() {
             Permanent stolen = addPermanent(player1Id, createCreature("Grizzly Bears"));
             gd.stolenCreatures.put(stolen.getId(), player2Id);
-            stubGraveyardForCreature(stolen, player2Id);
+            stubCreature(stolen);
 
             prs.removePermanentToGraveyard(gd, stolen);
 
@@ -531,7 +499,7 @@ class PermanentRemovalServiceTest {
         void creatureDeathIncreasesDeathCount() {
             gd.activePlayerId = player1Id;
             Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
-            stubGraveyardForCreature(bears, player1Id);
+            stubCreature(bears);
             int deathsBefore = DepartureHistory.countCreatureDeathsUnder(gd.turnHistory(), player1Id, card -> true);
 
             prs.removePermanentToGraveyard(gd, bears);
@@ -548,9 +516,7 @@ class PermanentRemovalServiceTest {
             when(gameQueryService.isCreature(gd, artifact)).thenReturn(false);
             lenient().when(gameQueryService.isArtifact(gd, artifact)).thenReturn(true);
             lenient().when(gameQueryService.isArtifact(artifact)).thenReturn(true);
-            when(graveyardService.addCardToGraveyard(eq(gd), eq(player1Id), any(Card.class),
-                    eq(Zone.BATTLEFIELD), any(UUID.class), any(Permanent.class), eq(false))).thenReturn(true);
-            int deathsBefore = DepartureHistory.countCreatureDeathsUnder(gd.turnHistory(), player1Id, card -> true);
+                int deathsBefore = DepartureHistory.countCreatureDeathsUnder(gd.turnHistory(), player1Id, card -> true);
 
             prs.removePermanentToGraveyard(gd, artifact);
 
@@ -568,9 +534,7 @@ class PermanentRemovalServiceTest {
             lenient().when(gameQueryService.isArtifact(gd, enchantment)).thenReturn(false);
             lenient().when(gameQueryService.isArtifact(enchantment)).thenReturn(false);
             when(gameQueryService.isEnchantment(gd, enchantment)).thenReturn(true);
-            when(graveyardService.addCardToGraveyard(eq(gd), eq(player1Id), any(Card.class),
-                    eq(Zone.BATTLEFIELD), any(UUID.class), any(Permanent.class), eq(false))).thenReturn(true);
-
+    
             prs.removePermanentToGraveyard(gd, enchantment);
 
             assertThat(DepartureHistory.deaths(gd.turnHistory())
@@ -582,7 +546,7 @@ class PermanentRemovalServiceTest {
         @DisplayName("Exiled card returns to battlefield when source permanent leaves")
         void exileReturnOnLeave() {
             Permanent source = addPermanent(player1Id, createCreature("Serra Angel"));
-            stubGraveyardForCreature(source, player1Id);
+            stubCreature(source);
 
             Card exiledCard = createCreature("Grizzly Bears");
             gd.addToExile(player2Id, exiledCard);
@@ -599,7 +563,7 @@ class PermanentRemovalServiceTest {
         @DisplayName("Exiled card returns to hand when source leaves and returnToHand is true")
         void exileReturnToHandOnLeave() {
             Permanent source = addPermanent(player1Id, createCreature("Kitesail Freebooter"));
-            stubGraveyardForCreature(source, player1Id);
+            stubCreature(source);
 
             Card exiledCard = new Card();
             exiledCard.setName("Cancel");
@@ -688,7 +652,7 @@ class PermanentRemovalServiceTest {
         @DisplayName("Exiled card returns tapped when returnTapped is true (Realm Razer)")
         void exileReturnTappedOnLeave() {
             Permanent source = addPermanent(player1Id, createCreature("Realm Razer"));
-            stubGraveyardForCreature(source, player1Id);
+            stubCreature(source);
 
             Card exiledCard = createCreature("Grizzly Bears");
             gd.addToExile(player2Id, exiledCard);
@@ -704,7 +668,7 @@ class PermanentRemovalServiceTest {
         @DisplayName("Every pending return for a source is processed when it leaves (Realm Razer mass exile)")
         void multipleExileReturnsOnLeave() {
             Permanent source = addPermanent(player1Id, createCreature("Realm Razer"));
-            stubGraveyardForCreature(source, player1Id);
+            stubCreature(source);
 
             Card land1 = createCreature("Forest");
             Card land2 = createCreature("Mountain");
@@ -727,14 +691,11 @@ class PermanentRemovalServiceTest {
             equipment.setAttachedTo(creature.getId());
             lenient().when(gameQueryService.isArtifact(gd, equipment)).thenReturn(true);
             lenient().when(gameQueryService.isArtifact(equipment)).thenReturn(true);
-            when(graveyardService.addCardToGraveyard(eq(gd), eq(player1Id), any(Card.class),
-                    eq(Zone.BATTLEFIELD), any(UUID.class), any(Permanent.class), eq(false))).thenReturn(true);
-
+    
             prs.removePermanentToGraveyard(gd, equipment);
 
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(equipment);
-            verify(graveyardService).addCardToGraveyard(eq(gd), eq(player1Id), eq(equipment.getOriginalCard()),
-                    eq(Zone.BATTLEFIELD), eq(player1Id), samePermanent(equipment), eq(false));
+            verify(graveyardService).putIntoGraveyard(gd, player1Id, equipment.getOriginalCard());
             verify(unattachTriggerSupport).triggerDestroyOnUnattachIfNeeded(
                     eq(gd), samePermanent(equipment), eq(creature.getId()), eq(player1Id));
             // "Sacrifice that permanent" is a triggered ability, so the creature is still here until it resolves.
@@ -782,10 +743,10 @@ class PermanentRemovalServiceTest {
         }
 
         @Test
-        @DisplayName("Permanent with exileIfLeavesBattlefield is exiled instead of returning to hand")
+        @DisplayName("A permanent whose move is replaced by exile is exiled instead of returning to hand")
         void exileReplacementExileIfLeaves() {
             Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
-            bears.setExileIfLeavesBattlefield(true);
+            replaceMoveWith(Destination.exile());
 
             boolean result = prs.removePermanentToHand(gd, bears);
 
@@ -795,22 +756,6 @@ class PermanentRemovalServiceTest {
                     .noneMatch(c -> c.getName().equals("Grizzly Bears"));
             verify(exileService).exileCard(gd, player1Id, bears.getOriginalCard());
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) -> logEntry.plainText().contains("exiled instead of returning to hand")));
-        }
-
-        @Test
-        @DisplayName("An exile-instead-of-dying effect does NOT redirect bounce to exile")
-        void exileInsteadOfDieDoesNotAffectBounce() {
-            Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
-            gd.addFloatingEffect(com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect.onPermanent("Test",
-                    null, player1Id, new com.github.laxika.magicalvibes.model.effect.MarkTargetCreatureExileInsteadOfDieThisTurnEffect(),
-                    bears.getId(), com.github.laxika.magicalvibes.model.effect.Duration.UNTIL_END_OF_TURN));
-
-            prs.removePermanentToHand(gd, bears);
-
-            assertThat(gd.playerHands.get(player1Id))
-                    .anyMatch(c -> c.getName().equals("Grizzly Bears"));
-            assertThat(gd.getPlayerExiledCards(player1Id))
-                    .noneMatch(c -> c.getName().equals("Grizzly Bears"));
         }
 
         @Test
@@ -997,14 +942,13 @@ class PermanentRemovalServiceTest {
         void destroysNormalPermanent() {
             Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
             when(gameQueryService.hasKeyword(gd, bears, Keyword.INDESTRUCTIBLE)).thenReturn(false);
-            stubGraveyardForCreature(bears, player1Id);
+            stubCreature(bears);
 
             boolean result = prs.tryDestroyPermanent(gd, bears);
 
             assertThat(result).isTrue();
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(bears);
-            verify(graveyardService).addCardToGraveyard(eq(gd), eq(player1Id), eq(bears.getOriginalCard()),
-                    eq(Zone.BATTLEFIELD), eq(player1Id), samePermanent(bears), eq(false));
+            verify(graveyardService).putIntoGraveyard(gd, player1Id, bears.getOriginalCard());
             verify(auraAttachmentService).removeOrphanedAuras(eq(gd), any());
         }
 
@@ -1018,7 +962,7 @@ class PermanentRemovalServiceTest {
 
             assertThat(result).isFalse();
             assertThat(gd.playerBattlefields.get(player1Id)).contains(golem);
-            verify(graveyardService, never()).addCardToGraveyard(any(), any(), any(Card.class), any(), any(), any(Permanent.class), anyBoolean());
+            verify(graveyardService, never()).putIntoGraveyard(any(), any(), any());
         }
 
         @Test
@@ -1053,7 +997,7 @@ class PermanentRemovalServiceTest {
         void cannotBeRegeneratedBypassesRegeneration() {
             Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
             when(gameQueryService.hasKeyword(gd, bears, Keyword.INDESTRUCTIBLE)).thenReturn(false);
-            stubGraveyardForCreature(bears, player1Id);
+            stubCreature(bears);
 
             boolean result = prs.tryDestroyPermanent(gd, bears, true);
 
@@ -1205,41 +1149,6 @@ class PermanentRemovalServiceTest {
 
             assertThat(matchedBatchSizes).containsExactly(1);
             assertThat(gd.rulesEvents.isBatchOpen()).isFalse();
-        }
-    }
-
-    @Nested
-    @DisplayName("exileIfLeavesBattlefieldApplies")
-    class ExileIfLeavesBattlefieldApplies {
-
-        @Test
-        @DisplayName("A resolving effect's exile replacement applies even after the permanent lost all its abilities")
-        void resolvingEffectReplacementSurvivesAbilityLoss() {
-            Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
-            bears.setExileIfLeavesBattlefield(true);
-            lenient().when(gameQueryService.hasLostAllAbilities(gd, bears)).thenReturn(true);
-
-            assertThat(prs.exileIfLeavesBattlefieldApplies(gd, bears)).isTrue();
-        }
-
-        @Test
-        @DisplayName("The permanent's own exile ability applies while the layer system leaves it on the permanent")
-        void ownAbilityApplies() {
-            Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
-            when(gameQueryService.currentStaticEffectsOfType(gd, bears, ExileIfLeavesBattlefieldEffect.class))
-                    .thenReturn(List.of(new ExileIfLeavesBattlefieldEffect()));
-
-            assertThat(prs.exileIfLeavesBattlefieldApplies(gd, bears)).isTrue();
-        }
-
-        @Test
-        @DisplayName("Without the replacement or the ability nothing is exiled")
-        void neitherApplies() {
-            Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
-            when(gameQueryService.currentStaticEffectsOfType(gd, bears, ExileIfLeavesBattlefieldEffect.class))
-                    .thenReturn(List.of());
-
-            assertThat(prs.exileIfLeavesBattlefieldApplies(gd, bears)).isFalse();
         }
     }
 }

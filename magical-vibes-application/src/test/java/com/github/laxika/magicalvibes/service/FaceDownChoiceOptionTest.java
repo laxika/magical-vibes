@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.Destination;
+import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.cards.a.AinokSurvivalist;
 import com.github.laxika.magicalvibes.cards.b.BirdsOfParadise;
 import com.github.laxika.magicalvibes.cards.e.ExaltedAngel;
@@ -86,8 +88,8 @@ class FaceDownChoiceOptionTest extends BaseCardTest {
 
             harness.handleListChoice(player1, "Exile it with Ainok Survivalist");
 
-            assertThat(gd.chosenDeathReplacementsForRerun.get(bears.getId()).sourcePermanentId())
-                    .isEqualTo(survivalist.getId());
+            assertThat(gd.chosenDeathReplacementsForRerun.get(bears.getId()).destination())
+                    .isEqualTo(Destination.exiledWith(survivalist.getId()));
         }
 
         @Test
@@ -99,8 +101,8 @@ class FaceDownChoiceOptionTest extends BaseCardTest {
             assertThat(harness.getConn2().getMessagesContaining("Exile it with " + MASKED + " (2)")).isNotEmpty();
             harness.handleListChoice(player2, "Exile it with " + MASKED + " (2)");
 
-            assertThat(gd.chosenDeathReplacementsForRerun.get(bears.getId()).sourcePermanentId())
-                    .isEqualTo(survivalist.getId());
+            assertThat(gd.chosenDeathReplacementsForRerun.get(bears.getId()).destination())
+                    .isEqualTo(Destination.exiledWith(survivalist.getId()));
             assertHiddenFrom(player2, angel.getCard(), survivalist.getCard());
         }
 
@@ -146,8 +148,8 @@ class FaceDownChoiceOptionTest extends BaseCardTest {
 
             harness.handleListChoice(player2, "Exile it with Silent Arbiter");
 
-            assertThat(gd.chosenDeathReplacementsForRerun.get(bears.getId()).sourcePermanentId())
-                    .isEqualTo(arbiter.getId());
+            assertThat(gd.chosenDeathReplacementsForRerun.get(bears.getId()).destination())
+                    .isEqualTo(Destination.exiledWith(arbiter.getId()));
         }
     }
 
@@ -206,17 +208,17 @@ class FaceDownChoiceOptionTest extends BaseCardTest {
      * {@code sources}, each naming its source as the engine builds such an option.
      */
     private void askDeathReplacement(Player chooser, Permanent dying, Permanent... sources) {
-        List<ChoiceContext.DeathExileReplacement> options = new ArrayList<>();
+        List<MoveOutcome> options = new ArrayList<>();
         for (Permanent source : sources) {
-            options.add(new ChoiceContext.DeathExileReplacement(
+            options.add(new MoveOutcome(String.valueOf(options.size()),
                     GameText.builder().text("Exile it with ").ref(FaceDownVisibility.ref(gd, source)).build(),
-                    ChoiceContext.DeathExileReplacement.Kind.TRACKED, null, source.getCard(), null, source.getId())
-                    .withKey(String.valueOf(options.size())));
+                    Destination.exiledWith(source.getId()), List.of()));
         }
         InteractionHandlerRegistry registry = GameTestEngineContext.get().getBean(InteractionHandlerRegistry.class);
         harness.inMutationScope(() -> registry.begin(gd, new PendingInteraction.ColorChoice(chooser.getId(),
-                dying.getId(), null, new ChoiceContext.DeathExileReplacementChoice(dying.getId(), options, false),
-                options.stream().map(ChoiceContext.DeathExileReplacement::option).toList(),
+                dying.getId(), null, new ChoiceContext.ZoneMoveChoice(
+                        new ChoiceContext.ZoneMoveChoice.Subject.OfPermanent(dying.getId(), false), options),
+                options.stream().map(MoveOutcome::option).toList(),
                 GameText.builder().text("Choose which replacement effect applies to ")
                         .ref(FaceDownVisibility.ref(gd, dying)).text(" dying.").build())));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())

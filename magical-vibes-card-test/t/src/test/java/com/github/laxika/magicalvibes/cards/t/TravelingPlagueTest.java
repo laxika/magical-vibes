@@ -222,7 +222,7 @@ class TravelingPlagueTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, host));
         harness.runStateBasedActions();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, "Put it into its owner's graveyard");
         resolveAllTriggers();
 
         assertThat(findPermanent(player2, "Traveling Plague").getAttachedTo()).isEqualTo(otherCreature.getId());
