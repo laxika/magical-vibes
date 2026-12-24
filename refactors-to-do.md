@@ -126,47 +126,6 @@ handleLibraryCardChosen. Run the affected card tests by FQCN. Don't commit.
 
 ---
 
-## 84. Replacement effects on graveyard moves and draws are listed in one place and applied in another
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (zone changes)
-
-**Problem.** "Would be put into a graveyard" replacements are written three times:
-- `PermanentRemovalService.deathExileReplacementOptionsInScope` (125 lines) lists the CR 616.1 options.
-- `processGraveyardAndTriggers` (170 lines, plus about 250 lines of helper predicates) detects each replacement again and
-  applies it with its own priority.
-- `GraveyardService.addCardToGraveyard` is a fixed chain over 10 overloads: extra turn, egg counters, own library
-  replacement, shuffle, own exile, Wheel of Sun and Moon, Yawgmoth's Testament, Nita, "exile your cards this turn", then
-  the battlefield-wide exiles.
-
-Draws are the same. `DrawService.collectDrawReplacementOptions` lists options, while `resolveCurrentDrawCardInEvent` is a
-separate fixed chain of about 15 `find…Source` / `resolve…` pairs (Uba Mask, Quantum Riddler, doublers, study counters,
-redirects, …).
-
-**Why it matters.** Whether the affected player gets a CR 616.1 choice depends on where the card comes from. For a
-battlefield death, the option list offers both Wheel of Sun and Moon and an "exile it instead" replacement. For a
-discard, a mill or a resolving spell, `addCardToGraveyard`'s fixed order always applies Wheel first and asks no one. Its
-"shuffle or exile" prompt weighs only `graveyardExileReplacements`, not Wheel, Testament or the card's own exile. Listing
-and applying are kept in step by hand.
-
-**Proposed direction.** A replacement registry per event kind (to a graveyard, draw, leaving the battlefield). Each entry
-provides `applies(ctx)`, `option(ctx)` and `apply(ctx)`. One driver lists the applicable entries, asks the affected
-object's controller or the affected player when there is more than one (CR 616.1), applies the chosen one and loops.
-Options and application can no longer drift. It pairs with entry 83. Estimated 800–1,200 lines removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 84: one replacement registry per event kind, used both to list choices and to apply them.
-Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/replacement-damage.md. First write a failing test:
-a card discarded by a player enchanted by Wheel of Sun and Moon while an opponent controls Rest in Peace asks that player
-which replacement to apply (CR 616.1). Inventory the graveyard replacements in deathExileReplacementOptionsInScope,
-processGraveyardAndTriggers and GraveyardService.addCardToGraveyard, and the draw replacements in DrawService; propose
-the registry entry interface and driver and show me. Migrate graveyard replacements first, then draws. Run only the
-touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 85. Damage triggers are 36 hand-written shapes with their own collectors
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (triggers)

@@ -75,7 +75,7 @@ class DiscardAnyNumberEffectHandlerTest extends AbstractPlayerInteractionHandler
 
         assertThat(entry.getEventValue()).isEqualTo(2);
         assertThat(gd.playerHands.get(player1Id)).isEmpty();
-        verify(graveyardService, times(2)).discardCard(eq(gd), eq(player1Id), any(Card.class));
+        verify(graveyardService, times(2)).discardCard(eq(gd), eq(player1Id), any(Card.class), eq(false), any());
         verify(playerInputService, never()).beginDiscardChoice(any(), any(), anyInt(), any());
     }
 

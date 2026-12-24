@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.b.BadDeal;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.c.CruelEdict;
+import com.github.laxika.magicalvibes.cards.c.CruelUltimatum;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
@@ -441,5 +443,104 @@ class WheelOfSunAndMoonTest extends BaseCardTest {
         harness.handleListChoice(player1, "Put it on the bottom of its owner's library");
         assertThat(gd.playerDecks.get(player1.getId())).last().isEqualTo(strike);
         assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The enchanted player chooses the bottom order of cards picked for one discard")
+    void enchantedPlayerChoosesDiscardedCardOrder() {
+        placeWheelOnPlayer(player1, player2);
+        GrizzlyBears first = new GrizzlyBears();
+        RuleOfLaw second = new RuleOfLaw();
+        CruelEdict top = new CruelEdict();
+        harness.setLibrary(player2, List.of(top));
+        harness.setHand(player2, List.of(first, second));
+        harness.setHand(player1, List.of(new MindRot()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 0);
+
+        orderBottomReversed(first, second);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(top, second, first);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed(WitsEnd.class)
+    @DisplayName("The enchanted player chooses the bottom order of a whole hand discarded together")
+    void enchantedPlayerChoosesDiscardedHandOrder() {
+        placeWheelOnPlayer(player1, player2);
+        GrizzlyBears first = new GrizzlyBears();
+        RuleOfLaw second = new RuleOfLaw();
+        harness.setLibrary(player2, List.of());
+        harness.setHand(player2, List.of(first, second));
+        harness.setHand(player1, List.of(new WitsEnd()));
+        harness.addMana(player1, ManaColor.BLACK, 7);
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+
+        orderBottomReversed(first, second);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(second, first);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed(BadDeal.class)
+    @DisplayName("The rest of a spell that makes each opponent discard waits for the bottom order")
+    void restOfTheSpellWaitsForTheOrderOfAnEachOpponentDiscard() {
+        placeWheelOnPlayer(player1, player2);
+        GrizzlyBears first = new GrizzlyBears();
+        RuleOfLaw second = new RuleOfLaw();
+        harness.setLibrary(player2, List.of());
+        harness.setHand(player2, List.of(first, second));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        harness.setHand(player1, List.of(new BadDeal()));
+        harness.addMana(player1, ManaColor.BLACK, 6);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
+
+        harness.assertLife(player2, 20);
+        orderBottomReversed(first, second);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(second, first);
+        harness.assertLife(player2, 18);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed(CruelUltimatum.class)
+    @DisplayName("The rest of a spell that makes one player discard waits for the bottom order")
+    void restOfTheSpellWaitsForTheOrderOfATargetedDiscard() {
+        placeWheelOnPlayer(player1, player2);
+        GrizzlyBears first = new GrizzlyBears();
+        RuleOfLaw second = new RuleOfLaw();
+        harness.setLibrary(player2, List.of());
+        harness.setHand(player2, List.of(first, second));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+        harness.setHand(player1, List.of(new CruelUltimatum()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 0);
+
+        harness.assertLife(player2, 20);
+        orderBottomReversed(first, second);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(second, first);
+        harness.assertLife(player2, 15);
+        harness.assertLife(player1, 25);
+    }
+
+    private void orderBottomReversed(Card first, Card second) {
+        var choice = gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(choice.toBottom()).isTrue();
+        assertThat(choice.cards()).containsExactly(first, second);
+        gs.handleInteractionAnswer(gd, player2, new InteractionAnswer.CardOrder(List.of(1, 0)));
     }
 }

@@ -399,7 +399,7 @@ public class PlayerInteractionSupport {
         }
         Card replacementSource = graveyardService.findDiscardToLibraryReplacementSource(gameData, playerId);
         List<Card> asked = replacementSource == null ? List.of() : cards.stream()
-                .filter(card -> !card.isToken() && !entersInsteadOfBeingDiscarded(gameData, card))
+                .filter(card -> !card.isToken())
                 .toList();
         PendingDiscard discard = new PendingDiscard(playerId, cards, gameData.discardCausedByOpponent,
                 asked.stream().map(Card::getId).toList(), Map.of(), cardLogEnd, summaryLog);
@@ -456,9 +456,12 @@ public class PlayerInteractionSupport {
         List<Card> hand = gameData.playerHands.get(playerId);
         List<Card> discarded = discard.cards().stream().filter(hand::remove).toList();
         List<Card> onLibrary = new ArrayList<>();
+        List<Card> bottomed = new ArrayList<>();
         gameData.beginDiscardEvent(playerId);
         for (Card card : discarded) {
-            if (entersInsteadOfBeingDiscarded(gameData, card)) {
+            boolean goesOnLibrary = discard.goesOnLibrary(card.getId());
+            // The player chose between the two replacements by answering for the library (CR 616.1).
+            if (!goesOnLibrary && entersInsteadOfBeingDiscarded(gameData, card)) {
                 battlefieldEntryService.putPermanentOntoBattlefieldFromOpponentDiscard(
                         gameData, playerId, new Permanent(card));
                 gameLogService.append(gameData, GameLog.textCardText(gameData.playerIdToName.get(playerId)
@@ -469,14 +472,9 @@ public class PlayerInteractionSupport {
                 }
                 continue;
             }
-            boolean goesOnLibrary = discard.goesOnLibrary(card.getId());
-            if (goesOnLibrary) {
-                graveyardService.discardCard(gameData, playerId, card, true);
-                if (gameData.isDiscardedIntoLibrary(playerId, card)) {
-                    onLibrary.addFirst(card);
-                }
-            } else {
-                graveyardService.discardCard(gameData, playerId, card);
+            graveyardService.discardCard(gameData, playerId, card, goesOnLibrary, bottomed);
+            if (goesOnLibrary && gameData.isDiscardedIntoLibrary(playerId, card)) {
+                onLibrary.addFirst(card);
             }
             if (discard.cardLogEnd() != null) {
                 // A card put on top of the library isn't revealed, so the log doesn't name it.
@@ -491,6 +489,7 @@ public class PlayerInteractionSupport {
         if (discard.summaryLog() != null) {
             gameLogService.append(gameData, GameLog.text(discard.summaryLog()));
         }
+        graveyardService.orderDiscardedAtLibraryBottom(gameData, playerId, bottomed);
         if (onLibrary.size() > 1) {
             gameData.queueInteraction(new PendingInteraction.LibraryReorder(playerId, onLibrary, false, playerId,
                     "Put the cards you discarded on top of your library in any order.", 0, null, false, false,

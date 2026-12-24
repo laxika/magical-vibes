@@ -144,40 +144,6 @@ names no duration for it. Check the other cards of the effect with a null durati
 
 ---
 
-## 685. A discard that Library of Leng and a "put it onto the battlefield instead" both replace always enters the battlefield
-
-**Found:** 2026-12-24, from reading the code (no test run yet)
-
-An opponent makes a player with Library of Leng discard Obstinate Baloth. Both replace the discard, so the card's owner chooses (CR 616.1).
-`CardChoiceHandlerService.asksDiscardToLibrary` asks about the Library, but `discardChosenCard`, `discardCollectedCards` and
-`PlayerInteractionSupport.discardTogether` put the Baloth onto the battlefield whatever the answer was. Madness, which is also a
-replacement of the discard, is only looked at after both. Likely fix: list the discard's replacements in one place and ask once.
-
----
-
-## 686. Cards discarded together that Wheel of Sun and Moon puts on the bottom of a library are not ordered by their owner
-
-**Found:** 2026-12-24, from reading the code (no test run yet)
-
-The owner arranges cards put into one position of a library at the same time (CR 401.4; the Wheel's ruling says the same). Cards moved
-together from a library are ordered, and so are discarded ones whose owner was asked about each (`HeldMoveService.arriveTogether`). Cards of one
-discard with the Wheel as their only replacement still go to the bottom in the order they are processed. Likely fix: collect them in
-the discard's batch and call `GraveyardService.orderAtLibraryBottom`.
-
----
-
-## 687. MirrorMadPhantasmTest and ComeBackWrongTest each have a test that fails on main
-
-**Found:** 2026-12-24, by running them on af52a35d461 without any change
-
-- MirrorMadPhantasmTest "Exile replacement still allows reveal after starting the mandatory shuffle cost": the reveal now needs a card
-  shuffled into a library this way (`HappenedThisWay(SHUFFLE_INTO_LIBRARY)`), and the Phantasm was exiled instead. "If that player does" is
-  about the owner shuffling, which they still do (CR 701.24c). Likely fix: the condition should ask whether the instruction was carried out.
-- ComeBackWrongTest "The delayed sacrifice cannot sacrifice a permanent another player controls": the test moves the permanent between
-  battlefield lists without a control effect. Likely the test needs a real control effect; check the delayed sacrifice asks who controls it now.
-
----
-
 ## 688. Paradox Haze does not count an additional upkeep as the first when the turn's own upkeep was skipped
 
 **Found:** 2026-12-24, refactor of the added steps. "At the beginning of enchanted player's first upkeep each turn" means the first upkeep step that
@@ -203,3 +169,25 @@ Likely fix: let `PreventionDivisionSource` offer the parts of the whole damage e
 **Found:** 2026-12-24, while reading the combat damage prevention paths (`ExileCardsFromGraveyardEffectHandler`).
 
 An effect that says a creature assigns no combat damage is no prevention. The handler marks the creature both as assigning none and as having its combat damage prevented. Assigning none already covers it; the prevention only matters if something were to undo or read the prevention. Likely fix: drop the prevention half, with a test on the card using it.
+
+---
+
+## 691. Cards discarded together to pay a cost are not ordered when Wheel of Sun and Moon puts them on the bottom of the library
+
+**Found:** 2026-12-24, from reading the code (no test run yet)
+
+The owner arranges cards put into one position of a library at the same time (CR 401.4). A discard by an effect now asks for that order
+(`GraveyardService.orderDiscardedAtLibraryBottom`), but `HandCardPaymentSupport.discard` and `discardHand`, which pay costs, don't: the cards
+go to the bottom in the order they are processed. Likely fix: collect them with the `discardCard` overload that takes a list, and ask once the
+cost is paid; the question comes in the middle of a cast or activation, so that flow has to be able to wait for it.
+
+## 692. "Discard, then draw that many" draws before the owner orders the cards Wheel of Sun and Moon put on the bottom
+
+**Found:** 2026-12-24, from reading the code (no test run yet)
+
+Cards of one discard that go to the bottom of a library are arranged by their owner (CR 401.4) as they are put there, so before anything the
+effect does next. Where the discard is a choice that is followed at once by "draw that many cards", the draws still happen before
+`GraveyardService.orderDiscardedAtLibraryBottom` asks. It shows only when the library has fewer other cards than are drawn. Likely fix: let
+the draws of that choice wait for the order like the rest of the spell does.
+
+---

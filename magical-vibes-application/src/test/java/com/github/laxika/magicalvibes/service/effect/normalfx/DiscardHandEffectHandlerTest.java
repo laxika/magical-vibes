@@ -33,8 +33,8 @@ class DiscardHandEffectHandlerTest extends AbstractPlayerInteractionHandlerTest 
 
         assertThat(gd.playerHands.get(player1Id)).isEmpty();
         assertThat(entry.getEventValue()).isEqualTo(2);
-        verify(graveyardService).discardCard(gd, player1Id, handCard1);
-        verify(graveyardService).discardCard(gd, player1Id, handCard2);
+        verify(graveyardService).discardCard(eq(gd), eq(player1Id), eq(handCard1), eq(false), any());
+        verify(graveyardService).discardCard(eq(gd), eq(player1Id), eq(handCard2), eq(false), any());
         assertThat(gd.rulesEvents.pending().stream().flatMap(batch -> batch.events().stream()))
                 .filteredOn(LibraryEvent.Discarded.class::isInstance)
                 .extracting(event -> ((LibraryEvent.Discarded) event).card())
@@ -71,7 +71,7 @@ class DiscardHandEffectHandlerTest extends AbstractPlayerInteractionHandlerTest 
         resolveEffect(gd, entry, new DiscardHandEffect());
 
         assertThat(entry.getEventValue()).isZero();
-        verify(graveyardService, never()).discardCard(any(), any(), any());
+        verify(graveyardService, never()).discardCard(any(), any(), any(), anyBoolean(), any());
         verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
                 logEntry.plainText().contains("no cards to discard")));
     }
@@ -121,8 +121,8 @@ class DiscardHandEffectHandlerTest extends AbstractPlayerInteractionHandlerTest 
 
         assertThat(gd.playerHands.get(player1Id)).isEmpty();
         assertThat(gd.playerHands.get(player2Id)).isEmpty();
-        verify(graveyardService).discardCard(gd, player1Id, player1Card);
-        verify(graveyardService).discardCard(gd, player2Id, player2Card);
+        verify(graveyardService).discardCard(eq(gd), eq(player1Id), eq(player1Card), eq(false), any());
+        verify(graveyardService).discardCard(eq(gd), eq(player2Id), eq(player2Card), eq(false), any());
     }
 
     @Test
@@ -140,7 +140,7 @@ class DiscardHandEffectHandlerTest extends AbstractPlayerInteractionHandlerTest 
 
         assertThat(discardCount).isZero();
         assertThat(gd.playerHands.get(player2Id)).containsExactly(handCard);
-        verify(graveyardService, never()).discardCard(any(), any(), any());
+        verify(graveyardService, never()).discardCard(any(), any(), any(), anyBoolean(), any());
     }
 
     @Test

@@ -80,6 +80,7 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -829,22 +830,26 @@ public class CardChoiceHandlerService {
         if (staged.isEmpty()) {
             return;
         }
+        List<Card> bottomed = new ArrayList<>();
         gameData.rulesEvents.beginBatch();
         try {
             for (StagedDiscard pick : staged) {
-                discardChosenCard(gameData, player, pick);
+                discardChosenCard(gameData, player, pick, bottomed);
             }
         } finally {
             gameData.rulesEvents.endBatch();
         }
+        graveyardService.orderDiscardedAtLibraryBottom(gameData, staged.getFirst().playerId(), bottomed);
     }
 
-    private void discardChosenCard(GameData gameData, Player player, StagedDiscard pick) {
+    private void discardChosenCard(GameData gameData, Player player, StagedDiscard pick, List<Card> bottomed) {
         UUID playerId = pick.playerId();
         Card card = pick.card();
 
         boolean replacedByBattlefield = false;
-        if (hasEnterBattlefieldOnDiscardEffect(card) && gameData.discardCausedByOpponent) {
+        // Putting it on top of the library instead was the player's choice between the replacements (CR 616.1).
+        if (hasEnterBattlefieldOnDiscardEffect(card) && gameData.discardCausedByOpponent
+                && !pick.applyDiscardToLibraryReplacement()) {
             // Replacement effect: put onto battlefield instead of graveyard (e.g. Obstinate Baloth)
             Permanent permanent = new Permanent(card);
             battlefieldEntryService.putPermanentOntoBattlefieldFromOpponentDiscard(gameData, playerId, permanent);
@@ -853,7 +858,7 @@ public class CardChoiceHandlerService {
             log.info("Game {} - {} discards {} — replacement effect puts it onto the battlefield", gameData.id, player.getUsername(), card.getName());
             replacedByBattlefield = true;
         } else {
-            graveyardService.discardCard(gameData, playerId, card, pick.applyDiscardToLibraryReplacement());
+            graveyardService.discardCard(gameData, playerId, card, pick.applyDiscardToLibraryReplacement(), bottomed);
             gameLogService.append(gameData, gameData.isDiscardedIntoLibrary(playerId, card)
                     ? GameLog.text(player.getUsername() + " discards a card.")
                     : GameLog.playerDiscards(player.getUsername(), card));
@@ -1116,6 +1121,7 @@ public class CardChoiceHandlerService {
         }
 
         Map<UUID, Integer> discardedCounts = new HashMap<>();
+        Map<UUID, List<Card>> bottomed = new LinkedHashMap<>();
         for (EachPlayerRummageState.SelectedDiscard selection : actualDiscards) {
             Card card = cardsById.get(selection.cardId());
             if (card == null) {
@@ -1130,7 +1136,8 @@ public class CardChoiceHandlerService {
             boolean causedByOpponent = !selection.playerId().equals(sourceControllerId);
             gameData.discardCausedByOpponent = causedByOpponent;
             boolean replacedByBattlefield = false;
-            if (hasEnterBattlefieldOnDiscardEffect(card) && causedByOpponent) {
+            if (hasEnterBattlefieldOnDiscardEffect(card) && causedByOpponent
+                    && !selection.applyDiscardToLibraryReplacement()) {
                 Permanent permanent = new Permanent(card);
                 battlefieldEntryService.putPermanentOntoBattlefieldFromOpponentDiscard(
                         gameData, selection.playerId(), permanent);
@@ -1140,7 +1147,8 @@ public class CardChoiceHandlerService {
                 replacedByBattlefield = true;
             } else {
                 graveyardService.discardCard(gameData, selection.playerId(), card,
-                        selection.applyDiscardToLibraryReplacement());
+                        selection.applyDiscardToLibraryReplacement(),
+                        bottomed.computeIfAbsent(selection.playerId(), ignored -> new ArrayList<>()));
                 String playerName = gameData.playerIdToName.get(selection.playerId());
                 gameLogService.append(gameData, gameData.isDiscardedIntoLibrary(selection.playerId(), card)
                         ? GameLog.text(playerName + " discards a card.")
@@ -1156,6 +1164,8 @@ public class CardChoiceHandlerService {
             discardedCounts.merge(selection.playerId(), 1, Integer::sum);
         }
         gameData.finishDiscardEvent();
+        bottomed.forEach((ownerId, cards) ->
+                graveyardService.orderDiscardedAtLibraryBottom(gameData, ownerId, cards));
         return discardedCounts;
     }
 
@@ -1347,6 +1357,14 @@ public class CardChoiceHandlerService {
      * input through {@link InputCompletionService}.
      */
     private void resumeRemainingEffectsAfterDiscard(GameData gameData) {
+        // The discarded cards are first ordered in the library (CR 401.4); that answer resumes the rest.
+        if (gameData.interaction.activeInteraction() instanceof PendingInteraction.LibraryReorder) {
+            return;
+        }
+        if (gameData.hasPendingInteraction(PendingInteraction.LibraryReorder.class)) {
+            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            return;
+        }
         // Resume resolving remaining effects on the same spell/ability ("Target player discards a card, then mills a
         // card."); a "you may" a resumed effect made is asked next (Frightful Delusion: discard, then counter unless
         // that player pays).

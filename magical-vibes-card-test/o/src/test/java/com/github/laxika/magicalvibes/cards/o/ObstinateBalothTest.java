@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.cards.l.LibraryOfLeng;
 import com.github.laxika.magicalvibes.cards.d.Distress;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MindRot;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ObstinateBaloth.class, Distress.class, GrizzlyBears.class, MindRot.class, Sift.class, WitsEnd.class})
+@CardUsed({ObstinateBaloth.class, Distress.class, GrizzlyBears.class, MindRot.class, Sift.class, WitsEnd.class, LibraryOfLeng.class})
 class ObstinateBalothTest extends BaseCardTest {
 
     // ===== ETB life gain when cast normally =====
@@ -261,5 +262,52 @@ class ObstinateBalothTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(24);
+    }
+
+    @Test
+    @DisplayName("With Library of Leng its owner chooses the top of the library instead of the battlefield for a chosen discard")
+    void libraryOfLengChosenOverEnteringForAChosenDiscard() {
+        ObstinateBaloth baloth = discardOneOfTwoToMindRotWithLeng(true);
+
+        harness.assertNotOnBattlefield(player2, "Obstinate Baloth");
+        assertThat(gd.playerDecks.get(player2.getId()).getFirst()).isSameAs(baloth);
+    }
+
+    @Test
+    @DisplayName("With Library of Leng declined the discarded Baloth enters the battlefield")
+    void libraryOfLengDeclinedEntersTheBattlefield() {
+        discardOneOfTwoToMindRotWithLeng(false);
+
+        harness.assertOnBattlefield(player2, "Obstinate Baloth");
+        harness.assertNotInGraveyard(player2, "Obstinate Baloth");
+    }
+
+    @Test
+    @DisplayName("Discarding the whole hand to an opponent asks Library of Leng's controller about the Baloth too")
+    void libraryOfLengAsksForTheWholeHand() {
+        harness.addToBattlefield(player2, new LibraryOfLeng());
+        ObstinateBaloth baloth = new ObstinateBaloth();
+        harness.setHand(player2, List.of(baloth));
+        harness.setHand(player1, List.of(new WitsEnd()));
+        harness.addMana(player1, ManaColor.BLACK, 7);
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleMayAbilityChosen(player2, true);
+
+        harness.assertNotOnBattlefield(player2, "Obstinate Baloth");
+        assertThat(gd.playerDecks.get(player2.getId()).getFirst()).isSameAs(baloth);
+    }
+
+    private ObstinateBaloth discardOneOfTwoToMindRotWithLeng(boolean onLibrary) {
+        harness.addToBattlefield(player2, new LibraryOfLeng());
+        ObstinateBaloth baloth = new ObstinateBaloth();
+        harness.setHand(player2, List.of(baloth));
+        harness.setHand(player1, List.of(new MindRot()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleCardChosen(player2, 0);
+        harness.handleMayAbilityChosen(player2, onLibrary);
+        return baloth;
     }
 }

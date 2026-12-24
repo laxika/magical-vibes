@@ -347,16 +347,26 @@ public class GraveyardService {
      */
     public boolean discardCard(GameData gameData, UUID ownerId, Card card,
                                boolean applyDiscardToLibraryReplacement) {
+        return discardCard(gameData, ownerId, card, applyDiscardToLibraryReplacement, new ArrayList<>());
+    }
+
+    /**
+     * {@link #discardCard(GameData, UUID, Card, boolean)} for one of several cards discarded together: a card a
+     * replacement put on the bottom of its owner's library is added to {@code bottomed}, which goes to
+     * {@link #orderDiscardedAtLibraryBottom} once all of them moved.
+     */
+    public boolean discardCard(GameData gameData, UUID ownerId, Card card,
+                               boolean applyDiscardToLibraryReplacement, List<Card> bottomed) {
         ZoneChangeCause previousCause = gameData.rulesEvents.setCause(card.getId(), ZoneChangeCause.DISCARD);
         try {
-            return discardCardFor(gameData, ownerId, card, applyDiscardToLibraryReplacement);
+            return discardCardFor(gameData, ownerId, card, applyDiscardToLibraryReplacement, bottomed);
         } finally {
             gameData.rulesEvents.restoreCause(card.getId(), previousCause);
         }
     }
 
     private boolean discardCardFor(GameData gameData, UUID ownerId, Card card,
-                                   boolean applyDiscardToLibraryReplacement) {
+                                   boolean applyDiscardToLibraryReplacement, List<Card> bottomed) {
         gameData.cardsDiscardedUnrevealed.remove(card.getId());
         if (applyDiscardToLibraryReplacement && !isToken(gameData, card)
                 && findDiscardToLibraryReplacementSource(gameData, ownerId) != null) {
@@ -398,7 +408,34 @@ public class GraveyardService {
             exileForMadness(gameData, ownerId, card, madnessCost);
             return false;
         }
-        return addCardToGraveyard(gameData, ownerId, card, Zone.HAND);
+        MoveOutcome outcome = moveToGraveyard(gameData,
+                ZoneMoveEvent.ofCard(card, Zone.HAND, ownerId, null, Destination.graveyard()));
+        if (outcome != null && outcome.destination().equals(Destination.libraryBottom())) {
+            bottomed.add(card);
+        }
+        return outcome != null && outcome.destination() instanceof Destination.Graveyard;
+    }
+
+    /**
+     * Cards of one discard that replacement effects put on the bottom of {@code ownerId}'s library arrived at the same
+     * time, so that player arranges them (CR 401.4). They stay in the library meanwhile: the choice of the discard may
+     * still be finishing, and nothing that goes on may find the library short of them.
+     */
+    public void orderDiscardedAtLibraryBottom(GameData gameData, UUID ownerId, List<Card> bottomed) {
+        // A commander among them waits for its owner instead (CR 903.9b).
+        List<Card> arrived = bottomed.stream().filter(gameData.playerDecks.get(ownerId)::contains).toList();
+        // Cards with the same name are indistinguishable, so their order is unobservable.
+        if (arrived.stream().map(Card::getName).distinct().count() < 2) {
+            return;
+        }
+        var order = new PendingInteraction.LibraryReorder(ownerId, arrived, true, ownerId,
+                "Put these cards on the bottom of your library in any order (first chosen will be closest to the top).",
+                0, null, false, false, Zone.LIBRARY, null);
+        if (gameData.interaction.isAwaitingInput()) {
+            gameData.queueInteraction(order);
+        } else {
+            interactionHandlerRegistry.begin(gameData, order);
+        }
     }
 
     /** Exiles a discarded card for madness and queues its madness trigger, which offers the cast for {@code madnessCost}. */
