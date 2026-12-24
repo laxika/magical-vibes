@@ -37,6 +37,6 @@ public class BattleDefeatedCastTransformedMayHandler implements MayEffectHandler
             // The cast ends through the input epilogue, after any target or payment question it asks.
             return;
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

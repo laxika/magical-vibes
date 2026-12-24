@@ -177,7 +177,7 @@ class KillingRequestAndAuraContinuationsTest {
                     new PermanentChoiceContext.SacrificeCreature(bob.getId()), chosen.getId());
 
             verify(destructionSupport).sacrificeAndLog(gameData, chosen, bob.getId());
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -193,7 +193,7 @@ class KillingRequestAndAuraContinuationsTest {
 
             verify(exileSupport).exilePermanentAndTrackWithSource(gameData, chosen, sourceId, source);
             verifyNoInteractions(destructionSupport);
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -213,13 +213,13 @@ class KillingRequestAndAuraContinuationsTest {
         }
 
         @Test
-        @DisplayName("Celestial Judgment keeps priority passes when done, and ends there when it asks the next power")
+        @DisplayName("Celestial Judgment goes on with the game when done, and ends there when it asks the next power")
         void celestialJudgmentEndings() {
             var context = new PermanentChoiceContext.CelestialJudgmentChoice(List.of(2), 0, List.of(), "CJ");
             UUID chosen = UUID.randomUUID();
 
             assertThat(continuation.apply(gameData, alice, context, chosen))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                    .isEqualTo(Epilogue.FINISH);
             awaitSomething();
             assertThat(continuation.apply(gameData, alice, context, chosen)).isEqualTo(Epilogue.NONE);
             verify(celestialJudgmentEffectHandler, org.mockito.Mockito.times(2))
@@ -462,7 +462,7 @@ class KillingRequestAndAuraContinuationsTest {
             assertThat(gameData.interaction.consumePendingAuraOriginalCard()).isNull();
             assertThat(gameData.interaction.consumePendingAuraEntryReplacement()).isNull();
             assertThat(gameData.interaction.consumePendingAuraGraveyardReturn()).isNull();
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
     }
 }

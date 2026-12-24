@@ -222,7 +222,6 @@ import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.target.TargetGroupAssignmentService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.TargetSource;
@@ -352,7 +351,6 @@ public class SpellCastingService {
 
     private final GameMutationCoordinator mutationCoordinator;
 
-    private final StateBasedActionService stateBasedActionService;
 
     private final LifeSupport lifeSupport;
 
@@ -15387,9 +15385,9 @@ public class SpellCastingService {
 
     public void finishSpellCast(GameData gameData, UUID playerId, Card card) {
         spellBecomesCast(gameData, playerId, card);
-        stateBasedActionService.performStateBasedActions(gameData);
         mutationCoordinator.invalidateAllPlayerViews(gameData);
-        // No player receives priority after a spell cast while something resolves (CR 608.2g).
+        // No player receives priority after a spell cast while something resolves (CR 608.2g), so state-based actions
+        // wait until that is done as well (CR 704.3); otherwise the auto-pass checks them first.
         if (!isResolutionCast(gameData, playerId)) {
             turnProgressionService.resolveAutoPass(gameData);
         }

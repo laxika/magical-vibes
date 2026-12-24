@@ -97,7 +97,7 @@ public class ManaChoiceSupport {
     /**
      * Runs {@code answer}, a choice of the mana an activated mana ability adds, which is the parked activation's own
      * when one is parked ({@link GameData#pendingRevertableManaActivation}): that activation is completed once the
-     * answer asks for no further mana ({@link Epilogue#PUBLISH_STATE}), and stays parked until then. The abilities
+     * answer asks for no further mana ({@link Epilogue#NEXT_PROMPT}), and stays parked until then. The abilities
      * held for the mana are finished with as {@link #addingProducedMana} does.
      */
     public Epilogue addingManaOfActivation(GameData gameData, Supplier<Epilogue> answer) {
@@ -105,7 +105,7 @@ public class ManaChoiceSupport {
             PendingManaActivation parked = gameData.pendingRevertableManaActivation;
             gameData.pendingRevertableManaActivation = null;
             Epilogue epilogue = answer.get();
-            if (parked != null && epilogue == Epilogue.PUBLISH_STATE) {
+            if (parked != null && epilogue == Epilogue.NEXT_PROMPT) {
                 gameData.pendingRevertableManaActivation = parked;
             } else if (parked != null) {
                 completeParkedManaActivation(gameData, parked);
@@ -117,7 +117,7 @@ public class ManaChoiceSupport {
     /**
      * Runs {@code answer}, a choice that decides what mana an activated mana ability adds, and records the types it
      * adds to any player's pool on the abilities held for them: a permanent tapped for a combination of colours
-     * produced each of them (CR 106.12a). Unless the answer asks for more ({@link Epilogue#PUBLISH_STATE}), all the
+     * produced each of them (CR 106.12a). Unless the answer asks for more ({@link Epilogue#NEXT_PROMPT}), all the
      * mana is known then, and the held abilities are finished with ({@link TapTriggers#finishHeld}).
      */
     public Epilogue addingProducedMana(GameData gameData, Supplier<Epilogue> answer) {
@@ -130,7 +130,7 @@ public class ManaChoiceSupport {
             return epilogue;
         }
         recordProducedMana(gameData, ProducedMana.between(manaBefore, gameData.manaByPlayer()).types());
-        if (epilogue != Epilogue.PUBLISH_STATE) {
+        if (epilogue != Epilogue.NEXT_PROMPT) {
             finishHeldTriggers(gameData);
         }
         return epilogue;

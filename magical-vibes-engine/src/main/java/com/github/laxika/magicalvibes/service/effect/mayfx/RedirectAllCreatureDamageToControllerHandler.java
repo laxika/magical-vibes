@@ -35,7 +35,7 @@ public class RedirectAllCreatureDamageToControllerHandler implements MayEffectHa
         var effect = (RedirectAllCreatureDamageToControllerEffect) ability.effects().getFirst();
         if (effect.combatDamage()) {
             combatDamageServiceProvider.getObject().completeCreatureDamageRedirectChoice(gameData, ability, accepted);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         StackEntry damageEntry = StackEntry.carrier(effect.damageEntryType(), ability.sourceCard(), ability.sourceControllerId(),
@@ -62,6 +62,6 @@ public class RedirectAllCreatureDamageToControllerHandler implements MayEffectHa
             }
         }
 
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

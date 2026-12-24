@@ -58,7 +58,7 @@ public class HostileNegotiationsSupport
                                      ChosenOpponentFollowUp.HostileNegotiationsPiles piles) {
         if (opponentId == null) {
             gameData.pollPendingInteraction(PendingHostileNegotiations.class);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         PendingHostileNegotiations state = gameData.peekPendingInteraction(PendingHostileNegotiations.class);
@@ -96,6 +96,6 @@ public class HostileNegotiationsSupport
         gameLogService.append(gameData, GameLog.text(controllerName + " takes "
                 + (choosePile1 ? "Pile 1" : "Pile 2")
                 + " into their hand and puts the other pile into their graveyard."));
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

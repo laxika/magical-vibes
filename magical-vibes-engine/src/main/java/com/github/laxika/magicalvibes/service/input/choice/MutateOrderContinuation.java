@@ -36,6 +36,6 @@ public class MutateOrderContinuation implements ListChoiceContinuation<ChoiceCon
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.MutateOrderChoice choice,
                           ListAnswer answer) {
         mutationSupport.merge(gameData, choice.entry(), "TOP".equals(answer.key()));
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

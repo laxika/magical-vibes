@@ -168,7 +168,7 @@ public class MayCastHandlerService {
                         player.getUsername() + " declines to play ", card, "."));
             }
             gameData.wordOfCommandCastingCard = false;
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -184,14 +184,14 @@ public class MayCastHandlerService {
             }
             gameData.wordOfCommandCastingCard = false;
             if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
             }
             return;
         }
         if (everyFaceProhibited(gameData, playerId, card)) {
             gameLogService.append(gameData, GameLog.cardThen(card, " can't be cast right now and stays in hand."));
             gameData.wordOfCommandCastingCard = false;
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         castSessionService.castFromHand(gameData, controlled, playerId, card.getId(),
@@ -267,7 +267,7 @@ public class MayCastHandlerService {
                 playLandFromLibrary(gameData, player, land, face, deck);
             }
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -317,7 +317,7 @@ public class MayCastHandlerService {
         if (deck.isEmpty() || !deck.getFirst().getId().equals(cardToPlay.getId())) {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay, " is no longer on top of the library."));
             log.info("Game {} - {} no longer on top of library for play-from-library", gameData.id, cardToPlay.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -347,7 +347,7 @@ public class MayCastHandlerService {
             return;
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -572,7 +572,7 @@ public class MayCastHandlerService {
                         cardToPlay.getName());
             }
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private void exileTopCardFromLibrary(GameData gameData, UUID playerId, List<Card> deck, Card card, String playerName) {
@@ -758,7 +758,7 @@ public class MayCastHandlerService {
             gameLogService.append(gameData, GameLog.cardThen(graveyardCard, SplitCards.isSplitCard(graveyardCard)
                     ? " has no half that can be cast and remains in the graveyard."
                     : " can't be cast without paying its additional cost."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false,
@@ -776,7 +776,7 @@ public class MayCastHandlerService {
      */
     private void finishGraveyardCast(GameData gameData) {
         copySupport.flushDeferredGraveyardCastCopies(gameData);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -849,7 +849,7 @@ public class MayCastHandlerService {
         if (!accepted) {
             gameLogService.append(gameData, GameLog.textCardText(playerName + " declines to play " , cardToPlay, "."));
             log.info("Game {} - {} declines to play {} from graveyard", gameData.id, playerName, cardToPlay.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         CastOfferRounds.forget(gameData, cardToPlay.getId());
@@ -868,14 +868,14 @@ public class MayCastHandlerService {
         if (!face.hasType(CardType.LAND)
                 && !gameQueryService.canCastSpellFromZone(gameData, face, Zone.GRAVEYARD, player.getId())) {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay, " can't be cast from the graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
         if (resolutionCastProhibited(gameData, player.getId(), face)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay,
                     " can't be cast right now and remains in the graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -886,7 +886,7 @@ public class MayCastHandlerService {
                 && !exileFreeCastQueueSupport.preparedCastCostsPayable(gameData, player.getId(), face)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay,
                     " can't be cast without paying its additional cost."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -899,7 +899,7 @@ public class MayCastHandlerService {
                 || filter != null && !predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, null, gameData)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay, " is no longer a legal target in your graveyard."));
             log.info("Game {} - {} no longer a legal graveyard target for play-from-graveyard", gameData.id, cardToPlay.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -909,7 +909,7 @@ public class MayCastHandlerService {
                 gameData, player.getId(), face, Zone.GRAVEYARD)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay,
                     " can't be played right now and remains in the graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -921,7 +921,7 @@ public class MayCastHandlerService {
         }
         if (!allowLand) {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay, " can't be cast from the graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         permanentRemovalService.removeCardFromGraveyardById(gameData, cardToPlay.getId());
@@ -940,7 +940,7 @@ public class MayCastHandlerService {
         if (landEntered) {
             ActionEvents.landPlayed(gameData, player.getId(), face, Zone.GRAVEYARD);
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -958,7 +958,7 @@ public class MayCastHandlerService {
         if (!accepted) {
             gameLogService.append(gameData, GameLog.textCardText(playerName + " declines to play ", cardToPlay, "."));
             log.info("Game {} - {} declines to play imprinted {}", gameData.id, playerName, cardToPlay.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -966,14 +966,14 @@ public class MayCastHandlerService {
         if (gameData.findExiledCard(cardToPlay.getId()) == null) {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay, " is no longer in exile."));
             log.info("Game {} - imprinted {} no longer in exile", gameData.id, cardToPlay.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
         if (cardToPlay.isCastOnlyFromGraveyard()) {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay,
                     " cannot be cast from exile."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -984,7 +984,7 @@ public class MayCastHandlerService {
         }
         if (face.hasType(CardType.LAND)
                 && !spellCastingService.canPlayLandForMadness(gameData, player.getId(), face)) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1007,7 +1007,7 @@ public class MayCastHandlerService {
                 ActionEvents.landPlayed(gameData, player.getId(), face, true);
             }
             log.info("Game {} - {} plays imprinted land {} from exile", gameData.id, playerName, face.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1041,7 +1041,7 @@ public class MayCastHandlerService {
             gameLogService.append(gameData,
                     GameLog.textCardText(playerName + " declines to cast ", cardToCast, " for its miracle cost."));
             log.info("Game {} - {} declines miracle cast of {}", gameData.id, playerName, cardToCast.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1059,14 +1059,14 @@ public class MayCastHandlerService {
         if (cardIndex == -1) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast, " is no longer in hand."));
             log.info("Game {} - {} no longer in hand for miracle cast", gameData.id, cardToCast.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
         if (cardToCast.isCastOnlyFromGraveyard()) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " cannot be cast from hand."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1074,7 +1074,7 @@ public class MayCastHandlerService {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " can't be cast right now and remains in hand."));
             log.info("Game {} - miracle cast of {} is prohibited", gameData.id, cardToCast.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1101,7 +1101,7 @@ public class MayCastHandlerService {
             gameLogService.append(gameData, GameLog.cardThen(card, SplitCards.isSplitCard(card)
                     ? " has no half that can be cast for its miracle cost."
                     : " can't be cast because its additional costs can't be paid."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         castSessionService.castFromHand(gameData, player, player.getId(), card.getId(),
@@ -1132,21 +1132,21 @@ public class MayCastHandlerService {
             gameLogService.append(gameData,
                     GameLog.textCardText(playerName + " declines to cast ", cardToCast, " for its madness cost."));
             log.info("Game {} - {} declines madness cast of {}", gameData.id, playerName, cardToCast.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
         if (gameData.findExiledCard(cardToCast.getId()) == null) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast, " is no longer in exile."));
             log.info("Game {} - {} no longer in exile for madness cast", gameData.id, cardToCast.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
         if (cardToCast.isCastOnlyFromGraveyard()) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " cannot be cast from exile."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1156,14 +1156,14 @@ public class MayCastHandlerService {
             graveyardService.putMadnessCardIntoGraveyard(gameData, player.getId(), cardToCast);
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " can't be cast right now and is put into its owner's graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
         String costStr = ability.manaCost();
         if (costStr == null) {
             log.warn("Game {} - madness cast of {} has no cost on pending ability", gameData.id, cardToCast.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1173,7 +1173,7 @@ public class MayCastHandlerService {
             graveyardService.putMadnessCardIntoGraveyard(gameData, player.getId(), cardToCast);
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " cannot be played for its madness cost."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         if (!cardToCast.hasType(CardType.LAND)) {
@@ -1195,7 +1195,7 @@ public class MayCastHandlerService {
                     playerName + " cannot pay " + costStr + " to play ", cardToCast, " for its madness cost."));
             gameData.removeFromExile(cardToCast.getId());
             graveyardService.putMadnessCardIntoGraveyard(gameData, player.getId(), cardToCast);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         if (askCastLifeCostFirst(gameData, player, madnessLifeCost, new GameData.MayPaymentReplay(player, ability))) {
@@ -1207,7 +1207,7 @@ public class MayCastHandlerService {
                     cardToCast.getName() + "'s madness cost");
         }
         spellCastingService.playLandFromMadness(gameData, player, cardToCast.getId());
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -1224,7 +1224,7 @@ public class MayCastHandlerService {
             graveyardService.putMadnessCardIntoGraveyard(gameData, player.getId(), card);
             gameLogService.append(gameData, GameLog.cardThen(card,
                     " can't be cast because its additional costs can't be paid and is put into its owner's graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         castSessionService.castDuringResolution(gameData, player, card.getId(),
@@ -1257,7 +1257,7 @@ public class MayCastHandlerService {
         if (!accepted) {
             gameLogService.append(gameData, GameLog.textCardText(
                     playerName + " declines to cast ", cardToCast, "."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1265,13 +1265,13 @@ public class MayCastHandlerService {
         if (everyFaceProhibited(gameData, player.getId(), cardToCast)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " can't be cast right now and stays outside the game."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         if (spellFaces(cardToCast).stream().noneMatch(face ->
                 gameQueryService.canCastSpellFromZone(gameData, face, Zone.OUTSIDE_GAME, player.getId()))) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast, " cannot be cast from outside the game."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         int cardIndex = -1;
@@ -1286,7 +1286,7 @@ public class MayCastHandlerService {
         if (cardIndex == -1) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " is no longer outside the game."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1296,7 +1296,7 @@ public class MayCastHandlerService {
                 || !canPayOutsideGameCostIncreases(gameData, player.getId(), cardToCast)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " cannot be cast because its additional cost cannot be paid."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1403,28 +1403,28 @@ public class MayCastHandlerService {
         if (!accepted) {
             gameLogService.append(gameData,
                     GameLog.textCardText(player.getUsername() + " declines to cast ", cardToCast, "."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
         if (cardIndex < 0 || suspendAbility == null || cardToCast.isCastOnlyFromGraveyard()) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " is no longer available to cast with its suspend cost."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
         if (resolutionCastProhibited(gameData, player.getId(), cardToCast)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " can't be cast right now and remains in hand."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
         if (hasNoLegalHandCastTarget(gameData, player.getId(), cardToCast, 0, false)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " has no legal targets and remains in hand."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1444,7 +1444,7 @@ public class MayCastHandlerService {
                 additionalSpellCostService.satisfiable(gameData, player.getId(), face)).isEmpty()) {
             gameLogService.append(gameData, GameLog.cardThen(card,
                     " can't be cast because its additional costs can't be paid."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         CastOfferRounds.propose(gameData, card.getId(), null, null, pending -> pending.effects().stream()
@@ -1568,7 +1568,7 @@ public class MayCastHandlerService {
         if (faces.isEmpty()) {
             gameLogService.append(gameData, GameLog.cardThen(card,
                     " can't be cast because its additional costs can't be paid."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false,
@@ -1588,7 +1588,7 @@ public class MayCastHandlerService {
         if (!accepted) {
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " declines to cast ", cardToCast, "."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
@@ -1602,14 +1602,14 @@ public class MayCastHandlerService {
         if (faces.isEmpty()) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " can't be cast by paying life equal to its mana value."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         faces.removeIf(face -> resolutionCastProhibited(gameData, player.getId(),
                 com.github.laxika.magicalvibes.service.spell.CastAnnouncer.characteristics(cardToCast, face)));
         if (faces.isEmpty()) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast, " can't be cast right now."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         castForLifeThroughSession(gameData, player, cardToCast, fromHand, faces);
@@ -1644,7 +1644,7 @@ public class MayCastHandlerService {
                 log.info("Game {} - {} declines to cast the chosen card from hand", gameData.id,
                         playerName);
             }
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1667,7 +1667,7 @@ public class MayCastHandlerService {
             queueDeclineEffect(gameData, ability);
             gameLogService.append(gameData, GameLog.cardThen(cardToCast, " is no longer in hand."));
             log.info("Game {} - {} no longer in hand for cast-from-hand", gameData.id, cardToCast.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1688,7 +1688,7 @@ public class MayCastHandlerService {
         if (cardToCast.hasType(CardType.LAND)) {
             queueDeclineEffect(gameData, ability);
             gameLogService.append(gameData, GameLog.text(playerName + " cannot cast a land card."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1696,7 +1696,7 @@ public class MayCastHandlerService {
             queueDeclineEffect(gameData, ability);
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " cannot be cast from hand."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1704,7 +1704,7 @@ public class MayCastHandlerService {
             queueDeclineEffect(gameData, ability);
             gameLogService.append(gameData, GameLog.text(playerName
                     + " cannot cast the chosen card because its additional cost cannot be paid."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1713,7 +1713,7 @@ public class MayCastHandlerService {
             queueDeclineEffect(gameData, ability);
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " has no legal targets and remains in hand."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1721,7 +1721,7 @@ public class MayCastHandlerService {
             queueDeclineEffect(gameData, ability);
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " can't be cast right now and remains in hand."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1729,7 +1729,7 @@ public class MayCastHandlerService {
             queueDeclineEffect(gameData, ability);
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " can't be cast right now and remains in hand."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1803,7 +1803,7 @@ public class MayCastHandlerService {
                 queueDeclineEffect(gameData, ability);
                 gameLogService.append(gameData, GameLog.cardThen(handCard,
                         " has no half that can be cast and remains in hand."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
         }

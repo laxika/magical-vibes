@@ -37,11 +37,11 @@ import java.util.UUID;
  * <ul>
  *   <li>a new target for a spell or ability whose targets are changed (Redirect, Wild Ricochet, a copy choosing new
  *       targets, Psychic Battle's winner): the target is replaced and becomes-target abilities trigger, then the next
- *       target is asked for or the parked resolution goes on ({@link Epilogue#MAY_THEN_AUTO_PASS});</li>
+ *       target is asked for or the parked resolution goes on ({@link Epilogue#FINISH});</li>
  *   <li>a target of a spell whose text says an opponent chooses it: the caster first chooses the opponent, who then
- *       chooses the target; once every target is chosen the cast goes on ({@link Epilogue#MAY_THEN_AUTO_PASS} unless the cast asked something more).</li>
+ *       chooses the target; once every target is chosen the cast goes on ({@link Epilogue#FINISH} unless the cast asked something more).</li>
  * </ul>
- * An answer that asks for the flow's next target or opponent ends with {@link Epilogue#PUBLISH_STATE}; one whose
+ * An answer that asks for the flow's next target or opponent ends with {@link Epilogue#NEXT_PROMPT}; one whose
  * becomes-target abilities asked something ends there ({@link Epilogue#NONE}). An opponent with no legal target left
  * to choose, or a target the chosen opponent may not choose, is refused and the prompt stays.
  */
@@ -158,7 +158,7 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
         StackEntry targetSpell = CopySupport.findStagedOrStackEntry(gameData, retarget.spellCardId());
         if (targetSpell == null) {
             log.info("Game {} - Target spell no longer on stack for retarget", gameData.id);
-            return Epilogue.MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
         List<UUID> previousTargets = psychicBattleSupport.targetIds(targetSpell);
         if (retarget.chooseEachTarget() && retarget.targetIndex() != null) {
@@ -168,7 +168,7 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
                     && !psychicBattleSupport.isReturnedTarget(gameData, targetSpell, permanentId)) {
                 return psychicBattleSupport.beginEachTargetChoice(gameData, targetSpell, retarget.chooserId(),
                         retarget.targetIndex() + 1, retarget.startTargets())
-                        ? Epilogue.PUBLISH_STATE : Epilogue.MAY_THEN_AUTO_PASS;
+                        ? Epilogue.NEXT_PROMPT : Epilogue.FINISH;
             }
         }
         if (retarget.replacementTargets() != null) {
@@ -179,14 +179,14 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
                 List<UUID> candidates = psychicBattleSupport.collectAllChangeAlternatives(
                         gameData, targetSpell, replacements);
                 if (candidates.isEmpty()) {
-                    return Epilogue.MAY_THEN_AUTO_PASS;
+                    return Epilogue.FINISH;
                 }
                 playerInputService.beginPermanentChoice(gameData, retarget.chooserId(), candidates,
                         new PermanentChoiceContext.SpellRetarget(retarget.spellCardId(), replacements.size(),
                                 List.copyOf(replacements), retarget.chooserId()),
                         GameText.builder().text("Choose the next new target for ")
                                 .ref(FaceDownVisibility.ref(gameData, targetSpell)).text(".").build());
-                return Epilogue.PUBLISH_STATE;
+                return Epilogue.NEXT_PROMPT;
             }
             for (int i = 0; i < replacements.size(); i++) {
                 psychicBattleSupport.replaceTarget(gameData, targetSpell, i, replacements.get(i));
@@ -226,19 +226,19 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
         if (retarget.chooseEachTarget() && retarget.targetIndex() != null
                 && psychicBattleSupport.beginEachTargetChoice(gameData, targetSpell, retarget.chooserId(),
                 retarget.targetIndex() + 1, retarget.startTargets())) {
-            return Epilogue.PUBLISH_STATE;
+            return Epilogue.NEXT_PROMPT;
         }
         // Resume any remaining effects on the retargeting spell/ability that were paused for this
         // async retarget (e.g. Wild Ricochet's "Then copy that spell" after retargeting the original).
         // For flows with nothing left to resolve this is a no-op that falls through to auto-pass.
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private Epilogue psychicBattleRetarget(GameData gameData, UUID permanentId,
                                            PermanentChoiceContext.PsychicBattleRetarget retarget) {
         StackEntry targetSpell = psychicBattleSupport.findTargetEntry(gameData, retarget.spellCardId());
         if (targetSpell == null) {
-            return Epilogue.MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
 
         List<UUID> previousTargets = psychicBattleSupport.targetIds(targetSpell);
@@ -256,9 +256,9 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
         }
         if (nextChoiceQueued) {
             playerInputService.processNextMayAbility(gameData);
-            return Epilogue.PUBLISH_STATE;
+            return Epilogue.NEXT_PROMPT;
         }
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private void fireBecomesTargetTriggersUnlessStaged(GameData gameData, StackEntry retargeted,
@@ -276,11 +276,11 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
                     new PermanentChoiceContext.OpponentChosenSpellTarget(context.cardToCast(), context.cast(),
                             chosenId),
                     "Choose a creature for " + context.cardToCast().getName() + ".");
-            return Epilogue.PUBLISH_STATE;
+            return Epilogue.NEXT_PROMPT;
         }
         spellCastingService.getObject().playCardAfterOpponentChosenTarget(
                 gameData, context.cast(), chosenId, context.chosenOpponentId());
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS;
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
     }
 
     private Epilogue opponentChosenTargets(GameData gameData, UUID chosenId,
@@ -291,7 +291,7 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
                     new PermanentChoiceContext.OpponentChosenSpellTargets(card, context.cast(),
                             context.selectedTargets(), context.nextTargetIndex(), chosenId),
                     "Choose a target for " + card.getName() + ".");
-            return Epilogue.PUBLISH_STATE;
+            return Epilogue.NEXT_PROMPT;
         }
 
         int targetPosition = card.getOpponentChosenSpellTargetIndices().get(context.nextTargetIndex());
@@ -304,7 +304,7 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
                     new PermanentChoiceContext.OpponentChosenSpellTargets(card, context.cast(), selectedTargets,
                             nextTargetIndex, null),
                     "Choose an opponent to choose a target for " + card.getName() + ".");
-            return Epilogue.PUBLISH_STATE;
+            return Epilogue.NEXT_PROMPT;
         }
 
         List<UUID> targetIds = new ArrayList<>();
@@ -316,7 +316,7 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
             targetIds.add(targetId);
         }
         spellCastingService.getObject().playCardAfterOpponentChosenTargets(gameData, context.cast(), targetIds);
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS;
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
     }
 
     private static int targetGroupIndexForPosition(Card card, int positionIndex) {

@@ -57,6 +57,6 @@ public class AddRestrictedManaWhenLandTappedForManaMayHandler implements MayEffe
                             + " adds " + amount + " additional " + color.name().toLowerCase()
                             + " mana (" + mana.restriction().description() + ")."));
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

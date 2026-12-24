@@ -49,7 +49,7 @@ public class ExileNormalCostCopySupport {
      */
     public void offerCast(GameData gameData, Player player, Card copy, String manaCostOverride) {
         if (gameData.findExiledCard(copy.getId()) == null) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         castCopyThroughSession(gameData, player, copy, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST,
@@ -72,7 +72,7 @@ public class ExileNormalCostCopySupport {
         if (faces.isEmpty()) {
             gameData.removeFromExile(copy.getId());
             gameLogService.append(gameData, GameLog.cardThen(copy, cantCastReason));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(true, false, followUp, faces);

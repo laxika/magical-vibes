@@ -85,7 +85,7 @@ public class EachPlayerMayPutCardFromHandChoiceInteractionHandler
                 effect, interaction.cardName(), cardPutThisRound, interaction.startingPlayerId());
         inputCompletionService.publishStateAfterInput(gameData);
         if (!begunNext) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 }

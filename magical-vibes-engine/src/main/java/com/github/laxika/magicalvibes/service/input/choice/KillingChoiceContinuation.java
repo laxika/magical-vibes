@@ -51,9 +51,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * </ul>
  * Each but the exile changes nothing before it kills, so a creature's competing death replacements are asked about
  * first (CR 616.1) and the answer is applied again once they are chosen. Each ends with
- * {@link Epilogue#SBA_MAY_THEN_AUTO_PASS} ({@link Epilogue#NONE} when an exploit trigger, the next Land Equilibrium
- * sacrifice or the land's entry asked something; Celestial Judgment ends with
- * {@link Epilogue#SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES} unless it asked the next power). A chosen permanent that is
+ * {@link Epilogue#FINISH} ({@link Epilogue#NONE} when an exploit trigger, the next Land Equilibrium sacrifice, the
+ * land's entry or
+ * Celestial Judgment's next power asked something). A chosen permanent that is
  * gone, and a synchronous follow-up with no resolution to put it in, are refused and the prompt stays.
  */
 @Slf4j
@@ -142,7 +142,7 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
             case PermanentChoiceContext.CelestialJudgmentChoice ctx -> {
                 celestialJudgmentEffectHandler.completeChoice(gameData, chosenId, ctx);
                 yield gameData.interaction.isAwaitingInput()
-                        ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                        ? Epilogue.NONE : Epilogue.FINISH;
             }
             default -> throw new IllegalStateException("Not a sacrifice or destroy choice: " + context);
         };
@@ -177,7 +177,7 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
                 }));
 
         permanentRemovalService.removeOrphanedAuras(gameData);
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /**
@@ -188,7 +188,7 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
                                        PermanentChoiceContext.SacrificeCreature sacrificeCreature) {
         Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
         destructionSupport.sacrificeAndLog(gameData, target, sacrificeCreature.sacrificingPlayerId());
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /**
@@ -213,7 +213,7 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
             destructionSupport.tryDestroyAndLog(gameData, target, context.sourceCardName(),
                     context.cannotBeRegenerated());
         }
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /**
@@ -235,7 +235,7 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
             ActionEvents.landPlayed(
                     gameData, context.sacrificingPlayerId(), context.enteringCard(), context.landPlayZone());
         }
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
     }
 
     /** Sacrifices the chosen permanent and puts the counters it buys on the source. */
@@ -253,7 +253,7 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
             throw new IllegalArgumentException("Unsupported counter amount for may-sacrifice choice: "
                     + context.counterAmount().getClass().getSimpleName());
         }
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /**
@@ -296,7 +296,7 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
                 return Epilogue.NONE;
             }
         }
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /**
@@ -352,12 +352,12 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
                 originalEntry.insertEffectsToResolve(followUpIndex, List.of(ctx.thenEffect()));
                 gameData.pendingEffectResolutionIndex = followUpIndex;
             }
-            return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
 
         // A null thenEffect means a bare "sacrifice a permanent" with no follow-up.
         if (ctx.thenEffect() == null) {
-            return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
         // "When you do" is an ability of its own (CR 603.12): it records what the resolving entry was about and the
         // permanent sacrificed, and the stack door announces its mode and chooses its targets as it goes on the stack
@@ -382,7 +382,7 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
         record.setSacrificedToughness(sacrificedToughness);
         record.setSourcePermanentSnapshot(sourcePermanentSnapshot);
         triggeredAbilityStackService.getObject().putMade(gameData, record);
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /**
@@ -398,6 +398,6 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
         } else if (toSacrifice != null) {
             destructionSupport.sacrificeAndLog(gameData, toSacrifice, ctx.playerId());
         }
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

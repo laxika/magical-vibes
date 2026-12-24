@@ -65,7 +65,7 @@ public class CoinFlipResultContinuation implements ListChoiceContinuation<Choice
             return Epilogue.NONE;
         }
         gameData.rerunCurrentEffectAfterInteraction = false;
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /** Ends with nothing when the entry's abilities opened a prompt, else checks state-based actions. */
@@ -77,6 +77,6 @@ public class CoinFlipResultContinuation implements ListChoiceContinuation<Choice
         battlefieldEntryService.processCreatureETBEffects(gameData, ctx.controllerId(), ctx.card(), ctx.targetId(),
                 ctx.wasCastFromHand(), ctx.etbMode(), ctx.xValue(), ctx.kicked(), ctx.targetIds(),
                 ctx.repeatedAdditionalCosts(), ctx.convokeCreatureIds());
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
     }
 }

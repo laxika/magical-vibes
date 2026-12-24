@@ -37,6 +37,6 @@ public class CreateAttackingCopiesForOtherOpponentsHandler implements MayEffectH
         } else {
             copyHandler.completeChoice(gameData, entry, effect, accepted);
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

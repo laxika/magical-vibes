@@ -179,7 +179,7 @@ class SpellAbilityStackEventSequenceTest {
 
         coordinator.mutate(gameData, () -> {
             gameData.interaction.clearAwaitingInput();
-            completion.processMayAbilitiesThenAutoPass(gameData);
+            completion.finish(gameData);
         });
 
         assertThat(events.batches).hasSize(2);

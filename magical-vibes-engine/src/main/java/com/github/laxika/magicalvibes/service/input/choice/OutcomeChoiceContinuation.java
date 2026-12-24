@@ -16,7 +16,7 @@ import java.util.Set;
 /**
  * One player's answer in a choice every player makes in turn (a vote, a "choose one of these" each player answers,
  * Prisoner's Dilemma, Zndrsplt's Judgment, a planar mode each player picks): the effect's handler records it and asks
- * the next player, or carries out the outcome once everyone has answered. Ends with {@link Epilogue#MAY_THEN_AUTO_PASS}
+ * the next player, or carries out the outcome once everyone has answered. Ends with {@link Epilogue#FINISH}
  * once nothing more is asked. A vote answer may first be held for an additional vote; the registry asks that before
  * this continuation runs.
  */
@@ -52,6 +52,6 @@ public class OutcomeChoiceContinuation implements ListChoiceContinuation<ChoiceC
                     eachPlayerChoosesPlanarModeEffectHandler.completeChoice(gameData, key, planar, player.getId());
             default -> throw new IllegalStateException("Not a choice every player makes in turn: " + context);
         }
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS;
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
     }
 }

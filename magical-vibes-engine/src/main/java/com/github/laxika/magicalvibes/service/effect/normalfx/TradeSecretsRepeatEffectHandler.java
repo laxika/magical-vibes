@@ -67,6 +67,6 @@ public class TradeSecretsRepeatEffectHandler
                     ? 0
                     : entry.getEffectsToResolve().size();
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

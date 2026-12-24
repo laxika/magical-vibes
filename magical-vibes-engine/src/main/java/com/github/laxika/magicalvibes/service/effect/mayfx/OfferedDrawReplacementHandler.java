@@ -47,6 +47,6 @@ public class OfferedDrawReplacementHandler implements MayEffectHandlerBean {
                     ability.sourceCard(), "."));
             drawService.draw(gameData, offered.draw().declining(offered.key()));
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

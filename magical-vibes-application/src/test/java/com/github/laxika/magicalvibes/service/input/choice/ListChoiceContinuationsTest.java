@@ -82,7 +82,7 @@ class ListChoiceContinuationsTest {
         private void assertRecorded(ChoiceContext context, String chosen, Function<GameData, String> recorded) {
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, List.of(chosen), chosen));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             assertThat(recorded.apply(gameData)).isEqualTo(chosen);
             ArgumentCaptor<GameLogEntry> entry = ArgumentCaptor.forClass(GameLogEntry.class);
             verify(gameLogService).append(eq(gameData), entry.capture());
@@ -151,7 +151,7 @@ class ListChoiceContinuationsTest {
 
             when(mutationSupport.canMerge(gameData, choice.entry())).thenReturn(true);
             continuation.validate(gameData, alice, choice, top);
-            assertThat(continuation.apply(gameData, alice, choice, top)).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(continuation.apply(gameData, alice, choice, top)).isEqualTo(Epilogue.FINISH);
             verify(mutationSupport).merge(gameData, choice.entry(), true);
         }
     }
@@ -205,7 +205,7 @@ class ListChoiceContinuationsTest {
             Epilogue ending = continuation.apply(gameData, alice, choice, morph);
 
             verify(gameService).completeTurnFaceUpCostChoice(gameData, alice, choice.permanentId(), true);
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
     }
 
@@ -288,7 +288,7 @@ class ListChoiceContinuationsTest {
             List<String> options = List.of("Tapped", "Untapped");
 
             assertThat(resultContinuation().apply(gameData, alice, choice, answer(choice, options, "Untapped")))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             assertThat(land.isTapped()).isFalse();
             resultContinuation().apply(gameData, alice, choice, answer(choice, options, "Tapped"));
 
@@ -326,7 +326,7 @@ class ListChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A position for an entering creature lets its entry go on; one for a creature on the battlefield keeps the passes")
+        @DisplayName("A position for an entering creature lets its entry go on; one for a creature on the battlefield just goes on")
         void creaturePosition() {
             CreaturePositioningSupport positioning = mock(CreaturePositioningSupport.class);
             var continuation = new CreaturePositionContinuation(positioning, libraryChoiceHandlerService);
@@ -338,7 +338,7 @@ class ListChoiceContinuationsTest {
                     .isEqualTo(Epilogue.NONE);
             verify(libraryChoiceHandlerService).completeTappedEntryStateChoice(gameData, request);
             assertThat(continuation.apply(gameData, alice, moved, answer(moved, List.of("0", "1"), "0")))
-                    .isEqualTo(Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                    .isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -364,6 +364,6 @@ class ListChoiceContinuationsTest {
         Epilogue ending = continuation.apply(gameData, alice, choice, answer(choice, List.of("0", "1", "2"), "2"));
 
         assertThat(gameData.chosenXValue).isEqualTo(2);
-        assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+        assertThat(ending).isEqualTo(Epilogue.FINISH);
     }
 }

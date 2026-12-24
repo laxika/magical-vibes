@@ -153,7 +153,7 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
         gameLogService.append(gameData,
                 GameLog.builder().text(player.getUsername() + " chooses " + chosenType + " for ")
                         .ref(FaceDownVisibility.ref(gameData, ctx.permanent())).text(".").build());
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS;
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
     }
 
     private Epilogue number(GameData gameData, Player player, int chosen, ChoiceContext.NumberChoice ctx) {
@@ -169,10 +169,10 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
         }
         if (perm != null && ctx.entry() != null) {
             continueEntry(gameData, player, ctx.entry());
-            return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
         // Resumes the paused upkeep may-ability resolution when present.
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private Epilogue readAhead(GameData gameData, Player player, int chosen, ChoiceContext.ReadAheadChoice ctx) {
@@ -218,9 +218,9 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
             battlefieldEntryService.processCreatureETBEffects(gameData, player.getId(), ctx.creatureCard(),
                     ctx.targetId(), ctx.wasCastFromHand(), ctx.etbMode(), ctx.xValue(), ctx.kicked(),
                     ctx.targetIds(), ctx.repeatedAdditionalCosts(), ctx.convokeCreatureIds());
-            return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private Epilogue primalClayForm(GameData gameData, Player player, PrimalClayForm form,
@@ -256,7 +256,7 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
             // control enters" triggers that look at its power) run only once the shape is set.
             battlefieldEntryService.processCreatureETBEffects(gameData, player.getId(), perm.getCard(), null, false);
         }
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private Epilogue powerToughnessForm(GameData gameData, Player player, PowerToughnessForm form,
@@ -279,14 +279,14 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
 
         if (ctx.turnFaceUp() && perm != null) {
             turnFaceUpCopyService.finishTurnFaceUp(gameData, player.getId(), perm.getId());
-            return Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+            return Epilogue.FINISH;
         }
         // The form is chosen as the creature enters, so its enter abilities and "whenever another creature enters"
         // triggers run only once the form is set (the as-enters path returned early).
         if (perm != null) {
             battlefieldEntryService.processCreatureETBEffects(gameData, player.getId(), perm.getCard(), null, false);
         }
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private Epilogue basicLandType(GameData gameData, Player player, CardSubtype subtype,
@@ -306,19 +306,19 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
         if (!ctx.isSecondChoice() && ctx.chainSecondAfter()) {
             playerInputService.beginBasicLandTypeChoice(
                     gameData, player.getId(), ctx.permanentId(), true, false, ctx.allowedTypes(), ctx.entry());
-            return Epilogue.PUBLISH_STATE;
+            return Epilogue.NEXT_PROMPT;
         }
 
         if (perm != null && perm.getCard().hasType(CardType.LAND)) {
             battlefieldEntryService.processLandETBEffects(gameData, player.getId(), perm.getCard());
             if (gameData.interaction.isAwaitingInput()) {
-                return Epilogue.PUBLISH_STATE;
+                return Epilogue.NEXT_PROMPT;
             }
         } else if (perm != null && ctx.entry() != null) {
             continueEntry(gameData, player, ctx.entry());
-            return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private Epilogue asEntersCounterType(GameData gameData, Player player, String choice,

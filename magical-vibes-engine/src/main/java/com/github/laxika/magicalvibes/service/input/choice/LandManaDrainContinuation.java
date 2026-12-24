@@ -29,6 +29,6 @@ public class LandManaDrainContinuation implements ListChoiceContinuation<ChoiceC
                           ListAnswer answer) {
         landManaDrainHandler.activateLandAbility(gameData, choice.entry(), choice.playerId(), choice.landId(),
                 choice.abilityIndices().get(answer.index()), choice.remainingLandIds(), choice.delayedColorless());
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

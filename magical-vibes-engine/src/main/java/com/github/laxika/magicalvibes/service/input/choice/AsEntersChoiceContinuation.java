@@ -47,7 +47,7 @@ import java.util.UUID;
  *       replacements asked first (CR 616.1);</li>
  *   <li>what a permanent entering attacking attacks (CR 508.4).</li>
  * </ul>
- * Each ends with {@link Epilogue#SBA_MAY_THEN_AUTO_PASS} when nothing more is asked ({@link Epilogue#NONE} when the
+ * Each ends with {@link Epilogue#FINISH} when nothing more is asked ({@link Epilogue#NONE} when the
  * entry abilities asked something). An entering
  * permanent or chosen permanent that is gone, or a chosen permanent the choice can't take, is refused and the prompt
  * stays.
@@ -189,9 +189,9 @@ public class AsEntersChoiceContinuation implements PermanentChoiceContinuation<P
         };
     }
 
-    /** {@link Epilogue#SBA_MAY_THEN_AUTO_PASS} unless the entry asked something more. */
+    /** {@link Epilogue#FINISH} unless the entry asked something more. */
     private static Epilogue endEntry(GameData gameData) {
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
     }
 
     private Epilogue chooseCreature(GameData gameData, UUID chosenCreatureId,

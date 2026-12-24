@@ -47,6 +47,6 @@ public class CommandZoneCardChoiceInteractionHandler
         gameData.interaction.clearAwaitingInput();
         tokenCopyHandler.completeChoice(gameData, interaction.playerId(), chosen.getFirst(),
                 interaction.tokenCopySourceCard());
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

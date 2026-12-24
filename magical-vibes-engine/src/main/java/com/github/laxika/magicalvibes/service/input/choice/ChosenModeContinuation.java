@@ -41,7 +41,7 @@ public class ChosenModeContinuation implements ListChoiceContinuation<ChoiceCont
                 player.getUsername() + " chooses \"" + chosen + "\" for " + paused.sourceCardName() + "."));
         log.info("Game {} - {} chooses {} for {}", gameData.id, player.getUsername(), chosen,
                 paused.sourceCardName());
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private static PausedResolution pausedResolution(GameData gameData, ChoiceContext context) {

@@ -193,7 +193,7 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
                     followUp.allowedSubtypes(), followUp.choicePrompt());
             return Epilogue.NONE;
         }
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private Epilogue createNamedToken(GameData gameData, Player player, String tokenName,
@@ -208,7 +208,7 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
 
         gameLogService.append(gameData,
                 GameLog.playerChoosesForCard(player.getUsername(), tokenName, ctx.sourceCard()));
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /**
@@ -250,7 +250,7 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
         List<Card> deck = gameData.playerDecks.get(targetPlayerId);
         if (deck == null || deck.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(targetName + "'s library is empty."));
-            return Epilogue.MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
 
         Card topCard = deck.getFirst();
@@ -269,7 +269,7 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
             log.info("Game {} - {} named incorrectly, {} goes to graveyard", gameData.id, targetName,
                     topCard.getName());
         }
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private void dealRevealMissDamage(GameData gameData, ChoiceContext.TargetPlayerNameCardRevealTopChoice ctx,
@@ -352,7 +352,7 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
             gameLogService.append(gameData, GameLog.text(targetName + "'s library is shuffled."));
             LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
             gameData.clearPendingInteractions(PendingSphinxAmbassadorChoice.class);
-            return Epilogue.MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
 
         boolean isCreature = gameQueryService.cardHasType(selectedCard, CardType.CREATURE, gameData);
@@ -381,6 +381,6 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
         gameData.playerDecks.get(targetPlayerId).add(selectedCard);
         LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
         gameData.clearPendingInteractions(PendingSphinxAmbassadorChoice.class);
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

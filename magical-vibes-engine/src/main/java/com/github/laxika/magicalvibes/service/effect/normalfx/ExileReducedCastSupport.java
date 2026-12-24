@@ -86,7 +86,7 @@ public class ExileReducedCastSupport {
                                                CardPredicate spellFilter) {
         ExiledCardEntry exiledEntry = gameData.findExiledCard(exileCardId);
         if (exiledEntry == null) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         castThroughSession(gameData, player, exiledEntry.card(), genericCostReduction,
@@ -108,7 +108,7 @@ public class ExileReducedCastSupport {
                         gameData.exileCastZone(face.getId())));
         if (faces.isEmpty()) {
             gameLogService.append(gameData, GameLog.cardThen(card, " cannot be cast right now and stays exiled."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         installCostReduction(gameData, card.getId(), playerId, genericCostReduction);

@@ -64,6 +64,6 @@ public class CounteredSpellLibraryDestinationChoiceInteractionHandler
         log.info("Game {} - countered {} put on {} of its owner's library", gameData.id,
                 interaction.cardName(), onTop ? "top" : "bottom");
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

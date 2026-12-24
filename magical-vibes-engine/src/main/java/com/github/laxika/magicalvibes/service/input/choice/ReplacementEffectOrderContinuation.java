@@ -56,26 +56,26 @@ public class ReplacementEffectOrderContinuation
     }
 
     /**
-     * Combat damage only continues the damage step, which checks state-based actions itself once every event is
-     * done; other damage checks them now. Any other event ends as {@link #finishEvent} says once it is complete, or
-     * only publishes the state while another effect is still to be ordered.
+     * Damage and draws end with {@link Epilogue#FINISH}, which goes on with a parked damage step. Any other event
+     * ends as {@link #finishEvent} says once it is complete, or only publishes the state while another effect is still
+     * to be ordered.
      */
     @Override
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.ReplacementEffectOrder order,
                           ListAnswer answer) {
         if (order.event() instanceof DamageEvent damage) {
             damageSupport.answerReplacementOrder(gameData, order, answer.key());
-            return damage.combat() ? Epilogue.MAY_THEN_AUTO_PASS : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
         if (order.event() instanceof DrawEvent || order.event() instanceof DrawInstructionEvent) {
             drawService.answerReplacementOrder(gameData, order, answer.key());
-            return Epilogue.MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
         if (replacementOrderService.answer(gameData, order, answer.key())
                 instanceof ReplacementOrderService.Outcome.Completed<?> completed) {
             return finishEvent(gameData, player, completed.event());
         }
-        return Epilogue.PUBLISH_STATE;
+        return Epilogue.NEXT_PROMPT;
     }
 
     /**
@@ -89,11 +89,11 @@ public class ReplacementEffectOrderContinuation
                     () -> finishLandMana(gameData, player, mana));
             case LifeGainEvent gain -> {
                 lifeSupport.completeGainLife(gameData, gain);
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS;
+                yield Epilogue.FINISH;
             }
             case MillEvent mill -> {
                 graveyardService.completeMillAfterReplacementOrder(gameData, mill);
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS;
+                yield Epilogue.FINISH;
             }
             case TokenCreationEvent tokens -> {
                 StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
@@ -109,7 +109,7 @@ public class ReplacementEffectOrderContinuation
                         pendingEntry.getCreatedPermanentIds().addAll(createdIds);
                     }
                 }
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS;
+                yield Epilogue.FINISH;
             }
             case DamageEvent damage -> throw new IllegalStateException("Damage finishes in DamageSupport");
             case DrawEvent draw -> throw new IllegalStateException("A draw goes on in DrawService");
@@ -121,10 +121,10 @@ public class ReplacementEffectOrderContinuation
     private Epilogue finishLandMana(GameData gameData, Player player, LandManaEvent mana) {
         ManaColor color = landManaReplacementService.finishAfterChoice(gameData, mana);
         if (color == null) {
-            return Epilogue.PUBLISH_STATE;
+            return Epilogue.NEXT_PROMPT;
         }
         manaColorChoiceContinuation.addChosenMana(gameData, player,
                 landManaReplacementService.finalProduction(gameData, mana), color);
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

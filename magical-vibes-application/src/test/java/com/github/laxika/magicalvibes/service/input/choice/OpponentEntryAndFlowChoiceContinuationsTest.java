@@ -140,12 +140,12 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("An opponent who gains control of the source ends with state-based actions")
+        @DisplayName("An opponent who gains control of the source ends by going on with the game")
         void gainsControlEndsWithSba() {
             var context = new PermanentChoiceContext.ChooseOpponentGainsControlOfSource(UUID.randomUUID(), "Source");
 
             assertThat(continuation.apply(gameData, alice, context, bob.getId()))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             verify(gainsControlHandler).completeChoice(gameData, bob.getId(), context);
         }
 
@@ -217,13 +217,13 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("Toymaker's Trap ends with state-based actions only when its guess was not asked")
+        @DisplayName("Toymaker's Trap ends by going on with the game only when its guess was not asked")
         void toymakersTrapEndsUnlessAsking() {
             var context = new PermanentChoiceContext.ToymakersTrapOpponentChoice(alice.getId(), UUID.randomUUID(),
                     card("Toymaker's Trap"), 3);
 
             assertThat(continuation.apply(gameData, alice, context, bob.getId()))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             awaitSomething();
             assertThat(continuation.apply(gameData, alice, context, bob.getId())).isEqualTo(Epilogue.NONE);
         }
@@ -232,7 +232,7 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
         @DisplayName("Dawnbreak Reclaimer's opponent is recorded and the parked ability resumes")
         void dawnbreakResumes() {
             assertThat(continuation.apply(gameData, alice, new PermanentChoiceContext.DawnbreakReclaimerOpponentChoice(),
-                    bob.getId())).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+                    bob.getId())).isEqualTo(Epilogue.FINISH);
             verify(dawnbreakHandler).completeOpponentChoice(gameData, bob.getId());
         }
 
@@ -348,13 +348,13 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A declined sacrifice to enter sacrifices nothing and ends with state-based actions")
+        @DisplayName("A declined sacrifice to enter sacrifices nothing and ends by going on with the game")
         void declinedSacrificeToEnter() {
             BattlefieldEntryRequest entering = entryOf(card("Trading Post"));
             var context = new PermanentChoiceContext.SacrificePermanentToEnter(alice.getId(), entering);
 
             assertThat(continuation.apply(gameData, alice, context, alice.getId()))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             verifyNoInteractions(destructionSupport);
             verify(battlefieldEntryService).completeEntryCost(gameData, entering, false);
         }
@@ -367,7 +367,7 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
                     equipment, null, true, 0, 0, false, List.of(), List.of(), List.of());
 
             assertThat(continuation.apply(gameData, alice, context, UUID.randomUUID()))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             verify(battlefieldEntryService).processCreatureETBEffects(gameData, alice.getId(), equipment, null,
                     true, 0, 0, false, List.of(), List.of(), List.of());
         }
@@ -413,7 +413,7 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
             var context = opponentChoice();
 
             continuation.validate(gameData, alice, context, bob.getId());
-            assertThat(continuation.apply(gameData, alice, context, bob.getId())).isEqualTo(Epilogue.PUBLISH_STATE);
+            assertThat(continuation.apply(gameData, alice, context, bob.getId())).isEqualTo(Epilogue.NEXT_PROMPT);
             verify(playerInputService).beginPermanentChoice(eq(gameData), eq(bob.getId()), eq(List.of(creatureId)),
                     any(), any(String.class));
             assertThat(lastPermanentChoiceContext(playerInputService))
@@ -425,7 +425,7 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
         @DisplayName("A retarget of a spell no longer on the stack changes nothing and lets the resolution go on")
         void retargetOfGoneSpell() {
             assertThat(continuation.apply(gameData, alice, new PermanentChoiceContext.SpellRetarget(UUID.randomUUID()),
-                    bob.getId())).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+                    bob.getId())).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -434,7 +434,7 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
             var context = new PermanentChoiceContext.PsychicBattleRetarget(UUID.randomUUID(), alice.getId(),
                     card("Psychic Battle"), 0, List.of());
 
-            assertThat(continuation.apply(gameData, alice, context, bob.getId())).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(continuation.apply(gameData, alice, context, bob.getId())).isEqualTo(Epilogue.FINISH);
             verify(psychicBattleSupport, never()).replaceTarget(any(), any(), anyInt(), any());
         }
     }
@@ -474,16 +474,16 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A cost payment that asks its next pick publishes the state, else ends with state-based actions")
+        @DisplayName("A cost payment that asks its next pick publishes the state, else ends by going on with the game")
         void costPaymentNextPickOrEnd() {
             var context = new PermanentChoiceContext.ResolutionCostPayment(new DiscardHandCost(), alice.getId(),
                     card("Source"), bob.getId());
 
             assertThat(continuation.apply(gameData, alice, context, UUID.randomUUID()))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             awaitSomething();
             assertThat(continuation.apply(gameData, alice, context, UUID.randomUUID()))
-                    .isEqualTo(Epilogue.PUBLISH_STATE);
+                    .isEqualTo(Epilogue.NEXT_PROMPT);
         }
 
         @Test
@@ -494,7 +494,7 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
             UUID chosenId = UUID.randomUUID();
             when(choosePermanentsEffectHandler.completeSingleChoice(gameData, chosenId, context)).thenReturn(true);
 
-            assertThat(continuation.apply(gameData, alice, context, chosenId)).isEqualTo(Epilogue.PUBLISH_STATE);
+            assertThat(continuation.apply(gameData, alice, context, chosenId)).isEqualTo(Epilogue.NEXT_PROMPT);
         }
 
         @Test

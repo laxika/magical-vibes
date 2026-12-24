@@ -40,7 +40,7 @@ public class BalduvianWarlordReblockMayHandler implements MayEffectHandlerBean {
             }
         }
         if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 }

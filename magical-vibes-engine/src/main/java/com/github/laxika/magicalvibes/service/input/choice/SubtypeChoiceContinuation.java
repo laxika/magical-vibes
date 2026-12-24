@@ -56,7 +56,7 @@ public class SubtypeChoiceContinuation implements ListChoiceContinuation<ChoiceC
                 gameData.rerunCurrentEffectAfterInteraction = false;
                 gameLogService.append(gameData, GameLog.text(
                         player.getUsername() + " writes " + subtype.getDisplayName() + " on their buddy list."));
-                yield Epilogue.MAY_THEN_AUTO_PASS;
+                yield Epilogue.FINISH;
             }
             default -> throw new IllegalStateException("Not a creature type choice: " + context);
         };
@@ -106,7 +106,7 @@ public class SubtypeChoiceContinuation implements ListChoiceContinuation<ChoiceC
             // site finished its entering, before this choice.
             battlefieldEntryService.processCreatureETBEffects(gameData, controllerId, perm.getCard(), null, true);
         }
-        return ctx.continueGameStart() ? Epilogue.START_GAME : Epilogue.MAY_THEN_AUTO_PASS;
+        return ctx.continueGameStart() ? Epilogue.START_GAME : Epilogue.FINISH;
     }
 
     private Epilogue sourceSubtype(GameData gameData, Player player, CardSubtype subtype,
@@ -122,6 +122,6 @@ public class SubtypeChoiceContinuation implements ListChoiceContinuation<ChoiceC
                         gameData, player.getId(), source.getCard(), null, true);
             }
         }
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

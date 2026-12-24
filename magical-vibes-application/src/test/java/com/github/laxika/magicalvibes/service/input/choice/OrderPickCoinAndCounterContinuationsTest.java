@@ -40,7 +40,6 @@ import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementOrderService;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -132,7 +131,7 @@ class OrderPickCoinAndCounterContinuationsTest {
             Epilogue ending = continuation.apply(gameData, alice, order,
                     answer(order, List.of("1: First", "2: Second"), "2: Second"));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             assertThat(gameData.stack).containsExactly(second, first);
         }
 
@@ -181,7 +180,7 @@ class OrderPickCoinAndCounterContinuationsTest {
             Epilogue ending = new PermanentReplacementOrderContinuation().apply(gameData, alice, order,
                     answer(order, List.of("1: A", "2: B"), "2: B"));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             assertThat(((ExileEachTargetPermanentThenRevealUntilSharedCardTypeEffect)
                     entry.getEffectsToResolve().getFirst()).selectedPermanentId()).isEqualTo(chosen);
             assertThat(gameData.rerunCurrentEffectAfterInteraction).isFalse();
@@ -212,7 +211,7 @@ class OrderPickCoinAndCounterContinuationsTest {
             Epilogue ending = new GraveyardArrangementContinuation(service).apply(gameData, alice, arrangement,
                     answer(arrangement, List.of("A", "B"), "A"));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -226,9 +225,9 @@ class OrderPickCoinAndCounterContinuationsTest {
             when(service.completeCounterRemoval(gameData, "b", removal)).thenReturn(true);
 
             assertThat(continuation.apply(gameData, alice, removal, answer(removal, List.of("a", "b"), "a")))
-                    .isEqualTo(Epilogue.PUBLISH_STATE);
+                    .isEqualTo(Epilogue.NEXT_PROMPT);
             assertThat(continuation.apply(gameData, alice, removal, answer(removal, List.of("a", "b"), "b")))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
         }
     }
 
@@ -343,7 +342,7 @@ class OrderPickCoinAndCounterContinuationsTest {
             gameData.rerunCurrentEffectAfterInteraction = true;
 
             assertThat(continuation.apply(gameData, alice, choice, heads(choice)))
-                    .isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             assertThat(gameData.rerunCurrentEffectAfterInteraction).isFalse();
         }
 
@@ -354,7 +353,7 @@ class OrderPickCoinAndCounterContinuationsTest {
                     null, false, 0, 0, false, List.of(), List.of(), List.of());
 
             assertThat(continuation.apply(gameData, alice, choice, heads(choice)))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
         }
     }
 
@@ -365,7 +364,6 @@ class OrderPickCoinAndCounterContinuationsTest {
         private GameQueryService gameQueryService;
         private PermanentCounterSupport permanentCounterSupport;
         private SimultaneousCounterSupport simultaneousCounterSupport;
-        private StateBasedActionService stateBasedActionService;
         private RemoveUpToCountersFromAllPermanentsEffectHandler removeUpTo;
         private TimeTravelService timeTravelService;
         private CounterChoiceContinuation continuation;
@@ -375,12 +373,11 @@ class OrderPickCoinAndCounterContinuationsTest {
             gameQueryService = mock(GameQueryService.class);
             permanentCounterSupport = mock(PermanentCounterSupport.class);
             simultaneousCounterSupport = mock(SimultaneousCounterSupport.class);
-            stateBasedActionService = mock(StateBasedActionService.class);
             removeUpTo = mock(RemoveUpToCountersFromAllPermanentsEffectHandler.class);
             timeTravelService = mock(TimeTravelService.class);
             continuation = new CounterChoiceContinuation(gameQueryService, permanentCounterSupport,
                     simultaneousCounterSupport, mock(GameLogService.class), mock(PlayerInputService.class),
-                    stateBasedActionService, mock(RemoveTimeCounterFromExiledCardEffectHandler.class), removeUpTo,
+                    mock(RemoveTimeCounterFromExiledCardEffectHandler.class), removeUpTo,
                     timeTravelService);
         }
 
@@ -397,7 +394,7 @@ class OrderPickCoinAndCounterContinuationsTest {
         }
 
         @Test
-        @DisplayName("Removing one counter takes it off the target and checks state-based actions")
+        @DisplayName("Removing one counter takes it off the target and the game goes on")
         void removesOneCounter() {
             Permanent target = new Permanent(new Card());
             target.setCounterCount(CounterType.CHARGE, 2);
@@ -408,7 +405,7 @@ class OrderPickCoinAndCounterContinuationsTest {
             Epilogue ending = continuation.apply(gameData, alice, choice,
                     answer(choice, choice.options(), "charge counters"));
 
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             verify(permanentCounterSupport).removeCounterFromPermanent(gameData, target, CounterType.CHARGE, 1);
         }
 
@@ -426,7 +423,7 @@ class OrderPickCoinAndCounterContinuationsTest {
         }
 
         @Test
-        @DisplayName("A time travel action asked again ends with nothing; the last keeps the priority passes")
+        @DisplayName("A time travel action asked again ends with nothing; the last ends by going on with the game")
         void timeTravelEndings() {
             var choice = new ChoiceContext.TimeTravelActionChoice(alice.getId(), "Source", List.of(), 0,
                     List.of());
@@ -436,7 +433,7 @@ class OrderPickCoinAndCounterContinuationsTest {
 
             assertThat(continuation.apply(gameData, alice, choice, skip)).isEqualTo(Epilogue.NONE);
             assertThat(continuation.apply(gameData, alice, choice, skip))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                    .isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -449,8 +446,7 @@ class OrderPickCoinAndCounterContinuationsTest {
             Epilogue ending = continuation.apply(gameData, alice, choice,
                     answer(choice, choice.options(), ChoiceContext.AdjustChosenCounterActionChoice.SKIP));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
-            verify(stateBasedActionService, never()).performStateBasedActions(any());
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             verify(simultaneousCounterSupport, never()).putOn(any(), any(), any(), any(), anyInt(), any());
         }
     }
@@ -483,7 +479,7 @@ class OrderPickCoinAndCounterContinuationsTest {
             var order = orderOf(com.github.laxika.magicalvibes.model.replacement.DrawEvent.of(alice.getId(), Set.of()));
 
             assertThat(continuation.apply(gameData, alice, order, answer(order, List.of("k"), "k")))
-                    .isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             verify(drawService).answerReplacementOrder(gameData, order, "k");
         }
 
@@ -499,18 +495,18 @@ class OrderPickCoinAndCounterContinuationsTest {
             var order = orderOf(damage);
 
             assertThat(continuation.apply(gameData, alice, order, answer(order, List.of("k"), "k")))
-                    .isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             verify(damageSupport).answerReplacementOrder(gameData, order, "k");
         }
 
         @Test
-        @DisplayName("Other damage checks state-based actions once it is dealt")
+        @DisplayName("Other damage ends by going on with the game once it is dealt")
         void noncombatDamageChecksState() {
             DamageEvent damage = mock(DamageEvent.class);
             var order = orderOf(damage);
 
             assertThat(continuation.apply(gameData, alice, order, answer(order, List.of("k"), "k")))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -523,12 +519,12 @@ class OrderPickCoinAndCounterContinuationsTest {
                     .thenReturn(new ReplacementOrderService.Outcome.Prompted<>());
 
             assertThat(continuation.apply(gameData, alice, order, answer(order, List.of("k"), "k")))
-                    .isEqualTo(Epilogue.PUBLISH_STATE);
+                    .isEqualTo(Epilogue.NEXT_PROMPT);
             verify(lifeSupport, never()).completeGainLife(any(), any());
         }
 
         @Test
-        @DisplayName("A completed life gain happens and checks state-based actions")
+        @DisplayName("A completed life gain happens and the game goes on")
         void completedLifeGainHappens() {
             LifeGainEvent gain = new LifeGainEvent(alice.getId(), 3, Set.of(), GameText.plain("Source"), null,
                     null, null, false, false);
@@ -537,7 +533,7 @@ class OrderPickCoinAndCounterContinuationsTest {
                     .thenReturn(new ReplacementOrderService.Outcome.Completed<>(gain));
 
             assertThat(continuation.apply(gameData, alice, order, answer(order, List.of("k"), "k")))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             verify(lifeSupport).completeGainLife(gameData, gain);
         }
     }

@@ -73,7 +73,7 @@ public class PlanarCardChoiceInteractionHandler
                 + " puts one planar card on the bottom and one on top, then planeswalks."));
         planechaseService.continuePlaneswalk(gameData);
         if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 }

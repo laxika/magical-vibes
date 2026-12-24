@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -35,7 +34,6 @@ public class EnterColorsContinuation implements ListChoiceContinuation<ChoiceCon
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final BattlefieldEntryService battlefieldEntryService;
-    private final StateBasedActionService stateBasedActionService;
 
     @Override
     public Set<Class<? extends ChoiceContext>> contextTypes() {
@@ -66,7 +64,7 @@ public class EnterColorsContinuation implements ListChoiceContinuation<ChoiceCon
                 if (chosen.size() < 2) {
                     playerInputService.beginTwoColorsOnEnterChoice(gameData, player.getId(), ctx.permanentId(),
                             ctx.etbTargetId(), chosen);
-                    yield Epilogue.PUBLISH_STATE;
+                    yield Epilogue.NEXT_PROMPT;
                 }
                 yield enterWithColors(gameData, player, ctx.permanentId(), ctx.etbTargetId(), chosen, false);
             }
@@ -79,7 +77,7 @@ public class EnterColorsContinuation implements ListChoiceContinuation<ChoiceCon
                 if (!done && chosen.size() < 2) {
                     playerInputService.beginUpToTwoColorsOnEnterChoice(gameData, player.getId(), ctx.permanentId(),
                             ctx.etbTargetId(), ctx.allowedColors(), chosen);
-                    yield Epilogue.PUBLISH_STATE;
+                    yield Epilogue.NEXT_PROMPT;
                 }
                 yield enterWithColors(gameData, player, ctx.permanentId(), ctx.etbTargetId(), chosen, true);
             }
@@ -108,7 +106,6 @@ public class EnterColorsContinuation implements ListChoiceContinuation<ChoiceCon
             battlefieldEntryService.processCreatureETBEffects(gameData, player.getId(), permanent.getCard(),
                     etbTargetId, false);
         }
-        stateBasedActionService.performStateBasedActions(gameData);
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

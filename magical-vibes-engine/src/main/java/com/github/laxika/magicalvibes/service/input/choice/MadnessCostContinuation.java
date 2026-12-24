@@ -28,6 +28,6 @@ public class MadnessCostContinuation implements ListChoiceContinuation<ChoiceCon
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.MadnessCostChoice context,
                           ListAnswer answer) {
         graveyardService.resolveMadnessCostChoice(gameData, context, answer.index() == 0);
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

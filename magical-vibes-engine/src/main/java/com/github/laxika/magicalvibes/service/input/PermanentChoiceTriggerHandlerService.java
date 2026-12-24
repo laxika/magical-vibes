@@ -82,10 +82,10 @@ public class PermanentChoiceTriggerHandlerService {
 
     /**
      * What follows an attack trigger's target choice: the next queued attack trigger target choice, then a queued
-     * multi-target enters ability, then {@link Epilogue#MAY_THEN_AUTO_PASS}.
+     * multi-target enters ability, then {@link Epilogue#FINISH}.
      */
     public Epilogue continueAfterAttackTrigger(GameData gameData) {
-        return queueSupport.continueQueuedChoices(gameData, false, Epilogue.MAY_THEN_AUTO_PASS,
+        return queueSupport.continueQueuedChoices(gameData, false, Epilogue.FINISH,
                 TriggerTargetQueue.ATTACK_TRIGGER, TriggerTargetQueue.ETB_TOKEN_MULTI_TARGET);
     }
 
@@ -155,11 +155,11 @@ public class PermanentChoiceTriggerHandlerService {
 
         if (etbMtt.resumePendingMayResolution()) {
             gameData.resolvedMayAccepted = true;
-            inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
             return Epilogue.NONE;
         }
 
-        return queueSupport.continueQueuedChoices(gameData, true, Epilogue.MAY_THEN_AUTO_PASS,
+        return queueSupport.continueQueuedChoices(gameData, true, Epilogue.FINISH,
                 TriggerTargetQueue.ETB_SPELL_TARGET);
     }
 

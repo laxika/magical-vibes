@@ -55,6 +55,6 @@ public class ShuffleLibraryMayHandler implements MayEffectHandlerBean {
             log.info("Game {} - {} declines shuffle ({})", gameData.id,
                     player.getUsername(), ability.sourceCard().getName());
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

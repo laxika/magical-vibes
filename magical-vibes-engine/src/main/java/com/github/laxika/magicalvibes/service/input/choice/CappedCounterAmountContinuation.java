@@ -24,6 +24,6 @@ public class CappedCounterAmountContinuation
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.CappedCounterAmountChoice choice,
                           ListAnswer answer) {
         gameData.chosenXValue = Integer.parseInt(answer.key());
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

@@ -18,9 +18,8 @@ import java.util.Set;
 
 /**
  * A choice whose first change is to life totals, which may make a Lich's Duel Mastery be sacrificed: the new life
- * totals a redistribution picks ({@link Epilogue#MAY_THEN_AUTO_PASS}), and the life paid as a permanent enters (its
- * deferred entering abilities follow; {@link Epilogue#SBA_MAY_THEN_AUTO_PASS} once nothing more is asked). Such an
- * answer {@linkplain #killsBeforeChangingAnything kills before it changes anything}: the death replacements it would
+ * totals a redistribution picks, and the life paid as a permanent enters (its deferred entering abilities follow). Each
+ * ends with {@link Epilogue#FINISH} once nothing more is asked. Such an answer {@linkplain #killsBeforeChangingAnything kills before it changes anything}: the death replacements it would
  * meet are asked about first (CR 616.1) and the answer is applied again after.
  */
 @Slf4j
@@ -55,7 +54,7 @@ public class LifeChoiceContinuation implements ListChoiceContinuation<ChoiceCont
         return switch (context) {
             case ChoiceContext.RedistributePlayerLifeTotalsChoice redistribution -> {
                 redistributePlayerLifeTotalsSupport.applyChoice(gameData, answer.key(), redistribution.choices());
-                yield Epilogue.MAY_THEN_AUTO_PASS;
+                yield Epilogue.FINISH;
             }
             case ChoiceContext.PayAnyAmountOfLifeAsEnters asEnters ->
                     payAnyAmountOfLifeAsEnters(gameData, Integer.parseInt(answer.key()), asEnters);
@@ -88,6 +87,6 @@ public class LifeChoiceContinuation implements ListChoiceContinuation<ChoiceCont
         battlefieldEntryService.processCreatureETBEffects(gameData, ctx.controllerId(), ctx.card(),
                 ctx.targetId(), ctx.wasCastFromHand(), ctx.etbMode(), ctx.kicked());
 
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
     }
 }

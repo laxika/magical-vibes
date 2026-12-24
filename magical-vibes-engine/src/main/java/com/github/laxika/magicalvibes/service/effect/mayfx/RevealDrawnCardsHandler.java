@@ -51,6 +51,6 @@ public class RevealDrawnCardsHandler implements MayEffectHandlerBean {
                 drawService.revealDrawnCard(gameData, source, player.getId(), drawn);
             }
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

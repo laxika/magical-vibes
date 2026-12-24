@@ -58,9 +58,6 @@ public class ExiledCreatureCopyChoiceInteractionHandler
         gameData.interaction.clearAwaitingInput();
         if (interaction.sourcePermanentId() == null) {
             mayCopyHandlerService.finishCloneEntryFromCard(gameData, chosen.card());
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            }
             return;
         }
         StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
@@ -70,6 +67,6 @@ public class ExiledCreatureCopyChoiceInteractionHandler
         }
         pendingEntry.setTargetId(chosenIds.getFirst());
         gameData.rerunCurrentEffectAfterInteraction = false;
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
     }
 }

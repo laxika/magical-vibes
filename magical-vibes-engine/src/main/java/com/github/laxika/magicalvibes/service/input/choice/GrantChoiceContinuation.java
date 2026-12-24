@@ -125,7 +125,7 @@ public class GrantChoiceContinuation implements ListChoiceContinuation<ChoiceCon
             }
             default -> throw new IllegalStateException("Not a grant choice: " + context);
         }
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private void grantKeyword(GameData gameData, Player player, Keyword keyword, ChoiceContext.KeywordGrantChoice ctx) {

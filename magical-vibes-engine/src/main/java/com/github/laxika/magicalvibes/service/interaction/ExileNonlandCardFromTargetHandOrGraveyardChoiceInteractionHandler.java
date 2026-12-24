@@ -86,7 +86,7 @@ public class ExileNonlandCardFromTargetHandOrGraveyardChoiceInteractionHandler
                 GameLog.textCardText(chooserName + " exiles ", chosenCard, " from an opponent's " + zone + "."));
 
         gameData.interaction.clearAwaitingInput();
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private static Card findCard(List<Card> cards, UUID cardId) {

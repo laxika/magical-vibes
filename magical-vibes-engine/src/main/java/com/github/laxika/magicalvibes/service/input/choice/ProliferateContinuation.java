@@ -36,10 +36,10 @@ import java.util.UUID;
  * The permanents and players a player proliferates (CR 701.34a): each chosen permanent gets another counter of each
  * kind it already has, each chosen player another of each kind of theirs, all put by the proliferating player once the
  * controllers of the permanents and the players have ordered the replacements of their counters (CR 616.1). A
- * "proliferate, then proliferate again" asks the next proliferate, state-based actions waiting until the last is done (CR 704.3), and ends
+ * "proliferate, then proliferate again" asks the next proliferate, state-based actions waiting until the last is done
+ * (CR 704.3), and ends
  * with that prompt. A proliferate made before combat damage is checked for lethality (Proliferatelink) carries on the
- * parked combat damage step itself; any other last proliferate ends keeping the priority passes after state-based
- * actions.
+ * parked combat damage step itself; any other last proliferate ends with {@link Epilogue#FINISH}.
  */
 @Slf4j
 @Component
@@ -93,7 +93,7 @@ public class ProliferateContinuation implements MultiPermanentChoiceContinuation
                 new ChoiceContext.AfterPlannedCounters.Proliferate(playerId, permanentIds, remainingProliferates);
         Optional<List<ChoiceContext.PlannedCounters>> counters = plannedCounterReplacementSupport.applyReplacements(
                 gameData, countersToPut(gameData, playerId, permanentIds), proliferate);
-        return counters.isEmpty() ? Epilogue.PUBLISH_STATE
+        return counters.isEmpty() ? Epilogue.NEXT_PROMPT
                 : putCountersAndGoOn(gameData, proliferate, counters.get());
     }
 
@@ -113,7 +113,7 @@ public class ProliferateContinuation implements MultiPermanentChoiceContinuation
         if (combatDamageService.getObject().isParkedWithDamageDealt(gameData)) {
             return goOnWithCombatDamage(gameData);
         }
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+        return Epilogue.FINISH;
     }
 
     /**
@@ -124,7 +124,7 @@ public class ProliferateContinuation implements MultiPermanentChoiceContinuation
     Epilogue goOnWithCombatDamage(GameData gameData) {
         CombatResult result = combatDamageService.getObject().resolveCombatDamage(gameData);
         if (gameData.pendingEffectResolutionEntry != null) {
-            return gameData.interaction.isAwaitingInput() ? Epilogue.PUBLISH_STATE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+            return gameData.interaction.isAwaitingInput() ? Epilogue.NEXT_PROMPT : Epilogue.FINISH;
         }
         turnProgressionService.handleCombatResult(result, gameData);
         return Epilogue.NONE;

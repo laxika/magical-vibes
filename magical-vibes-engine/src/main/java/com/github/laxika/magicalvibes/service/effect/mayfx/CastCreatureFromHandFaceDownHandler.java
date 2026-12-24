@@ -39,6 +39,6 @@ public class CastCreatureFromHandFaceDownHandler implements MayEffectHandlerBean
                             && effect.offerGroupId().equals(candidate.offerGroupId())));
             spellCastingService.castCreatureFromHandFaceDown(gameData, player, ability.sourceCard());
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

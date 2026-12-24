@@ -104,7 +104,6 @@ import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
@@ -151,7 +150,6 @@ public class LibraryChoiceHandlerService
 
     private final LegendRuleService legendRuleService;
 
-    private final StateBasedActionService stateBasedActionService;
 
     private final GameLogService gameLogService;
 
@@ -993,10 +991,6 @@ public class LibraryChoiceHandlerService
                 }
             }
 
-            if (toBattlefield) {
-                performStateBasedActionsIfResolutionComplete(gameData);
-            }
-
             if (chosenCard != null) {
                 insertSelectedCardFollowUp(gameData, followUp, chosenCard, playerId);
             }
@@ -1411,7 +1405,6 @@ public class LibraryChoiceHandlerService
             }
             log.info("Game {} - {} puts {} onto the battlefield under their control from a library search",
                     gameData.id, player.getUsername(), chosenCard.getName());
-            performStateBasedActionsIfResolutionComplete(gameData);
             finishSearchAndResume(gameData);
             return;
         }
@@ -1762,7 +1755,6 @@ public class LibraryChoiceHandlerService
             battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, equipment,
                     battlefieldEntryService.snapshotEnterTappedTypes(gameData), List.of(), enterWithCounters);
             battlefieldEntryService.processEntry(gameData, equipment);
-            performStateBasedActionsIfResolutionComplete(gameData);
 
             List<UUID> creatureIds = new ArrayList<>();
             for (Permanent p : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
@@ -1984,9 +1976,6 @@ public class LibraryChoiceHandlerService
                     logMsg = player.getUsername() + " finds no more matching cards." + shuffledText;
                 }
                 gameLogService.append(gameData, GameLog.text(logMsg));
-                if (toBattlefield) {
-                    performStateBasedActionsIfResolutionComplete(gameData);
-                }
                 // The multi-pick ran dry, but any queued follow-up work still has to happen.
                 if (basicLandSearchQueueSupport.advance(gameData, followUp)) return;
                 finishSearchAndResume(gameData);
@@ -2133,10 +2122,6 @@ public class LibraryChoiceHandlerService
             gameLogService.append(gameData, logEntry);
             log.info("Game {} - {} searches library and puts {} {}",
                     gameData.id, player.getUsername(), chosenCard.getName(), destinationText);
-        }
-
-        if (toBattlefield) {
-            performStateBasedActionsIfResolutionComplete(gameData);
         }
 
         if (sourceCards != null
@@ -2765,7 +2750,6 @@ public class LibraryChoiceHandlerService
         if (toBattlefieldTapped) {
             placeCardsOnBattlefieldSimultaneously(gameData, List.of(card), playerId,
                     true, false, false, false, null, null, null);
-            performStateBasedActionsIfResolutionComplete(gameData);
         } else if (toHand) {
             gameData.addCardToHand(playerId, card);
             gameLogService.append(gameData, GameLog.textCardText(
@@ -2810,7 +2794,6 @@ public class LibraryChoiceHandlerService
             ActionEvents.manifestedDread(gameData, controllerId, other != null
                     && gameData.playerGraveyards.get(controllerId).stream()
                     .anyMatch(card -> card.getId().equals(other.getId())) ? other : null);
-            performStateBasedActionsIfResolutionComplete(gameData);
             finishSearchAndResume(gameData);
             return;
         }
@@ -2821,7 +2804,6 @@ public class LibraryChoiceHandlerService
             if (remainingToGraveyard) {
                 ActionEvents.manifestedDread(gameData, controllerId, null);
             }
-            performStateBasedActionsIfResolutionComplete(gameData);
             finishSearchAndResume(gameData);
             return;
         }
@@ -2832,7 +2814,6 @@ public class LibraryChoiceHandlerService
                     gameData, controllerId, remainingCard, Zone.LIBRARY);
             ActionEvents.manifestedDread(gameData, controllerId,
                     enteredGraveyard ? remainingCard : null);
-            performStateBasedActionsIfResolutionComplete(gameData);
             finishSearchAndResume(gameData);
             return;
         }
@@ -2894,7 +2875,7 @@ public class LibraryChoiceHandlerService
     private void finishSearchAndResume(GameData gameData) {
         gameData.closeLibraryExileBatch();
         if (gameData.pendingEffectResolutionEntry == null) {
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         // A found card's entry choice (e.g. "enter as a copy") is still open; answering it finishes
@@ -2903,15 +2884,7 @@ public class LibraryChoiceHandlerService
             return;
         }
         inputCompletionService.resumeParkedResolutionThenAskQueuedMay(gameData,
-                Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
-    }
-
-    private void performStateBasedActionsIfResolutionComplete(GameData gameData) {
-        StackEntry pending = gameData.pendingEffectResolutionEntry;
-        if (pending != null && gameData.pendingEffectResolutionIndex < pending.getEffectsToResolve().size()) {
-            return;
-        }
-        stateBasedActionService.performStateBasedActions(gameData);
+                Epilogue.FINISH);
     }
 
     /**
@@ -2937,7 +2910,7 @@ public class LibraryChoiceHandlerService
     public void completeTappedEntryStateChoice(GameData gameData,
             com.github.laxika.magicalvibes.model.BattlefieldEntryRequest request) {
         if (battlefieldEntryBatchSupport.completeNativeChoice(gameData, request)) {
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         battlefieldPlacementService.place(gameData, request);
@@ -2960,7 +2933,7 @@ public class LibraryChoiceHandlerService
     private void finishResumedEntry(GameData gameData,
             com.github.laxika.magicalvibes.model.BattlefieldEntryRequest request) {
         resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private List<Permanent> placeCardsOnBattlefieldSimultaneously(GameData gameData, List<Card> cards,
@@ -3334,7 +3307,6 @@ public class LibraryChoiceHandlerService
         if (HELD_TO_BATTLEFIELD.equals(label)) {
             placeCardsOnBattlefieldSimultaneously(gameData, choice.cards(), player.getId(), false,
                     false, false, false, null, null, null);
-            performStateBasedActionsIfResolutionComplete(gameData);
         } else {
             putHeldCardsIntoHand(gameData, player, choice.cards());
         }
@@ -3407,7 +3379,6 @@ public class LibraryChoiceHandlerService
         if (shuffleAfter) {
             LibraryShuffleHelper.shuffleLibrary(gameData, player.getId());
         }
-        performStateBasedActionsIfResolutionComplete(gameData);
         finishSearchAndResume(gameData);
     }
 
@@ -3917,7 +3888,6 @@ public class LibraryChoiceHandlerService
             return;
         }
 
-        performStateBasedActionsIfResolutionComplete(gameData);
         finishSearchAndResume(gameData);
     }
 
@@ -4552,7 +4522,6 @@ public class LibraryChoiceHandlerService
                 gameData.id, toHand.size(), toExile.size(), opponentName,
                 totalLifeCost * gameQueryService.opponentLifeLossMultiplier(gameData, opponentId));
 
-        performStateBasedActionsIfResolutionComplete(gameData);
         finishSearchAndResume(gameData);
     }
 

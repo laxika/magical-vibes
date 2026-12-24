@@ -20,7 +20,7 @@ import java.util.UUID;
  * A permanent or player chosen for the resolving stack entry to use as it goes on, without targeting it: the chosen
  * permanent a later effect of the entry refers to, or Backdraft's player and the sorcery of theirs whose damage it
  * uses (asked only when they cast more than one this turn). The choice is recorded on the parked entry, which then
- * resumes ({@link Epilogue#MAY_THEN_AUTO_PASS}). A resolution must still be parked for it, else the answer is refused
+ * resumes ({@link Epilogue#FINISH}). A resolution must still be parked for it, else the answer is refused
  * and the prompt stays.
  */
 @Component
@@ -63,9 +63,9 @@ public class ResolvingEntryChoiceContinuation implements PermanentChoiceContinua
                 return Epilogue.NONE;
             }
             entry.setChosenPermanentId(sorceries.getFirst());
-            return Epilogue.MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
         entry.setChosenPermanentId(chosenId);
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

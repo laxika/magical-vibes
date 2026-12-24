@@ -37,7 +37,7 @@ public class ParadigmCastSupport {
     public void castFromExileWithoutPaying(GameData gameData, Player player, UUID exileCardId) {
         ExiledCardEntry exiledEntry = gameData.findExiledCard(exileCardId);
         if (exiledEntry == null) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         exileNormalCostCopySupport.castCopyThroughSession(gameData, player, exiledEntry.card(),

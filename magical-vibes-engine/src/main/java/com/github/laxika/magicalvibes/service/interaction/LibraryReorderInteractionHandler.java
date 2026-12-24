@@ -116,7 +116,7 @@ public class LibraryReorderInteractionHandler implements InteractionHandler<Pend
             gameLogService.append(gameData, GameLog.text(player.getUsername()
                     + " orders the cards in their "
                     + interaction.destinationZone().name().toLowerCase(java.util.Locale.ROOT) + "."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -130,7 +130,7 @@ public class LibraryReorderInteractionHandler implements InteractionHandler<Pend
             gameData.interaction.clearAwaitingInput();
             gameLogService.append(gameData, GameLog.text(
                     player.getUsername() + " puts " + count + " cards on the bottom of the planar deck."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -138,7 +138,7 @@ public class LibraryReorderInteractionHandler implements InteractionHandler<Pend
             var departing = List.copyOf(gameData.planechase.faceUp);
             gameData.interaction.clearAwaitingInput();
             planechase.finishPlaneswalk(gameData, cardOrder.stream().map(departing::get).toList());
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -170,7 +170,7 @@ public class LibraryReorderInteractionHandler implements InteractionHandler<Pend
                     + " card(s) on the bottom of their library."));
             log.info("Game {} - {} partitioned {} cards between the top and bottom of their library",
                     gameData.id, player.getUsername(), orderedCards.size());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -207,6 +207,6 @@ public class LibraryReorderInteractionHandler implements InteractionHandler<Pend
 
         // Resumes the remaining effects on the same spell/ability (e.g. Ponder: "Look at top 3,
         // reorder, you may shuffle, then draw a card.") before auto-passing.
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

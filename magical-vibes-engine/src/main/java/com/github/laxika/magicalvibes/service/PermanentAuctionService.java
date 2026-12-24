@@ -264,7 +264,7 @@ public class PermanentAuctionService {
      */
     private void finishAuction(GameData gameData) {
         if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 }

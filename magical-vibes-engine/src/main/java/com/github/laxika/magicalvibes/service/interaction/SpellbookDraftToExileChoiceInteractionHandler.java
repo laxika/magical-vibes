@@ -67,7 +67,7 @@ public class SpellbookDraftToExileChoiceInteractionHandler
                         null, false);
             }
             if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+                inputCompletionService.finish(gameData);
             }
             return;
         }
@@ -80,6 +80,6 @@ public class SpellbookDraftToExileChoiceInteractionHandler
         gameData.interaction.clearAwaitingInput();
         pendingEntry.setTargetId(chosenId);
         gameData.rerunCurrentEffectAfterInteraction = false;
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
     }
 }

@@ -66,7 +66,7 @@ public class StrongholdGambitEffectHandler implements NormalEffectHandlerBean {
         Map<UUID, UUID> chosenCardIds = new LinkedHashMap<>(choice.chosenCardIds());
         chosenCardIds.put(choice.playerId(), selectedCard.getId());
         beginNextChoice(gameData, choice.remainingPlayerIds(), chosenCardIds, choice.sourceName());
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private boolean beginNextChoice(GameData gameData, List<UUID> playerIds,

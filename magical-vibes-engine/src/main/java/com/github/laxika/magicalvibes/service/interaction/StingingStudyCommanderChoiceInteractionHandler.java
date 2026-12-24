@@ -45,6 +45,6 @@ public class StingingStudyCommanderChoiceInteractionHandler
 
         gameData.interaction.clearAwaitingInput();
         effectHandler.completeChoice(gameData, interaction, chosen.getFirst());
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

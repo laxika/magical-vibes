@@ -91,6 +91,6 @@ public class PerpetualPowerToughnessChoiceInteractionHandler
         if (interaction.selfCastAbility() != null) {
             gameData.grantPerpetualAbility(chosenCard.getId(), new TriggeredAbility(Triggers.youCastThisSpell(), interaction.selfCastAbility()));
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

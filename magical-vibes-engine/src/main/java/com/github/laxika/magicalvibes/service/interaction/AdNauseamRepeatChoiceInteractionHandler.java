@@ -72,6 +72,6 @@ public class AdNauseamRepeatChoiceInteractionHandler
         // Resumes the spell's remaining effects and auto-passes. The shared epilogue matters here:
         // the reveals lose life, so the controller may already have lost — it stops on a finished
         // game where a bare resolveAutoPass would not.
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

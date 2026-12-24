@@ -35,7 +35,6 @@ import com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyServic
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -212,7 +211,7 @@ class ValueChoiceContinuationsTest {
 
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, "Shock"));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             assertThat(gameData.peekPendingInteraction(PendingSphinxAmbassadorChoice.class)).isNull();
         }
 
@@ -253,7 +252,7 @@ class ValueChoiceContinuationsTest {
 
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, "Grumpy"));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             verify(permanentControlSupport).applyCreateToken(eq(gameData), eq(alice.getId()), eq(named), eq(1),
                     any(), eq(1), eq(1));
         }
@@ -275,7 +274,7 @@ class ValueChoiceContinuationsTest {
             continuation.validate(gameData, alice, context, answer(context, key));
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, key));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             assertThat(recorded.apply(gameData)).isEqualTo(expected);
             assertThat(loggedLine()).isEqualTo("Alice chooses " + logged + ".");
         }
@@ -420,7 +419,7 @@ class ValueChoiceContinuationsTest {
 
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, "GOBLIN"));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             verifyNoInteractions(interactionHandlerRegistry);
             assertThat(loggedLine()).isEqualTo("Alice changes all instances of Goblin to Elf on Target.");
         }
@@ -447,7 +446,7 @@ class ValueChoiceContinuationsTest {
 
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, "ELF"));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             assertThat(gameData.getBuddyList(alice.getId())).containsExactly(CardSubtype.ELF);
         }
 
@@ -494,7 +493,7 @@ class ValueChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A form chosen as the permanent turns face up finishes turning it up, keeping priority passes")
+        @DisplayName("A form chosen as the permanent turns face up finishes turning it up, and the game goes on")
         void formForTurningFaceUp() {
             Permanent permanent = new Permanent(card("Shapeshifter"));
             when(gameQueryService.findPermanentById(gameData, permanent.getId())).thenReturn(permanent);
@@ -504,7 +503,7 @@ class ValueChoiceContinuationsTest {
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, "3/3"));
 
             verify(turnFaceUpCopyService).finishTurnFaceUp(gameData, alice.getId(), permanent.getId());
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -586,7 +585,7 @@ class ValueChoiceContinuationsTest {
 
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, "FOREST"));
 
-            assertThat(ending).isEqualTo(Epilogue.PUBLISH_STATE);
+            assertThat(ending).isEqualTo(Epilogue.NEXT_PROMPT);
             verify(playerInputService).beginBasicLandTypeChoice(gameData, alice.getId(), permanentId, true, false,
                     List.of(), null);
         }
@@ -599,7 +598,7 @@ class ValueChoiceContinuationsTest {
 
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, "EVEN"));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             assertThat(gameData.chosenSpellManaValueParity).isEqualTo(ManaValueParity.EVEN);
         }
     }
@@ -608,14 +607,12 @@ class ValueChoiceContinuationsTest {
     @DisplayName("Colors as it enters")
     class EnterColors {
 
-        private StateBasedActionService stateBasedActionService;
         private EnterColorsContinuation continuation;
 
         @BeforeEach
         void setUp() {
-            stateBasedActionService = mock(StateBasedActionService.class);
             continuation = new EnterColorsContinuation(gameQueryService, gameLogService, playerInputService,
-                    mock(BattlefieldEntryService.class), stateBasedActionService);
+                    mock(BattlefieldEntryService.class));
         }
 
         @Test
@@ -637,13 +634,13 @@ class ValueChoiceContinuationsTest {
 
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, "RED"));
 
-            assertThat(ending).isEqualTo(Epilogue.PUBLISH_STATE);
+            assertThat(ending).isEqualTo(Epilogue.NEXT_PROMPT);
             verify(playerInputService).beginTwoColorsOnEnterChoice(gameData, alice.getId(), permanentId, null,
                     List.of(CardColor.RED));
         }
 
         @Test
-        @DisplayName("Done with no color records none, then checks state-based actions")
+        @DisplayName("Done with no color records none, and the game goes on")
         void doneWithNoColor() {
             Permanent permanent = new Permanent(card("Prism"));
             when(gameQueryService.findPermanentById(gameData, permanent.getId())).thenReturn(permanent);
@@ -653,10 +650,9 @@ class ValueChoiceContinuationsTest {
             continuation.validate(gameData, alice, context, answer(context, "DONE"));
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, "DONE"));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             assertThat(permanent.getChosenColors()).isEmpty();
             assertThat(permanent.isChosenColorChoiceMade()).isTrue();
-            verify(stateBasedActionService).performStateBasedActions(gameData);
         }
     }
 
@@ -703,7 +699,7 @@ class ValueChoiceContinuationsTest {
                     Duration.UNTIL_END_OF_TURN, false);
 
             assertThat(continuation.apply(gameData, alice, context, answer(context, "BLUE")))
-                    .isEqualTo(Epilogue.PUBLISH_STATE);
+                    .isEqualTo(Epilogue.NEXT_PROMPT);
             verify(playerInputService).beginBecomeChosenColorsChoice(gameData, alice.getId(), List.of(), "Source",
                     List.of(CardColor.BLUE), Duration.UNTIL_END_OF_TURN, false);
         }
@@ -722,7 +718,7 @@ class ValueChoiceContinuationsTest {
 
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, "RED"));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             verify(lifeSupport).applyGainLife(gameData, alice.getId(), 1, null, source, null);
         }
     }
@@ -790,7 +786,7 @@ class ValueChoiceContinuationsTest {
             Epilogue ending = continuation.apply(gameData, alice, context,
                     answer(context, "NON_AURA_ENCHANTMENT"));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             verify(phaseOutChosenTypeSupport).phaseOutChosenType(gameData, realm, "NON_AURA_ENCHANTMENT");
             assertThat(loggedLine()).isEqualTo("Alice chooses non-Aura enchantment.");
         }

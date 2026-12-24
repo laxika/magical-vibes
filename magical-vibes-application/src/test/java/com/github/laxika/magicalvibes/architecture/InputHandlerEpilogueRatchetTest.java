@@ -22,8 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Ratchet against hand-rolled completion epilogues in the input handler services.
  *
  * <p>Every input-completion handler that finishes a choice begun mid-resolution must end via an
- * {@code InputCompletionService} epilogue ({@code processMayAbilitiesThenAutoPass} /
- * {@code sbaProcessMayAbilitiesThenAutoPass}): those resume the stack entry parked in
+ * {@code InputCompletionService} epilogue ({@code finish} /
+ * {@code finish}): those resume the stack entry parked in
  * {@code GameData.pendingEffectResolutionEntry}. A handler that instead calls
  * {@code turnProgressionService.resolveAutoPass(...)} directly can leave the parked entry
  * dangling — the spell's remaining effects are silently dropped and
@@ -112,7 +112,7 @@ class InputHandlerEpilogueRatchetTest {
                 messages.add(String.format(
                         "%s gained a direct resolveAutoPass call (was %d, now %d). Do NOT hand-roll a "
                                 + "completion epilogue: end the handler with InputCompletionService."
-                                + "processMayAbilitiesThenAutoPass / sbaProcessMayAbilitiesThenAutoPass, "
+                                + "finish / finish, "
                                 + "which resume the stack entry parked in GameData.pendingEffectResolutionEntry. "
                                 + "A bare resolveAutoPass tail leaves the parked entry dangling: the spell's "
                                 + "remaining effects are silently dropped and deferPlayerLossCheck stays wedged.",

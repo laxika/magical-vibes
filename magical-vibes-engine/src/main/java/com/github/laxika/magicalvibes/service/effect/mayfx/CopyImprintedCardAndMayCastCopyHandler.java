@@ -58,7 +58,7 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
             gameData.removeFromExile(copy.getId());
             gameLogService.append(gameData,
                     GameLog.textCardText(player.getUsername() + " declines to cast the copy of ", copy, "."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         if (effect.cards() == null) {
@@ -69,7 +69,7 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
         ExiledCardEntry exiledEntry = gameData.findExiledCard(copy.getId());
         if (exiledEntry == null || copy.hasType(CardType.LAND)) {
             gameData.removeFromExile(copy.getId());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         // The copy is cast as part of the resolution through the cast session, "if you do" following its cast.

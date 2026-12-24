@@ -26,6 +26,6 @@ public class WhammyBurnContinuationHandler implements MayEffectHandlerBean {
     @Override
     public void handle(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
         support.continueAfterChoice(gameData, ability, accepted);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

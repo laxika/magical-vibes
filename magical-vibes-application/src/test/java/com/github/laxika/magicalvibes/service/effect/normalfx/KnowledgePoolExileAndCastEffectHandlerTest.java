@@ -268,7 +268,7 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
 
                 verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Player1 declines to cast a spell from Knowledge Pool.")));
                 // The epilogue resumes the Knowledge Pool trigger parked for this choice.
-                verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+                verify(inputCompletionService).finish(gd);
                 assertThat(gd.peekPendingInteraction(PendingKnowledgePoolCast.class)).isNull();
             }
 
@@ -289,7 +289,7 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
                 assertThat(gd.getCardsExiledByPermanent(kpId)).contains(chosenCard);
                 assertThat(gd.stack).isEmpty();
                 // The free cast ends through the shared epilogue itself, once its choices are made.
-                verify(inputCompletionService, never()).processMayAbilitiesThenAutoPass(gd);
+                verify(inputCompletionService, never()).finish(gd);
             }
 
             @Test
@@ -308,7 +308,7 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
 
                 assertThat(gd.getCardsExiledByPermanent(kpId)).contains(poolCard);
                 assertThat(gd.stack).isEmpty();
-                verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+                verify(inputCompletionService).finish(gd);
             }
 
             @Test
@@ -321,6 +321,6 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
 
                 exileSupport.handleKnowledgePoolCastChoice(gd, player, List.of(UUID.randomUUID()));
 
-                verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+                verify(inputCompletionService).finish(gd);
             }
 }

@@ -22,17 +22,17 @@ import java.util.UUID;
 /**
  * A choice that is one step of a longer flow, which asks the flow's next step until it is done:
  * <ul>
- *   <li>the host or protector of an Aura or Siege entering in a batch ({@link Epilogue#MAY_THEN_AUTO_PASS});</li>
+ *   <li>the host or protector of an Aura or Siege entering in a batch ({@link Epilogue#FINISH});</li>
  *   <li>the creature a returned Aura enters attached to, the permanents a "choose" effect records one at a time, the
  *       permanent that pays a resolution-time cost (an "unless" ransom's blight, a tap cost one permanent at a time,
  *       CR 118.12), and the attack target of each token created attacking; each ends with
- *       {@link Epilogue#SBA_MAY_THEN_AUTO_PASS} once the flow is done;</li>
+ *       {@link Epilogue#FINISH} once the flow is done;</li>
  *   <li>what an Aura put onto the battlefield from hand enchants, the creature an Inventory Management attachment moves
  *       to, the host of an Aura won in a Permanent Auction and
  *       Juxtapose's tie break among the greatest-mana-value permanents: these flows end themselves
  *       ({@link Epilogue#NONE}).</li>
  * </ul>
- * An answer that asks the flow's next step ends with {@link Epilogue#PUBLISH_STATE}. A resolution-time cost the chosen
+ * An answer that asks the flow's next step ends with {@link Epilogue#NEXT_PROMPT}. A resolution-time cost the chosen
  * permanent can't pay is refused and the prompt stays.
  */
 @Component
@@ -73,7 +73,7 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
         return switch (context) {
             case PermanentChoiceContext.AuraEntryBatchChoice ctx -> {
                 battlefieldEntryBatchSupport.completeChoice(gameData, chosenId, ctx);
-                yield Epilogue.MAY_THEN_AUTO_PASS;
+                yield Epilogue.FINISH;
             }
             case PermanentChoiceContext.HandCardAuraHost ctx -> {
                 cardChoiceHandlerService.getObject().completeHandCardAuraHost(gameData, player, chosenId, ctx);
@@ -106,8 +106,8 @@ public class FlowStepChoiceContinuation implements PermanentChoiceContinuation<P
         };
     }
 
-    /** {@link Epilogue#PUBLISH_STATE} when the flow asked its next step, else {@link Epilogue#SBA_MAY_THEN_AUTO_PASS}. */
+    /** {@link Epilogue#NEXT_PROMPT} when the flow asked its next step, else {@link Epilogue#FINISH}. */
     private static Epilogue nextStepOr(boolean askedNext) {
-        return askedNext ? Epilogue.PUBLISH_STATE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return askedNext ? Epilogue.NEXT_PROMPT : Epilogue.FINISH;
     }
 }

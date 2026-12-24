@@ -60,7 +60,7 @@ public class ZyymRevealHandEffectMayHandler implements MayEffectHandlerBean {
                 } else {
                     discardMostRecentlyRevealed(gameData, effect.targetPlayerId(), revealed.getLast(),
                             ability.controllerId());
-                    inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+                    inputCompletionService.finish(gameData);
                 }
                 return;
             }
@@ -70,7 +70,7 @@ public class ZyymRevealHandEffectMayHandler implements MayEffectHandlerBean {
             discardMostRecentlyRevealed(gameData, effect.targetPlayerId(),
                     effect.revealedCardIds().getLast(), ability.controllerId());
         }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private void enqueueNextReveal(GameData gameData, PendingMayAbility ability,
@@ -79,7 +79,7 @@ public class ZyymRevealHandEffectMayHandler implements MayEffectHandlerBean {
                 ability.sourceCard(), ability.controllerId(), List.of(nextEffect),
                 GameText.plain("Reveal another card?"), nextEffect.targetPlayerId(), null,
                 ability.sourcePermanentId()));
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private Card findCard(GameData gameData, java.util.UUID playerId, java.util.UUID cardId) {

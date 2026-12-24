@@ -54,7 +54,7 @@ public class PerpetualHandOrGraveyardCardChoiceInteractionHandler
         gameData.perpetualManaCostIncreases.merge(
                 chosenCard.getId(), new ManaCost(interaction.perpetualManaCostIncrease()), ManaCost::increasedBy);
         gameData.grantPerpetualAbility(chosenCard.getId(), new TriggeredAbility(Triggers.youCastThisSpell(), interaction.selfCastAbility()));
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private Card findCard(GameData gameData, UUID playerId, UUID cardId) {

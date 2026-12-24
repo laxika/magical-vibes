@@ -82,7 +82,7 @@ public class ExileFreeCastSupport {
                                int baseGenericCost) {
         ExiledCardEntry exiled = gameData.findExiledCard(exileCardId);
         if (exiled == null) {
-            if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            if (completeInput) inputCompletionService.finish(gameData);
             return;
         }
         castThroughSession(gameData, player, exiled, Integer.MAX_VALUE, face -> true,
@@ -193,7 +193,7 @@ public class ExileFreeCastSupport {
                                     CardPredicate spellFilter, int baseGenericCost) {
         ExiledCardEntry exiled = gameData.findExiledCard(exileCardId);
         if (exiled == null) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         castAdmittedFace(gameData, player, exiled.card(), maxManaValue == null ? Integer.MAX_VALUE : maxManaValue,
@@ -206,7 +206,7 @@ public class ExileFreeCastSupport {
                                   boolean returnToHandIfUnable, int baseGenericCost) {
         ExiledCardEntry exiled = gameData.findExiledCard(card.getId());
         if (exiled == null) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         castThroughSession(gameData, player, exiled, maxManaValue, admits, GameData.ResolutionCastFollowUp.Haste.NONE,
@@ -245,7 +245,7 @@ public class ExileFreeCastSupport {
             leaveUncast(gameData, player, exiled, admittedSpell,
                     haste == GameData.ResolutionCastFollowUp.Haste.UNTIL_CONTROL_IS_LOST, returnToHandIfUnable);
             if (completeInput) {
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
             }
             return;
         }

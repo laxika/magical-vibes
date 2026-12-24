@@ -57,6 +57,6 @@ public class PlanarDieChoiceInteractionHandler
         }
 
         planechaseService.completeRoll(gameData, player.getId(), remainingRolls.getFirst());
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

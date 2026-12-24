@@ -139,7 +139,7 @@ public class BrilliantUltimatumSupport {
             return;
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     public void playLandFromExile(GameData gameData, UUID playerId, Card card) {

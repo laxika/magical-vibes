@@ -20,7 +20,7 @@ import java.util.UUID;
  * The permanent or player the resolving stack entry acts on, chosen as it resolves: the permanent a spell targeted
  * that a token copies, a resolving modal's target, or the randomly selected opponent or one of their planeswalkers.
  * The choice becomes the parked entry's target and the entry resumes right away; when nothing more is asked the
- * answer ends with {@link Epilogue#SBA_MAY_THEN_AUTO_PASS}. A resolution must still be parked for it, else the answer
+ * answer ends with {@link Epilogue#FINISH}. A resolution must still be parked for it, else the answer
  * is refused and the prompt stays.
  */
 @Component
@@ -59,7 +59,7 @@ public class ParkedResolutionTargetContinuation implements PermanentChoiceContin
             case PermanentChoiceContext.ResolvingModalTarget modal -> logModalTarget(gameData, chosenId, modal);
             default -> throw new IllegalStateException("Not a parked resolution's target choice: " + context);
         }
-        inputCompletionService.getObject().resumeParkedResolutionThen(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+        inputCompletionService.getObject().resumeParkedResolutionThen(gameData, Epilogue.FINISH);
         return Epilogue.NONE;
     }
 

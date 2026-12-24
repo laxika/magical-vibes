@@ -164,7 +164,7 @@ public class CulturalExchangeSupport {
 
     private void finish(GameData gameData) {
         if (gameData.pendingEffectResolutionEntry != null) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 }

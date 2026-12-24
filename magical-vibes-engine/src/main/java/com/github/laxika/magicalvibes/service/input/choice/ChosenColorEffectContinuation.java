@@ -156,7 +156,7 @@ public class ChosenColorEffectContinuation implements ListChoiceContinuation<Cho
 
         // State-based actions are not checked mid-resolution (CR 704.3); any attached aura or equipment made illegal
         // by the new protection is handled once the resolving spell finishes.
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private Epilogue discardChosenColor(GameData gameData, CardColor color, ChoiceContext.DiscardChosenColorChoice ctx) {
@@ -193,7 +193,7 @@ public class ChosenColorEffectContinuation implements ListChoiceContinuation<Cho
                     targetName + " discards " + toDiscard.size() + " " + colorLabel + " card"
                             + (toDiscard.size() != 1 ? "s" : "") + ".");
         }
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /** Treva, the Renewer: count every permanent of the chosen color on every battlefield. */
@@ -208,7 +208,7 @@ public class ChosenColorEffectContinuation implements ListChoiceContinuation<Cho
 
         lifeSupport.applyGainLife(gameData, ctx.controllerId(), matches[0], null,
                 ctx.sourceCard(), ctx.sourceEntryType());
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /**
@@ -227,12 +227,12 @@ public class ChosenColorEffectContinuation implements ListChoiceContinuation<Cho
             if (!ctx.oneColor() && chosen.size() < CardColor.values().length) {
                 playerInputService.beginBecomeChosenColorsChoice(gameData, player.getId(),
                         ctx.targetIds(), ctx.sourceCardName(), chosen, ctx.duration(), false);
-                return Epilogue.PUBLISH_STATE;
+                return Epilogue.NEXT_PROMPT;
             }
         }
 
         becomeColorsEffectHandler.apply(gameData, ctx.targetIds(), ctx.sourceCardName(),
                 player.getId(), new LinkedHashSet<>(chosen), ctx.duration());
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

@@ -60,7 +60,7 @@ public class MayCastExiledCardWithNormalCostHandler implements MayEffectHandlerB
             if (face != null && face.hasType(CardType.LAND)) {
                 spellCastingService.playLandFromExileDuringResolution(
                         gameData, player, ability.targetCardId(), face, true);
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
             gameData.pendingMayAbilities.removeIf(pending -> pending != ability
@@ -90,7 +90,7 @@ public class MayCastExiledCardWithNormalCostHandler implements MayEffectHandlerB
         revokeResolutionLifeCastPermission(gameData, ability);
         gameLogService.append(gameData,
                 GameLog.textCardText(player.getUsername() + " declines to cast ", ability.sourceCard(), "."));
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
     private void revokeResolutionLifeCastPermission(GameData gameData, PendingMayAbility ability) {
         if (ability.targetCardId() != null

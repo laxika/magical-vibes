@@ -79,7 +79,6 @@ public enum ManaSpendRestriction {
 
     /** Spendable only to cast creature spells of any type (Ancient Ziggurat, Somberwald Sage). */
     CREATURE_SPELL_ONLY,
-    CREATURE_OR_ENCHANTMENT_SPELL_ONLY,
 
     /** Spendable only to cast kicked spells (Elfhame Druid, Throne of Makindi). */
     KICKED_SPELLS,

@@ -61,7 +61,7 @@ public class RevealTopCardAnyOpponentMayGraveyardOrDealDamageHandler implements 
                         .build());
                 dealDamage(gameData, ability, effect, player.getId());
             }
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -77,7 +77,7 @@ public class RevealTopCardAnyOpponentMayGraveyardOrDealDamageHandler implements 
                             effect.revealedCardId(),
                             effect.manaValue());
             effectHandler.promptNext(gameData, ability.sourceCard(), next);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -90,7 +90,7 @@ public class RevealTopCardAnyOpponentMayGraveyardOrDealDamageHandler implements 
                     .text(" is put into its owner's hand.")
                     .build());
         }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private Card takeRevealedTopCard(GameData gameData, UUID controllerId, UUID revealedCardId) {

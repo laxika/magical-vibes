@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.effect.AwardTwoDifferentColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 
 import java.util.List;
@@ -17,7 +17,7 @@ public class OpenTheOmenpaths extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Add two mana of any one color and two mana of any other color",
                         new AwardTwoDifferentColorManaEffect(
-                                2, ManaSpendRestriction.CREATURE_OR_ENCHANTMENT_SPELL_ONLY)),
+                                2, new ManaRestriction.CreatureOrEnchantmentSpells())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Creatures you control get +1/+0 until end of turn",
                         BoostEffect.creaturesYouControl(1, 0))

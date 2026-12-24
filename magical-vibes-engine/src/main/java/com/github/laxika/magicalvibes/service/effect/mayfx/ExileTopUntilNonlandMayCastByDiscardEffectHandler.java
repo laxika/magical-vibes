@@ -40,7 +40,7 @@ public class ExileTopUntilNonlandMayCastByDiscardEffectHandler implements MayEff
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " declines to cast the exiled card with ",
                     ability.sourceCard(), "'s ability."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -49,7 +49,7 @@ public class ExileTopUntilNonlandMayCastByDiscardEffectHandler implements MayEff
                 : gameData.findExiledCard(ability.targetCardId());
         List<Card> hand = gameData.playerHands.get(player.getId());
         if (exiled == null || hand == null || hand.isEmpty()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 

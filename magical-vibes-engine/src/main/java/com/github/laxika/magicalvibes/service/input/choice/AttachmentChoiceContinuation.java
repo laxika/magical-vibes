@@ -18,9 +18,8 @@ import java.util.UUID;
  * The Auras and Equipment chosen to move: the Equipment attached to the targeted creature; the Auras and Equipment
  * Inventory Management reattaches one at a time, a creature asked for each; the captured Auras and Equipment moved
  * onto a death trigger's target, the Equipment asked next when Auras were offered; and the Equipment unattached from
- * a creature its controller controls. Each checks state-based actions first and ends with
- * {@link Epilogue#SBA_MAY_THEN_AUTO_PASS} — even when the answer asked a next choice, as before — except the
- * unattachment, which ends keeping the priority passes. Inventory Management's answer ends here exactly once: its
+ * a creature its controller controls. Each ends with {@link Epilogue#FINISH}, which stops at a next choice the answer
+ * asked. Inventory Management's answer ends here exactly once: its
  * handler leaves the ending to this continuation.
  */
 @Component
@@ -53,10 +52,10 @@ public class AttachmentChoiceContinuation implements MultiPermanentChoiceContinu
                     returnAurasHandler.completeChoice(gameData, playerId, permanentIds, ctx);
             case MultiPermanentChoiceContext.UnattachEquipmentFromControlledCreature ctx -> {
                 chooseEquipmentToUnattachEffectHandler.completeChoice(gameData, permanentIds, ctx);
-                return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                return Epilogue.FINISH;
             }
             default -> throw new IllegalStateException("Not an attachment choice: " + context);
         }
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

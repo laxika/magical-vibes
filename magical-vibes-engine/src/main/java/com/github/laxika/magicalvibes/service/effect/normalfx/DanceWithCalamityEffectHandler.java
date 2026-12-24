@@ -84,14 +84,14 @@ public class DanceWithCalamityEffectHandler
                     finish(gameData, ability.sourceCard(), controllerId,
                             exiledCardIds, totalManaValue);
                 }
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
         }
 
         finish(gameData, ability.sourceCard(), controllerId,
                 repeat.exiledCardIds(), repeat.totalManaValue());
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private boolean beginExileChoice(GameData gameData, Card sourceCard, UUID controllerId,

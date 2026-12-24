@@ -117,7 +117,7 @@ class MultiPermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("Untapping the one chosen permanent untaps it and checks state-based actions first")
+        @DisplayName("Untapping the one chosen permanent untaps it and the game goes on")
         void untapChosenPermanentUntapsIt() {
             Permanent land = permanent("Forest");
 
@@ -126,7 +126,7 @@ class MultiPermanentChoiceContinuationsTest {
                     List.of(land.getId()));
 
             verify(tapUntapSupport).untapPermanent(gameData, land);
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -151,7 +151,7 @@ class MultiPermanentChoiceContinuationsTest {
 
             verify(tapUntapSupport).tapPermanent(gameData, first);
             verify(tapUntapSupport, times(1)).tapPermanent(any(), any());
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
     }
 
@@ -202,7 +202,7 @@ class MultiPermanentChoiceContinuationsTest {
 
             verify(unblockableHandler).makeUnblockableThisTurn(eq(gameData), eq(source), any(),
                     eq(source.getId()), eq(alice.getId()));
-            assertThat(epilogue).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -218,7 +218,7 @@ class MultiPermanentChoiceContinuationsTest {
 
             assertThat(myr.isTapped()).isTrue();
             verify(damageSupport).resolveAnyTargetDamage(gameData, trigger, bob.getId(), 1, false);
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -233,7 +233,7 @@ class MultiPermanentChoiceContinuationsTest {
                     List.of(tapped.getId()));
 
             verify(gameQueryService, never()).findPermanentById(gameData, sourceId);
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
     }
 
@@ -254,13 +254,13 @@ class MultiPermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("Choosing no targets returns nothing and keeps the priority passes")
+        @DisplayName("Choosing no targets returns nothing and the game goes on")
         void noTargetsReturnNothing() {
             Epilogue epilogue = continuation.apply(gameData, alice,
                     new MultiPermanentChoiceContext.ReturnTargetPermanentsToHand(), List.of());
 
             verifyNoInteractions(permanentRemovalService);
-            assertThat(epilogue).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -308,7 +308,7 @@ class MultiPermanentChoiceContinuationsTest {
                             true), List.of(bear.getId()));
 
             verify(counterSupport).putOn(gameData, entry, bear, CounterType.PLUS_ONE_PLUS_ONE, 2);
-            assertThat(epilogue).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -415,8 +415,8 @@ class MultiPermanentChoiceContinuationsTest {
         void inventoryManagementNothingChosenEndsOnce() {
             answerInventoryManagement(List.of(UUID.randomUUID()), List.of());
 
-            verify(inputCompletionService, never()).sbaProcessMayAbilitiesThenAutoPass(any());
-            verify(inputCompletionService, times(1)).end(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            verify(inputCompletionService, never()).finish(any());
+            verify(inputCompletionService, times(1)).end(gameData, Epilogue.FINISH);
         }
 
         @Test
@@ -428,12 +428,12 @@ class MultiPermanentChoiceContinuationsTest {
 
             verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(),
                     any(), any(com.github.laxika.magicalvibes.model.text.GameText.class));
-            verify(inputCompletionService, never()).sbaProcessMayAbilitiesThenAutoPass(any());
-            verify(inputCompletionService, times(1)).end(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            verify(inputCompletionService, never()).finish(any());
+            verify(inputCompletionService, times(1)).end(gameData, Epilogue.FINISH);
         }
 
         @Test
-        @DisplayName("Unattaching an Equipment keeps the priority passes")
+        @DisplayName("Unattaching an Equipment ends by going on with the game")
         void unattachKeepsPasses() {
             var context = new MultiPermanentChoiceContext.UnattachEquipmentFromControlledCreature(
                     new StackEntry(new Card(), alice.getId()));
@@ -445,7 +445,7 @@ class MultiPermanentChoiceContinuationsTest {
             registry.completeMultiPermanent(gameData, alice, choice, List.of(equipment));
 
             verify(unattachHandler).completeChoice(gameData, List.of(equipment), context);
-            verify(inputCompletionService).end(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            verify(inputCompletionService).end(gameData, Epilogue.FINISH);
         }
     }
 
@@ -492,7 +492,7 @@ class MultiPermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("Two creatures go to the parked effect and the answer checks state-based actions first")
+        @DisplayName("Two creatures go to the parked effect and the game goes on")
         void chooseTwoGoesToTheParkedEffect() {
             StackEntry entry = new StackEntry(new Card(), alice.getId());
             gameData.pendingEffectResolutionEntry = entry;
@@ -502,7 +502,7 @@ class MultiPermanentChoiceContinuationsTest {
                     new MultiPermanentChoiceContext.ChooseTwoCreaturesByPowerDifference(), chosen);
 
             verify(chooseTwoHandler).completeChoice(gameData, chosen, entry);
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -586,17 +586,17 @@ class MultiPermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A flicker that asks nothing goes on with the resolution, keeping the priority passes")
+        @DisplayName("A flicker that asks nothing goes on with the resolution")
         void finishedFlickerKeepsPasses() {
             var context = new MultiPermanentChoiceContext.FlickerAnyNumber(new StackEntry(new Card(), alice.getId()),
                     null);
 
             assertThat(continuation.apply(gameData, alice, context, List.of()))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                    .isEqualTo(Epilogue.FINISH);
         }
 
         @Test
-        @DisplayName("A ransom pick paid together is recorded for the payer and checks state-based actions first")
+        @DisplayName("A ransom pick paid together is recorded for the payer and the game goes on")
         void ransomPickIsRecorded() {
             List<UUID> chosen = List.of(UUID.randomUUID());
 
@@ -604,7 +604,7 @@ class MultiPermanentChoiceContinuationsTest {
                     new MultiPermanentChoiceContext.AnyPlayerPaymentPick(bob.getId()), chosen);
 
             verify(resolutionCostPaymentService).completePick(gameData, bob.getId(), chosen);
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -635,7 +635,7 @@ class MultiPermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("Players chosen as a permanent enters end with state-based actions when nothing more is asked")
+        @DisplayName("Players chosen as a permanent enters end by going on with the game when nothing more is asked")
         void playersAsEntersEndWithSba() {
             List<UUID> chosen = List.of(bob.getId());
 
@@ -643,7 +643,7 @@ class MultiPermanentChoiceContinuationsTest {
                     new MultiPermanentChoiceContext.ChoosePlayersAsEnter(null), chosen);
 
             verify(battlefieldHandler).recordChosenPlayersAsEnter(gameData, chosen, null);
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
     }
 

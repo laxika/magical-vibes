@@ -36,7 +36,7 @@ public class ReturnTargetPermanentToHandThenMayCopyEffectHandler implements MayE
     @Override
     public void handle(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
         if (!accepted) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -45,7 +45,7 @@ public class ReturnTargetPermanentToHandThenMayCopyEffectHandler implements MayE
                 gameData, controllerId, new PermanentIsLandPredicate());
         StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
         if (landIds.isEmpty() || pendingEntry == null) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 

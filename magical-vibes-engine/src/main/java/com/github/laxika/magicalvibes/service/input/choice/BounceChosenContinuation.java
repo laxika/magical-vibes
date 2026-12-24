@@ -52,7 +52,7 @@ public class BounceChosenContinuation
         } else {
             bounce(gameData, permanentIds, player.getId());
         }
-        return Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+        return Epilogue.FINISH;
     }
 
     private void bounce(GameData gameData, List<UUID> permanentIds, UUID returningPlayerId) {

@@ -40,8 +40,8 @@ public class ZoneMoveChoiceContinuation implements ListChoiceContinuation<Choice
             }
             case ChoiceContext.ZoneMoveChoice.Subject.OfHeldCard held -> {
                 heldMoveService.answer(gameData, held.cardId(), chosen, choice.alike(answer.key()));
-                yield heldMoveService.askNext(gameData) ? Epilogue.PUBLISH_STATE
-                        : Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                yield heldMoveService.askNext(gameData) ? Epilogue.NEXT_PROMPT
+                        : Epilogue.FINISH;
             }
         };
     }

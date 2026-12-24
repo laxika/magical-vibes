@@ -61,7 +61,7 @@ public class TempestEfreetAnteExchangeHandler implements MayEffectHandlerBean {
             }
             log.info("Game {} - {} pays {} life to avoid the {} exchange", gameData.id,
                     player.getUsername(), effect.lifeCost(), ability.sourceCard().getName());
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         // Declined (or can no longer pay) — perform the exchange. A Tempest Efreet on the battlefield leaves before
@@ -69,7 +69,7 @@ public class TempestEfreetAnteExchangeHandler implements MayEffectHandlerBean {
         permanentChoiceHandlerServiceProvider.getObject().answerAskingDeathReplacementsFirst(
                 gameData, player, ability, accepted, () -> {
                     exchangeEffectHandler.performExchange(gameData, ability.sourceCard(), controllerId, opponentId);
-                    inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+                    inputCompletionService.finish(gameData);
                 });
     }
 }

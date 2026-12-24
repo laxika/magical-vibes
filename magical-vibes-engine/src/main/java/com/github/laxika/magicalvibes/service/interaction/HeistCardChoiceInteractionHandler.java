@@ -69,6 +69,6 @@ public class HeistCardChoiceInteractionHandler
         gameLogService.append(gameData, GameLog.text(
                 gameData.playerIdToName.get(interaction.playerId()) + " heists a card from "
                         + gameData.playerIdToName.get(interaction.libraryOwnerId()) + "'s library."));
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

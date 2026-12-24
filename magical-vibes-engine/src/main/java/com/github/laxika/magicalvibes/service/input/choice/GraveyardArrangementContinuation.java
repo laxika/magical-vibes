@@ -29,6 +29,6 @@ public class GraveyardArrangementContinuation implements ListChoiceContinuation<
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.GraveyardArrangement arrangement,
                           ListAnswer answer) {
         return graveyardArrangementService.answer(gameData, player.getId(), arrangement, answer.index())
-                ? Epilogue.MAY_THEN_AUTO_PASS : Epilogue.NONE;
+                ? Epilogue.FINISH : Epilogue.NONE;
     }
 }

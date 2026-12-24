@@ -49,14 +49,14 @@ public class LookAtTopCardBisonWhistleHandler implements MayEffectHandlerBean {
                 .findFirst()
                 .orElseThrow();
         if (effect.stage() != LookAtTopCardBisonWhistleEffect.Stage.MAY_BATTLEFIELD) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
         UUID controllerId = player.getId();
         List<Card> deck = gameData.playerDecks.get(controllerId);
         if (deck == null || deck.isEmpty()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -69,7 +69,7 @@ public class LookAtTopCardBisonWhistleHandler implements MayEffectHandlerBean {
             queueGraveyardChoice(gameData, ability, topCard);
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private void putTopCardOntoBattlefield(GameData gameData, Player player, Card topCard) {

@@ -74,6 +74,6 @@ public class MayPutSelectedCardOntoBattlefieldEffectHandler implements MayEffect
         if (!accepted && effect != null && ability.heldCard() != null) {
             gameData.addCardToHand(player.getId(), ability.heldCard());
         }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

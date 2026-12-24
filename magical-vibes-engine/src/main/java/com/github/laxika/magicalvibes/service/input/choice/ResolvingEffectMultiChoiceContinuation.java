@@ -33,8 +33,8 @@ import java.util.function.Predicate;
  *       save (each still a Plains).</li>
  * </ul>
  * Each hands the answer to its effect, which asks the next choice or finishes and ends itself ({@link Epilogue#NONE}),
- * except: a vote whose last vote is cast ends keeping the priority passes, and Raiding Party, once nothing more is
- * asked, removes Auras left unattached and ends with {@link Epilogue#SBA_MAY_THEN_AUTO_PASS}.
+ * except: a vote whose last vote is cast, and Raiding Party once nothing more is asked and Auras left unattached
+ * are removed, end with {@link Epilogue#FINISH}.
  */
 @Component
 @RequiredArgsConstructor
@@ -102,7 +102,7 @@ public class ResolvingEffectMultiChoiceContinuation
             case MultiPermanentChoiceContext.ObjectVoteChoice ctx -> {
                 voteEffectHandler.completeObjectVote(gameData, player.getId(), permanentIds, ctx);
                 yield gameData.interaction.isAwaitingInput()
-                        ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                        ? Epilogue.NONE : Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.CulturalExchange ctx -> {
                 culturalExchangeSupport.completeChoice(gameData, permanentIds, ctx);
@@ -129,6 +129,6 @@ public class ResolvingEffectMultiChoiceContinuation
             return Epilogue.NONE;
         }
         permanentRemovalService.removeOrphanedAuras(gameData);
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

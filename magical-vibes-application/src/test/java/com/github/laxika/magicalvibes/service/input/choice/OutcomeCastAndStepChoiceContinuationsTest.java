@@ -33,7 +33,6 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.trigger.StackedDividedDamageTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
@@ -138,7 +137,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
             Epilogue ending = continuation.apply(gameData, bob, vote, answer(vote, "Grace"));
 
             verify(voteEffectHandler).completeVote(gameData, bob.getId(), "Grace", vote);
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -314,7 +313,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
                     answer(guess, List.of("Greater than 4", "4 or less"), "4 or less"));
 
             assertThat(gameData.pendingMayAbilities).isEmpty();
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -375,7 +374,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
             ListAnswer swap = answer(context, "Swap");
 
             assertThat(continuation.killsBeforeChangingAnything(context, swap)).isTrue();
-            assertThat(continuation.apply(gameData, alice, context, swap)).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(continuation.apply(gameData, alice, context, swap)).isEqualTo(Epilogue.FINISH);
             verify(redistribution).applyChoice(gameData, "Swap", choices);
         }
 
@@ -396,7 +395,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
             verifyNoInteractions(lifeSupport);
             verify(battlefieldEntryService).processCreatureETBEffects(gameData, alice.getId(), artifact, null, true,
                     0, false);
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -477,7 +476,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
 
             verify(playerInputService).beginCounterDistributionAssignmentChoice(eq(gameData), eq(alice.getId()),
                     eq(firstStep.withProgress(Map.of(first, 1), 1)));
-            assertThat(ending).isEqualTo(Epilogue.PUBLISH_STATE);
+            assertThat(ending).isEqualTo(Epilogue.NEXT_PROMPT);
         }
 
         @Test
@@ -490,7 +489,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
 
             verify(stackedDividedDamageTriggerService).announceDivision(gameData, stackEntryId,
                     Map.of(first, 1, second, 2));
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
     }
 
@@ -538,7 +537,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A venture choice puts the room's ability on the stack and checks state-based actions")
+        @DisplayName("A venture choice puts the room's ability on the stack and the game goes on")
         void ventureEndsWithStateBasedActions() {
             var context = new ChoiceContext.VentureChoice(new com.github.laxika.magicalvibes.model.StackEntry(
                     card("Source"), alice.getId()), null, Map.of());
@@ -548,7 +547,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
 
             verify(venture).completeChoice(eq(gameData), any(ChoiceContext.VentureChoice.class),
                     eq("Tomb of Annihilation"));
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -570,7 +569,6 @@ class OutcomeCastAndStepChoiceContinuationsTest {
     class PermanentColor {
 
         private BattlefieldEntryService battlefieldEntryService;
-        private StateBasedActionService stateBasedActionService;
         private PermanentColorChoiceContinuation continuation;
         private PendingInteraction.ColorChoice prompt;
         private Permanent permanent;
@@ -578,9 +576,8 @@ class OutcomeCastAndStepChoiceContinuationsTest {
         @BeforeEach
         void setUp() {
             battlefieldEntryService = mock(BattlefieldEntryService.class);
-            stateBasedActionService = mock(StateBasedActionService.class);
             continuation = new PermanentColorChoiceContinuation(gameQueryService, gameLogService, playerInputService,
-                    battlefieldEntryService, stateBasedActionService);
+                    battlefieldEntryService);
             permanent = new Permanent(card("Scarecrow"));
             prompt = new PendingInteraction.ColorChoice(alice.getId(), permanent.getId(), null,
                     new ChoiceContext.PermanentColorChoice(), List.of("WHITE", "RED"), "Choose a color.");
@@ -596,7 +593,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("The colour is recorded, the entering abilities go on and state-based actions are checked")
+        @DisplayName("The colour is recorded, the entering abilities trigger and the game goes on")
         void colourRecordedThenEntry() {
             Epilogue ending = continuation.apply(gameData, alice, new ChoiceContext.PermanentColorChoice(),
                     ListAnswer.of(prompt, "RED"));
@@ -604,12 +601,11 @@ class OutcomeCastAndStepChoiceContinuationsTest {
             assertThat(permanent.getChosenColor()).isEqualTo(CardColor.RED);
             verify(battlefieldEntryService).processCreatureETBEffects(gameData, alice.getId(), permanent.getCard(),
                     null, false);
-            verify(stateBasedActionService).performStateBasedActions(gameData);
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
-        @DisplayName("A colour for a permanent no longer there changes nothing but still checks state-based actions")
+        @DisplayName("A colour for a permanent no longer there changes nothing and the game goes on")
         void permanentGone() {
             when(gameQueryService.findPermanentById(gameData, permanent.getId())).thenReturn(null);
 
@@ -618,8 +614,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
 
             verify(battlefieldEntryService, org.mockito.Mockito.never()).processCreatureETBEffects(any(), any(),
                     any(), isNull(), eq(false));
-            verify(stateBasedActionService).performStateBasedActions(gameData);
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
     }
 }

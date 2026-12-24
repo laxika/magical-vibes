@@ -116,12 +116,12 @@ public class RevealAnyNumberOfCardsFromHandChoiceInteractionHandler
             Permanent permanent = request.permanent();
             permanent.setAmplifyRevealedCards(selectedCards.size());
             if (battlefieldEntryBatchSupport.completeNativeChoice(gameData, request)) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
             battlefieldPlacementService.place(gameData, request);
             resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -166,7 +166,7 @@ public class RevealAnyNumberOfCardsFromHandChoiceInteractionHandler
                     gameData, interaction.playerId(), context.token().withAmount(treasureCount),
                     entry.getCard().getSetCode()));
         }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private List<UUID> selectedCardIds(List<UUID> chosenCardIds) {

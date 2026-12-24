@@ -112,7 +112,7 @@ class MayPlayExiledCardWithoutPayingManaCostHandlerTest {
 
         assertThat(gd.pendingMayAbilities).containsExactly(sibling);
         assertThat(resolving.getEffectsToResolve()).isEmpty();
-        verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+        verify(inputCompletionService).finish(gd);
     }
 
     @Test
@@ -177,7 +177,7 @@ class MayPlayExiledCardWithoutPayingManaCostHandlerTest {
         handler.handle(gd, player, false, offerFor(card, MayPlayExiledCardWithoutPayingManaCostEffect.soleOffer(null)));
 
         verify(exileFreeCastQueueSupport).castChosenSpellsWithoutPaying(gd, player, List.of());
-        verify(inputCompletionService, never()).processMayAbilitiesThenAutoPass(gd);
+        verify(inputCompletionService, never()).finish(gd);
     }
 
     private static MayPlayExiledCardWithoutPayingManaCostEffect roundOffer(CardEffect nextRound) {

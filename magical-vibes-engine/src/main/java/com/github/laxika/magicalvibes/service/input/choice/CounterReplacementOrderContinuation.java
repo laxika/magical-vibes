@@ -29,6 +29,6 @@ public class CounterReplacementOrderContinuation
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.CounterReplacementOrder order,
                           ListAnswer answer) {
         counterPlacementHandler.resolveReplacementOrder(gameData, order, answer.key());
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

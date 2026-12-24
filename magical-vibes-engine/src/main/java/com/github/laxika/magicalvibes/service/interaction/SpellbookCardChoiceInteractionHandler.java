@@ -93,7 +93,7 @@ public class SpellbookCardChoiceInteractionHandler
                 choosing.recordStep(StepKind.CONJURE, StepOutcome.ofObjects(chosenIds, List.of(player.getId()),
                         chosenIds.stream().map(id -> new MovedCard(id, id, Zone.HAND, player.getId())).toList()));
             }
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -134,7 +134,7 @@ public class SpellbookCardChoiceInteractionHandler
             gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(player.getId()) + " drafts "
                     + cardsFromASpellbook(1) + " into their hand. It perpetually becomes an enchantment."));
         }
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private static String cardsFromASpellbook(int count) {

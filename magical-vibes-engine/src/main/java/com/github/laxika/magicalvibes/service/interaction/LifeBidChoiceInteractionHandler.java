@@ -41,6 +41,6 @@ public class LifeBidChoiceInteractionHandler implements InteractionHandler<Pendi
 
         gameData.chosenXValue = chosenValue;
         gameData.interaction.clearAwaitingInput();
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

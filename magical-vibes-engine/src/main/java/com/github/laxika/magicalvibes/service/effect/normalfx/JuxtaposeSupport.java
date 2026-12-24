@@ -140,7 +140,7 @@ public class JuxtaposeSupport {
     private void finish(GameData gameData) {
         if (gameData.pendingEffectResolutionEntry != null) {
             // Reached asynchronously via a completed prompt — finalize the spell (SBA, graveyard).
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
         // Otherwise we are still inside the initial synchronous effect resolution; returning lets
         // EffectResolutionService finalize the spell.

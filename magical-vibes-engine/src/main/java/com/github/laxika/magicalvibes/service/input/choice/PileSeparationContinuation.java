@@ -19,7 +19,7 @@ import java.util.UUID;
  * Pile 1, Raging River's left pile, Bend or Break's first pile of lands, Whims of the Fates's next pile. Separating
  * chooses no permanent, so every permanent offered may go in either pile. The effect's queued progress takes the
  * answer and asks what comes next; it ends itself ({@link Epilogue#NONE}), except Whims of the Fates, which ends with
- * {@link Epilogue#SBA_MAY_THEN_AUTO_PASS}.
+ * {@link Epilogue#FINISH}.
  */
 @Component
 @RequiredArgsConstructor
@@ -56,7 +56,7 @@ public class PileSeparationContinuation implements MultiPermanentChoiceContinuat
             }
             case MultiPermanentChoiceContext.WhimsOfTheFatesPileSelection ignored -> {
                 whimsOfTheFatesEffectHandler.completePileSelection(gameData, permanentIds);
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS;
+                yield Epilogue.FINISH;
             }
             default -> throw new IllegalStateException("Not a pile separation: " + context);
         };

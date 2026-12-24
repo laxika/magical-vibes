@@ -225,15 +225,15 @@ class SacrificeOrDestroyChosenContinuationTest {
     class Apply {
 
         @Test
-        @DisplayName("A sacrifice ransom ends keeping priority passes, a waterbend ransom without")
+        @DisplayName("A sacrifice ransom and a waterbend ransom both end by going on with the game")
         void ransomEndings() {
             var sacrifice = ransom(new SacrificePermanentCost(new PermanentIsCreaturePredicate(), "a creature"));
             var waterbend = ransom(new WaterbendCost(2));
 
             assertThat(continuation.apply(gameData, alice, sacrifice, List.of()))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                    .isEqualTo(Epilogue.FINISH);
             assertThat(continuation.apply(gameData, alice, waterbend, List.of()))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             verify(resolutionCostPaymentService).completeMultiPermanentChoice(gameData, alice.getId(), List.of(),
                     sacrifice);
             verify(resolutionCostPaymentService).completeMultiPermanentChoice(gameData, alice.getId(), List.of(),
@@ -258,7 +258,7 @@ class SacrificeOrDestroyChosenContinuationTest {
         }
 
         @Test
-        @DisplayName("A direct forced sacrifice sacrifices at once and ends keeping priority passes")
+        @DisplayName("A direct forced sacrifice sacrifices at once and ends by going on with the game")
         void directForcedSacrifice() {
             UUID chosen = UUID.randomUUID();
 
@@ -268,7 +268,7 @@ class SacrificeOrDestroyChosenContinuationTest {
 
             verify(destructionSupport).performSimultaneousSacrifice(gameData, List.of(chosen));
             verify(permanentRemovalService).removeOrphanedAuras(gameData);
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -283,7 +283,7 @@ class SacrificeOrDestroyChosenContinuationTest {
 
             gameData.interaction.clearAwaitingInput();
             assertThat(continuation.apply(gameData, alice, context, List.of()))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             verify(permanentRemovalService).removeOrphanedAuras(gameData);
         }
 
@@ -301,7 +301,7 @@ class SacrificeOrDestroyChosenContinuationTest {
             assertThat(gameData.deathReplacementsCanRerunEffect).isFalse();
             verify(destructionSupport, never()).sacrificeTogether(any(), anyList(), any());
             verify(battlefieldEntryService).completeEntryCost(gameData, entering, false);
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -315,7 +315,7 @@ class SacrificeOrDestroyChosenContinuationTest {
         }
 
         @Test
-        @DisplayName("An attack's sacrifice cost sacrifices the chosen together and ends keeping priority passes")
+        @DisplayName("An attack's sacrifice cost sacrifices the chosen together and ends by going on with the game")
         void attackCostSacrifice() {
             Permanent chosen = permanent("Bear");
 
@@ -324,7 +324,7 @@ class SacrificeOrDestroyChosenContinuationTest {
                     List.of(chosen.getId()));
 
             verify(destructionSupport).sacrificeTogether(gameData, List.of(chosen), alice.getId());
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
     }
 }

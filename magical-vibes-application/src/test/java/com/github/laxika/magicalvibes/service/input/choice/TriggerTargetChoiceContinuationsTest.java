@@ -97,7 +97,7 @@ class TriggerTargetChoiceContinuationsTest {
         void beginsNextQueuedChoice() {
             gameData.queueInteraction(dayNightAttachment());
 
-            Epilogue ending = queueSupport.continueQueuedChoices(gameData, true, Epilogue.MAY_THEN_AUTO_PASS,
+            Epilogue ending = queueSupport.continueQueuedChoices(gameData, true, Epilogue.FINISH,
                     TriggerTargetQueue.SAGA_CHAPTER, TriggerTargetQueue.DAY_NIGHT_ATTACHMENT);
 
             assertThat(ending).isEqualTo(Epilogue.NONE);
@@ -111,7 +111,7 @@ class TriggerTargetChoiceContinuationsTest {
         void asksQueuedMayWhenNothingQueued() {
             gameData.pendingMayAbilities.add(mock(PendingMayAbility.class));
 
-            Epilogue ending = queueSupport.continueQueuedChoices(gameData, true, Epilogue.MAY_THEN_AUTO_PASS,
+            Epilogue ending = queueSupport.continueQueuedChoices(gameData, true, Epilogue.FINISH,
                     TriggerTargetQueue.ETB_SPELL_TARGET);
 
             assertThat(ending).isEqualTo(Epilogue.NONE);
@@ -124,9 +124,9 @@ class TriggerTargetChoiceContinuationsTest {
             gameData.pendingMayAbilities.add(mock(PendingMayAbility.class));
 
             Epilogue ending = queueSupport.continueQueuedChoices(gameData, false,
-                    Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES, TriggerTargetQueue.SPELL_GRAVEYARD_TARGET);
+                    Epilogue.FINISH, TriggerTargetQueue.SPELL_GRAVEYARD_TARGET);
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             verifyNoInteractions(playerInputService, triggeredAbilityQueueService);
         }
 
@@ -135,10 +135,10 @@ class TriggerTargetChoiceContinuationsTest {
         void multiTargetEntersAbilityThatAskedNothingFallsThrough() {
             gameData.queueInteraction(mock(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class));
 
-            Epilogue ending = queueSupport.continueQueuedChoices(gameData, false, Epilogue.MAY_THEN_AUTO_PASS,
+            Epilogue ending = queueSupport.continueQueuedChoices(gameData, false, Epilogue.FINISH,
                     TriggerTargetQueue.ETB_TOKEN_MULTI_TARGET);
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             verify(etbTokenTargetService).processNextETBTokenMultiTargetTrigger(gameData);
         }
 
@@ -151,7 +151,7 @@ class TriggerTargetChoiceContinuationsTest {
                 return null;
             }).when(etbTokenTargetService).processNextETBTokenMultiTargetTrigger(gameData);
 
-            Epilogue ending = queueSupport.continueQueuedChoices(gameData, false, Epilogue.MAY_THEN_AUTO_PASS,
+            Epilogue ending = queueSupport.continueQueuedChoices(gameData, false, Epilogue.FINISH,
                     TriggerTargetQueue.ETB_TOKEN_MULTI_TARGET);
 
             assertThat(ending).isEqualTo(Epilogue.NONE);
@@ -245,7 +245,7 @@ class TriggerTargetChoiceContinuationsTest {
         void targetPlayerWithNoMatchingCardsEnds() {
             Epilogue ending = continuation.apply(gameData, alice, graveyardCardsTrigger(), bob.getId());
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             verify(graveyardTargetingService).chooseTargetPlayersGraveyardCards(eq(gameData), eq(bob.getId()),
                     any());
         }
@@ -280,7 +280,7 @@ class TriggerTargetChoiceContinuationsTest {
                     null);
 
             assertThat(continuation.apply(gameData, alice, context, bob.getId()))
-                    .isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             verify(stackedModalTriggerService).recordTargetChosen(gameData, bob.getId(), context);
         }
 
@@ -290,7 +290,7 @@ class TriggerTargetChoiceContinuationsTest {
             var context = new PermanentChoiceContext.ModeChoosingOpponent(UUID.randomUUID(), List.of(bob.getId()));
 
             assertThat(continuation.apply(gameData, alice, context, bob.getId()))
-                    .isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             verify(stackedModalTriggerService).recordModeChooser(gameData, bob.getId(), context);
         }
 
@@ -311,7 +311,7 @@ class TriggerTargetChoiceContinuationsTest {
                     List.of(), null, new StackEntry(new Card(), alice.getId()));
 
             assertThat(continuation.apply(gameData, alice, context, UUID.randomUUID()))
-                    .isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), any(String.class));
         }
     }
@@ -344,7 +344,7 @@ class TriggerTargetChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("The chosen target goes on the parked entry, which resumes at once and then ends with state-based actions checked")
+        @DisplayName("The chosen target goes on the parked entry, which resumes at once and then ends by going on with the game")
         void targetsParkedEntryAndResumes() {
             StackEntry entry = new StackEntry(new Card(), alice.getId());
             gameData.pendingEffectResolutionEntry = entry;
@@ -357,7 +357,7 @@ class TriggerTargetChoiceContinuationsTest {
 
             assertThat(ending).isEqualTo(Epilogue.NONE);
             assertThat(entry.getTargetId()).isEqualTo(bob.getId());
-            verify(inputCompletionService).resumeParkedResolutionThen(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            verify(inputCompletionService).resumeParkedResolutionThen(gameData, Epilogue.FINISH);
         }
 
         @Test

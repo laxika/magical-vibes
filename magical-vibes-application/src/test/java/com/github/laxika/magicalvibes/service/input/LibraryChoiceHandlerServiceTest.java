@@ -39,7 +39,6 @@ import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.WarpWorldService;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -84,7 +83,6 @@ class LibraryChoiceHandlerServiceTest {
     @Mock private BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     @Mock private CastingCostService castingCostService;
     @Mock private LegendRuleService legendRuleService;
-    @Mock private StateBasedActionService stateBasedActionService;
     @Mock private GameLogService gameLogService;
     @Mock private CardViewFactory cardViewFactory;
     @Mock private InputCompletionService inputCompletionService;
@@ -116,7 +114,7 @@ class LibraryChoiceHandlerServiceTest {
                 castingCostService,
                 predicateEvaluationService,
                 graveyardService, battlefieldEntryService, legendRuleService,
-                stateBasedActionService, gameLogService, inputCompletionService,
+                gameLogService, inputCompletionService,
                 playerInputService, exileService, registry,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers.class),
                 librarySearchSupport,
@@ -700,7 +698,7 @@ class LibraryChoiceHandlerServiceTest {
         verify(exileService).exileCardFaceDown(gd, player2Id, chosen, sourcePermanentId, player1Id);
         verify(graveyardService).addCardsFromLibraryToGraveyard(gd, player2Id, List.of(first, third));
         assertThat(gd.exilePlayPermissionHolders()).containsEntry(chosen.getId(), player1Id);
-        verify(inputCompletionService).processMayAbilitiesThenAutoPassPreservingPriority(gd);
+        verify(inputCompletionService).finish(gd);
     }
 
     @Test
@@ -766,7 +764,7 @@ class LibraryChoiceHandlerServiceTest {
 
         assertThat(gd.playerDecks.get(player1Id)).containsExactly(second, first);
         verify(graveyardService).addCardsFromLibraryToGraveyard(gd, player1Id, List.of(third));
-        verify(inputCompletionService).processMayAbilitiesThenAutoPassPreservingPriority(gd);
+        verify(inputCompletionService).finish(gd);
     }
 
     @Test
@@ -792,7 +790,7 @@ class LibraryChoiceHandlerServiceTest {
         verify(exileService).exileCardFaceDown(gd, player1Id, chosen, sourcePermanentId, player1Id);
         assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(chosen.getId());
         assertThat(gd.exilePlayAnyManaTypeCardIds()).doesNotContain(chosen.getId());
-        verify(inputCompletionService).processMayAbilitiesThenAutoPassPreservingPriority(gd);
+        verify(inputCompletionService).finish(gd);
     }
 
     private static Card createBasicLand(String name) {
@@ -854,7 +852,7 @@ class LibraryChoiceHandlerServiceTest {
             service.handleLibraryCardChosen(gd, player2, 0);
 
             // Should resolve auto-pass since no searcher remains
-            verify(inputCompletionService).processMayAbilitiesThenAutoPassPreservingPriority(gd);
+            verify(inputCompletionService).finish(gd);
         }
 
         @Test
@@ -869,7 +867,7 @@ class LibraryChoiceHandlerServiceTest {
             service.handleLibraryCardChosen(gd, player1, 0);
 
             // No further library search, just auto-pass
-            verify(inputCompletionService).processMayAbilitiesThenAutoPassPreservingPriority(gd);
+            verify(inputCompletionService).finish(gd);
         }
 
     }
@@ -903,7 +901,7 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
-            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.FINISH);
         }
 
         @Test
@@ -920,7 +918,7 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, -1);
 
-            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.FINISH);
         }
 
         @Test
@@ -934,7 +932,7 @@ class LibraryChoiceHandlerServiceTest {
             service.handleLibraryCardChosen(gd, player1, 0);
 
             verify(inputCompletionService, never()).resumeParkedResolutionThenAskQueuedMay(any(), any());
-            verify(inputCompletionService).processMayAbilitiesThenAutoPassPreservingPriority(gd);
+            verify(inputCompletionService).finish(gd);
         }
 
         @Test
@@ -1145,7 +1143,7 @@ class LibraryChoiceHandlerServiceTest {
             assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds())
                     .containsExactly(chosen.getId());
             assertThat(gd.playerHands.get(player1Id)).containsExactly(firstRest, secondRest);
-            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.FINISH);
         }
 
         @Test
@@ -1192,7 +1190,7 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
-            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.FINISH);
         }
 
         @Test
@@ -1214,7 +1212,7 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
-            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.FINISH);
         }
 
         @Test
@@ -1236,7 +1234,7 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
-            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.FINISH);
         }
     }
     @Nested

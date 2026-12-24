@@ -67,7 +67,7 @@ public class RevealedMatchingHandCardChoiceInteractionHandler
                     .card(chosen).text(" — ").card(interaction.entryRevealAbility().sourceCard())
                     .text(" enters untapped.").build());
             battlefieldEntryService.processAnsweredLandEntry(gameData, interaction.entryRevealAbility());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -104,6 +104,6 @@ public class RevealedMatchingHandCardChoiceInteractionHandler
             pendingEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex,
                     List.of(interaction.thenEffect()));
         }
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
     }
 }

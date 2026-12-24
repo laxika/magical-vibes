@@ -80,7 +80,7 @@ public class MayCastLegendarySpellFromAnyZoneHandler implements MayEffectHandler
             return;
         }
         gameLogService.append(gameData, GameLog.cardThen(card, " is no longer available to cast."));
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private static boolean inHand(GameData gameData, Player player, Card card) {
@@ -104,6 +104,6 @@ public class MayCastLegendarySpellFromAnyZoneHandler implements MayEffectHandler
                 player.getUsername() + " declines to cast ", card, " from " + zone + "."));
         log.info("Game {} - {} declines to cast {} from {}", gameData.id,
                 player.getUsername(), card.getName(), zone);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

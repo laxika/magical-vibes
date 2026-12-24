@@ -574,7 +574,7 @@ public class CombatBlockService {
             gameData.interaction.clearAwaitingInput();
             gameData.pendingMayAbilities.add(new PendingMayAbility(sourceCard, defenderId,
                     List.of(payment), GameText.plain("Pay the additional costs for the proposed blocks?")));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return CombatResult.DONE;
         }
 

@@ -196,7 +196,7 @@ public class SubgameService {
                     if (parent.interaction.isAwaitingInput()) parent.queueInteraction(ancestorChoice);
                     else interactions.begin(parent, ancestorChoice);
                 }
-                completion.processMayAbilitiesThenAutoPass(parent);
+                completion.finish(parent);
             }
         });
         if (!child.simulation) registry.remove(child.id);

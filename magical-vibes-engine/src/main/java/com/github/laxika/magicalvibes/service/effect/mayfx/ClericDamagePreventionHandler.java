@@ -41,7 +41,7 @@ public class ClericDamagePreventionHandler implements MayEffectHandlerBean {
         }
         if (effect.combatDamage()) {
             combatDamageService.getObject().completeClericPreventionChoice(gameData, ability, amount);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         StackEntry entry = StackEntry.carrier(effect.damageEntryType(), ability.sourceCard(),
@@ -59,6 +59,6 @@ public class ClericDamagePreventionHandler implements MayEffectHandlerBean {
         } finally {
             gameData.unpreventableDamageInProgress = previous;
         }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

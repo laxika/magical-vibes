@@ -71,7 +71,7 @@ public class ImprovisationCapstoneCastChoiceInteractionHandler
             gameData.interaction.clearAwaitingInput();
             if (cardIds.isEmpty()) {
                 gameLogService.append(gameData, GameLog.text(player.getUsername() + " casts no spells."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
             exileReducedCastSupport.castFromExileWithNormalCostDuringResolution(gameData, player, cardIds.getFirst());

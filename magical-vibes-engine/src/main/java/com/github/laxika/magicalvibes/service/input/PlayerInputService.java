@@ -1501,7 +1501,7 @@ public class PlayerInputService {
                     battlefieldEntryService.processCreatureETBEffects(
                             gameData, playerId, permanent.getCard(), null, true);
                 }
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
         }

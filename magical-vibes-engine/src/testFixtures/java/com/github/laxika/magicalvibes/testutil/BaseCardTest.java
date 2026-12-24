@@ -250,7 +250,7 @@ public abstract class BaseCardTest {
             throw new AssertionError("Test ended with '" + (card != null ? card.getName() : "<no card>")
                     + "' parked mid-resolution but no interaction is active or queued to resume it."
                     + " End the completing handler through InputCompletionService"
-                    + " (processMayAbilitiesThenAutoPass / sbaProcessMayAbilitiesThenAutoPass).");
+                    + " (finish).");
         }
     }
 

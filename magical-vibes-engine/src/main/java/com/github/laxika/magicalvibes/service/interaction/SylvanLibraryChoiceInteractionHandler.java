@@ -97,7 +97,7 @@ public class SylvanLibraryChoiceInteractionHandler
 
         // The forced-top fallback and the 4-life payments can end the game, and the resumed
         // resolution may queue a may ability — both handled by the shared epilogue.
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private void topAndPay(GameData gameData, PendingInteraction.SylvanLibraryChoice interaction,

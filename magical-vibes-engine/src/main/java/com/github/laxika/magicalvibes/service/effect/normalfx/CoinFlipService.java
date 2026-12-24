@@ -363,7 +363,7 @@ public class CoinFlipService {
             return;
         }
         gameData.rerunCurrentEffectAfterInteraction = false;
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private static List<CoinFlipResult> toResults(List<RecordedCoinFlip> flips) {

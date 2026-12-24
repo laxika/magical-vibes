@@ -46,6 +46,6 @@ public class TurnFaceUpCostContinuation implements ListChoiceContinuation<Choice
                           ListAnswer answer) {
         gameServiceProvider.getObject().completeTurnFaceUpCostChoice(
                 gameData, player, choice.permanentId(), answer.key().equals("Morph cost"));
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

@@ -57,7 +57,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ZndrsplatsJudgment
 import com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.outcome.LossReason;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -137,7 +136,7 @@ class PermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("The chosen source's redirection is added and the answer ends with state-based actions")
+        @DisplayName("The chosen source's redirection is added and the answer ends by going on with the game")
         void shieldAdded() {
             UUID sourceId = UUID.randomUUID();
             when(damageSourceChoiceSupport.sourceCard(gameData, sourceId)).thenReturn(card("Goblin"));
@@ -146,7 +145,7 @@ class PermanentChoiceContinuationsTest {
 
             Epilogue ending = continuation.apply(gameData, alice, context, sourceId);
 
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             assertThat(gameData.shields(CreatureDamageRedirectShield.class))
                     .singleElement()
                     .satisfies(shield -> assertThat(shield.damageSourceId()).isEqualTo(sourceId));
@@ -158,7 +157,6 @@ class PermanentChoiceContinuationsTest {
     class ChosenPermanentActions {
 
         private CloneService cloneService;
-        private StateBasedActionService stateBasedActionService;
         private PopulateSupport populateSupport;
         private SoulbondSupport soulbondSupport;
         private ChosenPermanentActionContinuation continuation;
@@ -168,11 +166,10 @@ class PermanentChoiceContinuationsTest {
         void setUp() {
             destructionSupport = mock(DestructionSupport.class);
             cloneService = mock(CloneService.class);
-            stateBasedActionService = mock(StateBasedActionService.class);
             populateSupport = mock(PopulateSupport.class);
             soulbondSupport = mock(SoulbondSupport.class);
             continuation = new ChosenPermanentActionContinuation(gameQueryService, mock(GameLogService.class),
-                    cloneService, stateBasedActionService, mock(EquipSupport.class), mock(DurationClock.class),
+                    cloneService, mock(EquipSupport.class), mock(DurationClock.class),
                     mock(ExileSupport.class), mock(SimultaneousCounterSupport.class),
                     mock(PermanentRemovalService.class), populateSupport, soulbondSupport,
                     mock(BlightEffectHandler.class), mock(AttackLegalityService.class), destructionSupport);
@@ -198,7 +195,7 @@ class PermanentChoiceContinuationsTest {
             Epilogue ending = continuation.apply(gameData, alice, context, null);
 
             verify(destructionSupport).sacrificeAndLog(gameData, champion, alice.getId());
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -211,7 +208,7 @@ class PermanentChoiceContinuationsTest {
 
             verifyNoInteractions(destructionSupport);
             assertThat(gameData.deathReplacementsCanRerunEffect).isFalse();
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -232,7 +229,7 @@ class PermanentChoiceContinuationsTest {
             continuation.validate(gameData, alice, context, partnerId);
             Epilogue ending = continuation.apply(gameData, alice, context, partnerId);
 
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             verify(soulbondSupport, never()).pair(any(), any(), any());
         }
 
@@ -246,31 +243,29 @@ class PermanentChoiceContinuationsTest {
             Epilogue ending = continuation.apply(gameData, alice, new PermanentChoiceContext.Populate(alice.getId(), true),
                     token.getId());
 
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             verify(populateSupport).createCopy(gameData, alice.getId(), token, gameData.pendingEffectResolutionEntry, true);
         }
 
         @Test
-        @DisplayName("A clone copy that asks nothing more checks state-based actions and ends with the may queue")
+        @DisplayName("A clone copy that asks nothing more ends by going on with the game")
         void cloneCopyEnds() {
             UUID chosenId = UUID.randomUUID();
 
             Epilogue ending = continuation.apply(gameData, alice, new PermanentChoiceContext.CloneCopy(), chosenId);
 
             verify(cloneService).completeCloneEntry(gameData, chosenId);
-            verify(stateBasedActionService).performStateBasedActions(gameData);
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
-        @DisplayName("A clone copy that asks something more ends there, without state-based actions")
+        @DisplayName("A clone copy that asks something more ends there")
         void cloneCopyAsks() {
             UUID chosenId = UUID.randomUUID();
             awaitSomething();
 
             Epilogue ending = continuation.apply(gameData, alice, new PermanentChoiceContext.CloneCopy(), chosenId);
 
-            verifyNoInteractions(stateBasedActionService);
             assertThat(ending).isEqualTo(Epilogue.NONE);
         }
     }
@@ -325,7 +320,7 @@ class PermanentChoiceContinuationsTest {
                     new PermanentChoiceContext.EumidianWastewakerSacrifice(alice.getId()), chosenId);
 
             assertThat(gameData.eumidianWastewaker.chosenSacrificeIds).containsExactly(chosenId);
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -339,7 +334,7 @@ class PermanentChoiceContinuationsTest {
 
             verify(gameOutcomeService).applyChosenLossReplacement(gameData, alice.getId(), replacementId,
                     LossReason.values()[0]);
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -354,7 +349,7 @@ class PermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A cipher spell is encoded on the chosen creature and the answer ends with state-based actions")
+        @DisplayName("A cipher spell is encoded on the chosen creature and the answer ends by going on with the game")
         void cipherEncodes() {
             UUID creatureId = UUID.randomUUID();
 
@@ -362,7 +357,7 @@ class PermanentChoiceContinuationsTest {
                     creatureId);
 
             verify(cipherSupport).encode(gameData, creatureId);
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
     }
 
@@ -403,7 +398,7 @@ class PermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("The Ring-bearer is chosen, the tempting effect goes on at once, then the answer ends keeping passes")
+        @DisplayName("The Ring-bearer is chosen, the tempting effect goes on at once, the answer ends by going on with the game")
         void ringBearerResumesThenEnds() {
             var context = new PermanentChoiceContext.RingBearerChoice(alice.getId());
             UUID chosenId = UUID.randomUUID();
@@ -413,7 +408,7 @@ class PermanentChoiceContinuationsTest {
             var order = org.mockito.Mockito.inOrder(ringTemptsYouEffectHandler, inputCompletionService);
             order.verify(ringTemptsYouEffectHandler).completeChoice(gameData, chosenId, context);
             order.verify(inputCompletionService).resumeParkedResolutionThen(gameData, Epilogue.NONE);
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -438,7 +433,7 @@ class PermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("The explore order goes on with the chosen creature, keeping priority passes")
+        @DisplayName("The explore order goes on with the chosen creature, and the game goes on")
         void exploreKeepsPasses() {
             var context = new PermanentChoiceContext.ExploreOrderChoice(null, List.of(UUID.randomUUID()));
             UUID chosenId = context.candidateIds().getFirst();
@@ -446,7 +441,7 @@ class PermanentChoiceContinuationsTest {
             Epilogue ending = continuation.apply(gameData, alice, context, chosenId);
 
             verify(exploreEffectHandler).completeOrderChoice(gameData, chosenId, context);
-            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -466,7 +461,7 @@ class PermanentChoiceContinuationsTest {
                     new PermanentIsCreaturePredicate());
 
             assertThat(continuation.apply(gameData, alice, context, UUID.randomUUID()))
-                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                    .isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -475,7 +470,7 @@ class PermanentChoiceContinuationsTest {
             var context = new PermanentChoiceContext.RedHerringExchange(card("Red Herring"), alice.getId());
 
             assertThat(continuation.apply(gameData, alice, context, UUID.randomUUID()))
-                    .isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
             awaitSomething();
             assertThat(continuation.apply(gameData, alice, context, UUID.randomUUID())).isEqualTo(Epilogue.NONE);
         }
@@ -511,12 +506,12 @@ class PermanentChoiceContinuationsTest {
                     new PermanentChoiceContext.ChosenPermanentReference(), chosenId);
 
             assertThat(gameData.pendingEffectResolutionEntry.getChosenPermanentId()).isEqualTo(chosenId);
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
     }
 
     @Test
-    @DisplayName("A face-up copy choice is completed and ends keeping the special action's priority passes")
+    @DisplayName("A face-up copy choice is completed and ends by going on with the game")
     void turnFaceUpCopyEnds() {
         TurnFaceUpCopyService service = mock(TurnFaceUpCopyService.class);
         var context = new PermanentChoiceContext.TurnFaceUpCopy(UUID.randomUUID(), alice.getId(), true);
@@ -525,6 +520,6 @@ class PermanentChoiceContinuationsTest {
         Epilogue ending = new TurnFaceUpCopyContinuation(service).apply(gameData, alice, context, chosenId);
 
         verify(service).completeChoice(gameData, context.sourcePermanentId(), alice.getId(), chosenId, true);
-        assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+        assertThat(ending).isEqualTo(Epilogue.FINISH);
     }
 }

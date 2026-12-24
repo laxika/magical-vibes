@@ -38,6 +38,6 @@ public class TimeVaultReplacementEffectHandler implements MayEffectHandlerBean {
 
         turnProgressionService.completeTimeVaultChoice(
                 gameData, ability.controllerId(), ability.sourcePermanentId(), accepted);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

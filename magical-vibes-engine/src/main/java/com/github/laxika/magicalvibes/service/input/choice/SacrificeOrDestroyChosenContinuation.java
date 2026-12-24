@@ -58,11 +58,9 @@ import java.util.UUID;
  * applied again once they are chosen. Speedbrood Stalker's choice sacrifices one permanent at a time, so only its first
  * sacrifice can still ask. A ransom of returned or tapped permanents kills nothing and isn't asked about.
  *
- * <p>Each ends as its branch did: the next chooser's or basic land search's prompt, or the entry going on, ends it
- * ({@link Epilogue#NONE}); otherwise most end with {@link Epilogue#SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES}, as they
- * answer in the middle of a resolution, and Release, Winnowing, Sundering Titan, a ransom of returned or tapped
- * permanents and a sacrifice to enter end with {@link Epilogue#SBA_MAY_THEN_AUTO_PASS}. An answer the game state makes
- * illegal (a creature and a planeswalker not both chosen, an attack cost paid with a permanent the attacker no longer
+ * <p>The next chooser's or basic land search's prompt, or the entry going on, ends the answer itself
+ * ({@link Epilogue#NONE}); every other one ends with {@link Epilogue#FINISH}. An answer the game state makes illegal
+ * (a creature and a planeswalker not both chosen, an attack cost paid with a permanent the attacker no longer
  * controls, a permanent to sacrifice that is gone or no longer eligible, a ransom the cost doesn't accept) is refused
  * and the prompt stays.
  */
@@ -206,45 +204,45 @@ public class SacrificeOrDestroyChosenContinuation
             case MultiPermanentChoiceContext.ControllerAndTargetPlayerChooseCreaturesThenSacrifice ctx -> {
                 controllerAndTargetPlayerChooseCreaturesThenSacrificeHandler.completeChoice(gameData, permanentIds,
                         ctx);
-                yield unlessAwaiting(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                yield unlessAwaiting(gameData, Epilogue.FINISH);
             }
             case MultiPermanentChoiceContext.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosen ctx -> {
                 targetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentHandler.completeChoice(
                         gameData, permanentIds, ctx);
-                yield unlessAwaiting(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                yield unlessAwaiting(gameData, Epilogue.FINISH);
             }
             case MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker ctx -> {
                 targetPlayerSacrificesCreatureAndPlaneswalkerHandler.completeChoice(gameData, permanentIds, ctx);
                 permanentRemovalService.removeOrphanedAuras(gameData);
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                yield Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.EachOpponentSacrificesArtifactAndNonartifactCreature ctx -> {
                 eachOpponentSacrificesArtifactAndNonartifactCreatureHandler.completeChoice(gameData, permanentIds,
                         ctx);
-                yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.FINISH);
             }
             case MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice ctx -> {
                 eachPlayerSacrificesOneOfEachTypeHandler.completeChoice(gameData, permanentIds, ctx);
-                yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.FINISH);
             }
             case MultiPermanentChoiceContext.WinnowingChoice ctx -> {
                 winnowingHandler.completeChoice(gameData, permanentIds, ctx);
-                yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.FINISH);
             }
             case MultiPermanentChoiceContext.DestroyRestChoice ctx -> {
                 destructionSupport.completeDestroyRestChoice(gameData, permanentIds, ctx);
-                yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.FINISH);
             }
             case MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice ctx -> {
                 chooseLandOfEachBasicTypeThenDestroyHandler.completeChoice(gameData, permanentIds, ctx);
-                yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                yield removeOrphanedAurasUnlessAwaiting(gameData, Epilogue.FINISH);
             }
             case MultiPermanentChoiceContext.ResolutionCostPayment ctx -> {
                 // The payer chose the permanents that pay the cost; the asking resolution resumes with the choice to
                 // pay made.
                 resolutionCostPaymentService.completeMultiPermanentChoice(gameData, playerId, permanentIds, ctx);
-                yield killsBeforeChangingAnything(ctx, permanentIds) ? Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES
-                        : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+                yield killsBeforeChangingAnything(ctx, permanentIds) ? Epilogue.FINISH
+                        : Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.ForcedDestroy ctx -> forcedDestroy(gameData, permanentIds, ctx);
             case MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount ignored ->
@@ -290,7 +288,7 @@ public class SacrificeOrDestroyChosenContinuation
         // The cost is paid all at once, so the sacrifices are one event.
         destructionSupport.sacrificeTogether(gameData, sacrificed, playerId);
         permanentRemovalService.removeOrphanedAuras(gameData);
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+        return Epilogue.FINISH;
     }
 
     private Epilogue forcedSacrifice(GameData gameData, List<UUID> permanentIds,
@@ -343,7 +341,7 @@ public class SacrificeOrDestroyChosenContinuation
                 && basicLandSearchQueueSupport.advance(gameData, context.afterSacrifices())) {
             return Epilogue.NONE;
         }
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+        return Epilogue.FINISH;
     }
 
     private int maxEffectivePower(GameData gameData, List<UUID> permanentIds) {
@@ -378,7 +376,7 @@ public class SacrificeOrDestroyChosenContinuation
         destructionSupport.destroyBatch(gameData, permanents, context.sourceName(), false);
 
         permanentRemovalService.removeOrphanedAuras(gameData);
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+        return Epilogue.FINISH;
     }
 
     private Epilogue sacrificeAnyNumberAndRecordCount(GameData gameData, UUID playerId, List<UUID> permanentIds) {
@@ -396,7 +394,7 @@ public class SacrificeOrDestroyChosenContinuation
             gameLogService.append(gameData,
                     GameLog.text(gameData.playerIdToName.get(playerId) + " sacrifices no permanents."));
         }
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+        return Epilogue.FINISH;
     }
 
     private Epilogue sacrificePermanentsToEnter(GameData gameData, UUID playerId, List<UUID> permanentIds,
@@ -415,6 +413,6 @@ public class SacrificeOrDestroyChosenContinuation
 
         battlefieldEntryService.completeEntryCost(gameData, context.entryRequest(), !permanentIds.isEmpty());
 
-        return unlessAwaiting(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+        return unlessAwaiting(gameData, Epilogue.FINISH);
     }
 }

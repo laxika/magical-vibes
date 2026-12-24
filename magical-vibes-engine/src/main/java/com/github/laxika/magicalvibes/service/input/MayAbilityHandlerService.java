@@ -148,7 +148,7 @@ public class MayAbilityHandlerService {
         if (gameData.peekPendingInteraction(PendingRagingRiver.class) != null) {
             ragingRiverEffectHandler.completeAttackerChoice(gameData, accepted);
             if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
             }
             return;
         }
@@ -156,7 +156,7 @@ public class MayAbilityHandlerService {
         if (gameData.hasPendingInteraction(com.github.laxika.magicalvibes.model.PendingPileStep.class)) {
             separateIntoPilesEffectHandler.completePileChoice(gameData, accepted);
             if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
             }
             return;
         }
@@ -170,13 +170,13 @@ public class MayAbilityHandlerService {
                 // HAND (Unesh) and the other card-pile dispositions flow through step 2, which branches on disposition.
                 graveyardReturnSupport.completeCardPileSeparationStep2(gameData, accepted);
             }
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
         if (gameData.hasPendingInteraction(PendingBendOrBreak.class)) {
             bendOrBreakEffectHandler.completePileChoice(gameData, accepted);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -209,7 +209,7 @@ public class MayAbilityHandlerService {
             gameLogService.append(gameData, GameLog.playerDeclinesAbility(player.getUsername(), ability.sourceCard()));
             log.info("Game {} - {} declines may ability from {}", gameData.id, player.getUsername(),
                     ability.sourceCard().getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         resolveAcceptedInAskingResolution(gameData, player, ability);
@@ -229,7 +229,7 @@ public class MayAbilityHandlerService {
         }
         tokenCopySupport.answerFirstCreationReplacement(gameData, accepted);
         if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 
@@ -270,7 +270,7 @@ public class MayAbilityHandlerService {
         if (gameData.interaction.isAwaitingInput()) {
             return;
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -303,7 +303,7 @@ public class MayAbilityHandlerService {
             }
             if (!gameData.pendingMayAbilities.isEmpty()) {
                 // A payment's action asked a question of its own first (a replacement's "you may").
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
             resumeAfterResolutionTimeMayChoice(gameData);
@@ -394,7 +394,7 @@ public class MayAbilityHandlerService {
     }
 
     private void resumeAfterResolutionTimeMayChoice(GameData gameData) {
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
     }
 
     /** The permanent of {@code ability}'s source card on its controller's battlefield, or {@code null}. */

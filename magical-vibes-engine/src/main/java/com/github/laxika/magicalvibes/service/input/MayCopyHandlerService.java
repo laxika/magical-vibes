@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TargetRedirectionSupport;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
 import java.util.ArrayList;
@@ -43,7 +42,6 @@ public class MayCopyHandlerService {
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final CloneService cloneService;
-    private final StateBasedActionService stateBasedActionService;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final ValidTargetService validTargetService;
@@ -109,18 +107,6 @@ public class MayCopyHandlerService {
         }
     }
 
-    private void enterWithoutCopy(GameData gameData) {
-        cloneService.completeCloneEntry(gameData, null);
-        stateBasedActionService.performStateBasedActions(gameData);
-
-        if (!gameData.pendingMayAbilities.isEmpty()) {
-            playerInputService.processNextMayAbility(gameData);
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
     /**
      * The answer to "you may have it enter as a copy of [a candidate card]": accepted, the candidates found now are
      * offered (graveyard cards with the graveyard prompt; exiled cards with the exiled-card prompt, a lone one taken
@@ -169,7 +155,7 @@ public class MayCopyHandlerService {
                         : " has no creature card to copy; it enters without copying.")
                 : player.getUsername() + " declines to copy a creature card " + zone + ". ";
         gameLogService.append(gameData, GameLog.textCardText(message, ability.sourceCard(), " enters without copying."));
-        finishCloneEntryWithoutFurtherChoice(gameData);
+        enterWithoutCopy(gameData);
     }
 
     /** Whether {@code cardId} is still a candidate of the open "enter as a copy of a card" choice. */
@@ -178,25 +164,14 @@ public class MayCopyHandlerService {
                 gameData.cloneOperation.graveyardCopyEffect);
     }
 
-    public void finishCloneEntryWithoutFurtherChoice(GameData gameData) {
+    private void enterWithoutCopy(GameData gameData) {
         cloneService.completeCloneEntry(gameData, null);
-        finishCloneEntry(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     public void finishCloneEntryFromCard(GameData gameData, Card targetCard) {
         cloneService.completeCloneEntryFromCard(gameData, targetCard);
-        finishCloneEntry(gameData);
-    }
-
-    private void finishCloneEntry(GameData gameData) {
-        stateBasedActionService.performStateBasedActions(gameData);
-
-        if (!gameData.pendingMayAbilities.isEmpty()) {
-            playerInputService.processNextMayAbility(gameData);
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     public void handleCopySpellRetargetChoice(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
@@ -205,7 +180,7 @@ public class MayCopyHandlerService {
             gameLogService.append(gameData, GameLog.text(logEntry));
             log.info("Game {} - {} declines to retarget copy", gameData.id, player.getUsername());
 
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -215,7 +190,7 @@ public class MayCopyHandlerService {
 
         if (copyEntry == null) {
             log.info("Game {} - Copy no longer on stack for retarget", gameData.id);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -224,7 +199,7 @@ public class MayCopyHandlerService {
             // CR 115.7d: each target may be left unchanged or changed independently.
             if (!psychicBattleSupport.beginEachTargetChoice(gameData, copyEntry, ability.controllerId(), 0, null)) {
                 gameLogService.append(gameData, GameLog.text("No valid targets available for the copy."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
             }
             return;
         }
@@ -236,7 +211,7 @@ public class MayCopyHandlerService {
             gameLogService.append(gameData, GameLog.text(logEntry));
             log.info("Game {} - No valid targets for copy retarget", gameData.id);
 
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -258,7 +233,7 @@ public class MayCopyHandlerService {
             gameLogService.append(gameData, GameLog.text(
                     player.getUsername() + " keeps the original target for the copy."));
             log.info("Game {} - {} declines to retarget an ability copy", gameData.id, player.getUsername());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -267,7 +242,7 @@ public class MayCopyHandlerService {
         StackEntry copyEntry = CopySupport.findStagedOrStackEntry(gameData, copyCardId);
         if (copyEntry == null) {
             log.info("Game {} - Ability copy no longer staged or on the stack for retarget", gameData.id);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -278,7 +253,7 @@ public class MayCopyHandlerService {
         if (validTargets.isEmpty()) {
             gameLogService.append(gameData, GameLog.text("No valid new targets available for the copy."));
             log.info("Game {} - No valid targets for ability copy retarget", gameData.id);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -316,13 +291,13 @@ public class MayCopyHandlerService {
                 playerInputService.processNextMayAbility(gameData);
                 return;
             }
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
         if (targetSpellEntry == null) {
             log.info("Game {} - Target spell no longer on stack for redirect", gameData.id);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -341,7 +316,7 @@ public class MayCopyHandlerService {
                         targetSpellEntry.getTargetableId(), 1, null)) {
                     playerInputService.processNextMayAbility(gameData);
                 } else {
-                    inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                    inputCompletionService.finish(gameData);
                 }
             }
             return;
@@ -357,7 +332,7 @@ public class MayCopyHandlerService {
             gameLogService.append(gameData, GameLog.textCardText("No valid new targets for ", spellCard, "."));
             log.info("Game {} - No valid targets for redirect retarget", gameData.id);
 
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 

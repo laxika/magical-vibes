@@ -167,7 +167,7 @@ class MayAbilityHandlerServiceTest {
         assertThat(gd.resolvedMayAccepted).isTrue();
         assertThat(pendingEntry.getTargetId()).isNull();
         assertThat(pendingEntry.getTargetIds()).isEmpty();
-        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.FINISH);
     }
 
     @Test
@@ -178,7 +178,7 @@ class MayAbilityHandlerServiceTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.resolvedMayAccepted).isTrue();
         assertThat(pendingEntry.getTargetId()).isNull();
-        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.FINISH);
     }
 
     @Test
@@ -207,7 +207,7 @@ class MayAbilityHandlerServiceTest {
 
         svc.handleMayAbilityChosen(gd, player1, true);
 
-        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.FINISH);
         verify(mayEffectHandlerRegistry, org.mockito.Mockito.never()).getHandler(any());
     }
 
@@ -227,7 +227,7 @@ class MayAbilityHandlerServiceTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(pendingEntry.getTargetId()).isNull();
         assertThat(pendingEntry.getTargetCardIds()).isEmpty();
-        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.FINISH);
     }
 
     @Test

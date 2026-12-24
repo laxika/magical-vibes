@@ -52,7 +52,7 @@ public class ExchangeOutsideGameCardChoiceInteractionHandler
 
         if (chosenIds.isEmpty()) {
             gameData.interaction.clearAwaitingInput();
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -69,7 +69,7 @@ public class ExchangeOutsideGameCardChoiceInteractionHandler
 
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
         if (hand.isEmpty()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 

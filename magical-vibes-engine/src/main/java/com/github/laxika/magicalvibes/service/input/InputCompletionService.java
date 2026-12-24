@@ -23,17 +23,12 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
 /**
  * Shared completion logic for input handler services.
  *
- * <p>Most input handlers end with the same epilogue: process the next pending
- * may ability, check whether further input is needed, and if not, let auto-pass
- * advance to its stable observation point before recording a state invalidation.
- * This service extracts those repeated patterns into reusable methods.
+ * <p>An answer that changed the game ends with {@link #finish}, which goes on with whatever the game still has to do
+ * and stops at the next prompt; the few other endings are named by {@link Epilogue}.
  *
  * <p>When an effect begins an interaction in the middle of a resolution, {@code EffectResolutionService} parks the
  * stack entry in {@code GameData.pendingEffectResolutionEntry}. The handler that completes the interaction must end
- * through an epilogue of this service, which is the only code that resumes the parked entry correctly: it presents
- * queued may abilities first, resumes the entry (and each resolution it was nested in), stops when the resumed
- * effects open a new prompt or the game has finished, and only then clears the priority passes, auto-passes and
- * invalidates the player views. A handler that calls {@code resolveAutoPass} itself leaves the entry parked: the
+ * through an epilogue of this service, which is the only code that resumes the parked entry correctly. A handler that calls {@code resolveAutoPass} itself leaves the entry parked: the
  * rest of the spell's effects never happen and {@code GameData.deferPlayerLossCheck} stays set, so no player can
  * lose. A handler that resumes the entry before the epilogue does so through {@link #resumeParkedResolutionThen}
  * (or {@link #resumeParkedResolutionThenAskQueuedMay}), never by calling {@code resolveEffectsFrom} itself. The one
@@ -117,11 +112,8 @@ public class InputCompletionService {
      */
     public void end(GameData gameData, Epilogue epilogue) {
         switch (epilogue) {
-            case MAY_THEN_AUTO_PASS -> processMayAbilitiesThenAutoPass(gameData);
-            case MAY_THEN_AUTO_PASS_KEEPING_PASSES -> processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            case SBA_MAY_THEN_AUTO_PASS -> sbaProcessMayAbilitiesThenAutoPass(gameData);
-            case SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES -> sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            case PUBLISH_STATE -> publishStateAfterInput(gameData);
+            case FINISH -> finish(gameData);
+            case NEXT_PROMPT -> publishStateAfterInput(gameData);
             case WITHOUT_RESUMING_PARKED -> sbaThenAutoPassWithoutResumingParkedResolution(gameData);
             case DEATH_REPLAY_OR_SBA -> completeDeathReplayOrSba(gameData);
             case START_GAME -> continueStartGameAfterChoice(gameData);
@@ -138,8 +130,7 @@ public class InputCompletionService {
      *
      * <p>This is how an answer that finishes the effect it was asked for goes on with the rest of that spell or
      * ability before anything else: unlike ending through the epilogue alone, it doesn't first present queued may
-     * abilities or the other queued work the epilogue checks before it resumes. Each caller keeps the order it had
-     * when it resumed the entry itself; whether a given answer should instead wait for the epilogue is a question
+     * abilities or the other queued work the epilogue checks before it resumes. Whether a given answer should instead wait for the epilogue is a question
      * about when triggered abilities and queued choices are dealt with (CR 603.3), answered per answer.
      */
     public void resumeParkedResolutionThen(GameData gameData, Epilogue epilogue) {
@@ -201,7 +192,7 @@ public class InputCompletionService {
     /**
      * Ends an answer to a death or destruction replacement question: when an effect or a choice answer stopped to ask
      * it (CR 616.1) and no other such question is asked before it goes on, completes that effect or answer again;
-     * otherwise {@link #sbaProcessMayAbilitiesThenAutoPass}.
+     * otherwise {@link #finish}.
      */
     public void completeDeathReplayOrSba(GameData gameData) {
         if (gameData.pendingDeathReplacementChoiceReplay != null
@@ -209,32 +200,23 @@ public class InputCompletionService {
             permanentChoiceHandlerService.completeChoiceAgainAfterDeathReplacements(gameData);
             return;
         }
-        sbaProcessMayAbilitiesThenAutoPass(gameData);
+        finish(gameData);
     }
 
     /**
-     * Process the next pending may ability (if any). If the queue is drained and
-     * no further input is needed, clear priority passes, resolve auto-pass, and
-     * invalidate player views at the resulting stable point.
+     * The one ending of an answered choice: goes on with the game from wherever the answer left it, and stops at the
+     * next thing a player is asked. In order: the prompt the answered one was opened under; damage, a life loss or a
+     * lost game that waited for a departure's questions; what the answer's own event still has to do (cards on their
+     * way to a zone, the rest of an entry, cards to order, draws); the next "you may"; the parked resolution, and the
+     * ones it was nested in (CR 608.2c). Only once nothing is left of the resolution are state-based actions checked
+     * (CR 704.3, 704.4), then the triggered abilities waiting for the stack make their choices (CR 603.3), and then a
+     * player gets priority.
      *
-     * <p>This is the most common completion pattern, used by may-ability handlers,
-     * penalty-choice handlers, and misc input handlers.
+     * <p>The passes made so far are cleared: during a resolution there are none, and an action taken or an ability put
+     * on the stack since means every player has to pass again (CR 117.4). Who gets priority is
+     * {@link GameData#priorityHolderId}, so a player who activated a mana ability keeps it (CR 117.3c).
      */
-    public void processMayAbilitiesThenAutoPass(GameData gameData) {
-        processMayAbilitiesThenAutoPass(gameData, true);
-    }
-
-    /**
-     * The common completion epilogue without clearing existing priority passes.
-     *
-     * <p>This preserves the legacy semantics of handlers that previously resumed a
-     * parked resolution and called auto-pass directly.
-     */
-    public void processMayAbilitiesThenAutoPassPreservingPriority(GameData gameData) {
-        processMayAbilitiesThenAutoPass(gameData, false);
-    }
-
-    private void processMayAbilitiesThenAutoPass(GameData gameData, boolean clearPriorityPasses) {
+    public void finish(GameData gameData) {
         // A stopped choice completion can be redone only up to its own removal (CR 616.1) or its own first
         // coin flip; whatever this epilogue goes on to do is not part of it.
         gameData.deathReplacementsCanRerunEffect = false;
@@ -249,6 +231,16 @@ public class InputCompletionService {
             if (gameData.interaction.isAwaitingInput()) return;
         }
         if (resumeSuspendedInteraction(gameData)) return;
+        if (damageSupport != null && awaitsDamageDeparture(gameData)) {
+            damageSupport.resumeDamageAfterDepartureQuestions(gameData);
+        }
+        if (loseLifeAsEntersHandler != null) {
+            loseLifeAsEntersHandler.resolveAfterDepartureQuestions(gameData);
+        }
+        if (gameOutcomeService != null) {
+            gameOutcomeService.resumeLossReplacement(gameData);
+        }
+        if (gameData.status == GameStatus.FINISHED || gameData.interaction.isAwaitingInput()) return;
         if (heldMoveService != null && heldMoveService.askNext(gameData)) return;
         if (cloneService != null && cloneService.beginNextQueuedEntryCopyChoice(gameData)) return;
         // The rest of an entry batch is asked its as-enters choices before the resolution goes on (CR 614.12).
@@ -387,6 +379,12 @@ public class InputCompletionService {
                 return;
             }
             if (gameData.pendingEffectResolutionEntry == null) {
+                stateBasedActionService.performStateBasedActions(gameData);
+                if (gameData.status == GameStatus.FINISHED || gameData.interaction.isAwaitingInput()) return;
+                if (!gameData.pendingMayAbilities.isEmpty()) {
+                    playerInputService.processNextMayAbility(gameData);
+                    return;
+                }
                 PendingInteraction.PermanentChoice reflexiveTarget = gameData
                         .pollPendingInteraction(PendingInteraction.PermanentChoice.class);
                 if (reflexiveTarget != null) {
@@ -408,9 +406,7 @@ public class InputCompletionService {
                     return;
                 }
             }
-            if (clearPriorityPasses) {
-                gameData.priorityPassedBy.clear();
-            }
+            gameData.priorityPassedBy.clear();
             turnProgressionService.resolveAutoPass(gameData);
             publishStateAfterInput(gameData);
         }
@@ -527,78 +523,10 @@ public class InputCompletionService {
         }
     }
 
-    /**
-     * Perform state-based actions, then {@link #processMayAbilitiesThenAutoPass}.
-     *
-     * <p>Used after penalty-choice and sacrifice handlers that may change game state
-     * (life totals, permanents destroyed, etc.) requiring SBA before continuation.
-     */
-    public void sbaProcessMayAbilitiesThenAutoPass(GameData gameData) {
-        gameData.deathReplacementsCanRerunEffect = false;
-        gameData.coinFlipChoicesCanRerunEffect = false;
-        if (resumeSuspendedInteraction(gameData)) return;
-        if (continueDamageAwaitingDeparture(gameData)) return;
-        if (loseLifeAsEntersHandler != null && loseLifeAsEntersHandler.resolveAfterDepartureQuestions(gameData)) {
-            processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        if (gameOutcomeService != null) {
-            gameOutcomeService.resumeLossReplacement(gameData);
-            if (gameData.status == GameStatus.FINISHED) return;
-        }
-        if (gameData.pendingEffectResolutionEntry == null) {
-            stateBasedActionService.performStateBasedActions(gameData);
-        }
-        if (gameData.status == GameStatus.FINISHED) return;
-        processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * Continues a damage event that waited for the questions of the departure a replacement performs instead of the
-     * damage, or instead of the life loss it causes (CR 616.1f), once they are answered. While a question is still open, and after combat damage (its step
-     * checks state-based actions once all of its damage is dealt), no state-based action is checked in the middle of
-     * the event: the rest of the epilogue runs without them and this returns {@code true}.
-     */
-    private boolean continueDamageAwaitingDeparture(GameData gameData) {
-        if (damageSupport == null || !awaitsDamageDeparture(gameData)) {
-            return false;
-        }
-        boolean combat = gameData.suspendedReplacementEvent
-                instanceof com.github.laxika.magicalvibes.model.replacement.DamageEvent event && event.combat();
-        if (!damageSupport.resumeDamageAfterDepartureQuestions(gameData)) {
-            return false;
-        }
-        if (combat || awaitsDamageDeparture(gameData)) {
-            processMayAbilitiesThenAutoPass(gameData);
-            return true;
-        }
-        return false;
-    }
-
     /** Whether a damage event is suspended until the questions of a departure it causes are answered. */
     private static boolean awaitsDamageDeparture(GameData gameData) {
         return gameData.suspendedDamageDepartureStep != null
                 || gameData.askedLifeLossDeparture != null && gameData.askedLifeLossDeparture.suspended();
-    }
-
-    /**
-     * Perform state-based actions. If may abilities are pending, process the next
-     * one and stop. Otherwise, resume any effect resolution parked for the completed
-     * input, then resolve auto-pass and invalidate player views once resolution is idle.
-     *
-     * <p>Unlike {@link #sbaProcessMayAbilitiesThenAutoPass}, this variant does NOT
-     * clear priority passes before auto-pass. Used by multi-permanent and
-     * battlefield handlers during mid-resolution processing.
-     */
-    public void sbaProcessMayAbilitiesThenAutoPassPreservingPriority(GameData gameData) {
-        gameData.deathReplacementsCanRerunEffect = false;
-        gameData.coinFlipChoicesCanRerunEffect = false;
-        if (resumeSuspendedInteraction(gameData)) return;
-        if (gameData.pendingEffectResolutionEntry == null) {
-            stateBasedActionService.performStateBasedActions(gameData);
-        }
-        if (gameData.status == GameStatus.FINISHED) return;
-        processMayAbilitiesThenAutoPass(gameData, false);
     }
 
     /**

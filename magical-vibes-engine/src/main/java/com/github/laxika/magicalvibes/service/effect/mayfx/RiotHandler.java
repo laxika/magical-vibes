@@ -62,17 +62,17 @@ public class RiotHandler implements MayEffectHandlerBean {
                         ability.controllerId(), java.util.List.of(new RiotEffect(request,
                         riot.remainingChoices() - 1, counters, haste)), ability.description(),
                         null, null, request.permanent().getId()));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
             request = request.withRiotChoices(counters, haste);
             if (battlefieldEntryBatchSupport.completeNativeChoice(gameData, request)) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
             battlefieldPlacementService.place(gameData, request);
             resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         Permanent source = ability.sourcePermanentId() == null
@@ -94,6 +94,6 @@ public class RiotHandler implements MayEffectHandlerBean {
         }
         log.info("Game {} - {} resolves Riot for {} as {}", gameData.id, player.getUsername(),
                 ability.sourceCard().getName(), counterPlaced ? "+1/+1 counter" : "haste");
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

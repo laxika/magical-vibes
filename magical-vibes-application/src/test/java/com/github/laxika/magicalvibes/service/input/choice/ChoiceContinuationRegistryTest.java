@@ -73,7 +73,7 @@ class ChoiceContinuationRegistryTest {
         @Test
         @DisplayName("Answers only the context types its continuations name")
         void answersOnlyRegisteredContextTypes() {
-            RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS);
+            RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.FINISH);
             registry.register(continuation);
             var unregistered = listChoice(new ChoiceContext.HeldCardsZoneChoice(alice.getId(), List.of()),
                     List.of("NATIVE", "GRANTED"), List.of());
@@ -91,7 +91,7 @@ class ChoiceContinuationRegistryTest {
         @Test
         @DisplayName("A second continuation for the same context type is refused")
         void duplicateRegistrationThrows() {
-            registry.register(new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS));
+            registry.register(new RecordingListContinuation(Epilogue.FINISH));
 
             assertThatThrownBy(() -> registry.register(new RecordingListContinuation(Epilogue.NONE)))
                     .isInstanceOf(IllegalStateException.class)
@@ -106,7 +106,7 @@ class ChoiceContinuationRegistryTest {
         @Test
         @DisplayName("Another player's answer is refused and the same prompt stays awaited")
         void nonDeciderIsRefused() {
-            RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS);
+            RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.FINISH);
             registry.register(continuation);
             var choice = listChoice(madnessCost(), List.of("{B}", "{2}"), List.of());
             gameData.interaction.beginInteraction(choice);
@@ -125,7 +125,7 @@ class ChoiceContinuationRegistryTest {
         @Test
         @DisplayName("A key the prompt didn't list is refused and the same prompt stays awaited")
         void unlistedKeyIsRefused() {
-            RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS);
+            RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.FINISH);
             registry.register(continuation);
             var choice = listChoice(madnessCost(), List.of("{B}", "{2}"), List.of());
             gameData.interaction.beginInteraction(choice);
@@ -143,7 +143,7 @@ class ChoiceContinuationRegistryTest {
         @Test
         @DisplayName("A refusal from the continuation's own check keeps the same prompt awaited")
         void validateFailureKeepsPrompt() {
-            RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS);
+            RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.FINISH);
             continuation.refuse = true;
             registry.register(continuation);
             var choice = listChoice(madnessCost(), List.of("{B}", "{2}"), List.of());
@@ -162,7 +162,7 @@ class ChoiceContinuationRegistryTest {
         @Test
         @DisplayName("A legal answer is applied after the prompt is cleared, with its key and index, then ended")
         void legalAnswerIsAppliedAfterClearThenEnded() {
-            RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS);
+            RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.FINISH);
             registry.register(continuation);
             var choice = listChoice(madnessCost(), List.of("{B}", "{2}"), List.of());
             gameData.interaction.beginInteraction(choice);
@@ -172,7 +172,7 @@ class ChoiceContinuationRegistryTest {
             assertThat(continuation.answers).containsExactly(new ListAnswer("{2}", 1, choice));
             assertThat(continuation.awaitingWhenApplied).containsExactly(false);
             assertThat(gameData.interaction.activeInteraction()).isNull();
-            verify(inputCompletionService).end(gameData, Epilogue.MAY_THEN_AUTO_PASS);
+            verify(inputCompletionService).end(gameData, Epilogue.FINISH);
         }
 
         @ParameterizedTest(name = "{0}")
@@ -264,7 +264,7 @@ class ChoiceContinuationRegistryTest {
 
             assertThat(continuation.answers).containsExactly(offered);
             assertThat(gameData.interaction.activeInteraction()).isNull();
-            verify(inputCompletionService).end(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            verify(inputCompletionService).end(gameData, Epilogue.FINISH);
         }
 
         @Test
@@ -303,7 +303,7 @@ class ChoiceContinuationRegistryTest {
             registry.completePermanent(gameData, alice, choice, offered);
 
             assertThat(continuation.answers).containsExactly(offered);
-            verify(inputCompletionService).end(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            verify(inputCompletionService).end(gameData, Epilogue.FINISH);
         }
 
         @Test
@@ -319,7 +319,7 @@ class ChoiceContinuationRegistryTest {
 
             assertThat(continuation.answers).containsExactly((UUID) null);
             assertThat(gameData.interaction.activeInteraction()).isNull();
-            verify(inputCompletionService).end(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            verify(inputCompletionService).end(gameData, Epilogue.FINISH);
         }
 
         @Test
@@ -355,7 +355,7 @@ class ChoiceContinuationRegistryTest {
 
             assertThat(continuation.answers).containsExactly(chosen);
             assertThat(gameData.interaction.activeInteraction()).isSameAs(unrelated);
-            verify(inputCompletionService).end(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            verify(inputCompletionService).end(gameData, Epilogue.FINISH);
         }
     }
 
@@ -412,7 +412,7 @@ class ChoiceContinuationRegistryTest {
 
             assertThat(continuation.answers).containsExactly(List.of());
             assertThat(gameData.interaction.activeInteraction()).isNull();
-            verify(inputCompletionService).end(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            verify(inputCompletionService).end(gameData, Epilogue.FINISH);
         }
     }
 
@@ -454,7 +454,7 @@ class ChoiceContinuationRegistryTest {
             verify(votingSupport).offerAdditionalVote(gameData, alice.getId(), vote, "Condemnation", List.of());
             assertThat(continuation.keys).containsExactly("Condemnation");
             assertThat(gameData.interaction.activeInteraction()).isNull();
-            verify(inputCompletionService).end(gameData, Epilogue.MAY_THEN_AUTO_PASS);
+            verify(inputCompletionService).end(gameData, Epilogue.FINISH);
         }
 
         @Test
@@ -469,7 +469,7 @@ class ChoiceContinuationRegistryTest {
         @Test
         @DisplayName("An answer to a choice that is no vote is never offered another vote")
         void nonVoteIsNotOffered() {
-            registry.register(new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS));
+            registry.register(new RecordingListContinuation(Epilogue.FINISH));
             var choice = listChoice(madnessCost(), List.of("{B}", "{2}"), List.of());
             gameData.interaction.beginInteraction(choice);
 
@@ -492,7 +492,7 @@ class ChoiceContinuationRegistryTest {
         @Override
         public Epilogue apply(GameData gameData, Player player, ChoiceContext.VoteChoice context, ListAnswer answer) {
             keys.add(answer.key());
-            return Epilogue.MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
     }
 
@@ -565,7 +565,7 @@ class ChoiceContinuationRegistryTest {
         public Epilogue apply(GameData gameData, Player player, PermanentChoiceContext.CipherEncode context,
                               UUID answer) {
             answers.add(answer);
-            return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
     }
 
@@ -585,7 +585,7 @@ class ChoiceContinuationRegistryTest {
         public Epilogue apply(GameData gameData, Player player, MultiPermanentChoiceContext context,
                               List<UUID> answer) {
             answers.add(answer);
-            return Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+            return Epilogue.FINISH;
         }
     }
 }

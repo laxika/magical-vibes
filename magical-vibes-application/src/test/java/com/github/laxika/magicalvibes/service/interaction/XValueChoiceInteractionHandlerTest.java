@@ -116,7 +116,7 @@ class XValueChoiceInteractionHandlerTest {
             assertThat(gd.chosenXValue).isEqualTo(3);
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
             assertThat(gd.interaction.activeInteraction()).isNull();
-            verify(inputCompletionService).sbaProcessMayAbilitiesThenAutoPass(gd);
+            verify(inputCompletionService).finish(gd);
         }
 
         @Test

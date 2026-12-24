@@ -124,7 +124,7 @@ public class ParadigmService {
     public void handleMayCastChoice(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
         UUID exileCardId = ability.targetCardId();
         if (exileCardId == null) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -133,7 +133,7 @@ public class ParadigmService {
             String logEntry = player.getUsername() + " declines to cast the paradigm copy.";
             gameLogService.append(gameData, GameLog.text(logEntry));
             log.info("Game {} - {} declines paradigm copy cast", gameData.id, player.getUsername());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 

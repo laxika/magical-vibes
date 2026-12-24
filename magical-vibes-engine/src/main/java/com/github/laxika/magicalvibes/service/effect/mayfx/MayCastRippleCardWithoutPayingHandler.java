@@ -37,7 +37,7 @@ public class MayCastRippleCardWithoutPayingHandler implements MayEffectHandlerBe
         PendingInteraction.RippleFreeCastGroup group =
                 gameData.pollPendingInteraction(PendingInteraction.RippleFreeCastGroup.class);
         if (group == null) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -54,7 +54,7 @@ public class MayCastRippleCardWithoutPayingHandler implements MayEffectHandlerBe
                 rippleFreeCastSupport.beginBottomReorder(gameData, group.ownerId(), heldCards);
             }
             if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
             }
             return;
         }
@@ -72,7 +72,7 @@ public class MayCastRippleCardWithoutPayingHandler implements MayEffectHandlerBe
         mayCastHandlerService.castRevealedCardWithoutPaying(
                 gameData, player, card, group.ownerId(), cardsToBottom);
         if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 }

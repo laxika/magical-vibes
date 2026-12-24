@@ -49,7 +49,7 @@ public class PsychicBattleRetargetHandler implements MayEffectHandlerBean {
         }
 
         if (targetEntry == null) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -73,7 +73,7 @@ public class PsychicBattleRetargetHandler implements MayEffectHandlerBean {
         if (queued) {
             playerInputService.processNextMayAbility(gameData);
         } else {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 }

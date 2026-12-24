@@ -73,7 +73,7 @@ public class GuessChoiceContinuation implements ListChoiceContinuation<ChoiceCon
         }
 
         queueGuessFollowUp(gameData, ctx.incorrectGuessDeclineEffect());
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private static void queueGuessFollowUp(GameData gameData, CardEffect followUp) {

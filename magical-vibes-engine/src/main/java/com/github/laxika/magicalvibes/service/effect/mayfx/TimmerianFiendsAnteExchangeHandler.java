@@ -53,7 +53,7 @@ public class TimmerianFiendsAnteExchangeHandler implements MayEffectHandlerBean 
             gameLogService.append(gameData, GameLog.builder().text(player.getUsername() + " antes ").card(anted).text(". (").card(ability.sourceCard()).text(")").build());
             log.info("Game {} - {} antes {} to {}", gameData.id, player.getUsername(), anted.getName(),
                     ability.sourceCard().getName());
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         // Declined (or no longer able to ante) — the exchange happens. It changes nothing before the artifact
@@ -62,7 +62,7 @@ public class TimmerianFiendsAnteExchangeHandler implements MayEffectHandlerBean 
                 gameData, player, ability, accepted, () -> {
                     exchangeEffectHandler.performExchange(gameData, ability.sourceCard(), controllerId, ownerId,
                             artifactId);
-                    inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+                    inputCompletionService.finish(gameData);
                 });
     }
 }

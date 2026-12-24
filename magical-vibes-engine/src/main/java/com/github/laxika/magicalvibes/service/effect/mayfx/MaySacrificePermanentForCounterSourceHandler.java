@@ -59,6 +59,6 @@ public class MaySacrificePermanentForCounterSourceHandler implements MayEffectHa
             }
         }
 
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

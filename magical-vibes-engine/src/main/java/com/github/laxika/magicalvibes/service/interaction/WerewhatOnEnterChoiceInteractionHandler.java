@@ -95,7 +95,7 @@ public class WerewhatOnEnterChoiceInteractionHandler
                 enteringCard, interaction.targetId(), interaction.wasCastFromHand(),
                 interaction.etbMode(), interaction.kicked(), interaction.targetIds());
         if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 

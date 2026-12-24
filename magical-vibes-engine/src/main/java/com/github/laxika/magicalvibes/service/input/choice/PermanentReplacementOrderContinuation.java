@@ -33,6 +33,6 @@ public class PermanentReplacementOrderContinuation
         entry.replaceEffectToResolve(index, new ExileEachTargetPermanentThenRevealUntilSharedCardTypeEffect(
                 effect.remaining(), order.permanentIds().get(answer.index())));
         gameData.rerunCurrentEffectAfterInteraction = false;
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

@@ -41,10 +41,10 @@ import java.util.UUID;
  *   <li>the permanents an untap lock (Static Orb, Stoic Angel) lets untap, no more of those a lock counts than it
  *       allows; the untap step then goes on by itself ({@link Epilogue#NONE});</li>
  *   <li>the tapped creatures a player pays mana for each of to untap (Magnetic Mountain), when they can pay for them
- *       all; it ends keeping the priority passes;</li>
- *   <li>the tokens Tetravus exiles for +1/+1 counters on itself; it ends keeping the priority passes after
- *       state-based actions.</li>
+ *       all;</li>
+ *   <li>the tokens Tetravus exiles for +1/+1 counters on itself.</li>
  * </ul>
+ * The last two end with {@link Epilogue#FINISH}.
  */
 @Slf4j
 @Component
@@ -121,11 +121,11 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
             }
             case MultiPermanentChoiceContext.PayManaPerCreatureUntap ctx -> {
                 payManaPerCreatureUntap(gameData, permanentIds, ctx);
-                yield Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                yield Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.ExileTetraviteTokensPutCountersOnSource ctx -> {
                 exileTetraviteTokens(gameData, permanentIds, ctx);
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                yield Epilogue.FINISH;
             }
             default -> throw new IllegalStateException("Not an untap step or upkeep multi-permanent choice: "
                     + context);

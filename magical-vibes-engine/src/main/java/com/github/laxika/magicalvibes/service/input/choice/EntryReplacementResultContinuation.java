@@ -65,6 +65,6 @@ public class EntryReplacementResultContinuation implements ListChoiceContinuatio
         gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " declines — ",
                 declined.sourceCard(), tapped ? " enters tapped." : " enters untapped."));
         battlefieldEntryService.processAnsweredLandEntry(gameData, declined);
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

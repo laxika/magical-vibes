@@ -41,7 +41,7 @@ public class FlipUntilLoseOrStopContinuationHandler implements MayEffectHandlerB
                     player.getUsername() + " stops flipping for "
                     + ability.sourceCard().getName() + "."));
             support.queueRewards(gameData, continuation.wins(), continuation.rewards());
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -57,6 +57,6 @@ public class FlipUntilLoseOrStopContinuationHandler implements MayEffectHandlerB
                     continuation.wins() + 1, continuation.rewards());
         }
 
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

@@ -45,7 +45,7 @@ public class MiracleRevealHandler implements MayEffectHandlerBean {
             gameLogService.append(gameData,
                     GameLog.textCardText(playerName + " declines to reveal ", card, " for miracle."));
             log.info("Game {} - {} declines miracle reveal for {}", gameData.id, playerName, card.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -73,6 +73,6 @@ public class MiracleRevealHandler implements MayEffectHandlerBean {
                 }));
         gameData.priorityPassedBy.clear();
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

@@ -55,6 +55,6 @@ public class PutTargetCreatureOnLibraryBottomInsteadHandler implements MayEffect
             }
         }
 
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

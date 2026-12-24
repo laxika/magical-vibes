@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * A mana ability activated while another prompt asks for a mana payment (CR 605.3a) answers its
@@ -101,6 +102,41 @@ class NestedManaAbilityPromptTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);
+    }
+
+    @Test
+    @DisplayName("The nonactive player keeps priority after choosing the color of a mana ability's mana")
+    void nonactivePlayerKeepsPriorityAfterManaColorChoice() {
+        addCreatureReady(player2, new BirdsOfParadise());
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
+        harness.passPriority(player1);
+        assertThat(gd.currentPriorityPlayerId()).isEqualTo(player2.getId());
+
+        gs.activateAbility(gd, player2, 0, 0, null, null, null);
+        harness.handleListChoice(player2, "BLUE");
+
+        // CR 117.3c: a player who activates an ability while holding priority receives it afterward.
+        assertThat(gd.currentPriorityPlayerId()).isEqualTo(player2.getId());
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Choosing the color of mana made while paying a cost gives nobody priority")
+    void manaColorChoiceDuringPaymentGivesNobodyPriority() {
+        addCreatureReady(player1, new OrnithopterOfParadise());
+        castSpellAndFaceLoseFocus(1);
+        int stackSize = gd.stack.size();
+
+        gs.activateAbility(gd, player1, 0, 0, null, null, null);
+        harness.handleListChoice(player1, "BLUE");
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        assertThat(gd.stack).hasSize(stackSize);
+        assertThat(gd.pendingEffectResolutionEntry).isNotNull();
+        assertThatThrownBy(() -> gs.passPriority(gd, player1)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gs.passPriority(gd, player2)).isInstanceOf(IllegalStateException.class);
     }
 
     /**

@@ -63,7 +63,7 @@ public class WhirlwindDenialSupport {
                                     PendingMayAbility ability) {
         WhirlwindDenialState state = gameData.whirlwindDenial;
         if (!state.active()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -89,7 +89,7 @@ public class WhirlwindDenialSupport {
         }
 
         offerNext(gameData);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private void offerNext(GameData gameData) {

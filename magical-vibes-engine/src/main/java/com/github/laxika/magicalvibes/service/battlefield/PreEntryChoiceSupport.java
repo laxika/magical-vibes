@@ -1035,7 +1035,7 @@ public class PreEntryChoiceSupport {
             placeAndContinue(gameData, request);
         }
         if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 }

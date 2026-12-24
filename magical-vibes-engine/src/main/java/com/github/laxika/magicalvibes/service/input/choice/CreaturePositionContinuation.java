@@ -34,8 +34,8 @@ public class CreaturePositionContinuation implements ListChoiceContinuation<Choi
     }
 
     /**
-     * Ends with nothing when the held entry went on (it ends the answer) or the next position was asked, else keeps
-     * the priority passes.
+     * Ends with nothing when the held entry went on (it ends the answer) or the next position was asked, else with
+     * {@link Epilogue#FINISH}.
      */
     @Override
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.CreaturePositionChoice choice,
@@ -45,6 +45,6 @@ public class CreaturePositionContinuation implements ListChoiceContinuation<Choi
             libraryChoiceHandlerService.completeTappedEntryStateChoice(gameData, request);
             return Epilogue.NONE;
         }
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
     }
 }

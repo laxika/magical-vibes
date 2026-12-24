@@ -101,7 +101,7 @@ public class AminatousAuguryChoiceInteractionHandler
         }
 
         inputCompletionService.publishStateAfterInput(gameData);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private boolean beginNextType(GameData gameData, UUID playerId, List<UUID> exiledCardIds,

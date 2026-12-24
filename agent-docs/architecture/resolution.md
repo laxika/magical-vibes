@@ -50,7 +50,7 @@ Why: elsewhere (unmarked handlers, dispatched payloads, another prompt pending, 
 ## Parked resolutions and prompts
 
 ### A completion handler ends through the epilogue
-A handler answering an interaction ends via an `InputCompletionService` epilogue, never a direct `resolveAutoPass` or `resolveEffectsFrom`.
+A handler answering an interaction ends via an `InputCompletionService` epilogue, never a direct `resolveAutoPass` or `resolveEffectsFrom`. An answer that changed the game ends with `finish`, which finds out itself what is left: queued prompts and events, the next "you may", the parked resolution, then state-based actions (only once nothing is left of the resolution, CR 704.3, 704.4), triggered abilities' choices, and priority with the old passes cleared (CR 117.4). So a handler checks no state-based actions before ending.
 Owner: `InputCompletionService` (`InputHandlerEpilogueRatchetTest`, `BaseCardTest`).
 Why: else `GameData.pendingEffectResolutionEntry` stays parked: remaining effects are dropped, no player can lose.
 

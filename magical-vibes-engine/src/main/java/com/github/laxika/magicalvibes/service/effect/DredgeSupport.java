@@ -90,7 +90,7 @@ public class DredgeSupport {
         } else {
             dredge(gameData, playerId, gameData.playerGraveyards.get(playerId).get(cardIndex));
         }
-        inputCompletionServiceProvider.getObject().processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionServiceProvider.getObject().finish(gameData);
     }
 
     /** Applies {@code card}'s dredge to {@code playerId}'s draw: mills N cards and returns it to their hand instead. */

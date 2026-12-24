@@ -54,6 +54,6 @@ public class ExchangeTextBoxesAsEntersHandler implements MayEffectHandlerBean {
             battlefieldEntryService.processCreatureETBEffects(gameData, ability.controllerId(),
                     entering.getCard(), null, entering.isCast(), 0, false);
         }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

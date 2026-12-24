@@ -33,6 +33,6 @@ public class StackedModalTriggerModeContinuation
             ListAnswer answer) {
         return stackedModalTriggerService.applyModeChosen(gameData, player, answer.key(), ctx)
                 ? Epilogue.NONE
-                : Epilogue.MAY_THEN_AUTO_PASS;
+                : Epilogue.FINISH;
     }
 }

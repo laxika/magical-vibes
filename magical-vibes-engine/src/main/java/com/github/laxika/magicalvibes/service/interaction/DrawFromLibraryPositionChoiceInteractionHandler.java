@@ -53,6 +53,6 @@ public class DrawFromLibraryPositionChoiceInteractionHandler
         gameData.interaction.clearAwaitingInput();
         drawServiceProvider.getObject().drawFromLibraryPosition(
                 gameData, interaction.draw(), position);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

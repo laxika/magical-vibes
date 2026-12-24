@@ -87,7 +87,7 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " declines to play " , ability.sourceCard(), "."));
             log.info("Game {} - {} declines to play exiled {}", gameData.id,
                     player.getUsername(), ability.sourceCard().getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 

@@ -183,7 +183,7 @@ public class ScryInteractionHandler implements InteractionHandler<PendingInterac
                     scrycastCard.getName());
             mayCastHandlerService.castRevealedCardWithoutPaying(
                     gameData, player, scrycastCard, libraryOwnerId, null);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -225,7 +225,7 @@ public class ScryInteractionHandler implements InteractionHandler<PendingInterac
         // Resumes the remaining effects on the same spell/ability (e.g. Foresee: "Scry 4, then draw
         // two cards.") before auto-passing. The hand-rolled version this replaced auto-passed even
         // when those resumed effects had opened a new prompt.
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -242,7 +242,7 @@ public class ScryInteractionHandler implements InteractionHandler<PendingInterac
                 player.getId(), cards.getFirst().getId(), !bottomCardOrder.isEmpty()));
         gameData.clashPlacement.currentPlayerId = null;
         gameData.interaction.clearAwaitingInput();
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**

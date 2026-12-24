@@ -41,7 +41,7 @@ public class MayCastCommanderFromCommandZoneWithoutPayingManaCostHandler impleme
         if (!accepted) {
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " declines to cast ", card, " from the command zone."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -49,7 +49,7 @@ public class MayCastCommanderFromCommandZoneWithoutPayingManaCostHandler impleme
         if (commandZone == null || commandZone.stream().noneMatch(c -> c.getId().equals(card.getId()))) {
             gameLogService.append(gameData, GameLog.cardThen(card,
                     " is no longer in the command zone."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -57,14 +57,14 @@ public class MayCastCommanderFromCommandZoneWithoutPayingManaCostHandler impleme
                 || !gameQueryService.canCastSpellFromZone(gameData, card, Zone.COMMAND, player.getId())) {
             gameLogService.append(gameData, GameLog.cardThen(card,
                     " can't be cast from the command zone."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         // CR 608.2g, CR 601.3: a cast during this resolution is stopped by any "can't cast" that applies.
         if (!castingPermissionService.canCastDuringResolution(gameData, player.getId(), card)) {
             gameLogService.append(gameData, GameLog.cardThen(card,
                     " can't be cast right now and stays in the command zone."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 

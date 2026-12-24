@@ -93,7 +93,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingServ
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.TargetGroupAssignmentService;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -197,9 +196,6 @@ class SpellCastingServiceTest {
 
     @Mock
     private GameMutationCoordinator mutationCoordinator;
-
-    @Mock
-    private StateBasedActionService stateBasedActionService;
 
     @Mock
     private LifeSupport lifeSupport;
@@ -470,7 +466,7 @@ class SpellCastingServiceTest {
                 handCardPaymentSupport,
                 graveyardCardPaymentSupport,
                 new CastCosts(castingPermissionService, additionalSpellCostService, castingCostService),
-                mutationCoordinator, stateBasedActionService, lifeSupport,
+                mutationCoordinator, lifeSupport,
                 new SpellCastFinalizer(gameQueryService, predicateEvaluationService,
                         gameLogService, spellEvents, targetTriggers),
                 playerInputService);
@@ -2020,7 +2016,6 @@ class SpellCastingServiceTest {
             verify(mutationCoordinator).invalidateAllPlayerViews(gd);
             verify(spellEvents).cast(eq(gd), eq(dummy), eq(player1Id), eq(Zone.HAND), isNull(), anyBoolean());
             verify(targetTriggers).checkBecomesTargetOfSpellTriggers(gd);
-            verify(stateBasedActionService).performStateBasedActions(gd);
             verify(turnProgressionService).resolveAutoPass(gd);
         }
 

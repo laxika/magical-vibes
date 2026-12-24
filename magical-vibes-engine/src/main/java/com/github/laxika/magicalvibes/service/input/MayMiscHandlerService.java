@@ -159,7 +159,7 @@ public class MayMiscHandlerService {
             log.info("Game {} - {} declines equipment attachment", gameData.id, player.getUsername());
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     public void handleMayNotUntapChoice(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
@@ -207,7 +207,7 @@ public class MayMiscHandlerService {
             } else {
                 turnProgressionService.completeTurnAdvance(gameData);
             }
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 
@@ -290,7 +290,7 @@ public class MayMiscHandlerService {
                 mulliganService.continueStartGame(gameData);
             }
         } else {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 
@@ -311,7 +311,7 @@ public class MayMiscHandlerService {
                 stepTriggerService.handleDrawStepTriggers(gameData);
             }
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private static boolean offersSkippingDrawStep(PendingMayAbility pending) {
@@ -354,7 +354,7 @@ public class MayMiscHandlerService {
         }
 
         gameData.surveilled(controllerId);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -386,7 +386,7 @@ public class MayMiscHandlerService {
             log.info("Game {} - card left on top of {}'s library (Eye Spy)", gameData.id, ownerName);
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     public void handleExploreMayGraveyardChoice(GameData gameData, Player player, boolean accepted) {
@@ -411,7 +411,7 @@ public class MayMiscHandlerService {
         // Explore is complete — check for "whenever a creature you control explores" triggers
         ActionEvents.explored(gameData, controllerId, exploredCard);
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -435,7 +435,7 @@ public class MayMiscHandlerService {
                         controllerId, topCard, Zone.LIBRARY, null, null, null, List.of(), enterTapped, null, null,
                         StepKind.RETURN)));
                 if (!gameData.interaction.isAwaitingInput()) {
-                    inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                    inputCompletionService.finish(gameData);
                 }
                 return;
             }
@@ -464,7 +464,7 @@ public class MayMiscHandlerService {
                     player.getUsername() + " leaves the top card on their library."));
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -477,7 +477,7 @@ public class MayMiscHandlerService {
         List<Card> deck = gameData.playerDecks.get(controllerId);
 
         if (deck.isEmpty()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -489,7 +489,7 @@ public class MayMiscHandlerService {
                     new com.github.laxika.magicalvibes.model.BattlefieldEntryCard(
                             controllerId, controllerId, deck.getFirst(), Zone.LIBRARY, null)));
             if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
             }
             return;
         }
@@ -513,7 +513,7 @@ public class MayMiscHandlerService {
                     gameData.id, player.getUsername(), topCard.getName());
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     public void handleLeylineChoice(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
@@ -716,6 +716,6 @@ public class MayMiscHandlerService {
         LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
         gameData.clearPendingInteractions(PendingSphinxAmbassadorChoice.class);
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

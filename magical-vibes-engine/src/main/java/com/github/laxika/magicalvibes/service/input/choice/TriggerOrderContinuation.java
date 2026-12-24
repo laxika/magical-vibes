@@ -64,7 +64,7 @@ public class TriggerOrderContinuation implements ListChoiceContinuation<ChoiceCo
                 gameData.stack.set(i, entries.get(ordered.get(stackIndex++)));
             }
         }
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /**

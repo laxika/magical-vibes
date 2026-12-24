@@ -33,11 +33,11 @@ import java.util.UUID;
  *   <li>which creature explores (CR 701.44d) or connives next, the spell retargeted to the source, the creature that
  *       gains a keyword or a keyword counter, the Ring-bearer, the entered creature a token copies or is attached to,
  *       the next fight pairing, the face-down permanent turned face up, the permanent a counter is removed from and
- *       Cyclopean Tomb's land; these end with {@link Epilogue#SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES} (nothing, when
+ *       Cyclopean Tomb's land; these end with {@link Epilogue#FINISH} (nothing, when
  *       the counter removal asked which kind of counter: {@link Epilogue#NONE});</li>
- *   <li>Red Herring's exchange and Zndrsplt's Judgment's creature, ending with {@link Epilogue#MAY_THEN_AUTO_PASS}
- *       once nothing more is asked; the attack target of a creature revealed onto the battlefield and the opponent
- *       who copies a demonstrated spell, ending with {@link Epilogue#MAY_THEN_AUTO_PASS}.</li>
+ *   <li>Red Herring's exchange, Zndrsplt's Judgment's creature, the attack target of a creature revealed onto the
+ *       battlefield and the opponent who copies a demonstrated spell, ending with {@link Epilogue#FINISH} once
+ *       nothing more is asked.</li>
  * </ul>
  * The handlers' checks that can fail between the prompt and the answer (the parked resolution gone, the chosen
  * creature no longer one the effect allows) run as {@link #validate}, so a refused answer leaves the prompt waiting.
@@ -141,18 +141,18 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
                     removeAllMireCountersFromChosenLandEffectHandler.completeChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.RedHerringExchange ctx -> {
                 redHerringExchangeEffectHandler.completeChoice(gameData, chosenId, ctx);
-                return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS;
+                return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
             }
             case PermanentChoiceContext.ZndrsplatsJudgmentCreatureChoice ctx -> {
                 zndrsplatsJudgmentEffectHandler.completeCreatureChoice(gameData, chosenId, ctx);
-                return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS;
+                return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
             }
             case PermanentChoiceContext.DemonstrateOpponentChoice ctx -> {
                 demonstrateEffectHandler.completeOpponentChoice(gameData, chosenId, ctx);
-                return Epilogue.MAY_THEN_AUTO_PASS;
+                return Epilogue.FINISH;
             }
             default -> throw new IllegalStateException("Not a resolution step's permanent choice: " + context);
         }
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+        return Epilogue.FINISH;
     }
 }

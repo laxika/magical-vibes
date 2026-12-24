@@ -5,10 +5,13 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 
@@ -136,6 +139,28 @@ class JunjiTheMidnightSkyTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
+    }
+
+    @ParameterizedTest(name = "{0}, controlled by the active player: {1}")
+    @CsvSource({"discard,true", "discard,false", "reanimate,true", "reanimate,false"})
+    @DisplayName("Once the mode and target are chosen, the active player gets priority and everyone has to pass again")
+    void choosingTheModeStartsANewRoundOfPriority(String mode, boolean controllerIsActive) {
+        Card creature = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(creature));
+        harness.addToBattlefield(player1, new JunjiTheMidnightSky());
+        Player active = controllerIsActive ? player1 : player2;
+        harness.forceActivePlayer(active);
+
+        killJunji();
+        harness.handleListChoice(player1, mode.equals("discard") ? DISCARD_MODE : REANIMATE_MODE);
+        if (mode.equals("reanimate")) {
+            harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        }
+
+        // CR 117.4: a pass made before the ability was put on the stack doesn't count for it.
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.priorityPassedBy).isEmpty();
+        assertThat(gd.currentPriorityPlayerId()).isEqualTo(active.getId());
     }
 
     private void killJunji() {

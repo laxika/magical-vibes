@@ -116,7 +116,7 @@ public class VerdantMasteryLandChoiceInteractionHandler
                 gameData.playerIdToName.get(controllerId)
                         + " puts Verdant Mastery's chosen basic lands onto the battlefield and into their hand."
                         + " Library is shuffled."));
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private void putOntoBattlefield(GameData gameData, UUID controllerId, Card card) {

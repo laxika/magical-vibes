@@ -25,8 +25,8 @@ import java.util.UUID;
  * permanent on any battlefield, on one chosen permanent with the placement attributed to the choosing player, or on
  * one chosen permanent that the following effect then refers to. A permanent that has left the battlefield gets
  * nothing. A cumulative-upkeep payment of counters on an opponent's creatures picks one creature at a time; the
- * counters go on together after the last pick. Each ends keeping the priority passes, as an answer in the middle of a
- * resolution; a cumulative-upkeep pick that asks for the next creature ends with that prompt.
+ * counters go on together after the last pick. Each ends with {@link Epilogue#FINISH}; a
+ * cumulative-upkeep pick that asks for the next creature ends with that prompt.
  */
 @Component
 @RequiredArgsConstructor
@@ -106,8 +106,8 @@ public class PlaceCountersOnChosenContinuation
             default -> throw new IllegalStateException("Not a counter placement choice: " + context);
         }
         // The permanent's controller may be ordering the counter replacements (CR 616.1).
-        return gameData.interaction.isAwaitingInput() ? Epilogue.PUBLISH_STATE
-                : Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NEXT_PROMPT
+                : Epilogue.FINISH;
     }
 
     /**

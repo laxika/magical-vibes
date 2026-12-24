@@ -50,7 +50,7 @@ public class TaintedPactCardChoiceHandler implements MayEffectHandlerBean {
                     player.getUsername() + " puts ", exiledCard, " into their hand (Tainted Pact)."));
             log.info("Game {} - {} puts {} into hand via Tainted Pact",
                     gameData.id, player.getUsername(), exiledCard.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -61,6 +61,6 @@ public class TaintedPactCardChoiceHandler implements MayEffectHandlerBean {
 
         support.exileTopCardAndOfferToHand(
                 gameData, ability.sourceCard(), player.getId(), effect.exiledNames());
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

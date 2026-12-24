@@ -52,7 +52,7 @@ public class AmuletOfQuozAnteHandler implements MayEffectHandlerBean {
             gameLogService.append(gameData, GameLog.builder().text(player.getUsername() + " antes ").card(anted).text(". (").card(ability.sourceCard()).text(")").build());
             log.info("Game {} - {} antes {} to {}", gameData.id, player.getUsername(), anted.getName(),
                     ability.sourceCard().getName());
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -63,7 +63,7 @@ public class AmuletOfQuozAnteHandler implements MayEffectHandlerBean {
                         player.getUsername() + " doesn't ante. (", ability.sourceCard(), ")"));
             }
             anteEffectHandler.performFlip(gameData, ability.sourceCard(), controllerId, opponentId);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }, new GameData.MayAnswerReplay(player, ability, accepted));
     }
 }

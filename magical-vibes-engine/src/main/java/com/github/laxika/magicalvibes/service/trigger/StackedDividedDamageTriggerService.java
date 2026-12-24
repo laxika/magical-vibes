@@ -154,7 +154,7 @@ public class StackedDividedDamageTriggerService {
         }
         StackEntry entry = findEntry(gameData, ctx.stackEntryId());
         if (entry == null) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         if (targetIds.isEmpty()) {
@@ -162,12 +162,12 @@ public class StackedDividedDamageTriggerService {
                 throw new IllegalStateException("At least one target must be selected");
             }
             announce(gameData, entry, Map.of());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         if (targetIds.size() == 1) {
             announce(gameData, entry, Map.of(targetIds.getFirst(), ctx.total()));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         playerInputService.beginCounterDistributionAssignmentChoice(gameData, ctx.controllerId(),

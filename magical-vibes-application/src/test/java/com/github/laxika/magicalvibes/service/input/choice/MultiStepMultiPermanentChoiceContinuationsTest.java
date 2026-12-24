@@ -227,7 +227,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A paid return-to-hand attack cost returns each permanent and keeps the priority passes")
+        @DisplayName("A paid return-to-hand attack cost returns each permanent and the game goes on")
         void returnCostReturnsEach() {
             Permanent island = permanent("Island", alice.getId());
 
@@ -237,7 +237,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
             verify(departureService).departNow(eq(gameData),
                     eq(DepartureBatch.moving(List.of(island), Destination.hand())), any());
             verify(permanentRemovalService).removeOrphanedAuras(gameData);
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -275,11 +275,11 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
                     new DepartureIntent(top.getId(), DepartureCause.OTHER, Destination.libraryTop()),
                     new DepartureIntent(bottom.getId(), DepartureCause.OTHER, Destination.libraryBottom())))), any());
             verify(permanentRemovalService).removeOrphanedAuras(gameData);
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
-        @DisplayName("Oracle en-Vec's chosen creatures must attack next turn, keeping the priority passes")
+        @DisplayName("Oracle en-Vec's chosen creatures must attack next turn, and the game goes on")
         void attackNextTurnRestrictsAttackers() {
             Card oracle = new Card();
             oracle.setName("Oracle en-Vec");
@@ -291,7 +291,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
 
             assertThat(gameData.floatingEffects.size() + gameData.scheduledFloatingEffects.size())
                     .isEqualTo(floatingBefore + 2);
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
     }
 
@@ -317,13 +317,13 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("The last proliferate, choosing nothing, keeps the priority passes after state-based actions")
+        @DisplayName("The last proliferate, choosing nothing, ends by going on with the game")
         void lastProliferateEnds() {
             Epilogue epilogue = continuation.apply(gameData, alice, new MultiPermanentChoiceContext.Proliferate(1),
                     List.of());
 
             verify(gameLogService).append(eq(gameData), any(GameLogEntry.class));
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -357,7 +357,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
                     List.of(golem.getId()));
 
             verifyNoInteractions(permanentCounterSupport);
-            assertThat(epilogue).isEqualTo(Epilogue.PUBLISH_STATE);
+            assertThat(epilogue).isEqualTo(Epilogue.NEXT_PROMPT);
         }
 
         @Test
@@ -401,7 +401,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
                     List.of());
 
             verify(turnProgressionService, never()).handleCombatResult(any(), any());
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
     }
 
@@ -483,7 +483,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
                     List.of(bob.getId()));
 
             verify(targetTriggers).checkTargetChoiceTriggers(gameData, stacked);
-            assertThat(epilogue).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -651,7 +651,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
 
             verify(spell).setDeclaredTargetIds(List.of(bear.getId()));
             verify(targetTriggers).checkTargetChoiceTriggers(gameData, spell);
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
     }
 
@@ -751,13 +751,13 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("Paying to untap no creatures untaps none and keeps the priority passes")
+        @DisplayName("Paying to untap no creatures untaps none and the game goes on")
         void payingForNoneUntapsNone() {
             Epilogue epilogue = continuation.apply(gameData, alice,
                     new MultiPermanentChoiceContext.PayManaPerCreatureUntap(alice.getId(), "{4}", null), List.of());
 
             verify(gameLogService).append(eq(gameData), any(GameLogEntry.class));
-            assertThat(epilogue).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -777,7 +777,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
             verify(simultaneousCounterSupport).putOn(gameData, null, tetravus, CounterType.PLUS_ONE_PLUS_ONE, 1,
                     alice.getId());
             assertThat(gameData.sourceCreatedTokens.get(tetravus.getId())).isEmpty();
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
     }
 
@@ -820,7 +820,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A vote's last vote ends keeping the priority passes")
+        @DisplayName("A vote's last vote ends by going on with the game")
         void lastVoteEnds() {
             UUID candidate = UUID.randomUUID();
 
@@ -828,7 +828,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
 
             verify(voteEffectHandler).completeObjectVote(eq(gameData), eq(bob.getId()), eq(List.of(candidate)),
                     any());
-            assertThat(epilogue).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -858,8 +858,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("Raiding Party, once nothing more is asked, removes unattached Auras and checks state-based "
-                + "actions")
+        @DisplayName("Raiding Party, once nothing more is asked, removes unattached Auras and the game goes on")
         void raidingPartyEnds() {
             var context = new MultiPermanentChoiceContext.RaidingPartyPlainsChoice(List.of(alice.getId()), 0,
                     List.of(), List.of(), "Raiding Party");
@@ -868,7 +867,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
 
             verify(raidingPartyEffectHandler).completePlainsChoice(gameData, List.of(), context);
             verify(permanentRemovalService).removeOrphanedAuras(gameData);
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -952,13 +951,13 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("Whims of the Fates's pile ends checking state-based actions")
+        @DisplayName("Whims of the Fates's pile ends by going on with the game")
         void whimsEndsWithStateBasedActions() {
             Epilogue epilogue = continuation.apply(gameData, alice,
                     new MultiPermanentChoiceContext.WhimsOfTheFatesPileSelection(), List.of());
 
             verify(whims).completePileSelection(gameData, List.of());
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
         }
     }
 

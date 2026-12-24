@@ -69,7 +69,7 @@ public class PutCardsFromHandOnLibraryCardChoiceInteractionHandler
         gameData.interaction.clearAwaitingInput();
 
         if (validated.isEmpty()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -86,7 +86,7 @@ public class PutCardsFromHandOnLibraryCardChoiceInteractionHandler
 
         inOneBatch(gameData, () -> putOnLibrary(gameData, player, validated,
                 interaction.placement() == HandToLibraryPlacement.TOP));
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /** Moves the chosen cards together: one rules event batch, so a "one or more" trigger sees one event. */
@@ -143,7 +143,7 @@ public class PutCardsFromHandOnLibraryCardChoiceInteractionHandler
         }
 
         deck.add(0, setAside.get(0));
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**

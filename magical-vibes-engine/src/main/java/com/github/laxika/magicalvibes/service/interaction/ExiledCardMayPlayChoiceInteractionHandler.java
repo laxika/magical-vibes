@@ -76,6 +76,6 @@ public class ExiledCardMayPlayChoiceInteractionHandler
             durationDescription = " may be played until the end of its controller's next turn.";
         }
         gameLogService.append(gameData, GameLog.cardThen(chosen.card(), durationDescription));
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

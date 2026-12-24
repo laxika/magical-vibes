@@ -62,7 +62,7 @@ public class GameOfChaosFlipAgainHandler implements MayEffectHandlerBean {
         if (!accepted) {
             gameLogService.append(gameData, GameLog.text(
                     player.getUsername() + " declines to flip again (" + sourceName + ")."));
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -72,6 +72,6 @@ public class GameOfChaosFlipAgainHandler implements MayEffectHandlerBean {
             gameOfChaosSupport.queueFlipAgain(gameData, ability.sourceCard(),
                     e.spellControllerId(), e.opponentId(), decidingPlayer, e.stake() * 2);
         }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

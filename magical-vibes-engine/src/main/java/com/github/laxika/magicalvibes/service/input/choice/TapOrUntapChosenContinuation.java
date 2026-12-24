@@ -22,9 +22,8 @@ import java.util.UUID;
  * Taps or untaps the permanents chosen during a resolution: "tap up to N target permanents" (Yosei, the Morning
  * Star), "untap up to N lands" (Rewind), and "tap / untap N permanents" for an exact or capped amount. How many may be
  * chosen is the record's {@link MultiPermanentChoiceContext#selectionCount(int) selection count}; an exact tap also
- * needs every chosen permanent still untapped. Each ends keeping the priority passes, as an answer given in the middle
- * of a resolution. "Untap target creature or land" with no cast-time target (Initiate's Companion), which must untap
- * one, and "tap any number of untapped permanents" also check state-based actions first.
+ * needs every chosen permanent still untapped. "Untap target creature or land" with no cast-time
+ * target (Initiate's Companion) must untap one. Each ends with {@link Epilogue#FINISH}.
  */
 @Slf4j
 @Component
@@ -73,15 +72,15 @@ public class TapOrUntapChosenContinuation implements MultiPermanentChoiceContinu
                     untapPermanentsForAmount(gameData, permanentIds, ctx);
             case MultiPermanentChoiceContext.UntapChosenPermanent ctx -> {
                 untapChosenPermanent(gameData, permanentIds, ctx);
-                return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                return Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.TapAnyNumberPermanents ignored -> {
                 tapAnyNumberPermanents(gameData, permanentIds);
-                return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                return Epilogue.FINISH;
             }
             default -> throw new IllegalStateException("Not a tap or untap choice: " + context);
         }
-        return Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+        return Epilogue.FINISH;
     }
 
     private void untapChosenPermanent(GameData gameData, List<UUID> permanentIds,

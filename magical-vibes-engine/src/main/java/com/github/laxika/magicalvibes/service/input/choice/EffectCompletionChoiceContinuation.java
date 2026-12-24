@@ -31,7 +31,7 @@ import java.util.UUID;
 /**
  * A permanent or player chosen for the effect, trigger or rule that asked, which that effect's handler carries out
  * (encodes a cipher spell on it, attaches to it, melds with it, copies it, records it, makes it attack, applies the
- * chosen loss replacement, ...). Every one ends with {@link Epilogue#SBA_MAY_THEN_AUTO_PASS}: the answers change the
+ * chosen loss replacement, ...). Every one ends with {@link Epilogue#FINISH}: the answers change the
  * battlefield or what a parked resolution goes on with. The handler's own legality checks that can fail between the
  * prompt and the answer (the parked resolution gone, the permanent no longer its chooser's, an attack target no
  * longer legal) run as {@link #validate}, so a refused answer leaves the prompt waiting.
@@ -182,6 +182,6 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
                     tokenCopySupport.completeTokenCopyAttachmentChoice(gameData, chosenId, ctx);
             default -> throw new IllegalStateException("Not an effect's permanent or player choice: " + context);
         }
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

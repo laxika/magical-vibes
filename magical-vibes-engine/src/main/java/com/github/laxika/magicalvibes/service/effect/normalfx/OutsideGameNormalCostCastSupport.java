@@ -58,13 +58,13 @@ public class OutsideGameNormalCostCastSupport {
                                    java.util.function.Predicate<PendingMayAbility> otherOffers) {
         Card card = outsideGameCard(gameData, player.getId(), cardId);
         if (card == null) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         if (!castingPermissionService.mayBeginCastDuringResolution(gameData, player.getId(), card)) {
             gameLogService.append(gameData, GameLog.cardThen(card,
                     " can't be cast right now and stays outside the game."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         if (!gameData.mayPlayFromOutsideGame(cardId)) {

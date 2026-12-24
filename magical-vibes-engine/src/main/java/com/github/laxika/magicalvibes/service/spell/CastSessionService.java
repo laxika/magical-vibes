@@ -605,7 +605,7 @@ public class CastSessionService {
             return;
         }
         if (resume) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 
@@ -826,7 +826,7 @@ public class CastSessionService {
         if (ifNotCast != null) {
             insertIfNotCast(gameData, ifNotCast);
             if (resume) {
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
             }
             return;
         }
@@ -846,7 +846,7 @@ public class CastSessionService {
     /** "If you don't": {@code ifNotCast} is put next in the paused resolution, which then goes on. */
     public void notCast(GameData gameData, CardEffect ifNotCast) {
         insertIfNotCast(gameData, ifNotCast);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private static void insertIfNotCast(GameData gameData, CardEffect ifNotCast) {

@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryServic
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.ChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -25,8 +24,7 @@ import java.util.UUID;
  * The colour chosen for a permanent ({@link ChoiceContext.PermanentColorChoice}): recorded on it (or on the snapshot of
  * a source that left while its ability resolves), then a creature type it also chooses as it enters is asked
  * ({@link Epilogue#NONE}), or its entering abilities go on unless the colour was chosen by its own resolving ability.
- * State-based actions are then checked, since the colour can at once meet a state trigger's condition (CR 603.8), and
- * the answer ends with {@link Epilogue#MAY_THEN_AUTO_PASS}.
+ * The answer ends with {@link Epilogue#FINISH}.
  */
 @Slf4j
 @Component
@@ -37,7 +35,6 @@ public class PermanentColorChoiceContinuation implements ListChoiceContinuation<
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final BattlefieldEntryService battlefieldEntryService;
-    private final StateBasedActionService stateBasedActionService;
 
     @Override
     public Set<Class<? extends ChoiceContext.PermanentColorChoice>> contextTypes() {
@@ -96,7 +93,6 @@ public class PermanentColorChoiceContinuation implements ListChoiceContinuation<
             }
         }
 
-        stateBasedActionService.performStateBasedActions(gameData);
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

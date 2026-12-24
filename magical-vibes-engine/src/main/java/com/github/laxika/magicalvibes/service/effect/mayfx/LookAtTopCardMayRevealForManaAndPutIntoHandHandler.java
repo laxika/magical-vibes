@@ -55,7 +55,7 @@ public class LookAtTopCardMayRevealForManaAndPutIntoHandHandler implements MayEf
         UUID controllerId = ability.controllerId();
         List<Card> deck = gameData.playerDecks.get(controllerId);
         if (deck == null || deck.isEmpty()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -74,12 +74,12 @@ public class LookAtTopCardMayRevealForManaAndPutIntoHandHandler implements MayEf
 
         ManaProvenance provenance = sourceProvenance(gameData);
         if (!accepted || effect.colors().size() == 0) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         if (effect.colors().size() == 1) {
             addMana(gameData, controllerId, effect.colors().getFirst(), 3, provenance);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 

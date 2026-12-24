@@ -25,8 +25,8 @@ import java.util.Set;
  *   <li>where the cards a library look held out go (battlefield or hand); the resolution resumes and ends itself
  *       ({@link Epilogue#NONE});</li>
  *   <li>the dungeon to venture into or its next room, whose room ability is put on the stack
- *       ({@link Epilogue#SBA_MAY_THEN_AUTO_PASS});</li>
- *   <li>the Room door to unlock (or lock) ({@link Epilogue#MAY_THEN_AUTO_PASS}); the door must still be available;</li>
+ *       ({@link Epilogue#FINISH});</li>
+ *   <li>the Room door to unlock (or lock) ({@link Epilogue#FINISH}); the door must still be available;</li>
  *   <li>Storage Matrix's permanent type, after which the paused untap step goes on ({@link Epilogue#NONE}).</li>
  * </ul>
  */
@@ -79,11 +79,11 @@ public class EffectStepChoiceContinuation implements ListChoiceContinuation<Choi
             }
             case ChoiceContext.VentureChoice venture -> {
                 ventureHandler.getObject().completeChoice(gameData, venture, answer.key());
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS;
+                yield Epilogue.FINISH;
             }
             case ChoiceContext.UnlockRoomDoorChoice door -> {
                 unlockControlledRoomDoorEffectHandler.completeChoice(gameData, answer.key(), door);
-                yield Epilogue.MAY_THEN_AUTO_PASS;
+                yield Epilogue.FINISH;
             }
             case ChoiceContext.StorageMatrixUntapChoice storageMatrix -> {
                 untapOnlyChosenType(gameData, answer.key(), storageMatrix);

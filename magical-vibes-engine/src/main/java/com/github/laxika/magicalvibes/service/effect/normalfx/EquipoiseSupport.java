@@ -93,7 +93,7 @@ public class EquipoiseSupport {
     private void finish(GameData gameData) {
         if (gameData.pendingEffectResolutionEntry != null) {
             // Reached asynchronously via a completed prompt — finalize the trigger.
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            inputCompletionService.finish(gameData);
         }
         // Otherwise still inside the initial synchronous effect resolution; returning lets
         // EffectResolutionService finalize the entry.

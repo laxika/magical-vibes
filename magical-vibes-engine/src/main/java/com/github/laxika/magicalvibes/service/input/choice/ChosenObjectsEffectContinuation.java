@@ -39,9 +39,7 @@ import java.util.UUID;
  *   <li>the permanents a player paying a ransom together picks (exactly as many as asked);</li>
  *   <li>the players an entering permanent chooses as it enters (exact count, distinct, candidates still legal).</li>
  * </ul>
- * Each checks state-based actions first. The ransom pick and the entering permanent's players end with
- * {@link Epilogue#SBA_MAY_THEN_AUTO_PASS}, the others keeping the priority passes; an answer whose apply asked a next
- * choice ends with that prompt where it did before.
+ * Each ends with {@link Epilogue#FINISH}, or with the prompt of the next choice its answer asked.
  */
 @Component
 @RequiredArgsConstructor
@@ -100,41 +98,41 @@ public class ChosenObjectsEffectContinuation implements MultiPermanentChoiceCont
         return switch (context) {
             case MultiPermanentChoiceContext.ExileInFaceDownPile ctx -> {
                 exileFaceDownPileEffectHandler.completeChoice(gameData, permanentIds, ctx);
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                yield Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.ExileAnyNumberUntilSourceLeaves ctx -> {
                 exileUntilSourceLeavesHandler.completeChoice(gameData, permanentIds, ctx.sourcePermanentId());
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                yield Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.ExileForEachLifeLost ignored -> {
                 exileForEachLifeLostEffectHandler.completeChoice(gameData, player.getId(), permanentIds);
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                yield Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.FlickerAnyNumber ctx -> {
                 flickerEffectHandler.completeAnyNumberChoice(gameData, permanentIds, ctx);
                 yield gameData.interaction.isAwaitingInput()
-                        ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                        ? Epilogue.NONE : Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.CreateTokenCopiesOfSaddledCreature ctx -> {
                 createTokenCopiesOfSaddledCreatureEffectHandler.completeChoice(gameData, permanentIds, ctx);
-                yield gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+                yield gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOne ctx -> {
                 chooseUpToThreeHandler.completeChoice(gameData, permanentIds, ctx);
                 yield gameData.interaction.isAwaitingInput()
-                        ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                        ? Epilogue.NONE : Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.DealDamageToDamagedPlayerControls ctx -> {
                 dealDamageToChosenCreature(gameData, permanentIds.getFirst(), ctx);
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                yield Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.AnyPlayerPaymentPick pick -> {
                 resolutionCostPaymentService.completePick(gameData, pick.playerId(), permanentIds);
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS;
+                yield Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.ChoosePlayersAsEnter ctx -> {
                 battlefieldHandler.recordChosenPlayersAsEnter(gameData, permanentIds, ctx.pending());
-                yield gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+                yield gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
             }
             default -> throw new IllegalStateException("Not a chosen-objects choice: " + context);
         };

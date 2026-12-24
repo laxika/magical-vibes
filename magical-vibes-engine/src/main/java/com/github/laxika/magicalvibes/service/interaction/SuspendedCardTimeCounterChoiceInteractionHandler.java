@@ -49,7 +49,7 @@ public class SuspendedCardTimeCounterChoiceInteractionHandler
         for (int i = 0; i < interaction.amount(); i++) {
             removeTimeCounterHandler.removeTimeCounter(gameData, cardId);
         }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private ExiledCardEntry findEligibleCard(GameData gameData, UUID ownerId, UUID cardId) {

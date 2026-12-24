@@ -83,7 +83,7 @@ public class InventoryManagementEffectHandler implements NormalEffectHandlerBean
         if (!askCreatureForNextAttachment(gameData, context.controllerId(), context.remainingAttachmentIds(),
                 placedAttachments, placedCreatures)) {
             attachPlaced(gameData, context.controllerId(), placedAttachments, placedCreatures);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 

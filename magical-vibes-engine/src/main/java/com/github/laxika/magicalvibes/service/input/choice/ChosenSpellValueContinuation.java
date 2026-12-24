@@ -49,7 +49,7 @@ public class ChosenSpellValueContinuation implements ListChoiceContinuation<Choi
         gameLogService.append(gameData, GameLog.text(player.getUsername() + " chooses " + chosen.label() + "."));
         log.info("Game {} - {} chooses {} for a resolving spell or ability", gameData.id, player.getUsername(),
                 chosen.label());
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /** Parses {@code key} for {@code context}: how it is recorded and how the log names it. */

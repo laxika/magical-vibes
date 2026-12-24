@@ -206,7 +206,7 @@ public class CardChoiceHandlerService {
                     new GrantedAlternateCast(AlternateHandCast.blitz(blitzCost), false));
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /** Gives the chosen hand card a persistent static effect, or resolves the decline fallback. */
@@ -244,7 +244,7 @@ public class CardChoiceHandlerService {
                     chosenHandCardLog(player, "perpetually gains its additional enters-with-shield ability."));
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /** A change to a card chosen in a hand names no card: a hand is a hidden zone (CR 400.2). */
@@ -468,7 +468,7 @@ public class CardChoiceHandlerService {
                     gameData, selectedCard, Zone.HAND)) {
                 gameLogService.append(gameData, GameLog.cardThen(
                         selectedCard, " can't enter the battlefield; it stays in hand."));
-                inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
             // An Aura with no legal object to enchant stays in its current zone (CR 303.4g).
@@ -478,7 +478,7 @@ public class CardChoiceHandlerService {
                     && auraAttachmentService.hasNothingToEnchant(gameData, selectedCard, playerId)) {
                 gameLogService.append(gameData, GameLog.cardThen(
                         selectedCard, " has nothing to enchant and stays in hand."));
-                inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
             // The card waits in hand and enters with the other held cards once every step has chosen.
@@ -489,7 +489,7 @@ public class CardChoiceHandlerService {
                 gameData.heldHandBattlefieldPuts.add(new com.github.laxika.magicalvibes.model.BattlefieldEntryCard(
                         playerId, playerId, selectedCard, Zone.HAND, null).withTapped(enterTapped));
                 gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " chooses ", selectedCard, "."));
-                inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
             UUID attachToId = auraHostId;
@@ -644,7 +644,7 @@ public class CardChoiceHandlerService {
             return;
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private void handleAnyNumberHandPutChoice(GameData gameData, Player player, int cardIndex,
@@ -692,7 +692,7 @@ public class CardChoiceHandlerService {
         if (gameData.interaction.isAwaitingInput()) {
             return;
         }
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /** Answers DISCARD_CHOICE, including the multi-pick countdown carried on the record. */
@@ -930,7 +930,7 @@ public class CardChoiceHandlerService {
      */
     public void completeDiscardToLibraryChoice(GameData gameData, boolean accepted, UUID cardId) {
         playerInteractionSupport.answerDiscardToLibrary(gameData, cardId, accepted);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -1001,7 +1001,7 @@ public class CardChoiceHandlerService {
                     discardChoice.stopAfterDiscardingType(), false);
             return;
         }
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -1261,7 +1261,7 @@ public class CardChoiceHandlerService {
                         sourceCard.getName() + "'s effect", List.of(thenEffect));
                 effectResolutionService.resolveNestedInParkedResolution(gameData, inlineEntry);
                 if (!gameData.interaction.isAwaitingInput()) {
-                    inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+                    inputCompletionService.finish(gameData);
                 }
                 return;
             }
@@ -1270,7 +1270,7 @@ public class CardChoiceHandlerService {
                 gameData.pendingEffectResolutionEntry.insertEffectsToResolve(
                         gameData.pendingEffectResolutionIndex, List.of(thenEffect));
                 inputCompletionService.resumeParkedResolutionThenAskQueuedMay(gameData,
-                        Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                        Epilogue.FINISH);
                 return;
             }
             // "When you do" is an ability of its own (CR 603.12): it records what the resolving entry was about and
@@ -1362,14 +1362,14 @@ public class CardChoiceHandlerService {
             return;
         }
         if (gameData.hasPendingInteraction(PendingInteraction.LibraryReorder.class)) {
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         // Resume resolving remaining effects on the same spell/ability ("Target player discards a card, then mills a
         // card."); a "you may" a resumed effect made is asked next (Frightful Delusion: discard, then counter unless
         // that player pays).
         inputCompletionService.resumeParkedResolutionThenAskQueuedMay(gameData,
-                Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                Epilogue.FINISH);
     }
 
     /** Answers EXILE_FROM_HAND_CHOICE, including the multi-pick countdown carried on the record. */
@@ -1439,7 +1439,7 @@ public class CardChoiceHandlerService {
                 return;
             }
 
-            inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
         }
     }
 
@@ -1787,7 +1787,7 @@ public class CardChoiceHandlerService {
 
         // Resume resolving remaining effects on the same spell/ability
         // (e.g. Thoughtseize: choose + discard a nonland card, then "you lose 2 life")
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
     }
 
     private String ordinal(int zeroBasedPosition) {
@@ -1832,7 +1832,7 @@ public class CardChoiceHandlerService {
         }
 
         // Resume resolving remaining effects on the same spell/ability.
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
     }
 
     /**
@@ -1875,7 +1875,7 @@ public class CardChoiceHandlerService {
                         choice.controllerId(), revealed, choice.discardCount());
                 if (!hasChoice) {
                     inputCompletionService.resumeParkedResolutionThen(gameData,
-                            Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                            Epilogue.FINISH);
                 }
             }
             return;
@@ -1913,7 +1913,7 @@ public class CardChoiceHandlerService {
         }
 
         // Resume any remaining effects on the same spell/ability.
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
     }
 
     /**
@@ -1924,7 +1924,7 @@ public class CardChoiceHandlerService {
         if (gameData.pendingDiscards.isEmpty()) {
             return false;
         }
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
         return true;
     }
 
@@ -1988,7 +1988,7 @@ public class CardChoiceHandlerService {
         log.info("Game {} - alternating hand exile finished: {} cards returned, {} to graveyard",
                 gameData.id, targetExiled.size(), controllerExiled.size());
 
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
     }
 
     /** Appends {@code cards} as comma-separated card segments (each hoverable) to {@code builder}. */
@@ -2065,7 +2065,7 @@ public class CardChoiceHandlerService {
             log.info("Game {} - Source permanent left battlefield, {} exiled without imprinting", gameData.id, card.getName());
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**

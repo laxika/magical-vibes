@@ -30,6 +30,6 @@ public class ResolutionCostCounterRemovalContinuation
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.ResolutionCostCounterRemoval removal,
                           ListAnswer answer) {
         return resolutionCostPaymentService.completeCounterRemoval(gameData, answer.key(), removal)
-                ? Epilogue.SBA_MAY_THEN_AUTO_PASS : Epilogue.PUBLISH_STATE;
+                ? Epilogue.FINISH : Epilogue.NEXT_PROMPT;
     }
 }

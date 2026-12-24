@@ -67,6 +67,6 @@ public class TurtlesForeverOpponentChoiceInteractionHandler
         gameLogService.append(gameData, GameLog.text(
                 gameData.playerIdToName.get(interaction.controllerId())
                         + " puts two revealed cards into their hand and shuffles the rest into their library."));
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

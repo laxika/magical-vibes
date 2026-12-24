@@ -136,7 +136,7 @@ public class SearchLibraryAndOrGraveyardChoiceInteractionHandler
         }
 
         gameData.interaction.clearAwaitingInput();
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private boolean completeSingleSelection(GameData gameData, UUID playerId, Card chosen,

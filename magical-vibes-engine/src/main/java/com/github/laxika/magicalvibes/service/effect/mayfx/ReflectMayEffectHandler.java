@@ -53,6 +53,6 @@ public class ReflectMayEffectHandler implements MayEffectHandlerBean {
         }
 
         effectHandler.completeChoice(gameData, ability, reflect);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

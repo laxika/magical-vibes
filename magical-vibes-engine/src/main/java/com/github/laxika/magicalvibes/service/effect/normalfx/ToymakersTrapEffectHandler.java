@@ -63,14 +63,14 @@ public class ToymakersTrapEffectHandler implements NormalEffectHandlerBean {
         Permanent source = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
         if (source != null) {
             if (!availableNumbers(source).contains(chosenNumber)) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
             source.getToymakersTrapChosenNumbers().add(chosenNumber);
         }
         List<UUID> opponents = opponentsOf(gameData, context.controllerId());
         if (opponents.isEmpty()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         } else if (opponents.size() == 1) {
             beginGuessChoice(gameData, new ChoiceContext.ToymakersTrapChoice(
                     context.controllerId(), context.sourcePermanentId(), context.sourceCard(),
@@ -116,7 +116,7 @@ public class ToymakersTrapEffectHandler implements NormalEffectHandlerBean {
                     new DrawCardEffect(1)));
         }
 
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private void beginGuessChoice(GameData gameData, ChoiceContext.ToymakersTrapChoice context,

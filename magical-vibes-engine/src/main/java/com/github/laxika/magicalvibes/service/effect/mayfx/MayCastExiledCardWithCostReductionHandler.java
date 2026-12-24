@@ -38,7 +38,7 @@ public class MayCastExiledCardWithCostReductionHandler implements MayEffectHandl
         } else {
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " declines to cast ",
                     ability.sourceCard(), "."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 }

@@ -79,6 +79,6 @@ public class PutCardsFromHandOnLibraryDestinationChoiceInteractionHandler
         log.info("Game {} - {} put {} card(s) on {} of library", gameData.id, player.getUsername(),
                 moving.size(), onTop ? "top" : "bottom");
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

@@ -174,7 +174,7 @@ public class ChoiceHandlerService {
                     gameData.pendingEffectResolutionIndex, List.of(ctx.followUpEffect()));
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private boolean isTargetPlayerShuffleStillPending(GameData gameData) {

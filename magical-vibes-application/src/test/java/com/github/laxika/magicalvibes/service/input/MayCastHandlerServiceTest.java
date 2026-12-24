@@ -565,7 +565,7 @@ class MayCastHandlerServiceTest {
 
             assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(card);
             assertThat(gd.playerDecks.get(PLAYER1_ID)).isEmpty();
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+            verify(inputCompletionService).finish(gd);
         }
 
         @Test
@@ -579,7 +579,7 @@ class MayCastHandlerServiceTest {
             svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
             assertThat(gd.stack).isEmpty();
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+            verify(inputCompletionService).finish(gd);
         }
 
         @Test
@@ -596,7 +596,7 @@ class MayCastHandlerServiceTest {
                     eq(Zone.LIBRARY));
             assertThat(gd.landsPlayedThisTurn(PLAYER1_ID)).isEqualTo(1);
             assertThat(gd.landCardsPlayedThisTurn(PLAYER1_ID)).containsExactly(land);
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+            verify(inputCompletionService).finish(gd);
         }
 
     }
@@ -620,7 +620,7 @@ class MayCastHandlerServiceTest {
                     eq(Zone.LIBRARY));
             assertThat(gd.landsPlayedThisTurn(PLAYER1_ID)).isEqualTo(1);
             assertThat(gd.landCardsPlayedThisTurn(PLAYER1_ID)).containsExactly(land);
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+            verify(inputCompletionService).finish(gd);
         }
 
         @Test
@@ -634,7 +634,7 @@ class MayCastHandlerServiceTest {
             assertThat(gd.playerDecks.get(PLAYER1_ID)).containsExactly(land);
             verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(any(), any(), any(Permanent.class));
             assertThat(gd.landsPlayedThisTurn(PLAYER1_ID)).isZero();
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+            verify(inputCompletionService).finish(gd);
         }
 
         @Test
@@ -648,7 +648,7 @@ class MayCastHandlerServiceTest {
 
             assertThat(gd.playerDecks.get(PLAYER1_ID)).containsExactly(land);
             verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(any(), any(), any(Permanent.class));
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+            verify(inputCompletionService).finish(gd);
         }
 
         @Test
@@ -660,7 +660,7 @@ class MayCastHandlerServiceTest {
 
             verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(any(), any(), any(Permanent.class));
             assertThat(gd.landsPlayedThisTurn(PLAYER1_ID)).isZero();
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+            verify(inputCompletionService).finish(gd);
         }
     }
 
@@ -693,7 +693,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Declining logs and calls processMayAbilitiesThenAutoPass")
+        @DisplayName("Declining logs and calls finish")
         void decliningLogsAndProcesses() {
             Card card = createSorcery("Tome Scour");
             PendingMayAbility ability = abilityFor(card);
@@ -701,7 +701,7 @@ class MayCastHandlerServiceTest {
             svc.handleCastCardFromGraveyardChoice(gd, player1, false, ability, opponentGraveyardFree());
 
             verify(gameLogService).append(eq(gd), any(GameLogEntry.class));
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+            verify(inputCompletionService).finish(gd);
             verifyNoInteractions(permanentRemovalService);
         }
 
@@ -717,7 +717,7 @@ class MayCastHandlerServiceTest {
             svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
 
             assertThat(gd.stack).isEmpty();
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+            verify(inputCompletionService).finish(gd);
             verifyNoInteractions(permanentRemovalService);
         }
 
@@ -732,7 +732,7 @@ class MayCastHandlerServiceTest {
             svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
 
             assertThat(gd.stack).isEmpty();
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+            verify(inputCompletionService).finish(gd);
         }
 
         @Test
@@ -749,7 +749,7 @@ class MayCastHandlerServiceTest {
 
             assertThat(gd.stack).isEmpty();
             verifyNoInteractions(permanentRemovalService);
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+            verify(inputCompletionService).finish(gd);
         }
 
         @Test

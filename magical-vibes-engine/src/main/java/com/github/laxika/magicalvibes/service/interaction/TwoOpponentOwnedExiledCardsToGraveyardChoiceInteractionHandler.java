@@ -96,7 +96,7 @@ public class TwoOpponentOwnedExiledCardsToGraveyardChoiceInteractionHandler
                     player.getUsername() + " chooses not to put two opponent-owned exiled cards into their owners' graveyards."));
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**

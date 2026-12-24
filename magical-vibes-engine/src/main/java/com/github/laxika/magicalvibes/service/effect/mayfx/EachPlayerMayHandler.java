@@ -26,6 +26,6 @@ public class EachPlayerMayHandler implements MayEffectHandlerBean {
     @Override
     public void handle(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
         effectHandler.completeChoice(gameData, ability, (EachPlayerMayEffect) ability.effects().getFirst(), accepted);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

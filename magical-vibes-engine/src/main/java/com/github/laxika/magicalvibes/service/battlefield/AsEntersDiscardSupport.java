@@ -147,12 +147,12 @@ public class AsEntersDiscardSupport {
         entering.setAsEntersDiscardResolved(true);
 
         if (battlefieldEntryBatchSupport.completeNativeChoice(gameData, request)) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         battlefieldPlacementService.place(gameData, request);
         resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private List<Integer> validIndices(GameData gameData, UUID controllerId, Permanent entering,

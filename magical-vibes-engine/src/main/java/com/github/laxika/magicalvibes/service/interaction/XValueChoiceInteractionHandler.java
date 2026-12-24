@@ -100,6 +100,6 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
         gameData.interaction.clearAwaitingInput();
 
         // Resume the parked effect and publish only after SBA/auto-pass reach a stable point.
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

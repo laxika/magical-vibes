@@ -41,7 +41,7 @@ public class ResolutionPlayFaceContinuation implements ListChoiceContinuation<Ch
                           ListAnswer answer) {
         if (choice.offer() == null) {
             gameData.resolutionPlayFace = choice.faces().get(answer.key());
-            return Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+            return Epilogue.FINISH;
         }
         MayEffectHandlerBean handler = choice.offer().effects().stream()
                 .map((CardEffect effect) -> mayEffectHandlerRegistry.getHandler(effect))

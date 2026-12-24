@@ -82,7 +82,7 @@ public class RemoveCountersForManaContinuation
                 gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " removes " + removed + " "
                         + ctx.counterType().name().toLowerCase() + " counter(s) from ", perm.getCard(), "."));
                 if (gameData.interaction.isAwaitingInput()) {
-                    return Epilogue.PUBLISH_STATE;
+                    return Epilogue.NEXT_PROMPT;
                 }
             } else if (ctx.colors().size() == 1) {
                 ManaColor color = ManaProductionSupport.effectiveColor(
@@ -103,10 +103,10 @@ public class RemoveCountersForManaContinuation
                 List<String> colors = ctx.colors().stream().map(Enum::name).toList();
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                         ctx.playerId(), null, null, colorChoice, colors, "Choose a color of mana to add."));
-                return Epilogue.PUBLISH_STATE;
+                return Epilogue.NEXT_PROMPT;
             }
         }
 
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

@@ -89,7 +89,7 @@ public class LookedAtCardsDistributionInteractionHandler
         // straight to auto-pass. Even when the distribution is the last effect the resume is
         // load-bearing: draining the parked entry is what clears deferPlayerLossCheck, so skipping
         // it suppresses the 0-life state-based action for the rest of the game.
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**

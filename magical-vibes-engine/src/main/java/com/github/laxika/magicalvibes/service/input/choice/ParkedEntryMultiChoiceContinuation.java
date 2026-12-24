@@ -32,7 +32,7 @@ import java.util.UUID;
  *       prompt.</li>
  * </ul>
  * An answer is refused while nothing is parked (the first four) and each ends with
- * {@link Epilogue#SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES}.
+ * {@link Epilogue#FINISH}.
  */
 @Component
 @RequiredArgsConstructor
@@ -97,6 +97,6 @@ public class ParkedEntryMultiChoiceContinuation
             }
             default -> throw new IllegalStateException("Not a parked-entry choice: " + context);
         }
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+        return Epilogue.FINISH;
     }
 }

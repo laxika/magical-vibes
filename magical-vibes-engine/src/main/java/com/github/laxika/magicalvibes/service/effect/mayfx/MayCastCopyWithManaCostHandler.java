@@ -42,6 +42,6 @@ public class MayCastCopyWithManaCostHandler implements MayEffectHandlerBean {
         gameLogService.append(gameData,
                 GameLog.textCardText(player.getUsername() + " declines to cast the copy of ",
                         ability.sourceCard(), "."));
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

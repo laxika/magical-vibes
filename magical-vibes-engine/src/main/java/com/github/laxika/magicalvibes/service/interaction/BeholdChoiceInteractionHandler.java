@@ -44,6 +44,6 @@ public class BeholdChoiceInteractionHandler implements InteractionHandler<Pendin
 
         gameData.interaction.clearAwaitingInput();
         effectHandler.completeChoice(gameData, chosen.getFirst(), interaction);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

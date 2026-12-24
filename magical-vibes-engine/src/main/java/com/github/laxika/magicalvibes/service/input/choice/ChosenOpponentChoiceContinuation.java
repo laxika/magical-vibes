@@ -30,10 +30,10 @@ import java.util.UUID;
  * <ul>
  *   <li>gains control of the source (and, for the tap-and-give-away abilities, its matching permanents), is
  *       remembered as the source's chosen opponent, is searched against for the land difference, or receives the
- *       flickered source; these end with {@link Epilogue#SBA_MAY_THEN_AUTO_PASS};</li>
- *   <li>guesses Toymaker's Trap's number ({@link Epilogue#SBA_MAY_THEN_AUTO_PASS} unless the guess is asked, then
+ *       flickered source; these end with {@link Epilogue#FINISH};</li>
+ *   <li>guesses Toymaker's Trap's number ({@link Epilogue#FINISH} unless the guess is asked, then
  *       {@link Epilogue#NONE});</li>
- *   <li>is the opponent Dawnbreak Reclaimer's parked ability goes on with ({@link Epilogue#MAY_THEN_AUTO_PASS});</li>
+ *   <li>is the opponent Dawnbreak Reclaimer's parked ability goes on with ({@link Epilogue#FINISH});</li>
  *   <li>chooses a creature type for a permanent entering under the controller, makes the next pick of Memories
  *       Returning, Mausoleum Turnkey's card choice, Bend or Break's pile choice or a Curator's pile separation, or goes
  *       on with a resolution's "an opponent" follow-up: each begins that next prompt or ends its own flow
@@ -117,18 +117,18 @@ public class ChosenOpponentChoiceContinuation implements PermanentChoiceContinua
                     selfFlickerHandler.completeChoice(gameData, opponentId, ctx);
             case PermanentChoiceContext.ToymakersTrapOpponentChoice ctx -> {
                 toymakersTrapHandler.completeOpponentChoice(gameData, opponentId, ctx);
-                return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+                return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
             }
             case PermanentChoiceContext.DawnbreakReclaimerOpponentChoice ignored -> {
                 dawnbreakReclaimerHandler.completeOpponentChoice(gameData, opponentId);
-                return Epilogue.MAY_THEN_AUTO_PASS;
+                return Epilogue.FINISH;
             }
             default -> {
                 beginNextPrompt(gameData, context, opponentId);
                 return Epilogue.NONE;
             }
         }
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private void beginNextPrompt(GameData gameData, PermanentChoiceContext context, UUID opponentId) {

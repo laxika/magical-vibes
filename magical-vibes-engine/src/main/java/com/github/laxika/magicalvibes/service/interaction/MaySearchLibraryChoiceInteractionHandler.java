@@ -81,6 +81,6 @@ public class MaySearchLibraryChoiceInteractionHandler
         if (basicLandSearchQueueSupport.advance(gameData, followUp)) {
             return;
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

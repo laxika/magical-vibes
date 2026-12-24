@@ -62,7 +62,7 @@ public class MayPenaltyChoiceHandlerService {
             if (next > 0 && next < opponents.size() && stillExiled != null) {
                 gameLogService.append(gameData, GameLog.text(opponentName + " declines."));
                 offerOpponentExileChoice(gameData, stillExiled.card(), opponents.get(next), effect);
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
         }
@@ -94,6 +94,6 @@ public class MayPenaltyChoiceHandlerService {
             log.info("Game {} - {} declines exile return, {} draws {}", gameData.id, opponentName, controllerName, drawCount);
         }
 
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

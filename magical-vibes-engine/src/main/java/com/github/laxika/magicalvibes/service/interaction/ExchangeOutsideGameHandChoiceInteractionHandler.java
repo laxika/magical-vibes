@@ -65,6 +65,6 @@ public class ExchangeOutsideGameHandChoiceInteractionHandler
                 .card(interaction.outsideCard())
                 .text(" for a card from their hand.")
                 .build());
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

@@ -127,7 +127,7 @@ public class SpellbookDraftChoiceInteractionHandler
             // "Draft a card ... twice": the next draft is part of the same step.
             return;
         }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private static StepOutcome draftedInto(Card card, Zone zone, UUID ownerId) {

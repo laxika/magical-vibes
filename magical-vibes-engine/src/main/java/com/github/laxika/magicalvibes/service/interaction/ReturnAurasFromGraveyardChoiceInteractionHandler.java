@@ -50,7 +50,7 @@ public class ReturnAurasFromGraveyardChoiceInteractionHandler
         gameData.interaction.clearAwaitingInput();
         effectHandler.completeCardChoice(gameData, chosen, interaction);
         if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 }

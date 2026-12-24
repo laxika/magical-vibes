@@ -53,14 +53,14 @@ public class UnleashHandler implements MayEffectHandlerBean {
         if (unleash != null && unleash.entryRequest() != null) {
             var request = unleash.entryRequest().withUnleashChoice(accepted);
             if (battlefieldEntryBatchSupport.completeNativeChoice(gameData, request)) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
             battlefieldPlacementService.place(gameData, request);
             resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername()
                     + (accepted ? " unleashes " : " declines unleash for "), ability.sourceCard(), "."));
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         if (accepted) {
@@ -75,6 +75,6 @@ public class UnleashHandler implements MayEffectHandlerBean {
         } else {
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " declines unleash for ", ability.sourceCard(), "."));
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

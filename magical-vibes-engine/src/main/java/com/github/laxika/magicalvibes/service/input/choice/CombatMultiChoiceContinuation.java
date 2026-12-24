@@ -46,9 +46,8 @@ import java.util.stream.Stream;
  *       the next owner is asked, and once the last has answered they are all put there;</li>
  *   <li>Oracle en-Vec's creatures that must attack during their controller's next turn.</li>
  * </ul>
- * The combat choices end with the combat going on and the next prompt with that prompt ({@link Epilogue#NONE}); the
- * attack cost and the attack restriction keep the priority passes after state-based actions, Aetherspouts's last
- * answer checks state-based actions.
+ * The combat choices end with the combat going on and the next prompt with that prompt ({@link Epilogue#NONE}); every
+ * other answer ends with {@link Epilogue#FINISH}.
  */
 @Component
 @RequiredArgsConstructor
@@ -107,13 +106,13 @@ public class CombatMultiChoiceContinuation implements MultiPermanentChoiceContin
             }
             case MultiPermanentChoiceContext.ReturnToHandAttackCost ignored -> {
                 returnToHand(gameData, player.getId(), permanentIds);
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                yield Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.PutAttackingCreaturesOnLibrary ctx ->
                     putAttackingCreaturesOnLibrary(gameData, permanentIds, ctx);
             case MultiPermanentChoiceContext.ChooseCreaturesToAttackNextTurn ctx -> {
                 restrictAttackersNextTurn(gameData, permanentIds, ctx);
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                yield Epilogue.FINISH;
             }
             default -> throw new IllegalStateException("Not a combat multi-permanent choice: " + context);
         };
@@ -180,7 +179,7 @@ public class CombatMultiChoiceContinuation implements MultiPermanentChoiceContin
                 }));
         queueBottomOrders(gameData, bottomCards);
         permanentRemovalService.removeOrphanedAuras(gameData);
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /**

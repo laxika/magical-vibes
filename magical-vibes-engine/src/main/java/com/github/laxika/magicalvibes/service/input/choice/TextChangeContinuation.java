@@ -180,7 +180,7 @@ public class TextChangeContinuation implements ListChoiceContinuation<ChoiceCont
                         toText, targetSpell.getCard().getName());
             }
         }
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private static String textChangeChoiceToWord(String choice) {

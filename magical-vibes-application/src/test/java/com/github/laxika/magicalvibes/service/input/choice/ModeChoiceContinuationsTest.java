@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.beans.factory.ObjectProvider;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import org.junit.jupiter.api.BeforeEach;
@@ -160,7 +159,7 @@ class ModeChoiceContinuationsTest {
 
             Epilogue ending = continuation.apply(gameData, alice, ctx, answer(ctx, ChooseOneEffect.NO_MODE_LABEL));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             verify(triggeredAbilityQueueService, never()).queueChosenTriggeredModalTrigger(
                     any(), any(), any(), any(), any(), any(), any());
         }
@@ -174,7 +173,7 @@ class ModeChoiceContinuationsTest {
             Epilogue ending = continuation.apply(gameData, alice, ctx,
                     answer(ctx, ChooseOneEffect.FINISH_MODE_SELECTION));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             verify(triggeredAbilityQueueService).queueChosenTriggeredModalTrigger(gameData, source, alice.getId(),
                     null, List.of(GAIN_ONE, GAIN_THREE), null, null);
         }
@@ -187,7 +186,6 @@ class ModeChoiceContinuationsTest {
         private GameQueryService gameQueryService;
         private PlayerInputService playerInputService;
         private BattlefieldEntryService battlefieldEntryService;
-        private StateBasedActionService stateBasedActionService;
         private ChooseModeChoiceContinuation continuation;
 
         @BeforeEach
@@ -195,10 +193,9 @@ class ModeChoiceContinuationsTest {
             gameQueryService = mock(GameQueryService.class);
             playerInputService = mock(PlayerInputService.class);
             battlefieldEntryService = mock(BattlefieldEntryService.class);
-            stateBasedActionService = mock(StateBasedActionService.class);
             continuation = new ChooseModeChoiceContinuation(gameQueryService, mock(GameLogService.class),
                     playerInputService, mock(TriggerTargetCollector.class), mock(ETBTokenTargetService.class),
-                    mock(ObjectProvider.class), battlefieldEntryService, stateBasedActionService);
+                    mock(ObjectProvider.class), battlefieldEntryService);
         }
 
         private ChoiceContext.ChooseModeChoice choice(ChooseOneEffect effect, List<String> chosen,
@@ -241,7 +238,7 @@ class ModeChoiceContinuationsTest {
 
             Epilogue ending = continuation.apply(gameData, alice, ctx, answer(ctx, "Gain 2 life"));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             assertThat(entry.getEffectsToResolve()).containsExactly(new GainLifeEffect(2), new GainLifeEffect(9));
         }
 
@@ -271,10 +268,9 @@ class ModeChoiceContinuationsTest {
 
             Epilogue ending = continuation.apply(gameData, alice, ctx, answer(ctx, "Blue"));
 
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             assertThat(permanent.getAsEntersModes()).containsExactly("Blue");
             verify(battlefieldEntryService).processCreatureETBEffects(gameData, alice.getId(), source, null, false);
-            verify(stateBasedActionService).performStateBasedActions(gameData);
         }
     }
 
@@ -311,7 +307,7 @@ class ModeChoiceContinuationsTest {
                     .thenReturn(false);
 
             assertThat(continuation.apply(gameData, alice, ctx, answer(ctx, "Gain 1 life")))
-                    .isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+                    .isEqualTo(Epilogue.FINISH);
         }
     }
 }

@@ -66,7 +66,7 @@ public class PlarggAndNassariCardChoiceInteractionHandler
 
         gameData.interaction.clearAwaitingInput();
         if (castableCardIds.isEmpty()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 

@@ -129,6 +129,6 @@ public class DoomsdayChoiceInteractionHandler
      * remaining effects still run and a may ability they queue is still presented.
      */
     private void finishResolution(GameData gameData) {
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

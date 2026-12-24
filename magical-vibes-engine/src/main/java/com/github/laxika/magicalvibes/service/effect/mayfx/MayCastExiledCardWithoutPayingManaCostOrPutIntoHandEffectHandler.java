@@ -53,6 +53,6 @@ public class MayCastExiledCardWithoutPayingManaCostOrPutIntoHandEffectHandler
                             .text(" and puts it into their hand.")
                             .build());
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

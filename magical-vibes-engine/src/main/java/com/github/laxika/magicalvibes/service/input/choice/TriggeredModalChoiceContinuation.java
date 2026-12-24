@@ -88,7 +88,7 @@ public class TriggeredModalChoiceContinuation implements ListChoiceContinuation<
             ListAnswer answer) {
         String chosenLabel = answer.key();
         if (ChooseOneEffect.NO_MODE_LABEL.equals(chosenLabel)) {
-            return Epilogue.MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
         List<ChooseOneEffect.ChooseOneOption> chosenModes = new ArrayList<>(ctx.chosenModes());
         if (!ChooseOneEffect.FINISH_MODE_SELECTION.equals(chosenLabel)) {
@@ -144,7 +144,7 @@ public class TriggeredModalChoiceContinuation implements ListChoiceContinuation<
         } else if (gameData.hasPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class)) {
             triggeredAbilityQueueService.processNextTriggeredModalTrigger(gameData);
         }
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS;
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
     }
 
     private static ChooseOneEffect.ChooseOneOption optionLabelled(ChoiceContext.TriggeredModalChoice ctx,

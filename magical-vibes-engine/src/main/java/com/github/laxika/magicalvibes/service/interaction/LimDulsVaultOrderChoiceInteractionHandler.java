@@ -94,6 +94,6 @@ public class LimDulsVaultOrderChoiceInteractionHandler
             return;
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

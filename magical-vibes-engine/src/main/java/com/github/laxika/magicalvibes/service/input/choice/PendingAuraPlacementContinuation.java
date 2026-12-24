@@ -45,7 +45,7 @@ import java.util.UUID;
  * control, with which counters, with a graveyard return's riders), are the interaction state's pending Aura fields; the
  * answer is checked against them before they are taken, so a choice the Aura can no longer enchant is refused, the
  * prompt stays and the fields with it. The Aura enters attached to the choice (a control Aura takes control of the
- * creature) and the answer ends with {@link Epilogue#SBA_MAY_THEN_AUTO_PASS}, which resumes the resolution that put it
+ * creature) and the answer ends with {@link Epilogue#FINISH}, which resumes the resolution that put it
  * onto the battlefield. Under Warp World the placement is noted until every Aura is placed
  * ({@link Epilogue#NONE} while the next one, or a library order, is asked).
  */
@@ -234,6 +234,6 @@ public class PendingAuraPlacementContinuation
 
         // Aura placements are begun by normalfx handlers mid-resolution (including Warp World,
         // whose own entry is parked while the choices run) — the epilogue resumes the parked entry.
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

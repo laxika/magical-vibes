@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveTimeCounterF
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveUpToCountersFromAllPermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TimeTravelService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -42,7 +41,6 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
     private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
-    private final StateBasedActionService stateBasedActionService;
     private final RemoveTimeCounterFromExiledCardEffectHandler removeTimeCounterFromExiledCardEffectHandler;
     private final RemoveUpToCountersFromAllPermanentsEffectHandler removeUpToCountersFromAllPermanentsEffectHandler;
     private final TimeTravelService timeTravelService;
@@ -111,8 +109,8 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
             case ChoiceContext.AdjustChosenCounterActionChoice ctx -> adjustChosenCounterAction(gameData, choice, ctx);
             case ChoiceContext.TimeTravelActionChoice ctx -> timeTravelService.completeChoice(gameData, choice, ctx)
                     ? Epilogue.NONE
-                    : gameData.interaction.isAwaitingInput() ? Epilogue.PUBLISH_STATE
-                    : Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                    : gameData.interaction.isAwaitingInput() ? Epilogue.NEXT_PROMPT
+                    : Epilogue.FINISH;
             case ChoiceContext.AddAnotherCounterTypeChoice ctx -> addAnotherCounterType(gameData, choice, ctx);
             case ChoiceContext.AddAnotherCounterTypeOnEachNonSagaPermanentChoice ctx ->
                     addAnotherCounterTypeOnEachNonSagaPermanent(gameData, choice, ctx);
@@ -139,7 +137,7 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
             if (ChoiceContext.AdjustCounterKindChoice.ADD.equals(choice)) {
                 // The paused ETB trigger is the counter source (used for logging / saga chapters).
                 if (!putBeforeNextChoice(gameData, target, kind, ctx.controllerId(), ctx)) {
-                    return Epilogue.PUBLISH_STATE;
+                    return Epilogue.NEXT_PROMPT;
                 }
             } else {
                 int current = target.getCounterCount(kind);
@@ -194,9 +192,9 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
         if (target != null && !remaining.isEmpty()) {
             playerInputService.beginAdjustCounterKindChoice(gameData, ctx.controllerId(), ctx.targetId(),
                     ctx.source(), remaining);
-            return Epilogue.PUBLISH_STATE;
+            return Epilogue.NEXT_PROMPT;
         }
-        return checkStateThenMayThenAutoPass(gameData);
+        return finishUnlessAsked(gameData);
     }
 
     /** Clockspinning: the counter kind picked, the player is asked whether to add or remove one. */
@@ -207,14 +205,14 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
         playerInputService.beginAdjustChosenCounterActionChoice(
                 gameData, ctx.controllerId(), ctx.targetId(), ctx.targetZone(),
                 ctx.sourceCardName(), counterType, ctx.optional());
-        return Epilogue.PUBLISH_STATE;
+        return Epilogue.NEXT_PROMPT;
     }
 
     /** Adds or removes one counter of the picked kind on a permanent or an exiled card, or skips. */
     private Epilogue adjustChosenCounterAction(GameData gameData, String choice,
                                                ChoiceContext.AdjustChosenCounterActionChoice ctx) {
         if (ChoiceContext.AdjustChosenCounterActionChoice.SKIP.equals(choice)) {
-            return Epilogue.MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
         if (ctx.targetZone() == Zone.EXILE) {
             if (ChoiceContext.AdjustChosenCounterActionChoice.ADD.equals(choice)) {
@@ -245,7 +243,7 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                 }
             }
         }
-        return checkStateThenMayThenAutoPass(gameData);
+        return finishUnlessAsked(gameData);
     }
 
     /** Animation Module: add one counter of the selected kind to the target (a permanent or a player). */
@@ -265,7 +263,7 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                         1, placerId(gameData, gameData.currentlyResolvingControllerId));
             }
         }
-        return checkStateThenMayThenAutoPass(gameData);
+        return finishUnlessAsked(gameData);
     }
 
     /** Adds one counter of the picked kind (or none) to this non-Saga permanent, then asks about the next one. */
@@ -277,7 +275,7 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                     "Unknown counter type: ");
             Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
             if (target != null && !putBeforeNextChoice(gameData, target, counterType, ctx.controllerId(), ctx)) {
-                return Epilogue.PUBLISH_STATE;
+                return Epilogue.NEXT_PROMPT;
             }
         }
         return askNext(gameData, ctx);
@@ -309,7 +307,7 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                     remainingTargetIds, counterTypes);
             return Epilogue.NONE;
         }
-        return checkStateThenMayThenAutoPass(gameData);
+        return finishUnlessAsked(gameData);
     }
 
     /**
@@ -325,7 +323,7 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                     ? CounterType.PLUS_ONE_PLUS_ONE
                     : ctx.currentKind();
             if (!putBeforeNextChoice(gameData, source, counterType, ctx.controllerId(), ctx)) {
-                return Epilogue.PUBLISH_STATE;
+                return Epilogue.NEXT_PROMPT;
             }
         }
         return askNext(gameData, ctx);
@@ -338,9 +336,9 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
         if (source != null && !remaining.isEmpty()) {
             playerInputService.beginChooseCounterForEachControlledCounterKindChoice(
                     gameData, ctx.controllerId(), ctx.sourcePermanentId(), ctx.sourceCardName(), remaining);
-            return Epilogue.PUBLISH_STATE;
+            return Epilogue.NEXT_PROMPT;
         }
-        return checkStateThenMayThenAutoPass(gameData);
+        return finishUnlessAsked(gameData);
     }
 
     /** Invoke the Ancients: puts the picked keyword counter on one created token, then asks about the next token. */
@@ -349,7 +347,7 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                 ChoiceContext.CreateTokenCounterChoice::counterLabel, "Unknown token counter type: ");
         Permanent token = gameQueryService.findPermanentById(gameData, ctx.tokenId());
         if (token != null && !putBeforeNextChoice(gameData, token, counterType, ctx.controllerId(), ctx)) {
-            return Epilogue.PUBLISH_STATE;
+            return Epilogue.NEXT_PROMPT;
         }
         return askNext(gameData, ctx);
     }
@@ -360,7 +358,7 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                     gameData, ctx.controllerId(), ctx.sourceCard(), ctx.remainingTokenIds(), ctx.counterTypes());
             return Epilogue.NONE;
         }
-        return checkStateThenMayThenAutoPass(gameData);
+        return finishUnlessAsked(gameData);
     }
 
     /** Removes one counter of the picked kind from the target, if it is still there (and still controlled). */
@@ -377,7 +375,7 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                 gameData.pendingEffectResolutionEntry.setEventValue(1);
             }
         }
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /** Moves one counter of the picked kind from the source permanent to the target. */
@@ -389,7 +387,7 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
         permanentCounterSupport.moveCounters(gameData, gameData.pendingEffectResolutionEntry, source, target,
                 counterType, 1);
         // The target's controller may be ordering the replacements of the moved counter (CR 616.1).
-        return gameData.interaction.isAwaitingInput() ? Epilogue.PUBLISH_STATE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NEXT_PROMPT : Epilogue.FINISH;
     }
 
     /** Moves or removes the answered number of counters for one slot, then asks the next slot. */
@@ -401,20 +399,12 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                 gameData.pendingEffectResolutionEntry, player.getId(), ctx, chosen)
                 : permanentCounterSupport.answerCounterMove(gameData, gameData.pendingEffectResolutionEntry,
                 player.getId(), ctx, chosen);
-        return askedAgain ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS;
+        return askedAgain ? Epilogue.NONE : Epilogue.FINISH;
     }
 
-    /**
-     * Checks state-based actions right away, then ends as the default does: these effects always did so, ahead of
-     * the epilogue's own suspended-prompt and departure handling.
-     */
-    private Epilogue checkStateThenMayThenAutoPass(GameData gameData) {
-        if (gameData.interaction.isAwaitingInput()) {
-            // The player who gets the counters is ordering their replacements first (CR 616.1).
-            return Epilogue.PUBLISH_STATE;
-        }
-        stateBasedActionService.performStateBasedActions(gameData);
-        return Epilogue.MAY_THEN_AUTO_PASS;
+    private Epilogue finishUnlessAsked(GameData gameData) {
+        // The player who gets the counters may be ordering their replacements first (CR 616.1).
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NEXT_PROMPT : Epilogue.FINISH;
     }
 
     private static PlayerCounterType playerCounterType(ChoiceContext.AddAnotherCounterTypeChoice ctx, String choice) {

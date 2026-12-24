@@ -37,7 +37,7 @@ public class MayCastCopyWithoutPayingHandler implements MayEffectHandlerBean {
             gameData.removeFromExile(copy.getId());
             gameLogService.append(gameData,
                     GameLog.textCardText(player.getUsername() + " declines to cast the copy of ", copy, "."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 

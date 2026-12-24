@@ -77,7 +77,7 @@ public class BronzeTabletAnteExchangeHandler implements MayEffectHandlerBean {
             log.info("Game {} - {} declines the {} ante swap", gameData.id, player.getUsername(), tabletCard.getName());
         }
 
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**

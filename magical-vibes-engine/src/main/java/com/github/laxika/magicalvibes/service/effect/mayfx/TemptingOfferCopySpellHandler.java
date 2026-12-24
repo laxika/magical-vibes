@@ -28,6 +28,6 @@ public class TemptingOfferCopySpellHandler implements MayEffectHandlerBean {
         TemptingOfferCopySpellEffect effect =
                 (TemptingOfferCopySpellEffect) ability.effects().getFirst();
         effectHandler.completeChoice(gameData, ability, effect, accepted);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

@@ -29,6 +29,6 @@ public class OptionalPreventionRiderHandler implements MayEffectHandlerBean {
             preventionRiders.applyAccepted(gameData,
                     ((OptionalPreventionRiderEffect) ability.effects().getFirst()).pending());
         }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

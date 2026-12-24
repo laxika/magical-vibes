@@ -57,6 +57,6 @@ public class LudevicCopyChoiceInteractionHandler
         if (source != null) {
             ludevicCopySupport.applyCopy(source, chosen, interaction.cards().size());
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

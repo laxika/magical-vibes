@@ -225,7 +225,7 @@ public class ExileSupport {
             String logEntry = playerName + " declines to cast a spell from Knowledge Pool.";
             gameLogService.append(gameData, GameLog.text(logEntry));
             log.info("Game {} - {} declines Knowledge Pool cast", gameData.id, playerName);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -236,7 +236,7 @@ public class ExileSupport {
         List<Card> pool = gameData.getCardsExiledByPermanent(kpPermanentId);
         if (pool.isEmpty()) {
             log.warn("Game {} - Knowledge Pool pool not found for permanent {}", gameData.id, kpPermanentId);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -250,7 +250,7 @@ public class ExileSupport {
 
         if (chosenCard == null) {
             log.warn("Game {} - Chosen card {} not found in Knowledge Pool", gameData.id, chosenCardId);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 

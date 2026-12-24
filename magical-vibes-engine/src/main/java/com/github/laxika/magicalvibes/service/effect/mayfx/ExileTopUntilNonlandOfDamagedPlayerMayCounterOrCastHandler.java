@@ -63,6 +63,6 @@ public class ExileTopUntilNonlandOfDamagedPlayerMayCounterOrCastHandler implemen
             }
         }
 
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

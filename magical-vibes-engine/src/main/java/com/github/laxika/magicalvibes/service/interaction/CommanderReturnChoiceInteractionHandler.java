@@ -26,6 +26,6 @@ public class CommanderReturnChoiceInteractionHandler implements InteractionHandl
             }
         }
         game.interaction.clearAwaitingInput();
-        completion.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(game);
+        completion.finish(game);
     }
 }

@@ -60,7 +60,6 @@ import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
@@ -126,7 +125,6 @@ public class GraveyardChoiceHandlerService {
             exileMatchingCardsSupport;
     private final DestructionSupport destructionSupport;
     private final ExileDragonApproachAndSearchSupport exileDragonApproachAndSearchSupport;
-    private final StateBasedActionService stateBasedActionService;
     private final DredgeSupport dredgeSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport equipSupport;
     private final com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry
@@ -194,7 +192,7 @@ public class GraveyardChoiceHandlerService {
                                     ? com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.DawnbreakReclaimerChoiceStage.CONTROLLER_CARD
                                     : com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.DawnbreakReclaimerChoiceStage.READY);
             gameData.rerunCurrentEffectAfterInteraction = false;
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -209,7 +207,7 @@ public class GraveyardChoiceHandlerService {
         if (destination == GraveyardChoiceDestination.ENCHANT_GRAVEYARD_CARD) {
             graveyardReturnSupport.putAuraOntoBattlefieldEnchantingGraveyardCard(gameData, playerId,
                     graveyardChoice.mayAbilitySourceCard(), cardPool.get(cardIndex));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -219,7 +217,7 @@ public class GraveyardChoiceHandlerService {
                 graveyardReturnSupport.resolvePreTargetedById(gameData, entry, graveyardChoice.returnEffect(),
                         entry.getControllerId(), entry.getSourceObjectCardId(), cardPool.get(cardIndex).getId());
             }
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -231,7 +229,7 @@ public class GraveyardChoiceHandlerService {
             gameData.forgottenLore.pendingChosenCardId = chosen.getId();
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " chooses ", chosen, " from the graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -241,7 +239,7 @@ public class GraveyardChoiceHandlerService {
             gameData.graveyardTargetOperation.wakeToSlaughterChosenCardId = chosen.getId();
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " chooses ", chosen, " from the graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -251,7 +249,7 @@ public class GraveyardChoiceHandlerService {
             gameData.graveyardTargetOperation.scroungeChosenCardId = chosen.getId();
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " chooses ", chosen, " from the graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -261,7 +259,7 @@ public class GraveyardChoiceHandlerService {
             gameData.graveyardTargetOperation.defendingPlayerChoosesCardFromGraveyardChosenCardId = chosen.getId();
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " chooses ", chosen, " from the graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -273,7 +271,7 @@ public class GraveyardChoiceHandlerService {
                     gameQueryService.findGraveyardOwnerById(gameData, chosen.getId());
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " chooses ", chosen, " from the graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -283,7 +281,7 @@ public class GraveyardChoiceHandlerService {
             gameData.graveyardTargetOperation.dawnbreakReclaimerChosenOwnCardId = chosen.getId();
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " chooses ", chosen, " from the graveyard."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -638,7 +636,7 @@ public class GraveyardChoiceHandlerService {
                         pendingEntry.setTargetId(card.getId());
                         targetTriggers.checkTargetChoiceTriggers(gameData, pendingEntry);
                         // The choosing effect parked this entry as it began the choice.
-                        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+                        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
                         return;
                     }
                     throw new IllegalStateException("A may ability's graveyard target is chosen as it resolves");
@@ -683,7 +681,7 @@ public class GraveyardChoiceHandlerService {
         // spuriously from a later, unrelated interaction completion (e.g. Beacon of Unrest
         // getting shuffled into the library a second time).
         if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+            inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
         }
     }
 
@@ -774,7 +772,7 @@ public class GraveyardChoiceHandlerService {
             // Cards put on the bottom of a library to pay a ransom; the asking resolution resumes (CR 118.12).
             gameData.interaction.clearAwaitingInput();
             resolutionCostPaymentService.completeLibraryBottom(gameData, player, cardIds);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -893,7 +891,7 @@ public class GraveyardChoiceHandlerService {
                     .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
                     .filter(java.util.Objects::nonNull)
                     .toList());
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -923,7 +921,7 @@ public class GraveyardChoiceHandlerService {
             CollectEvidenceEffectHandler.recordCollected(gameData, gameData.pendingEffectResolutionEntry,
                     player.getId(), exiledCards.stream().map(Card::getId).toList());
             gameData.pendingEffectResolutionIndex++;
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -933,7 +931,7 @@ public class GraveyardChoiceHandlerService {
             gameData.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeChoiceMade = true;
             gameData.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeChosenCardIds =
                     List.copyOf(cardIds);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -995,14 +993,14 @@ public class GraveyardChoiceHandlerService {
                     Math.max(0, otherPower == null ? 0 : otherPower));
             gameData.cloneOperation.selectedGraveyardCopyCardIds = List.of();
             cloneService.completeCloneEntryFromGraveyardChoice(gameData, copiedCard);
-            finishCloneEntryAfterGraveyardChoice(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
         if (gameData.cloneOperation.copyCardFilter != null) {
             gameData.interaction.clearAwaitingInput();
             cloneService.completeCloneEntryFromGraveyard(gameData, cardIds.getFirst());
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1012,7 +1010,7 @@ public class GraveyardChoiceHandlerService {
             gameData.graveyardTargetOperation.milledCreatureExile =
                     new GraveyardTargetOperationState.MilledCreatureExileContext(
                             context.eligibleCardIds(), List.copyOf(cardIds));
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1028,7 +1026,7 @@ public class GraveyardChoiceHandlerService {
 
             gameData.interaction.clearAwaitingInput();
             cloneService.completeCloneEntryFromGraveyardChoice(gameData, selectedCard);
-            finishCloneEntryAfterGraveyardChoice(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1043,7 +1041,7 @@ public class GraveyardChoiceHandlerService {
             graveyardReturnSupport.returnOwnGraveyardCardsTogether(gameData, player.getId(), cardsToReturn, false, null);
             if (!gameData.interaction.isAwaitingInput()) {
                 inputCompletionService.resumeParkedResolutionThen(gameData,
-                        Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                        Epilogue.FINISH);
             }
             return;
         }
@@ -1071,7 +1069,7 @@ public class GraveyardChoiceHandlerService {
                         }
                     },
                     " returns ", " from graveyard.");
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1081,7 +1079,7 @@ public class GraveyardChoiceHandlerService {
             gameData.graveyardTargetOperation.resolutionTimePutOnBottomThenExileTopCardsChoiceMade = true;
             gameData.graveyardTargetOperation.resolutionTimePutOnBottomThenExileTopCardsChosenCardId =
                     cardIds.isEmpty() ? null : cardIds.getFirst();
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1093,7 +1091,7 @@ public class GraveyardChoiceHandlerService {
             gameData.interaction.clearAwaitingInput();
             exileDragonApproachAndSearchSupport.complete(gameData, entry, cardIds);
             if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
             }
             return;
         }
@@ -1235,7 +1233,7 @@ public class GraveyardChoiceHandlerService {
                     exileMatchingContext.controllerId(), exileMatchingContext.filter(), cardIds);
             if (!librarySearchStarted && !gameData.interaction.isAwaitingInput()) {
                 inputCompletionService.resumeParkedResolutionThen(gameData,
-                        Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                        Epilogue.FINISH);
             }
             return;
         }
@@ -1268,7 +1266,7 @@ public class GraveyardChoiceHandlerService {
             gameData.interaction.clearAwaitingInput();
             gameData.graveyardTargetOperation.chooseCardResume = false;
             gameData.graveyardTargetOperation.chooseCardAnswer = List.copyOf(cardIds);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1278,7 +1276,7 @@ public class GraveyardChoiceHandlerService {
             gameData.graveyardTargetOperation.resolutionTimeExileThenEffectChoiceMade = true;
             gameData.graveyardTargetOperation.resolutionTimeExileThenEffectChosenCardId =
                     cardIds.isEmpty() ? null : cardIds.getFirst();
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1286,7 +1284,7 @@ public class GraveyardChoiceHandlerService {
             gameData.interaction.clearAwaitingInput();
             gameData.graveyardTargetOperation.resolutionTimeExileOwnGraveyardResume = false;
             graveyardService.exileChosenCardsFromGraveyard(gameData, player.getId(), cardIds);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -1297,7 +1295,7 @@ public class GraveyardChoiceHandlerService {
         if (truthOrTaleChoice != null) {
             graveyardReturnSupport.completeTruthOrTaleCardChoice(gameData, cardIds);
             if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+                inputCompletionService.finish(gameData);
             }
             return;
         }
@@ -1322,7 +1320,7 @@ public class GraveyardChoiceHandlerService {
                         pileSeparation.disposition() == CardPileDisposition.GIFTS_UNGIVEN_BATTLEFIELD_TAPPED);
                 if (!gameData.interaction.isAwaitingInput()) {
                     inputCompletionService.resumeParkedResolutionThen(gameData,
-                            Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                            Epilogue.FINISH);
                 }
             } else {
                 // HAND (Unesh) and the other card-pile dispositions share step 1; step 2 branches.
@@ -1536,7 +1534,7 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private boolean hasActiveOneOfEachFilterEffect(GameData gameData) {
@@ -1665,16 +1663,6 @@ public class GraveyardChoiceHandlerService {
         }
     }
 
-    private void finishCloneEntryAfterGraveyardChoice(GameData gameData) {
-        stateBasedActionService.performStateBasedActions(gameData);
-
-        if (!gameData.pendingMayAbilities.isEmpty()) {
-            playerInputService.processNextMayAbility(gameData);
-            return;
-        }
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
     /**
      * Records on {@code entry} where each of {@code cardIds}, the targets of an ability that may target a card on the
      * battlefield or in a graveyard, was chosen: the permanent it is, or its incarnation in its graveyard.
@@ -1734,7 +1722,7 @@ public class GraveyardChoiceHandlerService {
         gameData.graveyardTargetOperation.singleGraveyard = false;
         resolutionCostPaymentService.completeSingleGraveyardLibraryBottom(gameData, player, selectedCardIds,
                 context.cardsPerPayment());
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private void handleReplacementGraveyardExile(GameData gameData, List<UUID> cardIds) {
@@ -1743,7 +1731,7 @@ public class GraveyardChoiceHandlerService {
         gameData.interaction.clearAwaitingInput();
         gameData.graveyardTargetOperation.replacementGraveyardExile = null;
         graveyardService.exileChosenCardsFromGraveyard(gameData, context.playerId(), cardIds);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private void validateGraveyardMultiTargetConstraint(GameData gameData, List<UUID> cardIds) {

@@ -240,7 +240,6 @@ public final class AnyColorManaChoiceSupport {
             case GRAVEYARD_SPELL_ONLY -> new ManaRestriction.GraveyardSpells();
             case DEVOID_SPELL -> new ManaRestriction.DevoidSpells();
             case CREATURE_SPELL_ONLY -> new ManaRestriction.CreatureSpells();
-            case CREATURE_OR_ENCHANTMENT_SPELL_ONLY -> new ManaRestriction.CreatureOrEnchantmentSpells();
             case CREATURE_SPELLS_OR_ABILITIES -> new ManaRestriction.CreatureSpellsOrAbilities(true);
             case CREATURE_COLORS_ABILITIES -> new ManaRestriction.CreatureAbilities();
             case CREATURE_ABILITIES -> new ManaRestriction.CreatureAbilities(true);

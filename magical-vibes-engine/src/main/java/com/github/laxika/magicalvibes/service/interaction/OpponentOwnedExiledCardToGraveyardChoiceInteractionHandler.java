@@ -85,7 +85,7 @@ public class OpponentOwnedExiledCardToGraveyardChoiceInteractionHandler
                     " from exile into their graveyard."));
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     private ExiledCardEntry randomCardOfFaceDownPile(GameData gameData, ExiledCardEntry representative) {

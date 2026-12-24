@@ -40,7 +40,7 @@ import java.util.UUID;
  *   <li>the targets of a spell's mode an opponent chose, which become its targets at once.</li>
  * </ul>
  * The cast or activation is made again with the answer and ends itself ({@link Epilogue#NONE}); the targets after an
- * opponent's mode end with {@link Epilogue#SBA_MAY_THEN_AUTO_PASS}.
+ * opponent's mode end with {@link Epilogue#FINISH}.
  */
 @Component
 public class CastStepMultiChoiceContinuation implements MultiPermanentChoiceContinuation<MultiPermanentChoiceContext> {
@@ -140,7 +140,7 @@ public class CastStepMultiChoiceContinuation implements MultiPermanentChoiceCont
                             permanentIds);
             case MultiPermanentChoiceContext.TargetsAfterOpponentModeChoice ctx -> {
                 targetAfterOpponentMode(gameData, player.getId(), permanentIds, ctx);
-                return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+                return Epilogue.FINISH;
             }
             default -> throw new IllegalStateException("Not a cast or activation multi-permanent choice: " + context);
         }

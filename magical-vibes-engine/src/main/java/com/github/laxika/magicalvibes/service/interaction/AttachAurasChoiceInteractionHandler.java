@@ -61,6 +61,6 @@ public class AttachAurasChoiceInteractionHandler
         if (gameData.interaction.isAwaitingInput()) {
             return;
         }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

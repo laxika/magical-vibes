@@ -63,7 +63,7 @@ class InputCompletionServiceTest {
     @Test
     void doesNotResumeEffectsOrPriorityWhileASubgameIsPending() {
         gameData.waitingForSubgame = true;
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
         verifyNoInteractions(playerInputService, turnProgressionService, effectResolutionService);
     }
 
@@ -77,7 +77,7 @@ class InputCompletionServiceTest {
                 List.of("BLUE"), "Choose a color of mana");
         gameData.pendingInteractions.add(choice);
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         verify(registry).begin(gameData, choice);
         assertThat(gameData.pendingInteractions).isEmpty();
@@ -103,7 +103,7 @@ class InputCompletionServiceTest {
         gameData.interaction.clearAwaitingInput();
         parkResolution();
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         assertThat(gameData.interaction.activeInteraction()).isSameAs(outer);
         assertThat(gameData.interaction.activeDecisionId()).isEqualTo(outerDecision);
@@ -126,7 +126,7 @@ class InputCompletionServiceTest {
             return null;
         }).when(stateBasedActionService).performStateBasedActions(gameData);
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         assertThat(gameData.interaction.activeInteraction()).isSameAs(choice);
         verifyNoInteractions(playerInputService, turnProgressionService, effectResolutionService);
@@ -139,7 +139,7 @@ class InputCompletionServiceTest {
         ReflectionTestUtils.setField(service, "battlefieldEntryBatchSupport", batch);
         org.mockito.Mockito.when(batch.continueAsEntersChoices(gameData)).thenReturn(true);
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         verify(batch).continueAsEntersChoices(gameData);
         verifyNoInteractions(playerInputService, turnProgressionService, effectResolutionService);
@@ -156,7 +156,7 @@ class InputCompletionServiceTest {
             return null;
         }).when(drawService).resumePendingCardDraws(gameData);
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         InOrder order = inOrder(drawService, playerInputService, turnProgressionService);
         order.verify(drawService).resumePendingCardDraws(gameData);
@@ -192,7 +192,7 @@ class InputCompletionServiceTest {
             return null;
         }).when(effectResolutionService).resolveEffectsFrom(eq(gameData), any(StackEntry.class), anyInt());
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         assertThat(happened).containsExactly("Words of Wind's draw replacement", "draw", "Divination");
     }
@@ -212,7 +212,7 @@ class InputCompletionServiceTest {
             return null;
         }).when(warpWorldService).beginNextPendingLibraryBottomReorder(gameData);
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         verify(warpWorldService).beginNextPendingLibraryBottomReorder(gameData);
         verifyNoInteractions(playerInputService, turnProgressionService, effectResolutionService);
@@ -255,7 +255,7 @@ class InputCompletionServiceTest {
             return null;
         }).when(turnProgressionService).resolveAutoPass(gameData);
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         assertThat(lastKinds()).containsExactly(GameEventKind.STATE_INVALIDATED);
         InOrder order = inOrder(playerInputService, turnProgressionService);
@@ -274,7 +274,7 @@ class InputCompletionServiceTest {
 
         mutate(() -> {
             gameLogService.append(gameData, GameLog.text("Alice chooses red."));
-            service.processMayAbilitiesThenAutoPass(gameData);
+            service.finish(gameData);
         });
 
         assertThat(events.batches).singleElement().satisfies(batch -> {
@@ -292,20 +292,6 @@ class InputCompletionServiceTest {
     }
 
     @Test
-    void preservingPriorityVariantPublishesAfterAutoPassWithoutClearingPasses() {
-        gameData.priorityPassedBy.add(playerId);
-        doAnswer(invocation -> {
-            assertThat(gameData.priorityPassedBy).containsExactly(playerId);
-            return null;
-        }).when(turnProgressionService).resolveAutoPass(gameData);
-
-        mutate(() -> service.processMayAbilitiesThenAutoPassPreservingPriority(gameData));
-
-        assertThat(lastKinds()).containsExactly(GameEventKind.STATE_INVALIDATED);
-        assertThat(gameData.priorityPassedBy).containsExactly(playerId);
-    }
-
-    @Test
     void pendingMayAbilityPublishesItsDecisionAndDoesNotPublishStateOrAutoPass() {
         gameData.pendingMayAbilities.add(pendingMayAbility());
         InteractionHandlerRegistry interactions = mayInteractionRegistry();
@@ -316,7 +302,7 @@ class InputCompletionServiceTest {
             return null;
         }).when(playerInputService).processNextMayAbility(gameData);
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         assertThat(lastKinds()).containsExactly(GameEventKind.DECISION_REQUESTED);
         assertThat(gameData.interaction.activeInteraction())
@@ -337,7 +323,7 @@ class InputCompletionServiceTest {
             return null;
         }).when(turnProgressionService).resolveAutoPass(gameData);
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         assertThat(lastKinds()).containsExactly(GameEventKind.STATE_INVALIDATED);
         InOrder order = inOrder(effectResolutionService, turnProgressionService);
@@ -356,7 +342,7 @@ class InputCompletionServiceTest {
             return null;
         }).when(effectResolutionService).resolveEffectsFrom(gameData, parked, 2);
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         assertThat(lastKinds()).containsExactly(GameEventKind.DECISION_REQUESTED);
         verify(turnProgressionService, never()).resolveAutoPass(gameData);
@@ -399,7 +385,7 @@ class InputCompletionServiceTest {
             return null;
         }).when(turnProgressionService).resolveAutoPass(gameData);
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         assertThat(lastKinds()).containsExactly(GameEventKind.STATE_INVALIDATED);
     }
@@ -415,7 +401,7 @@ class InputCompletionServiceTest {
             return null;
         }).when(turnProgressionService).resolveAutoPass(gameData);
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         assertThat(lastKinds()).containsExactly(GameEventKind.GAME_ENDED);
     }
@@ -431,7 +417,7 @@ class InputCompletionServiceTest {
             return null;
         }).when(turnProgressionService).resolveAutoPass(gameData);
 
-        mutate(() -> service.sbaProcessMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         assertThat(lastKinds()).containsExactly(GameEventKind.STATE_INVALIDATED);
         InOrder order = inOrder(stateBasedActionService, turnProgressionService);
@@ -440,9 +426,8 @@ class InputCompletionServiceTest {
     }
 
     @Test
-    @DisplayName("An interaction opened by state-based actions defers pending may abilities and auto-pass")
-    void interactionOpenedByStateBasedActionsDefersMayAbilities() {
-        gameData.pendingMayAbilities.add(pendingMayAbility());
+    @DisplayName("An interaction opened by state-based actions stops the ending before auto-pass")
+    void interactionOpenedByStateBasedActionsStopsTheEnding() {
         InteractionHandlerRegistry interactions = mayInteractionRegistry();
         doAnswer(invocation -> {
             interactions.begin(gameData, new PendingInteraction.MayAbilityChoice(
@@ -450,12 +435,47 @@ class InputCompletionServiceTest {
             return null;
         }).when(stateBasedActionService).performStateBasedActions(gameData);
 
-        mutate(() -> service.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData));
+        mutate(() -> service.finish(gameData));
 
         assertThat(lastKinds()).containsExactly(GameEventKind.DECISION_REQUESTED);
-        assertThat(gameData.pendingMayAbilities).hasSize(1);
-        verify(playerInputService, never()).processNextMayAbility(gameData);
         verify(turnProgressionService, never()).resolveAutoPass(gameData);
+    }
+
+    @Test
+    @DisplayName("A \"you may\" the answer's event queued is asked before state-based actions are checked")
+    void queuedMayIsAskedBeforeStateBasedActions() {
+        gameData.pendingMayAbilities.add(pendingMayAbility());
+
+        mutate(() -> service.finish(gameData));
+
+        verify(playerInputService).processNextMayAbility(gameData);
+        verify(stateBasedActionService, never()).performStateBasedActions(gameData);
+    }
+
+    @Test
+    @DisplayName("The passes made before the answer are cleared and the priority holder is kept")
+    void finishClearsPassesAndKeepsThePriorityHolder() {
+        gameData.priorityPassedBy.add(playerId);
+        gameData.priorityHolderId = playerId;
+
+        mutate(() -> service.finish(gameData));
+
+        assertThat(gameData.priorityPassedBy).isEmpty();
+        assertThat(gameData.priorityHolderId).isEqualTo(playerId);
+        verify(turnProgressionService).resolveAutoPass(gameData);
+    }
+
+    @Test
+    @DisplayName("State-based actions are checked before a triggered ability's target is asked for")
+    void stateBasedActionsComeBeforeTriggerTargets() {
+        var triggers = mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class);
+        ReflectionTestUtils.setField(service, "triggeredAbilityQueueService", triggers);
+
+        mutate(() -> service.finish(gameData));
+
+        InOrder order = inOrder(stateBasedActionService, triggers);
+        order.verify(stateBasedActionService).performStateBasedActions(gameData);
+        order.verify(triggers).beginStackDoorChoices(gameData);
     }
 
     @Test
@@ -464,7 +484,7 @@ class InputCompletionServiceTest {
         parkResolution();
         gameData.pendingMayAbilities.add(pendingMayAbility());
 
-        mutate(() -> service.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData));
+        mutate(() -> service.finish(gameData));
 
         verify(stateBasedActionService, never()).performStateBasedActions(gameData);
         verify(playerInputService).processNextMayAbility(gameData);
@@ -510,7 +530,7 @@ class InputCompletionServiceTest {
             return null;
         }).when(effectResolutionService).resolveEffectsFrom(gameData, manaAbility, 2);
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         verify(effectResolutionService).resolveEffectsFrom(gameData, manaAbility, 2);
         verify(manaChoiceSupport).finishManaAbilityResolvedInSteps(gameData, manaAbility);
@@ -530,7 +550,7 @@ class InputCompletionServiceTest {
             return null;
         }).when(effectResolutionService).resolveEffectsFrom(gameData, manaAbility, 2);
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         assertThat(gameData.interaction.activeInteraction()).isSameAs(next);
         verifyNoInteractions(playerInputService, turnProgressionService, stateBasedActionService);
@@ -552,7 +572,7 @@ class InputCompletionServiceTest {
         gameData.pendingMayAbilities.add(pendingMayAbility());
         gameData.pendingMayAbilities.addFirst(pendingMayAbility());
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         verify(playerInputService).processNextMayAbility(gameData);
         verify(effectResolutionService, never()).resolveEffectsFrom(any(), any(), anyInt());
@@ -568,7 +588,7 @@ class InputCompletionServiceTest {
         manaAbility.setManaAbility(true);
         gameData.pendingMayAbilities.add(pendingMayAbility());
 
-        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+        mutate(() -> service.finish(gameData));
 
         verify(effectResolutionService, never()).resolveEffectsFrom(any(), any(), anyInt());
         verify(playerInputService).processNextMayAbility(gameData);
@@ -590,7 +610,7 @@ class InputCompletionServiceTest {
     void alreadyFinishedGameDoesNothing() {
         gameData.status = GameStatus.FINISHED;
 
-        service.processMayAbilitiesThenAutoPass(gameData);
+        service.finish(gameData);
 
         verifyNoInteractions(
                 playerInputService,
@@ -630,10 +650,7 @@ class InputCompletionServiceTest {
     @DisplayName("Ending a choice runs exactly the epilogue its continuation named")
     void endRunsTheNamedEpilogue(com.github.laxika.magicalvibes.service.input.choice.Epilogue epilogue) {
         InputCompletionService ending = spy(service);
-        lenient().doNothing().when(ending).processMayAbilitiesThenAutoPass(gameData);
-        lenient().doNothing().when(ending).processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        lenient().doNothing().when(ending).sbaProcessMayAbilitiesThenAutoPass(gameData);
-        lenient().doNothing().when(ending).sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        lenient().doNothing().when(ending).finish(gameData);
         lenient().doNothing().when(ending).publishStateAfterInput(gameData);
         lenient().doNothing().when(ending).sbaThenAutoPassWithoutResumingParkedResolution(gameData);
         lenient().doNothing().when(ending).completeDeathReplayOrSba(gameData);
@@ -643,13 +660,8 @@ class InputCompletionServiceTest {
 
         verify(ending).end(gameData, epilogue);
         switch (epilogue) {
-            case MAY_THEN_AUTO_PASS -> verify(ending).processMayAbilitiesThenAutoPass(gameData);
-            case MAY_THEN_AUTO_PASS_KEEPING_PASSES ->
-                    verify(ending).processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            case SBA_MAY_THEN_AUTO_PASS -> verify(ending).sbaProcessMayAbilitiesThenAutoPass(gameData);
-            case SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES ->
-                    verify(ending).sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            case PUBLISH_STATE -> verify(ending).publishStateAfterInput(gameData);
+            case FINISH -> verify(ending).finish(gameData);
+            case NEXT_PROMPT -> verify(ending).publishStateAfterInput(gameData);
             case WITHOUT_RESUMING_PARKED -> verify(ending).sbaThenAutoPassWithoutResumingParkedResolution(gameData);
             case DEATH_REPLAY_OR_SBA -> verify(ending).completeDeathReplayOrSba(gameData);
             case START_GAME -> verify(ending).continueStartGameAfterChoice(gameData);
@@ -664,14 +676,14 @@ class InputCompletionServiceTest {
     void resumeThenEndsWithTheNamedEpilogue() {
         StackEntry parked = parkResolution();
         InputCompletionService ending = spy(service);
-        doNothing().when(ending).sbaProcessMayAbilitiesThenAutoPass(gameData);
+        doNothing().when(ending).finish(gameData);
 
         ending.resumeParkedResolutionThen(gameData, com.github.laxika.magicalvibes.service.input.choice.Epilogue
-                .SBA_MAY_THEN_AUTO_PASS);
+                .FINISH);
 
         InOrder order = inOrder(effectResolutionService, ending);
         order.verify(effectResolutionService).resolveEffectsFrom(gameData, parked, 2);
-        order.verify(ending).sbaProcessMayAbilitiesThenAutoPass(gameData);
+        order.verify(ending).finish(gameData);
     }
 
     @Test
@@ -686,24 +698,24 @@ class InputCompletionServiceTest {
         InputCompletionService ending = spy(service);
 
         ending.resumeParkedResolutionThen(gameData, com.github.laxika.magicalvibes.service.input.choice.Epilogue
-                .MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                .FINISH);
 
         verify(ending, never()).end(any(), any());
-        verify(ending, never()).processMayAbilitiesThenAutoPassPreservingPriority(any());
+        verify(ending, never()).finish(any());
     }
 
     @Test
     @DisplayName("A direct resume with nothing parked only ends, and with no epilogue named only resumes")
     void resumeWithNothingParkedOnlyEnds() {
         InputCompletionService ending = spy(service);
-        doNothing().when(ending).processMayAbilitiesThenAutoPass(gameData);
+        doNothing().when(ending).finish(gameData);
 
         ending.resumeParkedResolutionThen(gameData, com.github.laxika.magicalvibes.service.input.choice.Epilogue
-                .MAY_THEN_AUTO_PASS);
+                .FINISH);
         StackEntry parked = parkResolution();
         ending.resumeParkedResolutionThen(gameData, com.github.laxika.magicalvibes.service.input.choice.Epilogue.NONE);
 
-        verify(ending).processMayAbilitiesThenAutoPass(gameData);
+        verify(ending).finish(gameData);
         verify(effectResolutionService).resolveEffectsFrom(gameData, parked, 2);
         verifyNoMoreInteractions(effectResolutionService);
     }
@@ -719,7 +731,7 @@ class InputCompletionServiceTest {
         InputCompletionService ending = spy(service);
 
         ending.resumeParkedResolutionThenAskQueuedMay(gameData,
-                com.github.laxika.magicalvibes.service.input.choice.Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                com.github.laxika.magicalvibes.service.input.choice.Epilogue.FINISH);
 
         verify(playerInputService).processNextMayAbility(gameData);
         verify(ending, never()).end(any(), any());
@@ -730,18 +742,18 @@ class InputCompletionServiceTest {
     void resumeAskingQueuedMayEndsOrStops() {
         StackEntry parked = parkResolution();
         InputCompletionService ending = spy(service);
-        doNothing().when(ending).processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        doNothing().when(ending).finish(gameData);
 
         ending.resumeParkedResolutionThenAskQueuedMay(gameData,
-                com.github.laxika.magicalvibes.service.input.choice.Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                com.github.laxika.magicalvibes.service.input.choice.Epilogue.FINISH);
         gameData.pendingMayAbilities.add(pendingMayAbility());
         gameData.interaction.beginInteraction(new PendingInteraction.ColorChoice(playerId, null, null, null,
                 List.of("A"), "Open"));
         ending.resumeParkedResolutionThenAskQueuedMay(gameData,
-                com.github.laxika.magicalvibes.service.input.choice.Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+                com.github.laxika.magicalvibes.service.input.choice.Epilogue.FINISH);
 
         verify(effectResolutionService, org.mockito.Mockito.times(2)).resolveEffectsFrom(gameData, parked, 2);
-        verify(ending).processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        verify(ending).finish(gameData);
         verifyNoInteractions(playerInputService);
     }
 
@@ -758,7 +770,7 @@ class InputCompletionServiceTest {
         ending.completeDeathReplayOrSba(gameData);
 
         verify(permanentChoices).completeChoiceAgainAfterDeathReplacements(gameData);
-        verify(ending, never()).sbaProcessMayAbilitiesThenAutoPass(gameData);
+        verify(ending, never()).finish(gameData);
     }
 
     @Test
@@ -769,14 +781,14 @@ class InputCompletionServiceTest {
         ReflectionTestUtils.setField(service, "permanentRemovalService", removal);
         ReflectionTestUtils.setField(service, "permanentChoiceHandlerService", permanentChoices);
         InputCompletionService ending = spy(service);
-        doNothing().when(ending).sbaProcessMayAbilitiesThenAutoPass(gameData);
+        doNothing().when(ending).finish(gameData);
 
         ending.completeDeathReplayOrSba(gameData);
         gameData.pendingDeathReplacementChoiceReplay = new GameData.MayPaymentReplay(null, null);
         org.mockito.Mockito.when(removal.awaitsDeathReplacementChoiceBeforeRerun(gameData)).thenReturn(true);
         ending.completeDeathReplayOrSba(gameData);
 
-        verify(ending, org.mockito.Mockito.times(2)).sbaProcessMayAbilitiesThenAutoPass(gameData);
+        verify(ending, org.mockito.Mockito.times(2)).finish(gameData);
         verifyNoInteractions(permanentChoices);
     }
 

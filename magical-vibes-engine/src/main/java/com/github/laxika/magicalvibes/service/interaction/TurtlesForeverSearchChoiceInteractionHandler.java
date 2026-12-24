@@ -84,7 +84,7 @@ public class TurtlesForeverSearchChoiceInteractionHandler
             LibraryShuffleHelper.shuffleLibrary(gameData, interaction.playerId());
             gameLogService.append(gameData, GameLog.text(
                     gameData.playerIdToName.get(interaction.playerId()) + " finds no cards."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         List<Card> deck = gameData.playerDecks.get(interaction.playerId());
@@ -108,7 +108,7 @@ public class TurtlesForeverSearchChoiceInteractionHandler
                 gameData.addCardToHand(interaction.playerId(), card);
             }
             LibraryShuffleHelper.shuffleLibrary(gameData, interaction.playerId());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -133,7 +133,7 @@ public class TurtlesForeverSearchChoiceInteractionHandler
         if (opponentId == null) {
             gameData.playerDecks.get(reveal.controllerId()).addAll(reveal.revealedCards());
             LibraryShuffleHelper.shuffleLibrary(gameData, reveal.controllerId());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         interactionHandlerRegistry.begin(gameData,

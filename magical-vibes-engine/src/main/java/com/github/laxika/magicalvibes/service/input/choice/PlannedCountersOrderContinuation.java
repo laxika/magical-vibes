@@ -42,14 +42,14 @@ public class PlannedCountersOrderContinuation implements ListChoiceContinuation<
         Optional<List<ChoiceContext.PlannedCounters>> counters =
                 plannedCounterReplacementSupport.resolveOrder(gameData, order, answer.key());
         if (counters.isEmpty()) {
-            return Epilogue.PUBLISH_STATE;
+            return Epilogue.NEXT_PROMPT;
         }
         return switch (order.then()) {
             case ChoiceContext.AfterPlannedCounters.Proliferate proliferate ->
                     proliferateContinuation.putCountersAndGoOn(gameData, proliferate, counters.get());
             case ChoiceContext.AfterPlannedCounters.Resolution resolution -> {
                 simultaneousCounterSupport.putReplaced(gameData, resolution, counters.get());
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS;
+                yield Epilogue.FINISH;
             }
             case ChoiceContext.AfterPlannedCounters.NextCounterChoice choice -> {
                 simultaneousCounterSupport.putReplaced(gameData, choice.entry(), counters.get());

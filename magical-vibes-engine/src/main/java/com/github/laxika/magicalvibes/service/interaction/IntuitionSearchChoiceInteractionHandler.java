@@ -95,6 +95,6 @@ public class IntuitionSearchChoiceInteractionHandler
                 interaction.decisionPlayerId());
         log.info("Game {} - library search: {} found {} cards",
                 gameData.id, gameData.playerIdToName.get(interaction.playerId()), chosen.size());
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

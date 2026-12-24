@@ -84,7 +84,7 @@ public class RevealSubtypeOrEntersTappedHandler implements MayEffectHandlerBean 
                         player.getUsername(), ability.sourceCard().getName(), outcome);
             }
             battlefieldEntryService.processAnsweredLandEntry(gameData, ability);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 }

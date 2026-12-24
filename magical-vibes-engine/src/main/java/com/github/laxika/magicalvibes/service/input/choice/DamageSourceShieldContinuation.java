@@ -24,7 +24,7 @@ import java.util.UUID;
  * created; CR 615.1: the shield then watches for that source's damage). Every one of these choices adds one shield made
  * from the chosen source and its context and logs it; they differ only in the shield. The chosen source must still be
  * findable (a permanent, a spell, or an object a shield or the stack still refers to), else the answer is refused and
- * the prompt stays. Ends with {@link Epilogue#SBA_MAY_THEN_AUTO_PASS}.
+ * the prompt stays. Ends with {@link Epilogue#FINISH}.
  */
 @Slf4j
 @Component
@@ -51,7 +51,7 @@ public class DamageSourceShieldContinuation implements PermanentChoiceContinuati
     public Epilogue apply(GameData gameData, Player player, PermanentChoiceContext context, UUID sourceId) {
         redirect(gameData, sourceId, damageSourceChoiceSupport.sourceCard(gameData, sourceId),
                 (PermanentChoiceContext.RedirectCreatureDamageSourceChoice) context);
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private void redirect(GameData gameData, UUID permanentId, Card chosenCard,

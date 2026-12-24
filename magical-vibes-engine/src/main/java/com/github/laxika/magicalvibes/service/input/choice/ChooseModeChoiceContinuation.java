@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryServic
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -60,7 +59,6 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
     private final ETBTokenTargetService etbTokenTargetService;
     private final ObjectProvider<InputCompletionService> inputCompletionService;
     private final BattlefieldEntryService battlefieldEntryService;
-    private final StateBasedActionService stateBasedActionService;
 
     @Override
     public Set<Class<? extends ChoiceContext.ChooseModeChoice>> contextTypes() {
@@ -138,7 +136,7 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
         if (beginResolvingModalTargetChoice(gameData, ctx, chosen.effects(), chosen.targetFilter())) {
             return Epilogue.NONE;
         }
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /**
@@ -289,11 +287,11 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
             if (gameData.interaction.isAwaitingInput()) {
                 return Epilogue.NONE;
             }
-            inputCompletionService.getObject().resumeParkedResolutionThen(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            inputCompletionService.getObject().resumeParkedResolutionThen(gameData, Epilogue.FINISH);
             return Epilogue.NONE;
         }
 
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /**
@@ -339,8 +337,7 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
                     gameData, player.getId(), source.getCard(), null, false);
         }
 
-        stateBasedActionService.performStateBasedActions(gameData);
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /** One player's mode for a permanent each player chooses a mode for as it enters, in APNAP order. */
@@ -349,8 +346,7 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
             ChooseModeOnEnterEffect modeChoice) {
         Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
         if (source == null) {
-            stateBasedActionService.performStateBasedActions(gameData);
-            return Epilogue.MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
 
         source.setChosenModeOfPlayer(player.getId(), chosen.label());
@@ -369,8 +365,7 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
             battlefieldEntryService.processCreatureETBEffects(
                     gameData, sourceControllerId, source.getCard(), null, false);
         }
-        stateBasedActionService.performStateBasedActions(gameData);
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /** The mode of one of several independent mode groups a permanent chooses from as it enters, group by group. */
@@ -379,8 +374,7 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
             ChooseIndependentModesOnEnterEffect modeChoice) {
         Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
         if (source == null) {
-            stateBasedActionService.performStateBasedActions(gameData);
-            return Epilogue.MAY_THEN_AUTO_PASS;
+            return Epilogue.FINISH;
         }
 
         List<String> chosenLabels = new ArrayList<>(ctx.chosenLabels());
@@ -399,7 +393,6 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
         battlefieldEntryService.processCreatureETBEffects(
                 gameData, player.getId(), source.getCard(), null, false);
 
-        stateBasedActionService.performStateBasedActions(gameData);
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

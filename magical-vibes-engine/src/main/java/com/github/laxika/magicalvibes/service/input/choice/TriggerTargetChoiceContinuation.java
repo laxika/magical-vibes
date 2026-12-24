@@ -42,7 +42,7 @@ import java.util.UUID;
  * The target, attachment or chooser picked for a triggered ability or spell waiting at the stack door, as it is put
  * on the stack (CR 603.3d): the answer finishes the parked ability (or records the choice on the stacked object), and
  * then the next ability waiting in the same queue is asked about, else the next queued "you may", else the answer ends
- * with {@link Epilogue#MAY_THEN_AUTO_PASS}, each record draining the queues it always drained
+ * with {@link Epilogue#FINISH}
  * ({@link TriggerTargetQueueSupport#continueQueuedChoices}). A two-step choice (Puca's Mischief's own permanent, a
  * multi-target enters ability's next slot, a target player's graveyard cards) asks its next step instead.
  */
@@ -103,16 +103,16 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
             case PermanentChoiceContext.ChooseOpponentToChooseTriggerTarget chooser -> {
                 gameData.queueInteractionFirst(chooser.target().withChoosingPlayer(chosenId));
                 triggeredAbilityQueueService.processNextAttackTriggerTarget(gameData);
-                yield gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS;
+                yield gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
             }
             case PermanentChoiceContext.EntersTriggerTarget ett -> {
                 finishEntersTrigger(gameData, chosenId, ett);
-                yield queueSupport.continueQueuedChoices(gameData, false, Epilogue.MAY_THEN_AUTO_PASS,
+                yield queueSupport.continueQueuedChoices(gameData, false, Epilogue.FINISH,
                         TriggerTargetQueue.ENTERS_TRIGGER);
             }
             case PermanentChoiceContext.ETBSpellTargetTrigger etbStt -> {
                 finishETBSpellTargetTrigger(gameData, chosenId, etbStt);
-                yield queueSupport.continueQueuedChoices(gameData, true, Epilogue.MAY_THEN_AUTO_PASS,
+                yield queueSupport.continueQueuedChoices(gameData, true, Epilogue.FINISH,
                         TriggerTargetQueue.ETB_SPELL_TARGET);
             }
             case PermanentChoiceContext.ETBTokenMultiTargetTrigger etbMtt -> {
@@ -128,7 +128,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
             }
             case PermanentChoiceContext.DayNightTransformAttachment dnta -> {
                 attachDayNightAura(gameData, chosenId, dnta);
-                yield queueSupport.continueQueuedChoices(gameData, true, Epilogue.MAY_THEN_AUTO_PASS,
+                yield queueSupport.continueQueuedChoices(gameData, true, Epilogue.FINISH,
                         TriggerTargetQueue.DAY_NIGHT_ATTACHMENT);
             }
             case PermanentChoiceContext.PucasMischiefOwnTarget pmot -> beginPucasMischiefOpponentTarget(gameData,
@@ -142,7 +142,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
                     : advanceSagaChapterMultiTarget(gameData, chosenId, sct);
             case PermanentChoiceContext.SagaChapterPlayerTarget scpt -> {
                 finishSagaChapterPlayerTarget(gameData, chosenId, scpt);
-                yield queueSupport.continueQueuedChoices(gameData, false, Epilogue.MAY_THEN_AUTO_PASS,
+                yield queueSupport.continueQueuedChoices(gameData, false, Epilogue.FINISH,
                         TriggerTargetQueue.SAGA_CHAPTER_PLAYER, TriggerTargetQueue.SAGA_CHAPTER);
             }
             case PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger playerTarget -> {
@@ -151,16 +151,16 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
                 // card choice would have.
                 yield gameData.interaction.isAwaitingInput() ? Epilogue.NONE
                         : queueSupport.continueQueuedChoices(gameData, false,
-                        Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES, TriggerTargetQueue.SAGA_CHAPTER_GRAVEYARD,
+                        Epilogue.FINISH, TriggerTargetQueue.SAGA_CHAPTER_GRAVEYARD,
                         TriggerTargetQueue.SPELL_GRAVEYARD_TARGET);
             }
             case PermanentChoiceContext.StackedModalTriggerTarget stackedModalTarget -> {
                 stackedModalTriggerService.recordTargetChosen(gameData, chosenId, stackedModalTarget);
-                yield Epilogue.MAY_THEN_AUTO_PASS;
+                yield Epilogue.FINISH;
             }
             case PermanentChoiceContext.ModeChoosingOpponent modeChoosingOpponent -> {
                 stackedModalTriggerService.recordModeChooser(gameData, chosenId, modeChoosingOpponent);
-                yield Epilogue.MAY_THEN_AUTO_PASS;
+                yield Epilogue.FINISH;
             }
             default -> throw new IllegalStateException("Not a trigger target choice: " + context);
         };
@@ -385,7 +385,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
     }
 
     private Epilogue continueAfterPucasMischief(GameData gameData) {
-        return queueSupport.continueQueuedChoices(gameData, true, Epilogue.MAY_THEN_AUTO_PASS,
+        return queueSupport.continueQueuedChoices(gameData, true, Epilogue.FINISH,
                 TriggerTargetQueue.PUCAS_MISCHIEF);
     }
 
@@ -424,7 +424,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
         if (gameData.interaction.isAwaitingInput()) {
             return Epilogue.NONE;
         }
-        return queueSupport.continueQueuedChoices(gameData, false, Epilogue.MAY_THEN_AUTO_PASS,
+        return queueSupport.continueQueuedChoices(gameData, false, Epilogue.FINISH,
                 TriggerTargetQueue.SAGA_CHAPTER);
     }
 
@@ -457,7 +457,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
         if (gameData.interaction.isAwaitingInput()) {
             return Epilogue.NONE;
         }
-        return queueSupport.continueQueuedChoices(gameData, false, Epilogue.MAY_THEN_AUTO_PASS,
+        return queueSupport.continueQueuedChoices(gameData, false, Epilogue.FINISH,
                 TriggerTargetQueue.SAGA_CHAPTER);
     }
 

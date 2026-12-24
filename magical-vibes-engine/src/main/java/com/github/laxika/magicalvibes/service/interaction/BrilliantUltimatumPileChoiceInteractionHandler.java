@@ -40,6 +40,6 @@ public class BrilliantUltimatumPileChoiceInteractionHandler
         boolean choosePileOne = ((InteractionAnswer.MayAbilityChosen) answer).accepted();
         gameData.interaction.clearAwaitingInput();
         brilliantUltimatumSupport.completePileSeparationStep2(gameData, choosePileOne);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

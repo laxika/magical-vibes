@@ -29,7 +29,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.PopulateSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnStepSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SoulbondSupport;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
-import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -43,8 +42,7 @@ import java.util.UUID;
 /**
  * A permanent (or attack target) chosen for something done to it right away, as a resolving effect or a trigger asks:
  * <ul>
- *   <li>the creature a Clone copies as it enters; state-based actions are checked and the answer ends with
- *       {@link Epilogue#MAY_THEN_AUTO_PASS} unless the copy asked something more ({@link Epilogue#NONE});</li>
+ *   <li>the creature a Clone copies as it enters; ends with {@link Epilogue#FINISH} unless the copy asked something more ({@link Epilogue#NONE});</li>
  *   <li>the creature an Equipment attaches to; the Cannibalize target exiled (the other gets two +1/+1 counters); the
  *       creature returned to its owner's hand; the creature exiled by a champion ability (CR 702.72a), or none, the
  *       champion then sacrificed with its competing death replacements asked first (CR 616.1); the creature
@@ -53,7 +51,7 @@ import java.util.UUID;
  *       creature blight puts counters on; the attack target of a creature put onto the battlefield attacking or of an
  *       attacking creature that may choose again.</li>
  * </ul>
- * Every one but the clone copy ends with {@link Epilogue#SBA_MAY_THEN_AUTO_PASS}. A chosen permanent the answer
+ * Every one but the clone copy ends with {@link Epilogue#FINISH}. A chosen permanent the answer
  * exiles, returns, copies or changes must still exist, else the answer is refused and the prompt stays.
  */
 @Slf4j
@@ -64,7 +62,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final CloneService cloneService;
-    private final StateBasedActionService stateBasedActionService;
     private final EquipSupport equipSupport;
     private final DurationClock durationClock;
     private final ExileSupport exileSupport;
@@ -140,7 +137,7 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
                     reselectAttackTarget(gameData, chosenId, ctx);
             default -> throw new IllegalStateException("Not a chosen permanent action: " + context);
         }
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private Epilogue cloneCopy(GameData gameData, UUID permanentId) {
@@ -148,10 +145,9 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
         if (gameData.interaction.isAwaitingInput()) {
             return Epilogue.NONE;
         }
-        stateBasedActionService.performStateBasedActions(gameData);
         // A clone choice can also arise mid-resolution (token-copy effects), so the canonical
         // epilogue must run to resume the parked entry.
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private void attachEquipment(GameData gameData, UUID creatureId,

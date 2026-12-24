@@ -44,6 +44,6 @@ public class ArtifactPermanentOrGraveyardCardChoiceInteractionHandler
         gameData.interaction.clearAwaitingInput();
         effectHandler.completeChoice(gameData, gameData.pendingEffectResolutionEntry,
                 interaction, chosen.getFirst());
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

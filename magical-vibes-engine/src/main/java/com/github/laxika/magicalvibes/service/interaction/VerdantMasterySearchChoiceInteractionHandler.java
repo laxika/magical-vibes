@@ -84,7 +84,7 @@ public class VerdantMasterySearchChoiceInteractionHandler
             gameLogService.append(gameData, GameLog.text(
                     gameData.playerIdToName.get(interaction.playerId())
                             + " finds no basic land cards with Verdant Mastery. Library is shuffled."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 

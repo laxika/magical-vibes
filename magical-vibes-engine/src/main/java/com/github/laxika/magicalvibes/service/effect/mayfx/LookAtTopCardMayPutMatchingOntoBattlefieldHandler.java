@@ -52,14 +52,14 @@ public class LookAtTopCardMayPutMatchingOntoBattlefieldHandler implements MayEff
                 gameLogService.append(gameData, GameLog.text(
                         player.getUsername() + " leaves the top card on their library."));
             }
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
         if (!accepted && effect.otherwise() == Otherwise.MAY_BOTTOM && deck != null && !deck.isEmpty()) {
             gameData.pendingMayAbilities.addFirst(LookAtTopCardMayPutMatchingOntoBattlefieldEffectHandler.mayBottom(
                     gameData, ability.sourceCard(), player.getId(), effect, deck.getFirst()));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         mayMiscHandlerService.handleLookAtTopCardPutLandOrCreatureChoice(

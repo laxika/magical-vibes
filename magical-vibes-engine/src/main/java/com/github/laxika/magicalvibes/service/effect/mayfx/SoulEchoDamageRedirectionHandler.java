@@ -59,6 +59,6 @@ public class SoulEchoDamageRedirectionHandler implements MayEffectHandlerBean {
                     player.getUsername() + " declines the echo-counter replacement for ", ability.sourceCard(), "."));
         }
 
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

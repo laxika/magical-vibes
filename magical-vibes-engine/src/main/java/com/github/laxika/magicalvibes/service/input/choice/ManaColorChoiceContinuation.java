@@ -57,10 +57,10 @@ public class ManaColorChoiceContinuation implements ListChoiceContinuation<Choic
         return manaChoiceSupport.addingManaOfActivation(gameData, () -> {
             addChosenMana(gameData, player, choice, ManaColor.valueOf(answer.key()));
             if (!choice.oneAtATime() || choice.amount() <= 1) {
-                return Epilogue.MAY_THEN_AUTO_PASS;
+                return Epilogue.FINISH;
             }
             askForNextColor(gameData, choice, answer);
-            return Epilogue.PUBLISH_STATE;
+            return Epilogue.NEXT_PROMPT;
         });
     }
 

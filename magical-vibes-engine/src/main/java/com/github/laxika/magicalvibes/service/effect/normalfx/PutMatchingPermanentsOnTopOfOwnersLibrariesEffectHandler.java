@@ -140,7 +140,7 @@ public class PutMatchingPermanentsOnTopOfOwnersLibrariesEffectHandler implements
                 }));
         permanentRemovalService.removeOrphanedAuras(gameData);
         if (resumeAfterCompletion) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 

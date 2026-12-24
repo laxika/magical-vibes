@@ -65,6 +65,6 @@ public class TargetLibraryDestinationChoiceInteractionHandler
         log.info("Game {} - {} put on {} of its owner's library", gameData.id,
                 interaction.cardName(), onFirstChoice ? interaction.firstOption().toLowerCase() : "bottom");
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

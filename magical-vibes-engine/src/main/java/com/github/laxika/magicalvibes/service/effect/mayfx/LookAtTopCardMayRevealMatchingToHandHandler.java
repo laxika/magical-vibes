@@ -80,14 +80,14 @@ public class LookAtTopCardMayRevealMatchingToHandHandler implements MayEffectHan
                     }
                 }
                 log.info("Game {} - {} reveals {} to hand", gameData.id, player.getUsername(), topCard.getName());
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                inputCompletionService.finish(gameData);
                 return;
             }
 
             if (deck != null && !deck.isEmpty()) {
                 declineHand(gameData, player, ability, effect, deck);
             }
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -106,7 +106,7 @@ public class LookAtTopCardMayRevealMatchingToHandHandler implements MayEffectHan
                         player.getUsername() + " leaves the card on top of their library."));
                 log.info("Game {} - {} leaves top card on library", gameData.id, player.getUsername());
             }
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
 
@@ -119,7 +119,7 @@ public class LookAtTopCardMayRevealMatchingToHandHandler implements MayEffectHan
                 gameLogService.append(gameData, GameLog.text(
                         player.getUsername() + " leaves the card on top of their library."));
             }
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            inputCompletionService.finish(gameData);
         }
     }
 

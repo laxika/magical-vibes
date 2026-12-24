@@ -101,7 +101,7 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
                     player.getUsername() + " adds " + manaWord + " " + colorName.toLowerCase() + " mana from ",
                     source.getCard(), "."));
         }
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     private Epilogue addEnchantedManaCostMana(GameData gameData, Player player, String colorName,
@@ -130,10 +130,10 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
                     ctx.playerId(), null, null, nextContext,
                     remainingChoices.getFirst().stream().map(option -> option.color().name()).toList(),
                     "Choose a color of mana to add."));
-            return Epilogue.PUBLISH_STATE;
+            return Epilogue.NEXT_PROMPT;
         }
 
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 
     /**
@@ -153,6 +153,6 @@ public class ChosenManaContinuation implements ListChoiceContinuation<ChoiceCont
                 + color.name().toLowerCase() + "; lands produce that color this turn."));
         log.info("Game {} - Hall of Gemstone: lands produce {} this turn", gameData.id, color);
 
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

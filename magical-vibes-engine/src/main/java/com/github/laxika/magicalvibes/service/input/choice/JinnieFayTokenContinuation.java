@@ -18,7 +18,7 @@ import java.util.Set;
  * Jinnie Fay's choice as her replacement applies to a token creation event: Cats, Dogs or the original tokens. The
  * event goes on through the replacement order with the chosen tokens (CR 616.1); once every replacement is ordered it
  * happens and ends as {@link ReplacementEffectOrderContinuation#finishEvent} says, while another replacement still to
- * order asks for it ({@link Epilogue#PUBLISH_STATE}).
+ * order asks for it ({@link Epilogue#NEXT_PROMPT}).
  */
 @Component
 @RequiredArgsConstructor
@@ -49,6 +49,6 @@ public class JinnieFayTokenContinuation implements ListChoiceContinuation<Choice
                 instanceof ReplacementOrderService.Outcome.Completed<TokenCreationEvent> completed) {
             return replacementEffectOrderContinuation.finishEvent(gameData, player, completed.event());
         }
-        return Epilogue.PUBLISH_STATE;
+        return Epilogue.NEXT_PROMPT;
     }
 }

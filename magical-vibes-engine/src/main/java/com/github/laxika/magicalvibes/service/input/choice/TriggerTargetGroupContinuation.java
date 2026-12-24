@@ -37,7 +37,7 @@ import java.util.UUID;
  *       to the division.</li>
  * </ul>
  * How many are chosen is the record's {@link MultiPermanentChoiceContext#selectionCount(int) selection count}. The
- * Saga chapter's players end with {@link Epilogue#MAY_THEN_AUTO_PASS}; the others hand the answer to the trigger
+ * Saga chapter's players end with {@link Epilogue#FINISH}; the others hand the answer to the trigger
  * machinery, which goes on by itself ({@link Epilogue#NONE}).
  */
 @Component
@@ -114,7 +114,7 @@ public class TriggerTargetGroupContinuation implements MultiPermanentChoiceConti
                             parked.chooseTargetIds(new ArrayList<>(permanentIds));
                         });
                 targetTriggers.checkTargetChoiceTriggers(gameData, entry);
-                return Epilogue.MAY_THEN_AUTO_PASS;
+                return Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.SagaChapterCounterDistribution ctx ->
                     playerInputService.beginSagaChapterCounterAssignmentChoice(gameData, ctx.controllerId(),

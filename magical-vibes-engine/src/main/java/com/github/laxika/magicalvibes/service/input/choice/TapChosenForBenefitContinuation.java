@@ -81,15 +81,15 @@ public class TapChosenForBenefitContinuation implements MultiPermanentChoiceCont
         return switch (context) {
             case MultiPermanentChoiceContext.TapSubtypeBoost ctx -> {
                 tapSubtypeBoost(gameData, playerId, permanentIds, ctx);
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                yield Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.TapAnyNumberBoostSelf ctx -> {
                 tapAnyNumberBoostSelf(gameData, playerId, permanentIds, ctx);
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                yield Epilogue.FINISH;
             }
             case MultiPermanentChoiceContext.TapOtherCreaturesForUnblockable ctx -> {
                 tapOtherCreaturesForUnblockable(gameData, playerId, permanentIds, ctx);
-                yield Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                yield Epilogue.FINISH;
             }
             default -> throw new IllegalStateException("Not a tap-for-a-benefit choice: " + context);
         };

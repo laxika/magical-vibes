@@ -52,6 +52,6 @@ public class PutCardFromHandOrGraveyardChoiceInteractionHandler
                     interaction.enterWithCounter(), interaction.enterWithCounterCount(), interaction.grantHaste(),
                     interaction.returnToHandAtEndStep(), interaction.handleCreatureEtbAndLegendRule());
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

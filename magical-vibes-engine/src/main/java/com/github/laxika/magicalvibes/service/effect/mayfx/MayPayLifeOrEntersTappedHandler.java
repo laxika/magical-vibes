@@ -73,6 +73,6 @@ public class MayPayLifeOrEntersTappedHandler implements MayEffectHandlerBean {
         }
 
         battlefieldEntryService.processAnsweredLandEntry(gameData, ability);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

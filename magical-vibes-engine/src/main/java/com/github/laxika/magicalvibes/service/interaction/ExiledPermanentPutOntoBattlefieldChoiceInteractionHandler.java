@@ -98,6 +98,6 @@ public class ExiledPermanentPutOntoBattlefieldChoiceInteractionHandler
 
         // Resumes any remaining effects/triggers and auto-passes. The shared epilogue matters here:
         // the permanents put onto the battlefield can have queued ETB may-abilities.
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }

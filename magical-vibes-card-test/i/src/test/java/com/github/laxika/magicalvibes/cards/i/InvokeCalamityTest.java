@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
+import com.github.laxika.magicalvibes.cards.g.GoblinKing;
+import com.github.laxika.magicalvibes.cards.f.Fling;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.a.AugmenterPugilist;
 import com.github.laxika.magicalvibes.cards.b.BlasphemousAct;
@@ -131,6 +134,37 @@ class InvokeCalamityTest extends BaseCardTest {
             assertThat(gd.pendingMayAbilities).isEmpty();
             assertThat(gd.stack).extracting(entry -> entry.getCard().getId())
                     .containsExactly(first.getId(), second.getId());
+        }
+
+        @Test
+        @DisplayName("A creature the first spell's cost leaves with lethal damage may still be sacrificed for the second")
+        @CardUsed({Fling.class, GoblinKing.class, RagingGoblin.class})
+        void stateBasedActionsWaitUntilBothSpellsAreCast() {
+            Permanent king = harness.addToBattlefieldAndReturn(player1, new GoblinKing());
+            Permanent goblin = harness.addToBattlefieldAndReturn(player1, new RagingGoblin());
+            goblin.setMarkedDamage(1);
+            Fling first = new Fling();
+            Fling second = new Fling();
+            harness.setGraveyard(player1, List.of(first, second));
+            harness.castFromHand(player1, new InvokeCalamity(), "{1}{R}{R}{R}{R}");
+            harness.passBothPriorities();
+
+            castFling(first, king);
+
+            // CR 704.4: the 1/1 with 1 damage is ignored while Invoke Calamity resolves.
+            harness.assertOnBattlefield(player1, "Raging Goblin");
+            castFling(second, goblin);
+
+            assertThat(gd.stack).extracting(entry -> entry.getCard().getId())
+                    .containsExactly(first.getId(), second.getId());
+        }
+
+        private void castFling(Fling fling, Permanent sacrificed) {
+            castOffered(fling);
+            while (gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice choice) {
+                harness.handlePermanentChosen(player1, choice.validIds().contains(sacrificed.getId())
+                        && !choice.validIds().contains(player2.getId()) ? sacrificed.getId() : player2.getId());
+            }
         }
 
         @Test

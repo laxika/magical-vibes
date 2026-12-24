@@ -43,6 +43,6 @@ public class FixedManaColorThenEffectsContinuation
         gameData.playerManaPools.get(ctx.recipientPlayerId()).add(effective, ctx.amount());
         // The steps after the mana's type are the rest of a triggered mana ability, resolved at once (CR 605.4a).
         tapTriggers.resolveAtOnce(gameData, ctx.followUp());
-        return Epilogue.MAY_THEN_AUTO_PASS;
+        return Epilogue.FINISH;
     }
 }

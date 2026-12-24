@@ -70,6 +70,6 @@ public class ForbiddenRitualRepeatChoiceInteractionHandler
             forbiddenRitualEffectHandler.finish(gameData, gameData.forbiddenRitual);
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        inputCompletionService.finish(gameData);
     }
 }
