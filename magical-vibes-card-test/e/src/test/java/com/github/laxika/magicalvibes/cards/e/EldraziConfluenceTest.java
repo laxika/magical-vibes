@@ -132,7 +132,7 @@ class EldraziConfluenceTest extends BaseCardTest {
     @Test
     void flickerReturnsStolenPermanentToItsOwner() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Spellbook());
-        gd.stolenCreatures.put(artifact.getId(), player2.getId());
+        setOwnerAndController(artifact, player2, player1);
 
         cast(new int[]{1, 2, 2}, List.of(artifact.getId()));
         resolveAllTriggers();

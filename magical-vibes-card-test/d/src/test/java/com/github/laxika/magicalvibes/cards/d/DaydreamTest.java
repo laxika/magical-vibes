@@ -77,7 +77,7 @@ class DaydreamTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         harness.addToBattlefield(player1, bears);
         UUID bearPermId = harness.getPermanentId(player1, "Grizzly Bears");
-        gd.stolenCreatures.put(bearPermId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, bearPermId), player2, player1);
 
         harness.setHand(player1, List.of(new Daydream()));
         harness.addMana(player1, ManaColor.WHITE, 1);

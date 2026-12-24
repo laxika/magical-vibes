@@ -173,9 +173,7 @@ class EnduringRenewalTest extends BaseCardTest {
     void creatureOwnedByControllerReturnsWhenOpponentControlsIt() {
         harness.addToBattlefield(player1, new EnduringRenewal());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new BalduvianBears());
-        gd.playerBattlefields.get(player1.getId()).remove(bears);
-        gd.playerBattlefields.get(player2.getId()).add(bears);
-        gd.stolenCreatures.put(bears.getId(), player1.getId());
+        setOwnerAndController(bears, player1, player2);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
         harness.passBothPriorities();
@@ -189,9 +187,7 @@ class EnduringRenewalTest extends BaseCardTest {
     void creaturePutIntoOpponentsGraveyardDoesNotTrigger() {
         harness.addToBattlefield(player1, new EnduringRenewal());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new BalduvianBears());
-        gd.playerBattlefields.get(player2.getId()).remove(bears);
-        gd.playerBattlefields.get(player1.getId()).add(bears);
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears));
 

@@ -43,8 +43,7 @@ class EdgarCharmedGroomTest extends BaseCardTest {
         EdgarCharmedGroom card = new EdgarCharmedGroom();
         card.setOwnerId(player1.getId());
         Permanent edgar = new Permanent(card);
-        gd.playerBattlefields.get(player2.getId()).add(edgar);
-        gd.stolenCreatures.put(edgar.getId(), player1.getId());
+        setOwnerAndController(edgar, player1, player2);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

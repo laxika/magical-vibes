@@ -117,7 +117,7 @@ class DustStalkerTest extends BaseCardTest {
     @DisplayName("A controlled Dust Stalker returns to its owner's hand")
     void returnsToOwnerRatherThanController() {
         Permanent stalker = addCreatureReady(player2, new DustStalker());
-        gd.stolenCreatures.put(stalker.getId(), player1.getId());
+        setOwnerAndController(stalker, player1, player2);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();

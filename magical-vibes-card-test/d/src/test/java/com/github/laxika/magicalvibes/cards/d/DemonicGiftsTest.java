@@ -210,7 +210,7 @@ class DemonicGiftsTest extends BaseCardTest {
         AxgardCavalry card = new AxgardCavalry();
         card.setOwnerId(player1.getId());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, card);
-        gd.stolenCreatures.put(creature.getId(), player1.getId());
+        setOwnerAndController(creature, player1, player2);
 
         castOn(creature);
         poisonTheCup(player1, creature);

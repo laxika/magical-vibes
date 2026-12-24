@@ -179,7 +179,7 @@ class ElixirOfImmortalityTest extends BaseCardTest {
         ElixirOfImmortality card = new ElixirOfImmortality();
         card.setOwnerId(player2.getId());
         Permanent elixir = harness.addToBattlefieldAndReturn(player1, card);
-        gd.stolenCreatures.put(elixir.getId(), player2.getId());
+        setOwnerAndController(elixir, player2, player1);
         Permanent trickster = harness.addToBattlefieldAndReturn(player1, new CosisTrickster());
         Card controllerGraveyardCard = new RuneclawBear();
         Card ownerGraveyardCard = new GiantSpider();

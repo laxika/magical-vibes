@@ -51,7 +51,7 @@ class DeathInTheFamilyTest extends BaseCardTest {
     @DisplayName("Exiles a stolen creature into its owner's exile zone")
     void exilesStolenCreatureForItsOwner() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrayOgre());
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
 
         castDeathInTheFamily(target);
 

@@ -95,7 +95,7 @@ class EternalIsolationTest extends BaseCardTest {
         creature.setOwnerId(player1.getId());
         harness.addToBattlefield(player2, creature);
         UUID targetId = harness.getPermanentId(player2, "Air Elemental");
-        gd.stolenCreatures.put(targetId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player1, player2);
         int controllerDeckSize = gd.playerDecks.get(player2.getId()).size();
         int ownerDeckSize = gd.playerDecks.get(player1.getId()).size();
         harness.setHand(player1, List.of(new EternalIsolation()));

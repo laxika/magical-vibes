@@ -85,7 +85,7 @@ class DecayingSoilTest extends BaseCardTest {
         var dyingCard = new GrizzlyBears();
         dyingCard.setOwnerId(player1.getId());
         Permanent dyingPermanent = harness.addToBattlefieldAndReturn(player2, dyingCard);
-        gd.stolenCreatures.put(dyingPermanent.getId(), player1.getId());
+        setOwnerAndController(dyingPermanent, player1, player2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         putIntoGraveyard(dyingPermanent);
@@ -110,7 +110,7 @@ class DecayingSoilTest extends BaseCardTest {
         var dyingCard = new GrizzlyBears();
         dyingCard.setOwnerId(player2.getId());
         Permanent dyingPermanent = harness.addToBattlefieldAndReturn(player1, dyingCard);
-        gd.stolenCreatures.put(dyingPermanent.getId(), player2.getId());
+        setOwnerAndController(dyingPermanent, player2, player1);
 
         putIntoGraveyard(dyingPermanent);
         harness.passBothPriorities();

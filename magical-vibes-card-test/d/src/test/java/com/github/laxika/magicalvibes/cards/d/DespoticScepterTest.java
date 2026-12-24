@@ -86,7 +86,7 @@ class DespoticScepterTest extends BaseCardTest {
     void destroysOwnedPermanentUnderOpponentControl() {
         harness.addToBattlefield(player1, new DespoticScepter());
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
-        gd.stolenCreatures.put(forest.getId(), player1.getId());
+        setOwnerAndController(forest, player1, player2);
 
         harness.activateAbility(player1, 0, null, forest.getId());
         harness.passBothPriorities();
@@ -101,7 +101,7 @@ class DespoticScepterTest extends BaseCardTest {
     void cannotTargetBorrowedPermanent() {
         harness.addToBattlefield(player1, new DespoticScepter());
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
-        gd.stolenCreatures.put(forest.getId(), player2.getId());
+        setOwnerAndController(forest, player2, player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, forest.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -115,9 +115,7 @@ class DespoticScepterTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.activateAbility(player1, 0, null, forest.getId());
 
-        gd.playerBattlefields.get(player1.getId()).remove(forest);
-        gd.playerBattlefields.get(player2.getId()).add(forest);
-        gd.stolenCreatures.put(forest.getId(), player1.getId());
+        setOwnerAndController(forest, player1, player2);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Forest");

@@ -84,7 +84,7 @@ class DispersalTechnicianTest extends BaseCardTest {
     @DisplayName("A borrowed artifact returns to its owner's hand")
     void returnsBorrowedArtifactToOwner() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new PlanarBridge());
-        gd.stolenCreatures.put(artifact.getId(), player2.getId());
+        setOwnerAndController(artifact, player2, player1);
 
         castDispersalTechnician();
         harness.handlePermanentChosen(player1, artifact.getId());

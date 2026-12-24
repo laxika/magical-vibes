@@ -134,7 +134,7 @@ class ElrondMoonReaderTest extends BaseCardTest {
         addCreatureReady(player1, new ElrondMoonReader());
         GrizzlyBears bearCard = new GrizzlyBears();
         Permanent bear = addCreatureReady(player1, bearCard);
-        gd.stolenCreatures.put(bear.getId(), player2.getId());
+        setOwnerAndController(bear, player2, player1);
         seedLibrary(1);
         addElrondMana(1);
 
@@ -222,7 +222,7 @@ class ElrondMoonReaderTest extends BaseCardTest {
         GrizzlyBears borrowedCard = new GrizzlyBears();
         Permanent owned = addCreatureReady(player1, ownedCard);
         Permanent borrowed = addCreatureReady(player1, borrowedCard);
-        gd.stolenCreatures.put(borrowed.getId(), player2.getId());
+        setOwnerAndController(borrowed, player2, player1);
         seedLibrary(1);
         addElrondMana(1);
 

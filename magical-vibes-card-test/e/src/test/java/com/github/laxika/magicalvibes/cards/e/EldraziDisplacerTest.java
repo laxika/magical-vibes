@@ -92,7 +92,7 @@ class EldraziDisplacerTest extends BaseCardTest {
         EldraziDisplacer stolenCard = new EldraziDisplacer();
         stolenCard.setOwnerId(player2.getId());
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, stolenCard);
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, null, stolen.getId());

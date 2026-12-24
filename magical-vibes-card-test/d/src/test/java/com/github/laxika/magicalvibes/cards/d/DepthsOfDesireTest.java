@@ -132,7 +132,7 @@ class DepthsOfDesireTest extends BaseCardTest {
     void returnsStolenCreatureToOwner() {
         harness.addToBattlefield(player1, new IxallisKeeper());
         UUID targetId = harness.getPermanentId(player1, "Ixalli's Keeper");
-        gd.stolenCreatures.put(targetId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player2, player1);
         harness.setHand(player1, List.of(new DepthsOfDesire()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);

@@ -126,7 +126,7 @@ class DepartTheRealmTest extends BaseCardTest {
         Mistwalker creature = new Mistwalker();
         creature.setOwnerId(player1.getId());
         UUID targetId = harness.addToBattlefieldAndReturn(player2, creature).getId();
-        gd.stolenCreatures.put(targetId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player1, player2);
         harness.setHand(player1, List.of(new DepartTheRealm()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);

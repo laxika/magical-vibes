@@ -95,7 +95,7 @@ class DragUnderTest extends BaseCardTest {
     void returnsStolenCreatureToOwner() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
-        gd.stolenCreatures.put(targetId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player1, player2);
         harness.setLibrary(player1, List.of(new Island()));
         harness.setHand(player1, List.of(new DragUnder()));
         harness.addMana(player1, ManaColor.BLUE, 1);

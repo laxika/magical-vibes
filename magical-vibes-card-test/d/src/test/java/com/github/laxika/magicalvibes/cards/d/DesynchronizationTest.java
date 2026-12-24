@@ -63,7 +63,7 @@ class DesynchronizationTest extends BaseCardTest {
     @DisplayName("Returns a stolen permanent to its owner's hand")
     void returnsStolenPermanentToOwner() {
         var bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
 
         harness.castFromHand(player1, new Desynchronization(), "{2}{U}{U}");
         harness.passBothPriorities();

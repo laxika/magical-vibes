@@ -72,7 +72,7 @@ class EssenceFluxTest extends BaseCardTest {
     @DisplayName("Returned creature goes to its owner (not necessarily the controller)")
     void returnsUnderOwnersControl() {
         UUID creatureId = harness.addToBattlefieldAndReturn(player1, new MentorOfTheMeek()).getId();
-        gd.stolenCreatures.put(creatureId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, creatureId), player2, player1);
 
         harness.setHand(player1, List.of(new EssenceFlux()));
         harness.addMana(player1, ManaColor.BLUE, 1);

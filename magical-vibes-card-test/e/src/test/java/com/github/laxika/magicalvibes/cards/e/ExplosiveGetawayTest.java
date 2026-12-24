@@ -103,7 +103,7 @@ class ExplosiveGetawayTest extends BaseCardTest {
     @Test
     void returnsStolenCreatureToOwnerRatherThanController() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         castGetaway(target.getId());
         harness.passBothPriorities();
 

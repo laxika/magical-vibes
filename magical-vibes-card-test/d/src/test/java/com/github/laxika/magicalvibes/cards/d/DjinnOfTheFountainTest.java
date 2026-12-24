@@ -204,7 +204,7 @@ class DjinnOfTheFountainTest extends BaseCardTest {
         DjinnOfTheFountain card = new DjinnOfTheFountain();
         card.setOwnerId(player2.getId());
         Permanent djinn = addCreatureReady(player1, card);
-        gd.stolenCreatures.put(djinn.getId(), player2.getId());
+        setOwnerAndController(djinn, player2, player1);
         djinn.tap();
         castShock();
         harness.handleListChoice(player1, FLICKER_MODE);

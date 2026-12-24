@@ -109,7 +109,7 @@ class DireDowndraftTest extends BaseCardTest {
     @DisplayName("The owner, rather than the controller, chooses the library destination")
     void ownerChoosesTopForCreatureControlledByOpponent() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new DaggerfangDuo());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         Card topCard = new Island();
         Card nextCard = new Island();
         harness.setLibrary(player2, List.of(topCard, nextCard));

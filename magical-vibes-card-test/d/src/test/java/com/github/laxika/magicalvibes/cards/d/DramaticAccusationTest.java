@@ -124,7 +124,7 @@ class DramaticAccusationTest extends BaseCardTest {
     @DisplayName("Shuffle uses the creature's owner rather than its controller")
     void shufflesStolenCreatureIntoOwnersLibrary() {
         Permanent creature = addCreatureReady(player1, new ForumFamiliar());
-        gd.stolenCreatures.put(creature.getId(), player2.getId());
+        setOwnerAndController(creature, player2, player1);
         Permanent aura = new Permanent(new DramaticAccusation());
         aura.setAttachedTo(creature.getId());
         gd.playerBattlefields.get(player1.getId()).add(aura);

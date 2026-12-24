@@ -57,7 +57,7 @@ class DrownInShapelessnessTest extends BaseCardTest {
     @DisplayName("Returns an opponent-owned creature you control to its owner's hand")
     void returnsStolenCreatureToOwner() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
 
         castDrownInShapelessness(target.getId());
 

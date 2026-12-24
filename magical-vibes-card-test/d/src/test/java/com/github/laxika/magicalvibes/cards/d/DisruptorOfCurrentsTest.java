@@ -153,7 +153,7 @@ class DisruptorOfCurrentsTest extends BaseCardTest {
     void returnsStolenPermanentToOwner() {
         harness.setHand(player2, List.of());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DisruptorOfCurrents());
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
         harness.setHand(player1, List.of(new DisruptorOfCurrents()));
         harness.addMana(player1, ManaColor.BLUE, 5);
 
