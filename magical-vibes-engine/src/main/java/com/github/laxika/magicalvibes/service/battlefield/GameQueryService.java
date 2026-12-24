@@ -4667,7 +4667,7 @@ public class GameQueryService {
      * temporary granted card types, and static card type grants (e.g. from Enchanted Evening).
      */
     public boolean isEnchantment(GameData gameData, Permanent permanent) {
-        return hasEffectiveCardType(permanent, computeStaticBonus(gameData, permanent), CardType.ENCHANTMENT);
+        return hasEffectiveCardType(gameData, permanent, CardType.ENCHANTMENT);
     }
 
     // --- Keyword & effect checking ---
