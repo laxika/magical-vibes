@@ -41,19 +41,11 @@ public class CombatDamageState {
 
     public int damageToDefendingPlayer;
     public int poisonDamageToDefendingPlayer;
-    public int unpreventableDamageToDefendingPlayer;
-    public int damageRedirectedToGuard;
-    public int infectDamageRedirectedToGuard;
-    public boolean deathtouchDamageRedirectedToGuard;
 
-    public final Set<Integer> deadAttackerIndices = new TreeSet<>(Collections.reverseOrder());
-    public final Set<Integer> deadDefenderIndices = new TreeSet<>(Collections.reverseOrder());
     public final Map<Integer, Integer> atkDamageTaken = new HashMap<>();
     public final Map<Integer, Integer> defDamageTaken = new HashMap<>();
     public final Map<Integer, Map<UUID, Integer>> atkDamageTakenBySource = new HashMap<>();
     public final Map<Integer, Map<UUID, Integer>> defDamageTakenBySource = new HashMap<>();
-    public final Map<Integer, Integer> unpreventableAtkDamageTaken = new HashMap<>();
-    public final Map<Integer, Integer> unpreventableDefDamageTaken = new HashMap<>();
 
     /**
      * The step's damage as it is dealt, one record for each source and recipient, recorded in the turn's damage
@@ -89,7 +81,7 @@ public class CombatDamageState {
     public final Map<Permanent, Integer> combatDamageDealtToPlayer = new HashMap<>();
     /**
      * The player each damaging creature dealt its combat damage to, and with the three maps after it the normal,
-     * infect and unpreventable damage totals per player before aggregate prevention. Prevention is applied to each
+     * and infect damage totals per player before aggregate prevention. Prevention is applied to each
      * player's totals separately, before lifelink and state-based actions, and "deals combat damage to a player"
      * abilities are grouped by the damaged player and the source's controller, so a myriad copy that damages
      * another opponent uses that opponent. Game snapshots copy these maps.
@@ -97,7 +89,6 @@ public class CombatDamageState {
     public final Map<Permanent, UUID> combatDamagePlayerRecipients = new HashMap<>();
     public final Map<UUID, Integer> normalDamageToPlayers = new LinkedHashMap<>();
     public final Map<UUID, Integer> infectDamageToPlayers = new LinkedHashMap<>();
-    public final Map<UUID, Integer> unpreventableDamageToPlayers = new LinkedHashMap<>();
     public final Map<Permanent, Integer> combatDamageDealtToPlaneswalker = new HashMap<>();
     public final Map<Permanent, Map<UUID, Integer>> combatDamageAmountsToBattles = new HashMap<>();
     public final Map<Permanent, Map<UUID, Integer>> combatDamageAmountsToPlaneswalkers = new HashMap<>();

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.combat;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CombatDamagePhase1State;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -408,16 +407,13 @@ class CombatServiceTest {
         }
 
         @Test
-        @DisplayName("Clears combat damage phase 1 state")
-        void clearsCombatDamagePhase1State() {
-            gd.combatDamagePhase1State = new CombatDamagePhase1State(
-                    Set.of(), Set.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-                    0, 0, false, Map.of(), Map.of(), false, Set.of(), Set.of(),
-                    0, Map.of(), Map.of());
+        @DisplayName("Clears the blockers combat damage was being assigned with")
+        void clearsCombatDamageBlockerMap() {
+            gd.combatDamageBlockerMap = new HashMap<>();
 
             combatService.clearCombatState(gd);
 
-            assertThat(gd.combatDamagePhase1State).isNull();
+            assertThat(gd.combatDamageBlockerMap).isNull();
         }
 
         @Test
@@ -428,7 +424,7 @@ class CombatServiceTest {
             assertThat(gd.combatDamagePlayerAssignments).isEmpty();
             assertThat(gd.combatDamagePendingIndices).isEmpty();
             assertThat(gd.combatDamagePhase1Complete).isFalse();
-            assertThat(gd.combatDamagePhase1State).isNull();
+            assertThat(gd.combatDamageBlockerMap).isNull();
         }
     }
 }

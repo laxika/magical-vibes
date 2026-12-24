@@ -158,7 +158,7 @@ public class CombatService {
         gameData.creaturesInFirstStrikeDamageStepThisCombat.clear();
         gameData.combatDamageFirstStrikeStepComplete = false;
         gameData.combatDamagePhase1Complete = false;
-        gameData.combatDamagePhase1State = null;
+        gameData.combatDamageBlockerMap = null;
     }
 
     /**

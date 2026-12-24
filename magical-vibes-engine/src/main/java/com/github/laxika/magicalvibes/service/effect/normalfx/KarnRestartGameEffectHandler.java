@@ -219,7 +219,7 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
         gameData.combatDamageFirstStrikeAssignmentPhase = false;
         gameData.combatDamageFirstStrikeStepComplete = false;
         gameData.combatDamagePhase1Complete = false;
-        gameData.combatDamagePhase1State = null;
+        gameData.combatDamageBlockerMap = null;
 
         for (UUID playerId : gameData.orderedPlayerIds) {
             gameData.playerLifeTotals.put(playerId, 20);

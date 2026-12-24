@@ -3199,7 +3199,8 @@ public class GameData {
     public final Set<UUID> creaturesInFirstStrikeDamageStepThisCombat = ConcurrentHashMap.newKeySet();
     public boolean combatDamageFirstStrikeStepComplete = false;
     public boolean combatDamagePhase1Complete = false;
-    public CombatDamagePhase1State combatDamagePhase1State;
+    /** While combat damage is being assigned: each attacker's battlefield index with those of the creatures blocking it. */
+    public Map<Integer, List<Integer>> combatDamageBlockerMap;
     /** Combat damage assignment waiting on the stack, when a static effect enables that rule. */
     public CombatDamageState pendingCombatDamageState;
     /**
@@ -10504,18 +10505,10 @@ public class GameData {
         copy.pendingProliferateLinks.putAll(source.pendingProliferateLinks);
         copy.damageToDefendingPlayer = source.damageToDefendingPlayer;
         copy.poisonDamageToDefendingPlayer = source.poisonDamageToDefendingPlayer;
-        copy.unpreventableDamageToDefendingPlayer = source.unpreventableDamageToDefendingPlayer;
-        copy.damageRedirectedToGuard = source.damageRedirectedToGuard;
-        copy.infectDamageRedirectedToGuard = source.infectDamageRedirectedToGuard;
-        copy.deathtouchDamageRedirectedToGuard = source.deathtouchDamageRedirectedToGuard;
-        copy.deadAttackerIndices.addAll(source.deadAttackerIndices);
-        copy.deadDefenderIndices.addAll(source.deadDefenderIndices);
         source.atkDamageTaken.forEach((key, value) -> copy.atkDamageTaken.put(key, value));
         source.defDamageTaken.forEach((key, value) -> copy.defDamageTaken.put(key, value));
         source.atkDamageTakenBySource.forEach((key, value) -> copy.atkDamageTakenBySource.put(key, new HashMap<>(value)));
         source.defDamageTakenBySource.forEach((key, value) -> copy.defDamageTakenBySource.put(key, new HashMap<>(value)));
-        source.unpreventableAtkDamageTaken.forEach((key, value) -> copy.unpreventableAtkDamageTaken.put(key, value));
-        source.unpreventableDefDamageTaken.forEach((key, value) -> copy.unpreventableDefDamageTaken.put(key, value));
         copy.pendingDamageRecords.addAll(source.pendingDamageRecords);
         copy.combatExcessDamage.putAll(source.combatExcessDamage);
         source.minusOneCountersPut.forEach((key, value) ->
@@ -10537,7 +10530,6 @@ public class GameData {
         source.combatDamagePlayerRecipients.forEach((key, value) -> copy.combatDamagePlayerRecipients.put(permanentCopy.apply(key), value));
         copy.normalDamageToPlayers.putAll(source.normalDamageToPlayers);
         copy.infectDamageToPlayers.putAll(source.infectDamageToPlayers);
-        copy.unpreventableDamageToPlayers.putAll(source.unpreventableDamageToPlayers);
         source.combatDamageDealtToPlaneswalker.forEach((key, value) -> copy.combatDamageDealtToPlaneswalker.put(permanentCopy.apply(key), value));
         source.combatDamageAmountsToBattles.forEach((key, value) -> copy.combatDamageAmountsToBattles.put(permanentCopy.apply(key), new HashMap<>(value)));
         source.combatDamageAmountsToPlaneswalkers.forEach((key, value) -> copy.combatDamageAmountsToPlaneswalkers.put(permanentCopy.apply(key), new HashMap<>(value)));
@@ -11464,7 +11456,7 @@ public class GameData {
         this.combatDamageBlockerAssignments.forEach((k, v) ->
                 copy.combatDamageBlockerAssignments.put(k, new HashMap<>(v)));
         copy.combatDamagePendingBlockerIndices.addAll(this.combatDamagePendingBlockerIndices);
-        copy.combatDamagePhase1State = this.combatDamagePhase1State; // read-only snapshot from phase 1
+        copy.combatDamageBlockerMap = this.combatDamageBlockerMap; // never changed once set
 
         // --- Emblems (records are immutable) ---
         copy.emblems.addAll(this.emblems);

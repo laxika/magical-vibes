@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
-import com.github.laxika.magicalvibes.model.CombatDamagePhase1State;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.model.CombatDamageTarget;
 import com.github.laxika.magicalvibes.model.CounterCause;
@@ -189,20 +188,15 @@ public class CombatDamageService {
 
         CombatDamageState state = new CombatDamageState();
 
-        // Restore regular-step state if re-entering after damage assignment
-        if (gameData.combatDamagePhase1Complete) {
-            restorePhase1State(gameData, state);
-        }
-
         // Firstest-strike combat damage happens before first-strike combat damage, and may only
         // be dealt to creatures.
         if (!gameData.combatDamageFirstestStrikeStepComplete
                 && !gameData.combatDamagePhase1Complete
                 && anyFirstestStrike) {
             if (!gameData.combatDamageFirstestStrikeAssignmentPhase
-                    && collectManualAssignments(gameData, state, blockerMap, atkBf, defBf,
+                    && collectManualAssignments(gameData, blockerMap, atkBf, defBf,
                     DamagePhase.FIRSTEST_STRIKE)) {
-                gameData.combatDamagePhase1State = savePhase1State(state, blockerMap, anyFirstStrike);
+                gameData.combatDamageBlockerMap = blockerMap;
                 gameData.combatDamageFirstestStrikeAssignmentPhase = true;
                 sendNextCombatDamageAssignment(gameData, atkBf, defBf, activeId, defenderId);
                 return CombatResult.DONE;
@@ -221,7 +215,7 @@ public class CombatDamageService {
             gameData.combatDamageFirstestStrikeAssignmentPhase = false;
             gameData.combatDamagePlayerAssignments.clear();
             gameData.combatDamageBlockerAssignments.clear();
-            gameData.combatDamagePhase1State = null;
+            gameData.combatDamageBlockerMap = null;
             gameData.combatDamageFirstestStrikeStepComplete = true;
             return result;
         }
@@ -234,9 +228,9 @@ public class CombatDamageService {
             // dealing first-strike damage; the collected assignments are consumed by this step
             // only — a double striker assigns its regular-step damage anew.
             if (!gameData.combatDamageFirstStrikeAssignmentPhase
-                    && collectManualAssignments(gameData, state, blockerMap, atkBf, defBf,
+                    && collectManualAssignments(gameData, blockerMap, atkBf, defBf,
                     DamagePhase.FIRST_STRIKE)) {
-                gameData.combatDamagePhase1State = savePhase1State(state, blockerMap, anyFirstStrike);
+                gameData.combatDamageBlockerMap = blockerMap;
                 gameData.combatDamageFirstStrikeAssignmentPhase = true;
                 sendNextCombatDamageAssignment(gameData, atkBf, defBf, activeId, defenderId);
                 return CombatResult.DONE;
@@ -255,16 +249,16 @@ public class CombatDamageService {
             gameData.combatDamageFirstStrikeAssignmentPhase = false;
             gameData.combatDamagePlayerAssignments.clear();
             gameData.combatDamageBlockerAssignments.clear();
-            gameData.combatDamagePhase1State = null;
+            gameData.combatDamageBlockerMap = null;
             gameData.combatDamageFirstStrikeStepComplete = true;
             return result;
         }
 
         // Check if any regular-step attackers or multi-blocking creatures need manual damage assignment
         if (!gameData.combatDamagePhase1Complete
-                && collectManualAssignments(gameData, state, blockerMap, atkBf, defBf,
+                && collectManualAssignments(gameData, blockerMap, atkBf, defBf,
                 DamagePhase.REGULAR)) {
-            gameData.combatDamagePhase1State = savePhase1State(state, blockerMap, anyFirstStrike);
+            gameData.combatDamageBlockerMap = blockerMap;
             gameData.combatDamagePhase1Complete = true;
             sendNextCombatDamageAssignment(gameData, atkBf, defBf, activeId, defenderId);
             return CombatResult.DONE;
@@ -706,13 +700,13 @@ public class CombatDamageService {
             gameData.combatDamageFirstestStrikeAssignmentPhase = false;
             gameData.combatDamagePlayerAssignments.clear();
             gameData.combatDamageBlockerAssignments.clear();
-            gameData.combatDamagePhase1State = null;
+            gameData.combatDamageBlockerMap = null;
             gameData.combatDamageFirstestStrikeStepComplete = true;
         } else if (phase == DamagePhase.FIRST_STRIKE) {
             gameData.combatDamageFirstStrikeAssignmentPhase = false;
             gameData.combatDamagePlayerAssignments.clear();
             gameData.combatDamageBlockerAssignments.clear();
-            gameData.combatDamagePhase1State = null;
+            gameData.combatDamageBlockerMap = null;
             gameData.combatDamageFirstStrikeStepComplete = true;
         } else {
             gameData.combatDamageFirstestStrikeStepComplete = false;
@@ -974,12 +968,8 @@ public class CombatDamageService {
 
         // CR 702.22j — a blocked attacker's combat damage is assigned by the defending player (not
         // the active player) when any of its living blockers has banding.
-        CombatDamagePhase1State authState = gameData.combatDamagePhase1State;
-        List<Integer> authLivingBlockers = new ArrayList<>();
-        for (int i : authState.blockerMap.getOrDefault(attackerIndex, List.of())) {
-            if (!authState.deadDefenderIndices.contains(i)) authLivingBlockers.add(i);
-        }
-        UUID expectedAssigner = attackerDamageAssigner(gameData, atk, authLivingBlockers, defBf, activeId, defenderId);
+        List<Integer> blockers = gameData.combatDamageBlockerMap.getOrDefault(attackerIndex, List.of());
+        UUID expectedAssigner = attackerDamageAssigner(gameData, atk, blockers, defBf, activeId, defenderId);
         if (!player.getId().equals(expectedAssigner)) {
             throw new IllegalStateException(expectedAssigner.equals(defenderId)
                     ? "Only the defending player can assign this attacker's combat damage"
@@ -1000,13 +990,6 @@ public class CombatDamageService {
         }
 
         // Validate targets
-        CombatDamagePhase1State p1 = gameData.combatDamagePhase1State;
-        List<Integer> blkIndices = p1.blockerMap.get(attackerIndex);
-        List<Integer> livingBlockers = new ArrayList<>();
-        for (int i : blkIndices) {
-            if (!p1.deadDefenderIndices.contains(i)) livingBlockers.add(i);
-        }
-
         // Determine the overflow target: the player or planeswalker being attacked
         UUID overflowTargetId = atk.getAttackTarget() != null ? atk.getAttackTarget() : defenderId;
 
@@ -1014,14 +997,14 @@ public class CombatDamageService {
         // (e.g. Cunning Giant): every defending creature (and the defending player) is a legal
         // target, but the entire combat damage must go to a single recipient (CR 510.1c — an
         // unblocked creature's combat damage isn't divided).
-        boolean unblockedRedirect = livingBlockers.isEmpty()
+        boolean unblockedRedirect = blockers.isEmpty()
                 && !atk.isBlockedWithoutBlockers()
                 && canRedirectUnblockedDamageToDefendingCreature(gameData, atk, defBf);
         boolean assignsAmongDefendingPlayerAndCreatures =
                 assignsCombatDamageAmongDefendingPlayerAndCreatures(gameData, atk);
 
         Set<UUID> validTargetIds = new HashSet<>();
-        for (int blkIdx : livingBlockers) {
+        for (int blkIdx : blockers) {
             validTargetIds.add(defBf.get(blkIdx).getId());
         }
         if (unblockedRedirect) {
@@ -1043,7 +1026,7 @@ public class CombatDamageService {
                 || assignsCombatDamageAsThoughUnblocked(gameData, atk)
                 || unblockedRedirect
                 || (assignsAmongDefendingPlayerAndCreatures
-                && (unblockedRedirect || (livingBlockers.isEmpty() && !atk.isBlockedWithoutBlockers())
+                && (unblockedRedirect || (blockers.isEmpty() && !atk.isBlockedWithoutBlockers())
                 || Objects.equals(overflowTargetId, defenderId)));
         if (canTargetOverflow) {
             validTargetIds.add(overflowTargetId);
@@ -1065,7 +1048,7 @@ public class CombatDamageService {
                         "Unblocked combat damage must be assigned to a single recipient");
             }
         }
-        if (!livingBlockers.isEmpty() && assignsCombatDamageAsThoughUnblocked(gameData, atk)
+        if (!blockers.isEmpty() && assignsCombatDamageAsThoughUnblocked(gameData, atk)
                 && !assignsAmongDefendingPlayerAndCreatures
                 && !gameQueryService.hasKeyword(gameData, atk, Keyword.TRAMPLE)
                 && assignments.getOrDefault(overflowTargetId, 0) > 0
@@ -1088,9 +1071,9 @@ public class CombatDamageService {
                 && assignments.entrySet().stream().noneMatch(e ->
                         !e.getKey().equals(overflowTargetId) && e.getValue() > 0))) {
             boolean atkHasDeathtouchForValidation = gameQueryService.hasKeyword(gameData, atk, Keyword.DEATHTOUCH);
-            for (int blkIdx : livingBlockers) {
+            for (int blkIdx : blockers) {
                 Permanent blk = defBf.get(blkIdx);
-                int alreadyTaken = blk.getMarkedDamage() + p1.defDamageTaken.getOrDefault(blkIdx, 0);
+                int alreadyTaken = blk.getMarkedDamage();
                 int lethal = atkHasDeathtouchForValidation
                         ? Math.max(0, 1 - alreadyTaken)
                         : Math.max(0, gameQueryService.getLethalDamageThreshold(gameData, blk) - alreadyTaken);
@@ -1112,7 +1095,7 @@ public class CombatDamageService {
                     (gameData.playerIds.contains(overflowTargetId) ? "defending player" : "planeswalker"));
         }
 
-        boolean unblocked = livingBlockers.isEmpty() && !atk.isBlockedWithoutBlockers();
+        boolean unblocked = blockers.isEmpty() && !atk.isBlockedWithoutBlockers();
         if (assignsAmongDefendingPlayerAndCreatures && unblocked
                 && !Objects.equals(overflowTargetId, defenderId)
                 && assignments.getOrDefault(overflowTargetId, 0) > 0
@@ -1180,7 +1163,7 @@ public class CombatDamageService {
         // CR 702.22k — the active player (not the defending player) divides this blocker's damage
         // when the blocker is blocking any attacker with banding.
         UUID expectedAssigner = blockerDamageAssigner(gameData, blockerIndex,
-                gameData.combatDamagePhase1State, atkBf, activeId, defenderId);
+                atkBf, activeId, defenderId);
         if (!player.getId().equals(expectedAssigner)) {
             throw new IllegalStateException(expectedAssigner.equals(activeId)
                     ? "Only the active player can divide this blocker's combat damage"
@@ -1200,10 +1183,8 @@ public class CombatDamageService {
                     + ") must equal blocker's combat damage (" + totalDamage + ")");
         }
 
-        CombatDamagePhase1State p1 = gameData.combatDamagePhase1State;
         Set<UUID> validTargetIds = new HashSet<>();
-        for (var bEntry : p1.blockerMap.entrySet()) {
-            if (p1.deadAttackerIndices.contains(bEntry.getKey())) continue;
+        for (var bEntry : gameData.combatDamageBlockerMap.entrySet()) {
             if (bEntry.getValue().contains(blockerIndex)) {
                 validTargetIds.add(atkBf.get(bEntry.getKey()).getId());
             }
@@ -1226,13 +1207,12 @@ public class CombatDamageService {
             validTargetIds.add(activeId);
             if (assignments.getOrDefault(activeId, 0) > 0) {
                 boolean blockerHasDeathtouch = gameQueryService.hasKeyword(gameData, blk, Keyword.DEATHTOUCH);
-                for (var bEntry : p1.blockerMap.entrySet()) {
-                    int atkIdx = bEntry.getKey();
-                    if (p1.deadAttackerIndices.contains(atkIdx) || !bEntry.getValue().contains(blockerIndex)) {
+                for (var bEntry : gameData.combatDamageBlockerMap.entrySet()) {
+                    if (!bEntry.getValue().contains(blockerIndex)) {
                         continue;
                     }
-                    Permanent attacker = atkBf.get(atkIdx);
-                    int alreadyTaken = attacker.getMarkedDamage() + p1.atkDamageTaken.getOrDefault(atkIdx, 0);
+                    Permanent attacker = atkBf.get(bEntry.getKey());
+                    int alreadyTaken = attacker.getMarkedDamage();
                     int lethal = blockerHasDeathtouch
                             ? Math.max(0, 1 - alreadyTaken)
                             : Math.max(0, gameQueryService.getLethalDamageThreshold(gameData, attacker) - alreadyTaken);
@@ -1294,18 +1274,15 @@ public class CombatDamageService {
      * it assigns damage as the face-down creature (CR 101.2). The turn-up triggers are collected by
      * the next state-based-action pass. Returns whether any creature was turned face up.
      */
-    private boolean turnMaskedCombatantsFaceUp(GameData gameData, CombatDamageState state, DamagePhase phase,
+    private boolean turnMaskedCombatantsFaceUp(GameData gameData, DamagePhase phase,
                                                DamagePhaseSnapshot snap,
                                                Map<Integer, List<Integer>> blockerMap,
                                                List<Permanent> atkBf, List<Permanent> defBf) {
         boolean turnedUp = false;
         for (var entry : blockerMap.entrySet()) {
             int atkIdx = entry.getKey();
-            if (!(phase == DamagePhase.REGULAR && state.deadAttackerIndices.contains(atkIdx))) {
-                turnedUp |= turnMaskedCombatantFaceUp(gameData, atkBf.get(atkIdx), snap.attackerStats().get(atkIdx), phase);
-            }
+            turnedUp |= turnMaskedCombatantFaceUp(gameData, atkBf.get(atkIdx), snap.attackerStats().get(atkIdx), phase);
             for (int blkIdx : entry.getValue()) {
-                if (phase == DamagePhase.REGULAR && state.deadDefenderIndices.contains(blkIdx)) continue;
                 turnedUp |= turnMaskedCombatantFaceUp(gameData, defBf.get(blkIdx), snap.defenderStats().get(blkIdx), phase);
             }
         }
@@ -1342,7 +1319,7 @@ public class CombatDamageService {
         // Illusionary Mask: a masked face-down creature that would assign combat damage is turned
         // face up first and assigns damage as the face-up creature, so re-snapshot after turning up.
         DamagePhaseSnapshot snap = turnMaskedCombatantsFaceUp(
-                gameData, state, phase, initialSnap, blockerMap, atkBf, defBf)
+                gameData, phase, initialSnap, blockerMap, atkBf, defBf)
                 ? snapshotDamagePhase(gameData, blockerMap, atkBf, defBf)
                 : initialSnap;
         if (phase == DamagePhase.FIRSTEST_STRIKE) {
@@ -1371,8 +1348,7 @@ public class CombatDamageService {
             });
         }
 
-        Map<Integer, Integer> blockerDamage = precomputeBlockerDamage(
-                snap, blockerMap, state.deadDefenderIndices, phase);
+        Map<Integer, Integer> blockerDamage = precomputeBlockerDamage(snap, blockerMap, phase);
 
         // Track remaining damage for multi-blocking creatures (CR 510.1c-d)
         Map<Integer, Integer> blockerRemainingDamage = new HashMap<>(blockerDamage);
@@ -1381,7 +1357,6 @@ public class CombatDamageService {
         // to one has no division to make and assigns all its combat damage to the survivor.
         Map<Integer, Integer> livingAttackersPerBlocker = new HashMap<>();
         for (var countEntry : blockerMap.entrySet()) {
-            if (phase == DamagePhase.REGULAR && state.deadAttackerIndices.contains(countEntry.getKey())) continue;
             for (int blkIdx : countEntry.getValue()) {
                 livingAttackersPerBlocker.merge(blkIdx, 1, Integer::sum);
             }
@@ -1390,8 +1365,6 @@ public class CombatDamageService {
         for (var entry : blockerMap.entrySet()) {
             int atkIdx = entry.getKey();
             List<Integer> blkIndices = entry.getValue();
-
-            if (phase == DamagePhase.REGULAR && state.deadAttackerIndices.contains(atkIdx)) continue;
 
             Permanent atk = atkBf.get(atkIdx);
             CombatantStats atkStats = snap.attackerStats().get(atkIdx);
@@ -1405,7 +1378,7 @@ public class CombatDamageService {
                 if (atkParticipates && !atkStats.assignsNoCombatDamage()) {
                     if (phase != DamagePhase.FIRSTEST_STRIKE) {
                         applyPlayerAssignedDamage(gameData, state, atk, atkStats, defBf,
-                                playerAssignment, activeId, defenderId,
+                                playerAssignment, defenderId,
                                 assignsCombatDamageAmongDefendingPlayerAndCreatures(gameData, atk),
                                 blkIndices.isEmpty() && !atk.isBlockedWithoutBlockers());
                     }
@@ -1423,13 +1396,12 @@ public class CombatDamageService {
             } else {
                 if (atkParticipates && !atkStats.assignsNoCombatDamage()) {
                     distributeAttackerDamageToBlockers(gameData, state, atk, atkStats, blkIndices, defBf,
-                            activeId, defenderId, phase, snap);
+                            defenderId, phase, snap);
                 }
             }
 
             if (!blkIndices.isEmpty()) {
                 for (int blkIdx : blkIndices) {
-                    if (phase == DamagePhase.REGULAR && state.deadDefenderIndices.contains(blkIdx)) continue;
                     Permanent blk = defBf.get(blkIdx);
                     CombatantStats blkStats = snap.defenderStats().get(blkIdx);
                     boolean blkParticipates = blkStats.participatesInDamagePhase(phase);
@@ -1452,7 +1424,7 @@ public class CombatDamageService {
                             } else {
                                 // No collected division (e.g. AI shortcut path): fall back to
                                 // lethal-in-order, a legal default division.
-                                int atkDamageSoFar = atk.getMarkedDamage() + state.atkDamageTaken.getOrDefault(atkIdx, 0);
+                                int atkDamageSoFar = atk.getMarkedDamage();
                                 int lethalNeeded = blkStats.deathtouch()
                                         ? Math.max(0, 1 - atkDamageSoFar)
                                         : Math.max(0, atkStats.lethalDamageThreshold() - atkDamageSoFar);
@@ -1460,11 +1432,7 @@ public class CombatDamageService {
                             }
                             blockerRemainingDamage.put(blkIdx, blkRemaining - assignedDmg);
                         }
-                        int actualDmg = assignedDmg;
-                        if (!applyCombatCreatureDamage(gameData, state, blk, blkStats, atk, actualDmg)) {
-                            state.combatDamageDealt.merge(blk, actualDmg, Integer::sum);
-                            recordCombatDamageToCreature(gameData, state, blk, defenderId, atk, actualDmg);
-                        }
+                        applyCombatCreatureDamage(gameData, state, blk, blkStats, atk, assignedDmg);
                     }
                 }
             }
@@ -1477,8 +1445,7 @@ public class CombatDamageService {
             if (!assignsCombatDamageAmongDefendingPlayerAndCreatures(gameData, blocker)
                     && !gameQueryService.hasKeyword(gameData, blocker, Keyword.TANTRUM)
                     || stats == null || !stats.participatesInDamagePhase(phase)
-                    || stats.assignsNoCombatDamage()
-                    || (phase == DamagePhase.REGULAR && state.deadDefenderIndices.contains(blockerIndex))) continue;
+                    || stats.assignsNoCombatDamage()) continue;
             Map<UUID, Integer> assignments = assignmentEntry.getValue();
             if (gameQueryService.hasKeyword(gameData, blocker, Keyword.TANTRUM)) {
                 int playerDamage = assignments.getOrDefault(activeId, 0);
@@ -1495,10 +1462,7 @@ public class CombatDamageService {
                 Permanent target = defBf.get(targetIndex);
                 int damage = assignments.getOrDefault(target.getId(), 0);
                 if (damage <= 0) continue;
-                if (!applyCombatCreatureDamage(gameData, state, blocker, stats, target, damage)) {
-                    state.combatDamageDealt.merge(blocker, damage, Integer::sum);
-                    recordCombatDamageToCreature(gameData, state, blocker, defenderId, target, damage);
-                }
+                applyCombatCreatureDamage(gameData, state, blocker, stats, target, damage);
             }
         }
         // When combat damage uses the stack, the assignment is final but the damage is dealt (and its
@@ -1596,32 +1560,25 @@ public class CombatDamageService {
                                                      Permanent atk, CombatantStats atkStats,
                                                      List<Integer> blkIndices,
                                                      List<Permanent> defBf,
-                                                     UUID activeId, UUID defenderId,
+                                                     UUID defenderId,
                                                      DamagePhase phase, DamagePhaseSnapshot snap) {
         boolean atkHasDeathtouch = atkStats.deathtouch();
         int remaining = atkStats.combatDamage();
-        List<Integer> damageRecipients = blkIndices.stream()
-                .filter(blkIdx -> phase != DamagePhase.REGULAR || !state.deadDefenderIndices.contains(blkIdx))
-                .toList();
-        for (int i = 0; i < damageRecipients.size(); i++) {
-            int blkIdx = damageRecipients.get(i);
+        for (int i = 0; i < blkIndices.size(); i++) {
+            int blkIdx = blkIndices.get(i);
             Permanent blk = defBf.get(blkIdx);
-            int blockerDamageSoFar = blk.getMarkedDamage() + state.defDamageTaken.getOrDefault(blkIdx, 0);
+            int blockerDamageSoFar = blk.getMarkedDamage();
             int lethalNeeded = atkHasDeathtouch
                     ? Math.max(0, 1 - blockerDamageSoFar)
                     : snap.defenderStats().get(blkIdx).lethalDamageThreshold() - blockerDamageSoFar;
-            int dmg = i == damageRecipients.size() - 1 && !atkStats.trample()
+            int dmg = i == blkIndices.size() - 1 && !atkStats.trample()
                     ? remaining
                     : Math.min(remaining, Math.max(0, lethalNeeded));
-            if (!applyCombatCreatureDamage(gameData, state, atk, atkStats, blk, dmg)) {
-                state.combatDamageDealt.merge(atk, dmg, Integer::sum);
-                recordCombatDamageToCreature(gameData, state, atk, activeId, blk, dmg);
-            }
+            applyCombatCreatureDamage(gameData, state, atk, atkStats, blk, dmg);
             remaining -= dmg;
         }
         if (remaining > 0 && atkStats.trample() && phase != DamagePhase.FIRSTEST_STRIKE) {
-            int doubledRemaining = remaining;
-            accumulatePlayerDamage(gameData, atk, atkStats, doubledRemaining, defenderId, state, false);
+            accumulatePlayerDamage(gameData, atk, atkStats, remaining, defenderId, state, false);
         }
     }
 
@@ -1629,7 +1586,7 @@ public class CombatDamageService {
                                             Permanent atk, CombatantStats atkStats,
                                             List<Permanent> defBf,
                                             Map<UUID, Integer> playerAssignment,
-                                            UUID activeId, UUID defenderId,
+                                            UUID defenderId,
                                             boolean assignsAmongDefendingPlayerAndCreatures,
                                             boolean sourceUnblocked) {
         UUID overflowTargetId = atk.getAttackTarget() != null ? atk.getAttackTarget() : defenderId;
@@ -1641,32 +1598,19 @@ public class CombatDamageService {
                     && targetId.equals(defenderId) && !targetId.equals(overflowTargetId);
             if (targetId.equals(overflowTargetId) || assignedToDefendingPlayer) {
                 // Overflow damage to the attack target (player or planeswalker)
-                int actualDmg = dmg;
                 if (assignedToDefendingPlayer) {
-                    accumulatePlayerDamageToPlayer(gameData, atk, atkStats, actualDmg, defenderId,
+                    accumulatePlayerDamageToPlayer(gameData, atk, atkStats, dmg, defenderId,
                             state, sourceUnblocked);
                 } else {
-                    accumulatePlayerDamage(gameData, atk, atkStats, actualDmg, defenderId,
+                    accumulatePlayerDamage(gameData, atk, atkStats, dmg, defenderId,
                             state, sourceUnblocked);
                 }
             } else {
                 // Damage assigned to a defending creature. For a blocked attacker this is one of
                 // its blockers; for an unblocked redirect (e.g. Cunning Giant) it can be any
-                // defending creature, so search the whole defending battlefield by index.
-                int targetIdx = -1;
-                for (int i = 0; i < defBf.size(); i++) {
-                    if (defBf.get(i).getId().equals(targetId)) {
-                        targetIdx = i;
-                        break;
-                    }
-                }
-                if (targetIdx >= 0) {
-                    Permanent blk = defBf.get(targetIdx);
-                    if (!applyCombatCreatureDamage(gameData, state, atk, atkStats, blk, dmg)) {
-                        state.combatDamageDealt.merge(atk, dmg, Integer::sum);
-                        recordCombatDamageToCreature(gameData, state, atk, activeId, blk, dmg);
-                    }
-                }
+                // defending creature, so search the whole defending battlefield.
+                defBf.stream().filter(permanent -> permanent.getId().equals(targetId)).findFirst().ifPresent(creature ->
+                        applyCombatCreatureDamage(gameData, state, atk, atkStats, creature, dmg));
             }
         }
     }
@@ -1762,10 +1706,10 @@ public class CombatDamageService {
     private void updateMarkedDamageFromCombat(GameData gameData, List<Permanent> atkBf, List<Permanent> defBf,
                                                CombatDamageState state) {
         applyStepDamageToPermanents(gameData, atkBf, state.atkDamageTaken,
-                state.unpreventableAtkDamageTaken, state.deathtouchDamagedAttackerIndices,
+                state.deathtouchDamagedAttackerIndices,
                 state.atkDamageTakenBySource, state);
         applyStepDamageToPermanents(gameData, defBf, state.defDamageTaken,
-                state.unpreventableDefDamageTaken, state.deathtouchDamagedDefenderIndices,
+                state.deathtouchDamagedDefenderIndices,
                 state.defDamageTakenBySource, state);
         List<Permanent> shuffledIn = List.copyOf(state.permanentsToShuffleAfterDamage.values());
         permanentRemovalService.removeTogether(gameData, shuffledIn, () -> {
@@ -1784,7 +1728,6 @@ public class CombatDamageService {
      */
     private void applyStepDamageToPermanents(GameData gameData, List<Permanent> battlefield,
                                               Map<Integer, Integer> damageTaken,
-                                              Map<Integer, Integer> unpreventableDamageTaken,
                                               Set<Integer> deathtouchIndices,
                                               Map<Integer, Map<UUID, Integer>> damageTakenBySource,
                                               CombatDamageState state) {
@@ -1939,8 +1882,6 @@ public class CombatDamageService {
             CombatDamageState recipientState = new CombatDamageState();
             recipientState.damageToDefendingPlayer = state.normalDamageToPlayers.getOrDefault(recipientId, 0);
             recipientState.poisonDamageToDefendingPlayer = state.infectDamageToPlayers.getOrDefault(recipientId, 0);
-            recipientState.unpreventableDamageToDefendingPlayer =
-                    state.unpreventableDamageToPlayers.getOrDefault(recipientId, 0);
             recipientState.defenderDamageAsInfect = damageAsInfect.get(recipientId);
             recipientState.lifelinkGains.putAll(state.lifelinkGains);
             Integer redirectedDamage = state.redirectedLifeLossDamage.remove(recipientId);
@@ -2427,16 +2368,13 @@ public class CombatDamageService {
 
     private Map<Integer, Integer> precomputeBlockerDamage(DamagePhaseSnapshot snap,
                                                            Map<Integer, List<Integer>> blockerMap,
-                                                           Set<Integer> deadDefenderIndices,
                                                            DamagePhase phase) {
         Map<Integer, Integer> blockerDamage = new HashMap<>();
         for (List<Integer> blkList : blockerMap.values()) {
             for (int blkIdx : blkList) {
                 CombatantStats blkStats = snap.defenderStats().get(blkIdx);
-                if (phase != DamagePhase.REGULAR || !deadDefenderIndices.contains(blkIdx)) {
-                    if (blkStats.participatesInDamagePhase(phase)) {
-                        blockerDamage.putIfAbsent(blkIdx, blkStats.combatDamage());
-                    }
+                if (blkStats.participatesInDamagePhase(phase)) {
+                    blockerDamage.putIfAbsent(blkIdx, blkStats.combatDamage());
                 }
             }
         }
@@ -2464,10 +2402,9 @@ public class CombatDamageService {
     }
 
     /**
-     * Collects combat damage {@code source} assigns to the creature {@code target}. Returns whether
-     * the damage is taken care of, so the caller must not count it as dealt yet.
+     * Collects combat damage {@code source} assigns to the creature {@code target}.
      */
-    private boolean applyCombatCreatureDamage(GameData gameData, CombatDamageState state,
+    private void applyCombatCreatureDamage(GameData gameData, CombatDamageState state,
                                            Permanent source, CombatantStats sourceStats,
                                            Permanent target, int damage) {
         if (!gameData.damageCantBePreventedOrRedirected(target.getId())
@@ -2475,10 +2412,9 @@ public class CombatDamageService {
             damagePreventionService.applyAllByCreaturesPreventionLifeGain(gameData,
                     gameQueryService.applyDamageReplacementEffects(gameData, damage),
                     gameQueryService.findPermanentController(gameData, target.getId()), true);
-            return true;
+            return;
         }
         collectCombatDamage(gameData, state, source, sourceStats, target.getId(), target, damage, false);
-        return true;
     }
 
     /**
@@ -2789,10 +2725,6 @@ public class CombatDamageService {
             } else {
                 state.damageToDefendingPlayer = SaturatingMath.add(state.damageToDefendingPlayer, amount);
                 state.normalDamageToPlayers.merge(playerId, amount, SaturatingMath::add);
-                if (portion.unpreventable()) {
-                    state.unpreventableDamageToDefendingPlayer = SaturatingMath.add(state.unpreventableDamageToDefendingPlayer, amount);
-                    state.unpreventableDamageToPlayers.merge(playerId, amount, Integer::sum);
-                }
             }
         }
     }
@@ -2833,8 +2765,6 @@ public class CombatDamageService {
         int index = attackerSide ? attackerIndex : gameData.playerBattlefields.getOrDefault(
                 gameQueryService.getOpponentId(gameData, gameData.activePlayerId), List.of()).indexOf(target);
         Map<Integer, Integer> damageTaken = attackerSide ? state.atkDamageTaken : state.defDamageTaken;
-        Map<Integer, Integer> unpreventableTaken = attackerSide
-                ? state.unpreventableAtkDamageTaken : state.unpreventableDefDamageTaken;
         Set<Integer> deathtouchIndices = attackerSide
                 ? state.deathtouchDamagedAttackerIndices : state.deathtouchDamagedDefenderIndices;
         Map<Integer, Map<UUID, Integer>> takenBySource = attackerSide
@@ -2856,9 +2786,6 @@ public class CombatDamageService {
                 damageTaken.merge(index, amount, SaturatingMath::add);
                 takenBySource.computeIfAbsent(index, ignored -> new HashMap<>())
                         .merge(source.getId(), amount, SaturatingMath::add);
-                if (portion.unpreventable()) {
-                    unpreventableTaken.merge(index, amount, SaturatingMath::add);
-                }
                 if (portion.deathtouch()) {
                     deathtouchIndices.add(index);
                 }
@@ -3155,7 +3082,7 @@ public class CombatDamageService {
      * more attackers, whose division belongs to the defending player. Fills the pending-index
      * lists on {@link GameData} and reports whether any prompt is needed.
      */
-    private boolean collectManualAssignments(GameData gameData, CombatDamageState state,
+    private boolean collectManualAssignments(GameData gameData,
                                              Map<Integer, List<Integer>> blockerMap,
                                              List<Permanent> atkBf, List<Permanent> defBf,
                                              DamagePhase phase) {
@@ -3165,7 +3092,6 @@ public class CombatDamageService {
             Map<Integer, Integer> livingAttackersPerBlocker = new LinkedHashMap<>();
             for (var bEntry : blockerMap.entrySet()) {
                 int bAtkIdx = bEntry.getKey();
-                if (phase == DamagePhase.REGULAR && state.deadAttackerIndices.contains(bAtkIdx)) continue;
                 Permanent bAtk = atkBf.get(bAtkIdx);
                 for (int blkIdx : bEntry.getValue()) {
                     livingAttackersPerBlocker.merge(blkIdx, 1, Integer::sum);
@@ -3182,15 +3108,8 @@ public class CombatDamageService {
                 }
                 if (!participates) continue;
                 if (gameData.assignsNoCombatDamage(bAtk.getId())) continue;
-                List<Integer> livingBlockers = new ArrayList<>();
-                for (int i : bEntry.getValue()) {
-                    if (!state.deadDefenderIndices.contains(i)) livingBlockers.add(i);
-                }
-                if (phase != DamagePhase.FIRSTEST_STRIKE
-                        && needsManualDamageAssignment(gameData, bAtk, livingBlockers, defBf)
-                        || phase == DamagePhase.FIRSTEST_STRIKE
-                        && !livingBlockers.isEmpty()
-                        && needsManualDamageAssignment(gameData, bAtk, livingBlockers, defBf)) {
+                if ((phase != DamagePhase.FIRSTEST_STRIKE || !bEntry.getValue().isEmpty())
+                        && needsManualDamageAssignment(gameData, bAtk, bEntry.getValue(), defBf)) {
                     attackers.add(bAtkIdx);
                 }
             }
@@ -3203,7 +3122,6 @@ public class CombatDamageService {
                 if (countEntry.getValue() < 2
                         && !assignsCombatDamageAmongDefendingPlayerAndCreatures(gameData, defBf.get(blkIdx))
                         && !gameQueryService.hasKeyword(gameData, defBf.get(blkIdx), Keyword.TANTRUM)) continue;
-                if (state.deadDefenderIndices.contains(blkIdx)) continue;
                 Permanent blk = defBf.get(blkIdx);
                 boolean blkFirstStrike = gameQueryService.hasKeyword(gameData, blk, Keyword.FIRST_STRIKE);
                 boolean blkDoubleStrike = gameQueryService.hasKeyword(gameData, blk, Keyword.DOUBLE_STRIKE);
@@ -3301,12 +3219,11 @@ public class CombatDamageService {
      * blocks. Normally the defending player (CR 510.1d), but the active player instead when the
      * blocker is blocking any attacker with banding or a named bands-with-other pair.
      */
-    private UUID blockerDamageAssigner(GameData gameData, int blkIdx, CombatDamagePhase1State p1,
+    private UUID blockerDamageAssigner(GameData gameData, int blkIdx,
                                        List<Permanent> atkBf, UUID activeId, UUID defenderId) {
         List<Permanent> blockedAttackers = new ArrayList<>();
-        for (var bEntry : p1.blockerMap.entrySet()) {
+        for (var bEntry : gameData.combatDamageBlockerMap.entrySet()) {
             int atkIdx = bEntry.getKey();
-            if (p1.deadAttackerIndices.contains(atkIdx)) continue;
             if (!bEntry.getValue().contains(blkIdx)) continue;
             blockedAttackers.add(atkBf.get(atkIdx));
             if (gameQueryService.hasKeyword(gameData, atkBf.get(atkIdx), Keyword.BANDING)) {
@@ -3329,84 +3246,6 @@ public class CombatDamageService {
         return false;
     }
 
-    private void restorePhase1State(GameData gameData, CombatDamageState state) {
-        CombatDamagePhase1State p1 = gameData.combatDamagePhase1State;
-        state.deadAttackerIndices.addAll(p1.deadAttackerIndices);
-        state.deadDefenderIndices.addAll(p1.deadDefenderIndices);
-        state.atkDamageTaken.putAll(p1.atkDamageTaken);
-        state.defDamageTaken.putAll(p1.defDamageTaken);
-        state.damageToDefendingPlayer = p1.damageToDefendingPlayer;
-        state.unpreventableDamageToDefendingPlayer = p1.unpreventableDamageToDefendingPlayer;
-        state.unpreventableAtkDamageTaken.putAll(p1.unpreventableAtkDamageTaken);
-        state.unpreventableDefDamageTaken.putAll(p1.unpreventableDefDamageTaken);
-        state.damageRedirectedToGuard = p1.damageRedirectedToGuard;
-        state.deathtouchDamageRedirectedToGuard = p1.deathtouchDamageRedirectedToGuard;
-        if (p1.damageToPlaneswalkers != null) {
-            state.damageToPlaneswalkers.putAll(p1.damageToPlaneswalkers);
-        }
-        for (var e : p1.combatDamageDealt.entrySet()) {
-            Permanent perm = gameQueryService.findPermanentById(gameData, e.getKey());
-            if (perm != null) state.combatDamageDealt.put(perm, e.getValue());
-        }
-        for (var e : p1.combatDamageDealtToPlayer.entrySet()) {
-            Permanent perm = gameQueryService.findPermanentById(gameData, e.getKey());
-            if (perm != null) state.combatDamageDealtToPlayer.put(perm, e.getValue());
-        }
-        for (var e : p1.combatDamageDealtToCreatures.entrySet()) {
-            Permanent perm = gameQueryService.findPermanentById(gameData, e.getKey());
-            if (perm != null) state.combatDamageDealtToCreatures.put(perm, new ArrayList<>(e.getValue()));
-        }
-        state.combatDamageToBlockingCreatureSources.addAll(p1.combatDamageToBlockingCreatureSources);
-        for (var e : p1.combatDamageDealerControllers.entrySet()) {
-            Permanent perm = gameQueryService.findPermanentById(gameData, e.getKey());
-            if (perm != null) state.combatDamageDealerControllers.put(perm, e.getValue());
-        }
-        for (var e : p1.combatDamageAmountsToCreatures.entrySet()) {
-            Permanent perm = gameQueryService.findPermanentById(gameData, e.getKey());
-            if (perm != null) state.combatDamageAmountsToCreatures.put(perm, new HashMap<>(e.getValue()));
-        }
-        state.deathtouchDamagedAttackerIndices.addAll(p1.deathtouchDamagedAttackerIndices);
-        state.deathtouchDamagedDefenderIndices.addAll(p1.deathtouchDamagedDefenderIndices);
-    }
-
-    private CombatDamagePhase1State savePhase1State(CombatDamageState state,
-                                                     Map<Integer, List<Integer>> blockerMap,
-                                                     boolean anyFirstStrike) {
-        Map<UUID, Integer> dealtByUUID = new HashMap<>();
-        for (var e : state.combatDamageDealt.entrySet()) {
-            dealtByUUID.put(e.getKey().getId(), e.getValue());
-        }
-        Map<UUID, Integer> dealtToPlayerByUUID = new HashMap<>();
-        for (var e : state.combatDamageDealtToPlayer.entrySet()) {
-            dealtToPlayerByUUID.put(e.getKey().getId(), e.getValue());
-        }
-        Map<UUID, List<UUID>> dealtToCreaturesByUUID = new HashMap<>();
-        for (var e : state.combatDamageDealtToCreatures.entrySet()) {
-            dealtToCreaturesByUUID.put(e.getKey().getId(), new ArrayList<>(e.getValue()));
-        }
-        Map<UUID, UUID> dealerControllersByUUID = new HashMap<>();
-        for (var e : state.combatDamageDealerControllers.entrySet()) {
-            dealerControllersByUUID.put(e.getKey().getId(), e.getValue());
-        }
-        Map<UUID, Map<UUID, Integer>> damageAmountsByUUID = new HashMap<>();
-        for (var e : state.combatDamageAmountsToCreatures.entrySet()) {
-            damageAmountsByUUID.put(e.getKey().getId(), new HashMap<>(e.getValue()));
-        }
-        return new CombatDamagePhase1State(
-                new TreeSet<>(state.deadAttackerIndices), new TreeSet<>(state.deadDefenderIndices),
-                new HashMap<>(state.atkDamageTaken), new HashMap<>(state.defDamageTaken),
-                dealtByUUID, dealtToPlayerByUUID, dealtToCreaturesByUUID,
-                new HashSet<>(state.combatDamageToBlockingCreatureSources), dealerControllersByUUID,
-                damageAmountsByUUID,
-                state.damageToDefendingPlayer, state.damageRedirectedToGuard,
-                state.deathtouchDamageRedirectedToGuard,
-                new HashMap<>(state.damageToPlaneswalkers),
-                new LinkedHashMap<>(blockerMap), anyFirstStrike,
-                new HashSet<>(state.deathtouchDamagedAttackerIndices), new HashSet<>(state.deathtouchDamagedDefenderIndices),
-                state.unpreventableDamageToDefendingPlayer,
-                new HashMap<>(state.unpreventableAtkDamageTaken), new HashMap<>(state.unpreventableDefDamageTaken));
-    }
-
     private void sendNextCombatDamageAssignment(GameData gameData, List<Permanent> atkBf,
                                                  List<Permanent> defBf, UUID activeId, UUID defenderId) {
         // Attacker assignments first (CR 510.1c before 510.1d); blocker divisions after.
@@ -3416,19 +3255,14 @@ public class CombatDamageService {
         }
         int atkIdx = gameData.combatDamagePendingIndices.get(0);
         Permanent atk = atkBf.get(atkIdx);
-        CombatDamagePhase1State p1 = gameData.combatDamagePhase1State;
-        List<Integer> blkIndices = p1.blockerMap.get(atkIdx);
-        List<Integer> livingBlockers = new ArrayList<>();
-        for (int i : blkIndices) {
-            if (!p1.deadDefenderIndices.contains(i)) livingBlockers.add(i);
-        }
+        List<Integer> blockers = gameData.combatDamageBlockerMap.get(atkIdx);
 
         List<CombatDamageTarget> domainTargets = new ArrayList<>();
         Set<UUID> domainTargetIds = new HashSet<>();
-        for (int blkIdx : livingBlockers) {
+        for (int blkIdx : blockers) {
             Permanent blk = defBf.get(blkIdx);
             int lethalDamageThreshold = gameQueryService.getLethalDamageThreshold(gameData, blk);
-            int damageTaken = p1.defDamageTaken.getOrDefault(blkIdx, 0);
+            int damageTaken = blk.getMarkedDamage();
             domainTargets.add(new CombatDamageTarget(blk.getId(), nameOf(gameData, blk), lethalDamageThreshold, damageTaken, false));
             domainTargetIds.add(blk.getId());
         }
@@ -3439,7 +3273,7 @@ public class CombatDamageService {
                 assignsCombatDamageAmongDefendingPlayerAndCreatures(gameData, atk);
         // Unblocked attacker that may redirect its whole combat damage to one defending creature
         // (e.g. Cunning Giant): offer every defending creature plus the defending player.
-        boolean unblockedRedirect = livingBlockers.isEmpty()
+        boolean unblockedRedirect = blockers.isEmpty()
                 && !atk.isBlockedWithoutBlockers()
                 && canRedirectUnblockedDamageToDefendingCreature(gameData, atk, defBf);
         if (unblockedRedirect) {
@@ -3451,12 +3285,11 @@ public class CombatDamageService {
             }
         }
         if (assignsAmongDefendingPlayerAndCreatures) {
-            for (int defIdx = 0; defIdx < defBf.size(); defIdx++) {
-                Permanent def = defBf.get(defIdx);
+            for (Permanent def : defBf) {
                 if (gameQueryService.isCreature(gameData, def) && domainTargetIds.add(def.getId())) {
                     domainTargets.add(new CombatDamageTarget(def.getId(), nameOf(gameData, def),
                             gameQueryService.getLethalDamageThreshold(gameData, def),
-                            def.getMarkedDamage() + p1.defDamageTaken.getOrDefault(defIdx, 0), false));
+                            def.getMarkedDamage(), false));
                 }
             }
             if (domainTargetIds.add(defenderId)) {
@@ -3465,7 +3298,7 @@ public class CombatDamageService {
             }
         }
         UUID overflowTarget = atk.getAttackTarget() != null ? atk.getAttackTarget() : defenderId;
-        boolean unblocked = livingBlockers.isEmpty() && !atk.isBlockedWithoutBlockers();
+        boolean unblocked = blockers.isEmpty() && !atk.isBlockedWithoutBlockers();
         boolean addOverflow = isTrample || assignsCombatDamageAsThoughUnblocked(gameData, atk)
                 || unblockedRedirect
                 || (assignsAmongDefendingPlayerAndCreatures
@@ -3487,7 +3320,7 @@ public class CombatDamageService {
         int totalDamage = gameQueryService.getEffectiveCombatDamage(gameData, atk);
 
         List<String> blockerDescriptions = new ArrayList<>();
-        for (int i : livingBlockers) {
+        for (int i : blockers) {
             blockerDescriptions.add(FaceDownVisibility.ref(gameData, defBf.get(i)).renderPublic()
                     + " " + gameQueryService.getEffectiveToughness(gameData, defBf.get(i)) + " toughness");
         }
@@ -3496,10 +3329,10 @@ public class CombatDamageService {
                 blockerDescriptions);
 
         // CR 702.22j — route the prompt to the defending player when a banding blocker is present.
-        UUID assigningPlayer = attackerDamageAssigner(gameData, atk, livingBlockers, defBf, activeId, defenderId);
+        UUID assigningPlayer = attackerDamageAssigner(gameData, atk, blockers, defBf, activeId, defenderId);
         // Mirrors the handler's all-or-nothing check: without trample, damage assigned as though
         // the creature weren't blocked can't be split between the attack target and blockers.
-        boolean asThoughUnblockedAlternative = !livingBlockers.isEmpty()
+        boolean asThoughUnblockedAlternative = !blockers.isEmpty()
                 && assignsCombatDamageAsThoughUnblocked(gameData, atk)
                 && !assignsAmongDefendingPlayerAndCreatures
                 && !isTrample;
@@ -3520,17 +3353,15 @@ public class CombatDamageService {
                                                   List<Permanent> defBf, UUID activeId, UUID defenderId) {
         int blkIdx = gameData.combatDamagePendingBlockerIndices.get(0);
         Permanent blk = defBf.get(blkIdx);
-        CombatDamagePhase1State p1 = gameData.combatDamagePhase1State;
 
         List<CombatDamageTarget> domainTargets = new ArrayList<>();
-        for (var bEntry : p1.blockerMap.entrySet()) {
+        for (var bEntry : gameData.combatDamageBlockerMap.entrySet()) {
             int atkIdx = bEntry.getKey();
-            if (p1.deadAttackerIndices.contains(atkIdx)) continue;
             if (!bEntry.getValue().contains(blkIdx)) continue;
             Permanent atk = atkBf.get(atkIdx);
             domainTargets.add(new CombatDamageTarget(atk.getId(), nameOf(gameData, atk),
                     gameQueryService.getLethalDamageThreshold(gameData, atk),
-                    atk.getMarkedDamage() + p1.atkDamageTaken.getOrDefault(atkIdx, 0), false));
+                    atk.getMarkedDamage(), false));
         }
 
         if (assignsCombatDamageAmongDefendingPlayerAndCreatures(gameData, blk)) {
@@ -3555,7 +3386,7 @@ public class CombatDamageService {
 
         // CR 702.22k — route the prompt to the active player when the blocker is blocking a
         // creature with banding.
-        UUID assigningPlayer = blockerDamageAssigner(gameData, blkIdx, p1, atkBf, activeId, defenderId);
+        UUID assigningPlayer = blockerDamageAssigner(gameData, blkIdx, atkBf, activeId, defenderId);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.CombatDamageAssignment(
                 assigningPlayer, blkIdx, blk.getId(), nameOf(gameData, blk), totalDamage,
                 domainTargets, false, isDeathtouch, false));

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
-import com.github.laxika.magicalvibes.model.CombatDamagePhase1State;
 import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -507,18 +506,6 @@ class CombatDamageServiceTest {
         }
         gameData.playerBattlefields.get(player2Id).add(perm);
         return perm;
-    }
-
-    private CombatDamagePhase1State emptyPhase1State(Map<Integer, List<Integer>> blockerMap) {
-        return new CombatDamagePhase1State(
-                Set.of(), Set.of(),
-                Map.of(), Map.of(),
-                Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-                0, 0, false, Map.of(),
-                blockerMap, false,
-                Set.of(), Set.of(),
-                0, Map.of(), Map.of()
-        );
     }
 
     // ===== Unblocked Damage =====
@@ -1355,7 +1342,7 @@ class CombatDamageServiceTest {
 
             gameData.combatDamagePhase1Complete = true;
             gameData.combatDamagePendingIndices.add(0);
-            gameData.combatDamagePhase1State = emptyPhase1State(Map.of(0, List.of(0, 1)));
+            gameData.combatDamageBlockerMap = Map.of(0, List.of(0, 1));
 
             return blocker1;
         }
