@@ -1,12 +1,16 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +37,7 @@ public class BounceChosenContinuation implements MultiPermanentChoiceContinuatio
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
 
     @Override
     public Set<Class<? extends MultiPermanentChoiceContext>> contextTypes() {
@@ -68,13 +73,12 @@ public class BounceChosenContinuation implements MultiPermanentChoiceContinuatio
                 .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
                 .filter(Objects::nonNull)
                 .toList();
-        permanentRemovalService.removeTogether(gameData, chosen, () -> {
-            for (Permanent perm : chosen) {
-                if (permanentRemovalService.removePermanentToHand(gameData, perm)) {
-                    bouncedCards.add(perm.getCard());
-                }
-            }
-        });
+        departureService.departNow(gameData, DepartureBatch.moving(chosen, Destination.hand()),
+                DepartureService.Hooks.afterEach((intent, perm, snapshot, leftFor) -> {
+                    if (leftFor == Zone.HAND) {
+                        bouncedCards.add(perm.getCard());
+                    }
+                }));
         if (!bouncedCards.isEmpty()) {
             permanentRemovalService.removeOrphanedAuras(gameData);
             gameLogService.append(gameData, GameLog.builder().cards(bouncedCards)

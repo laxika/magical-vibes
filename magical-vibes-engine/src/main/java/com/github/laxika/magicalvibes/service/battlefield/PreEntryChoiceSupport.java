@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.combat.attack.EnteringAttackTargets;
 import com.github.laxika.magicalvibes.service.CardRevealService;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.effect.YouAndOpponentChooseCardNamesOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
@@ -110,6 +113,7 @@ public class PreEntryChoiceSupport {
     private final AmountEvaluationService amountEvaluationService;
     private final DestructionSupport destructionSupport;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final PermanentCounterSupport permanentCounterSupport;
     private final GameLogService gameLogService;
 
@@ -560,14 +564,13 @@ public class PreEntryChoiceSupport {
                     .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
                     .filter(Objects::nonNull)
                     .toList();
-            permanentRemovalService.removeTogether(gameData, returning, () -> {
-                for (Permanent returned : returning) {
-                    if (permanentRemovalService.removePermanentToHand(gameData, returned)) {
-                        gameLogService.append(gameData,
-                                GameLog.cardThen(returned.getCard(), " is returned to its owner's hand."));
-                    }
-                }
-            });
+            departureService.departNow(gameData, DepartureBatch.moving(returning, Destination.hand()),
+                    DepartureService.Hooks.afterEach((intent, returned, snapshot, leftFor) -> {
+                        if (leftFor == Zone.HAND) {
+                            gameLogService.append(gameData,
+                                    GameLog.cardThen(returned.getCard(), " is returned to its owner's hand."));
+                        }
+                    }));
             permanentRemovalService.removeOrphanedAuras(gameData);
             EnterWithCountersEffect counters = (EnterWithCountersEffect) context.effect().ifPaid();
             entering.enterWithCounters(counters.type(), amountEvaluationService.evaluate(gameData, counters.count(),

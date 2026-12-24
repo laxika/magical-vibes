@@ -1,13 +1,17 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetPermanentsWithinTotalManaValueEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -23,6 +27,7 @@ public class ReturnTargetPermanentsWithinTotalManaValueEffectHandler implements 
 
     private final GameQueryService gameQueryService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameLogService gameLogService;
     private final GameOutcomeService gameOutcomeService;
@@ -57,14 +62,13 @@ public class ReturnTargetPermanentsWithinTotalManaValueEffectHandler implements 
             toReturn.add(target);
         }
         // One instruction, one event (CR 603.2c, 603.10a).
-        permanentRemovalService.removeTogether(gameData, toReturn, () -> {
-            for (Permanent target : toReturn) {
-                if (permanentRemovalService.removePermanentToHand(gameData, target)) {
-                    gameLogService.append(gameData,
-                            GameLog.cardThen(target.getCard(), " is returned to its owner's hand."));
-                }
-            }
-        });
+        departureService.departNow(gameData, DepartureBatch.moving(toReturn, Destination.hand()),
+                DepartureService.Hooks.afterEach((intent, target, snapshot, leftFor) -> {
+                    if (leftFor == Zone.HAND) {
+                        gameLogService.append(gameData,
+                                GameLog.cardThen(target.getCard(), " is returned to its owner's hand."));
+                    }
+                }));
         permanentRemovalService.removeOrphanedAuras(gameData);
         gameOutcomeService.checkWinCondition(gameData);
     }

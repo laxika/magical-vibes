@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -11,6 +13,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.combat.CombatResult;
@@ -54,6 +57,7 @@ public class CombatMultiChoiceContinuation implements MultiPermanentChoiceContin
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final StateBasedActionService stateBasedActionService;
     private final TurnProgressionService turnProgressionService;
     private final CombatBlockService combatBlockService;
@@ -125,13 +129,13 @@ public class CombatMultiChoiceContinuation implements MultiPermanentChoiceContin
         String playerName = gameData.playerIdToName.get(playerId);
         List<Permanent> returning = permanentIds.stream()
                 .map(id -> gameQueryService.findPermanentById(gameData, id)).filter(Objects::nonNull).toList();
-        permanentRemovalService.removeTogether(gameData, returning, () -> {
-            for (Permanent permanent : returning) {
-                permanentRemovalService.removePermanentToHand(gameData, permanent);
-                gameLogService.append(gameData, GameLog.textCardText(playerName + " returns ", permanent.getCard(),
-                        " to hand."));
-            }
-        });
+        departureService.departNow(gameData, DepartureBatch.moving(returning, Destination.hand()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor == Zone.HAND) {
+                        gameLogService.append(gameData, GameLog.textCardText(playerName + " returns ",
+                                permanent.getCard(), " to hand."));
+                    }
+                }));
         permanentRemovalService.removeOrphanedAuras(gameData);
     }
 
@@ -162,21 +166,18 @@ public class CombatMultiChoiceContinuation implements MultiPermanentChoiceContin
                 .map(id -> gameQueryService.findPermanentById(gameData, id)).filter(Objects::nonNull).toList();
         List<Card> bottomCards = toBottom.stream()
                 .flatMap(creature -> creature.cardsLeavingBattlefield().stream()).toList();
-        permanentRemovalService.removeTogether(gameData, Stream.concat(toTop.stream(), toBottom.stream()).toList(),
-                () -> {
-                    for (Permanent creature : toTop) {
-                        if (permanentRemovalService.removePermanentTo(gameData, creature, Destination.libraryTop())) {
-                            gameLogService.append(gameData,
-                                    GameLog.cardThen(creature.getCard(), " is put on top of its owner's library."));
-                        }
+        List<DepartureIntent> intents = Stream.concat(
+                DepartureBatch.moving(toTop, Destination.libraryTop()).intents().stream(),
+                DepartureBatch.moving(toBottom, Destination.libraryBottom()).intents().stream()).toList();
+        departureService.departNow(gameData, DepartureBatch.of(intents),
+                DepartureService.Hooks.afterEach((intent, creature, snapshot, leftFor) -> {
+                    if (leftFor == Zone.LIBRARY) {
+                        gameLogService.append(gameData, GameLog.cardThen(creature.getCard(),
+                                intent.destination().equals(Destination.libraryTop())
+                                        ? " is put on top of its owner's library."
+                                        : " is put on the bottom of its owner's library."));
                     }
-                    for (Permanent creature : toBottom) {
-                        if (permanentRemovalService.removePermanentTo(gameData, creature, Destination.libraryBottom())) {
-                            gameLogService.append(gameData, GameLog.cardThen(creature.getCard(),
-                                    " is put on the bottom of its owner's library."));
-                        }
-                    }
-                });
+                }));
         queueBottomOrders(gameData, bottomCards);
         permanentRemovalService.removeOrphanedAuras(gameData);
         return Epilogue.SBA_MAY_THEN_AUTO_PASS;

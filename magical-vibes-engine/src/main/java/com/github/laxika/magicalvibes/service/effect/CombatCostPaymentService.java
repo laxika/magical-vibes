@@ -1,11 +1,14 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -16,6 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
@@ -72,6 +76,7 @@ public class CombatCostPaymentService {
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final ObjectProvider<PermanentChoiceHandlerService> permanentChoiceHandlerServiceProvider;
@@ -302,15 +307,15 @@ public class CombatCostPaymentService {
         }
         String playerName = gameData.playerIdToName.get(playerId);
         List<Permanent> returning = candidates.subList(0, Math.min(count, candidates.size()));
-        permanentRemovalService.removeTogether(gameData, returning, () -> {
-            for (Permanent toReturn : returning) {
-                permanentRemovalService.removePermanentToHand(gameData, toReturn);
-                gameLogService.append(gameData,
-                        GameLog.textCardText(playerName + " returns ", toReturn.getCard(), " to hand."));
-                log.info("Game {} - {} returns {} to hand to attack", gameData.id, playerName,
-                        toReturn.getCard().getName());
-            }
-        });
+        departureService.departNow(gameData, DepartureBatch.moving(returning, Destination.hand()),
+                DepartureService.Hooks.afterEach((intent, toReturn, snapshot, leftFor) -> {
+                    if (leftFor == Zone.HAND) {
+                        gameLogService.append(gameData,
+                                GameLog.textCardText(playerName + " returns ", toReturn.getCard(), " to hand."));
+                        log.info("Game {} - {} returns {} to hand to attack", gameData.id, playerName,
+                                toReturn.getCard().getName());
+                    }
+                }));
     }
 
     private List<Permanent> sacrificeCandidates(GameData gameData, UUID playerId, PermanentPredicate filter) {

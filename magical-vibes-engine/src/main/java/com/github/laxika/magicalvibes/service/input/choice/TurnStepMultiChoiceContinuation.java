@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -11,7 +13,9 @@ import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
@@ -50,6 +54,7 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
     private final GameLogService gameLogService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final TapUntapSupport tapUntapSupport;
     private final TurnProgressionService turnProgressionService;
@@ -59,6 +64,7 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
     public TurnStepMultiChoiceContinuation(GameQueryService gameQueryService, GameLogService gameLogService,
                                            PredicateEvaluationService predicateEvaluationService,
                                            PermanentRemovalService permanentRemovalService,
+                                           DepartureService departureService,
                                            SimultaneousCounterSupport simultaneousCounterSupport,
                                            TapUntapSupport tapUntapSupport,
                                            TurnProgressionService turnProgressionService,
@@ -68,6 +74,7 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
         this.gameLogService = gameLogService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.permanentRemovalService = permanentRemovalService;
+        this.departureService = departureService;
         this.simultaneousCounterSupport = simultaneousCounterSupport;
         this.tapUntapSupport = tapUntapSupport;
         this.turnProgressionService = turnProgressionService;
@@ -209,15 +216,17 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
                 .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
                 .filter(Objects::nonNull)
                 .toList();
-        permanentRemovalService.removeTogether(gameData, tokens, () -> {
-            for (Permanent token : tokens) {
-                permanentRemovalService.removePermanentToExile(gameData, token);
-                if (created != null) {
-                    created.remove(token.getId());
-                }
-            }
-        });
-        int exiled = tokens.size();
+        List<Permanent> exiledTokens = new ArrayList<>();
+        departureService.departNow(gameData, DepartureBatch.moving(tokens, Destination.exile()),
+                DepartureService.Hooks.afterEach((intent, token, snapshot, leftFor) -> {
+                    if (leftFor == Zone.EXILE) {
+                        exiledTokens.add(token);
+                        if (created != null) {
+                            created.remove(token.getId());
+                        }
+                    }
+                }));
+        int exiled = exiledTokens.size();
         if (exiled == 0) {
             return;
         }

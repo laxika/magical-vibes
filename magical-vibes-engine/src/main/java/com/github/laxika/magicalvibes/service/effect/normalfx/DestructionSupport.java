@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
@@ -431,13 +433,12 @@ public class DestructionSupport {
                 .toList();
         if (matching.size() <= count) {
             List<Card> bouncedCards = new ArrayList<>();
-            permanentRemovalService.removeTogether(gameData, matching, () -> {
-                for (Permanent perm : matching) {
-                    if (permanentRemovalService.removePermanentToHand(gameData, perm)) {
-                        bouncedCards.add(perm.getCard());
-                    }
-                }
-            });
+            departureService.departNow(gameData, DepartureBatch.moving(matching, Destination.hand()),
+                    DepartureService.Hooks.afterEach((intent, perm, snapshot, leftFor) -> {
+                        if (leftFor == Zone.HAND) {
+                            bouncedCards.add(perm.getCard());
+                        }
+                    }));
             if (!bouncedCards.isEmpty()) {
                 permanentRemovalService.removeOrphanedAuras(gameData);
                 gameLogService.append(gameData,

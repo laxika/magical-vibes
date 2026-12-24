@@ -1,6 +1,11 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import static org.mockito.ArgumentMatchers.argThat;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.DepartureCause;
+import com.github.laxika.magicalvibes.model.DepartureIntent;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
+import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import java.util.Optional;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlannedCounterReplacementSupport;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -72,9 +77,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -91,6 +94,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
     private GameQueryService gameQueryService;
     private GameLogService gameLogService;
     private PermanentRemovalService permanentRemovalService;
+    private DepartureService departureService;
     private PlayerInputService playerInputService;
 
     @BeforeEach
@@ -107,10 +111,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         gameQueryService = mock(GameQueryService.class);
         gameLogService = mock(GameLogService.class);
         permanentRemovalService = mock(PermanentRemovalService.class);
-        doAnswer(invocation -> {
-            invocation.<Runnable>getArgument(2).run();
-            return null;
-        }).when(permanentRemovalService).removeTogether(any(), any(), any());
+        departureService = TestDepartures.moving();
         playerInputService = mock(PlayerInputService.class);
     }
 
@@ -155,7 +156,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
             stateBasedActionService = mock(StateBasedActionService.class);
             aetherspoutsHandler = mock(PutAttackingCreaturesOnTopOrBottomOfLibraryEffectHandler.class);
             continuation = new CombatMultiChoiceContinuation(gameQueryService, gameLogService,
-                    permanentRemovalService, stateBasedActionService, turnProgressionService, combatBlockService,
+                    permanentRemovalService, departureService, stateBasedActionService, turnProgressionService, combatBlockService,
                     combatAttackService, aetherspoutsHandler);
         }
 
@@ -233,7 +234,8 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
             Epilogue epilogue = continuation.apply(gameData, alice,
                     new MultiPermanentChoiceContext.ReturnToHandAttackCost(1), List.of(island.getId()));
 
-            verify(permanentRemovalService).removePermanentToHand(gameData, island);
+            verify(departureService).departNow(eq(gameData),
+                    eq(DepartureBatch.moving(List.of(island), Destination.hand())), any());
             verify(permanentRemovalService).removeOrphanedAuras(gameData);
             assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
         }
@@ -263,17 +265,15 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         void aetherspoutsLastAnswerMovesThem() {
             Permanent top = permanent("Bear", alice.getId());
             Permanent bottom = permanent("Elf", alice.getId());
-            when(permanentRemovalService.removePermanentTo(gameData, top, Destination.libraryTop())).thenReturn(true);
-            when(permanentRemovalService.removePermanentTo(gameData, bottom, Destination.libraryBottom())).thenReturn(true);
 
             Epilogue epilogue = continuation.apply(gameData, alice,
                     new MultiPermanentChoiceContext.PutAttackingCreaturesOnLibrary(
                             List.of(top.getId(), bottom.getId()), List.of(), List.of(), List.of(), "Aetherspouts"),
                     List.of(top.getId()));
 
-            verify(permanentRemovalService).removeTogether(eq(gameData), eq(List.of(top, bottom)), any());
-            verify(permanentRemovalService).removePermanentTo(gameData, top, Destination.libraryTop());
-            verify(permanentRemovalService).removePermanentTo(gameData, bottom, Destination.libraryBottom());
+            verify(departureService).departNow(eq(gameData), eq(DepartureBatch.of(List.of(
+                    new DepartureIntent(top.getId(), DepartureCause.OTHER, Destination.libraryTop()),
+                    new DepartureIntent(bottom.getId(), DepartureCause.OTHER, Destination.libraryBottom())))), any());
             verify(permanentRemovalService).removeOrphanedAuras(gameData);
             assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
         }
@@ -718,7 +718,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
             simultaneousCounterSupport = mock(SimultaneousCounterSupport.class);
             turnProgressionService = mock(TurnProgressionService.class);
             continuation = new TurnStepMultiChoiceContinuation(gameQueryService, gameLogService,
-                    predicateEvaluationService, permanentRemovalService, simultaneousCounterSupport,
+                    predicateEvaluationService, permanentRemovalService, departureService, simultaneousCounterSupport,
                     mock(TapUntapSupport.class), turnProgressionService, provider(mock(ManaSpendRules.class)),
                     provider(mock(ResolutionCostPaymentService.class)));
         }
@@ -765,13 +765,15 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         void tetravusExilesTokensForCounters() {
             Permanent tetravus = permanent("Tetravus", alice.getId());
             Permanent token = permanent("Tetravite", alice.getId());
+            gameData.playerBattlefields.put(alice.getId(), new ArrayList<>(List.of(token)));
             gameData.sourceCreatedTokens.put(tetravus.getId(), new HashSet<>(Set.of(token.getId())));
 
             Epilogue epilogue = continuation.apply(gameData, alice,
                     new MultiPermanentChoiceContext.ExileTetraviteTokensPutCountersOnSource(tetravus.getId()),
                     List.of(token.getId()));
 
-            verify(permanentRemovalService).removePermanentToExile(gameData, token);
+            verify(departureService).departNow(eq(gameData),
+                    eq(DepartureBatch.moving(List.of(token), Destination.exile())), any());
             verify(simultaneousCounterSupport).putOn(gameData, null, tetravus, CounterType.PLUS_ONE_PLUS_ONE, 1,
                     alice.getId());
             assertThat(gameData.sourceCreatedTokens.get(tetravus.getId())).isEmpty();

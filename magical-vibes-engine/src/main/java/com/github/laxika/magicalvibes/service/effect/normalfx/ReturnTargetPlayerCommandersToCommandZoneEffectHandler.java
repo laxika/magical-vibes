@@ -1,13 +1,16 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetPlayerCommandersToCommandZoneEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +28,7 @@ import java.util.UUID;
 public class ReturnTargetPlayerCommandersToCommandZoneEffectHandler implements NormalEffectHandlerBean {
 
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final GameLogService gameLogService;
     private final SubjectResolutionService subjectResolutionService;
 
@@ -52,14 +56,13 @@ public class ReturnTargetPlayerCommandersToCommandZoneEffectHandler implements N
         }
 
         // One instruction, one event (CR 603.2c, 603.10a).
-        permanentRemovalService.removeTogether(gameData, commanders, () -> {
-            for (Permanent commander : commanders) {
-                if (permanentRemovalService.removePermanentTo(gameData, commander, Destination.commandZone())) {
-                    gameLogService.append(gameData, GameLog.cardThen(
-                            commander.getCard(), " is returned to its owner's command zone."));
-                }
-            }
-        });
+        departureService.departNow(gameData, DepartureBatch.moving(commanders, Destination.commandZone()),
+                DepartureService.Hooks.afterEach((intent, commander, snapshot, leftFor) -> {
+                    if (leftFor == Zone.COMMAND) {
+                        gameLogService.append(gameData, GameLog.cardThen(
+                                commander.getCard(), " is returned to its owner's command zone."));
+                    }
+                }));
         permanentRemovalService.removeOrphanedAuras(gameData);
     }
 }

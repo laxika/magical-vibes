@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.service.turn;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -18,6 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.MatchingPermanentsDoesntUntap
 import com.github.laxika.magicalvibes.model.effect.MayNotUntapDuringUntapStepEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.model.effect.SkipDrawStepEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
@@ -70,6 +72,7 @@ public class UntapStepService {
     private final TapUntapSupport tapUntapSupport;
     private final PhasingService phasingService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final UntapPreventionSupport untapPreventionSupport;
     private final PermanentCounterSupport permanentCounterSupport;
     private final DayNightService dayNightService;
@@ -844,12 +847,9 @@ public class UntapStepService {
         if (returning.isEmpty()) {
             return;
         }
-        permanentRemovalService.removeTogether(gameData, returning, () -> {
-            for (Permanent permanent : returning) {
-                permanent.setReturnToHandAtNextUntapPlayerId(null);
-                permanentRemovalService.removePermanentToHand(gameData, permanent);
-            }
-        });
+        returning.forEach(permanent -> permanent.setReturnToHandAtNextUntapPlayerId(null));
+        departureService.departNow(gameData, DepartureBatch.moving(returning, Destination.hand()),
+                DepartureService.Hooks.NONE);
         permanentRemovalService.removeOrphanedAuras(gameData);
     }
 }

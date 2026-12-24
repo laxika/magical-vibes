@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.service.input.choice;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -12,6 +14,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.ExileFaceDownPileEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -43,11 +46,13 @@ import com.github.laxika.magicalvibes.service.input.PermanentChoiceBattlefieldHa
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -237,16 +242,15 @@ class MultiPermanentChoiceContinuationsTest {
     class Bounce {
 
         private PermanentRemovalService permanentRemovalService;
+        private DepartureService departureService;
         private BounceChosenContinuation continuation;
 
         @BeforeEach
         void setUp() {
             permanentRemovalService = mock(PermanentRemovalService.class);
-            doAnswer(invocation -> {
-                invocation.<Runnable>getArgument(2).run();
-                return null;
-            }).when(permanentRemovalService).removeTogether(any(), any(), any());
-            continuation = new BounceChosenContinuation(gameQueryService, gameLogService, permanentRemovalService);
+            departureService = TestDepartures.moving();
+            continuation = new BounceChosenContinuation(gameQueryService, gameLogService, permanentRemovalService,
+                    departureService);
         }
 
         @Test
@@ -268,19 +272,21 @@ class MultiPermanentChoiceContinuationsTest {
             continuation.apply(gameData, alice, new MultiPermanentChoiceContext.ReturnTargetPermanentsToHand(),
                     List.of(island.getId(), forest.getId()));
 
-            verify(permanentRemovalService).removeTogether(eq(gameData), eq(List.of(island, forest)), any());
+            verify(departureService).departNow(eq(gameData),
+                    eq(DepartureBatch.moving(List.of(island, forest), Destination.hand())), any());
         }
 
         @Test
         @DisplayName("A forced return bounces the chosen permanents and checks state-based actions first")
         void forcedReturnBounces() {
             Permanent island = permanent("Island");
-            when(permanentRemovalService.removePermanentToHand(gameData, island)).thenReturn(true);
+            gameData.playerBattlefields.put(alice.getId(), new ArrayList<>(List.of(island)));
 
             Epilogue epilogue = continuation.apply(gameData, alice,
                     new MultiPermanentChoiceContext.ForcedReturnToHand(alice.getId()), List.of(island.getId()));
 
-            verify(permanentRemovalService).removePermanentToHand(gameData, island);
+            verify(departureService).departNow(eq(gameData),
+                    eq(DepartureBatch.moving(List.of(island), Destination.hand())), any());
             verify(permanentRemovalService).removeOrphanedAuras(gameData);
             assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
         }

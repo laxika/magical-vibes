@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.effect.w.WarpWorldEffect;
@@ -16,8 +17,8 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.WarpWorldService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import lombok.RequiredArgsConstructor;
@@ -40,7 +41,7 @@ public class WarpWorldEffectHandler implements NormalEffectHandlerBean {
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final AuraAttachmentService auraAttachmentService;
-    private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -74,11 +75,8 @@ public class WarpWorldEffectHandler implements NormalEffectHandlerBean {
                 departing.add(permanent);
             }
         }
-        permanentRemovalService.performSimultaneousRemovals(gameData, departing, () -> {
-            for (Permanent permanent : departing) {
-                permanentRemovalService.removePermanentTo(gameData, permanent, Destination.libraryToShuffle());
-            }
-        });
+        departureService.departNow(gameData, DepartureBatch.moving(departing, Destination.libraryToShuffle()),
+                DepartureService.Hooks.NONE);
 
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (permanentsOwnedByPlayer.getOrDefault(playerId, 0) == 0) {

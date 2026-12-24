@@ -138,7 +138,7 @@ class PreEntryChoiceSupportTest {
             support = new PreEntryChoiceSupport(gameQueryService, playerInputService,
                     mock(PredicateEvaluationService.class), mock(AmountEvaluationService.class),
                     mock(DestructionSupport.class), mock(PermanentRemovalService.class),
-                    mock(PermanentCounterSupport.class), mock(GameLogService.class));
+                    mock(DepartureService.class), mock(PermanentCounterSupport.class), mock(GameLogService.class));
             cardRevealService = mock(CardRevealService.class);
             ReflectionTestUtils.setField(support, "cardRevealService", cardRevealService);
             placement = mock(BattlefieldPlacementService.class);
@@ -377,7 +377,7 @@ class PreEntryChoiceSupportTest {
             support = new PreEntryChoiceSupport(gameQueryService, playerInputService,
                     mock(PredicateEvaluationService.class), mock(AmountEvaluationService.class),
                     mock(DestructionSupport.class), mock(PermanentRemovalService.class),
-                    mock(PermanentCounterSupport.class), mock(GameLogService.class));
+                    mock(DepartureService.class), mock(PermanentCounterSupport.class), mock(GameLogService.class));
             BattlefieldPlacementService placement = mock(BattlefieldPlacementService.class);
             when(placement.resolveEnteringController(any(), eq(controllerId), any())).thenReturn(controllerId);
             ReflectionTestUtils.setField(support, "battlefieldPlacementService", placement);

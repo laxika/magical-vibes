@@ -1,15 +1,18 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutMatchingPermanentsOnTopOfOwnersLibrariesEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -33,6 +36,7 @@ public class PutMatchingPermanentsOnTopOfOwnersLibrariesEffectHandler implements
     private final PlayerInputService playerInputService;
     private final InputCompletionService inputCompletionService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final GameLogService gameLogService;
 
     @Override
@@ -126,15 +130,14 @@ public class PutMatchingPermanentsOnTopOfOwnersLibrariesEffectHandler implements
         List<Permanent> departing = orderedPermanentIds.reversed().stream()
                 .map(id -> gameQueryService.findPermanentById(gameData, id))
                 .filter(java.util.Objects::nonNull).toList();
-        permanentRemovalService.removeTogether(gameData, departing, () -> {
-            for (Permanent permanent : departing) {
-                if (permanentRemovalService.removePermanentTo(gameData, permanent, Destination.libraryTop())) {
-                    gameLogService.append(gameData,
-                            GameLog.cardThen(permanent.getCard(), " is put on top of its owner's library."));
-                    log.info("Game {} - {} put on top of library", gameData.id, permanent.getCard().getName());
-                }
-            }
-        });
+        departureService.departNow(gameData, DepartureBatch.moving(departing, Destination.libraryTop()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor == Zone.LIBRARY) {
+                        gameLogService.append(gameData,
+                                GameLog.cardThen(permanent.getCard(), " is put on top of its owner's library."));
+                        log.info("Game {} - {} put on top of library", gameData.id, permanent.getCard().getName());
+                    }
+                }));
         permanentRemovalService.removeOrphanedAuras(gameData);
         if (resumeAfterCompletion) {
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);

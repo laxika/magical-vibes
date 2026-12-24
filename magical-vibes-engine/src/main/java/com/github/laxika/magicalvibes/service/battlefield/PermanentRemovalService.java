@@ -1280,9 +1280,24 @@ public class PermanentRemovalService {
      * @return {@code true} if it went to the library
      */
     public boolean shufflePermanentIntoOwnerLibrary(GameData gameData, Permanent target) {
-        UUID ownerId = gameData.defaultControllerOf(target.getId());
-        boolean arrived = removePermanentTo(gameData, target, Destination.libraryToShuffle());
-        LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
+        return !shufflePermanentsIntoOwnersLibraries(gameData, List.of(target)).isEmpty();
+    }
+
+    /**
+     * {@link #shufflePermanentIntoOwnerLibrary} for each of {@code targets}, which leave the battlefield as one event.
+     *
+     * @return those that went to a library
+     */
+    public List<Permanent> shufflePermanentsIntoOwnersLibraries(GameData gameData, List<Permanent> targets) {
+        List<UUID> ownerIds = targets.stream().map(target -> gameData.defaultControllerOf(target.getId())).toList();
+        List<Permanent> arrived = new ArrayList<>();
+        departureService.departNow(gameData, DepartureBatch.moving(targets, Destination.libraryToShuffle()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor == Zone.LIBRARY) {
+                        arrived.add(permanent);
+                    }
+                }));
+        ownerIds.forEach(ownerId -> LibraryShuffleHelper.shuffleLibrary(gameData, ownerId));
         return arrived;
     }
 
