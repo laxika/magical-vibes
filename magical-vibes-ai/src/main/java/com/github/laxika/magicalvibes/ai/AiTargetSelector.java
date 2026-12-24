@@ -386,7 +386,7 @@ class AiTargetSelector {
      * land a mana ability (Grafted Growth). Such auras must be attached to one of the AI's own
      * lands; enchanting the opponent's land would ramp the opponent.
      */
-    private static boolean isControllerBeneficialLandAura(Card card) {
+    static boolean isControllerBeneficialLandAura(Card card) {
         return card.isAura() && (WatchedAbilities.rawEffects(
                 WatchedAbilities.printed(card, Triggers.playerTapsLandForMana(), Zone.BATTLEFIELD)).stream()
                 .anyMatch(AddManaOnEnchantedLandTapEffect.class::isInstance)
@@ -1070,7 +1070,7 @@ class AiTargetSelector {
         List<Permanent> candidates = gameData.playerBattlefields.getOrDefault(boardOwner, List.of()).stream()
                 .filter(p -> (card.isAllowSharedTargets() || !alreadyChosen.contains(p.getId()))
                         && !chosen.contains(p.getId()))
-                .filter(p -> validTargetService.isValidMultiTargetPermanent(gameData, spell, p, groupFilter))
+                .filter(p -> validTargetService.isValidMultiTargetPermanent(gameData, spell, p, groupFilter, null))
                 .sorted(Comparator.comparingDouble(
                         (Permanent p) -> generalTargetPriority(gameData, p, boardOwner, boardOpponent)).reversed())
                 .toList();

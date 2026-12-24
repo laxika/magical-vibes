@@ -23,7 +23,7 @@ record CreatureOrWarpedCardChoice(UUID objectId, int power) {
     static CreatureOrWarpedCardChoice best(GameData gameData, GameQueryService gameQueryService, UUID playerId) {
         CreatureOrWarpedCardChoice best = null;
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-            if (!gameQueryService.isCreature(gameData, permanent)
+            if (!gameQueryService.isCreature(gameData, permanent) || gameQueryService.cantBeChosen(gameData, permanent)
                     || !playerId.equals(gameQueryService.findPermanentController(gameData, permanent.getId()))) {
                 continue;
             }

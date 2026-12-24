@@ -1394,24 +1394,17 @@ public class ValidTargetService {
     /**
      * Validates a permanent as a target for a specific position in a multi-target spell.
      * Uses the given positionFilter instead of the card's global targetFilter, so each
-     * target group's filter is checked independently.
+     * target group's filter is checked independently, for the X announced ({@code null}: not known).
      */
     public boolean isValidMultiTargetPermanent(GameData gameData, TargetSource spell, Permanent perm,
-                                               TargetFilter positionFilter) {
-        return isValidPermanentTarget(gameData, spell, perm, true, positionFilter,
-                spell.card().getCastingCostsAndSpellEffects(), null, null);
+                                               TargetFilter positionFilter, Integer xValue) {
+        return isValidPermanentTarget(gameData, spell, perm, true, positionFilter, spell.effects(), xValue, null);
     }
 
     /** As {@link #isValidMultiTargetPermanent}, for a player. */
     public boolean isValidMultiTargetPlayer(GameData gameData, TargetSource spell, UUID playerId,
                                             TargetFilter positionFilter) {
         return isValidPlayerTarget(gameData, spell, positionFilter, playerId, spell.controllerId(), null, null);
-    }
-
-    /** Whether {@code spell} may target the permanent and its card's TargetFilter accepts it. */
-    public boolean canPermanentBeTargetedBySpell(GameData gameData, Permanent perm, TargetSource spell) {
-        return targetabilityService.reason(gameData, perm, spell).isEmpty()
-                && passesSpellFilter(gameData, spell, perm, spell.card().getTargetFilter(false), null, null, false);
     }
 
     private boolean isValidPermanentTarget(GameData gameData, TargetSource spell, Permanent perm,

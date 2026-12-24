@@ -4135,7 +4135,6 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
     void castsGraftedGrowthWithOnlyItsEnchantTarget() {
         pinLibrariesAndHands();
         harness.addToBattlefield(player1, new Forest());
-        // The spell evaluator values this Aura only against an opposing creature, as in the fuzz game that found this.
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).setSummoningSick(false);
         List<UUID> ownForestIds = new ArrayList<>();

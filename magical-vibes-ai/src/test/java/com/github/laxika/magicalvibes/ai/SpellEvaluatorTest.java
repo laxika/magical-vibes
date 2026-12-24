@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.m.MindRot;
+import com.github.laxika.magicalvibes.cards.i.IvoryMask;
+import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.a.AlexiosDeimosOfKosmos;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -56,6 +59,7 @@ import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Stun;
 import com.github.laxika.magicalvibes.cards.w.WallOfFire;
+import com.github.laxika.magicalvibes.cards.w.WildGrowth;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -184,6 +188,18 @@ class SpellEvaluatorTest {
     }
 
     @Test
+    @DisplayName("Close Encounter is not scored by a creature that can't be chosen")
+    void closeEncounterIgnoresUnchoosableCreature() {
+        gd.playerBattlefields.get(player1.getId()).add(new Permanent(new GrizzlyBears()));
+        Card angel = new SerraAngel();
+        angel.addStaticEffect(new CantBeChosenEffect());
+        gd.playerBattlefields.get(player1.getId()).add(new Permanent(angel));
+
+        assertThat(spellEvaluator.estimateDamageAmount(gd, new CloseEncounter(),
+                new ChosenCreatureOrWarpedCardPower(), player1.getId())).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Damage spell has positive value when opponent has a creature it can kill")
     void damageSpellKillsCreature() {
         // Opponent has a 2/2
@@ -259,6 +275,9 @@ class SpellEvaluatorTest {
     @Test
     @DisplayName("Gain control spell has positive value when opponent has creatures")
     void gainControlPositiveValueWithTargets() {
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(player1, new Island());
+        }
         Permanent bears = new Permanent(new GrizzlyBears());
         bears.setSummoningSick(false);
         gd.playerBattlefields.get(player2.getId()).add(bears);
@@ -279,6 +298,9 @@ class SpellEvaluatorTest {
     @Test
     @DisplayName("Gain control spell is valued higher than destroy for same target")
     void gainControlValueHigherThanDestroy() {
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(player1, new Island());
+        }
         Permanent bears = new Permanent(new GrizzlyBears());
         bears.setSummoningSick(false);
         gd.playerBattlefields.get(player2.getId()).add(bears);
@@ -436,6 +458,9 @@ class SpellEvaluatorTest {
     @Test
     @DisplayName("Temporary steal is valued less than permanent steal for the same target")
     void temporaryStealLowerValueThanPermanentSteal() {
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(player1, new Island());
+        }
         Permanent bears = new Permanent(new GrizzlyBears());
         bears.setSummoningSick(false);
         gd.playerBattlefields.get(player2.getId()).add(bears);
@@ -2085,8 +2110,8 @@ class SpellEvaluatorTest {
     }
 
     @Nested
-    @DisplayName("Removal targets are the ones the engine lets the AI choose")
-    class RemovalTargetability {
+    @DisplayName("Estimated targets are the ones the engine lets the AI choose")
+    class Targetability {
 
         private Permanent opponentCreature(Card card) {
             Permanent permanent = new Permanent(card);
@@ -2117,6 +2142,86 @@ class SpellEvaluatorTest {
 
             assertThat(spellEvaluator.estimateSpellValue(gd, new Nekrataal(), player1.getId()))
                     .isEqualTo(emptyBoard);
+        }
+
+        private double value(Card card) {
+            return spellEvaluator.estimateSpellValue(gd, card, player1.getId());
+        }
+
+        @Test
+        @DisplayName("Taking control of or enchanting a creature that can't be chosen is worth nothing")
+        void stealAndDetrimentalAuraIgnoreCreatureThatCantBeChosen() {
+            opponentCreature(unchoosable(new SerraAngel()));
+
+            assertThat(value(new ActOfTreason())).isZero();
+            assertThat(value(new Pacifism())).isZero();
+        }
+
+        @Test
+        @DisplayName("Damage to any target is worth its face damage when the creature it would kill can't be chosen")
+        void damageIgnoresCreatureThatCantBeChosen() {
+            double emptyBoard = value(new Shock());
+            opponentCreature(unchoosable(new LlanowarElves()));
+
+            assertThat(value(new Shock())).isEqualTo(emptyBoard);
+        }
+
+        @Test
+        @DisplayName("Stopping a blocker that can't be chosen is worth nothing")
+        void cantBlockIgnoresCreatureThatCantBeChosen() {
+            harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).setSummoningSick(false);
+            opponentCreature(unchoosable(new HillGiant()));
+
+            assertThat(value(new PanicAttack())).isZero();
+        }
+
+        @Test
+        @DisplayName("A beneficial Aura is worth nothing when the AI's only creature can't be chosen")
+        void beneficialAuraNeedsCreatureItCanEnchant() {
+            harness.addToBattlefield(player1, new Forest());
+            harness.addToBattlefield(player1, unchoosable(new GrizzlyBears()));
+
+            assertThat(value(new CrystallineArmor())).isZero();
+        }
+
+        @Test
+        @DisplayName("An Aura that makes a land produce more is worth something only with a land of the AI's to enchant")
+        void landAuraNeedsOwnLand() {
+            opponentCreature(new SerraAngel());
+            harness.addToBattlefield(player2, new Forest());
+
+            assertThat(value(new WildGrowth())).isZero();
+
+            harness.addToBattlefield(player1, new Forest());
+
+            assertThat(value(new WildGrowth())).isPositive();
+        }
+
+        @Test
+        @DisplayName("Damage to and discard by an opponent who can't be targeted are worth nothing")
+        void untargetableOpponentIsNoTarget() {
+            harness.setHand(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
+            assertThat(value(new Shock())).isPositive();
+            assertThat(value(new MindRot())).isPositive();
+
+            harness.addToBattlefield(player2, new IvoryMask());
+
+            assertThat(value(new Shock())).isZero();
+            assertThat(value(new MindRot())).isZero();
+        }
+
+        @Test
+        @DisplayName("Taking control of a creature whose mana value has to be X counts only the X the AI can pay for")
+        void stealByManaValueNeedsTheMana() {
+            opponentCreature(new HillGiant());
+            for (int i = 0; i < 5; i++) {
+                harness.addToBattlefield(player1, new Island());
+            }
+            double xOfThree = value(new EntrancingMelody());
+            harness.addToBattlefield(player1, new Island());
+
+            assertThat(xOfThree).isZero();
+            assertThat(value(new EntrancingMelody())).isPositive();
         }
 
         @Test
@@ -2185,6 +2290,15 @@ class SpellEvaluatorTest {
 
             assertThat(warded).isGreaterThan(0.0);
             assertThat(unwarded - warded).isCloseTo(2.0, org.assertj.core.data.Offset.offset(0.001));
+        }
+
+        @Test
+        @DisplayName("Taking control of or enchanting a creature whose ward the AI can't pay is worth nothing")
+        void otherTargetedEffectsPayTheWard() {
+            serraAngel(UnlessPaysEffect.counterUnlessPays(5));
+
+            assertThat(spellEvaluator.estimateSpellValue(gd, new ActOfTreason(), player1.getId())).isZero();
+            assertThat(spellEvaluator.estimateSpellValue(gd, new Pacifism(), player1.getId())).isZero();
         }
 
         @Test

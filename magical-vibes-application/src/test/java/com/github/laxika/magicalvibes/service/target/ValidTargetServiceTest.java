@@ -249,13 +249,9 @@ class ValidTargetServiceTest {
         return perm;
     }
 
-    // =====================================================================
-    // canPermanentBeTargetedBySpell
-    // =====================================================================
-
     @Nested
-    @DisplayName("canPermanentBeTargetedBySpell")
-    class CanPermanentBeTargetedBySpell {
+    @DisplayName("isValidSpellPermanentTarget")
+    class IsValidSpellPermanentTarget {
 
         @Test
         @DisplayName("returns true when no protection/hexproof/shroud applies")
@@ -265,8 +261,8 @@ class ValidTargetServiceTest {
             Card creatureCard = createCreatureCard();
             Permanent perm = new Permanent(creatureCard);
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
-                    targetabilityService.spell(gameData, spell, player1Id));
+            boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
+                    targetabilityService.spell(gameData, spell, player1Id), perm);
 
             assertThat(result).isTrue();
         }
@@ -281,8 +277,8 @@ class ValidTargetServiceTest {
 
             when(gameQueryService.hasKeyword(gameData, perm, Keyword.SHROUD)).thenReturn(true);
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
-                    targetabilityService.spell(gameData, spell, player1Id));
+            boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
+                    targetabilityService.spell(gameData, spell, player1Id), perm);
 
             assertThat(result).isFalse();
         }
@@ -299,8 +295,8 @@ class ValidTargetServiceTest {
             when(gameQueryService.hasKeyword(gameData, perm, Keyword.HEXPROOF)).thenReturn(true);
             when(gameQueryService.findPermanentController(gameData, perm.getId())).thenReturn(player2Id);
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
-                    targetabilityService.spell(gameData, spell, player1Id));
+            boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
+                    targetabilityService.spell(gameData, spell, player1Id), perm);
 
             assertThat(result).isFalse();
         }
@@ -319,8 +315,8 @@ class ValidTargetServiceTest {
             lenient().when(gameQueryService.hasKeyword(gameData, perm, Keyword.HEXPROOF)).thenReturn(true);
             when(gameQueryService.findPermanentController(gameData, perm.getId())).thenReturn(player1Id);
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
-                    targetabilityService.spell(gameData, spell, player1Id));
+            boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
+                    targetabilityService.spell(gameData, spell, player1Id), perm);
 
             assertThat(result).isTrue();
         }
@@ -339,8 +335,8 @@ class ValidTargetServiceTest {
             when(predicateEvaluationService.checkTargetFilter(eq(filter), eq(perm), any(FilterContext.class)))
                     .thenReturn(Optional.of(GameText.plain("invalid target")));
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
-                    targetabilityService.spell(gameData, spell, player1Id));
+            boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
+                    targetabilityService.spell(gameData, spell, player1Id), perm);
 
             assertThat(result).isFalse();
         }
@@ -358,8 +354,8 @@ class ValidTargetServiceTest {
 
             // checkTargetFilter gives no reason → accepted
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
-                    targetabilityService.spell(gameData, spell, player1Id));
+            boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
+                    targetabilityService.spell(gameData, spell, player1Id), perm);
 
             assertThat(result).isTrue();
         }
@@ -1805,8 +1801,8 @@ class ValidTargetServiceTest {
             lenient().when(gameQueryService.hasKeyword(gameData, perm, Keyword.HEXPROOF)).thenReturn(true);
             when(gameQueryService.findPermanentController(gameData, perm.getId())).thenReturn(null);
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
-                    targetabilityService.spell(gameData, spell, player1Id));
+            boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
+                    targetabilityService.spell(gameData, spell, player1Id), perm);
 
             // null controller → hexproof check skipped → true
             assertThat(result).isTrue();
@@ -1820,8 +1816,8 @@ class ValidTargetServiceTest {
             Card creatureCard = createCreatureCard();
             Permanent perm = new Permanent(creatureCard);
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
-                    targetabilityService.spell(gameData, spell, player1Id));
+            boolean result = validTargetService.isValidSpellPermanentTarget(gameData,
+                    targetabilityService.spell(gameData, spell, player1Id), perm);
 
             assertThat(result).isTrue();
         }

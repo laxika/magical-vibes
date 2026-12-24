@@ -683,40 +683,6 @@ mocks handlePlayCard; propose the stage order and show me. Run only the touched 
 
 ---
 
-## 104. The AI's estimates still skip targetability, and ward costs are read twice
-
-**Status:** open · **Found:** 2026-12-21, refactors entry 79 (stages c2c, d1, d2)
-
-**Problem.**
-- Entry 79 sent `SpellEvaluator`'s removal score and Hard's `canEffectRemoveCreature` through
-  `SpellEvaluator.canTargetWithRemoval` (the engine's `ValidTargetService`). Other `SpellEvaluator` estimates still never
-  ask whether the target is legal: permanent steal (`bestTargetCreatureValue`), tap-target value, and the aura and
-  damage target estimates. The damage estimate also picks `CreatureOrWarpedCardChoice.best`, which doesn't skip a
-  creature that can't be chosen.
-- `TriggerIndex.wardCosts` (79d2, a pure read for the AI) repeats about 25 lines of
-  `TargetTriggers.collectBecomesTargetOfOpponentCounterTriggers`' filtering, and doesn't cover the collector's ward on
-  an Aura's source. A change to ward suppression (Nowhere to Run style) must be made in both.
-- `CastCostQuestions.singleObject` lists the spell itself among a behold-and-exile cost's hand candidates when asked
-  before the spell moves to the stack; the AI filters it out (`costCandidatesFor`). Check that the engine's own prompt,
-  asked after the move (CR 601.2a), never offers it, and drop it from the candidates if a caller can see it.
-
-**Why it matters.** The AI scores spells it can't cast on that target and then fails at the engine; ward drift would
-make the AI misprice warded targets.
-
-**Proposed direction.** Route every `SpellEvaluator` target estimate through `canTargetWithRemoval` (rename it to
-`canTarget`); have the ward collector build its counter triggers from `TriggerIndex.wardCosts`' filtering so there is
-one copy.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 104: the AI's remaining target estimates onto the engine's targetability, and one ward-cost
-read. Read AGENTS.md and agent-docs/architecture/triggers.md. Each estimate fix gets a failing SpellEvaluatorTest first;
-for the ward collector run the ward card tests (grep magical-vibes-card-test for Ward) by FQCN. Don't commit.
-```
-
----
-
 ## 105. Card-named interactions still have their own records, handlers and projectors
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (choices); stage two of entry 80, left open when
