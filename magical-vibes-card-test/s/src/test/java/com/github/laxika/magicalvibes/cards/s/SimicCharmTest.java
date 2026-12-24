@@ -191,7 +191,7 @@ class SimicCharmTest extends BaseCardTest {
     void modeTwoReturnsStolenCreatureToOwner() {
         harness.addToBattlefield(player1, new GrizzlyBears());
         UUID targetId = harness.getPermanentId(player1, "Grizzly Bears");
-        gd.stolenCreatures.put(targetId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player2, player1);
         harness.setHand(player1, List.of(new SimicCharm()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);

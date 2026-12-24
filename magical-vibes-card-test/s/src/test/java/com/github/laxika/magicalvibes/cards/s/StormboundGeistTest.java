@@ -148,7 +148,7 @@ class StormboundGeistTest extends BaseCardTest {
     @DisplayName("A stolen Stormbound Geist returns under its owner's control")
     void undyingReturnsToOwner() {
         Permanent geist = harness.addToBattlefieldAndReturn(player2, new StormboundGeist());
-        gd.stolenCreatures.put(geist.getId(), player1.getId());
+        setOwnerAndController(geist, player1, player2);
         geist.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 2);
 
         harness.runStateBasedActions();

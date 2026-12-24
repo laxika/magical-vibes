@@ -99,7 +99,7 @@ class SwayOfTheStarsTest extends BaseCardTest {
     void movesStolenPermanentToItsOwnersLibrary() {
         harness.setHand(player2, List.of());
         var stolen = harness.addToBattlefieldAndReturn(player2, new GnarledMass());
-        gd.stolenCreatures.put(stolen.getId(), player1.getId());
+        setOwnerAndController(stolen, player1, player2);
 
         fillDeck(player1, 20);
         fillDeck(player2, 20);

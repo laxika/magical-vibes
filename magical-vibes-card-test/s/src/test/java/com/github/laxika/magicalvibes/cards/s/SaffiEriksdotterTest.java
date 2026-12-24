@@ -79,7 +79,7 @@ class SaffiEriksdotterTest extends BaseCardTest {
     void doesNotReturnCreatureFromAnotherPlayersGraveyard() {
         addPermanentReady(player1, new SaffiEriksdotter());
         Permanent stolenBears = addPermanentReady(player1, new AshcoatBear());
-        gd.stolenCreatures.put(stolenBears.getId(), player2.getId());
+        setOwnerAndController(stolenBears, player2, player1);
 
         harness.activateAbility(player1, 0, null, stolenBears.getId());
         harness.passBothPriorities();
@@ -154,7 +154,7 @@ class SaffiEriksdotterTest extends BaseCardTest {
     void returnsOwnedCreatureControlledByOpponent() {
         harness.addToBattlefield(player1, new SaffiEriksdotter());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new AshcoatBear());
-        gd.stolenCreatures.put(bears.getId(), player1.getId());
+        setOwnerAndController(bears, player1, player2);
 
         harness.activateAbility(player1, 0, null, bears.getId());
         harness.passBothPriorities();

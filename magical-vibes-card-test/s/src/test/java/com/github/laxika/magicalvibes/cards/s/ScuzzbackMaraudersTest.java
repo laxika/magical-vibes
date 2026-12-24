@@ -118,7 +118,7 @@ class ScuzzbackMaraudersTest extends BaseCardTest {
     @CardUsed({ScuzzbackMarauders.class})
     void persistReturnsToOwnerRatherThanController() {
         Permanent stolen = harness.addToBattlefieldAndReturn(player2, new ScuzzbackMarauders());
-        gd.stolenCreatures.put(stolen.getId(), player1.getId());
+        setOwnerAndController(stolen, player1, player2);
         stolen.setMarkedDamage(2);
 
         harness.runStateBasedActions();

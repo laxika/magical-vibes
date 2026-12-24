@@ -70,7 +70,7 @@ class SightlessGhoulTest extends BaseCardTest {
     @DisplayName("Undying returns a stolen Sightless Ghoul under its owner's control")
     void undyingReturnsToOwner() {
         Permanent ghoul = harness.addToBattlefieldAndReturn(player2, new SightlessGhoul());
-        gd.stolenCreatures.put(ghoul.getId(), player1.getId());
+        setOwnerAndController(ghoul, player1, player2);
         harness.setHand(player1, List.of(new FiresOfUndeath()));
         harness.addMana(player1, ManaColor.RED, 3);
 

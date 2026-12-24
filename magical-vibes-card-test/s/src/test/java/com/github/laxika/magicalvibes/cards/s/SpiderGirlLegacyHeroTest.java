@@ -81,7 +81,7 @@ class SpiderGirlLegacyHeroTest extends BaseCardTest {
         SpiderGirlLegacyHero card = new SpiderGirlLegacyHero();
         card.setOwnerId(player1.getId());
         Permanent spiderGirl = harness.addToBattlefieldAndReturn(player2, card);
-        gd.stolenCreatures.put(spiderGirl.getId(), player1.getId());
+        setOwnerAndController(spiderGirl, player1, player2);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
@@ -102,7 +102,7 @@ class SpiderGirlLegacyHeroTest extends BaseCardTest {
         SpiderGirlLegacyHero card = new SpiderGirlLegacyHero();
         card.setOwnerId(player1.getId());
         Permanent spiderGirl = harness.addToBattlefieldAndReturn(player2, card);
-        gd.stolenCreatures.put(spiderGirl.getId(), player1.getId());
+        setOwnerAndController(spiderGirl, player1, player2);
 
         harness.forceActivePlayer(player1);
         assertThat(gqs.hasKeyword(gd, spiderGirl, Keyword.FLYING)).isFalse();

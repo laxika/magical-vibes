@@ -75,7 +75,7 @@ class SafeholdEliteTest extends BaseCardTest {
     @DisplayName("A stolen Safehold Elite returns under its owner's control")
     void persistReturnsToOwner() {
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, new SafeholdElite());
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         harness.setHand(player1, List.of(new Eviscerate()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 

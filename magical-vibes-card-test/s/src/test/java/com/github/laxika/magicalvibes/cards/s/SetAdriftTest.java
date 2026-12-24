@@ -164,7 +164,7 @@ class SetAdriftTest extends BaseCardTest {
     @DisplayName("A stolen permanent goes to its owner's library, even when targeting your own permanent")
     void stolenPermanentGoesToOwnersLibrary() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         int controllerDeckSize = gd.playerDecks.get(player1.getId()).size();
         int ownerDeckSize = gd.playerDecks.get(player2.getId()).size();
         harness.setHand(player1, List.of(new SetAdrift()));

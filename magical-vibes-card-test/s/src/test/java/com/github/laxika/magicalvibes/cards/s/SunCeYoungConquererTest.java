@@ -118,7 +118,7 @@ class SunCeYoungConquererTest extends BaseCardTest {
         ShuDefender card = new ShuDefender();
         card.setOwnerId(player2.getId());
         Permanent target = harness.addToBattlefieldAndReturn(player1, card);
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         castSunCe();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());

@@ -129,7 +129,7 @@ class SpiderManWebSlingerTest extends BaseCardTest {
     @Test
     void returnsBorrowedCreatureToItsOwnersHand() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SpiderManWebSlinger());
-        gd.stolenCreatures.put(creature.getId(), player2.getId());
+        setOwnerAndController(creature, player2, player1);
         creature.tap();
         harness.setHand(player1, List.of(new SpiderManWebSlinger()));
         harness.setHand(player2, List.of());

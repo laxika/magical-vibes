@@ -68,7 +68,7 @@ class SymbolOfUnsummoningTest extends BaseCardTest {
     void stolenCreatureReturnsToOwner() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
-        harness.getGameData().stolenCreatures.put(targetId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player1, player2);
         harness.setHand(player1, List.of(new SymbolOfUnsummoning()));
         harness.setLibrary(player1, List.of(new Island()));
         harness.setLibrary(player2, List.of(new Forest()));

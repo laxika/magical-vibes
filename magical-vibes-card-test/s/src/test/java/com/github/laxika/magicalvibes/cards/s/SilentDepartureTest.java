@@ -169,7 +169,7 @@ class SilentDepartureTest extends BaseCardTest {
     void returnsStolenCreatureToOwner() {
         harness.addToBattlefield(player1, new WalkingCorpse());
         UUID targetId = harness.getPermanentId(player1, "Walking Corpse");
-        harness.getGameData().stolenCreatures.put(targetId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player2, player1);
         harness.setHand(player1, List.of(new SilentDeparture()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 

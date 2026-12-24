@@ -141,7 +141,7 @@ class SwordOfHearthAndHomeTest extends BaseCardTest {
         Permanent sword = addSwordReady();
         sword.setAttachedTo(attacker.getId());
         Permanent stolen = addCreatureReady(player2, new GrizzlyBears());
-        gd.stolenCreatures.put(stolen.getId(), player1.getId());
+        setOwnerAndController(stolen, player1, player2);
         stolen.tap();
         harness.setLibrary(player1, List.of(new Forest()));
 

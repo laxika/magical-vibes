@@ -177,7 +177,7 @@ class SinUnendingCataclysmTest extends BaseCardTest {
         SinUnendingCataclysm sin = new SinUnendingCataclysm();
         sin.setOwnerId(player2.getId());
         Permanent dying = harness.addToBattlefieldAndReturn(player1, sin);
-        gd.stolenCreatures.put(dying.getId(), player2.getId());
+        setOwnerAndController(dying, player2, player1);
         dying.setCounterCount(CounterType.CHARGE, 2);
         dying.setMarkedDamage(5);
         harness.runStateBasedActions();

@@ -162,7 +162,7 @@ class SwirlingTorrentTest extends BaseCardTest {
     @DisplayName("Each mode sends a stolen creature to its owner's zone")
     void stolenCreatureGoesToOwner(int mode) {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(creature.getId(), player2.getId());
+        setOwnerAndController(creature, player2, player1);
         int ownerDeckSize = gd.playerDecks.get(player2.getId()).size();
         int controllerDeckSize = gd.playerDecks.get(player1.getId()).size();
 

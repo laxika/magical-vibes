@@ -142,7 +142,7 @@ class ShorecrasherElementalTest extends BaseCardTest {
     @Test
     void stolenElementalReturnsFaceDownToItsOwner() {
         Permanent elemental = addCreatureReady(player2, new ShorecrasherElemental());
-        gd.stolenCreatures.put(elemental.getId(), player1.getId());
+        setOwnerAndController(elemental, player1, player2);
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.activateAbility(player2, 0, 0, null, null);
         harness.passBothPriorities();

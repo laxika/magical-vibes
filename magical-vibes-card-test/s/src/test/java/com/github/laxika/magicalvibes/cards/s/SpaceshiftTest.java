@@ -62,7 +62,7 @@ class SpaceshiftTest extends BaseCardTest {
     @DisplayName("Returns a stolen creature to its owner rather than its controller")
     void returnsStolenCreatureToOwner() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         giveSpaceshift();
 
         harness.castAndResolveInstant(player1, 0, target.getId());

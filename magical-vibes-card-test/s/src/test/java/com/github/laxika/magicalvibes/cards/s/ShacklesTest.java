@@ -81,7 +81,7 @@ class ShacklesTest extends BaseCardTest {
         ownedShackles.setOwnerId(player1.getId());
         Permanent aura = harness.addToBattlefieldAndReturn(player2, ownedShackles);
         aura.setAttachedTo(creature.getId());
-        gd.stolenCreatures.put(aura.getId(), player1.getId());
+        setOwnerAndController(aura, player1, player2);
 
         harness.addMana(player2, ManaColor.WHITE, 1);
         int auraIndex = gd.playerBattlefields.get(player2.getId()).indexOf(aura);

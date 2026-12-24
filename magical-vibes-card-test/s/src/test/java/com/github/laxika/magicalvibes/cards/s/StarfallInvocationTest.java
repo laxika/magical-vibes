@@ -129,10 +129,10 @@ class StarfallInvocationTest extends BaseCardTest {
     void returnEligibilityUsesOwnershipRatherThanPreviousController() {
         Card ownedCreature = new GrizzlyBears();
         Permanent ownedButStolen = harness.addToBattlefieldAndReturn(player2, ownedCreature);
-        gd.stolenCreatures.put(ownedButStolen.getId(), player1.getId());
+        setOwnerAndController(ownedButStolen, player1, player2);
         Card opponentOwnedCreature = new GrizzlyBears();
         Permanent borrowedCreature = harness.addToBattlefieldAndReturn(player1, opponentOwnedCreature);
-        gd.stolenCreatures.put(borrowedCreature.getId(), player2.getId());
+        setOwnerAndController(borrowedCreature, player2, player1);
 
         cast(true);
 

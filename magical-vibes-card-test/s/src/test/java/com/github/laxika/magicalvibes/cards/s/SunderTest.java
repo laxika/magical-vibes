@@ -78,7 +78,7 @@ class SunderTest extends BaseCardTest {
     @DisplayName("Returns a stolen land to its owner's hand")
     void returnsStolenLandToItsOwnerHand() {
         Permanent stolenIsland = harness.addToBattlefieldAndReturn(player2, new Island());
-        gd.stolenCreatures.put(stolenIsland.getId(), player1.getId());
+        setOwnerAndController(stolenIsland, player1, player2);
         harness.setHand(player2, List.of());
         harness.castFromHand(player1, new Sunder(), "{3}{U}{U}");
 

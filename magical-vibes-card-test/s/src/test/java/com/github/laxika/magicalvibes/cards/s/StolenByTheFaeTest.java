@@ -107,7 +107,7 @@ class StolenByTheFaeTest extends BaseCardTest {
     @Test
     void returnsStolenCreatureToOwnerRatherThanController() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new YouthfulKnight());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.setHand(player1, List.of(new StolenByTheFae()));
         harness.addMana(player1, ManaColor.BLUE, 4);
 

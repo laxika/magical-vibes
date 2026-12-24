@@ -120,9 +120,7 @@ class SurrakarBanisherTest extends BaseCardTest {
     @DisplayName("A creature controlled by another player returns to its owner's hand")
     void returnsToOwnerRatherThanController() {
         Permanent atlas = tappedAtlas(player1);
-        gd.playerBattlefields.get(player1.getId()).remove(atlas);
-        gd.playerBattlefields.get(player2.getId()).add(atlas);
-        gd.stolenCreatures.put(atlas.getId(), player1.getId());
+        setOwnerAndController(atlas, player1, player2);
         castAndResolve();
         harness.handlePermanentChosen(player1, atlas.getId());
         harness.passBothPriorities();

@@ -95,7 +95,7 @@ class SpiderByteWebWardenTest extends BaseCardTest {
     void returnsToOwnerRatherThanController() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
-        gd.stolenCreatures.put(targetId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player1, player2);
 
         castSpiderByte(targetId);
         harness.passBothPriorities();

@@ -96,7 +96,7 @@ class SHIELDFlyingCarTest extends BaseCardTest {
     @Test
     void returnsStolenCreatureToItsOwner() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
         castFlyingCar(bears.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();

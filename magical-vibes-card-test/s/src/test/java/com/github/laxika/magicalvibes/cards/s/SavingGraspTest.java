@@ -76,7 +76,7 @@ class SavingGraspTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DawntreaderElk());
         DawntreaderElk stolenBears = new DawntreaderElk();
         UUID stolenId = harness.addToBattlefieldAndReturn(player1, stolenBears).getId();
-        gd.stolenCreatures.put(stolenId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, stolenId), player2, player1);
 
         harness.setHand(player1, List.of(new SavingGrasp()));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -170,7 +170,7 @@ class SavingGraspTest extends BaseCardTest {
     @DisplayName("Returns a creature you own from an opponent's battlefield to your hand")
     void returnsOwnedCreatureControlledByOpponent() {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new DawntreaderElk()).getId();
-        gd.stolenCreatures.put(targetId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player1, player2);
         harness.setHand(player1, List.of(new SavingGrasp()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 
@@ -189,9 +189,7 @@ class SavingGraspTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castInstant(player1, 0, target.getId());
 
-        gd.playerBattlefields.get(player1.getId()).remove(target);
-        gd.playerBattlefields.get(player2.getId()).add(target);
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Dawntreader Elk");

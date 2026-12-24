@@ -105,7 +105,7 @@ class SirensRuseTest extends BaseCardTest {
         harness.addToBattlefield(player1, bears);
         // Simulate stolen creature: register in stolenCreatures map
         UUID bearsPermId = harness.getPermanentId(player1, "Grizzly Bears");
-        gd.stolenCreatures.put(bearsPermId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, bearsPermId), player2, player1);
 
         harness.setHand(player1, List.of(new SirensRuse()));
         harness.addMana(player1, ManaColor.BLUE, 2);

@@ -86,7 +86,7 @@ class SleepersGuileTest extends BaseCardTest {
         card.setOwnerId(player1.getId());
         Permanent aura = harness.addToBattlefieldAndReturn(player2, card);
         aura.setAttachedTo(creature.getId());
-        gd.stolenCreatures.put(aura.getId(), player1.getId());
+        setOwnerAndController(aura, player1, player2);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
         harness.passBothPriorities();

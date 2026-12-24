@@ -119,9 +119,7 @@ class SuddenSetbackTest extends BaseCardTest {
     @Test
     void ownerChoosesForPermanentControlledByOpponent() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.playerBattlefields.get(player2.getId()).remove(target);
-        gd.playerBattlefields.get(player1.getId()).add(target);
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         Card topCard = new Island();
         harness.setLibrary(player2, List.of(topCard));
 

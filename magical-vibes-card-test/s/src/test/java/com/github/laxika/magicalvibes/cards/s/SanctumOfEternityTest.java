@@ -101,7 +101,7 @@ class SanctumOfEternityTest extends BaseCardTest {
         gd.playerCommandZones.get(player1.getId()).clear();
         harness.addToBattlefield(player1, new SanctumOfEternity());
         Permanent commander = harness.addToBattlefieldAndReturn(player2, card);
-        gd.stolenCreatures.put(commander.getId(), player1.getId());
+        setOwnerAndController(commander, player1, player2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 1, null, commander.getId());

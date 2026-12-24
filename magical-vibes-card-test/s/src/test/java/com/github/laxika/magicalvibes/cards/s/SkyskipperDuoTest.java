@@ -75,7 +75,7 @@ class SkyskipperDuoTest extends BaseCardTest {
     @Test
     void returnsToOwnerEvenAfterSkyskipperLeaves() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
         castSkyskipperDuo(bears);
         harness.getPermanentRemovalService().removePermanentToGraveyard(
                 gd, findPermanent(player1, "Skyskipper Duo"));

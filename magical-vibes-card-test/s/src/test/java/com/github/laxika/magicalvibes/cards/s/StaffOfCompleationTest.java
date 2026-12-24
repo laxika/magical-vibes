@@ -25,7 +25,7 @@ class StaffOfCompleationTest extends BaseCardTest {
         Card stolenCard = new CopperLonglegs();
         stolenCard.setOwnerId(player1.getId());
         Permanent stolenPermanent = harness.addToBattlefieldAndReturn(player2, stolenCard);
-        gd.stolenCreatures.put(stolenPermanent.getId(), player1.getId());
+        setOwnerAndController(stolenPermanent, player1, player2);
         Permanent opponentPermanent = harness.addToBattlefieldAndReturn(player2, new CopperLonglegs());
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 

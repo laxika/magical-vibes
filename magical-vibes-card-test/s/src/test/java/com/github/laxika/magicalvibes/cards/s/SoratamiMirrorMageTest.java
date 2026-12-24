@@ -189,7 +189,7 @@ class SoratamiMirrorMageTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Island());
         harness.addToBattlefield(player1, new Island());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new WanderingOnes());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
         harness.addMana(player1, ManaColor.BLUE, 3);

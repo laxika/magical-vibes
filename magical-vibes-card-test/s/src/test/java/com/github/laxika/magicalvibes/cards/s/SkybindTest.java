@@ -145,7 +145,7 @@ class SkybindTest extends BaseCardTest {
     void stolenPermanentReturnsToOwner() {
         harness.addToBattlefield(player1, new Skybind());
         UUID creatureId = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId();
-        gd.stolenCreatures.put(creatureId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, creatureId), player2, player1);
         findPermanent(player1, "Grizzly Bears").tap();
         harness.setHand(player1, List.of(new GloriousAnthem()));
         harness.addMana(player1, ManaColor.WHITE, 3);

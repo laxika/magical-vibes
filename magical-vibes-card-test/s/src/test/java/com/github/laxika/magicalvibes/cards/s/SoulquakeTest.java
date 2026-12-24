@@ -111,7 +111,7 @@ class SoulquakeTest extends BaseCardTest {
     void returnsStolenCreatureToOwner() {
         Card stolenCard = new GrizzlyBears();
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, stolenCard);
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
 
         castSoulquake();
 

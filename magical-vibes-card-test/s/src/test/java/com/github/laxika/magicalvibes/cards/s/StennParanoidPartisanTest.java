@@ -148,7 +148,7 @@ class StennParanoidPartisanTest extends BaseCardTest {
         card.setOwnerId(player1.getId());
         Permanent stenn = harness.addToBattlefieldAndReturn(player2, card);
         stenn.setChosenCardType(CardType.SORCERY);
-        gd.stolenCreatures.put(stenn.getId(), player1.getId());
+        setOwnerAndController(stenn, player1, player2);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

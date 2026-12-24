@@ -152,7 +152,7 @@ class SeparatistVoidmageTest extends BaseCardTest {
     void returnsCreatureToOwnerRatherThanController() {
         TimberpackWolf wolf = new TimberpackWolf();
         UUID wolfId = harness.addToBattlefieldAndReturn(player2, wolf).getId();
-        gd.stolenCreatures.put(wolfId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, wolfId), player1, player2);
         castVoidmage();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, wolfId);

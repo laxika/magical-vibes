@@ -51,7 +51,7 @@ class SternProctorTest extends BaseCardTest {
     @DisplayName("ETB returns a target permanent to its owner's hand when controlled by another player")
     void etbReturnsTargetToItsOwnerHand() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new WornPowerstone());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         castSternProctor(target.getId());
 
         harness.passBothPriorities();

@@ -172,7 +172,7 @@ class StormCauldronTest extends BaseCardTest {
         Forest forest = new Forest();
         forest.setOwnerId(player1.getId());
         Permanent stolenForest = harness.addToBattlefieldAndReturn(player2, forest);
-        gd.stolenCreatures.put(stolenForest.getId(), player1.getId());
+        setOwnerAndController(stolenForest, player1, player2);
 
         harness.tapPermanent(player2, 0);
         resolveAllTriggers();

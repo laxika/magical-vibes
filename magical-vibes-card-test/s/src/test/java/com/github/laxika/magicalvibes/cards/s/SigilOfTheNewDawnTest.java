@@ -67,9 +67,7 @@ class SigilOfTheNewDawnTest extends BaseCardTest {
     void triggersForOwnedCreatureControlledByOpponent() {
         harness.addToBattlefield(player1, new SigilOfTheNewDawn());
         Permanent glorySeeker = harness.addToBattlefieldAndReturn(player1, new GlorySeeker());
-        gd.playerBattlefields.get(player1.getId()).remove(glorySeeker);
-        gd.playerBattlefields.get(player2.getId()).add(glorySeeker);
-        gd.stolenCreatures.put(glorySeeker.getId(), player1.getId());
+        setOwnerAndController(glorySeeker, player1, player2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
@@ -86,9 +84,7 @@ class SigilOfTheNewDawnTest extends BaseCardTest {
     void doesNotTriggerForOpponentOwnedCreature() {
         harness.addToBattlefield(player1, new SigilOfTheNewDawn());
         Permanent glorySeeker = harness.addToBattlefieldAndReturn(player2, new GlorySeeker());
-        gd.playerBattlefields.get(player2.getId()).remove(glorySeeker);
-        gd.playerBattlefields.get(player1.getId()).add(glorySeeker);
-        gd.stolenCreatures.put(glorySeeker.getId(), player2.getId());
+        setOwnerAndController(glorySeeker, player2, player1);
 
         destroy(glorySeeker);
 

@@ -148,7 +148,7 @@ class ScarabOfTheUnseenTest extends BaseCardTest {
     void cannotTargetControlledButUnownedPermanent() {
         harness.addToBattlefield(player1, new ScarabOfTheUnseen());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -180,7 +180,7 @@ class ScarabOfTheUnseenTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent other = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent stolenAura = harness.addToBattlefieldAndReturn(player1, new HolyStrength());
-        gd.stolenCreatures.put(stolenAura.getId(), player2.getId());
+        setOwnerAndController(stolenAura, player2, player1);
         stolenAura.setAttachedTo(target.getId());
         Permanent otherAura = harness.addToBattlefieldAndReturn(player1, new HolyStrength());
         otherAura.setAttachedTo(other.getId());
