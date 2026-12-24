@@ -188,24 +188,6 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /**
-     * "You may sacrifice [source]. If you do, destroy target creature that player controls."
-     * {@code sourceSacrificed} is set for the completion's second departure, the destroy, once the source has been
-     * sacrificed, so completing it again after a CR 616.1 question doesn't sacrifice again.
-     */
-    record SacrificeSelfToDestroy(UUID sourcePermanentId, boolean cannotBeRegenerated, boolean sourceSacrificed)
-            implements MultiPermanentChoiceContext {
-
-        public SacrificeSelfToDestroy(UUID sourcePermanentId, boolean cannotBeRegenerated) {
-            this(sourcePermanentId, cannotBeRegenerated, false);
-        }
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.atLeast(1, maxCount);
-        }
-    }
-
     /** The controller selected Equipment they control to attach to the targeted creature. */
     record AttachAnyNumberOfControlledEquipmentToTargetCreature(UUID targetCreatureId)
             implements MultiPermanentChoiceContext {
@@ -594,13 +576,6 @@ public sealed interface MultiPermanentChoiceContext {
      */
     record ForcedDestroy(UUID destroyingPlayerId, String sourceName)
             implements MultiPermanentChoiceContext {
-    }
-
-    /**
-     * Forced return-to-hand pick ("sacrifice [source] unless you return N matching permanents to
-     * their owner's hand"). Direct single-player flow — chosen permanents bounce immediately.
-     */
-    record ForcedReturnToHand(UUID returningPlayerId) implements MultiPermanentChoiceContext {
     }
 
     /** Put {@code count} counters of {@code counterType} on the single chosen own permanent. */

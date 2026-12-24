@@ -254,16 +254,18 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     }
 
     record ZndrsplatsJudgmentCreatureChoice(
-            List<ZndrsplatsJudgmentSelection> remainingSelections,
-            List<ZndrsplatsJudgmentSelection> chosenSelections,
+            List<Selection> remainingSelections,
+            List<Selection> chosenSelections,
             String sourceCardName) implements PermanentChoiceContext {
         public ZndrsplatsJudgmentCreatureChoice {
             remainingSelections = List.copyOf(remainingSelections);
             chosenSelections = List.copyOf(chosenSelections);
         }
+
+        /** Whether a player was called a friend or a foe, and the creature chosen for them ({@code null} until then). */
+        public record Selection(UUID playerId, boolean friend, UUID creatureId) {}
     }
 
-    record ZndrsplatsJudgmentSelection(UUID playerId, boolean friend, UUID creatureId) {}
     /** The Toymaker's Trap: choose which opponent makes the guess in a multiplayer game. */
     record ToymakersTrapOpponentChoice(UUID controllerId, UUID sourcePermanentId, Card sourceCard,
                                        int chosenNumber) implements PermanentChoiceContext {}

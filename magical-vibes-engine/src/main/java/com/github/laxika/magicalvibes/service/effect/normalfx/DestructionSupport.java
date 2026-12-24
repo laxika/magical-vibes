@@ -417,44 +417,6 @@ public class DestructionSupport {
     }
 
     /**
-     * A single player returns {@code count} permanents matching {@code filter} to their owners'
-     * hands: if they control more than {@code count} they choose which (multi-select), otherwise
-     * all matching are bounced. Callers must ensure at least {@code count} matching permanents exist.
-     */
-    public void returnPlayerMatchingPermanents(GameData gameData, UUID playerId, int count,
-            com.github.laxika.magicalvibes.model.filter.PermanentPredicate filter) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null || battlefield.isEmpty()) {
-            return;
-        }
-        List<Permanent> matching = battlefield.stream()
-                .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, filter))
-                .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
-                .toList();
-        if (matching.size() <= count) {
-            List<Card> bouncedCards = new ArrayList<>();
-            departureService.departNow(gameData, DepartureBatch.moving(matching, Destination.hand()),
-                    DepartureService.Hooks.afterEach((intent, perm, snapshot, leftFor) -> {
-                        if (leftFor == Zone.HAND) {
-                            bouncedCards.add(perm.getCard());
-                        }
-                    }));
-            if (!bouncedCards.isEmpty()) {
-                permanentRemovalService.removeOrphanedAuras(gameData);
-                gameLogService.append(gameData,
-                        GameLog.text(gameData.playerIdToName.get(playerId) + " returns "
-                                + bouncedCards.stream().map(Card::getName).collect(java.util.stream.Collectors.joining(", "))
-                                + (bouncedCards.size() == 1 ? " to its owner's hand." : " to their owners' hands.")));
-            }
-        } else {
-            List<UUID> matchingIds = matching.stream().map(Permanent::getId).toList();
-            playerInputService.beginMultiPermanentChoice(gameData, playerId, matchingIds, count,
-                    new MultiPermanentChoiceContext.ForcedReturnToHand(playerId),
-                    "Choose " + count + " permanent" + (count > 1 ? "s" : "") + " to return to hand.");
-        }
-    }
-
-    /**
      * A single player destroys {@code count} permanents matching {@code filter} that they control:
      * if they control more than {@code count} they choose which (multi-select via
      * {@link MultiPermanentChoiceContext.ForcedDestroy}), otherwise all matching are destroyed with

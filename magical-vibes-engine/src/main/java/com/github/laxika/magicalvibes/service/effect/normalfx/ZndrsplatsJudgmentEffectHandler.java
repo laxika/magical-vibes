@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext.ZndrsplatsJudgmentCreatureChoice;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ZndrsplatsJudgmentActionEffect;
@@ -63,23 +64,23 @@ public class ZndrsplatsJudgmentEffectHandler implements NormalEffectHandlerBean 
     }
 
     public void completeCreatureChoice(GameData gameData, UUID creatureId,
-                                       PermanentChoiceContext.ZndrsplatsJudgmentCreatureChoice context) {
+                                       ZndrsplatsJudgmentCreatureChoice context) {
         if (context.remainingSelections().isEmpty()) {
             finish(gameData, context.chosenSelections());
             return;
         }
 
-        PermanentChoiceContext.ZndrsplatsJudgmentSelection selection =
+        ZndrsplatsJudgmentCreatureChoice.Selection selection =
                 context.remainingSelections().getFirst();
-        List<PermanentChoiceContext.ZndrsplatsJudgmentSelection> remaining =
+        List<ZndrsplatsJudgmentCreatureChoice.Selection> remaining =
                 new ArrayList<>(context.remainingSelections().subList(1, context.remainingSelections().size()));
-        List<PermanentChoiceContext.ZndrsplatsJudgmentSelection> chosen =
+        List<ZndrsplatsJudgmentCreatureChoice.Selection> chosen =
                 new ArrayList<>(context.chosenSelections());
         Permanent permanent = gameQueryService.findPermanentById(gameData, creatureId);
         if (permanent != null
                 && selection.playerId().equals(gameQueryService.findPermanentController(gameData, creatureId))
                 && gameQueryService.isCreature(gameData, permanent)) {
-            chosen.add(new PermanentChoiceContext.ZndrsplatsJudgmentSelection(
+            chosen.add(new ZndrsplatsJudgmentCreatureChoice.Selection(
                     selection.playerId(), selection.friend(), creatureId));
         }
 
@@ -90,10 +91,10 @@ public class ZndrsplatsJudgmentEffectHandler implements NormalEffectHandlerBean 
                                  List<UUID> chosenPlayerIds, List<UUID> friendPlayerIds,
                                  List<UUID> foePlayerIds, String sourceName) {
         if (remainingPlayerIds.isEmpty()) {
-            List<PermanentChoiceContext.ZndrsplatsJudgmentSelection> selections = Stream.concat(
+            List<ZndrsplatsJudgmentCreatureChoice.Selection> selections = Stream.concat(
                             chosenPlayerIds.stream().filter(friendPlayerIds::contains),
                             chosenPlayerIds.stream().filter(playerId -> !friendPlayerIds.contains(playerId)))
-                    .map(playerId -> new PermanentChoiceContext.ZndrsplatsJudgmentSelection(
+                    .map(playerId -> new ZndrsplatsJudgmentCreatureChoice.Selection(
                             playerId, friendPlayerIds.contains(playerId), null))
                     .toList();
             beginCreatureChoice(gameData, selections, List.of(), sourceName);
@@ -110,8 +111,8 @@ public class ZndrsplatsJudgmentEffectHandler implements NormalEffectHandlerBean 
     }
 
     private void beginCreatureChoice(GameData gameData,
-                                     List<PermanentChoiceContext.ZndrsplatsJudgmentSelection> remainingSelections,
-                                     List<PermanentChoiceContext.ZndrsplatsJudgmentSelection> chosenSelections,
+                                     List<ZndrsplatsJudgmentCreatureChoice.Selection> remainingSelections,
+                                     List<ZndrsplatsJudgmentCreatureChoice.Selection> chosenSelections,
                                      String sourceName) {
         if (remainingSelections.isEmpty()) {
             finish(gameData, chosenSelections);
@@ -121,25 +122,25 @@ public class ZndrsplatsJudgmentEffectHandler implements NormalEffectHandlerBean 
             chosenSelections = performFriendActions(gameData, chosenSelections);
         }
 
-        PermanentChoiceContext.ZndrsplatsJudgmentSelection selection = remainingSelections.getFirst();
+        ZndrsplatsJudgmentCreatureChoice.Selection selection = remainingSelections.getFirst();
         List<UUID> creatureIds = gameData.playerBattlefields.getOrDefault(selection.playerId(), List.of()).stream()
                 .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
                 .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .map(Permanent::getId)
                 .toList();
-        List<PermanentChoiceContext.ZndrsplatsJudgmentSelection> nextRemaining = remainingSelections.size() == 1
+        List<ZndrsplatsJudgmentCreatureChoice.Selection> nextRemaining = remainingSelections.size() == 1
                 ? List.of()
                 : List.copyOf(remainingSelections.subList(1, remainingSelections.size()));
         if (creatureIds.isEmpty()) {
             beginCreatureChoice(gameData, nextRemaining, chosenSelections, sourceName);
         } else if (creatureIds.size() == 1) {
-            List<PermanentChoiceContext.ZndrsplatsJudgmentSelection> nextChosen = new ArrayList<>(chosenSelections);
-            nextChosen.add(new PermanentChoiceContext.ZndrsplatsJudgmentSelection(
+            List<ZndrsplatsJudgmentCreatureChoice.Selection> nextChosen = new ArrayList<>(chosenSelections);
+            nextChosen.add(new ZndrsplatsJudgmentCreatureChoice.Selection(
                     selection.playerId(), selection.friend(), creatureIds.getFirst()));
             beginCreatureChoice(gameData, nextRemaining, nextChosen, sourceName);
         } else {
             gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.ZndrsplatsJudgmentCreatureChoice(
+                    new ZndrsplatsJudgmentCreatureChoice(
                             remainingSelections, chosenSelections, sourceName));
             playerInputService.beginPermanentChoice(gameData, selection.playerId(), creatureIds,
                     sourceName + " - Choose a creature you control.");
@@ -150,14 +151,14 @@ public class ZndrsplatsJudgmentEffectHandler implements NormalEffectHandlerBean 
      * Each friend's sentence is completed before any foe chooses a creature, so the friends' token copies are
      * created as soon as every friend has chosen. Returns the selections that are still pending.
      */
-    private List<PermanentChoiceContext.ZndrsplatsJudgmentSelection> performFriendActions(
-            GameData gameData, List<PermanentChoiceContext.ZndrsplatsJudgmentSelection> selections) {
+    private List<ZndrsplatsJudgmentCreatureChoice.Selection> performFriendActions(
+            GameData gameData, List<ZndrsplatsJudgmentCreatureChoice.Selection> selections) {
         StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
         if (pendingEntry == null) {
             throw new IllegalStateException("Zndrsplt's Judgment resolution is not resumable");
         }
-        List<PermanentChoiceContext.ZndrsplatsJudgmentSelection> pending = new ArrayList<>();
-        for (PermanentChoiceContext.ZndrsplatsJudgmentSelection selection : selections) {
+        List<ZndrsplatsJudgmentCreatureChoice.Selection> pending = new ArrayList<>();
+        for (ZndrsplatsJudgmentCreatureChoice.Selection selection : selections) {
             if (selection.friend() && selection.creatureId() != null) {
                 actionEffectHandler.resolve(gameData, pendingEntry, new ZndrsplatsJudgmentActionEffect(
                         selection.playerId(), selection.creatureId(), true));
@@ -169,7 +170,7 @@ public class ZndrsplatsJudgmentEffectHandler implements NormalEffectHandlerBean 
     }
 
     private void finish(GameData gameData,
-                        List<PermanentChoiceContext.ZndrsplatsJudgmentSelection> selections) {
+                        List<ZndrsplatsJudgmentCreatureChoice.Selection> selections) {
         StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
         if (pendingEntry == null) {
             throw new IllegalStateException("Zndrsplt's Judgment resolution is not resumable");

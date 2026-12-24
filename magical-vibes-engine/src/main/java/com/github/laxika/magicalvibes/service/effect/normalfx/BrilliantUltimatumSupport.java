@@ -44,21 +44,18 @@ public class BrilliantUltimatumSupport {
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     private final InputCompletionService inputCompletionService;
-    private final com.github.laxika.magicalvibes.service.event.GameMutationCoordinator mutationCoordinator;
 
     // @Lazy mirrors ExileFreeCastSupport: breaks cycles through the interaction registry / input services.
     public BrilliantUltimatumSupport(GameLogService gameLogService,
                                      BattlefieldEntryService battlefieldEntryService,
                                      InteractionHandlerRegistry interactionHandlerRegistry,
                                      @Lazy ExileFreeCastQueueSupport exileFreeCastQueueSupport,
-                                     @Lazy InputCompletionService inputCompletionService,
-                                     com.github.laxika.magicalvibes.service.event.GameMutationCoordinator mutationCoordinator) {
+                                     @Lazy InputCompletionService inputCompletionService) {
         this.gameLogService = gameLogService;
         this.battlefieldEntryService = battlefieldEntryService;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
         this.exileFreeCastQueueSupport = exileFreeCastQueueSupport;
         this.inputCompletionService = inputCompletionService;
-        this.mutationCoordinator = mutationCoordinator;
     }
 
     /**
@@ -142,7 +139,6 @@ public class BrilliantUltimatumSupport {
             return;
         }
 
-        mutationCoordinator.invalidateAllPlayerViews(gameData);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 

@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingForcedSacrifice;
@@ -28,13 +27,10 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerSacrific
 import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerSacrificesCreatureAndPlaneswalkerEffectHandler;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.List;
 import java.util.UUID;
@@ -43,7 +39,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -63,11 +58,9 @@ class SacrificeOrDestroyChosenContinuationTest {
     private PreEntryChoiceSupport preEntryChoiceSupport;
     private ResolutionCostPaymentService resolutionCostPaymentService;
     private EachPlayerSacrificesOneOfEachTypeEffectHandler eachPlayerSacrificesOneOfEachTypeHandler;
-    private PermanentChoiceHandlerService permanentChoiceHandlerService;
     private SacrificeOrDestroyChosenContinuation continuation;
 
     @BeforeEach
-    @SuppressWarnings("unchecked")
     void setUp() {
         alice = new Player(UUID.randomUUID(), "Alice");
         bob = new Player(UUID.randomUUID(), "Bob");
@@ -84,9 +77,6 @@ class SacrificeOrDestroyChosenContinuationTest {
         preEntryChoiceSupport = mock(PreEntryChoiceSupport.class);
         resolutionCostPaymentService = mock(ResolutionCostPaymentService.class);
         eachPlayerSacrificesOneOfEachTypeHandler = mock(EachPlayerSacrificesOneOfEachTypeEffectHandler.class);
-        permanentChoiceHandlerService = mock(PermanentChoiceHandlerService.class);
-        ObjectProvider<PermanentChoiceHandlerService> provider = mock(ObjectProvider.class);
-        when(provider.getObject()).thenReturn(permanentChoiceHandlerService);
         continuation = new SacrificeOrDestroyChosenContinuation(gameQueryService, mock(GameLogService.class),
                 permanentRemovalService, mock(PredicateEvaluationService.class), destructionSupport,
                 basicLandSearchQueueSupport, battlefieldEntryService, preEntryChoiceSupport,
@@ -97,8 +87,7 @@ class SacrificeOrDestroyChosenContinuationTest {
                 mock(EachOpponentSacrificesArtifactAndNonartifactCreatureEffectHandler.class),
                 eachPlayerSacrificesOneOfEachTypeHandler,
                 mock(ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler.class),
-                mock(ChooseLandOfEachBasicTypeThenDestroyEffectHandler.class),
-                provider);
+                mock(ChooseLandOfEachBasicTypeThenDestroyEffectHandler.class));
     }
 
     private Permanent permanent(String name) {
@@ -178,12 +167,6 @@ class SacrificeOrDestroyChosenContinuationTest {
             assertThat(options.maxCount()).isEqualTo(2);
         }
 
-        @Test
-        @DisplayName("Accepting \"sacrifice this, destroy target creature\" needs a target")
-        void sacrificeSelfToDestroyNeedsTarget() {
-            assertThat(new MultiPermanentChoiceContext.SacrificeSelfToDestroy(UUID.randomUUID(), false)
-                    .selectionCount(1).allows(0)).isFalse();
-        }
     }
 
     @Nested
@@ -329,35 +312,6 @@ class SacrificeOrDestroyChosenContinuationTest {
 
             assertThat(continuation.apply(gameData, alice, context, ids)).isEqualTo(Epilogue.NONE);
             verify(preEntryChoiceSupport).completeDevour(gameData, ids, context);
-        }
-
-        @Test
-        @DisplayName("A destroy after sacrificing the source that stops to ask is stored to be applied again alone")
-        void sacrificeSelfThenDestroyStopsAtDestroy() {
-            Permanent source = permanent("Source");
-            Permanent target = permanent("Target");
-            when(gameQueryService.findPermanentController(gameData, source.getId())).thenReturn(alice.getId());
-            DepartureResult sacrificed = mock(DepartureResult.class);
-            when(sacrificed.sacrificed()).thenReturn(true);
-            when(destructionSupport.sacrificeAndLog(gameData, source, alice.getId())).thenReturn(sacrificed);
-            when(permanentChoiceHandlerService.runAskingDeathReplacementsFirst(eq(gameData), any(), any()))
-                    .thenReturn(true);
-
-            Epilogue ending = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.SacrificeSelfToDestroy(source.getId(), true),
-                    List.of(target.getId()));
-
-            ArgumentCaptor<GameData.DeathReplacementChoiceReplay> replay =
-                    ArgumentCaptor.forClass(GameData.DeathReplacementChoiceReplay.class);
-            verify(permanentChoiceHandlerService).runAskingDeathReplacementsFirst(eq(gameData), any(),
-                    replay.capture());
-            var stored = (GameData.ContinuationReplay) replay.getValue();
-            var carrier = (PendingInteraction.MultiPermanentChoice) stored.carrier();
-            assertThat(stored.player()).isSameAs(alice);
-            assertThat(stored.answer()).isEqualTo(List.of(target.getId()));
-            assertThat(carrier.context()).isEqualTo(
-                    new MultiPermanentChoiceContext.SacrificeSelfToDestroy(source.getId(), true, true));
-            assertThat(ending).isEqualTo(Epilogue.NONE);
         }
 
         @Test

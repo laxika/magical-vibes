@@ -25,14 +25,13 @@ import java.util.UUID;
 
 /**
  * Returns the chosen permanents to their owners' hands, skipping any that has left the battlefield since it was
- * offered: the targets a resolving ability chose (Resounding Wave's cycling trigger, none allowed), ending keeping the
- * priority passes; and the permanents returned to keep a source ("sacrifice it unless you return N …"), ending with
- * state-based actions checked first.
+ * offered: the targets a resolving ability chose (Resounding Wave's cycling trigger), none allowed.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class BounceChosenContinuation implements MultiPermanentChoiceContinuation<MultiPermanentChoiceContext> {
+public class BounceChosenContinuation
+        implements MultiPermanentChoiceContinuation<MultiPermanentChoiceContext.ReturnTargetPermanentsToHand> {
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
@@ -40,31 +39,20 @@ public class BounceChosenContinuation implements MultiPermanentChoiceContinuatio
     private final DepartureService departureService;
 
     @Override
-    public Set<Class<? extends MultiPermanentChoiceContext>> contextTypes() {
-        return Set.of(MultiPermanentChoiceContext.ReturnTargetPermanentsToHand.class,
-                MultiPermanentChoiceContext.ForcedReturnToHand.class);
+    public Set<Class<? extends MultiPermanentChoiceContext.ReturnTargetPermanentsToHand>> contextTypes() {
+        return Set.of(MultiPermanentChoiceContext.ReturnTargetPermanentsToHand.class);
     }
 
     @Override
-    public Epilogue apply(GameData gameData, Player player, MultiPermanentChoiceContext context,
-                          List<UUID> permanentIds) {
-        return switch (context) {
-            case MultiPermanentChoiceContext.ReturnTargetPermanentsToHand ignored -> {
-                if (permanentIds.isEmpty()) {
-                    gameLogService.append(gameData, GameLog.text(
-                            gameData.playerIdToName.get(player.getId()) + " chooses not to return any permanents."));
-                } else {
-                    bounce(gameData, permanentIds, player.getId());
-                }
-                // Resume resolving remaining effects on the same ability (e.g. the cycling draw)
-                yield Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
-            }
-            case MultiPermanentChoiceContext.ForcedReturnToHand ctx -> {
-                bounce(gameData, permanentIds, ctx.returningPlayerId());
-                yield Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
-            }
-            default -> throw new IllegalStateException("Not a return-to-hand choice: " + context);
-        };
+    public Epilogue apply(GameData gameData, Player player,
+                          MultiPermanentChoiceContext.ReturnTargetPermanentsToHand context, List<UUID> permanentIds) {
+        if (permanentIds.isEmpty()) {
+            gameLogService.append(gameData, GameLog.text(
+                    gameData.playerIdToName.get(player.getId()) + " chooses not to return any permanents."));
+        } else {
+            bounce(gameData, permanentIds, player.getId());
+        }
+        return Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
     }
 
     private void bounce(GameData gameData, List<UUID> permanentIds, UUID returningPlayerId) {

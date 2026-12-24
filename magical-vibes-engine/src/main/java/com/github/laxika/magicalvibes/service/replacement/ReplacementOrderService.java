@@ -106,17 +106,24 @@ public class ReplacementOrderService {
 
     /**
      * Applies the effect the chooser picked from {@code order}, then continues the event. The pick is the chosen
-     * option's {@link ReplacementOption#key() key}, never its label: a label reads differently to different players.
+     * option's {@link ReplacementOption#key() key}, never its label: a label reads differently to different players. An
+     * effect that stopped applying since it was offered isn't applied; the event goes on with those that still do
+     * (CR 616.1f).
      */
     @SuppressWarnings("unchecked")
     public <E extends ReplacementEvent> Outcome<E> answer(GameData gameData,
                                                           ChoiceContext.ReplacementEffectOrder order,
                                                           String key) {
         E event = (E) order.event();
+        if (order.options().stream().noneMatch(option -> option.key().equals(key))) {
+            throw new IllegalArgumentException("Invalid replacement effect: " + key);
+        }
         Candidate<E> chosen = applicable(gameData, event).stream()
                 .filter(candidate -> candidate.option().key().equals(key))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Invalid replacement effect: " + key));
+                .findFirst().orElse(null);
+        if (chosen == null) {
+            return run(gameData, event);
+        }
         return switch (applyCandidate(gameData, event, chosen)) {
             case ReplacementCandidateSource.ApplyResult.Applied<E> applied -> run(gameData, applied.event());
             case ReplacementCandidateSource.ApplyResult.Suspended<E> suspended ->

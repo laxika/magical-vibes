@@ -98,6 +98,10 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
         }
     }
 
+    /**
+     * Puts {@code playerId} into the first room of {@code dungeon}, or asks which one when the instruction names none
+     * (CR 701.49a). The Undercity isn't offered: it can be entered only by an instruction to venture into it.
+     */
     private void startDungeon(GameData gameData, StackEntry entry, java.util.UUID playerId, Dungeon dungeon) {
         if (dungeon == null) {
             interactionHandlerRegistry.begin(gameData, new com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice(

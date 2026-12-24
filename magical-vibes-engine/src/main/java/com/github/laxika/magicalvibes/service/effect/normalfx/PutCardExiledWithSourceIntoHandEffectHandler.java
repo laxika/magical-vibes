@@ -36,7 +36,6 @@ public class PutCardExiledWithSourceIntoHandEffectHandler implements NormalEffec
     private final GameLogService gameLogService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
-    private final com.github.laxika.magicalvibes.service.event.GameMutationCoordinator mutationCoordinator;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -87,7 +86,6 @@ public class PutCardExiledWithSourceIntoHandEffectHandler implements NormalEffec
                 controllerId, new ArrayList<>(matching), validIds,
                 false, true, false, false, false, 0, null, 1,
                 "Choose a card exiled with " + sourceName + " to put into your hand.", 1, false));
-        mutationCoordinator.invalidateAllPlayerViews(gameData);
 
         log.info("Game {} - {} chooses from {} cards exiled with {}",
                 gameData.id, controllerName, matching.size(), sourceName);

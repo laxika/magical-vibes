@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.extern.slf4j.Slf4j;
@@ -45,7 +44,6 @@ public class PermanentAuctionService {
     private final DepartureService departureService;
     private final BattlefieldEntryService battlefieldEntryService;
     private final GameLogService gameLogService;
-    private final GameMutationCoordinator mutationCoordinator;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final InputCompletionService inputCompletionService;
     private final AuraAttachmentService auraAttachmentService;
@@ -59,7 +57,6 @@ public class PermanentAuctionService {
                                    DepartureService departureService,
                                    BattlefieldEntryService battlefieldEntryService,
                                    GameLogService gameLogService,
-                                   GameMutationCoordinator mutationCoordinator,
                                    InteractionHandlerRegistry interactionHandlerRegistry,
                                    @Lazy InputCompletionService inputCompletionService,
                                    AuraAttachmentService auraAttachmentService,
@@ -70,7 +67,6 @@ public class PermanentAuctionService {
         this.departureService = departureService;
         this.battlefieldEntryService = battlefieldEntryService;
         this.gameLogService = gameLogService;
-        this.mutationCoordinator = mutationCoordinator;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
         this.inputCompletionService = inputCompletionService;
         this.auraAttachmentService = auraAttachmentService;
@@ -243,7 +239,7 @@ public class PermanentAuctionService {
             return;
         }
         if (next != null && canAnyEnter(gameData, next)) {
-            mutationCoordinator.invalidateAllPlayerViews(gameData);
+            inputCompletionService.publishStateAfterInput(gameData);
             interactionHandlerRegistry.begin(gameData, next);
             return;
         }
@@ -256,7 +252,7 @@ public class PermanentAuctionService {
     }
 
     private void beginPick(GameData gameData, UUID chooserId, List<Card> pool, List<UUID> playerOrder) {
-        mutationCoordinator.invalidateAllPlayerViews(gameData);
+        inputCompletionService.publishStateAfterInput(gameData);
         interactionHandlerRegistry.begin(gameData,
                 new PendingInteraction.PermanentAuctionChoice(chooserId, pool, playerOrder));
     }

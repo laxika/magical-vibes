@@ -113,6 +113,27 @@ class CounterReplacementOrderTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
+    @Test
+    @DisplayName("An effect that stopped applying after it was offered isn't applied, the ones that still do are")
+    void anOfferedEffectThatStoppedApplyingIsSkipped() {
+        harness.addToBattlefield(player1, new DoublingSeason());
+        Permanent scales = harness.addToBattlefieldAndReturn(player1, new HardenedScales());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Card spell = new Card();
+        spell.setName("Growth Surge");
+        spell.setType(CardType.SORCERY);
+        List<CardEffect> effects = new ArrayList<>(List.of(new PutCountersEffect(
+                Subjects.creaturesYouControl(), CounterType.PLUS_ONE_PLUS_ONE, 1)));
+        gd.stack.add(new StackEntry(StackEntryType.SORCERY_SPELL, spell, player1.getId(), "Growth Surge", effects));
+
+        harness.passBothPriorities();
+        gd.playerBattlefields.get(player1.getId()).remove(scales);
+        chooseHardenedScalesFirst();
+
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
     private void chooseHardenedScalesFirst() {
         PendingInteraction.ColorChoice order = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(order).isNotNull();

@@ -150,22 +150,13 @@ class InputHandlerEpilogueRatchetTest {
     }
 
     @Test
-    @DisplayName("Generic input handlers publish state only through InputCompletionService")
+    @DisplayName("Files that answer player input publish state only through InputCompletionService")
     void genericInputInvalidationsUseTheSharedCompletionEpilogue() throws IOException {
-        Path inputPkg = locateRepoRoot().resolve(ENGINE_SRC + "/service/input");
         List<String> failures = new java.util.ArrayList<>();
-
-        try (Stream<Path> files = Files.walk(inputPkg)) {
-            for (Path path : (Iterable<Path>) files.filter(Files::isRegularFile)
-                    .filter(file -> file.toString().endsWith(".java"))
-                    .filter(file -> !SANCTIONED_FILES.contains(file.getFileName().toString()))
-                    .sorted()::iterator) {
-                String source = Files.readString(path, StandardCharsets.UTF_8);
-                Matcher matcher = INVALIDATE_ALL_PLAYER_VIEWS_RE.matcher(source);
-                if (matcher.find()) {
-                    failures.add(path.getFileName()
-                            + " records state directly instead of using InputCompletionService");
-                }
+        for (Path path : scannedFiles()) {
+            if (INVALIDATE_ALL_PLAYER_VIEWS_RE.matcher(Files.readString(path, StandardCharsets.UTF_8)).find()) {
+                failures.add(path.getFileName()
+                        + " records state directly instead of using InputCompletionService");
             }
         }
 

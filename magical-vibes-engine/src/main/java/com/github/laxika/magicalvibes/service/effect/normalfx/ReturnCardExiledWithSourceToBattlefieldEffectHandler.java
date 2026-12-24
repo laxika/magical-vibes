@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -51,7 +50,6 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final BattlefieldEntryService battlefieldEntryService;
     private final GameQueryService gameQueryService;
-    private final GameMutationCoordinator mutationCoordinator;
     private final PredicateEvaluationService predicateEvaluationService;
     private final GrantKeywordEffectHandler grantKeywordEffectHandler;
 
@@ -140,7 +138,6 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
                 controllerId, new ArrayList<>(matching), validIds,
                 false, true, false, false, false, 0, null, 1,
                 "Choose a card exiled with " + sourceName + " to return to the battlefield.", 1, false));
-        mutationCoordinator.invalidateAllPlayerViews(gameData);
 
         log.info("Game {} - {} chooses from {} cards exiled with {}",
                 gameData.id, controllerName, matching.size(), sourceName);

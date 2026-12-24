@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.t.ThoughtReflection;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Dungeon;
 import com.github.laxika.magicalvibes.model.DungeonProgress;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.event.GameEventEnvelope;
@@ -35,6 +36,16 @@ class VeteranDungeoneerTest extends BaseCardTest {
         assertThat(gd.playerDungeonProgress.get(player1.getId()))
                 .isEqualTo(new DungeonProgress(Dungeon.LOST_MINE_OF_PHANDELVER, 0));
         assertThat(gd.playerDungeonProgress).doesNotContainKey(player2.getId());
+    }
+
+    @Test
+    @DisplayName("The Undercity isn't offered: only an effect that ventures into Undercity enters it")
+    void undercityIsNotOffered() {
+        harness.castFromHand(player1, new VeteranDungeoneer(), "{3}{W}");
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Lost Mine of Phandelver", "Tomb of Annihilation", "Dungeon of the Mad Mage");
     }
 
     @Test

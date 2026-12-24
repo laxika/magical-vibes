@@ -275,21 +275,6 @@ class MultiPermanentChoiceContinuationsTest {
             verify(departureService).departNow(eq(gameData),
                     eq(DepartureBatch.moving(List.of(island, forest), Destination.hand())), any());
         }
-
-        @Test
-        @DisplayName("A forced return bounces the chosen permanents and checks state-based actions first")
-        void forcedReturnBounces() {
-            Permanent island = permanent("Island");
-            gameData.playerBattlefields.put(alice.getId(), new ArrayList<>(List.of(island)));
-
-            Epilogue epilogue = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.ForcedReturnToHand(alice.getId()), List.of(island.getId()));
-
-            verify(departureService).departNow(eq(gameData),
-                    eq(DepartureBatch.moving(List.of(island), Destination.hand())), any());
-            verify(permanentRemovalService).removeOrphanedAuras(gameData);
-            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
-        }
     }
 
     @Nested

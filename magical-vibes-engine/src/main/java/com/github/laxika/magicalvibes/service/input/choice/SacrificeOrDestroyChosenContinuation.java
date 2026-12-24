@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.input.choice;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -26,9 +25,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerSacrific
 import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TargetPlayerSacrificesCreatureAndPlaneswalkerEffectHandler;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -53,14 +50,13 @@ import java.util.UUID;
  *   <li>the permanents a player destroys, or sacrifices any number of;</li>
  *   <li>the creatures sacrificed for devour (CR 702.82a), for an "as this enters, sacrifice any number" payoff, or to
  *       let a permanent enter (none declines), after which the paused entry resumes;</li>
- *   <li>"you may sacrifice this; if you do, destroy target creature" and an attack's sacrifice cost.</li>
+ *   <li>an attack's sacrifice cost.</li>
  * </ul>
  * Each changes nothing before it sacrifices or destroys: it only reads (power, toughness, the chosen cards) or asks
  * the next chooser with the picks so far kept in the immutable context, then removes the whole batch at once, so a
  * creature's competing death replacements are asked about before anything leaves (CR 616.1) and the answer is
  * applied again once they are chosen. Speedbrood Stalker's choice sacrifices one permanent at a time, so only its first
- * sacrifice can still ask; "if you do, destroy" asks again about its destroy, a second event, once the source is
- * sacrificed. A ransom of returned or tapped permanents kills nothing and isn't asked about.
+ * sacrifice can still ask. A ransom of returned or tapped permanents kills nothing and isn't asked about.
  *
  * <p>Each ends as its branch did: the next chooser's or basic land search's prompt, or the entry going on, ends it
  * ({@link Epilogue#NONE}); otherwise most end with {@link Epilogue#SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES}, as they
@@ -95,7 +91,6 @@ public class SacrificeOrDestroyChosenContinuation
     private final EachPlayerSacrificesOneOfEachTypeEffectHandler eachPlayerSacrificesOneOfEachTypeHandler;
     private final ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler winnowingHandler;
     private final ChooseLandOfEachBasicTypeThenDestroyEffectHandler chooseLandOfEachBasicTypeThenDestroyHandler;
-    private final ObjectProvider<PermanentChoiceHandlerService> permanentChoiceHandlerService;
 
     @Override
     public Set<Class<? extends MultiPermanentChoiceContext>> contextTypes() {
@@ -114,7 +109,6 @@ public class SacrificeOrDestroyChosenContinuation
                 MultiPermanentChoiceContext.DevourSacrifice.class,
                 MultiPermanentChoiceContext.SacrificeAsEntersForCounters.class,
                 MultiPermanentChoiceContext.SacrificePermanentsToEnter.class,
-                MultiPermanentChoiceContext.SacrificeSelfToDestroy.class,
                 MultiPermanentChoiceContext.SacrificeAttackCost.class);
     }
 
@@ -206,8 +200,6 @@ public class SacrificeOrDestroyChosenContinuation
                           List<UUID> permanentIds) {
         UUID playerId = player.getId();
         return switch (context) {
-            case MultiPermanentChoiceContext.SacrificeSelfToDestroy ctx ->
-                    sacrificeSelfToDestroy(gameData, player, permanentIds, ctx);
             case MultiPermanentChoiceContext.SacrificeAttackCost ignored ->
                     sacrificeAttackCost(gameData, playerId, permanentIds);
             case MultiPermanentChoiceContext.ForcedSacrifice ctx -> forcedSacrifice(gameData, permanentIds, ctx);
@@ -285,58 +277,6 @@ public class SacrificeOrDestroyChosenContinuation
         }
         permanentRemovalService.removeOrphanedAuras(gameData);
         return epilogue;
-    }
-
-    private Epilogue sacrificeSelfToDestroy(GameData gameData, Player player, List<UUID> permanentIds,
-                                            MultiPermanentChoiceContext.SacrificeSelfToDestroy context) {
-        UUID playerId = player.getId();
-        UUID sourcePermId = context.sourcePermanentId();
-
-        if (permanentIds.isEmpty()) {
-            // Nothing leaves, so nothing after this may stop the completion to be redone.
-            gameData.deathReplacementsCanRerunEffect = false;
-        } else if (context.sourceSacrificed()) {
-            destroyChosenAfterSacrifice(gameData, permanentIds.getFirst(), context);
-        } else {
-            Permanent source = gameQueryService.findPermanentById(gameData, sourcePermId);
-            UUID sourceController = source == null ? null
-                    : gameQueryService.findPermanentController(gameData, sourcePermId);
-            if (source != null && playerId.equals(sourceController)) {
-                if (destructionSupport.sacrificeAndLog(gameData, source, playerId).sacrificed()) {
-                    // "If you do": the destroy is a second event, asked about once the sacrifice is done; a question
-                    // stops only this part, which is then completed again on its own.
-                    MultiPermanentChoiceContext.SacrificeSelfToDestroy destroy =
-                            new MultiPermanentChoiceContext.SacrificeSelfToDestroy(
-                                    sourcePermId, context.cannotBeRegenerated(), true);
-                    if (permanentChoiceHandlerService.getObject().runAskingDeathReplacementsFirst(gameData,
-                            () -> destroyChosenAfterSacrifice(gameData, permanentIds.getFirst(), destroy),
-                            new GameData.ContinuationReplay(player, new PendingInteraction.MultiPermanentChoice(
-                                    playerId, List.copyOf(permanentIds), 1, destroy, ""),
-                                    List.copyOf(permanentIds)))) {
-                        return Epilogue.NONE;
-                    }
-                }
-                permanentRemovalService.removeOrphanedAuras(gameData);
-            } else {
-                gameData.deathReplacementsCanRerunEffect = false;
-                String logEntry = "Source creature no longer exists — sacrifice trigger fizzles.";
-                gameLogService.append(gameData, GameLog.text(logEntry));
-            }
-        }
-
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
-    }
-
-    /** Destroys the creature chosen for {@code context} once its source was sacrificed ("if you do"). */
-    private void destroyChosenAfterSacrifice(GameData gameData, UUID chosenPermId,
-                                             MultiPermanentChoiceContext.SacrificeSelfToDestroy context) {
-        Permanent target = gameQueryService.findPermanentById(gameData, chosenPermId);
-        if (target == null) {
-            gameData.deathReplacementsCanRerunEffect = false;
-            return;
-        }
-        destructionSupport.tryDestroyAndLog(gameData, target, "sacrifice trigger", context.cannotBeRegenerated(),
-                false);
     }
 
     private Epilogue sacrificeAttackCost(GameData gameData, UUID playerId, List<UUID> permanentIds) {
