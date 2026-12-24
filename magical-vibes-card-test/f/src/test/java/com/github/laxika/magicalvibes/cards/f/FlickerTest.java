@@ -59,7 +59,7 @@ class FlickerTest extends BaseCardTest {
     void returnsStolenPermanentToOwner() {
         harness.addToBattlefield(player2, new GoliathBeetle());
         UUID beetleId = harness.getPermanentId(player2, "Goliath Beetle");
-        gd.stolenCreatures.put(beetleId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, beetleId), player1, player2);
         harness.setHand(player1, List.of(new Flicker()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 

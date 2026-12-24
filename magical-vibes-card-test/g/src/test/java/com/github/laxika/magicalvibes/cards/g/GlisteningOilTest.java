@@ -216,9 +216,7 @@ class GlisteningOilTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent oil = findPermanent(player1, "Glistening Oil");
 
-        gd.playerBattlefields.get(player1.getId()).remove(oil);
-        gd.playerBattlefields.get(player2.getId()).add(oil);
-        gd.stolenCreatures.put(oil.getId(), player1.getId());
+        setOwnerAndController(oil, player1, player2);
         harness.setHand(player1, List.of(new Demystify()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castAndResolveInstant(player1, 0, oil.getId());

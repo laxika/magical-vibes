@@ -97,7 +97,7 @@ class HurkylsRecallTest extends BaseCardTest {
     @DisplayName("Returns an artifact owned by the target player even when another player controls it")
     void returnsArtifactOwnedByTargetPlayerUnderOpponentsControl() {
         Permanent stolenArtifact = harness.addToBattlefieldAndReturn(player1, new IcyManipulator());
-        gd.stolenCreatures.put(stolenArtifact.getId(), player2.getId());
+        setOwnerAndController(stolenArtifact, player2, player1);
         harness.setHand(player1, List.of(new HurkylsRecall()));
         harness.addMana(player1, ManaColor.BLUE, 2);
 
@@ -128,7 +128,7 @@ class HurkylsRecallTest extends BaseCardTest {
     @DisplayName("Returns artifacts based on ownership rather than control")
     void returnsOwnedArtifactsRegardlessOfController() {
         Permanent targetOwnedArtifact = harness.addToBattlefieldAndReturn(player1, new IcyManipulator());
-        gd.stolenCreatures.put(targetOwnedArtifact.getId(), player2.getId());
+        setOwnerAndController(targetOwnedArtifact, player2, player1);
 
         harness.setHand(player1, List.of(new HurkylsRecall()));
         harness.addMana(player1, ManaColor.BLUE, 2);

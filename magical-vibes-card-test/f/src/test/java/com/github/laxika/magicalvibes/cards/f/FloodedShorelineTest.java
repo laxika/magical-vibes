@@ -171,8 +171,8 @@ class FloodedShorelineTest extends BaseCardTest {
         Permanent borrowedIsland = harness.addToBattlefieldAndReturn(player1, new Island());
         harness.addToBattlefield(player1, new Island());
         Permanent borrowedBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(borrowedIsland.getId(), player2.getId());
-        gd.stolenCreatures.put(borrowedBears.getId(), player2.getId());
+        setOwnerAndController(borrowedIsland, player2, player1);
+        setOwnerAndController(borrowedBears, player2, player1);
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.activateAbility(player1, battlefieldIndex(player1, "Flooded Shoreline"), null,

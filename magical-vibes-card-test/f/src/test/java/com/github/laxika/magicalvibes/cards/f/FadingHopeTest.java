@@ -158,7 +158,7 @@ class FadingHopeTest extends BaseCardTest {
     @DisplayName("Returns a stolen creature to its owner rather than its controller")
     void returnsStolenCreatureToOwner() {
         var target = harness.addToBattlefieldAndReturn(player2, new DawnhartMentor());
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
 
         castFadingHope(target.getId());
 

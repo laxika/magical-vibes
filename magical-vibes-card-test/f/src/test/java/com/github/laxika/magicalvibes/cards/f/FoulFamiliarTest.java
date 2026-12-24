@@ -53,7 +53,7 @@ class FoulFamiliarTest extends BaseCardTest {
     @DisplayName("returns to its owner's hand when controlled by another player")
     void activateAbilityReturnsToOwnersHand() {
         Permanent familiar = harness.addToBattlefieldAndReturn(player2, new FoulFamiliar());
-        gd.stolenCreatures.put(familiar.getId(), player1.getId());
+        setOwnerAndController(familiar, player1, player2);
         harness.addMana(player2, ManaColor.BLACK, 1);
         harness.setLife(player2, 20);
         harness.forceActivePlayer(player2);

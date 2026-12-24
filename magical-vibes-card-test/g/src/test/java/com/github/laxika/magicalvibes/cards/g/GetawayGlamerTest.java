@@ -145,7 +145,7 @@ class GetawayGlamerTest extends BaseCardTest {
     @DisplayName("Flicker returns a stolen creature to its owner rather than its controller")
     void flickerReturnsToOwner() {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
 
         cast(new int[]{0}, List.of(target.getId()), 2);
 

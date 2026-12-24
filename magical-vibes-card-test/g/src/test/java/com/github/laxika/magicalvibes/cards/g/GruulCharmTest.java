@@ -110,7 +110,7 @@ class GruulCharmTest extends BaseCardTest {
             // Player 2 controls a creature player 1 owns — the engine's representation of a steal
             // is battlefield membership plus an ownership entry in stolenCreatures.
             Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-            gd.stolenCreatures.put(bears.getId(), player1.getId());
+            setOwnerAndController(bears, player1, player2);
 
             castCharm(1);
 
@@ -132,7 +132,7 @@ class GruulCharmTest extends BaseCardTest {
         @Test
         void reclaimsOwnedNoncreatureWithoutUntappingIt() {
             Permanent land = harness.addToBattlefieldAndReturn(player2, new Mountain());
-            gd.stolenCreatures.put(land.getId(), player1.getId());
+            setOwnerAndController(land, player1, player2);
             land.tap();
 
             castCharm(1);

@@ -73,7 +73,7 @@ class GravelgillAxesharkTest extends BaseCardTest {
     @DisplayName("Persist returns a stolen creature under its owner's control")
     void persistReturnsToOwner() {
         Permanent stolen = harness.addToBattlefieldAndReturn(player2, new GravelgillAxeshark());
-        gd.stolenCreatures.put(stolen.getId(), player1.getId());
+        setOwnerAndController(stolen, player1, player2);
         harness.setHand(player1, List.of(new Eviscerate()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 

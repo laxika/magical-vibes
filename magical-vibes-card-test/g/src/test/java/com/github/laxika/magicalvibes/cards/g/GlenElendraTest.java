@@ -75,7 +75,7 @@ class GlenElendraTest extends BaseCardTest {
     @Test
     void chaosGainsControlOfTargetCreatureYouOwn() {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
 
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();
@@ -129,10 +129,10 @@ class GlenElendraTest extends BaseCardTest {
     @Test
     void chaosOnlyOffersCreaturesOwnedByThePlanarController() {
         Permanent stolenOwnCreature = addCreatureReady(player2, new GrizzlyBears());
-        gd.stolenCreatures.put(stolenOwnCreature.getId(), player1.getId());
+        setOwnerAndController(stolenOwnCreature, player1, player2);
         Permanent opponentsCreature = addCreatureReady(player2, new GrizzlyBears());
         Permanent stolenOpponentsCreature = addCreatureReady(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(stolenOpponentsCreature.getId(), player2.getId());
+        setOwnerAndController(stolenOpponentsCreature, player2, player1);
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
 
         harness.inMutationScope(() -> planar.chaos(gd));

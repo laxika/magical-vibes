@@ -78,7 +78,7 @@ class HallowedRespiteTest extends BaseCardTest {
     @DisplayName("A creature you control but do not own returns to its owner tapped")
     void borrowedCreatureReturnsToOpponentTapped() {
         Permanent borrowed = harness.addToBattlefieldAndReturn(player1, new CandlegroveWitch());
-        gd.stolenCreatures.put(borrowed.getId(), player2.getId());
+        setOwnerAndController(borrowed, player2, player1);
 
         castFromHand(player1, borrowed.getId());
 
@@ -93,7 +93,7 @@ class HallowedRespiteTest extends BaseCardTest {
     @DisplayName("Your creature controlled by an opponent returns to you with a counter")
     void ownedCreatureReturnsFromOpponentWithCounter() {
         Permanent stolen = harness.addToBattlefieldAndReturn(player2, new CandlegroveWitch());
-        gd.stolenCreatures.put(stolen.getId(), player1.getId());
+        setOwnerAndController(stolen, player1, player2);
 
         castFromHand(player1, stolen.getId());
 

@@ -162,7 +162,7 @@ class ForcedWorshipTest extends BaseCardTest {
         card.setOwnerId(player1.getId());
         Permanent aura = harness.addToBattlefieldAndReturn(player2, card);
         aura.setAttachedTo(creature.getId());
-        gd.stolenCreatures.put(aura.getId(), player1.getId());
+        setOwnerAndController(aura, player1, player2);
         harness.addMana(player2, ManaColor.WHITE, 3);
 
         harness.activateAbility(player2, 1, null, null);

@@ -141,7 +141,7 @@ class FortuneLoyalSteedTest extends BaseCardTest {
         TrainedArynx stolenHelper = new TrainedArynx();
         stolenHelper.setOwnerId(player2.getId());
         Permanent helper = addCreatureReady(player1, stolenHelper);
-        gd.stolenCreatures.put(helper.getId(), player2.getId());
+        setOwnerAndController(helper, player2, player1);
 
         harness.activateAbility(player1, 0, null, null);
         resolveAllTriggers();

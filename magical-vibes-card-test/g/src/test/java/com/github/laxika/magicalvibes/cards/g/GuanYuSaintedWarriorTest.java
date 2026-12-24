@@ -88,7 +88,7 @@ class GuanYuSaintedWarriorTest extends BaseCardTest {
         GuanYuSaintedWarrior guanYuCard = new GuanYuSaintedWarrior();
         guanYuCard.setOwnerId(player1.getId());
         Permanent guanYu = addCreatureReady(player2, guanYuCard);
-        gd.stolenCreatures.put(guanYu.getId(), player1.getId());
+        setOwnerAndController(guanYu, player1, player2);
         guanYu.setMarkedDamage(5);
 
         harness.runStateBasedActions();

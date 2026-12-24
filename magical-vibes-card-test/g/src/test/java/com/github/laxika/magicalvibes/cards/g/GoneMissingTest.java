@@ -89,7 +89,7 @@ class GoneMissingTest extends BaseCardTest {
     void returnsStolenPermanentToOwnersLibrary() {
         Forest forest = new Forest();
         UUID targetId = harness.addToBattlefieldAndReturn(player1, forest).getId();
-        gd.stolenCreatures.put(targetId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player2, player1);
         int controllerLibrarySize = gd.playerDecks.get(player1.getId()).size();
         int ownerLibrarySize = gd.playerDecks.get(player2.getId()).size();
         harness.setHand(player1, List.of(new GoneMissing()));

@@ -31,9 +31,9 @@ class HomewardPathTest extends BaseCardTest {
     void eachPlayerRegainsControlOfTheirOwnedCreatures() {
         Permanent path = addReadyPath();
         Permanent player2Creature = addCreatureReady(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(player2Creature.getId(), player2.getId());
+        setOwnerAndController(player2Creature, player2, player1);
         Permanent player1Creature = addCreatureReady(player2, new GrizzlyBears());
-        gd.stolenCreatures.put(player1Creature.getId(), player1.getId());
+        setOwnerAndController(player1Creature, player1, player2);
 
         harness.activateAbility(player1, battlefieldIndex(path), 1, null, null);
         harness.passBothPriorities();

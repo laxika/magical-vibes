@@ -39,7 +39,7 @@ class GandalfWanderingWizardTest extends BaseCardTest {
     @DisplayName("A stolen Gandalf makes his owner draw, not his controller")
     void ownerDrawsAfterControlChanges() {
         Permanent gandalf = harness.addToBattlefieldAndReturn(player2, new GandalfWanderingWizard());
-        gd.stolenCreatures.put(gandalf.getId(), player1.getId());
+        setOwnerAndController(gandalf, player1, player2);
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));

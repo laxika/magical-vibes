@@ -82,7 +82,7 @@ class FlittingGuerrillaTest extends BaseCardTest {
         Card guerrilla = new FlittingGuerrilla();
         guerrilla.setOwnerId(player2.getId());
         Permanent permanent = addCreatureReady(player1, guerrilla);
-        gd.stolenCreatures.put(permanent.getId(), player2.getId());
+        setOwnerAndController(permanent, player2, player1);
         harness.setGraveyard(player1, List.of(target));
         harness.setLibrary(player1, List.of(new Island()));
         harness.setLibrary(player2, List.of(new Island(), new Island(), new Island()));

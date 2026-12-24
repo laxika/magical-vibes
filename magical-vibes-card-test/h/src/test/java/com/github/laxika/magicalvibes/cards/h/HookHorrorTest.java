@@ -43,7 +43,7 @@ class HookHorrorTest extends BaseCardTest {
         HookHorror card = new HookHorror();
         card.setOwnerId(player1.getId());
         Permanent hookHorror = harness.addToBattlefieldAndReturn(player2, card);
-        gd.stolenCreatures.put(hookHorror.getId(), player1.getId());
+        setOwnerAndController(hookHorror, player1, player2);
 
         destroyWithMurder(player2, hookHorror);
 

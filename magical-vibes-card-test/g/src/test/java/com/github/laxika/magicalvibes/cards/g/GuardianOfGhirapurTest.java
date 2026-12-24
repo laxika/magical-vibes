@@ -98,7 +98,7 @@ class GuardianOfGhirapurTest extends BaseCardTest {
     @DisplayName("Stolen creature returns to its owner even after Guardian leaves")
     void returnsToOwnerAfterSourceLeaves() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
         castGuardian(bears.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();

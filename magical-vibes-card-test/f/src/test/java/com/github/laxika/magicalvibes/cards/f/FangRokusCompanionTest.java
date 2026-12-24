@@ -110,7 +110,7 @@ class FangRokusCompanionTest extends BaseCardTest {
     @DisplayName("A stolen Fang returns under its last controller's control")
     void stolenFangReturnsToControllerRatherThanOwner() {
         Permanent fang = addCreatureReady(player2, new FangRokusCompanion());
-        gd.stolenCreatures.put(fang.getId(), player1.getId());
+        setOwnerAndController(fang, player1, player2);
 
         kill(fang);
 

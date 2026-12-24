@@ -94,7 +94,7 @@ class HoverguardSweepersTest extends BaseCardTest {
     @DisplayName("Returns a stolen creature to its owner rather than its controller")
     void returnsStolenCreatureToOwner() {
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, new DrossCrocodile());
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         castHoverguardSweepers(List.of(stolen.getId()));
         harness.handleMayAbilityChosen(player1, true);
 

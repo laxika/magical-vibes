@@ -85,7 +85,7 @@ class GalestrikeTest extends BaseCardTest {
     @Test
     void returnsStolenCreatureToOwnerRatherThanController() {
         Permanent creature = addTappedCreature(player2);
-        gd.stolenCreatures.put(creature.getId(), player1.getId());
+        setOwnerAndController(creature, player1, player2);
         harness.setLibrary(player1, List.of(new Island()));
 
         castGalestrike(creature.getId());

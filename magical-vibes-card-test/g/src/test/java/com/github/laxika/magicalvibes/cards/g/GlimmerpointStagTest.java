@@ -215,7 +215,7 @@ class GlimmerpointStagTest extends BaseCardTest {
     void stolenPermanentReturnsToOwnerAfterSourceLeaves() {
         harness.addToBattlefield(player1, new MoriokReaver());
         Permanent target = findPermanent(player1, "Moriok Reaver");
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.setHand(player1, List.of(new GlimmerpointStag()));
         harness.addMana(player1, ManaColor.WHITE, 4);
 

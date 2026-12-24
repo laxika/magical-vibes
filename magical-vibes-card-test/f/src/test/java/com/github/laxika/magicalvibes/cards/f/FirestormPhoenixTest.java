@@ -97,7 +97,7 @@ class FirestormPhoenixTest extends BaseCardTest {
         Card phoenixCard = new FirestormPhoenix();
         phoenixCard.setOwnerId(player2.getId());
         Permanent phoenix = harness.addToBattlefieldAndReturn(player1, phoenixCard);
-        gd.stolenCreatures.put(phoenix.getId(), player2.getId());
+        setOwnerAndController(phoenix, player2, player1);
 
         killPhoenix(phoenix);
 

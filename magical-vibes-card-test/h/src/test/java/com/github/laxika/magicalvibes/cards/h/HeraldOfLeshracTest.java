@@ -24,7 +24,7 @@ class HeraldOfLeshracTest extends BaseCardTest {
         Permanent herald = harness.addToBattlefieldAndReturn(player1, new HeraldOfLeshrac());
         harness.addToBattlefield(player1, new SnowCoveredIsland());
         Permanent stolenLand = harness.addToBattlefieldAndReturn(player1, new SnowCoveredIsland());
-        gd.stolenCreatures.put(stolenLand.getId(), player2.getId());
+        setOwnerAndController(stolenLand, player2, player1);
 
         assertThat(gqs.getEffectivePower(gd, herald)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, herald)).isEqualTo(5);

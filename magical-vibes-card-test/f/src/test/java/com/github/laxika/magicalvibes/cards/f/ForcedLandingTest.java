@@ -54,7 +54,7 @@ class ForcedLandingTest extends BaseCardTest {
     @Test
     void putsStolenCreatureInOwnersLibraryRatherThanControllersLibrary() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new TrustedPegasus());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         Card targetCard = target.getCard();
         List<Card> controllersLibrary = List.copyOf(gd.playerDecks.get(player1.getId()));
         List<Card> expectedOwnersLibrary = new ArrayList<>(gd.playerDecks.get(player2.getId()));

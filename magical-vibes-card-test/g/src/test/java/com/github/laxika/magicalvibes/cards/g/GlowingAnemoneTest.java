@@ -113,7 +113,7 @@ class GlowingAnemoneTest extends BaseCardTest {
         island.setOwnerId(player1.getId());
         harness.addToBattlefield(player2, island);
         UUID islandId = harness.getPermanentId(player2, "Island");
-        gd.stolenCreatures.put(islandId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, islandId), player1, player2);
 
         harness.castFromHand(player1, new GlowingAnemone(), "{3}{U}");
         harness.passBothPriorities();

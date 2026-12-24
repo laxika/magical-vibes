@@ -89,7 +89,7 @@ class HurkylsFinalMeditationTest extends BaseCardTest {
         ArgothianSprite stolenCreature = new ArgothianSprite();
         EnergyRefractor artifact = new EnergyRefractor();
         var permanent = harness.addToBattlefieldAndReturn(player2, stolenCreature);
-        gd.stolenCreatures.put(permanent.getId(), player1.getId());
+        setOwnerAndController(permanent, player1, player2);
         harness.addToBattlefield(player2, artifact);
         harness.setHand(player1, List.of(new HurkylsFinalMeditation()));
         harness.addMana(player1, ManaColor.BLUE, 3);

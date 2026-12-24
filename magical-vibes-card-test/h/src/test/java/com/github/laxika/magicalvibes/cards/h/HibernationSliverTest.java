@@ -133,9 +133,7 @@ class HibernationSliverTest extends BaseCardTest {
     void returnsStolenSliverToOwner() {
         harness.addToBattlefield(player1, new HibernationSliver());
         Permanent sliver = harness.addToBattlefieldAndReturn(player2, new SpinedSliver());
-        gd.playerBattlefields.get(player2.getId()).remove(sliver);
-        gd.playerBattlefields.get(player1.getId()).add(sliver);
-        gd.stolenCreatures.put(sliver.getId(), player2.getId());
+        setOwnerAndController(sliver, player2, player1);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 

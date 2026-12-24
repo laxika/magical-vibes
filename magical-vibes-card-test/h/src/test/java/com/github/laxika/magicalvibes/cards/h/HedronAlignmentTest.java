@@ -140,8 +140,7 @@ class HedronAlignmentTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         var alignment = gd.playerBattlefields.get(player1.getId()).removeFirst();
-        gd.playerBattlefields.get(player2.getId()).add(alignment);
-        gd.stolenCreatures.put(alignment.getId(), player1.getId());
+        setOwnerAndController(alignment, player1, player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

@@ -65,7 +65,7 @@ class FiendHunterTest extends BaseCardTest {
     @DisplayName("A stolen creature returns to its owner rather than its former controller")
     void stolenCreatureReturnsToOwner() {
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, new GoblinPiker());
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         castAndExileTarget(stolen.getId());
 
         assertThat(gd.getPlayerExiledCards(player2.getId()))

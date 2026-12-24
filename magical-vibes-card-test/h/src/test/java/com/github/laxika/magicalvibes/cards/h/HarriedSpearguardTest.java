@@ -62,9 +62,7 @@ class HarriedSpearguardTest extends BaseCardTest {
     @Test
     void createsRatForTheControllerAtDeathRatherThanTheOwner() {
         Permanent spearguard = harness.addToBattlefieldAndReturn(player1, new HarriedSpearguard());
-        gd.playerBattlefields.get(player1.getId()).remove(spearguard);
-        gd.playerBattlefields.get(player2.getId()).add(spearguard);
-        gd.stolenCreatures.put(spearguard.getId(), player1.getId());
+        setOwnerAndController(spearguard, player1, player2);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, spearguard));

@@ -121,7 +121,7 @@ class GalepowderMageTest extends BaseCardTest {
     void stolenCreatureReturnsToOwner() {
         addCreatureReady(player1, new GalepowderMage());
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillcomberGiant());
-        gd.stolenCreatures.put(giant.getId(), player2.getId());
+        setOwnerAndController(giant, player2, player1);
 
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, giant.getId());

@@ -83,9 +83,7 @@ class GrahaTiaTest extends BaseCardTest {
     void triggersForStolenCreatureYouControl() {
         harness.addToBattlefield(player1, new GrahaTia());
         Permanent stolenCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.playerBattlefields.get(player2.getId()).remove(stolenCreature);
-        gd.playerBattlefields.get(player1.getId()).add(stolenCreature);
-        gd.stolenCreatures.put(stolenCreature.getId(), player2.getId());
+        setOwnerAndController(stolenCreature, player2, player1);
         seedLibrary(1);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 

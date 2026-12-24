@@ -145,7 +145,7 @@ class GraspOfFateTest extends BaseCardTest {
     @DisplayName("An exiled stolen permanent returns immediately under its owner's control")
     void returnsStolenPermanentToOwner() {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.stolenCreatures.put(bear.getId(), player1.getId());
+        setOwnerAndController(bear, player1, player2);
         castAndResolve(List.of(bear.getId()));
 
         harness.setHand(player2, List.of(new Naturalize()));

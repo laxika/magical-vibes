@@ -73,7 +73,7 @@ class FlickerOfFateTest extends BaseCardTest {
         NyxbornCourser card = new NyxbornCourser();
         card.setOwnerId(player2.getId());
         var original = harness.addToBattlefieldAndReturn(player1, card);
-        gd.stolenCreatures.put(original.getId(), player2.getId());
+        setOwnerAndController(original, player2, player1);
         harness.setHand(player1, List.of(new FlickerOfFate()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 

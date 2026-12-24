@@ -119,7 +119,7 @@ class HowlgeistTest extends BaseCardTest {
     @DisplayName("A stolen Howlgeist returns under its owner's control")
     void undyingReturnsToOwner() {
         Permanent howlgeist = harness.addToBattlefieldAndReturn(player2, new Howlgeist());
-        gd.stolenCreatures.put(howlgeist.getId(), player1.getId());
+        setOwnerAndController(howlgeist, player1, player2);
         harness.setHand(player1, List.of(new ThunderousWrath()));
         harness.addMana(player1, ManaColor.RED, 6);
 

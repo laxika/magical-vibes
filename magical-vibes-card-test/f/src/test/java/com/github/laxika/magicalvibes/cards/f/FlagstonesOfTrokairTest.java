@@ -67,7 +67,7 @@ class FlagstonesOfTrokairTest extends BaseCardTest {
     @Test
     void controllerAtDepartureSearchesTheirOwnLibraryRatherThanOwnersLibrary() {
         Permanent flagstones = harness.addToBattlefieldAndReturn(player2, new FlagstonesOfTrokair());
-        gd.stolenCreatures.put(flagstones.getId(), player1.getId());
+        setOwnerAndController(flagstones, player1, player2);
         Plains ownersPlains = new Plains();
         Plains controllersPlains = new Plains();
         harness.setLibrary(player1, List.of(ownersPlains));

@@ -218,7 +218,7 @@ class GrixisCharmTest extends BaseCardTest {
     @CardUsed({GrixisCharm.class, CavernThoctar.class})
     void bounceReturnsStolenCreatureToOwnerInsteadOfController() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new CavernThoctar());
-        gd.stolenCreatures.put(creature.getId(), player2.getId());
+        setOwnerAndController(creature, player2, player1);
         harness.setHand(player1, List.of(new GrixisCharm()));
         addUBR();
 

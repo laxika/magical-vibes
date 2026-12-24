@@ -115,9 +115,7 @@ class GamekeeperTest extends BaseCardTest {
         Gamekeeper card = new Gamekeeper();
         card.setOwnerId(player1.getId());
         Permanent gamekeeper = harness.addToBattlefieldAndReturn(player1, card);
-        gd.playerBattlefields.get(player1.getId()).remove(gamekeeper);
-        gd.playerBattlefields.get(player2.getId()).add(gamekeeper);
-        gd.stolenCreatures.put(gamekeeper.getId(), player1.getId());
+        setOwnerAndController(gamekeeper, player1, player2);
 
         Card nonCreature = new ScentOfJasmine();
         Card creature = new AncientSilverback();

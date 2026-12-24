@@ -70,7 +70,7 @@ class HoodwinkTest extends BaseCardTest {
     @DisplayName("Returns a controlled permanent to its owner's hand")
     void returnsControlledPermanentToItsOwnerHand() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BargainingTable());
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
 
         castHoodwink(target.getId());
 
