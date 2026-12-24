@@ -75,7 +75,7 @@ public class TargetabilityService {
      */
     public TargetSource activatedAbility(GameData gameData, Card card, UUID sourcePermanentId, UUID controllerId,
                                          List<CardEffect> effects, List<TargetFilter> filters) {
-        return ability(gameData, TargetSource.Kind.ACTIVATED_ABILITY, card, sourcePermanentId, null, controllerId,
+        return ability(gameData, TargetSource.Kind.ACTIVATED, card, sourcePermanentId, null, controllerId,
                 effects, filters);
     }
 
@@ -90,14 +90,14 @@ public class TargetabilityService {
     /** As {@link #activatedAbility}, for a triggered ability with one target filter, or {@code null}. */
     public TargetSource triggeredAbility(GameData gameData, Card card, UUID sourcePermanentId, UUID controllerId,
                                          List<CardEffect> effects, TargetFilter filter) {
-        return ability(gameData, TargetSource.Kind.TRIGGERED_ABILITY, card, sourcePermanentId, null, controllerId,
+        return ability(gameData, TargetSource.Kind.TRIGGERED, card, sourcePermanentId, null, controllerId,
                 effects, asList(filter));
     }
 
     /** As above, with the permanent whose ability it is as it is now or, once it left the battlefield, last existed. */
     public TargetSource triggeredAbility(GameData gameData, Card card, Permanent sourcePermanent, UUID controllerId,
                                          List<CardEffect> effects, TargetFilter filter) {
-        return ability(gameData, TargetSource.Kind.TRIGGERED_ABILITY, card,
+        return ability(gameData, TargetSource.Kind.TRIGGERED, card,
                 sourcePermanent == null ? null : sourcePermanent.getId(), sourcePermanent, controllerId, effects,
                 asList(filter));
     }
@@ -108,7 +108,7 @@ public class TargetabilityService {
             return spell(gameData, castFace(entry), entry.getControllerId(), entry.getEffectsToResolve(), filter);
         }
         return ability(gameData, entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
-                        ? TargetSource.Kind.ACTIVATED_ABILITY : TargetSource.Kind.TRIGGERED_ABILITY,
+                        ? TargetSource.Kind.ACTIVATED : TargetSource.Kind.TRIGGERED,
                 entry.getCard(), entry.getSourcePermanentId(), entry.getSourcePermanentSnapshot(),
                 entry.getControllerId(), entry.getEffectsToResolve(), asList(filter));
     }
@@ -184,7 +184,7 @@ public class TargetabilityService {
     }
 
     private boolean stoppedByPeaceTalks(GameData gameData, TargetSource source) {
-        return source.kind() != TargetSource.Kind.TRIGGERED_ABILITY && gameQueryService.isPeaceTalksActive(gameData);
+        return source.kind() != TargetSource.Kind.TRIGGERED && gameQueryService.isPeaceTalksActive(gameData);
     }
 
     private static GameText peaceTalksReason() {

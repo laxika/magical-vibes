@@ -29,7 +29,7 @@ public record TargetSource(Kind kind, Card card, Permanent permanent, UUID contr
                            List<CardEffect> effects, List<TargetFilter> filters) {
 
     public enum Kind {
-        SPELL, ACTIVATED_ABILITY, TRIGGERED_ABILITY
+        SPELL, ACTIVATED, TRIGGERED
     }
 
     public boolean isSpell() {
