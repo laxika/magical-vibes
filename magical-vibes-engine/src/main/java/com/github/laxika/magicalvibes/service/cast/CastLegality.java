@@ -28,7 +28,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 
 /**
  * Whether a player may cast a spell (CR 601.3) or play a land, asked the same way by what availability offers and by
@@ -50,11 +49,8 @@ import java.util.function.Supplier;
  * {@link #cardAvailable} answers the same question for a single card in a hand or the command zone, so the two always
  * agree.
  *
- * <p>Nothing here changes the game, with one exception: a card in the command zone is judged with
- * {@link GameData#commandCastPlayerId} and {@link GameData#commandCastCardId} naming it while it is judged, because the
- * commander tax and the cast zone that {@link CastingCostService}'s alternative-cost and kicker helpers and
- * {@link ManaSpendRules#castFacts} price a cast by are read from them. They are set under the game's lock and restored
- * before it is released ({@link #judgedFromItsZone}).
+ * <p>Nothing here changes the game. The zone a card would be cast from, which the commander tax, zone-bound cost changes
+ * and restricted mana ask about, is passed to every cost question.
  */
 @Service
 @RequiredArgsConstructor
@@ -231,8 +227,7 @@ public class CastLegality {
                 }
                 int index = i;
                 CastCandidate candidate = new CastCandidate(playerId, card, zone, zoneOwnerId);
-                judgedFromItsZone(gameData, candidate, () -> waysFromItsZone(gameData, candidate, true, pool,
-                        extraConvokeMana, 0, ctx)).forEach((face, way) -> options.add(new CastOption(zone,
+                waysFromItsZone(gameData, candidate, true, pool, extraConvokeMana, 0, ctx).forEach((face, way) -> options.add(new CastOption(zone,
                         zoneOwnerId, card.getId(), index, face, CastOption.Route.ZONE_CAST,
                         way == Way.PLAY_LAND)));
             }
@@ -249,9 +244,9 @@ public class CastLegality {
      */
     public boolean cardAvailable(GameData gameData, CastCandidate candidate, ManaPool pool,
                                  int additionalGenericCost) {
-        return judgedFromItsZone(gameData, candidate, () -> !waysFromItsZone(gameData, candidate,
+        return !waysFromItsZone(gameData, candidate,
                 isInItsHand(gameData, candidate), pool, 0, additionalGenericCost,
-                buildSpellPlayabilityContext(gameData, candidate.playerId())).isEmpty());
+                buildSpellPlayabilityContext(gameData, candidate.playerId())).isEmpty();
     }
 
     /**
@@ -261,8 +256,8 @@ public class CastLegality {
      */
     public boolean availableAsPrinted(GameData gameData, CastCandidate candidate, ManaPool pool,
                                       int additionalGenericCost) {
-        return judgedFromItsZone(gameData, candidate, () -> !waysOfCard(gameData, candidate, pool, 0,
-                additionalGenericCost, buildSpellPlayabilityContext(gameData, candidate.playerId())).isEmpty());
+        return !waysOfCard(gameData, candidate, pool, 0,
+                additionalGenericCost, buildSpellPlayabilityContext(gameData, candidate.playerId())).isEmpty();
     }
 
     /** How a face may be used now: not at all, cast as a spell, or played as a land. */
@@ -291,31 +286,6 @@ public class CastLegality {
                 castingPermissionService.getForbiddenCardNames(gameData, playerId),
                 castingCostService.buildCostModifierSnapshot(gameData, playerId),
                 gameData.playerBattlefields.get(playerId));
-    }
-
-    /**
-     * Runs {@code judge} for {@code candidate}. A card in the command zone is judged with {@link GameData}'s
-     * commander-cast fields naming it, as a cast from there sets them, unless they already name its caster: the commander
-     * tax and the cast zone {@link CastingCostService}'s alternative-cost and kicker helpers and
-     * {@link ManaSpendRules#castFacts} price a cast with are read from them. They are set under the game's lock and
-     * restored before it is released, so no other reader sees them.
-     */
-    private <T> T judgedFromItsZone(GameData gameData, CastCandidate candidate, Supplier<T> judge) {
-        if (candidate.zone() != Zone.COMMAND || candidate.playerId().equals(gameData.commandCastPlayerId)) {
-            return judge.get();
-        }
-        synchronized (gameData) {
-            UUID previousPlayerId = gameData.commandCastPlayerId;
-            UUID previousCardId = gameData.commandCastCardId;
-            gameData.commandCastPlayerId = candidate.playerId();
-            gameData.commandCastCardId = candidate.face().getId();
-            try {
-                return judge.get();
-            } finally {
-                gameData.commandCastPlayerId = previousPlayerId;
-                gameData.commandCastCardId = previousCardId;
-            }
-        }
     }
 
     /** Whether {@code candidate}'s card is in the hand it is cast from. */
@@ -353,7 +323,7 @@ public class CastLegality {
                 ways.put(CastOption.Face.SECOND_ADVENTURE, Way.CAST);
             }
         }
-        if (!ways.isEmpty() && !discardCostPayable(gameData, playerId, effective, pool)) {
+        if (!ways.isEmpty() && !discardCostPayable(gameData, playerId, effective, pool, candidate.zone())) {
             return Map.of();
         }
         return ways;
@@ -363,10 +333,11 @@ public class CastLegality {
      * Whether {@code card}'s "discard a card" additional cost, if it has one, has another card to discard or an
      * alternative that is payable (Lightning Axe's mana) (CR 601.2b).
      */
-    private boolean discardCostPayable(GameData gameData, UUID playerId, Card card, ManaPool pool) {
+    private boolean discardCostPayable(GameData gameData, UUID playerId, Card card, ManaPool pool,
+                                       Zone sourceZone) {
         List<Integer> discardable = castingCostService.validDiscardCostIndices(gameData, playerId, card);
         return discardable == null || !discardable.isEmpty()
-                || castingCostService.canPayAdditionalSpellCosts(gameData, playerId, card, pool);
+                || castingCostService.canPayAdditionalSpellCosts(gameData, playerId, card, pool, sourceZone);
     }
 
     /**
@@ -452,7 +423,7 @@ public class CastLegality {
                                      int additionalGenericCost) {
         UUID playerId = candidate.playerId();
         Card card = candidate.face();
-        ManaSpendContext spendContext = spellContext(gameData, playerId, pool, card);
+        ManaSpendContext spendContext = spellContext(gameData, playerId, pool, card, candidate.zone());
         // MTG rule 601.2c: a spell can't be cast unless a legal set of targets can be chosen for it.
         // Spells whose declared targets are all optional ("up to one/N target …") can always be
         // cast by choosing zero targets, even if no legal target exists (e.g. Stress Dream).
@@ -509,7 +480,8 @@ public class CastLegality {
         AlternateHandCast alternative = card.getCastingOption(AlternateHandCast.class).orElse(null);
         return alternative != null && alternative.alternateTargetFilter() != null
                 && candidate.zone() != Zone.GRAVEYARD
-                && castingCostService.canPayAlternateHandCast(gameData, candidate.playerId(), card, pool)
+                && castingCostService.canPayAlternateHandCast(gameData, candidate.playerId(), card, pool,
+                candidate.zone())
                 && validTargetService.hasValidTargetsForSpell(gameData, alternative.withAlternateTargets(card),
                 candidate.playerId(), maxXValue);
     }
@@ -563,7 +535,7 @@ public class CastLegality {
             default -> null;
         };
         if (mana == null || !manaCostFromPool
-                || castingCostService.canPayManaAlternative(gameData, playerId, card, mana, pool)) {
+                || castingCostService.canPayManaAlternative(gameData, playerId, card, mana, pool, candidate.zone())) {
             return true;
         }
         boolean payableOtherwise = cost instanceof AnyOfCost anyOf
@@ -571,13 +543,14 @@ public class CastLegality {
                 .anyMatch(side -> castingCostService.canPayAdditionalSpellCost(gameData, playerId, card, side))
                 : castingCostService.canPayAdditionalSpellCost(gameData, playerId, card, cost);
         return payableOtherwise
-                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)
-                || !gameQueryService.handAlternativeCosts(gameData, playerId, card, null).isEmpty();
+                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card, candidate.zone())
+                || !gameQueryService.handAlternativeCosts(gameData, playerId, card, null, candidate.zone()).isEmpty();
     }
 
-    /** {@code playerId}'s payment from {@code pool} for casting {@code card}: the restricted mana units it meets. */
-    private ManaSpendContext spellContext(GameData gameData, UUID playerId, ManaPool pool, Card card) {
-        return spellContext(gameData, playerId, pool, new ManaPaidFor.Spell(card));
+    /** {@code playerId}'s payment from {@code pool} for casting {@code card} from {@code sourceZone}: the restricted mana units it meets. */
+    private ManaSpendContext spellContext(GameData gameData, UUID playerId, ManaPool pool, Card card, Zone sourceZone) {
+        return spellContext(gameData, playerId, pool,
+                new ManaPaidFor.Spell(card).withCast(ManaPaidFor.CastFacts.from(sourceZone)));
     }
 
     private ManaSpendContext spellContext(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor.Spell spell) {
@@ -656,7 +629,8 @@ public class CastLegality {
             return false;
         }
 
-        ManaSpendContext kickedContext = spellContext(gameData, playerId, pool, ManaPaidFor.Spell.kicked(card, true));
+        ManaSpendContext kickedContext = spellContext(gameData, playerId, pool,
+                ManaPaidFor.Spell.kicked(card, true).withCast(ManaPaidFor.CastFacts.from(candidate.zone())));
 
         String combinedManaCost = ownManaCost + kicker.cost();
         ManaCost totalCost = castingCostService.applyColoredManaCostReductions(gameData, playerId, card,
@@ -790,19 +764,19 @@ public class CastLegality {
         // A free cast (Rooftop Storm for Zombie creature spells) or a collect evidence cost pays the cost increases.
         // Of a split card each half is judged for the free cast by itself (CR 709.3a).
         if ((SplitCards.castableHalvesOrWhole(card).stream().anyMatch(half ->
-                castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, half))
+                castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, half, candidate.zone()))
                 || castingCostService.canPayCollectEvidenceAlternativeCost(gameData, playerId, card))
-                && affordableWithoutOwnMana(gameData, playerId, card, Zone.HAND, pool, changeOutsideModifiers)) {
+                && affordableWithoutOwnMana(gameData, playerId, card, candidate.zone(), pool, changeOutsideModifiers)) {
             return true;
         }
-        if (castingCostService.canPayHandDiscardAlternativeCost(gameData, playerId, card, pool)) {
+        if (castingCostService.canPayHandDiscardAlternativeCost(gameData, playerId, card, pool, candidate.zone())) {
             return true;
         }
         if (gameData.baseManaCostOf(card) == null) {
             // Card with no mana cost but has alternate cost (e.g. some future cards)
-            return castingCostService.canPayAlternateHandCast(gameData, playerId, card, pool)
+            return castingCostService.canPayAlternateHandCast(gameData, playerId, card, pool, candidate.zone())
                     || castingCostService.canPayGrantedWebSlingingCost(
-                            gameData, playerId, card, pool, additionalGenericCost);
+                            gameData, playerId, card, pool, additionalGenericCost, candidate.zone());
         }
 
         // A split card with fuse offers several mutually exclusive costs (each half, plus the fused
@@ -810,13 +784,13 @@ public class CastLegality {
         List<ManaCost> candidateCosts = castableCosts(gameData, card, ctx.forbiddenCardNames());
         boolean collectEvidenceCostPaid = castingCostService.canPayCollectEvidenceCost(gameData, playerId, card);
         int additionalCost = castingCostService.getTotalCostChange(gameData, playerId, card, ctx.costSnapshot(), 0,
-                collectEvidenceCostPaid, null, changeOutsideModifiers);
+                candidate.zone(), collectEvidenceCostPaid, null, changeOutsideModifiers);
         int permanentCostChangeOutsideModifiers = changeOutsideModifiers;
         int delveReduction = castingCostService.maximumDelveReduction(
                 gameData, playerId, card, 0, additionalCost);
         int effectiveAdditionalCost = additionalCost - delveReduction;
         ManaPool paymentPool = pool;
-        ManaSpendContext spendContext = spellContext(gameData, playerId, pool, card);
+        ManaSpendContext spendContext = spellContext(gameData, playerId, pool, card, candidate.zone());
         List<UUID> coloredReductionTargets = List.of();
         if (ctx.costSnapshot().containsEffect(
                 ReduceColoredCastCostForFirstSpellTargetingCreatureEachTurnEffect.class)) {
@@ -861,7 +835,7 @@ public class CastLegality {
 
         if (card.isRequiresNoMana()) {
             boolean hasConvoke = card.hasKeyword(Keyword.CONVOKE)
-                    || hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.CONVOKE, Zone.HAND);
+                    || hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.CONVOKE, candidate.zone());
             if (!hasConvoke) {
                 return false;
             }
@@ -873,7 +847,7 @@ public class CastLegality {
         }
 
         if (card.getKeywords().contains(Keyword.CONVOKE)
-                || hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.CONVOKE, Zone.HAND)) {
+                || hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.CONVOKE, candidate.zone())) {
             if (ConvokePaymentSupport.choose(cost, paymentPool, spendContext, effectiveAdditionalCost,
                     convokeColors(gameData, ctx.battlefield())) != null) {
                 return true;
@@ -881,7 +855,7 @@ public class CastLegality {
         }
 
         if (card.getKeywords().contains(Keyword.IMPROVISE)
-                || hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.IMPROVISE, Zone.HAND)) {
+                || hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.IMPROVISE, candidate.zone())) {
             int untappedArtifactCount = 0;
             if (ctx.battlefield() != null) {
                 for (Permanent perm : ctx.battlefield()) {
@@ -939,18 +913,19 @@ public class CastLegality {
         // Check non-zero alternative cost from battlefield (e.g. Jodah)
         if (castingCostService.findAffordableAlternativeCostSelection(gameData, playerId, card, paymentPool,
                 paid -> castingCostService.getTotalCostChange(gameData, playerId, card, ctx.costSnapshot(), 0,
-                        collectEvidenceCostPaid, paid, permanentCostChangeOutsideModifiers), Zone.HAND) != null) {
+                        candidate.zone(), collectEvidenceCostPaid, paid, permanentCostChangeOutsideModifiers), candidate.zone()) != null) {
             return true;
         }
         if (castingCostService.canPayGrantedWebSlingingCost(
-                gameData, playerId, card, paymentPool, additionalGenericCost)) {
+                gameData, playerId, card, paymentPool, additionalGenericCost, candidate.zone())) {
             return true;
         }
         if (card.getCastingOption(AdventureCast.class).isPresent()) {
             return false;
         }
-        return castingCostService.canPayAlternateHandCast(gameData, playerId, card, pool)
-                || canPayHandAlternativeCostWithTargetingReduction(gameData, playerId, card, pool);
+        return castingCostService.canPayAlternateHandCast(gameData, playerId, card, pool, candidate.zone())
+                || canPayHandAlternativeCostWithTargetingReduction(gameData, playerId, card, pool,
+                candidate.zone());
     }
 
     /**
@@ -976,24 +951,25 @@ public class CastLegality {
     }
 
     /**
-     * Whether a legal target choice makes one of {@code card}'s alternative costs from hand, its bestow cost included,
+     * Whether a legal target choice makes one of {@code card}'s alternative costs, cast from {@code sourceZone}, its bestow cost included,
      * affordable through the battlefield's {@code ModifyCostForTargetingEffect} reductions, which apply to
      * an alternative cost too (CR 118.9d): Killian, Ink Duelist taking {2} off Baleful Mastery's {1}{B} or off a bestow
      * cost. A bestow cast's targets are those of the Aura spell it becomes (CR 702.103b). Casting checks the chosen
      * targets again. The mana is paid from {@code pool}.
      */
     private boolean canPayHandAlternativeCostWithTargetingReduction(GameData gameData, UUID playerId, Card card,
-                                                                    ManaPool pool) {
+                                                                    ManaPool pool, Zone sourceZone) {
         if (!castingCostService.hasTargetingSpellCostReduction(gameData, playerId)) {
             return false;
         }
         List<HandAlternativeCost> alternativeCosts = gameQueryService.handAlternativeCosts(gameData, playerId, card,
-                null).stream().filter(cost -> cost.source() != HandAlternativeCost.Source.BESTOW).toList();
+                null, sourceZone).stream().filter(cost -> cost.source() != HandAlternativeCost.Source.BESTOW).toList();
         if (!alternativeCosts.isEmpty() && anyTargetChoice(card, validTargetService.computeValidTargetsForSpell(
                 gameData, card, playerId, List.of()), targets -> {
             int reduction = castingCostService.getTargetingSpellCostReduction(gameData, playerId, card, targets);
             return reduction > 0 && alternativeCosts.stream().anyMatch(cost ->
-                    castingCostService.canPayHandAlternativeCost(gameData, playerId, card, cost, -reduction, pool));
+                    castingCostService.canPayHandAlternativeCost(gameData, playerId, card, cost, -reduction, pool,
+                            sourceZone));
         })) {
             return true;
         }
@@ -1004,7 +980,8 @@ public class CastLegality {
         return anyTargetChoice(auraSpell, validTargetService.computeValidTargetsForSpell(
                 gameData, auraSpell, playerId, List.of()), targets -> {
             int reduction = castingCostService.getTargetingSpellCostReduction(gameData, playerId, auraSpell, targets);
-            return reduction > 0 && castingCostService.canPayBestowCost(gameData, playerId, card, -reduction, pool);
+            return reduction > 0 && castingCostService.canPayBestowCost(gameData, playerId, card, -reduction, pool,
+                    sourceZone);
         });
     }
 
@@ -1349,7 +1326,7 @@ public class CastLegality {
                 && affordableWithoutOwnMana(gameData, playerId, castHalf, Zone.GRAVEYARD, pool, alternativeSurcharge)
                 || gameQueryService.graveyardAlternativeCosts(gameData, playerId, castHalf, null).stream()
                 .anyMatch(cost -> castingCostService.canPayHandAlternativeCost(
-                        gameData, playerId, castHalf, cost, alternativeSurcharge, pool)));
+                        gameData, playerId, castHalf, cost, alternativeSurcharge, pool, Zone.GRAVEYARD)));
         if (manaCostStr == null && !alternativePayable) {
             // A flashback with no mana cost: Group Project's tap cost or Dread Return's sacrifice cost.
             return flashback.isPresent()
@@ -1998,7 +1975,7 @@ public class CastLegality {
                 || gameQueryService.handAlternativeCosts(gameData, playerId, face, null, Zone.LIBRARY).stream()
                 .filter(alternative -> !alternative.isPrinted() || face.getMorphCost() == null)
                 .anyMatch(alternative -> castingCostService.canPayHandAlternativeCost(
-                        gameData, playerId, face, alternative, 0, pool));
+                        gameData, playerId, face, alternative, 0, pool, Zone.LIBRARY));
     }
 
     /**

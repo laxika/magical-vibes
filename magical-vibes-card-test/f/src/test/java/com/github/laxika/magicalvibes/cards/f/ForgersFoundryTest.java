@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.i.IntoTheRoil;
 import com.github.laxika.magicalvibes.cards.r.RodOfAbsorption;
 import com.github.laxika.magicalvibes.cards.s.StrokeOfGenius;
 import com.github.laxika.magicalvibes.cards.t.Tidings;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -68,7 +69,7 @@ class ForgersFoundryTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        assertThat(gd.exileCastPermissions()).isEmpty();
+        assertThat(gd.floatingEffectsOfTypes(GameData.ExileCastPermission.class)).isEmpty();
     }
 
     @Test

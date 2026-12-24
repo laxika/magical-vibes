@@ -2538,23 +2538,17 @@ public class CastingPermissionService {
     }
 
     /**
-     * Returns whether the current top card has a temporary free-play permission from the library. A permission whose
-     * card is no longer the top card is gone: it ends as this finds that out. A cast in progress that uses another
-     * permission ({@link CastSource.LibraryTop#permissionId()}) doesn't use this one.
+     * Returns whether {@code card} is the player's top card and has a temporary free-play permission from the library
+     * ({@link GameData#endLibraryTopPermission} ends it when the card leaves the top). A cast in progress that uses
+     * another permission ({@link CastSource.LibraryTop#permissionId()}) doesn't use this one.
      */
     public boolean hasLibraryTopCardFreePlayPermission(GameData gameData, UUID playerId, Card card) {
         List<Card> deck = gameData.playerDecks.get(playerId);
-        boolean granted = false;
-        for (FloatingContinuousEffect fe : gameData.floatingEffectsOnPlayer(playerId,
-                RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class)) {
-            UUID permittedId = ((RevealTopCardGrantFreePlayUntilEndOfTurnEffect) fe.effect()).cardId();
-            if (deck == null || deck.isEmpty() || !permittedId.equals(deck.getFirst().getId())) {
-                gameData.endFloatingEffect(fe);
-            } else if (permittedId.equals(card.getId())) {
-                granted = usedLibraryTopPermissionId(gameData, playerId) == null;
-            }
-        }
-        return granted;
+        return deck != null && !deck.isEmpty() && deck.getFirst().getId().equals(card.getId())
+                && gameData.floatingEffectsOnPlayer(playerId, RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class)
+                .stream().anyMatch(fe -> card.getId().equals(
+                        ((RevealTopCardGrantFreePlayUntilEndOfTurnEffect) fe.effect()).cardId()))
+                && usedLibraryTopPermissionId(gameData, playerId) == null;
     }
 
     /**
@@ -3757,45 +3751,15 @@ public class CastingPermissionService {
 
     /** Consumes a temporary normal-cost source-linked exile-cast grant that casts the card as {@code face}, if any. */
     public boolean consumeTemporaryCastFromExiledWithSource(GameData gameData, UUID playerId, UUID cardId, Card face) {
-        materializeWildcardExileCastPermissions(gameData);
         ExiledCardEntry entry = exiledAs(gameData, cardId, face);
         if (entry == null) return false;
-        GameData.ExileCastPermission permission = gameData.exileCastPermissions().stream()
-                .filter(candidate -> candidate.cardId().equals(cardId))
-                .filter(candidate -> candidate.sourcePermanentId().equals(entry.sourcePermanentId()))
-                .filter(candidate -> candidate.castingPlayerId().equals(playerId))
+        GameData.ExileCastPermission permission = temporaryExileCastPermissions(gameData, playerId, entry)
                 .filter(candidate -> !candidate.withoutPayingManaCost())
-                .filter(candidate -> admitsFace(gameData, candidate.castOnly(), candidate.filter(), entry.card()))
                 .findFirst()
                 .orElse(null);
         if (permission == null) return false;
         gameData.endExileCastGrant(permission.grantId());
         return true;
-    }
-
-    /**
-     * Gives every card exiled with a wildcard grant's source its own one-card permission, so a card
-     * exiled after the grant was created is covered too (CR 611.2c).
-     */
-    private void materializeWildcardExileCastPermissions(GameData gameData) {
-        for (GameData.ExileCastWildcardPermission wildcard : gameData.exileCastWildcardPermissions()) {
-            for (ExiledCardEntry exiled : gameData.getExiledWithEntries(
-                    wildcard.sourcePermanentId(), wildcard.sourceCardId(), wildcard.sourceCopyScopeId())) {
-                UUID cardId = exiled.card().getId();
-                boolean covered = gameData.exileCastPermissions().stream().anyMatch(permission ->
-                        permission.grantId().equals(wildcard.grantId()) && permission.cardId().equals(cardId));
-                if (covered
-                        || wildcard.ownOnly() && !wildcard.castingPlayerId().equals(exiled.ownerId())
-                        || !permissionReaches(predicateEvaluationService, gameData, exiled.card(),
-                        wildcard.castOnly(), wildcard.filter())) {
-                    continue;
-                }
-                gameData.grantExileCastPermission(new GameData.ExileCastPermission(
-                        wildcard.grantId(), wildcard.sourcePermanentId(), wildcard.castingPlayerId(), cardId,
-                        wildcard.withoutPayingManaCost(), wildcard.putOnBottomOfOwnersLibrary(), false,
-                        wildcard.castOnly(), wildcard.filter()));
-            }
-        }
     }
 
     /** Marks a once-per-turn or one-shot normal-cost exile-cast permission after a successful spell cast. */
@@ -4072,14 +4036,41 @@ public class CastingPermissionService {
                 .orElse(null);
     }
 
+    /** The one-card, source-linked grants of this turn that let {@code playerId} cast {@code entry}'s card, oldest first. */
     private Stream<GameData.ExileCastPermission> temporaryExileCastPermissions(
             GameData gameData, UUID playerId, ExiledCardEntry entry) {
-        materializeWildcardExileCastPermissions(gameData);
-        return gameData.exileCastPermissions().stream()
+        return gameData.floatingEffectsOfTypes(GameData.ExileCastPermission.class,
+                        GameData.ExileCastWildcardPermission.class).stream()
+                .map(FloatingContinuousEffect::effect)
+                .map(grant -> grant instanceof GameData.ExileCastWildcardPermission wildcard
+                        ? permissionFor(gameData, wildcard, entry) : (GameData.ExileCastPermission) grant)
+                .filter(Objects::nonNull)
                 .filter(permission -> permission.cardId().equals(entry.card().getId()))
                 .filter(permission -> permission.sourcePermanentId().equals(entry.sourcePermanentId()))
                 .filter(permission -> permission.castingPlayerId().equals(playerId))
                 .filter(permission -> admitsFace(gameData, permission.castOnly(), permission.filter(), entry.card()));
+    }
+
+    /**
+     * What {@code wildcard} grants for {@code entry}'s card, or {@code null} when it doesn't cover it: judged as it is
+     * read, so a card exiled after the grant was created is covered too (CR 611.2c).
+     */
+    private GameData.ExileCastPermission permissionFor(GameData gameData,
+                                                       GameData.ExileCastWildcardPermission wildcard,
+                                                       ExiledCardEntry entry) {
+        UUID cardId = entry.card().getId();
+        return gameData.getExiledWithEntries(wildcard.sourcePermanentId(), wildcard.sourceCardId(),
+                        wildcard.sourceCopyScopeId()).stream()
+                .filter(exiled -> exiled.card().getId().equals(cardId))
+                .filter(exiled -> !wildcard.ownOnly() || wildcard.castingPlayerId().equals(exiled.ownerId()))
+                .filter(exiled -> permissionReaches(predicateEvaluationService, gameData, exiled.card(),
+                        wildcard.castOnly(), wildcard.filter()))
+                .findFirst()
+                .map(exiled -> new GameData.ExileCastPermission(
+                        wildcard.grantId(), wildcard.sourcePermanentId(), wildcard.castingPlayerId(), cardId,
+                        wildcard.withoutPayingManaCost(), wildcard.putOnBottomOfOwnersLibrary(), false,
+                        wildcard.castOnly(), wildcard.filter()))
+                .orElse(null);
     }
 
     private GameData.ForetoldCardCastPermission findForetoldCardCastPermission(

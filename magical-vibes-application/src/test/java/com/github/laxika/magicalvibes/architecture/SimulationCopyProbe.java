@@ -35,6 +35,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
+import java.util.SequencedCollection;
+import java.util.SequencedMap;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -104,6 +106,12 @@ final class SimulationCopyProbe {
             }
         }
         return problems;
+    }
+
+    /** Where {@code game} differs from {@code copy}, made of it earlier, or {@code null} if nowhere. */
+    static String difference(Object game, Object copy, Exceptions exceptions) {
+        return new SimulationCopyProbe(0, exceptions).difference(game, copy, game.getClass().getSimpleName(),
+                new IdentityHashMap<>());
     }
 
     private static List<Field> instanceFields(Class<?> type) {
@@ -399,6 +407,24 @@ final class SimulationCopyProbe {
                 return path + ": the copy shares the original's " + original.getClass().getSimpleName();
             }
         }
+        if (isUnordered(original)) {
+            // Its order says nothing, and equal ones may be iterated differently.
+            if (original instanceof Set<?> values) {
+                return values.equals(copy) ? null : path + ": " + describe(original) + " became " + describe(copy);
+            }
+            Map<?, ?> values = (Map<?, ?>) original;
+            if (!(copy instanceof Map<?, ?> copied) || !values.keySet().equals(copied.keySet())) {
+                return path + ".keys: " + describe(original) + " became " + describe(copy);
+            }
+            for (Map.Entry<?, ?> entry : values.entrySet()) {
+                String difference = difference(entry.getValue(), copied.get(entry.getKey()),
+                        path + "[" + entry.getKey() + "]", seen);
+                if (difference != null) {
+                    return difference;
+                }
+            }
+            return null;
+        }
         if (original instanceof Collection<?> values) {
             return copy instanceof Collection<?> copied
                     ? elements(values, copied, path + "[]", seen) : path + ": became " + describe(copy);
@@ -436,6 +462,14 @@ final class SimulationCopyProbe {
             }
         }
         return null;
+    }
+
+    /** Whether {@code value} is a hash set or map all of whose elements or keys are compared by {@code equals}. */
+    private static boolean isUnordered(Object value) {
+        Collection<?> elements = value instanceof Map<?, ?> map ? map.keySet()
+                : value instanceof Set<?> set ? set : null;
+        return elements != null && !(value instanceof SequencedCollection<?>) && !(value instanceof SequencedMap<?, ?>)
+                && elements.stream().allMatch(element -> element != null && isImmutableValue(element));
     }
 
     private String elements(Collection<?> originals, Collection<?> copies, String path,

@@ -13,7 +13,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -35,45 +34,30 @@ public class AllowCastCardsExiledWithSourceUntilEndOfTurnEffectHandler implement
         UUID sourcePermanentId = entry.getSourcePermanentId();
         if (sourcePermanentId == null) return;
 
-        List<ExiledCardEntry> matchingEntries;
-        if (e.targetSpecificCard()) {
-            ExiledCardEntry targetEntry = entry.getTargetId() == null
-                    ? null : gameData.findExiledCard(entry.getTargetId());
-            matchingEntries = targetEntry != null
-                    && targetEntry.exiledWith(sourcePermanentId, entry.getCard())
-                    && (!e.ownOnly() || entry.getControllerId().equals(targetEntry.ownerId()))
-                    && CastingPermissionService.permissionReaches(predicateEvaluationService, gameData,
-                            targetEntry.card(), e.castOnly(), e.filter())
-                    ? List.of(targetEntry) : List.of();
-        } else {
-            matchingEntries = gameData.getExiledWithEntries(sourcePermanentId, entry.getCard()).stream()
-                    .filter(exiledEntry -> !e.ownOnly()
-                            || entry.getControllerId().equals(exiledEntry.ownerId()))
-                    .filter(exiledEntry -> CastingPermissionService.permissionReaches(predicateEvaluationService, gameData,
-                            exiledEntry.card(),
-                            e.castOnly(), e.filter()))
-                    .toList();
-        }
         UUID grantId = UUID.randomUUID();
-        if (!e.targetSpecificCard()) {
+        if (e.targetSpecificCard()) {
+            ExiledCardEntry target = entry.getTargetId() == null
+                    ? null : gameData.findExiledCard(entry.getTargetId());
+            if (target == null || !target.exiledWith(sourcePermanentId, entry.getCard())
+                    || e.ownOnly() && !entry.getControllerId().equals(target.ownerId())
+                    || !CastingPermissionService.permissionReaches(predicateEvaluationService, gameData,
+                            target.card(), e.castOnly(), e.filter())) {
+                return;
+            }
+            gameData.grantExileCastPermission(new GameData.ExileCastPermission(
+                    grantId, sourcePermanentId, entry.getControllerId(), target.card().getId(),
+                    e.withoutPayingManaCost(), e.putOnBottomOfOwnersLibrary(), false, e.castOnly(), e.filter()));
+        } else {
             gameData.grantExileCastWildcardPermission(new GameData.ExileCastWildcardPermission(
                     grantId, sourcePermanentId, entry.getCard().getId(), entry.getCard().getCopyScopeId(),
                     entry.getControllerId(), e.ownOnly(), e.filter(), e.withoutPayingManaCost(),
                     e.putOnBottomOfOwnersLibrary(), e.castOnly()));
-        } else if (matchingEntries.isEmpty()) {
-            return;
-        }
-        for (ExiledCardEntry matchingEntry : matchingEntries) {
-            gameData.grantExileCastPermission(new GameData.ExileCastPermission(
-                    grantId, sourcePermanentId, entry.getControllerId(), matchingEntry.card().getId(),
-                    e.withoutPayingManaCost(), e.putOnBottomOfOwnersLibrary(), false, e.castOnly(), e.filter()));
         }
 
         gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(entry.getControllerId())
                 + " may cast a card exiled with " + entry.getCard().getName()
                 + " until end of turn."));
-        log.info("Game {} - {} may cast one of {} card(s) exiled with {} until end of turn",
-                gameData.id, gameData.playerIdToName.get(entry.getControllerId()), matchingEntries.size(),
-                entry.getCard().getName());
+        log.info("Game {} - {} may cast a card exiled with {} until end of turn",
+                gameData.id, gameData.playerIdToName.get(entry.getControllerId()), entry.getCard().getName());
     }
 }

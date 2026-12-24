@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
-import com.github.laxika.magicalvibes.model.effect.RevealTopCardGrantFreePlayUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.AlternativeCostKind;
 import com.github.laxika.magicalvibes.model.BestowCast;
@@ -5119,7 +5118,8 @@ public class SpellCastingService {
             if (manaCost.isEmpty()) {
                 payFreeCastManaPortion(gameData, playerId, card, effectiveXValue,
                         castingCostService.handAlternativeCostWithoutManaIncrease(
-                                gameData, playerId, card, altCast, effectiveXValue, handAlternativeCostTargetIncrease),
+                                gameData, playerId, card, effectiveXValue, gameData.castingSourceZone(playerId),
+                                handAlternativeCostTargetIncrease),
                         handAlternativeCostManaSuffix, false);
             }
             if (manaCost.isPresent()) {
@@ -10932,10 +10932,7 @@ public class SpellCastingService {
         if (oncePerTurnTopLibraryPermission.isPresent()) {
             castingPermissionService.markOncePerTurnTopLibraryLandPermissionUsed(gameData, playerId, landFace);
         }
-        if (freeTopPlay) {
-            gameData.floatingEffectsOnPlayer(playerId, RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class)
-                    .forEach(gameData::endFloatingEffect);
-        }
+        gameData.endLibraryTopPermission(playerId);
         // The permanent takes the face it is played with, not the characteristics judged above (CR 712.9).
         landFace = selectedModalDoubleFacedLandFace(physicalCard, modeEncoding);
         Permanent permanent = new Permanent(physicalCard);
@@ -12727,7 +12724,7 @@ public class SpellCastingService {
     /**
      * Stamps {@code spell}, just put on the stack from the top of a library, with what that cast took from there: the
      * library is its zone of origin, its owner owns the spell (CR 108.3), the normal-cost permission it used is marked
-     * used and gives its keywords and counters, and a free play ends.
+     * used and gives its keywords and counters, and a permission to play the card for as long as it is on top ends.
      */
     private void stampLibraryTopCast(GameData gameData, UUID playerId, StackEntry spell, Card card,
                                      LibraryTopCastUse use) {
@@ -12742,10 +12739,7 @@ public class SpellCastingService {
             }
             castingPermissionService.markTopLibraryCastPermissionUsed(gameData, use.permission());
         }
-        if (use.freePlay()) {
-            gameData.floatingEffectsOnPlayer(playerId, RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class)
-                    .forEach(gameData::endFloatingEffect);
-        }
+        gameData.endLibraryTopPermission(use.libraryOwnerId());
     }
 
     /** Whether {@code cost} is a single sacrifice, discard or behold, or an X choice ({@link #unnamedSourceCastCost}). */
@@ -15801,7 +15795,7 @@ public class SpellCastingService {
                 ? sacrificedManaCost.getManaValue() : 0)
                 - alternateCostXArgument(cost, 0, emergeReduction);
         return castingCostService.alternativeManaCostChange(gameData, playerId, card, altCast, paidManaCost, xValue,
-                targetCostIncrease - reductionsPaidSeparately) + reductionsPaidSeparately;
+                gameData.castingSourceZone(playerId), targetCostIncrease - reductionsPaidSeparately) + reductionsPaidSeparately;
     }
 
     private int alternateCostXArgument(ManaCost cost, int xValue, int emergeReduction) {
@@ -16049,7 +16043,7 @@ public class SpellCastingService {
             // spell's cost increases and the chosen targets' changes, with escalate's mana (CR 601.2f).
             payFreeCastManaPortion(gameData, playerId, card, xValue,
                     castingCostService.handAlternativeCostWithoutManaIncrease(
-                            gameData, playerId, card, altCast, xValue, targetCostIncrease),
+                            gameData, playerId, card, xValue, gameData.castingSourceZone(playerId), targetCostIncrease),
                     escalateManaSuffix == null ? "" : escalateManaSuffix, true);
             // That payment has recorded its mana already.
             return 0;

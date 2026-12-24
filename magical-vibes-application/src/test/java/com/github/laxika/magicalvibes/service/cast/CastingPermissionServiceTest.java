@@ -790,7 +790,6 @@ class CastingPermissionServiceTest {
                 grantId, sourcePermanentId, player1Id, second.getId(), false));
 
         assertThat(svc.consumeTemporaryCastFromExiledWithSource(gd, player1Id, first.getId(), first)).isTrue();
-        assertThat(gd.exileCastPermissions()).isEmpty();
         assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, second.getId(), second)).isFalse();
     }
 

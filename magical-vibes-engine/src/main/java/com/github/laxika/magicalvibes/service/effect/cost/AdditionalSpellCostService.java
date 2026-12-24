@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
 import com.github.laxika.magicalvibes.model.RemoveXCountersFromControlledPermanentsCastingCost;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
@@ -882,36 +883,40 @@ public class AdditionalSpellCostService {
      * validation below.
      */
     public boolean satisfiable(GameData gameData, UUID playerId, Card card) {
-        return satisfiable(gameData, playerId, card, gameData.playerManaPools.get(playerId));
+        return satisfiable(gameData, playerId, card, gameData.playerManaPools.get(playerId),
+                gameData.castingSourceZone(playerId));
     }
 
     /** True when the additional costs on a graveyard cast can be paid at all. */
     public boolean satisfiableForGraveyardCast(GameData gameData, UUID playerId, Card card) {
-        return satisfiable(gameData, playerId, card, true, false, gameData.playerManaPools.get(playerId));
+        return satisfiable(gameData, playerId, card, true, false, gameData.playerManaPools.get(playerId),
+                Zone.GRAVEYARD);
     }
 
     /**
      * {@link #satisfiable(GameData, UUID, Card)} with the mana the costs may take instead of other objects ("[A] or pay
      * {N}") judged, beside the spell's mana cost, against {@code pool}: the mana its caster could have, for one who
-     * hasn't activated their mana abilities yet.
+     * hasn't activated their mana abilities yet, with the cost changes of a cast from {@code sourceZone}.
      */
-    public boolean satisfiable(GameData gameData, UUID playerId, Card card, ManaPool pool) {
-        return satisfiable(gameData, playerId, card, false, false, pool);
+    public boolean satisfiable(GameData gameData, UUID playerId, Card card, ManaPool pool, Zone sourceZone) {
+        return satisfiable(gameData, playerId, card, false, false, pool, sourceZone);
     }
 
     /** Checks required additional costs when the spell's printed mana cost will not be paid. */
     public boolean satisfiableWithoutManaCost(GameData gameData, UUID playerId, Card card) {
-        return satisfiable(gameData, playerId, card, false, true, gameData.playerManaPools.get(playerId));
+        return satisfiable(gameData, playerId, card, false, true, gameData.playerManaPools.get(playerId),
+                gameData.castingSourceZone(playerId));
     }
 
     private boolean satisfiable(GameData gameData, UUID playerId, Card card,
-                                boolean includeFlashbackOnlyCosts, boolean withoutManaCost, ManaPool pool) {
+                                boolean includeFlashbackOnlyCosts, boolean withoutManaCost, ManaPool pool,
+                                Zone sourceZone) {
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
             if (!costSatisfiable(gameData, playerId, card, effect, includeFlashbackOnlyCosts, withoutManaCost,
-                    battlefield, graveyard, hand, pool)) {
+                    battlefield, graveyard, hand, pool, sourceZone)) {
                 return false;
             }
         }
@@ -927,18 +932,19 @@ public class AdditionalSpellCostService {
         return costSatisfiable(gameData, playerId, card, alternative, false, withoutManaCost,
                 gameData.playerBattlefields.getOrDefault(playerId, List.of()),
                 gameData.playerGraveyards.getOrDefault(playerId, List.of()),
-                gameData.playerHands.getOrDefault(playerId, List.of()), gameData.playerManaPools.get(playerId));
+                gameData.playerHands.getOrDefault(playerId, List.of()), gameData.playerManaPools.get(playerId),
+                gameData.castingSourceZone(playerId));
     }
 
     private boolean costSatisfiable(GameData gameData, UUID playerId, Card card, CardEffect effect,
                                     boolean includeFlashbackOnlyCosts, boolean withoutManaCost,
                                     List<Permanent> battlefield, List<Card> graveyard, List<Card> hand,
-                                    ManaPool pool) {
+                                    ManaPool pool, Zone sourceZone) {
         switch (effect) {
             case AnyOfCost cost -> {
                 return cost.alternatives().stream().anyMatch(alternative -> costSatisfiable(gameData, playerId,
                         card, alternative, includeFlashbackOnlyCosts, withoutManaCost, battlefield, graveyard,
-                        hand, pool));
+                        hand, pool, sourceZone));
             }
             case LandDropCost cost -> {
                 if (playerId == null
@@ -959,7 +965,8 @@ public class AdditionalSpellCostService {
                 }
             }
             case PayManaCost cost -> {
-                if (!canAffordManaOption(gameData, playerId, card, cost.manaCost(), pool, withoutManaCost)) {
+                if (!canAffordManaOption(gameData, playerId, card, cost.manaCost(), pool, withoutManaCost,
+                        sourceZone)) {
                     return false;
                 }
             }
@@ -1088,7 +1095,7 @@ public class AdditionalSpellCostService {
                             && predicateEvaluationService.matchesCardPredicate(candidate,
                                     new CardSubtypePredicate(cost.subtype()), candidate.getId(), gameData));
                     if (!canBehold && !canAffordManaOption(gameData, playerId, card,
-                            cost.alternativeManaCost(), pool, withoutManaCost)) return false;
+                            cost.alternativeManaCost(), pool, withoutManaCost, sourceZone)) return false;
                 }
                 if (includeFlashbackOnlyCosts && !cost.optional() && !cost.chosenCreatureType()) {
                     long matchingPermanents = battlefield.stream()
@@ -1274,7 +1281,8 @@ public class AdditionalSpellCostService {
         }
         if (costs.additionalManaCost() != null
                 && !canAffordManaOption(gameData, player.getId(), card, costs.additionalManaCost().manaCost(),
-                        gameData.playerManaPools.get(player.getId()), ownManaCostUnpaid)) {
+                        gameData.playerManaPools.get(player.getId()), ownManaCostUnpaid,
+                        gameData.castingSourceZone(player.getId()))) {
             throw new com.github.laxika.magicalvibes.service.spell.NotEnoughManaException(costs.chosenFrom() == null
                     ? "Not enough mana to pay " + costs.additionalManaCost().manaCost() + " for " + card.getName()
                     : mustPayMessage(costs.chosenFrom(), card));
@@ -1814,8 +1822,8 @@ public class AdditionalSpellCostService {
      * cost added, as one total cost (CR 601.2f).
      */
     public boolean canAffordManaAlternative(GameData gameData, UUID playerId, Card card, PayManaCost alternative,
-                                            ManaPool pool) {
-        return canAffordManaOption(gameData, playerId, card, alternative.manaCost(), pool);
+                                            ManaPool pool, Zone sourceZone) {
+        return canAffordManaOption(gameData, playerId, card, alternative.manaCost(), pool, false, sourceZone);
     }
 
     /**
@@ -1903,19 +1911,16 @@ public class AdditionalSpellCostService {
                 throw new IllegalStateException("Not enough life to pay " + lifeAmount + " life for " + card.getName());
             }
         }
-        if (!canAffordManaOption(gameData, playerId, card, manaCost.toString(), pool, cost.baseManaCostWaived())) {
+        if (!canAffordManaOption(gameData, playerId, card, manaCost.toString(), pool, cost.baseManaCostWaived(),
+                gameData.castingSourceZone(playerId))) {
             throw new IllegalStateException("Cannot pay the selected life or mana costs for " + card.getName());
         }
         return new LifeOrManaPayment(lifeAmount, manaCost.toString());
     }
 
     private boolean canAffordManaOption(GameData gameData, UUID playerId, Card card,
-                                        String optionManaCost, ManaPool pool) {
-        return canAffordManaOption(gameData, playerId, card, optionManaCost, pool, false);
-    }
-
-    private boolean canAffordManaOption(GameData gameData, UUID playerId, Card card,
-                                        String optionManaCost, ManaPool pool, boolean baseManaCostWaived) {
+                                        String optionManaCost, ManaPool pool, boolean baseManaCostWaived,
+                                        Zone sourceZone) {
         if (pool == null) {
             return false;
         }
@@ -1942,14 +1947,14 @@ public class AdditionalSpellCostService {
         }
         ManaCost totalCost = baseCost.increasedBy(new ManaCost(optionManaCost));
         int genericAdjustment = castingCostService == null ? 0
-                : castingCostService.getObject().getCastCostModifier(gameData, playerId, card);
+                : castingCostService.getObject().getCastCostModifier(gameData, playerId, card, 0, sourceZone);
         if (genericAdjustment < 0) {
             totalCost = totalCost.reducedBy(new ManaCost("{" + -genericAdjustment + "}"));
         } else if (genericAdjustment > 0) {
             totalCost = totalCost.increasedBy(new ManaCost("{" + genericAdjustment + "}"));
         }
         return totalCost.canPay(pool, ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool,
-                new ManaPaidFor.Spell(card)), 0);
+                new ManaPaidFor.Spell(card).withCast(ManaSpendRules.castFacts(gameData, playerId, sourceZone))), 0);
     }
 
     /**

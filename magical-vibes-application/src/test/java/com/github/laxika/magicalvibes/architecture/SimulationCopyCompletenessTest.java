@@ -56,7 +56,8 @@ class SimulationCopyCompletenessTest {
     /** Its keys are the queued interactions, so it can't be tried alone ({@code GameDataDeepCopyTest}). */
     private static final String KEYED_BY_ANOTHER_FIELD = "queuedTriggerRecords";
 
-    private final SimulationCopyProbe.Exceptions exceptions = new SimulationCopyProbe.Exceptions(
+    /** What a copy of the game may treat differently from the original. */
+    static final SimulationCopyProbe.Exceptions EXCEPTIONS = new SimulationCopyProbe.Exceptions(
             field -> is(field, Treatment.LEFT_OUT) && !field.getName().equals(FILLED_BY_THE_COPY)
                     || field.getName().equals(KEYED_BY_ANOTHER_FIELD),
             field -> is(field, Treatment.SHARED) || is(field, Treatment.ELEMENTS_SHARED));
@@ -111,7 +112,7 @@ class SimulationCopyCompletenessTest {
     void simulationCopyCoversEveryField() {
         assertThat(SimulationCopyProbe.uncopiedFields(GameData.class,
                 () -> new GameData(UUID.randomUUID(), "game", UUID.randomUUID(), "player"),
-                GameData::simulationCopy, exceptions))
+                GameData::simulationCopy, EXCEPTIONS))
                 .as("GameData fields an AI simulation copy loses or shares with the real game")
                 .isEmpty();
     }
@@ -120,7 +121,7 @@ class SimulationCopyCompletenessTest {
     @DisplayName("A copy of a stack entry has its own value of every StackEntry field")
     void stackEntryCopyCoversEveryField() {
         assertThat(SimulationCopyProbe.uncopiedFields(StackEntry.class,
-                () -> new StackEntry(new Card(), UUID.randomUUID()), StackEntry::new, exceptions))
+                () -> new StackEntry(new Card(), UUID.randomUUID()), StackEntry::new, EXCEPTIONS))
                 .as("StackEntry fields a copy loses or shares with the original")
                 .isEmpty();
     }
@@ -129,7 +130,7 @@ class SimulationCopyCompletenessTest {
     @DisplayName("A copy of a permanent has its own value of every Permanent field")
     void permanentCopyCoversEveryField() {
         assertThat(SimulationCopyProbe.uncopiedFields(Permanent.class,
-                () -> new Permanent(new Card()), Permanent::new, exceptions))
+                () -> new Permanent(new Card()), Permanent::new, EXCEPTIONS))
                 .as("Permanent fields a copy loses or shares with the original")
                 .isEmpty();
     }

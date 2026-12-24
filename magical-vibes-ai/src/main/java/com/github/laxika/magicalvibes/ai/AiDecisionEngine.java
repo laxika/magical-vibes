@@ -2662,7 +2662,8 @@ public abstract class AiDecisionEngine {
         }
         // Non-mana additional costs (sacrifice / graveyard-exile) — the engine's single
         // satisfiability query, shared with the MCTS simulator so the two can never disagree.
-        if (!castingCostService.canPayAdditionalSpellCosts(gameData, aiPlayer.getId(), card, virtualPool)) {
+        if (!castingCostService.canPayAdditionalSpellCosts(gameData, aiPlayer.getId(), card, virtualPool,
+                Zone.HAND)) {
             return false;
         }
         // For X spells that exile creatures from graveyard, ensure at least 1 creature exists
@@ -2817,7 +2818,7 @@ public abstract class AiDecisionEngine {
         }
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
         return castingCostService.canPayHandAlternativeCost(gameData, aiPlayer.getId(), card,
-                HandAlternativeCost.printed(alternate), targetingTax, virtualPool)
+                HandAlternativeCost.printed(alternate), targetingTax, virtualPool, Zone.HAND)
                 && !canPayPrintedManaCost(gameData, card, virtualPool, xValue, targetingTax);
     }
 
@@ -2828,9 +2829,8 @@ public abstract class AiDecisionEngine {
      */
     private boolean tapManaForAlternateHandCast(GameData gameData, Card card, int targetingTax,
                                                 Set<UUID> excludedPermanentIds) {
-        AlternateHandCast alternate = card.getCastingOption(AlternateHandCast.class).orElseThrow();
         int increase = castingCostService.handAlternativeCostWithoutManaIncrease(
-                gameData, aiPlayer.getId(), card, alternate, 0, targetingTax);
+                gameData, aiPlayer.getId(), card, 0, Zone.HAND, targetingTax);
         if (increase <= 0) {
             return false;
         }
@@ -3647,7 +3647,8 @@ public abstract class AiDecisionEngine {
         return gameQueryService.handAlternativeCosts(gameData, playerId, card, xValue).stream()
                 .filter(HandAlternativeCost::paidAsManaPayment)
                 .sorted(Comparator.comparing(cost -> cost.cast().getCost(ManaCastingCost.class).isEmpty()))
-                .filter(cost -> castingCostService.canPayHandAlternativeCost(gameData, playerId, card, cost, 0, pool))
+                .filter(cost -> castingCostService.canPayHandAlternativeCost(gameData, playerId, card, cost, 0, pool,
+                        Zone.HAND))
                 .map(HandAlternativeCost::id)
                 .findFirst().orElse(null);
     }

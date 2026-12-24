@@ -70,7 +70,7 @@ final class AiTestPlayabilityStub {
         installPotentialManaService(actionAvailabilityService, gameQueryService);
 
         Mockito.lenient().when(castingCostService.canPayAdditionalSpellCosts(
-                        any(GameData.class), any(UUID.class), any(Card.class), any()))
+                        any(GameData.class), any(UUID.class), any(Card.class), any(), any()))
                 .thenAnswer(inv -> {
                     GameData gameData = inv.getArgument(0);
                     UUID playerId = inv.getArgument(1);

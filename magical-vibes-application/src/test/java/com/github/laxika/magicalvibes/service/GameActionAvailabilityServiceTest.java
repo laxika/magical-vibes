@@ -690,7 +690,7 @@ class GameActionAvailabilityServiceTest {
                                     new com.github.laxika.magicalvibes.model.ManaCastingCost("{R}"))), false);
             lenient().when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id),
                     argThat(card -> card != null && card.getName().equals("Back Face")
-                            && card.getId().equals(front.getId())), isNull()))
+                            && card.getId().equals(front.getId())), isNull(), eq(Zone.HAND)))
                     .thenReturn(List.of(com.github.laxika.magicalvibes.model.HandAlternativeCost.perpetual(0, redCost)));
 
             ManaPool pool = new ManaPool();

@@ -1347,11 +1347,12 @@ class RunedTerrorTest extends BaseCardTest {
         gd.endExileCastGrant(used.grantId());
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.exileCastPermissions()).containsExactly(kept);
+        assertThat(gd.floatingEffectsOfTypes(GameData.ExileCastPermission.class))
+                .extracting(FloatingContinuousEffect::effect).containsExactly(kept);
         assertThat(gd.foretoldCardCastPermissions()).containsExactly(foretold);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.exileCastPermissions()).isEmpty();
+        assertThat(gd.floatingEffectsOfTypes(GameData.ExileCastPermission.class)).isEmpty();
         assertThat(gd.foretoldCardCastPermissions()).isEmpty();
     }
 

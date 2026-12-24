@@ -36,8 +36,7 @@ public class RevealTopCardGrantFreePlayUntilEndOfTurnEffectHandler implements No
         }
 
         Card topCard = deck.getFirst();
-        gameData.floatingEffectsOnPlayer(controllerId, RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class)
-                .forEach(gameData::endFloatingEffect);
+        gameData.endLibraryTopPermission(controllerId);
         gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(entry.getCard().getName(),
                 entry.getSourcePermanentId(), controllerId,
                 new RevealTopCardGrantFreePlayUntilEndOfTurnEffect(topCard.getId()), controllerId,

@@ -2300,20 +2300,20 @@ class CastingCostServiceTest {
         @DisplayName("Is payable only with another card in hand it accepts, and with the spell's cost increases")
         void payableWithAcceptedCardAndIncreases() {
             assertThat(svc.canPayHandDiscardAlternativeCost(gd, player1Id, spell,
-                    gd.playerManaPools.get(player1Id))).isTrue();
+                    gd.playerManaPools.get(player1Id), Zone.HAND)).isTrue();
 
             Card tax = new Card();
             tax.addStaticEffect(new IncreaseSpellCostEffect(new CardTruePredicate(), 1, CostModificationScope.ALL));
             gd.playerBattlefields.get(player2Id).add(new Permanent(tax));
             assertThat(svc.canPayHandDiscardAlternativeCost(gd, player1Id, spell,
-                    gd.playerManaPools.get(player1Id))).isFalse();
+                    gd.playerManaPools.get(player1Id), Zone.HAND)).isFalse();
             gd.playerManaPools.get(player1Id).add(ManaColor.COLORLESS);
             assertThat(svc.canPayHandDiscardAlternativeCost(gd, player1Id, spell,
-                    gd.playerManaPools.get(player1Id))).isTrue();
+                    gd.playerManaPools.get(player1Id), Zone.HAND)).isTrue();
 
             gd.playerHands.get(player1Id).remove(instant);
             assertThat(svc.canPayHandDiscardAlternativeCost(gd, player1Id, spell,
-                    gd.playerManaPools.get(player1Id))).isFalse();
+                    gd.playerManaPools.get(player1Id), Zone.HAND)).isFalse();
         }
 
         @Test
@@ -2323,7 +2323,7 @@ class CastingCostServiceTest {
             when(gameQueryService.findGrantedDiscardAlternateCast(gd, player1Id, other)).thenReturn(Optional.empty());
 
             assertThat(svc.canPayHandDiscardAlternativeCost(gd, player1Id, other,
-                    gd.playerManaPools.get(player1Id))).isFalse();
+                    gd.playerManaPools.get(player1Id), Zone.HAND)).isFalse();
             assertThat(svc.hasDiscardAlternativeCostFromBattlefield(gd, player1Id, other)).isFalse();
         }
 
@@ -2369,10 +2369,10 @@ class CastingCostServiceTest {
         @DisplayName("Is payable only with a tapped creature to return")
         void needsATappedCreature() {
             ManaPool pool = gd.playerManaPools.get(player1Id);
-            assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, spell, pool, 0)).isFalse();
+            assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, spell, pool, 0, Zone.HAND)).isFalse();
 
             creature.tap();
-            assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, spell, pool, 0)).isTrue();
+            assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, spell, pool, 0, Zone.HAND)).isTrue();
         }
 
         @Test
@@ -2380,10 +2380,10 @@ class CastingCostServiceTest {
         void paysExtraGenericMana() {
             creature.tap();
             ManaPool pool = gd.playerManaPools.get(player1Id);
-            assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, spell, pool, 1)).isFalse();
+            assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, spell, pool, 1, Zone.HAND)).isFalse();
 
             pool.add(ManaColor.COLORLESS);
-            assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, spell, pool, 1)).isTrue();
+            assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, spell, pool, 1, Zone.HAND)).isTrue();
         }
 
         @Test
@@ -2394,8 +2394,8 @@ class CastingCostServiceTest {
             when(gameQueryService.findGrantedWebSlingingAlternateCast(gd, player1Id, other))
                     .thenReturn(Optional.empty());
 
-            assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, other, gd.playerManaPools.get(player1Id), 0))
-                    .isFalse();
+            assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, other, gd.playerManaPools.get(player1Id), 0,
+                    Zone.HAND)).isFalse();
         }
     }
 
@@ -2436,7 +2436,7 @@ class CastingCostServiceTest {
             enchantmentCreature.setType(CardType.ENCHANTMENT);
             enchantmentCreature.setAdditionalTypes(Set.of(CardType.CREATURE));
             enchantmentCreature.addMorph("{3}{G}");
-            when(gameQueryService.handAlternativeCosts(gd, player1Id, enchantmentCreature, null))
+            when(gameQueryService.handAlternativeCosts(gd, player1Id, enchantmentCreature, null, Zone.HAND))
                     .thenReturn(List.of(HandAlternativeCost.printed(
                             new AlternateHandCast(List.of(new ManaCastingCost("{3}"))))));
             gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 3);
@@ -2484,11 +2484,11 @@ class CastingCostServiceTest {
             LibraryHistoryFixtures.drewCard(gd, player1Id, spell);
             AlternateHandCast evoke = new AlternateHandCast(List.of(new ManaCastingCost("{1}{R}")));
 
-            assertThat(svc.alternativeManaCostChange(gd, player1Id, spell, evoke, "{1}{R}", 0, 0)).isEqualTo(2);
-            assertThat(svc.alternativeManaCostChange(gd, player1Id, spell, evoke, "{1}{R}", 0, 1)).isEqualTo(3);
+            assertThat(svc.alternativeManaCostChange(gd, player1Id, spell, evoke, "{1}{R}", 0, Zone.HAND, 0)).isEqualTo(2);
+            assertThat(svc.alternativeManaCostChange(gd, player1Id, spell, evoke, "{1}{R}", 0, Zone.HAND, 1)).isEqualTo(3);
 
             spell.setKeywords(Set.of(Keyword.DASH));
-            assertThat(svc.alternativeManaCostChange(gd, player1Id, spell, evoke, "{1}{R}", 0, 0)).isZero();
+            assertThat(svc.alternativeManaCostChange(gd, player1Id, spell, evoke, "{1}{R}", 0, Zone.HAND, 0)).isZero();
         }
 
         @Test
@@ -2527,7 +2527,7 @@ class CastingCostServiceTest {
         @Test
         @DisplayName("A card can be cast for an alternative cost when any one of its alternative costs can be paid")
         void payableWhenAnyAlternativeCostIs() {
-            when(gameQueryService.handAlternativeCosts(gd, player1Id, card, null))
+            when(gameQueryService.handAlternativeCosts(gd, player1Id, card, null, Zone.HAND))
                     .thenReturn(List.of(printedFive, perpetualRed));
             gd.playerManaPools.get(player1Id).add(ManaColor.RED);
 
@@ -2539,7 +2539,7 @@ class CastingCostServiceTest {
         @Test
         @DisplayName("A card can't be cast for an alternative cost when none of its alternative costs can be paid")
         void notPayableWhenNoAlternativeCostIs() {
-            when(gameQueryService.handAlternativeCosts(gd, player1Id, card, null))
+            when(gameQueryService.handAlternativeCosts(gd, player1Id, card, null, Zone.HAND))
                     .thenReturn(List.of(printedFive, perpetualRed));
             gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 4);
 
@@ -2568,7 +2568,7 @@ class CastingCostServiceTest {
             AlternateHandCast payLife = new AlternateHandCast(List.of(new LifeCastingCost(2)));
             HandAlternativeCost printedLife = HandAlternativeCost.printed(payLife);
 
-            assertThat(svc.handAlternativeCostWithoutManaIncrease(gd, player1Id, card, payLife, 0, 0)).isEqualTo(1);
+            assertThat(svc.handAlternativeCostWithoutManaIncrease(gd, player1Id, card, 0, Zone.HAND, 0)).isEqualTo(1);
             assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedLife)).isFalse();
             gd.playerManaPools.get(player1Id).add(ManaColor.COLORLESS);
             assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedLife)).isTrue();
@@ -2582,10 +2582,9 @@ class CastingCostServiceTest {
             gd.playerBattlefields.get(player2Id).add(new Permanent(trinisphere));
             Card spell = new Card();
             spell.setManaCost("{4}{R}{R}");
-            AlternateHandCast payLife = new AlternateHandCast(List.of(new LifeCastingCost(2)));
 
             assertThat(svc.getCastCostModifier(gd, player1Id, spell)).isZero();
-            assertThat(svc.handAlternativeCostWithoutManaIncrease(gd, player1Id, spell, payLife, 0, 0)).isEqualTo(3);
+            assertThat(svc.handAlternativeCostWithoutManaIncrease(gd, player1Id, spell, 0, Zone.HAND, 0)).isEqualTo(3);
         }
 
         @Test

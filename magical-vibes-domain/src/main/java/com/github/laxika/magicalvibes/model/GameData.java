@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
 import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealTopCardGrantFreePlayUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SetMaximumLifeTotalEffect;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.CastHistory;
@@ -22,6 +23,7 @@ import com.github.laxika.magicalvibes.model.rules.RulesObserver;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.StackHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
@@ -1788,8 +1790,7 @@ public class GameData {
     /**
      * A one-card, source-linked cast grant that also covers cards exiled with the source later in the
      * turn (CR 611.2c: a continuous effect that only modifies the rules is not limited to the objects
-     * that existed when it began). Each card it covers is materialised as an {@link ExileCastPermission}
-     * sharing {@code grantId}; consuming one removes the whole grant. It covers the cards exiled with the source by
+     * that existed when it began). Casting one card with it uses up the whole grant. It covers the cards exiled with the source by
      * an ability of the granting ability's copy effect {@code sourceCopyScopeId} (CR 607.1, 707.7).
      */
     public record ExileCastWildcardPermission(UUID grantId, UUID sourcePermanentId, UUID sourceCardId,
@@ -7963,6 +7964,7 @@ public class GameData {
             return;
         }
         recordSimultaneousGraveyardArrivals(batch);
+        endLibraryTopPermissionsOfMovedCards(batch);
         BiConsumer<GameData, RulesEventBatch> listener = rulesEventListener;
         if (listener != null) {
             listener.accept(this, batch);
@@ -7991,9 +7993,12 @@ public class GameData {
     /**
      * Takes the closed rules event batches for the trigger pipeline (see {@link RulesEventLog#drain}), adds those of
      * the current turn to its history ({@link #turnHistory()}) and shows them to {@link #rulesObserver}.
+     * Nothing is resolving then, so a revealed top card a player put below another one is found here.
      */
     public List<RulesEventBatch> drainRulesEvents() {
         List<RulesEventBatch> drained = rulesEvents.drain();
+        floatingEffectsOfTypes(RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class)
+                .forEach(fe -> endCoveredLibraryTopPermission(fe.affectedPlayerId()));
         if (!drained.isEmpty()) {
             turnHistory = turnHistory.appendDrained(drained, turnSerial);
         }
@@ -8311,11 +8316,56 @@ public class GameData {
         return wrapped;
     }
 
+    /**
+     * Ends {@code playerId}'s permission to play the revealed top card of their library "for as long as that card
+     * remains on top" (Temporal Aperture): the library was shuffled, or the card left its top.
+     */
+    public void endLibraryTopPermission(UUID playerId) {
+        floatingEffectsOnPlayer(playerId, RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class)
+                .forEach(this::endFloatingEffect);
+    }
+
+    /**
+     * Ends {@code playerId}'s permission to play the revealed top card of their library if that card is in the library
+     * below another one. A card that isn't in the list at all may only be being looked at, or cast: its zone change
+     * ends the permission when it really leaves.
+     */
+    private void endCoveredLibraryTopPermission(UUID playerId) {
+        for (FloatingContinuousEffect fe : floatingEffectsOnPlayer(playerId,
+                RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class)) {
+            UUID cardId = ((RevealTopCardGrantFreePlayUntilEndOfTurnEffect) fe.effect()).cardId();
+            List<Card> library = playerDecks.getOrDefault(playerId, List.of());
+            if (!library.isEmpty() && !library.getFirst().getId().equals(cardId)
+                    && library.stream().anyMatch(card -> card.getId().equals(cardId))) {
+                endFloatingEffect(fe);
+            }
+        }
+    }
+
+    /** Ends the permission to play a library's revealed top card for each such card {@code batch} moved out of it. */
+    private void endLibraryTopPermissionsOfMovedCards(RulesEventBatch batch) {
+        List<FloatingContinuousEffect> permissions =
+                floatingEffectsOfTypes(RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class);
+        if (permissions.isEmpty()) {
+            return;
+        }
+        for (RulesEvent event : batch.events()) {
+            if (event instanceof ZoneChangeEvent move && move.from() == Zone.LIBRARY && move.card() != null) {
+                permissions.stream()
+                        .filter(fe -> move.card().getId().equals(
+                                ((RevealTopCardGrantFreePlayUntilEndOfTurnEffect) fe.effect()).cardId()))
+                        .forEach(this::endFloatingEffect);
+            }
+        }
+    }
+
     private final class LibraryMap extends ConcurrentHashMap<UUID, List<Card>> {
 
         @Override
         public List<Card> put(UUID key, List<Card> value) {
-            return super.put(key, asLibrary(key, value));
+            List<Card> previous = super.put(key, asLibrary(key, value));
+            endCoveredLibraryTopPermission(key);
+            return previous;
         }
 
         @Override
@@ -8366,6 +8416,9 @@ public class GameData {
         public void add(int index, Card card) {
             if (holdCommander(card, Zone.LIBRARY, index)) return;
             forgetPreservedCounters(card);
+            if (index == 0 && !rulesEvents.isSuppressed() && rulesEvents.zoneOf(card.getId()) != Zone.LIBRARY) {
+                endLibraryTopPermission(playerId);
+            }
             super.add(index, card);
             rulesEvents.arrived(card, playerId, Zone.LIBRARY);
         }
@@ -8385,6 +8438,24 @@ public class GameData {
                 if (size() > oldSize) index++;
             }
             return size() != before;
+        }
+
+        @Override
+        public Card remove(int index) {
+            endCoveredLibraryTopPermission(playerId);
+            return super.remove(index);
+        }
+
+        @Override
+        public Card removeFirst() {
+            endCoveredLibraryTopPermission(playerId);
+            return super.removeFirst();
+        }
+
+        @Override
+        public boolean remove(Object card) {
+            endCoveredLibraryTopPermission(playerId);
+            return super.remove(card);
         }
 
         @Override
@@ -9250,6 +9321,9 @@ public class GameData {
 
     /** Forgets the card of a cast from a library that completed: it left the library for the stack. */
     public void forgetLibraryCastCard() {
+        if (castSourceLibraryCard != null && castSourceLibraryIndex == 0) {
+            endLibraryTopPermission(castSourceLibraryOwnerId);
+        }
         castSourceLibraryCard = null;
     }
 
@@ -9828,12 +9902,6 @@ public class GameData {
                 Zone.EXILE, Duration.UNTIL_END_OF_TURN));
     }
 
-    /** The one-card source-linked exile cast grants that apply now, oldest first. */
-    public List<ExileCastPermission> exileCastPermissions() {
-        return floatingEffectsOfTypes(ExileCastPermission.class).stream()
-                .map(fe -> (ExileCastPermission) fe.effect()).toList();
-    }
-
     /** Grants a source-linked exile cast permission that also covers cards exiled with the source later this turn. */
     public void grantExileCastWildcardPermission(ExileCastWildcardPermission permission) {
         addFloatingEffect(FloatingContinuousEffect.onPlayer("an exile permission", permission.sourcePermanentId(),
@@ -9841,13 +9909,7 @@ public class GameData {
                 Duration.UNTIL_END_OF_TURN));
     }
 
-    /** The wildcard exile cast grants that apply now, oldest first. */
-    public List<ExileCastWildcardPermission> exileCastWildcardPermissions() {
-        return floatingEffectsOfTypes(ExileCastWildcardPermission.class).stream()
-                .map(fe -> (ExileCastWildcardPermission) fe.effect()).toList();
-    }
-
-    /** Ends the exile cast grant {@code grantId}: the one-card permissions it made and its wildcard. */
+    /** Ends the exile cast grant {@code grantId}, one-card or wildcard. */
     public void endExileCastGrant(UUID grantId) {
         expireFloatingEffects(fe -> (fe.effect() instanceof ExileCastPermission permission
                 && permission.grantId().equals(grantId))

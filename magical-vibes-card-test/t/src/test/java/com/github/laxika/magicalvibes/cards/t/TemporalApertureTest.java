@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.Gamble;
 import com.github.laxika.magicalvibes.cards.g.GoblinRaider;
 import com.github.laxika.magicalvibes.cards.h.HeatRay;
+import com.github.laxika.magicalvibes.cards.p.Preordain;
 import com.github.laxika.magicalvibes.cards.r.Raze;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
@@ -14,6 +15,8 @@ import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.DrawService;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +29,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TemporalAperture.class, DarkRitual.class, Forest.class, Gamble.class, HeatRay.class, GoblinRaider.class, Raze.class})
+@CardUsed({TemporalAperture.class, DarkRitual.class, Forest.class, Gamble.class, HeatRay.class, GoblinRaider.class, Raze.class,
+        Preordain.class})
 class TemporalApertureTest extends BaseCardTest {
 
     private Permanent activate() {
@@ -163,6 +167,95 @@ class TemporalApertureTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(darkRitual);
         assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    private boolean mayPlayFreely() {
+        return gd.hasFloatingEffectOnPlayer(player1.getId(), RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class);
+    }
+
+    @Test
+    @DisplayName("A card put on top ends the permission, even when it leaves the top again")
+    void cardPutOnTopEndsPermission() {
+        harness.setLibrary(player1, List.of(new DarkRitual()));
+        activate();
+
+        gd.playerDecks.get(player1.getId()).addFirst(new Forest());
+        assertThat(mayPlayFreely()).isFalse();
+
+        gd.playerDecks.get(player1.getId()).removeFirst();
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player1)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Drawing the card ends the permission, even when the card is put back on top")
+    void drawingTheCardEndsPermission() {
+        DarkRitual darkRitual = new DarkRitual();
+        harness.setLibrary(player1, List.of(darkRitual));
+        activate();
+        harness.setLibrary(player1, List.of(darkRitual, new Forest()));
+
+        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(DrawService.class)
+                .resolveDrawCard(gd, player1.getId()));
+        assertThat(gd.playerHands.get(player1.getId())).contains(darkRitual);
+        gd.playerHands.get(player1.getId()).remove(darkRitual);
+        gd.playerDecks.get(player1.getId()).addFirst(darkRitual);
+
+        assertThat(mayPlayFreely()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A card put on the bottom of the library keeps the permission for the top card")
+    void cardPutOnBottomKeepsPermission() {
+        harness.setLibrary(player1, List.of(new DarkRitual()));
+        activate();
+
+        gd.playerDecks.get(player1.getId()).addLast(new Forest());
+
+        harness.castFromLibraryTop(player1);
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Looking at the card and keeping it on top keeps the permission until the card is drawn")
+    void scryKeepingTheCardOnTop() {
+        DarkRitual darkRitual = new DarkRitual();
+        harness.setLibrary(player1, List.of(darkRitual));
+        activate();
+        harness.setLibrary(player1, List.of(darkRitual, new Forest(), new Forest()));
+
+        harness.castFromHand(player1, new Preordain(), "{U}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(mayPlayFreely()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Putting another library card above it and drawing that one doesn't bring the permission back")
+    void scryPuttingAnotherCardAbove() {
+        DarkRitual darkRitual = new DarkRitual();
+        harness.setLibrary(player1, List.of(darkRitual));
+        activate();
+        harness.setLibrary(player1, List.of(darkRitual, new Forest(), new Forest()));
+
+        harness.castFromHand(player1, new Preordain(), "{U}");
+        harness.passBothPriorities();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(1, 0), List.of()));
+
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(darkRitual);
+        assertThat(mayPlayFreely()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A cast that fails leaves the card on top and keeps the permission")
+    void failedCastKeepsPermission() {
+        harness.setLibrary(player1, List.of(new HeatRay()));
+        activate();
+
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player1)).isInstanceOf(RuntimeException.class);
+
+        assertThat(mayPlayFreely()).isTrue();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
     }
 
     @Test

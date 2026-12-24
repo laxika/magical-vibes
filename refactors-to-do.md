@@ -501,42 +501,6 @@ touched card tests by FQCN. Don't commit.
 
 ---
 
-## 102. Availability still writes `GameData` while it only asks
-
-**Status:** open · **Found:** 2026-12-20, refactors entry 77 (stages 77b, 77c, 77f, 77g)
-
-**Problem.** `CastLegality` is meant to be side-effect free, but three paths it reaches still write game state:
-- `CastingPermissionService.hasLibraryTopCardFreePlayPermission` ends a Temporal Aperture-style free-play permission
-  ("for as long as that card remains on top") lazily, when it is next asked, so `libraryTopCasts` and the view's
-  decoration can write it.
-- `getCastableExiledCardIds` → `materializeWildcardExileCastPermissions` turns wildcard exile permissions into
-  per-card ones whenever availability asks.
-- `CastLegality` sets `commandCastPlayerId` / `commandCastCardId` while it judges a command-zone card, inside
-  `synchronized(gameData)` with try/finally. `CastingCostService`'s alternative-cost and kicker helpers and
-  `ManaSpendRules.castFacts` read the commander tax and the cast zone from those fields.
-
-**Why it matters.** The view projection and the AI ask availability for every recipient and every simulated state. A
-write there makes the answer depend on who asked first, can race with the game thread if a caller ever leaves the
-lock, and makes AI deep copies diverge from the real game in ways no test sees.
-
-**Proposed direction.**
-- End the library-top free-play permission eagerly, at every change of a library's top card.
-- Materialize wildcard exile permissions when they are granted or when a card is exiled, not when asked.
-- Thread the cast zone through the commander-tax and kicker cost helpers, which takes a zone parameter on about 10
-  public `CastingCostService` methods, and delete the scoped write.
-- Then add an architecture or unit test that availability leaves a `GameData` snapshot unchanged.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 102: make CastLegality's availability side-effect free. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md. Handle the three writes one at a time, each
-with a test that legalCasts leaves GameData unchanged (compare a deep copy before and after) and the card tests of
-Temporal Aperture-style, wildcard-exile-permission and commander cards in full by FQCN. Don't commit.
-```
-
----
-
 ## 103. The live AI pre-fills whole cast requests instead of answering the cast session's steps
 
 **Status:** open · **Found:** 2026-12-21, refactors entry 79 (decision D1)
@@ -734,6 +698,14 @@ let the boost and counter branches take their best creature from `bestTargetValu
 **Found:** 2026-12-24, after the preventions became one effect.
 
 `SourceDamageRedirectShield` (Harm's Way, Shining Shoal), `SourceKeyedRedirectShield` (Aegis of Honor, Harsh Judgment), `PlayerNextDamageRedirectShield`, `CreatureDamageRedirectShield` and `SourcePermanentAndControllerNextDamageRedirectShield` each have their own pool rule and their own recipient and source checks. `DamageMatch` + `DamageMatcher` already judge which damage is meant for every prevention; a floating `RedirectDamageEffect(DamageMatch, PreventedAmount, destination)` could reuse both and the float's duration.
+
+---
+
+## 112. Pricing a hand card swaps the player's hand while it is priced
+**Found:** 2026-12-24, making cast availability side-effect free.
+`CastingCostService.getCastCostModifier` puts a hand without the card into `gameData.playerHands` (and drops `layeredBoardCache`) while it
+prices the card, because the spell has left the hand by then, and restores both under the game's lock. The last write an availability question
+makes. Likely fix: let hand-size readers take "cards that count as gone" through the query scope instead of the live list.
 
 ---
 

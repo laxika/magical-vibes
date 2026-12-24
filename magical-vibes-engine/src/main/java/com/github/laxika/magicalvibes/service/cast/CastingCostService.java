@@ -542,8 +542,9 @@ public class CastingCostService {
      * {@code changeOutsideModifiers}.
      */
     public int alternativeManaCostChange(GameData gameData, UUID playerId, Card card, AlternateHandCast altCast,
-                                         String paidManaCost, int xValue, int changeOutsideModifiers) {
-        return getTotalCostChange(gameData, playerId, card, xValue, Zone.HAND, paidManaCost, changeOutsideModifiers
+                                         String paidManaCost, int xValue, Zone sourceZone,
+                                         int changeOutsideModifiers) {
+        return getTotalCostChange(gameData, playerId, card, xValue, sourceZone, paidManaCost, changeOutsideModifiers
                 + getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz()));
     }
 
@@ -609,7 +610,7 @@ public class CastingCostService {
         synchronized (gameData) {
             List<Card> hand = gameData.playerHands.get(playerId);
             int handIndex = plottingFromHand || (sourceZone != null && sourceZone != Zone.HAND)
-                    ? -1 : findPhysicalHandCardIndex(hand, card);
+                    ? -1 : findPhysicalCardIndex(hand, card);
             Object layeredBoardCache = gameData.layeredBoardCache;
             List<Card> previewHand = null;
             if (handIndex >= 0) {
@@ -639,12 +640,12 @@ public class CastingCostService {
         }
     }
 
-    private int findPhysicalHandCardIndex(List<Card> hand, Card spell) {
-        if (hand == null) {
+    private static int findPhysicalCardIndex(List<Card> cards, Card spell) {
+        if (cards == null) {
             return -1;
         }
-        for (int i = 0; i < hand.size(); i++) {
-            Card physicalCard = hand.get(i);
+        for (int i = 0; i < cards.size(); i++) {
+            Card physicalCard = cards.get(i);
             if (physicalCard.getId().equals(spell.getId())
                     || (physicalCard.getBackFaceCard() != null
                     && physicalCard.getBackFaceCard().getId().equals(spell.getId()))) {
@@ -698,8 +699,8 @@ public class CastingCostService {
         boolean plottingFromHand = context.plottingFromHand();
         boolean castFaceDown = context.castFaceDown();
         Zone sourceZone = context.sourceZone();
-        UUID commanderId = playerId.equals(gameData.commandCastPlayerId) ? gameData.commandCastCardId : card.getId();
-        int delta = (sourceZone == Zone.COMMAND || playerId.equals(gameData.commandCastPlayerId))
+        UUID commanderId = sourceZone == Zone.COMMAND ? commanderIdOf(gameData, playerId, card) : null;
+        int delta = commanderId != null
                 && card.getStaticEffects().stream().noneMatch(PayLifeInsteadOfCommanderTaxEffect.class::isInstance)
                 ? gameData.commanderTaxByCardId.getOrDefault(commanderId, 0) : 0;
         // "This spell costs {1} less to cast": plotting a card casts nothing (CR 116.2k).
@@ -750,6 +751,19 @@ public class CastingCostService {
         }
         return new GenericCostChange(delta,
                 afterOtherModifiers.stream().map(CollectedCostModifier::asItIsNow).toList());
+    }
+
+    /**
+     * The commander {@code card} is, cast by {@code playerId} from the command zone: the one being cast, or the card
+     * there that {@code card} is a face of.
+     */
+    private static UUID commanderIdOf(GameData gameData, UUID playerId, Card card) {
+        if (playerId.equals(gameData.commandCastPlayerId)) {
+            return gameData.commandCastCardId;
+        }
+        List<Card> commandZone = gameData.playerCommandZones.getOrDefault(playerId, List.of());
+        int index = findPhysicalCardIndex(commandZone, card);
+        return index < 0 ? card.getId() : commandZone.get(index).getId();
     }
 
     /** Returns generic mana taxes imposed by opponent-controlled static spell-cost increases. */
@@ -2037,10 +2051,12 @@ public class CastingCostService {
      * cost: a card in hand it accepts, and the spell's cost increases paid from {@code pool}, as they apply to an
      * alternative cost too (CR 118.9d).
      */
-    public boolean canPayHandDiscardAlternativeCost(GameData gameData, UUID playerId, Card card, ManaPool pool) {
+    public boolean canPayHandDiscardAlternativeCost(GameData gameData, UUID playerId, Card card, ManaPool pool,
+                                                    Zone sourceZone) {
         return gameQueryService.findGrantedDiscardAlternateCast(gameData, playerId, card)
                 .map(cast -> canPayHandAlternativeCost(gameData, playerId, card,
-                        HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_DISCARD, cast), 0, pool))
+                        HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_DISCARD, cast), 0, pool,
+                        sourceZone))
                 .orElse(false);
     }
 
@@ -2597,17 +2613,17 @@ public class CastingCostService {
     }
 
     /**
-     * Whether {@code playerId} can cast {@code card} from hand for the web-slinging a permanent of theirs gives it
+     * Whether {@code playerId} can cast {@code card} from {@code sourceZone} for the web-slinging a permanent of theirs gives it
      * ({@link GameQueryService#findGrantedWebSlingingAlternateCast}): a tapped creature to return, and the grant's
      * mana with the spell's cost increases and reductions and {@code additionalGenericCost} more paid from
      * {@code pool}, as they apply to an alternative cost too (CR 601.2f, 118.9d).
      */
     public boolean canPayGrantedWebSlingingCost(GameData gameData, UUID playerId, Card card, ManaPool pool,
-                                                int additionalGenericCost) {
+                                                int additionalGenericCost, Zone sourceZone) {
         return gameQueryService.findGrantedWebSlingingAlternateCast(gameData, playerId, card)
                 .map(cast -> canPayHandAlternativeCost(gameData, playerId, card,
                         HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WEB_SLINGING, cast),
-                        additionalGenericCost, pool))
+                        additionalGenericCost, pool, sourceZone))
                 .orElse(false);
     }
 
@@ -2651,16 +2667,19 @@ public class CastingCostService {
      * sacrifices, taps, mana), or, when it has none, its Adventure or bestow cost can.
      */
     public boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card) {
-        return canPayAlternateHandCast(gameData, playerId, card, gameData.playerManaPools.get(playerId));
+        return canPayAlternateHandCast(gameData, playerId, card, gameData.playerManaPools.get(playerId),
+                gameData.castingSourceZone(playerId));
     }
 
     /**
      * {@link #canPayAlternateHandCast(GameData, UUID, Card)} paying the mana from {@code pool} instead of the caster's
-     * mana pool, such as a pool that also holds the mana the caster's untapped sources make.
+     * mana pool, such as a pool that also holds the mana the caster's untapped sources make, with the cost changes of a
+     * cast from {@code sourceZone}.
      */
-    public boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card, ManaPool pool) {
-        if (gameQueryService.handAlternativeCosts(gameData, playerId, card, null).stream()
-                .anyMatch(cost -> canPayHandAlternativeCost(gameData, playerId, card, cost, 0, pool))) {
+    public boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card, ManaPool pool,
+                                           Zone sourceZone) {
+        if (gameQueryService.handAlternativeCosts(gameData, playerId, card, null, sourceZone).stream()
+                .anyMatch(cost -> canPayHandAlternativeCost(gameData, playerId, card, cost, 0, pool, sourceZone))) {
             return true;
         }
         var adventureCast = card.getCastingOption(AdventureCast.class);
@@ -2670,9 +2689,10 @@ public class CastingCostService {
                     .map(cost -> {
                         ManaCost adventureCost = applyColoredManaCostReductions(gameData, playerId, adventureFace,
                                 new ManaCost(cost.manaCost()));
-                        int modifier = getCastCostModifier(gameData, playerId, adventureFace);
+                        int modifier = getCastCostModifier(gameData, playerId, adventureFace, 0, sourceZone);
                         return adventureCost.canPay(pool, spellContext(gameData, playerId, pool,
-                                new ManaPaidFor.Spell(adventureFace)), modifier);
+                                new ManaPaidFor.Spell(adventureFace)
+                                        .withCast(ManaSpendRules.castFacts(gameData, playerId, sourceZone))), modifier);
                     })
                     .orElse(false);
         }
@@ -2685,24 +2705,27 @@ public class CastingCostService {
      * modifiers make (CR 118.9d). False when the card has no bestow cost.
      */
     public boolean canPayBestowCost(GameData gameData, UUID playerId, Card card, int additionalGenericCost) {
-        return canPayBestowCost(gameData, playerId, card, additionalGenericCost, gameData.playerManaPools.get(playerId));
+        return canPayBestowCost(gameData, playerId, card, additionalGenericCost, gameData.playerManaPools.get(playerId),
+                gameData.castingSourceZone(playerId));
     }
 
     /**
      * {@link #canPayBestowCost(GameData, UUID, Card, int)} paying the mana from {@code pool}. The cost changes are
-     * judged by the bestowed spell, an Aura enchantment spell rather than a creature spell (CR 702.103b).
+     * those of a cast from {@code sourceZone}, judged by the bestowed spell, an Aura enchantment spell rather than a creature spell (CR 702.103b).
      */
     public boolean canPayBestowCost(GameData gameData, UUID playerId, Card card, int additionalGenericCost,
-                                    ManaPool pool) {
+                                    ManaPool pool, Zone sourceZone) {
         return card.getCastingOption(BestowCast.class)
                 .flatMap(bestowCast -> bestowCast.getCost(ManaCastingCost.class))
                 .map(cost -> {
                     Card auraSpell = BestowCast.auraSpellCopy(card);
                     ManaCost bestowCost = applyColoredManaCostReductions(gameData, playerId, auraSpell,
                             new ManaCost(cost.manaCost()));
-                    int modifier = getCastCostModifier(gameData, playerId, auraSpell) + additionalGenericCost;
+                    int modifier = getCastCostModifier(gameData, playerId, auraSpell, 0, sourceZone)
+                            + additionalGenericCost;
                     return bestowCost.canPay(pool, spellContext(gameData, playerId, pool,
-                            new ManaPaidFor.Spell(auraSpell)), modifier);
+                            new ManaPaidFor.Spell(auraSpell)
+                                    .withCast(ManaSpendRules.castFacts(gameData, playerId, sourceZone))), modifier);
                 })
                 .orElse(false);
     }
@@ -2723,33 +2746,34 @@ public class CastingCostService {
     public boolean canPayHandAlternativeCost(GameData gameData, UUID playerId, Card card, HandAlternativeCost cost,
                                              int additionalGenericCost) {
         return canPayHandAlternativeCost(gameData, playerId, card, cost, additionalGenericCost,
-                gameData.playerManaPools.get(playerId));
+                gameData.playerManaPools.get(playerId), gameData.castingSourceZone(playerId));
     }
 
     /**
      * Whether {@code cost}'s mana, with {@code additionalGenericCost} more generic mana, can be paid from {@code pool}
-     * instead of the caster's mana pool, such as a pool that also holds the mana the caster's untapped sources make.
+     * instead of the caster's mana pool, such as a pool that also holds the mana the caster's untapped sources make, with
+     * the cost changes of a cast from {@code sourceZone}.
      */
     public boolean canPayHandAlternativeCost(GameData gameData, UUID playerId, Card card, HandAlternativeCost cost,
-                                             int additionalGenericCost, ManaPool pool) {
+                                             int additionalGenericCost, ManaPool pool, Zone sourceZone) {
         return switch (cost.source()) {
-            case BESTOW -> canPayBestowCost(gameData, playerId, card, additionalGenericCost, pool);
+            case BESTOW -> canPayBestowCost(gameData, playerId, card, additionalGenericCost, pool, sourceZone);
             case GRANTED_COLLECT_EVIDENCE -> gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                     .mapToInt(gameData::manaValueOf).sum() >= cost.collectEvidenceAmount()
-                    && canPayWithoutOwnMana(gameData, playerId, card, pool, Zone.HAND, additionalGenericCost);
+                    && canPayWithoutOwnMana(gameData, playerId, card, pool, sourceZone, additionalGenericCost);
             case NEXT_SPELL_LIFE -> gameData.hasNextSpellPayLifeEqualToManaValue(playerId)
                     && canPayLifeEqualToManaValue(gameData, playerId, card)
-                    && canPayWithoutOwnMana(gameData, playerId, card, pool, Zone.HAND, additionalGenericCost);
+                    && canPayWithoutOwnMana(gameData, playerId, card, pool, sourceZone, additionalGenericCost);
             case PERMISSION_LIFE -> canPayLifeEqualToManaValue(gameData, playerId, card)
                     && canPayWithoutOwnMana(gameData, playerId, card, pool, Zone.LIBRARY, additionalGenericCost);
             case GRANTED_BY_PERMANENT -> gameQueryService.activeStaticEffects(gameData, playerId,
                             AlternativeCostForSpellsEffect.class).stream()
                     .filter(active -> active.source().getId().equals(cost.sourcePermanentId()))
                     .anyMatch(active -> affordableSelection(gameData, playerId, card, pool,
-                            paid -> getTotalCostChange(gameData, playerId, card, 0, Zone.HAND, paid,
-                                    additionalGenericCost), Zone.HAND, active.source(), active.effect()) != null);
+                            paid -> getTotalCostChange(gameData, playerId, card, 0, sourceZone, paid,
+                                    additionalGenericCost), sourceZone, active.source(), active.effect()) != null);
             default -> canPayAlternateHandCast(gameData, playerId, card, cost.cast(), cost.isPrinted(),
-                    additionalGenericCost, pool);
+                    additionalGenericCost, pool, sourceZone);
         };
     }
 
@@ -2758,12 +2782,11 @@ public class CastingCostService {
      * and reduction of the spell, a minimum total cost (Trinisphere) judging the alternative cost as {0}, and
      * {@code additionalGenericCost} more (a chosen target's tax or reduction). Zero or less pays nothing. Whatever
      * the cost is made of (exiled or discarded cards, returned or sacrificed permanents, life), the same total.
-     * {@code altCast} is the cost being paid, one without a {@link ManaCastingCost}.
      */
     public int handAlternativeCostWithoutManaIncrease(GameData gameData, UUID playerId, Card card,
-                                                      AlternateHandCast altCast, int xValue,
+                                                      int xValue, Zone sourceZone,
                                                       int additionalGenericCost) {
-        return getTotalCostChange(gameData, playerId, card, xValue, Zone.HAND, false, false, "", additionalGenericCost);
+        return getTotalCostChange(gameData, playerId, card, xValue, sourceZone, false, false, "", additionalGenericCost);
     }
 
     /**
@@ -2785,13 +2808,13 @@ public class CastingCostService {
     }
 
     /**
-     * {@link #getTotalCostChange(GameData, UUID, Card, int, Zone, boolean, boolean, String, int)} unkicked, cast from
-     * hand, reading the modifiers from {@code snapshot}.
+     * {@link #getTotalCostChange(GameData, UUID, Card, int, Zone, boolean, boolean, String, int)} unkicked, reading
+     * the modifiers from {@code snapshot}.
      */
     public int getTotalCostChange(GameData gameData, UUID playerId, Card card, CostModifierSnapshot snapshot,
-                                  int xValue, boolean collectEvidenceCostPaid, String paidManaCost,
+                                  int xValue, Zone sourceZone, boolean collectEvidenceCostPaid, String paidManaCost,
                                   int changeOutsideModifiers) {
-        return getCastCostModifier(gameData, playerId, card, snapshot, false, xValue, false, null, false,
+        return getCastCostModifier(gameData, playerId, card, snapshot, false, xValue, false, sourceZone, false,
                 collectEvidenceCostPaid, false, paidManaCost, changeOutsideModifiers) + changeOutsideModifiers;
     }
 
@@ -2809,15 +2832,16 @@ public class CastingCostService {
      */
     private boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card,
                                              AlternateHandCast altCast, boolean printed, int additionalGenericCost,
-                                             ManaPool pool) {
+                                             ManaPool pool, Zone sourceZone) {
         return canPayAlternateHandCastFrom(gameData, playerId, card, altCast, printed, additionalGenericCost,
-                pool, spellContext(gameData, playerId, pool, printed && card.getMorphCost() != null
-                        ? ManaSpendRules.faceDownSpell(card) : new ManaPaidFor.Spell(card)));
+                pool, sourceZone, spellContext(gameData, playerId, pool, (printed && card.getMorphCost() != null
+                        ? ManaSpendRules.faceDownSpell(card) : new ManaPaidFor.Spell(card))
+                        .withCast(ManaSpendRules.castFacts(gameData, playerId, sourceZone))));
     }
 
     private boolean canPayAlternateHandCastFrom(GameData gameData, UUID playerId, Card card,
                                                 AlternateHandCast altCast, boolean printed, int additionalGenericCost,
-                                                ManaPool pool, ManaSpendContext context) {
+                                                ManaPool pool, Zone sourceZone, ManaSpendContext context) {
         if (altCast.sneak() && (gameData.currentStep != TurnStep.DECLARE_BLOCKERS
                 || !playerId.equals(gameData.activePlayerId))) {
             return false;
@@ -2945,7 +2969,7 @@ public class CastingCostService {
                                 ? pool.canPayWithTreasureManaAfterReduction(cost, context, reduction)
                                 : cost.canPayAfterReduction(pool, context, reduction, alternativeManaCostChange(
                                         gameData, playerId, card, altCast, printedAlternativeCost.toManaCostString(),
-                                        0, additionalGenericCost - reduction.getManaValue())
+                                        0, sourceZone, additionalGenericCost - reduction.getManaValue())
                                         + reduction.getManaValue()));
             }
             // Emerge: optimistically reduce by the highest mana value among sacrificeable permanents.
@@ -2957,17 +2981,19 @@ public class CastingCostService {
                         .orElse(0);
             }
             int additionalCost = printed && card.getMorphCost() != null
-                    ? additionalGenericCost + getCastCostModifierForFaceDownSpell(gameData, playerId, card)
+                    ? additionalGenericCost + getCastCostModifierForFaceDownSpell(gameData, playerId, card,
+                            sourceZone)
                     : plot
                     ? additionalGenericCost + getPlotCostModifier(gameData, playerId, card)
                     : alternativeManaCostChange(gameData, playerId, card, altCast,
-                            printedAlternativeCost.toManaCostString(), 0, additionalGenericCost - emergeReduction);
+                            printedAlternativeCost.toManaCostString(), 0, sourceZone,
+                            additionalGenericCost - emergeReduction);
             if (!(manaCost.get().treasureManaOnly()
                     ? pool.canPayWithTreasureMana(cost, context, additionalCost)
                     : cost.canPay(pool, context, additionalCost))) return false;
         } else if (!costWithoutOwnMana(gameData, playerId, card, "").canPay(pool, context, 0,
                 handAlternativeCostWithoutManaIncrease(
-                gameData, playerId, card, altCast, 0, additionalGenericCost))) {
+                gameData, playerId, card, 0, sourceZone, additionalGenericCost))) {
             // CR 118.9d: an alternative cost without mana (Pyrokinesis's exiled card, Fireblast's sacrifice) still pays
             // the spell's cost increases.
             return false;
@@ -3409,15 +3435,18 @@ public class CastingCostService {
      * can never disagree with cast-time validation. Pure query; never mutates state.
      */
     public boolean canPayAdditionalSpellCosts(GameData gameData, UUID playerId, Card card) {
-        return canPayAdditionalSpellCosts(gameData, playerId, card, gameData.playerManaPools.get(playerId));
+        return canPayAdditionalSpellCosts(gameData, playerId, card, gameData.playerManaPools.get(playerId),
+                gameData.castingSourceZone(playerId));
     }
 
     /**
      * {@link #canPayAdditionalSpellCosts(GameData, UUID, Card)} with the mana a cost may take instead ("[A] or pay
-     * {N}") judged against {@code pool}, the mana the caster could have, rather than the mana in their pool now.
+     * {N}") judged against {@code pool}, the mana the caster could have, rather than the mana in their pool now, with
+     * the cost changes of a cast from {@code sourceZone}.
      */
-    public boolean canPayAdditionalSpellCosts(GameData gameData, UUID playerId, Card card, ManaPool pool) {
-        return additionalSpellCostService.satisfiable(gameData, playerId, card, pool)
+    public boolean canPayAdditionalSpellCosts(GameData gameData, UUID playerId, Card card, ManaPool pool,
+                                              Zone sourceZone) {
+        return additionalSpellCostService.satisfiable(gameData, playerId, card, pool, sourceZone)
                 && canPayImposedSacrificeTax(gameData, playerId, card);
     }
 
@@ -3472,8 +3501,8 @@ public class CastingCostService {
 
     /** Checks the mana alternative of an "[A] or [B]" additional cast cost, with the spell's mana cost, against a pool. */
     public boolean canPayManaAlternative(GameData gameData, UUID playerId, Card card, PayManaCost alternative,
-                                         ManaPool pool) {
-        return additionalSpellCostService.canAffordManaAlternative(gameData, playerId, card, alternative, pool);
+                                         ManaPool pool, Zone sourceZone) {
+        return additionalSpellCostService.canAffordManaAlternative(gameData, playerId, card, alternative, pool, sourceZone);
     }
 
     /** Checks additional costs for a spell being cast from a graveyard zone. */
