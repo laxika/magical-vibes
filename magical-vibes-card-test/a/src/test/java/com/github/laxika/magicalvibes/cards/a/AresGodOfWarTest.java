@@ -141,7 +141,7 @@ class AresGodOfWarTest extends BaseCardTest {
     void returnsStolenAttackingCreatureToItsOwner() {
         addReady(new AresGodOfWar(), player1);
         Permanent attacker = addReady(new GrizzlyBears(), player1);
-        gd.stolenCreatures.put(attacker.getId(), player2.getId());
+        setOwnerAndController(attacker, player2, player1);
         attacker.setAttacking(true);
 
         putIntoGraveyard(attacker);

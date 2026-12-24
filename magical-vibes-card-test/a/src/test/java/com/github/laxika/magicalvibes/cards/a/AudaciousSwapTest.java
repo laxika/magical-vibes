@@ -118,7 +118,7 @@ class AudaciousSwapTest extends BaseCardTest {
     @DisplayName("A stolen permanent uses its owner's library and returns under its owner's control")
     void stolenPermanentUsesOwnersLibrary() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Forest());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         Forest controllersTopCard = new Forest();
         harness.setLibrary(player1, List.of(controllersTopCard));
         harness.setLibrary(player2, List.of());

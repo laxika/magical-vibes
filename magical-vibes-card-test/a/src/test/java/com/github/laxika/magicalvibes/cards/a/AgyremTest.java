@@ -219,8 +219,8 @@ class AgyremTest extends BaseCardTest {
     void stolenCreaturesReturnToTheirOwnerEvenAfterPlaneswalkingAway() {
         Permanent knight = addCreatureReady(player1, new YouthfulKnight());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(knight.getId(), player2.getId());
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(knight, player2, player1);
+        setOwnerAndController(bears, player2, player1);
         harness.inMutationScope(() -> {
             harness.getPermanentRemovalService().removePermanentToGraveyard(gd, knight);
             harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears);

@@ -145,7 +145,7 @@ class AgainstAllOddsTest extends BaseCardTest {
     @DisplayName("Flickering a creature owned by an opponent returns it under that opponent's control")
     void returnsStolenCreatureUnderOwnersControl() {
         var bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
         prepareSpell();
 
         harness.castSorcery(player1, 0, -1, List.of(bears.getId()));

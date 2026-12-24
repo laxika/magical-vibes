@@ -114,7 +114,7 @@ class AngelicRenewalTest extends BaseCardTest {
         GrizzlyBears ownedBears = new GrizzlyBears();
         ownedBears.setOwnerId(player1.getId());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, ownedBears);
-        gd.stolenCreatures.put(bears.getId(), player1.getId());
+        setOwnerAndController(bears, player1, player2);
 
         putIntoGraveyard(bears);
         harness.passBothPriorities();
@@ -135,7 +135,7 @@ class AngelicRenewalTest extends BaseCardTest {
         GrizzlyBears ownedBears = new GrizzlyBears();
         ownedBears.setOwnerId(player2.getId());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, ownedBears);
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
 
         putIntoGraveyard(bears);
         harness.passBothPriorities();

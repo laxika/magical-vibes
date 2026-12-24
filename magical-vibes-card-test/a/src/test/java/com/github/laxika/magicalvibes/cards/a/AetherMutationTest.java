@@ -135,7 +135,7 @@ class AetherMutationTest extends BaseCardTest {
     @DisplayName("A creature you control but don't own returns to its owner's hand, and you get the Saprolings")
     void returnsStolenCreatureToItsOwnerAndCreatesTokensForYou() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Dodecapod());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
 
         cast(target);
 

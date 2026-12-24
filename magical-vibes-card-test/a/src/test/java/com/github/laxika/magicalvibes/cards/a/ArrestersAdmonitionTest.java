@@ -49,7 +49,7 @@ class ArrestersAdmonitionTest extends BaseCardTest {
     void returnsStolenCreatureToItsOwnersHand() {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new AxebaneBeast()).getId();
-        gd.stolenCreatures.put(targetId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player1, player2);
         harness.setHand(player1, List.of(new ArrestersAdmonition()));
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(new AzoriusLocket()));

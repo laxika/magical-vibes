@@ -102,7 +102,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
     void returnsAControlledCreatureToItsOwnersHand() {
         addReadyMage();
         Permanent target = addCreatureReady(player1, new PygmyRazorback());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.setHand(player1, List.of(new PygmyRazorback(), new PygmyRazorback()));
         harness.addMana(player1, ManaColor.BLUE, 2);
 

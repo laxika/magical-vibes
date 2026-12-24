@@ -167,7 +167,7 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
         GallantCitizen borrowed = new GallantCitizen();
         borrowed.setOwnerId(player2.getId());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, borrowed);
-        gd.stolenCreatures.put(creature.getId(), player2.getId());
+        setOwnerAndController(creature, player2, player1);
         creature.tap();
         harness.setHand(player1, List.of(new ArachnePsionicWeaver()));
         harness.addMana(player1, ManaColor.WHITE, 1);

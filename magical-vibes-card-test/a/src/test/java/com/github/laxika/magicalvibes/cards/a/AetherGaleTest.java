@@ -147,7 +147,7 @@ class AetherGaleTest extends BaseCardTest {
     void returnsStolenPermanentToOwner() {
         List<UUID> targets = addFiveCreatures();
         Permanent stolen = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
-        gd.stolenCreatures.put(stolen.getId(), player1.getId());
+        setOwnerAndController(stolen, player1, player2);
         targets.add(stolen.getId());
         harness.setHand(player1, List.of(new AetherGale()));
         harness.addMana(player1, ManaColor.BLUE, 2);

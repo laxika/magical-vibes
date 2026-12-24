@@ -121,7 +121,7 @@ class AminatouTheFateshifterTest extends BaseCardTest {
         LlanowarElves ownedElves = new LlanowarElves();
         ownedElves.setOwnerId(player1.getId());
         Permanent elves = harness.addToBattlefieldAndReturn(player2, ownedElves);
-        gd.stolenCreatures.put(elves.getId(), player1.getId());
+        setOwnerAndController(elves, player1, player2);
 
         harness.activateAbility(player1, 0, 1, null, elves.getId());
         harness.passBothPriorities();
@@ -138,7 +138,7 @@ class AminatouTheFateshifterTest extends BaseCardTest {
         LlanowarElves ownedElves = new LlanowarElves();
         ownedElves.setOwnerId(player2.getId());
         Permanent elves = harness.addToBattlefieldAndReturn(player1, ownedElves);
-        gd.stolenCreatures.put(elves.getId(), player2.getId());
+        setOwnerAndController(elves, player2, player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, elves.getId()))
                 .isInstanceOf(IllegalStateException.class);

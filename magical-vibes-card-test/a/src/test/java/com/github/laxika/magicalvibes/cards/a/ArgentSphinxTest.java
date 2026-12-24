@@ -181,7 +181,7 @@ class ArgentSphinxTest extends BaseCardTest {
         ArgentSphinx card = new ArgentSphinx();
         card.setOwnerId(player2.getId());
         Permanent sphinx = harness.addToBattlefieldAndReturn(player1, card);
-        gd.stolenCreatures.put(sphinx.getId(), player2.getId());
+        setOwnerAndController(sphinx, player2, player1);
         addThreeArtifacts(player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 

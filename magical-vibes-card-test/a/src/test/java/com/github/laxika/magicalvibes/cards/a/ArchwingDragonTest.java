@@ -83,7 +83,7 @@ class ArchwingDragonTest extends BaseCardTest {
     @DisplayName("A stolen Dragon returns to its owner rather than its controller")
     void stolenDragonReturnsToOwner() {
         Permanent dragon = harness.addToBattlefieldAndReturn(player2, new ArchwingDragon());
-        gd.stolenCreatures.put(dragon.getId(), player1.getId());
+        setOwnerAndController(dragon, player1, player2);
 
         advanceToEndStep(player2);
         assertThat(gd.stack).hasSize(1);

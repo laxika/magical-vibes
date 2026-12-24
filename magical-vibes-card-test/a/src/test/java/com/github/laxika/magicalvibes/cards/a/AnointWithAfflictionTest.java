@@ -178,7 +178,7 @@ class AnointWithAfflictionTest extends BaseCardTest {
         TestamentBearer bearer = new TestamentBearer();
         bearer.setOwnerId(player1.getId());
         UUID targetId = harness.addToBattlefieldAndReturn(player2, bearer).getId();
-        gd.stolenCreatures.put(targetId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player1, player2);
         return targetId;
     }
 

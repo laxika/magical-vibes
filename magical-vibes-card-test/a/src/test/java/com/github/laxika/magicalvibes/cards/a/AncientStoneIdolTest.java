@@ -156,7 +156,7 @@ class AncientStoneIdolTest extends BaseCardTest {
     @DisplayName("The controller at death receives the token even when the owner is different")
     void deathTriggerUsesControllerRatherThanOwner() {
         Permanent idol = addCreatureReady(player2, new AncientStoneIdol());
-        gd.stolenCreatures.put(idol.getId(), player1.getId());
+        setOwnerAndController(idol, player1, player2);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, idol));

@@ -235,7 +235,7 @@ class AetherHelixTest extends BaseCardTest {
         Card stolenCard = new GrizzlyBears();
         stolenCard.setOwnerId(player1.getId());
         Permanent permanent = harness.addToBattlefieldAndReturn(player2, stolenCard);
-        gd.stolenCreatures.put(permanent.getId(), player1.getId());
+        setOwnerAndController(permanent, player1, player2);
         Card graveyardCard = new Forest();
         harness.setGraveyard(player1, List.of(graveyardCard));
         prepareHelix();

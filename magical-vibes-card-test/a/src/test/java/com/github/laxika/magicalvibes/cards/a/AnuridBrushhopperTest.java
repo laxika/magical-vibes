@@ -133,7 +133,7 @@ class AnuridBrushhopperTest extends BaseCardTest {
         AnuridBrushhopper brushhopper = new AnuridBrushhopper();
         brushhopper.setOwnerId(player1.getId());
         Permanent stolenBrushhopper = addCreatureReady(player2, brushhopper);
-        gd.stolenCreatures.put(stolenBrushhopper.getId(), player1.getId());
+        setOwnerAndController(stolenBrushhopper, player1, player2);
         harness.setHand(player2, List.of(new IronshellBeetle(), new IronshellBeetle()));
 
         harness.activateAbility(player2, 0, null, null);

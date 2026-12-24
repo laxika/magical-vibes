@@ -133,7 +133,7 @@ class AnchorToTheAetherTest extends BaseCardTest {
     void stolenCreatureGoesToOwnersLibrary() {
         Card creature = new TimberpackWolf();
         UUID targetId = harness.addToBattlefieldAndReturn(player1, creature).getId();
-        gd.stolenCreatures.put(targetId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player2, player1);
         Card casterTop = new Forest();
         Card ownerTop = new Forest();
         harness.setLibrary(player1, List.of(casterTop));

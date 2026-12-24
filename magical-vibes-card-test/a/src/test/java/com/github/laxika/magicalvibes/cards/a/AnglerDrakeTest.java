@@ -96,7 +96,7 @@ class AnglerDrakeTest extends BaseCardTest {
     @DisplayName("A creature controlled by another player returns to its owner's hand")
     void stolenCreatureReturnsToOwner() {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new Colossapede()).getId();
-        gd.stolenCreatures.put(targetId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player1, player2);
         castAnglerDrake();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, targetId);

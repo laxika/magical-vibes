@@ -73,7 +73,7 @@ class AirdropAeronautsTest extends BaseCardTest {
     @DisplayName("A permanent you controlled but an opponent owns satisfies revolt only for you")
     void departureOfPermanentOwnedByOpponentCountsForItsController() {
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, new AegisAutomaton());
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, stolen));
 
         harness.enterBattlefieldAndReturn(player2, new AirdropAeronauts());

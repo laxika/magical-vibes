@@ -258,7 +258,7 @@ class AngelicDestinyTest extends BaseCardTest {
         AngelicDestiny destiny = new AngelicDestiny();
         destiny.setOwnerId(player2.getId());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, destiny);
-        gd.stolenCreatures.put(aura.getId(), player2.getId());
+        setOwnerAndController(aura, player2, player1);
         aura.setAttachedTo(bears.getId());
 
         harness.setHand(player1, List.of(new DarkBanishing()));

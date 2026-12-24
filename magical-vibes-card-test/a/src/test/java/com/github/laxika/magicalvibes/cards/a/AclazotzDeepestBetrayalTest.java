@@ -197,7 +197,7 @@ class AclazotzDeepestBetrayalTest extends BaseCardTest {
     @DisplayName("A stolen Aclazotz returns under its owner's control")
     void stolenAclazotzReturnsToOwner() {
         Permanent aclazotz = addAclazotzReady(player2);
-        gd.stolenCreatures.put(aclazotz.getId(), player1.getId());
+        setOwnerAndController(aclazotz, player1, player2);
         harness.setHand(player1, List.of(new JoinTheDead()));
         harness.addMana(player1, ManaColor.BLACK, 3);
 

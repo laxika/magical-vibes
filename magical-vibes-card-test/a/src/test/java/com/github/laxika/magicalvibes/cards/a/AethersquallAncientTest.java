@@ -179,7 +179,7 @@ class AethersquallAncientTest extends BaseCardTest {
     void returnsCreatureToOwnerRatherThanItsCurrentController() {
         Permanent source = addCreatureReady(player1, new AethersquallAncient());
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, new AethersquallAncient());
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         gd.playerEnergyCounters.put(player1.getId(), 8);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

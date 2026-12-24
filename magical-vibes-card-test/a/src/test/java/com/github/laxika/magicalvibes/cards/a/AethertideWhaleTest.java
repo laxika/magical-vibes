@@ -81,7 +81,7 @@ class AethertideWhaleTest extends BaseCardTest {
         AethertideWhale card = new AethertideWhale();
         card.setOwnerId(player2.getId());
         Permanent whale = harness.addToBattlefieldAndReturn(player1, card);
-        gd.stolenCreatures.put(whale.getId(), player2.getId());
+        setOwnerAndController(whale, player2, player1);
         gd.playerEnergyCounters.put(player1.getId(), 4);
         gd.playerEnergyCounters.put(player2.getId(), 7);
 

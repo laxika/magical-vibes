@@ -126,7 +126,7 @@ class AetherlingTest extends BaseCardTest {
         Aetherling card = new Aetherling();
         card.setOwnerId(player2.getId());
         Permanent aetherling = addCreatureReady(player1, card);
-        gd.stolenCreatures.put(aetherling.getId(), player2.getId());
+        setOwnerAndController(aetherling, player2, player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);

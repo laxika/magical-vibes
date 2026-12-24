@@ -99,7 +99,7 @@ class AudacityTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ArgothianSprite());
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new Audacity());
         aura.setAttachedTo(creature.getId());
-        gd.stolenCreatures.put(aura.getId(), player1.getId());
+        setOwnerAndController(aura, player1, player2);
         int ownerHandBefore = gd.playerHands.get(player1.getId()).size();
         int controllerHandBefore = gd.playerHands.get(player2.getId()).size();
 

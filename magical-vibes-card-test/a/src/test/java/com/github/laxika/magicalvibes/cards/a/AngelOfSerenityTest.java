@@ -369,7 +369,7 @@ class AngelOfSerenityTest extends BaseCardTest {
     void stolenCreatureReturnsToOwnersHand() {
         ArmoryGuard guard = new ArmoryGuard();
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, guard);
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         castAngel();
         harness.handleMultipleCardsChosen(player1, List.of(guard.getId()));
         resolveExileTrigger();

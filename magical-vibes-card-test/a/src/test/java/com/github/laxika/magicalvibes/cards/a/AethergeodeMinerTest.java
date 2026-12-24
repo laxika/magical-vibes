@@ -95,7 +95,7 @@ class AethergeodeMinerTest extends BaseCardTest {
         AethergeodeMiner card = new AethergeodeMiner();
         card.setOwnerId(player2.getId());
         Permanent miner = addCreatureReady(player1, card);
-        gd.stolenCreatures.put(miner.getId(), player2.getId());
+        setOwnerAndController(miner, player2, player1);
         gd.playerEnergyCounters.put(player1.getId(), 2);
 
         harness.activateAbility(player1, 0, 0, null, null);

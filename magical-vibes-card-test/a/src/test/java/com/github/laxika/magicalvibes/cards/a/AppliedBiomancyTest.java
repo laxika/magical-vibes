@@ -147,9 +147,7 @@ class AppliedBiomancyTest extends BaseCardTest {
     @DisplayName("A stolen creature returns to its owner's hand")
     void stolenCreatureReturnsToOwner() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new SauroformHybrid());
-        gd.playerBattlefields.get(player2.getId()).remove(creature);
-        gd.playerBattlefields.get(player1.getId()).add(creature);
-        gd.stolenCreatures.put(creature.getId(), player2.getId());
+        setOwnerAndController(creature, player2, player1);
 
         cast(new int[]{1}, List.of(creature.getId()));
 
