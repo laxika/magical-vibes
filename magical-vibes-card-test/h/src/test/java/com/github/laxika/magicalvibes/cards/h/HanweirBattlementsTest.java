@@ -121,7 +121,7 @@ class HanweirBattlementsTest extends BaseCardTest {
         setOwnerAndController(land, player2, player1);
         addMeldMana();
 
-        harness.activateAbility(player1, 1, 2, null, null);
+        harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Hanweir Battlements");

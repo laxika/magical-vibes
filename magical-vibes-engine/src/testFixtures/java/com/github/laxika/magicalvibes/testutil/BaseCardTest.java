@@ -594,11 +594,13 @@ public abstract class BaseCardTest {
      * Makes {@code controller} control {@code permanent} while {@code owner} owns it, backed by a
      * permanent control effect so the engine's control recomputation keeps it there. Only
      * recording the owner in {@link GameData#stolenCreatures} would let the next recomputation
-     * hand the permanent back to its owner.
+     * hand the permanent back to its owner. A permanent {@code controller} has already keeps its place.
      */
     protected void setOwnerAndController(Permanent permanent, Player owner, Player controller) {
-        gd.playerBattlefields.values().forEach(battlefield -> battlefield.remove(permanent));
-        gd.playerBattlefields.get(controller.getId()).add(permanent);
+        if (!gd.playerBattlefields.get(controller.getId()).contains(permanent)) {
+            gd.playerBattlefields.values().forEach(battlefield -> battlefield.remove(permanent));
+            gd.playerBattlefields.get(controller.getId()).add(permanent);
+        }
         gd.stolenCreatures.put(permanent.getId(), owner.getId());
         gd.addFloatingEffect(new FloatingContinuousEffect(
                 UUID.randomUUID(), "Control setup", null, controller.getId(),
