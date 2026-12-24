@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.cards.a.ALittleChat;
 import com.github.laxika.magicalvibes.cards.b.BurnAtTheStake;
+import com.github.laxika.magicalvibes.cards.c.ChampionOfTheClachan;
 import com.github.laxika.magicalvibes.cards.c.ChordOfCalling;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.cards.d.Drought;
@@ -49,7 +50,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({Vivisection.class, PhyrexianTribute.class, BurnAtTheStake.class, MarchOfSwirlingMist.class,
         SkaabRuinator.class, TreasureCruise.class, ChordOfCalling.class, Drought.class, SorinsThirst.class,
         TorgaarFamineIncarnate.class, GrizzlyBears.class, Swamp.class, Island.class, ALittleChat.class,
-        CloseEncounter.class})
+        CloseEncounter.class, ChampionOfTheClachan.class})
 @DisplayName("Cast cost questions")
 class CastCostQuestionsTest extends BaseCardTest {
 
@@ -250,6 +251,16 @@ class CastCostQuestionsTest extends BaseCardTest {
             assertThat(exile.cards()).containsExactly(otherMarch);
             assertThat(exile.minimum()).isEqualTo(1);
             assertThat(exile.maximum()).isEqualTo(Integer.MAX_VALUE);
+        }
+
+        @Test
+        @DisplayName("A behold-and-exile cost offers the other hand cards of its type, not the spell being cast")
+        void beholdDoesNotOfferTheSpellItself() {
+            Card champion = new ChampionOfTheClachan();
+            Card otherChampion = new ChampionOfTheClachan();
+            harness.setHand(player1, List.of(champion, otherChampion, new GrizzlyBears()));
+
+            assertThat(only(champion, 0).cards()).containsExactly(otherChampion);
         }
 
         @Test

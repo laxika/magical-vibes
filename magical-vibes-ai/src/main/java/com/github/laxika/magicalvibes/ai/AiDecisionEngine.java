@@ -3031,8 +3031,7 @@ public abstract class AiDecisionEngine {
 
     /**
      * The candidates the engine offers for the first cost of the AI's cast of {@code card} whose cost record
-     * {@code which} accepts ({@link AiCostPlanner#costRecord}), the card itself left out of its hand cards: it is on the
-     * stack while its costs are paid (CR 601.2a). Null when no such cost is offered.
+     * {@code which} accepts ({@link AiCostPlanner#costRecord}). Null when no such cost is offered.
      */
     private CostCandidates costCandidatesFor(GameData gameData, Card card, Predicate<Object> which) {
         UUID playerId = aiPlayer.getId();
@@ -3040,10 +3039,7 @@ public abstract class AiDecisionEngine {
         for (CostCandidates part : castingCostService.costCandidates(gameData, playerId, card.getId(),
                 new CastCosts.CastChoices(null, null, false, false), 0)) {
             if (which.test(planner.costRecord(gameData, playerId, card, part.key()))) {
-                return new CostCandidates(part.key(), part.action(), part.permanents(),
-                        part.cards().stream().filter(candidate -> !candidate.getId().equals(card.getId())).toList(),
-                        part.cardZone(), part.exiledCards(), part.creatureTypes(), part.minimum(), part.maximum(),
-                        part.minimumTotalPower(), part.minimumTotalManaValue(), part.prompt());
+                return part;
             }
         }
         return null;

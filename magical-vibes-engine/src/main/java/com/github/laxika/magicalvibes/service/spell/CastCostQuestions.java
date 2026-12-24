@@ -651,7 +651,8 @@ public class CastCostQuestions {
                                     permanent, new PermanentHasSubtypePredicate(behold.subtype())))
                             .map(Permanent::getId).toList());
             List<Card> cards = gameData.playerHands.getOrDefault(playerId, List.of()).stream()
-                    .filter(card -> predicateEvaluationService.matchesCardPredicate(card,
+                    .filter(card -> !card.getId().equals(face.getId())
+                            && predicateEvaluationService.matchesCardPredicate(card,
                             new CardSubtypePredicate(behold.subtype()), card.getId(), gameData))
                     .toList();
             return new CostCandidates(key, CostAction.BEHOLD, permanents, cards, Zone.HAND, List.of(), List.of(), 1,
