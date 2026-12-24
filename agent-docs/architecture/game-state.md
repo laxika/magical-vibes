@@ -19,9 +19,9 @@ Why: a skipped turn passed for its player's last turn, and for the previous turn
 Owner: `TurnProgressionService.handleCombatResult`, `AutoPassService.resolveAutoPass`.
 Why: advancing at once ignored a player's stop on the step.
 
-### Added phases are one ordered list of the rest of the turn (CR 500.8, 500.10)
-An effect that adds a phase inserts it directly after the current phase in `GameData.upcomingPhases`, so the most recently created one comes first whatever kind it is; an additional upkeep step after a phase is a beginning phase with only an upkeep step. When a phase ends or is skipped, the next one is taken from that list; a turn without added phases follows `TurnStep`. Adding a combat phase renumbers what waits for a later combat phase of the turn, and skipping one drops what waits for it and renumbers the rest (`GameData.skipNextCombatPhase`).
-Owner: `GameData.addPhasesAfterThisPhase` / `addPhasesAfterSecondMainPhase`; `UpcomingPhases`; `TurnProgressionService.advanceStep`, `skipStepsAndPhases`. Tests use `PhaseFixtures`.
+### Added steps and phases are one ordered list of the rest of the turn (CR 500.8, 500.9, 500.10)
+An effect that adds a phase inserts it directly after the current phase in `GameData.upcomingPhases`, so the most recently created one comes first whatever kind it is; an additional upkeep step after a phase is a beginning phase with only an upkeep step. When a phase ends or is skipped, the next one is taken from that list; a turn without added phases follows `TurnStep`. An added step goes in the same place, directly after the step it is added in; when the added steps are over the phase goes on after its own step they followed, and leaving the phase early drops them. `UpcomingPhases.inAddedStep` tells an added upkeep from the turn's own. Adding a combat phase renumbers what waits for a later combat phase of the turn, and skipping one drops what waits for it and renumbers the rest (`GameData.skipNextCombatPhase`).
+Owner: `GameData.addPhasesAfterThisPhase` / `addPhasesAfterSecondMainPhase`; `UpcomingPhases` (`addAfterThisStep`, `enterNextStep`); `TurnProgressionService.advanceStep`, `skipStepsAndPhases`. Tests use `PhaseFixtures`.
 Why: a counter per kind of added phase let one combat use up two of them, or lost the main phase between them.
 
 ### Another cleanup step follows one in which players get priority (CR 514.3a)

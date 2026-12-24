@@ -8,9 +8,12 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The phases the current turn still has to go through. A turn no effect has added a phase to follows the order of
+ * What the current turn still has to go through: the steps added to the phase it is in, then its phases. A turn no effect has added a phase to follows the order of
  * {@link TurnStep}; from the first added phase on, this list holds the whole rest of the turn. An added phase goes
  * directly after the phase it is added in, so the most recently created one comes first (CR 500.8).
+ *
+ * <p>An added step goes directly after the step it is added in (CR 500.9), and what is still to come of them is dropped
+ * with the rest of the phase when that is left early.
  *
  * <p>While Runed Terror's effect makes the players take their phases sequentially, the list holds each player's own
  * phase of every kind, in the order they are taken ({@link #takeSequentially}).
@@ -28,6 +31,10 @@ public final class UpcomingPhases {
     private boolean sequential;
     private boolean inSecondMain;
     private UpcomingPhase current;
+    /** The steps still to come that were added after the current one, soonest first. */
+    private final List<TurnStep> addedSteps = new ArrayList<>();
+    /** During an added step, the phase's own step the added ones follow; otherwise {@code null}. */
+    private TurnStep stepBeforeAdded;
 
     /** Forgets everything as a new turn begins. */
     public void clear() {
@@ -37,6 +44,7 @@ public final class UpcomingPhases {
         sequential = false;
         inSecondMain = false;
         current = null;
+        dropAddedSteps();
     }
 
     /** The phases to come, soonest first; empty while no effect has added a phase this turn. */
@@ -70,8 +78,44 @@ public final class UpcomingPhases {
                 && (current.firstStep() == TurnStep.UNTAP || current.upkeepOnly());
     }
 
-    /** Whether the phase the game is in has no step after {@code step}. */
-    public boolean endsWith(TurnStep step) {
+    /** Whether an effect added the step the game is in, alone or with the phase it belongs to. */
+    public boolean inAddedStep() {
+        return stepBeforeAdded != null || current != null && current.added();
+    }
+
+    /** The steps still to come that were added after the current one, soonest first. */
+    public List<TurnStep> addedSteps() {
+        return List.copyOf(addedSteps);
+    }
+
+    /** Adds {@code step} to the phase, directly after the step the game is in (CR 500.9). */
+    public void addAfterThisStep(TurnStep step) {
+        addedSteps.addFirst(step);
+    }
+
+    /**
+     * Leaves {@code step} for the next one of its phase: the first of those added after it or, when they are over, the
+     * one after the phase's own step they followed.
+     *
+     * @return the next step, or {@code null} when the phase is over
+     */
+    public TurnStep enterNextStep(TurnStep step) {
+        TurnStep ownStep = stepBeforeAdded != null ? stepBeforeAdded : step;
+        if (!addedSteps.isEmpty()) {
+            stepBeforeAdded = ownStep;
+            return addedSteps.removeFirst();
+        }
+        stepBeforeAdded = null;
+        return endsWith(ownStep) ? null : ownStep.next();
+    }
+
+    private void dropAddedSteps() {
+        addedSteps.clear();
+        stepBeforeAdded = null;
+    }
+
+    /** Whether the phase the game is in has no step of its own after {@code step}. */
+    private boolean endsWith(TurnStep step) {
         return switch (step) {
             case DRAW, PRECOMBAT_MAIN, END_OF_COMBAT, POSTCOMBAT_MAIN, CLEANUP -> true;
             case UPKEEP -> current != null && current.upkeepOnly();
@@ -84,6 +128,7 @@ public final class UpcomingPhases {
      * when the turn is over.
      */
     public TurnStep enterNext(TurnStep step) {
+        dropAddedSteps();
         if (!planned) {
             List<UpcomingPhase> rest = ordinaryPhasesAfter(step, null);
             return rest.isEmpty() ? null : rest.getFirst().firstStep();
@@ -105,6 +150,7 @@ public final class UpcomingPhases {
      * (CR 725.1d).
      */
     public void skipThroughEndingPhase(UUID playerId) {
+        dropAddedSteps();
         current = null;
         inSecondMain = false;
         for (int i = 0; i < phases.size(); i++) {

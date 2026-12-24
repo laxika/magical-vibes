@@ -140,27 +140,17 @@ public class TurnProgressionService {
         }
 
         TurnStep next;
-        boolean nextUpkeepIsAdditional = false;
-        if (gameData.currentStep == TurnStep.UPKEEP && gameData.additionalUpkeepsRemaining > 0) {
-            next = TurnStep.UPKEEP;
-            gameData.additionalUpkeepsRemaining--;
-            nextUpkeepIsAdditional = true;
-        } else if (gameData.currentStep == TurnStep.END_STEP && gameData.additionalEndStepsPending > 0) {
-            next = TurnStep.END_STEP;
-            gameData.additionalEndStepsPending--;
-        } else if (gameData.currentStep == TurnStep.DECLARE_ATTACKERS
+        if (gameData.currentStep == TurnStep.DECLARE_ATTACKERS
                 && combatService.getAttackingCreatureIndices(gameData, gameData.activePlayerId).isEmpty()) {
             // CR 508.8: If no creatures are attacking, skip declare blockers and combat damage
             next = TurnStep.END_OF_COMBAT;
-        } else if (gameData.upcomingPhases.endsWith(gameData.currentStep)) {
+        } else {
             if (gameData.currentStep == TurnStep.END_OF_COMBAT
                     && gameData.isFirstCombatPhase()
                     && controlsAggressiveCreature(gameData, gameData.activePlayerId)) {
                 gameData.addPhasesAfterThisPhase(List.of(UpcomingPhase.aggressiveCombat()));
             }
-            next = enterNextPhase(gameData, gameData.currentStep);
-        } else {
-            next = gameData.currentStep.next();
+            next = enterNextStep(gameData, gameData.currentStep);
         }
 
         next = skipStepsAndPhases(gameData, next);
@@ -205,8 +195,6 @@ public class TurnProgressionService {
                 gameData.declareBlockersStepThisCombat = true;
             }
             gameData.currentStep = next;
-            gameData.currentUpkeepIsAdditional = next == TurnStep.UPKEEP
-                    && (nextUpkeepIsAdditional || gameData.upcomingPhases.inAddedBeginningPhase());
             if (next == TurnStep.UPKEEP) {
                 gameData.markUpkeepStart();
             }
@@ -292,6 +280,16 @@ public class TurnProgressionService {
                 .flatMap(permanent -> permanent.getCard().getStaticEffects().stream())
                 .anyMatch(RunedTerrorEffect.class::isInstance);
         return gameQueryService == null ? scan.get() : gameQueryService.withQueryScope(gameData, scan);
+    }
+
+    /**
+     * Leaves {@code endedStep} for the step that comes next, in its phase or in the next one.
+     *
+     * @return the next step, or {@code null} when the turn is over
+     */
+    private TurnStep enterNextStep(GameData gameData, TurnStep endedStep) {
+        TurnStep next = gameData.upcomingPhases.enterNextStep(endedStep);
+        return next != null ? next : enterNextPhase(gameData, endedStep);
     }
 
     /**
@@ -448,15 +446,13 @@ public class TurnProgressionService {
     private TurnStep skipStepsAndPhases(GameData gameData, TurnStep next) {
         while (next != null) {
             if (next == TurnStep.UPKEEP && stepTriggerService.playersSkipUpkeepStepApplies(gameData)) {
-                gameData.additionalUpkeepsRemaining = 0;
                 logSkippedPhase(gameData, "upkeep");
-                next = gameData.upcomingPhases.endsWith(TurnStep.UPKEEP)
-                        ? enterNextPhase(gameData, TurnStep.UPKEEP) : TurnStep.DRAW;
+                next = enterNextStep(gameData, TurnStep.UPKEEP);
             } else if (next == TurnStep.DRAW
                     && (stepTriggerService.skipsDrawStepByStaticAbility(gameData, gameData.activePlayerId)
                     || skips(gameData, SkipStepOrPhaseKind.DRAW_STEP))) {
                 logSkippedPhase(gameData, "draw");
-                next = enterNextPhase(gameData, TurnStep.DRAW);
+                next = enterNextStep(gameData, TurnStep.DRAW);
             } else if (next == TurnStep.BEGINNING_OF_COMBAT && consumeQueuedCombatPhaseSkip(gameData)
                     || (next == TurnStep.BEGINNING_OF_COMBAT || next == TurnStep.END_OF_COMBAT)
                     && skips(gameData, SkipStepOrPhaseKind.COMBAT_PHASE)) {

@@ -1207,8 +1207,6 @@ public class GameData {
     public final Map<UUID, UUID> cardOwnerOverrides = new ConcurrentHashMap<>();
     /** Number of end steps that have begun during the current turn. */
     public int endStepsThisTurn;
-    /** Extra end steps waiting to occur during the current turn. */
-    public int additionalEndStepsPending;
     public boolean endTurnRequested;
     /** Set while a resolving Do-Over spell is replacing the current turn state. */
     public boolean restartTurnRequested;
@@ -1259,11 +1257,7 @@ public class GameData {
                 damageCantBePrevented, powerUpAbilitiesDisabled));
     }
 
-    /** Additional upkeep steps still to be taken during the active player's current turn. */
-    public int additionalUpkeepsRemaining;
-    /** Whether the current upkeep step was inserted after the turn's first upkeep. */
-    public boolean currentUpkeepIsAdditional;
-    /** The rest of the current turn's phases once an effect has added one or made them sequential. */
+    /** The steps added to the current phase, and the rest of the turn's phases once an effect changed them. */
     public final UpcomingPhases upcomingPhases = new UpcomingPhases();
     /** Original active player while an additional combat is being conducted for another controller. */
     public UUID additionalCombatReturnActivePlayerId;
@@ -7753,8 +7747,6 @@ public class GameData {
         creaturesAbleToAttackAtDeclareAttackersThisTurn.clear();
         mainPhasesBegunThisTurn = 0;
         mainPhasesBegunByPlayerThisTurn.clear();
-        additionalUpkeepsRemaining = 0;
-        currentUpkeepIsAdditional = false;
         playersWhoWereWayBehindThisTurn.clear();
         additionalLandsThisTurn.clear();
         landDropsPaidThisTurn.clear();
@@ -7792,7 +7784,6 @@ public class GameData {
         declareBlockersStepThisCombat = false;
         clearDeclarationMana();
         endStepsThisTurn = 0;
-        additionalEndStepsPending = 0;
         cleanupDiscardPending = false;
         cleanupStepGivesPriority = false;
         paidSearchTaxPermanentIds.clear();

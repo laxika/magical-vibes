@@ -2365,7 +2365,7 @@ public class ConditionEvaluationService {
                     aPlayerHasMoreCardsInHandThanEachOtherPlayer(gameData);
             case APlayerHasMoreLifeThanEachOtherPlayer ignored ->
                     aPlayerHasMoreLifeThanEachOtherPlayer(gameData);
-            case FirstUpkeepThisTurn ignored -> !gameData.currentUpkeepIsAdditional;
+            case FirstUpkeepThisTurn ignored -> !gameData.upcomingPhases.inAddedStep();
             case ActivePlayerIsMonarch ignored ->
                     gameData.activePlayerId != null && gameData.activePlayerId.equals(gameData.monarchPlayerId);
             case OpponentControlsMoreLands ignored ->

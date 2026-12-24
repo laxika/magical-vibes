@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.e.EonHub;
+import com.github.laxika.magicalvibes.cards.s.SphinxOfTheSecondSun;
 import com.github.laxika.magicalvibes.cards.a.ArmageddonClock;
 import com.github.laxika.magicalvibes.cards.s.SeedbornMuse;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -15,7 +17,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TheNinthDoctor.class, ArmageddonClock.class, TheThirteenthDoctor.class, SeedbornMuse.class})
+@CardUsed({TheNinthDoctor.class, ArmageddonClock.class, TheThirteenthDoctor.class, SeedbornMuse.class,
+        SphinxOfTheSecondSun.class, EonHub.class})
 class TheNinthDoctorTest extends BaseCardTest {
 
     @Test
@@ -70,6 +73,44 @@ class TheNinthDoctorTest extends BaseCardTest {
 
         assertThat(doctor.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Untapping in an additional beginning phase creates an additional upkeep in that phase")
+    void untappingInAdditionalBeginningPhase() {
+        Permanent doctor = harness.addToBattlefieldAndReturn(player1, new TheNinthDoctor());
+        doctor.tap();
+        harness.addToBattlefield(player1, new SphinxOfTheSecondSun());
+        Permanent clock = harness.addToBattlefieldAndReturn(player1, new ArmageddonClock());
+        harness.setLibrary(player1, List.of(new TheNinthDoctor(), new TheNinthDoctor()));
+        gd.turnNumber = 2;
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+
+        harness.passUntil(player1, TurnStep.END_STEP);
+
+        assertThat(clock.getCounterCount(CounterType.DOOM)).isEqualTo(2);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("When the upkeep is skipped, the additional upkeep comes after the draw step the ability resolves in")
+    void additionalUpkeepAfterDrawStepWhenUpkeepWasSkipped() {
+        Permanent doctor = harness.addToBattlefieldAndReturn(player1, new TheNinthDoctor());
+        doctor.tap();
+        Permanent hub = harness.addToBattlefieldAndReturn(player2, new EonHub());
+        Permanent clock = harness.addToBattlefieldAndReturn(player1, new ArmageddonClock());
+        harness.setLibrary(player1, List.of(new TheNinthDoctor(), new TheNinthDoctor()));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.passUntil(player1, TurnStep.DRAW);
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() instanceof TheNinthDoctor);
+
+        gd.playerBattlefields.get(player2.getId()).remove(hub);
+        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
+
+        assertThat(clock.getCounterCount(CounterType.DOOM)).isEqualTo(1);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
     }
 
     private void advanceThroughUpkeeps(Player activePlayer) {

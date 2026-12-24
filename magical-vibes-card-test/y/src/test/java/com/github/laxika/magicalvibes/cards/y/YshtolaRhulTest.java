@@ -45,7 +45,7 @@ class YshtolaRhulTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, returnedBears.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.additionalEndStepsPending).isZero();
+        assertThat(gd.upcomingPhases.addedSteps()).isEmpty();
         harness.passUntil(TurnStep.CLEANUP);
         assertThat(gd.currentStep).isEqualTo(TurnStep.CLEANUP);
     }
@@ -86,7 +86,7 @@ class YshtolaRhulTest extends BaseCardTest {
         assertThat(harness.getPermanentId(player1, "Y'shtola Rhul")).isNotEqualTo(returnedId);
         harness.passUntil(TurnStep.CLEANUP);
         assertThat(gd.endStepsThisTurn).isEqualTo(2);
-        assertThat(gd.additionalEndStepsPending).isZero();
+        assertThat(gd.upcomingPhases.addedSteps()).isEmpty();
     }
 
     @Test
@@ -145,7 +145,7 @@ class YshtolaRhulTest extends BaseCardTest {
         assertThat(harness.getPermanentId(player2, "Y'shtola Rhul")).isEqualTo(target.getId());
         harness.assertNotOnBattlefield(player1, "Y'shtola Rhul");
         assertThat(gd.endStepsThisTurn).isEqualTo(1);
-        assertThat(gd.additionalEndStepsPending).isZero();
+        assertThat(gd.upcomingPhases.addedSteps()).isEmpty();
     }
 
     private void forceDiscardPromptAtCleanup() {

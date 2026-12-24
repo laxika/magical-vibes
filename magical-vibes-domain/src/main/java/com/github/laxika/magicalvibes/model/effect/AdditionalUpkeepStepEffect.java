@@ -7,10 +7,10 @@ import java.util.Objects;
 
 /**
  * "You get [N] additional upkeep step(s) after this step / after this phase". The count is evaluated as the effect
- * resolves; a count of 0 or less adds none.
+ * resolves; a count of 0 or less adds none, and a player gets them only in their own turn (CR 500.10a).
  *
- * <p>{@link Placement#AFTER_THIS_STEP} (Paradox Haze, The Ninth Doctor) adds the steps after the current upkeep step
- * and adds none during an additional upkeep step; {@link Placement#AFTER_THIS_COMBAT_PHASE} (Obeka, Splitter of
+ * <p>{@link Placement#AFTER_THIS_STEP} (Paradox Haze, The Ninth Doctor) adds the steps directly after the step the
+ * effect resolves in, usually an upkeep step; {@link Placement#AFTER_THIS_COMBAT_PHASE} (Obeka, Splitter of
  * Seconds) after the current combat phase, before the rest of the turn.
  *
  * @param count     how many additional upkeep steps
@@ -20,7 +20,7 @@ public record AdditionalUpkeepStepEffect(DynamicAmount count, Placement placemen
 
     /** Where the additional upkeep steps are added. */
     public enum Placement {
-        /** Directly after the current upkeep step. */
+        /** Directly after the current step. */
         AFTER_THIS_STEP,
         /** Directly after the current combat phase. */
         AFTER_THIS_COMBAT_PHASE

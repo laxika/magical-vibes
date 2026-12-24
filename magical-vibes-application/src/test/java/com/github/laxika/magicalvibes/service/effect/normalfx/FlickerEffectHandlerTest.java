@@ -207,7 +207,7 @@ class FlickerEffectHandlerTest {
 
             handler.resolve(gd, entry, effect);
 
-            assertThat(gd.additionalEndStepsPending).isEqualTo(1);
+            assertThat(gd.upcomingPhases.addedSteps()).containsExactly(TurnStep.END_STEP);
         }
 
         @Test
@@ -226,7 +226,7 @@ class FlickerEffectHandlerTest {
 
             handler.resolve(gd, entry, effect);
 
-            assertThat(gd.additionalEndStepsPending).isZero();
+            assertThat(gd.upcomingPhases.addedSteps()).isEmpty();
         }
     }
 

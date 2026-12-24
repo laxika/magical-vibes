@@ -400,7 +400,7 @@ class TurnProgressionServiceTest {
             gd.currentStep = TurnStep.END_OF_COMBAT;
             turnProgressionService.advanceStep(gd);
             assertThat(gd.currentStep).isEqualTo(TurnStep.UPKEEP);
-            assertThat(gd.currentUpkeepIsAdditional).isTrue();
+            assertThat(gd.upcomingPhases.inAddedStep()).isTrue();
 
             turnProgressionService.advanceStep(gd);
             assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
@@ -477,13 +477,77 @@ class TurnProgressionServiceTest {
         void returnsToEndStepWhenAdditionalEndStepIsPending() {
             gd.currentStep = TurnStep.END_STEP;
             gd.endStepsThisTurn = 1;
-            gd.additionalEndStepsPending = 1;
+            gd.upcomingPhases.addAfterThisStep(TurnStep.END_STEP);
 
             turnProgressionService.advanceStep(gd);
 
             assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
             assertThat(gd.endStepsThisTurn).isEqualTo(2);
-            assertThat(gd.additionalEndStepsPending).isZero();
+            assertThat(gd.upcomingPhases.addedSteps()).isEmpty();
+
+            turnProgressionService.advanceStep(gd);
+
+            assertThat(gd.currentStep).isEqualTo(TurnStep.CLEANUP);
+        }
+    }
+
+    @Nested
+    @DisplayName("advanceStep — additional upkeep steps")
+    class AdditionalUpkeepSteps {
+
+        @Test
+        @DisplayName("Steps added after the upkeep come before the draw step, each of them an added one")
+        void addedUpkeepsComeBeforeTheDrawStep() {
+            gd.currentStep = TurnStep.UPKEEP;
+            gd.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
+            gd.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
+            assertThat(gd.upcomingPhases.inAddedStep()).isFalse();
+
+            for (int i = 0; i < 2; i++) {
+                turnProgressionService.advanceStep(gd);
+                assertThat(gd.currentStep).isEqualTo(TurnStep.UPKEEP);
+                assertThat(gd.upcomingPhases.inAddedStep()).isTrue();
+            }
+            turnProgressionService.advanceStep(gd);
+            assertThat(gd.currentStep).isEqualTo(TurnStep.DRAW);
+            assertThat(gd.upcomingPhases.inAddedStep()).isFalse();
+        }
+
+        @Test
+        @DisplayName("An upkeep step added after the draw step is followed by the main phase, not another draw step")
+        void upkeepAddedAfterTheDrawStep() {
+            gd.currentStep = TurnStep.DRAW;
+            gd.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
+
+            turnProgressionService.advanceStep(gd);
+            assertThat(gd.currentStep).isEqualTo(TurnStep.UPKEEP);
+            turnProgressionService.advanceStep(gd);
+            assertThat(gd.currentStep).isEqualTo(TurnStep.PRECOMBAT_MAIN);
+        }
+
+        @Test
+        @DisplayName("An upkeep step added in a phase that is only an upkeep comes before the next phase")
+        void upkeepAddedInAnAddedUpkeep() {
+            gd.currentStep = TurnStep.END_OF_COMBAT;
+            PhaseFixtures.addUpkeepSteps(gd, 1);
+            turnProgressionService.advanceStep(gd);
+            gd.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
+
+            turnProgressionService.advanceStep(gd);
+            assertThat(gd.currentStep).isEqualTo(TurnStep.UPKEEP);
+            turnProgressionService.advanceStep(gd);
+            assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
+        }
+
+        @Test
+        @DisplayName("Ending the turn drops the steps added after the current one")
+        void endingTheTurnDropsAddedSteps() {
+            gd.currentStep = TurnStep.END_STEP;
+            gd.upcomingPhases.addAfterThisStep(TurnStep.END_STEP);
+
+            gd.upcomingPhases.skipThroughEndingPhase(player1Id);
+
+            assertThat(gd.upcomingPhases.addedSteps()).isEmpty();
         }
     }
 

@@ -175,3 +175,13 @@ the discard's batch and call `GraveyardService.orderAtLibraryBottom`.
   about the owner shuffling, which they still do (CR 701.24c). Likely fix: the condition should ask whether the instruction was carried out.
 - ComeBackWrongTest "The delayed sacrifice cannot sacrifice a permanent another player controls": the test moves the permanent between
   battlefield lists without a control effect. Likely the test needs a real control effect; check the delayed sacrifice asks who controls it now.
+
+---
+
+## 688. Paradox Haze does not count an additional upkeep as the first when the turn's own upkeep was skipped
+
+**Found:** 2026-12-24, refactor of the added steps. "At the beginning of enchanted player's first upkeep each turn" means the first upkeep step that
+begins in the turn. A skipped step is proceeded past as though it didn't exist (CR 500.11). `FirstUpkeepThisTurn` asks
+`UpcomingPhases.inAddedStep()`, so when the ordinary upkeep was skipped (Eon Hub, gone by combat) and an additional one follows (Obeka, Splitter of Seconds;
+Sphinx of the Second Sun), Paradox Haze doesn't trigger in it. Likely fix: the condition is true when this turn's history has no earlier
+`StepEvent(UPKEEP)` of that player; fits entry 90 (per-turn facts from the `TurnHistory`), like `endStepsThisTurn`.
