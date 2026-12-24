@@ -13,8 +13,7 @@ package com.github.laxika.magicalvibes.model.effect;
  * {@link DoubleControllerDamageEffect} (sources controlled by this permanent's controller).
  *
  * <p>Applied via {@code GameQueryService.getDamageToRecipientMultiplier} (the enchanted player's through
- * {@code getEnchantedPlayerDamageMultiplier}); multiple instances stack multiplicatively. Used by Gisela, Blade of
- * Goldnight together with {@link PreventHalfDamageToControllerAndTheirPermanentsEffect}.
+ * {@code getEnchantedPlayerDamageMultiplier}); multiple instances stack multiplicatively.
  *
  * @param players     the players whose damage is doubled: {@link Subjects#eachOpponent()}, {@link Subjects#chosenPlayer()},
  *                    {@link Subjects#you()} or {@link Subjects#enchantedPlayer()}

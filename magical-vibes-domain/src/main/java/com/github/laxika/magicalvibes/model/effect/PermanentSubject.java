@@ -853,7 +853,7 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
 
         @Override
         public boolean needsStackEntry() {
-            return true;
+            return permanent.needsStackEntry();
         }
     }
 

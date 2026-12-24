@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffe
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.Pariah;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -320,6 +321,71 @@ class DamagePreventionSpecTest extends BaseCardTest {
 
             assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
             assertThat(bears.getMarkedDamage()).isZero();
+        }
+    }
+
+    @Nested
+    @DisplayName("A static prevention")
+    class StaticPrevention {
+
+        @Test
+        @DisplayName("Two effects of one permanent that each prevent 1 of a source's damage prevent 2")
+        void eachPartialPreventionApplies() {
+            addEnchantment(PreventDamageToRecipientsEffect.toYou().preventing(1),
+                    PreventDamageToRecipientsEffect.toYou().preventing(1));
+            harness.setLife(player2, 20);
+
+            shockPlayer2();
+            answerFirstOption();
+
+            assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
+        }
+
+        @Test
+        @DisplayName("One that prevented part of the damage to you doesn't apply again once that damage is redirected to your creature")
+        void staysSpentAfterRedirection() {
+            addEnchantment(PreventDamageToRecipientsEffect.toYouAnd(Subjects.permanentsYouControl()).preventing(1));
+            Permanent bears = addCreature(player2);
+            Permanent pariah = harness.addToBattlefieldAndReturn(player2, new Pariah());
+            pariah.setAttachedTo(bears.getId());
+            harness.setLife(player2, 20);
+
+            shockPlayer2();
+            PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+            harness.handleListChoice(player2, choice.options().stream()
+                    .filter(option -> option.startsWith("Prevent 1 of the damage")).findFirst().orElseThrow());
+
+            assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
+            assertThat(bears.getMarkedDamage()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("It prevents nothing while damage can't be prevented")
+        void preventsNothingWhileDamageCantBePrevented() {
+            addEnchantment(PreventDamageToRecipientsEffect.toYou());
+            gd.addShield(new DamageCantBePreventedThisTurnEffect());
+            harness.setLife(player2, 20);
+
+            shockPlayer2();
+
+            assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+        }
+
+        private void addEnchantment(CardEffect... effects) {
+            Card card = new Card();
+            card.setName("Test Ward");
+            card.setType(CardType.ENCHANTMENT);
+            for (CardEffect effect : effects) {
+                card.addStaticEffect(effect);
+            }
+            harness.addToBattlefield(player2, card);
+        }
+
+        private void answerFirstOption() {
+            PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+            if (choice != null) {
+                harness.handleListChoice(player2, choice.options().getFirst());
+            }
         }
     }
 

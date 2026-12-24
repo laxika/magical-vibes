@@ -1,13 +1,8 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 /**
- * Prevents all damage to this permanent and makes an opponent of its controller gain control of it.
+ * "If damage would be dealt to this creature, prevent that damage and an opponent gains control of it" (Khârn the
+ * Betrayer). The control change happens for damage that can't be prevented too (CR 615.12).
  */
-public record PreventDamageToSelfAndOpponentGainsControlEffect()
-        implements DamagePreventionControlChangeEffect {
-
-    @Override
-    public int preventedDamage(int damage) {
-        return Math.max(0, damage);
-    }
+public record PreventDamageToSelfAndOpponentGainsControlEffect() implements CardEffect {
 }

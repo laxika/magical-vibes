@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.AttachedPermanentRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedByCreaturesMatchingPredicateEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventArtifactDamageToSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -21,7 +21,8 @@ public class ArtifactWard extends Card {
         target(TargetFilters.creature())
                 .addStaticEffect(new CantBeBlockedByCreaturesMatchingPredicateEffect(
                         new PermanentIsArtifactPredicate()))
-                .addStaticEffect(new PreventArtifactDamageToSelfEffect(Subjects.attachedCreature()))
+                .addStaticEffect(PreventDamageToRecipientsEffect.to(Subjects.attachedCreature())
+                        .from(new PermanentIsArtifactPredicate()))
                 .addStaticEffect(new AttachedPermanentRestrictionEffect(
                         TargetingRestrictionEffect.fromAbilitySourceCardTypes(Set.of(CardType.ARTIFACT))));
     }

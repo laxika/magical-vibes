@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PreventCombatDamageToAttackingCreaturesYouControlEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 
 @CardRegistration(set = "LRW", collectorNumber = "256")
 @CardRegistration(set = "SLD", collectorNumber = "1806")
@@ -11,6 +13,8 @@ public class DolmenGate extends Card {
 
     public DolmenGate() {
         // "Prevent all combat damage that would be dealt to attacking creatures you control."
-        addStaticEffect(new PreventCombatDamageToAttackingCreaturesYouControlEffect());
+        addStaticEffect(PreventDamageToRecipientsEffect.to(Subjects.narrowed(Subjects.creaturesYouControl(),
+                new PermanentIsAttackingPredicate()))
+                .combatOnly());
     }
 }

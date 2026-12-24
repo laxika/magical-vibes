@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventAllButOneDamageToControllerAndPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -56,8 +56,8 @@ public class AjaniSteadfast extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -7,
                 List.of(new CreateEmblemEffect(
-                        List.of(new PreventAllButOneDamageToControllerAndPermanentsEffect(
-                                new PermanentIsPlaneswalkerPredicate())),
+                        List.of(PreventDamageToRecipientsEffect.toYouAnd(Subjects.controlledBy(Subjects.you(),
+                                new PermanentIsPlaneswalkerPredicate())).preventingAllBut(1)),
                         "If a source would deal damage to you or a planeswalker you control, "
                                 + "prevent all but 1 of that damage.")),
                 "-7: You get an emblem with \"If a source would deal damage to you or a planeswalker you control, prevent all but 1 of that damage.\""

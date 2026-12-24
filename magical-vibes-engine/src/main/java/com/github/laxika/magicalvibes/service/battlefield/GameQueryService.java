@@ -244,11 +244,7 @@ import com.github.laxika.magicalvibes.model.effect.OwnEffectsCantAffectSourceEff
 import com.github.laxika.magicalvibes.model.effect.PlaneswalkerLoyaltyAbilitiesCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerCantGetPoisonCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCounterReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToCreaturesYouControlEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventArtifactDamageToSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageFromDesertsToSelfAndBandedCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToSelfFromCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventOpponentCreatureWardTriggersEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventTransformEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventionScope;
@@ -265,12 +261,10 @@ import com.github.laxika.magicalvibes.model.effect.SelfOutsideBattlefieldCreatur
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomeCreatureOutsideBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
-import com.github.laxika.magicalvibes.model.effect.SharedColorDamagePreventionEffect;
 import com.github.laxika.magicalvibes.model.effect.SourceDamageMultiplyingEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetColorMode;
-import com.github.laxika.magicalvibes.model.effect.TargetedSpellDamagePreventionEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetingSourceKind;
@@ -8900,39 +8894,6 @@ public class GameQueryService {
     }
 
     /**
-     * Well-Laid Plans: returns {@code true} when a global shared-color creature damage prevention
-     * effect is active and the source and recipient are different creatures with at least one
-     * current color in common.
-     */
-    public boolean isDamageBetweenCreaturesOfSharedColorPrevented(GameData gameData,
-                                                                   Permanent target,
-                                                                   Permanent source) {
-        return isDamageBetweenCreaturesOfSharedColorPrevented(gameData, target, source, false);
-    }
-
-    public boolean isDamageBetweenCreaturesOfSharedColorPrevented(GameData gameData,
-                                                                   Permanent target,
-                                                                   Permanent source,
-                                                                   boolean isCombatDamage) {
-        if (target == null || source == null || target.getId().equals(source.getId())) return false;
-        if (!isDamagePreventable(gameData, isCombatDamage) || !isCreature(gameData, target)
-                || !isCreature(gameData, source)) {
-            return false;
-        }
-        Set<CardColor> targetColors = getEffectiveColors(gameData, target);
-        // Ghostly Flame: a colour it covers is not a shared colour for damage purposes.
-        Set<CardColor> sourceColors = getEffectiveColors(gameData, source).stream()
-                .filter(color -> getDamageSourceColor(gameData, color) != null)
-                .collect(java.util.stream.Collectors.toSet());
-        if (targetColors.isEmpty() || sourceColors.stream().noneMatch(targetColors::contains)) return false;
-        return gameData.anyPermanentMatches(permanent ->
-                !permanent.isFaceDown()
-                && !hasLostAllAbilities(gameData, permanent)
-                && permanent.getCard().getStaticEffects().stream()
-                        .anyMatch(SharedColorDamagePreventionEffect.class::isInstance));
-    }
-
-    /**
      * Returns {@code true} if the given permanent is a creature with the greatest mana value
      * among all creatures on the battlefield (across every player's battlefield). Ties allowed.
      * Used by Favor of the Mighty.
@@ -9893,97 +9854,6 @@ public class GameQueryService {
         return damageColors.equals(sourceColors) ? predicate : withDamageColors(predicate, damageColors);
     }
 
-    /**
-     * Uncle Istvan: whether damage from a creature source to {@code target} is prevented by the target's
-     * own {@link PreventDamageToSelfFromCreaturesEffect}. True only while damage is preventable, the target
-     * carries the effect, and the damage source is a creature. Combat damage is handled directly in
-     * {@link com.github.laxika.magicalvibes.service.DamagePreventionService#creatureDamageSteps()}
-     * (its source is always a creature); this covers the noncombat path where the source is known.
-     */
-    public boolean isCreatureSourceDamageToSelfPrevented(GameData gameData, Permanent target, StackEntry entry,
-                                                         Permanent explicitSource) {
-        return isCreatureSourceDamageToSelfPrevented(gameData, target, entry, explicitSource, false);
-    }
-
-    public boolean isCreatureSourceDamageToSelfPrevented(GameData gameData, Permanent target, StackEntry entry,
-                                                         Permanent explicitSource, boolean isCombatDamage) {
-        if (!isDamagePreventable(gameData, isCombatDamage)) return false;
-        boolean preventsAllCreatureDamage = target.getCard().getStaticEffects().stream()
-                .anyMatch(PreventDamageToSelfFromCreaturesEffect.class::isInstance)
-                && hasActiveStaticEffect(gameData, target, PreventDamageToSelfFromCreaturesEffect.class);
-        if (!preventsAllCreatureDamage) return false;
-        Permanent source = explicitSource;
-        if (source == null && entry != null && entry.getSourcePermanentId() != null) {
-            source = findPermanentById(gameData, entry.getSourcePermanentId());
-            if (source == null) {
-                source = entry.getSourcePermanentSnapshot();
-                if (source == null && entry.getEffectiveDamageSourceCard() != null) {
-                    source = new Permanent(entry.getEffectiveDamageSourceCard());
-                }
-            }
-        }
-        Permanent sourcePermanent = source;
-        if (sourcePermanent == null && isCombatDamage
-                && target.getCard().getStaticEffects().stream()
-                .filter(PreventDamageToSelfFromCreaturesEffect.class::isInstance)
-                .map(PreventDamageToSelfFromCreaturesEffect.class::cast)
-                .anyMatch(effect -> !effect.combatOnly() && effect.sourcePredicate() == null)) {
-            return true;
-        }
-        return sourcePermanent != null
-                && (isCreature(gameData, sourcePermanent)
-                || hasEffectiveCardType(gameData, sourcePermanent, CardType.CREATURE))
-                && target.getCard().getStaticEffects().stream()
-                .filter(PreventDamageToSelfFromCreaturesEffect.class::isInstance)
-                .map(PreventDamageToSelfFromCreaturesEffect.class::cast)
-                .anyMatch(effect -> (!effect.combatOnly() || isCombatDamage)
-                        && (effect.sourcePredicate() == null
-                        || predicateEvaluationService.matchesPermanentPredicate(
-                                gameData, sourcePermanent, effect.sourcePredicate())));
-    }
-
-    /**
-     * Returns whether damage from a Desert is prevented by an attacking Camel for itself or one of
-     * the other attacking creatures in that Camel's band.
-     */
-    public boolean isDamageFromDesertsToCamelOrBandedCreaturePrevented(
-            GameData gameData, Permanent target, StackEntry entry, Permanent explicitSource,
-            boolean isCombatDamage) {
-        if (!isDamagePreventable(gameData, isCombatDamage) || target == null
-                || !isCreature(gameData, target)) {
-            return false;
-        }
-
-        Permanent source = explicitSource;
-        if (source == null && entry != null && entry.getSourcePermanentId() != null) {
-            source = findPermanentById(gameData, entry.getSourcePermanentId());
-        }
-        if (source == null && entry != null && entry.getSourcePermanentId() != null) {
-            source = entry.getSourcePermanentSnapshot();
-        }
-        Card sourceCard = source == null && entry != null ? entry.getEffectiveDamageSourceCard() : null;
-        boolean desertSource = source != null
-                ? hasEffectiveSubtype(gameData, source, CardSubtype.DESERT)
-                : sourceCard != null && sourceCard.getSubtypes().contains(CardSubtype.DESERT);
-        if (!desertSource) return false;
-
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent protector : battlefield) {
-                if (!protector.isAttacking()
-                        || !hasActiveStaticEffect(
-                        gameData, protector, PreventDamageFromDesertsToSelfAndBandedCreaturesEffect.class)) {
-                    continue;
-                }
-                if (protector.getId().equals(target.getId())
-                        || (protector.getBandId() != null && target.isAttacking()
-                        && protector.getBandId().equals(target.getBandId()))) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
     public boolean sourceHasKeyword(GameData gameData, StackEntry entry, Permanent explicitSource, Keyword keyword) {
         Card damageSource = entry.getDamageSourceCard();
         if (damageSource != null && (explicitSource == null
@@ -10701,23 +10571,6 @@ public class GameQueryService {
     public boolean isTargetSpellShieldPlainPermanentSourcePrevention(GameData gameData, StackEntry entry) {
         TargetSpellDamagePreventionShield shield = getTargetSpellDamagePreventionShield(gameData, entry);
         return shield != null && shield.sourcePermanentId() != null && shield.lifeGainPlayerId() == null;
-    }
-
-    /** Returns whether a spell that targets the given permanent has its damage prevented there. */
-    public boolean isDamageFromTargetingSpellPrevented(GameData gameData, StackEntry entry, Permanent target) {
-        if (!isDamagePreventable(gameData) || entry == null || target == null
-                || !isSpellStackEntry(entry.getEntryType())) {
-            return false;
-        }
-        UUID targetId = target.getId();
-        if (!targetId.equals(entry.getTargetId()) && !entry.getTargetIds().contains(targetId)) {
-            return false;
-        }
-        return target.getCard().getStaticEffects().stream()
-                .filter(TargetedSpellDamagePreventionEffect.class::isInstance)
-                .map(TargetedSpellDamagePreventionEffect.class::cast)
-                .anyMatch(effect -> effect.condition() == null
-                        || predicateEvaluationService.matchesPermanentPredicate(gameData, target, effect.condition()));
     }
 
     /** Returns whether a spell or ability targeting the given creature has its damage prevented there. */
@@ -11743,26 +11596,6 @@ public class GameQueryService {
      */
     public boolean hasAuraWithEffect(GameData gameData, Permanent creature, Class<? extends CardEffect> effectClass) {
         return hasAuraWithEffect(gameData, creature, effectClass::isInstance);
-    }
-
-    public boolean isArtifactDamageToEnchantedCreaturePrevented(GameData gameData, Permanent creature,
-                                                                 Permanent source, Card sourceCard) {
-        boolean artifactSource = source != null
-                ? isArtifact(gameData, source)
-                : sourceCard != null && cardHasType(sourceCard, CardType.ARTIFACT, gameData);
-        return artifactSource
-                && hasAuraWithEffect(gameData, creature, effect -> effect instanceof PreventArtifactDamageToSelfEffect prevention
-                        && prevention.subject() instanceof PermanentSubject.Attached);
-    }
-
-    public boolean isArtifactDamageToSelfPrevented(GameData gameData, Permanent permanent,
-                                                    Permanent source, Card sourceCard) {
-        boolean artifactSource = source != null
-                ? isArtifact(gameData, source)
-                : sourceCard != null && cardHasType(sourceCard, CardType.ARTIFACT, gameData);
-        return artifactSource
-                && hasActiveStaticEffect(gameData, permanent, PreventArtifactDamageToSelfEffect.class,
-                        prevention -> prevention.subject() instanceof PermanentSubject.Source);
     }
 
     /**
@@ -13983,12 +13816,6 @@ public class GameQueryService {
                         ((PreventDamageEffect) prevention.effect()).victimPredicate()));
     }
 
-    /**
-     * Emmara Tandris: returns {@code true} when the given creature's controller controls a permanent
-     * carrying a {@link PreventAllDamageToCreaturesYouControlEffect} whose filter the creature matches
-     * (a {@code null} filter covers every creature that player controls). Both combat and noncombat
-     * damage dealt to such a creature is fully prevented by the caller.
-     */
     /** Returns whether a controlled matching permanent is protected from damage this turn. */
     public boolean isDamagePreventedByControlledPredicate(GameData gameData, Permanent permanent) {
         return isDamagePreventedByControlledPredicate(gameData, permanent, true);
@@ -14011,49 +13838,6 @@ public class GameQueryService {
                         PreventionScope.ALL_COMBAT_TO_CONTROLLED_MATCHING_PERMANENTS).stream()
                 .anyMatch(prevention -> predicateEvaluationService.matchesPermanentPredicate(
                         permanent, ((PreventDamageEffect) prevention.effect()).victimPredicate(), context));
-    }
-
-    public int getControlledCreatureDamageLimit(GameData gameData, Permanent creature) {
-        UUID controllerId = findPermanentController(gameData, creature.getId());
-        if (controllerId == null) return Integer.MAX_VALUE;
-        int damageLimit = Integer.MAX_VALUE;
-        for (ActiveStaticEffect<PreventAllDamageToCreaturesYouControlEffect> active
-                : activeStaticEffects(gameData, controllerId, PreventAllDamageToCreaturesYouControlEffect.class)) {
-            PreventAllDamageToCreaturesYouControlEffect prevent = active.effect();
-            Permanent source = active.source();
-            if (prevent.filter() == null
-                    || predicateEvaluationService.matchesPermanentPredicate(
-                    creature,
-                    prevent.filter(),
-                    FilterContext.of(gameData)
-                            .withSourceCardId(source.getCard().getId())
-                            .withSourceControllerId(controllerId)
-                            .withSourcePermanentSnapshot(source))) {
-                damageLimit = Math.min(damageLimit, prevent.damageLimit());
-            }
-        }
-        if (gameData.planechase != null
-                && Objects.equals(gameData.planechase.controllerId, controllerId)) {
-            for (var planar : gameData.planechase.faceUp) {
-                for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof PreventAllDamageToCreaturesYouControlEffect prevent
-                            && (prevent.filter() == null
-                            || predicateEvaluationService.matchesPermanentPredicate(
-                            creature,
-                            prevent.filter(),
-                            FilterContext.of(gameData)
-                                    .withSourceCardId(planar.getCard().getId())
-                                    .withSourceControllerId(controllerId)))) {
-                        damageLimit = Math.min(damageLimit, prevent.damageLimit());
-                    }
-                }
-            }
-        }
-        return damageLimit;
-    }
-
-    public boolean isAllDamageToControlledCreaturePrevented(GameData gameData, Permanent creature) {
-        return getControlledCreatureDamageLimit(gameData, creature) == 0;
     }
 
     /**

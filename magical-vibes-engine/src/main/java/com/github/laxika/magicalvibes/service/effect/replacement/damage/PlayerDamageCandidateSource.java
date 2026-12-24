@@ -98,9 +98,14 @@ abstract class PlayerDamageCandidateSource extends DamageCandidateSource<PlayerD
     }
 
     /** "Source's damage to Player is prevented." */
-    protected Void logPrevented(PlayerDamageContext ctx, DamageEvent ignored) {
+    @Override
+    protected void logPrevented(PlayerDamageContext ctx) {
         gameLogService.append(ctx.gameData(), GameLog.cardThen(ctx.source(),
                 "'s damage to " + ctx.playerName() + " is prevented."));
+    }
+
+    protected Void logPrevented(PlayerDamageContext ctx, DamageEvent ignored) {
+        logPrevented(ctx);
         return null;
     }
 

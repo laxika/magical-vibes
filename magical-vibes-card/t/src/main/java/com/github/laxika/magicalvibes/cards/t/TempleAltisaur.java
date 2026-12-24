@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToCreaturesYouControlEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
@@ -16,12 +17,10 @@ import java.util.List;
 public class TempleAltisaur extends Card {
 
     public TempleAltisaur() {
-        addStaticEffect(new PreventAllDamageToCreaturesYouControlEffect(
+        addStaticEffect(PreventDamageToRecipientsEffect.to(Subjects.controlledBy(Subjects.you(),
                 new PermanentAllOfPredicate(List.of(
                         new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR),
                         new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())
-                )),
-                1
-        ));
+                )))).preventingAllBut(1));
     }
 }

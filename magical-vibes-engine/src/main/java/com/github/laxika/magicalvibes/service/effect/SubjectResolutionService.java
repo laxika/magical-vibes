@@ -2404,6 +2404,9 @@ public class SubjectResolutionService {
                             target, controlledBy.players())
                             && setFilterMatches(gameData, source, sourceId, controllerId, target, controlledBy.filter(),
                             reads);
+            case PermanentSubject.BandmatesOf(PermanentSubject.Source ignored) -> source != null
+                    && source.isAttacking() && source.getBandId() != null && target.isAttacking()
+                    && source.getBandId().equals(target.getBandId()) && !target.getId().equals(sourceId);
             case PermanentSubject.AllOf allOf -> {
                 for (PermanentSubject part : allOf.subjects()) {
                     if (namesUnfiltered(gameData, source, sourceId, controllerId, onSourcesBattlefield,

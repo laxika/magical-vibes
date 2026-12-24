@@ -384,9 +384,6 @@ class CombatDamageServiceTest {
         lenient().when(gameQueryService.getDamageToRecipientMultiplier(
                 eq(gameData), any(UUID.class), org.mockito.ArgumentMatchers.nullable(UUID.class), any(UUID.class)))
                 .thenReturn(1);
-        lenient().when(damagePreventionService.applySelfDamagePreventionShield(
-                        eq(gameData), any(Permanent.class), anyInt()))
-                .thenAnswer(inv -> (int) inv.getArgument(2));
         // The SBA check decides deaths from the live battlefield, so the removal mock must
         // actually remove — otherwise the casualty diff and the SBA repeat passes see ghosts.
         lenient().doAnswer(inv -> {
@@ -473,9 +470,6 @@ class CombatDamageServiceTest {
     private void stubRegularPlayerDamage() {
         when(damagePreventionService.isSourceDamagePreventedForPlayer(
                 eq(gameData), any(UUID.class), any(UUID.class), eq(true))).thenReturn(false);
-        when(damagePreventionService.applyOpponentSourceDamageReduction(
-                eq(gameData), any(UUID.class), any(), anyInt(), eq(true)))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
         lenient().when(damagePreventionService.applyTargetSourcePreventionShield(
                 eq(gameData), any(UUID.class), any(UUID.class), anyInt(), eq(true)))
                 .thenAnswer(inv -> (int) inv.getArgument(3));
@@ -499,9 +493,6 @@ class CombatDamageServiceTest {
     private void stubInfectToPlayer() {
         when(damagePreventionService.isSourceDamagePreventedForPlayer(
                 eq(gameData), any(UUID.class), any(UUID.class), eq(true))).thenReturn(false);
-        when(damagePreventionService.applyOpponentSourceDamageReduction(
-                eq(gameData), any(UUID.class), any(), anyInt(), eq(true)))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
         lenient().when(damagePreventionService.applyTargetSourcePreventionShield(
                 eq(gameData), any(UUID.class), any(UUID.class), anyInt(), eq(true)))
                 .thenAnswer(inv -> (int) inv.getArgument(3));

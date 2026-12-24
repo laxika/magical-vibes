@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
+import java.util.ArrayList;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
@@ -32,15 +33,18 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
     private static final ReplacementOption.Kind PREVENTION = ReplacementOption.Kind.PREVENTION;
 
     private final DamagePreventionService prevention;
+    private final StaticDamagePreventions staticPreventions;
     private final ObjectProvider<DamageSupport> damageSupport;
     private final List<Rule<PlayerDamageContext>> rules;
 
     PlayerDamagePreventions(GameQueryService gameQueryService, GameLogService gameLogService,
-                            DamagePreventionService prevention, ObjectProvider<DamageSupport> damageSupport) {
+                            DamagePreventionService prevention, StaticDamagePreventions staticPreventions,
+                            ObjectProvider<DamageSupport> damageSupport) {
         super(gameQueryService, gameLogService);
         this.prevention = prevention;
+        this.staticPreventions = staticPreventions;
         this.damageSupport = damageSupport;
-        this.rules = List.of(
+        List<Rule<PlayerDamageContext>> all = new ArrayList<>(List.of(
                 preventAll("SourcePrevented", "Prevent the damage from this source",
                         ctx -> !ctx.combat() && gameQueryService.isDamageFromStackEntryPrevented(ctx.gameData(), ctx.entry())),
                 preventAll("AllCombatDamagePrevented", "Prevent all combat damage",
@@ -109,12 +113,6 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
                         ctx -> preventable(ctx) && protection(ctx) != null,
                         ctx -> GameText.plain("Protection from " + protection(ctx)),
                         PlayerDamageCandidateSource::prevented, this::logPrevented),
-                pure("OpponentSourceReduction", PREVENTION,
-                        ctx -> opponentSourceReduction(ctx) < ctx.amount(),
-                        ctx -> GameText.plain("Prevent " + (ctx.amount() - opponentSourceReduction(ctx))
-                                + " damage from an opponent's source"),
-                        ctx -> ctx.event().withAmount(opponentSourceReduction(ctx)),
-                        PlayerDamageCandidateSource::noLog),
                 effect("TargetSourceShield", PREVENTION,
                         ctx -> preventable(ctx) && prevention.hasTargetSourcePreventionShield(
                                 ctx.gameData(), ctx.playerId(), ctx.damageSourceId()),
@@ -183,12 +181,6 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
                 playerFlag("AllPlayerDamagePreventedUntilNextTurn", "Prevent all damage dealt to you until your next turn",
                         ctx -> ctx.gameData().hasPreventionOnPlayer(ctx.playerId(),
                                 PreventionScope.ALL_TO_CONTROLLER_UNTIL_NEXT_TURN)),
-                pure("HalfDamagePrevention", PREVENTION,
-                        ctx -> preventable(ctx) && prevention.hasHalfDamagePrevention(ctx.gameData(), ctx.playerId()),
-                        ctx -> GameText.plain("Prevent half the damage"),
-                        ctx -> ctx.event().withAmount(
-                                prevention.applyHalfDamagePrevention(ctx.gameData(), ctx.playerId(), ctx.amount())),
-                        PlayerDamageCandidateSource::noLog),
                 pure("ControllerAndCreaturesPerSource", PREVENTION,
                         ctx -> preventable(ctx) && controllerAndCreaturesPrevented(ctx) > 0,
                         ctx -> GameText.plain("Prevent " + controllerAndCreaturesPrevented(ctx) + " of the damage"),
@@ -220,22 +212,6 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
                                 + ctx.gameData().playerDamagePreventionShield(ctx.playerId(), false) + " damage to you"),
                         ctx -> ctx.event().withAmount(prevention.applyPlayerDamagePreventionShield(
                                 ctx.gameData(), ctx.playerId(), ctx.amount()))).whole(),
-                preventAll("StaticRecipientPrevention", "Prevent the damage to you",
-                        ctx -> staticPreventions(ctx).stream()
-                                .anyMatch(DamagePreventionService.StaticPrevention::preventsAll)),
-                new Rule<PlayerDamageContext>("StaticRecipientPartialPrevention", PREVENTION, true,
-                        ctx -> staticPreventions(ctx).stream().filter(found -> !found.preventsAll())
-                                .map(DamagePreventionService.StaticPrevention::instance).toList(),
-                        (ctx, instance) -> GameText.builder()
-                                .text("Prevent " + partialAmount(ctx, instance) + " of the damage (")
-                                .append(partialPrevention(ctx, instance).sourceName()).text(")").build(),
-                        (ctx, instance) -> ctx.event().withAmount(Math.max(0, ctx.amount() - partialAmount(ctx, instance))),
-                        (ctx, instance) -> {
-                            int prevented = Math.min(ctx.amount(), partialAmount(ctx, instance));
-                            gameLogService.append(ctx.gameData(), GameLog.cardThen(ctx.source(),
-                                    "'s " + prevented + " damage to " + ctx.playerName() + " is prevented."));
-                            return new ApplyResult.Applied<>(ctx.event().withAmount(ctx.amount() - prevented));
-                        }),
                 new Rule<PlayerDamageContext>("ClericPrevention", PREVENTION, false,
                         ctx -> !prevention.clericPreventionSources(ctx.gameData()).isEmpty() && preventable(ctx)
                                 ? ONCE : List.of(),
@@ -245,7 +221,9 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
                                 ctx.playerId(), ctx.amount(), ctx.combat(),
                                 prevention.clericPreventionSources(ctx.gameData()))
                                 ? new ApplyResult.Suspended<>(ctx.event())
-                                : new ApplyResult.Applied<>(ctx.event())));
+                                : new ApplyResult.Applied<>(ctx.event()))));
+        all.addAll(staticPreventionRules("Prevent the damage to you", this::staticPreventions));
+        this.rules = List.copyOf(all);
     }
 
     @Override
@@ -267,25 +245,14 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
      * The static preventions of the damage, none while it can't be prevented (CR 615.12): damage can't be prevented
      * this turn, or its source's damage can't be.
      */
-    private List<DamagePreventionService.StaticPrevention> staticPreventions(PlayerDamageContext ctx) {
+    private List<StaticDamagePreventions.Applicable> staticPreventions(PlayerDamageContext ctx) {
         if (!preventable(ctx) || ctx.sourcePermanent() != null
                 && gameQueryService.damageCantBePreventedFromSource(ctx.gameData(), ctx.sourcePermanent(), ctx.combat())) {
             return List.of();
         }
-        return prevention.staticPreventionsOfPlayerDamage(ctx.gameData(), ctx.playerId(),
-                new DamagePreventionService.StaticDamage(ctx.entry(), ctx.source(), ctx.sourcePermanent(),
-                        ctx.sourceControllerId(), ctx.combat(), ctx.event().explicitSource() == null,
-                        ctx.damageSourceColors()));
-    }
-
-    private DamagePreventionService.StaticPrevention partialPrevention(PlayerDamageContext ctx, String instance) {
-        return staticPreventions(ctx).stream().filter(found -> found.instance().equals(instance)).findFirst()
-                .orElse(new DamagePreventionService.StaticPrevention(instance, GameText.empty(), 0));
-    }
-
-    private int partialAmount(PlayerDamageContext ctx, String instance) {
-        Integer amount = partialPrevention(ctx, instance).amount();
-        return amount == null ? 0 : amount;
+        return staticPreventions.applicable(ctx.gameData(), new DamageMatcher.Damage(ctx.playerId(), null, null,
+                ctx.entry(), ctx.source(), ctx.sourcePermanent(), ctx.sourceControllerId(), ctx.combat(),
+                ctx.event().explicitSource() == null, ctx.damageSourceColors()), ctx.amount());
     }
 
     private boolean preventable(PlayerDamageContext ctx) {
@@ -354,11 +321,6 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
                 ctx.gameData(), ctx.entry(), ctx.amount(), ctx.playerId(), ctx.combat());
         logPrevented(ctx, null);
         return prevented(ctx);
-    }
-
-    private int opponentSourceReduction(PlayerDamageContext ctx) {
-        return prevention.applyOpponentSourceDamageReduction(
-                ctx.gameData(), ctx.playerId(), ctx.sourceControllerId(), ctx.amount(), ctx.combat());
     }
 
     private int controllerAndCreaturesPrevented(PlayerDamageContext ctx) {

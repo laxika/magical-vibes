@@ -67,8 +67,6 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
         this.permanentControlSupport = permanentControlSupport;
         this.combatDamageService = combatDamageService;
         this.rules = List.of(
-                allButOneRule(ctx -> prevention.allButOnePreventionsOfPlayerDamage(
-                        ctx.gameData(), ctx.playerId(), ctx.amount(), ctx.combat())),
                 effect("NoncombatPreventionLifeGain", PREVENTION,
                         ctx -> !ctx.combat() && prevention.applyControllerNoncombatDamagePrevention(
                                 ctx.gameData(), ctx.playerId(), ctx.amount()) > 0,

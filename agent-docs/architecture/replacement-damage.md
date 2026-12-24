@@ -95,6 +95,11 @@ Never give combat damage a result of its own in `CombatDamageService`: it only g
 Owner: `DamageSupport` (`finishPermanentDamage`, `finishPlayerDamage`, `dealCombatDamage`, `endCombatDamageEvent`), `CombatDamageService` (`finishCombatDamageStep`, `dealStepDamage`).
 Why: a rule about what damage does then holds for both kinds.
 
+### A static "prevent damage" is data a matcher judges
+A static prevention is one `PreventDamageToRecipientsEffect`: a `DamageMatch` (which damage) and a `PreventedAmount` (how much of it). Never add an effect class, a pool rule or a `GameQueryService` query for another combination of recipients, sources and combat/noncombat; add a field to `DamageMatch` only when no `PermanentSubject`, `PlayerSubject` or source filter can say it.
+Owner: `DamageMatcher` (judges the match as the damage would be dealt, CR 615.1), `StaticDamagePreventions` (finds the effects in force), `DamageCandidateSource.staticPreventionRules` (their options).
+Why: every such ability then works for players, permanents, combat, noncombat damage and last-known sources alike.
+
 ### Which source's damage a limited shield prevents is chosen (CR 615.7)
 When a whole-event prevention prevents only part of several sources' damage, the event stays `undivided` until its chooser divided the prevented amount, one source at a time, before anything else applies.
 Owner: `DamageEvent` (`withPrevented`), `PreventionDivisionSource`.

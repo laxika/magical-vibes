@@ -3,9 +3,11 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventCombatDamageToAttackingCreaturesYouControlEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
@@ -20,10 +22,9 @@ import java.util.List;
 public class LosheelClockworkScholar extends Card {
 
     public LosheelClockworkScholar() {
-        addStaticEffect(new PreventCombatDamageToAttackingCreaturesYouControlEffect(
-                new PermanentAllOfPredicate(List.of(
-                        new PermanentIsArtifactPredicate(),
-                        new PermanentIsCreaturePredicate()))));
+        addStaticEffect(PreventDamageToRecipientsEffect.to(Subjects.controlledBy(Subjects.you(),
+                new PermanentAllOfPredicate(List.of(new PermanentIsArtifactPredicate(), new PermanentIsCreaturePredicate(),
+                        new PermanentIsAttackingPredicate())))).combatOnly());
 
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(Triggers.ARTIFACT, new PermanentIsCreaturePredicate())),

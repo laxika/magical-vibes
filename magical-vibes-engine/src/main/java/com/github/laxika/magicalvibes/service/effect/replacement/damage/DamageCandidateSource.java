@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GlobalDamageMultiplyingEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventedAmount;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
@@ -215,23 +216,52 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
     }
 
     /**
-     * "If a source would deal damage to you or [a permanent you control], prevent all but 1 of that damage" (Ajani
-     * Steadfast's emblem, Hyperion, Supreme Hero), one option per effect: each gets its one opportunity to affect the
-     * damage (CR 614.5), so a second one still applies once a multiplier raised what the first left (CR 616.1f).
+     * The static preventions of this kind of recipient: one option for every effect that prevents all the damage, since
+     * nothing is left to choose between them, and one per effect that prevents part of each source's damage, so a second
+     * one still applies once a multiplier raised what the first left (CR 616.1f).
+     *
+     * @param allLabel    the label of the option that prevents all the damage
+     * @param preventions the effects that apply now
      */
-    protected Rule<C> allButOneRule(Function<C, List<DamagePreventionService.StaticPrevention>> preventions) {
-        return new Rule<C>(RedirectedDamageRules.ALL_BUT_ONE, ReplacementOption.Kind.PREVENTION, true,
-                ctx -> preventions.apply(ctx).stream().map(DamagePreventionService.StaticPrevention::instance).toList(),
-                (ctx, instance) -> preventions.apply(ctx).stream()
-                        .filter(prevention -> prevention.instance().equals(instance)).findFirst()
-                        .map(prevention -> GameText.builder().text("Prevent all but 1 of the damage (")
-                                .append(prevention.sourceName()).text(")").build())
-                        .orElse(GameText.plain("Prevent all but 1 of the damage")),
-                (ctx, instance) -> ctx.event().withAmount(Math.min(1, ctx.amount())),
-                (ctx, instance) -> {
-                    logPartPrevented(ctx, ctx.amount() - 1);
-                    return new ApplyResult.Applied<>(ctx.event().withAmount(Math.min(1, ctx.amount())));
-                });
+    protected List<Rule<C>> staticPreventionRules(String allLabel,
+                                                  Function<C, List<StaticDamagePreventions.Applicable>> preventions) {
+        ReplacementOption.Kind prevention = ReplacementOption.Kind.PREVENTION;
+        return List.of(
+                new Rule<C>("StaticPrevention", prevention, true,
+                        ctx -> preventions.apply(ctx).stream().anyMatch(StaticDamagePreventions.Applicable::preventsAll)
+                                ? ONCE : List.of(),
+                        (ctx, instance) -> GameText.plain(allLabel),
+                        (ctx, instance) -> prevented(ctx),
+                        (ctx, instance) -> {
+                            logPrevented(ctx);
+                            return new ApplyResult.Applied<>(prevented(ctx));
+                        }),
+                new Rule<C>(RedirectedDamageRules.STATIC_PARTIAL_PREVENTION, prevention, true,
+                        ctx -> preventions.apply(ctx).stream().filter(found -> !found.preventsAll())
+                                .map(StaticDamagePreventions.Applicable::instance).toList(),
+                        (ctx, instance) -> partialLabel(find(preventions.apply(ctx), instance)),
+                        (ctx, instance) -> ctx.event().withAmount(
+                                ctx.amount() - find(preventions.apply(ctx), instance).prevented()),
+                        (ctx, instance) -> {
+                            int prevented = find(preventions.apply(ctx), instance).prevented();
+                            logPartPrevented(ctx, prevented);
+                            return new ApplyResult.Applied<>(ctx.event().withAmount(ctx.amount() - prevented));
+                        }));
+    }
+
+    private static StaticDamagePreventions.Applicable find(List<StaticDamagePreventions.Applicable> preventions,
+                                                           String instance) {
+        return preventions.stream().filter(found -> found.instance().equals(instance)).findFirst().orElseThrow();
+    }
+
+    private static GameText partialLabel(StaticDamagePreventions.Applicable prevention) {
+        String prevented = switch (prevention.amount()) {
+            case PreventedAmount.AllBut allBut -> "all but " + allBut.left() + " of";
+            case PreventedAmount.HalfRoundedUp ignored -> "half";
+            default -> prevention.prevented() + " of";
+        };
+        return GameText.builder().text("Prevent " + prevented + " the damage (").append(prevention.sourceName())
+                .text(")").build();
     }
 
     /**
@@ -280,6 +310,9 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                 shield.lifeGainPlayerId() == null ? "" : " (" + ctx.gameData().playerIdToName.get(
                         shield.lifeGainPlayerId()) + " gains that much life)");
     }
+
+    /** Logs that all of the damage is prevented. */
+    protected abstract void logPrevented(C ctx);
 
     /** Logs that {@code prevented} of the source's damage is prevented. */
     protected abstract void logPartPrevented(C ctx, int prevented);
