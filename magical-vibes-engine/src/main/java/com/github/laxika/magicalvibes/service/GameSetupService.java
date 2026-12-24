@@ -249,6 +249,10 @@ public class GameSetupService {
                 commander.setOwnerId(playerId);
                 commander.freeze();
                 gameData.addCommander(playerId, commander);
+                var color = definition.commanderColors().get(commander.getId());
+                if (color != null && commander.choosesColorAsCommander()) {
+                    gameData.commanderColorChoices.put(commander.getId(), color);
+                }
                 gameData.playerCommandZones.get(playerId).add(commander);
             }
 
@@ -280,6 +284,14 @@ public class GameSetupService {
             gameLogService.append(
                     gameData,
                     GameLogEntry.text(playerName + " is playing with " + deckName + "."));
+            // The choice is revealed as the commander is put into the command zone (CR 903.4b)
+            for (Card commander : gameData.playerCommanders.get(playerId)) {
+                var color = gameData.commanderColorChoices.get(commander.getId());
+                if (color != null) {
+                    gameLogService.append(gameData, GameLogEntry.text(playerName + " chose "
+                            + color.name().toLowerCase(java.util.Locale.ROOT) + " as the color of " + commander.getName() + "."));
+                }
+            }
         }
 
         List<UUID> ids = new ArrayList<>(gameData.orderedPlayerIds);

@@ -70,7 +70,7 @@ public final class ManaProductionSupport {
         }
         return ManaColor.COLORS.stream()
                 .filter(color -> commandZone.stream()
-                        .anyMatch(card -> card.getColorIdentity().contains(CardColor.valueOf(color.name()))))
+                        .anyMatch(card -> gameData.colorIdentityOf(card).contains(CardColor.valueOf(color.name()))))
                 .toList();
     }
 }

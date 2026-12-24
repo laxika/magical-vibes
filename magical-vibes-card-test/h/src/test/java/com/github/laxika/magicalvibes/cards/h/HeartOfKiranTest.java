@@ -4,14 +4,20 @@ import com.github.laxika.magicalvibes.cards.a.AjaniUnyielding;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.a.AetherChaser;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DeckFormat;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -179,5 +185,50 @@ class HeartOfKiranTest extends BaseCardTest {
         planeswalker.setSummoningSick(false);
         planeswalker.setCounterCount(CounterType.LOYALTY, loyalty);
         return planeswalker;
+    }
+
+    @Test
+    @DisplayName("As a commander it is cast from the command zone with tax, deals commander damage once crewed, and may go back")
+    void worksAsACommander() {
+        HeartOfKiran heart = new HeartOfKiran();
+        heart.setOwnerId(player1.getId());
+        heart.freeze();
+        gd.format = DeckFormat.COMMANDER;
+        gd.makeCommander(player1.getId(), heart);
+        gd.playerCommandZones.put(player1.getId(), new ArrayList<>(List.of(heart)));
+        castCommander(heart, 2);
+
+        Permanent permanent = findPermanent(player1, "Heart of Kiran");
+        assertThat(gd.isCommander(permanent)).isTrue();
+        assertThat(gqs.isCreature(gd, permanent)).isFalse();
+        addCreatureReady(player1, new AetherChaser());
+        addCreatureReady(player1, new AetherChaser());
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        permanent.setSummoningSick(false);
+        permanent.setAttacking(true);
+        gd.playerLifeTotals.put(player2.getId(), 40);
+        harness.resolveCombatDamage();
+        assertThat(gd.commanderDamageReceived.get(player2.getId())).containsEntry(heart.getId(), 4);
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.runStateBasedActions();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(heart);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+
+        assertThatThrownBy(() -> castCommander(heart, 2)).isInstanceOf(IllegalStateException.class);
+        castCommander(heart, 2);
+        harness.assertOnBattlefield(player1, "Heart of Kiran");
+        assertThat(gd.commanderTaxByCardId).containsEntry(heart.getId(), 4);
+    }
+
+    private void castCommander(HeartOfKiran heart, int mana) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.COLORLESS, mana);
+        gs.castCommander(gd, player1, heart.getId(), () -> gs.playCard(gd, player1, 0, null, null, null));
+        harness.passBothPriorities();
     }
 }

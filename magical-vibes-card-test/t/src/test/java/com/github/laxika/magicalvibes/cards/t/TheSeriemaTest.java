@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.i.IntrepidTenderfoot;
 import com.github.laxika.magicalvibes.cards.h.HaliyaGuidedByLight;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,6 +18,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -190,5 +192,38 @@ class TheSeriemaTest extends BaseCardTest {
 
         assertThat(gqs.isCreature(gd, seriema)).isTrue();
         assertThat(gqs.hasKeyword(gd, legendary, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("As a commander it is cast from the command zone, deals commander damage at seven counters, and may go back")
+    void worksAsACommander() {
+        TheSeriema seriema = new TheSeriema();
+        seriema.setOwnerId(player1.getId());
+        seriema.freeze();
+        gd.format = DeckFormat.COMMANDER;
+        gd.makeCommander(player1.getId(), seriema);
+        gd.playerCommandZones.put(player1.getId(), new ArrayList<>(List.of(seriema)));
+        harness.setLibrary(player1, List.of(new IntrepidTenderfoot()));
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        gs.castCommander(gd, player1, seriema.getId(), () -> gs.playCard(gd, player1, 0, null, null, null));
+        harness.passBothPriorities();
+        assertThat(gd.commanderTaxByCardId).containsEntry(seriema.getId(), 2);
+
+        Permanent permanent = findPermanent(player1, "The Seriema");
+        permanent.setCounterCount(CounterType.CHARGE, 7);
+        permanent.setSummoningSick(false);
+        permanent.setAttacking(true);
+        gd.playerLifeTotals.put(player2.getId(), 40);
+        gd.stack.clear();
+        harness.resolveCombatDamage();
+        assertThat(gd.commanderDamageReceived.get(player2.getId())).containsEntry(seriema.getId(), 5);
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+        harness.runStateBasedActions();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(seriema);
     }
 }

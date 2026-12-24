@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.networking.message;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import java.util.List;
 /**
@@ -19,5 +21,14 @@ public record SaveDeckRequest(String name, List<DeckEntryInfo> entries, String i
         sideboard = sideboard == null ? List.of() : List.copyOf(sideboard);
         commanders = commanders == null ? List.of() : List.copyOf(commanders);
     }
-    public record DeckEntryInfo(String setCode, String collectorNumber, int count) {}
+    /**
+     * Copies of one printing.
+     *
+     * @param chosenColor the color chosen for a commander that asks for one before the game begins (CR 903.4b); null, and
+     *                    left out when written, for every other entry and while none is chosen
+     */
+    public record DeckEntryInfo(String setCode, String collectorNumber, int count,
+                                @JsonInclude(JsonInclude.Include.NON_NULL) CardColor chosenColor) {
+        public DeckEntryInfo(String setCode, String collectorNumber, int count) { this(setCode, collectorNumber, count, null); }
+    }
 }

@@ -5374,10 +5374,10 @@ public class GameQueryService {
         if (bonus.colorOverriding()) {
             return bonus.grantedColors().isEmpty() ? null : bonus.grantedColors().iterator().next();
         }
-        Set<CardColor> perpetual = permanent.isFaceDown() || permanent.getOriginalCard() == null ? null
-                : gameData.perpetualCardColors.get(permanent.getOriginalCard().getId());
-        if (perpetual != null && permanent.getCounterCount(CounterType.AWAKENING) == 0) {
-            return perpetual.isEmpty() ? null : perpetual.iterator().next();
+        Set<CardColor> replaced = permanent.isFaceDown() || permanent.getOriginalCard() == null ? null
+                : gameData.colorsInPlaceOfPrinted(permanent.getCard(), permanent.getOriginalCard().getId());
+        if (replaced != null && permanent.getCounterCount(CounterType.AWAKENING) == 0) {
+            return replaced.isEmpty() ? null : replaced.iterator().next();
         }
         return permanent.getEffectiveColor();
     }
@@ -9061,16 +9061,16 @@ public class GameQueryService {
             return Set.of();
         }
         Set<CardColor> identity = EnumSet.noneOf(CardColor.class);
-        designatedCommanders.forEach(card -> identity.addAll(card.getColorIdentity()));
+        designatedCommanders.forEach(card -> identity.addAll(gameData.colorIdentityOf(card)));
         for (Card card : gameData.playerCommandZones.getOrDefault(playerId, List.of())) {
-            identity.addAll(card.getColorIdentity());
+            identity.addAll(gameData.colorIdentityOf(card));
         }
         gameData.playerBattlefields.forEach((controllerId, battlefield) -> {
             for (Permanent permanent : battlefield) {
                 if (!permanent.isCommander()) continue;
                 UUID ownerId = permanent.getOriginalCard().getOwnerId();
                 if (playerId.equals(ownerId) || (ownerId == null && playerId.equals(controllerId))) {
-                    identity.addAll(permanent.getOriginalCard().getColorIdentity());
+                    identity.addAll(gameData.colorIdentityOf(permanent.getOriginalCard()));
                 }
             }
         });

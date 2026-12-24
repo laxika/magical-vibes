@@ -525,7 +525,7 @@ public final class AnyColorManaChoiceSupport {
     private static List<ManaColor> commanderColorIdentity(GameData gameData, UUID playerId) {
         List<Card> commandZone = gameData.playerCommandZones.getOrDefault(playerId, List.of());
         return ManaColor.COLORS.stream()
-                .filter(color -> commandZone.stream().anyMatch(card -> card.getColorIdentity()
+                .filter(color -> commandZone.stream().anyMatch(card -> gameData.colorIdentityOf(card)
                         .contains(CardColor.valueOf(color.name()))))
                 .toList();
     }

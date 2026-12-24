@@ -677,7 +677,13 @@ export interface LobbyGame {
 export type DeckFormat = 'CASUAL' | 'STANDARD' | 'PIONEER' | 'MODERN' | 'LEGACY' | 'VINTAGE' | 'PAUPER' | 'COMMANDER';
 export const DECK_FORMATS: DeckFormat[] = ['CASUAL', 'STANDARD', 'PIONEER', 'MODERN', 'LEGACY', 'VINTAGE', 'PAUPER', 'COMMANDER'];
 export interface DeckValidation { errors: string[]; legalityUpdatedAt?: string | null; }
-export interface SavedDeckEntry { setCode: string; collectorNumber: string; count: number; }
+export interface SavedDeckEntry {
+  setCode: string;
+  collectorNumber: string;
+  count: number;
+  /** The color chosen for a commander that asks for one before the game begins. */
+  chosenColor?: string;
+}
 export interface SavedDeck { id?: string; name: string; format: DeckFormat; entries: SavedDeckEntry[]; sideboard: SavedDeckEntry[]; commanders: SavedDeckEntry[]; }
 export interface DeckInfo {
   format?: DeckFormat;

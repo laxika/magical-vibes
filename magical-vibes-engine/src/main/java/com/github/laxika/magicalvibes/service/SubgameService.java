@@ -126,6 +126,7 @@ public class SubgameService {
         if (!child.simulation) registry.register(child);
         mutations.mutate(child, () -> {
             setup.initializeSubgame(child, decks);
+            child.commanderColorChoices.putAll(parent.commanderColorChoices);
             commandZones.forEach((player, zone) -> zone.forEach(card -> {
                 child.playerCommandZones.get(player).add(card);
                 if (parent.isCommander(card.getId())) child.addCommander(player, card);

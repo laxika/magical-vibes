@@ -1025,6 +1025,7 @@ public class LayerSystemService {
         h = mix(h, gameData.perpetualCardSubtypes.hashCode());
         h = mix(h, gameData.perpetualCardSupertypes.hashCode());
         h = mix(h, gameData.perpetualCardColors.hashCode());
+        h = mix(h, gameData.commanderColorChoices.hashCode());
         h = mix(h, gameData.perpetualCardManaCosts.hashCode());
         h = mix(h, gameData.perpetualManaCostIncreases.hashCode());
         h = mix(h, gameData.perpetualCreatureTypeReplacedCardIds.hashCode());
@@ -3159,7 +3160,9 @@ public class LayerSystemService {
      * perpetually became and the colours of the mana it perpetually incorporated, and drops its printed creature types
      * when it perpetually became a creature type. A perpetual change is made to the card, not an effect with a
      * duration (CR 611.2a), so it is part of the characteristics every layer starts from, as the card's printed ones
-     * are; a face-down permanent has none of its card's characteristics (CR 708.2a).
+     * are; a face-down permanent has none of its card's characteristics (CR 708.2a). The colour chosen for a commander
+     * before the game is seeded the same way, as a characteristic-defining ability applies before other effects
+     * (CR 613.3, 903.4b).
      */
     private static void seedPerpetualCardTypes(GameData gameData, Permanent permanent, CharacteristicState state) {
         if (permanent.getOriginalCard() == null || permanent.isFaceDown()) {
@@ -3172,9 +3175,9 @@ public class LayerSystemService {
         gameData.perpetualCardTypes.getOrDefault(cardId, Set.of()).forEach(state::addCardType);
         gameData.perpetualCardSubtypes.getOrDefault(cardId, Set.of()).forEach(state::addSubtype);
         gameData.perpetualCardSupertypes.getOrDefault(cardId, Set.of()).forEach(state::addSupertype);
-        Set<CardColor> perpetualColors = gameData.perpetualCardColors.get(cardId);
-        if (perpetualColors != null) {
-            state.replaceSeedColors(perpetualColors);
+        Set<CardColor> replacedColors = gameData.colorsInPlaceOfPrinted(permanent.getCard(), cardId);
+        if (replacedColors != null) {
+            state.replaceSeedColors(replacedColors);
         }
         ManaCost incorporated = gameData.perpetualManaCostIncreases.get(cardId);
         if (incorporated != null) {

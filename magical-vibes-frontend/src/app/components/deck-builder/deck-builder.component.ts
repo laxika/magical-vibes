@@ -13,6 +13,12 @@ interface DeckEntry {
   count: number;
 }
 
+interface Commander {
+  cardInfo: BrowseCardInfo;
+  /** The color chosen for a commander that asks for one before the game begins; undefined until it is chosen. */
+  chosenColor?: string;
+}
+
 interface CardSection {
   id: string;
   label: string | null;
@@ -31,8 +37,9 @@ export class DeckBuilderComponent implements OnInit, OnDestroy {
   format = signal<DeckFormat>('CASUAL');
   sideboard = signal<DeckEntry[]>([]);
   /** The cards designated as the deck's commander, in no main deck entry: two when a partner ability allows it. */
-  commanders = signal<BrowseCardInfo[]>([]);
+  commanders = signal<Commander[]>([]);
   readonly maxCommanders = 2;
+  readonly colors = ['WHITE', 'BLUE', 'BLACK', 'RED', 'GREEN'];
   addTo = signal<'main' | 'sideboard'>('main');
   validation = signal<DeckValidation | null>(null);
   error = signal('');
@@ -284,7 +291,8 @@ export class DeckBuilderComponent implements OnInit, OnDestroy {
     return { id: this.editingId(), name: this.deckName().trim(), format: this.format(),
       entries: this.deckEntries().map(e => this.entry(e.cardInfo, e.count)),
       sideboard: this.sideboard().map(e => this.entry(e.cardInfo, e.count)),
-      commanders: this.commanders().map(card => this.entry(card)) };
+      commanders: this.commanders().map(({ cardInfo, chosenColor }) =>
+        chosenColor ? { ...this.entry(cardInfo), chosenColor } : this.entry(cardInfo)) };
   }
   validateDeck() {
     this.error.set('');
@@ -297,12 +305,20 @@ export class DeckBuilderComponent implements OnInit, OnDestroy {
   selectCommander(index: number, event: Event) {
     event.stopPropagation();
     if (this.commanders().length >= this.maxCommanders) return;
-    const card = this.deckEntries()[index].cardInfo;
+    const cardInfo = this.deckEntries()[index].cardInfo;
     this.removeCardFromDeck(index);
-    this.commanders.update(commanders => [...commanders, card]);
+    this.commanders.update(commanders => [...commanders, { cardInfo }]);
+  }
+  choosesColor(commander: Commander): boolean {
+    return !!commander.cardInfo.cardText?.includes('is your commander, choose a color before the game begins');
+  }
+  chooseCommanderColor(index: number, color: string) {
+    this.commanders.update(commanders => commanders.map((commander, i) =>
+      i === index ? { ...commander, chosenColor: color || undefined } : commander));
+    this.validation.set(null);
   }
   clearCommander(index: number) {
-    const card = this.commanders()[index];
+    const card = this.commanders()[index]?.cardInfo;
     if (card) {
       const existing = this.deckEntries().find(entry => entry.cardInfo.setCode === card.setCode && entry.cardInfo.collectorNumber === card.collectorNumber);
       this.deckEntries.set(existing ? this.deckEntries().map(entry => entry === existing ? { ...entry, count: entry.count + 1 } : entry)
@@ -340,7 +356,7 @@ export class DeckBuilderComponent implements OnInit, OnDestroy {
     try {
       const main = deck.entries.map(lookup);
       const sideboard = deck.sideboard.map(lookup);
-      const commanders = deck.commanders.map(entry => lookup(entry).cardInfo);
+      const commanders = deck.commanders.map(entry => ({ cardInfo: lookup(entry).cardInfo, chosenColor: entry.chosenColor ?? undefined }));
       this.deckEntries.set(main); this.sideboard.set(sideboard); this.commanders.set(commanders);
       this.format.set(deck.format); this.deckName.set(deck.name); this.editingId.set(deck.id);
       this.validation.set(null);

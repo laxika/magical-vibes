@@ -207,4 +207,57 @@ class DeckValidationServiceTest {
         Card changeling = doctor(CardSubtype.TIME_LORD, CardSubtype.DOCTOR); changeling.setKeywords(Set.of(Keyword.CHANGELING));
         assertPair(companion, changeling, false);
     }
+
+    private Card noncreature(CardSubtype subtype, Integer power, Integer toughness, String text) {
+        Card card = card("Noncreature", CardType.ARTIFACT); card.setSupertypes(Set.of(CardSupertype.LEGENDARY));
+        card.setSubtypes(List.of(subtype)); card.setPower(power); card.setToughness(toughness); card.setCardText(text);
+        return card;
+    }
+
+    @Test
+    @DisplayName("A legendary Vehicle, or a legendary Spacecraft with a power/toughness box, can be a commander")
+    void acceptsVehiclesAndSpacecraftWithPowerAndToughness() {
+        Card vehicle = noncreature(CardSubtype.VEHICLE, 4, 4, "Crew 3");
+        assertThat(validator.eligibleCommander(vehicle)).isTrue();
+        assertThat(validator.eligibleCommander(noncreature(CardSubtype.SPACECRAFT, 5, 5, "Station"))).isTrue();
+        assertThat(validator.eligibleCommander(noncreature(CardSubtype.SPACECRAFT, null, null, "Station"))).isFalse();
+        assertThat(validator.eligibleCommander(noncreature(CardSubtype.EQUIPMENT, null, null, "Equip {2}"))).isFalse();
+        assertThat(validator.validate(new DeckDefinition(Collections.nCopies(99, card("Wastes", "A deck can have any number of cards named Wastes.")),
+                List.of(), List.of(vehicle)), DeckFormat.COMMANDER).errors()).isEmpty();
+        vehicle.setSupertypes(Set.of());
+        assertThat(validator.eligibleCommander(vehicle)).isFalse();
+    }
+    private Card card(String name, String text) {
+        Card card = card(name, CardType.ARTIFACT); card.setCardText(text); return card;
+    }
+
+    @Test
+    @DisplayName("A Vehicle or Spacecraft with a partner ability can be one of two commanders")
+    void vehiclesAndSpacecraftCanBePartners() {
+        Card creature = legend("A", "Partner", CardColor.WHITE);
+        assertPair(creature, noncreature(CardSubtype.VEHICLE, 4, 4, "Partner"), true);
+        assertPair(creature, noncreature(CardSubtype.SPACECRAFT, 5, 5, "Partner"), true);
+        assertPair(creature, noncreature(CardSubtype.SPACECRAFT, null, null, "Partner"), false);
+        assertPair(creature, noncreature(CardSubtype.VEHICLE, 4, 4, "Crew 3"), false);
+        assertPair(noncreature(CardSubtype.VEHICLE, 4, 4, "Choose a Background"), background("Background"), true);
+    }
+
+    @Test
+    @DisplayName("The color chosen for a commander is part of the deck's color identity, and having chosen none is an error")
+    void colorChosenForACommanderCountsForTheIdentity() {
+        Card chooser = legend("Chooser", "If Chooser is your commander, choose a color before the game begins. Chooser is the chosen color.\nPartner",
+                CardColor.WHITE);
+        chooser.setColorIdentity(List.of());
+        List<Card> plains = Collections.nCopies(99, land());
+        assertThat(validator.validate(new DeckDefinition(plains, List.of(), List.of(chooser)), DeckFormat.COMMANDER).errors())
+                .containsExactly("Choose a color for Chooser, your commander.", "Plains: outside the commander's color identity.");
+        assertThat(validator.validate(new DeckDefinition(plains, List.of(), List.of(chooser), Map.of(chooser.getId(), CardColor.RED)),
+                DeckFormat.COMMANDER).errors()).containsExactly("Plains: outside the commander's color identity.");
+        assertThat(validator.validate(new DeckDefinition(plains, List.of(), List.of(chooser), Map.of(chooser.getId(), CardColor.WHITE)),
+                DeckFormat.COMMANDER).errors()).isEmpty();
+
+        Card partner = legend("Partner", "Partner", CardColor.BLUE);
+        assertThat(validator.validate(new DeckDefinition(Collections.nCopies(98, land()), List.of(), List.of(partner, chooser),
+                Map.of(chooser.getId(), CardColor.WHITE)), DeckFormat.COMMANDER).errors()).isEmpty();
+    }
 }

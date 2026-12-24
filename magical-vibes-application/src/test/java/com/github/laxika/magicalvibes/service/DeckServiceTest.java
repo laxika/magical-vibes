@@ -126,4 +126,38 @@ class DeckServiceTest {
         assertThatThrownBy(() -> service.validate(new SaveDeckRequest("Two", List.of(), null, DeckFormat.COMMANDER, List.of(),
                 List.of(entry("1", 2))))).isInstanceOf(IllegalArgumentException.class);
     }
+
+    private static final String CHOOSES_COLOR = "If Chooser is your commander, choose a color before the game begins. "
+            + "Chooser is the chosen color.";
+
+    @Test
+    @DisplayName("The color chosen for a commander is saved, loaded and resolved with the deck, only for a card that asks for one")
+    void savesTheColorChosenForACommander() {
+        stubPrintings();
+        when(catalog.findByCollectorNumber(any(), eq("1"))).thenReturn(new CardPrinting("M10", "1", "Chooser", "Card", false, () -> {
+            Card card = new Card(); card.setName("Chooser"); card.setCardText(CHOOSES_COLOR); return card;
+        }));
+        List<Deck> stored = new ArrayList<>();
+        when(repository.save(any())).thenAnswer(invocation -> { stored.add(invocation.getArgument(0)); return stored.getFirst(); });
+        UUID user = UUID.randomUUID();
+        var commanders = List.of(new SaveDeckRequest.DeckEntryInfo("M10", "1", 1, CardColor.RED),
+                new SaveDeckRequest.DeckEntryInfo("M10", "2", 1, CardColor.BLUE));
+        String id = service.saveDeck(user, new SaveDeckRequest("Chooser", List.of(entry("1", 1)), null,
+                DeckFormat.COMMANDER, List.of(), commanders)).deck().id();
+        when(repository.findById(stored.getFirst().getId())).thenReturn(Optional.of(stored.getFirst()));
+
+        assertThat(service.load(user, id).commanders()).isEqualTo(commanders);
+        DeckDefinition definition = service.buildDefinition(id);
+        assertThat(definition.commanderColors()).containsOnly(Map.entry(definition.commanders().getFirst().getId(), CardColor.RED));
+    }
+
+    @Test
+    @DisplayName("An entry without a chosen color is read, and written without the field")
+    void entryWithoutAChosenColorKeepsTheOldFormat() {
+        ObjectMapper mapper = new ObjectMapper();
+        assertThat(mapper.readValue(FIRST, SaveDeckRequest.DeckEntryInfo.class)).isEqualTo(entry("1", 1));
+        assertThat(mapper.writeValueAsString(entry("1", 1))).doesNotContain("chosenColor");
+        assertThat(mapper.readValue(FIRST.replace("}", ",\"chosenColor\":\"GREEN\"}"), SaveDeckRequest.DeckEntryInfo.class).chosenColor())
+                .isEqualTo(CardColor.GREEN);
+    }
 }

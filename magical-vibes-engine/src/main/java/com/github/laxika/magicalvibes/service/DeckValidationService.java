@@ -19,8 +19,14 @@ public class DeckValidationService {
     private final DeckLegalityRegistry legalities;
     public DeckValidationService(DeckLegalityRegistry legalities) { this.legalities = legalities; }
 
+    /**
+     * Whether {@code card} can be a deck's commander: a legendary creature, Vehicle or Spacecraft card, the last only with
+     * a power/toughness box (CR 903.3), or a card that says so itself.
+     */
     public boolean eligibleCommander(Card card) {
-        return ((card.hasType(CardType.CREATURE) || card.getStaticEffects().stream()
+        return ((card.hasType(CardType.CREATURE) || card.getSubtypes().contains(CardSubtype.VEHICLE)
+                || card.getSubtypes().contains(CardSubtype.SPACECRAFT) && card.getPower() != null && card.getToughness() != null
+                || card.getStaticEffects().stream()
                 .anyMatch(com.github.laxika.magicalvibes.model.effect.BecomeCreatureOutsideBattlefieldEffect.class::isInstance))
                 && card.getSupertypes().contains(CardSupertype.LEGENDARY))
                 || text(card).contains("can be your commander");
@@ -86,6 +92,7 @@ public class DeckValidationService {
         all.addAll(commanders);
         Set<CardColor> commanderIdentity = new HashSet<>();
         commanders.forEach(commander -> commanderIdentity.addAll(commander.getColorIdentity()));
+        commanderIdentity.addAll(deck.commanderColors().values());
         if (deck.mainDeck().size() < 7) errors.add("The main deck needs at least seven cards to draw an opening hand.");
         if (format == DeckFormat.COMMANDER) {
             if (commanders.isEmpty()) errors.add("Select a commander.");
@@ -95,6 +102,9 @@ public class DeckValidationService {
                     errors.add(commanders.getFirst().getName() + " and " + commanders.getLast().getName()
                             + " can't be your commanders together: no partner ability allows this pair.");
             } else if (!eligibleCommander(commanders.getFirst())) errors.add("The selected card cannot be your commander.");
+            // CR 903.4b: the choice is made as the deck is built
+            commanders.stream().filter(card -> card.choosesColorAsCommander() && !deck.commanderColors().containsKey(card.getId()))
+                    .forEach(card -> errors.add("Choose a color for " + card.getName() + ", your commander."));
             // CR 702.124b, 903.5a: exactly 100 cards, including the commanders
             if (commanders.size() == 2 && deck.mainDeck().size() != 98)
                 errors.add("Commander requires 98 main-deck cards plus two commanders.");

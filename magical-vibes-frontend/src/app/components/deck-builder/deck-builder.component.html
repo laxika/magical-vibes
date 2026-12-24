@@ -34,9 +34,15 @@
     }
     @if (format() === 'COMMANDER' || commanders().length) {
       <h2>Commander: {{ deckCardCount() + commanders().length }}/100 cards</h2>
-      @for (card of commanders(); track $index) {
-        <div class="commander-preview"><app-card-display [card]="toCard(card)" [preview]="true" /></div>
-        <button (click)="clearCommander($index)">Return {{ card.name }} to main deck</button>
+      @for (commander of commanders(); track $index) {
+        <div class="commander-preview"><app-card-display [card]="toCard(commander.cardInfo)" [preview]="true" /></div>
+        @if (choosesColor(commander)) {
+          <label>Color of {{ commander.cardInfo.name }} <select class="commander-color" [ngModel]="commander.chosenColor ?? ''" (ngModelChange)="chooseCommanderColor($index, $event)">
+            <option value="">Choose a color</option>
+            @for (color of colors; track color) { <option [value]="color">{{ color | titlecase }}</option> }
+          </select></label>
+        }
+        <button (click)="clearCommander($index)">Return {{ commander.cardInfo.name }} to main deck</button>
       }
       @if (!commanders().length) { <p>Choose a commander from your main deck below.</p> }
       @if (commanders().length === 1) { <p>You can choose a second commander if a partner ability allows the pair.</p> }

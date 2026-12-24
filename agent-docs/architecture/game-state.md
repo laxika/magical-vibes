@@ -70,6 +70,11 @@ A permanent records who cast the spell it resolved from, apart from who controls
 Owner: `Permanent.castControllerId`; `ConditionEvaluationService` (`WasCast`).
 Why: a permanent that entered under another player's control, or changed controllers, must not count as cast by its new controller.
 
+### The color chosen for a commander before the game belongs to that card (CR 903.4b)
+"If ~ is your commander, choose a color before the game begins. ~ is the chosen color." (`Card.choosesColorAsCommander`, read from the text, so the card class adds nothing) is chosen with the deck (`DeckEntryInfo.chosenColor`, `DeckDefinition.commanderColors`) and kept in `GameData.commanderColorChoices` by card id, in every zone. `colorsOf` applies it only while the object's copiable values have the ability; a copy has no chosen color (CR 707.6). Read a commander's color identity with `GameData.colorIdentityOf`, never `card.getColorIdentity()`.
+Owner: `GameData.colorsInPlaceOfPrinted`, `colorIdentityOf`; `GameSetupService`, `SubgameService`.
+Why: a color set on the card itself would be copied by every copy of it.
+
 ### The owner of a permanent that left is remembered
 A permanent's owner is recorded under its permanent id as it leaves and kept for the turn, like its last controller; "its owner" of a departed permanent never comes from its card, which a token lacks and a copy may not name.
 Owner: `GameData.departedPermanentOwnerIds`; `PermanentRemovalService`, `SubjectResolutionService.ownerOf`.

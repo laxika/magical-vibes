@@ -1191,14 +1191,14 @@ public class GameViewProjectionFactory {
 
     /**
      * {@code view} of {@code card} with the colours, mana cost, supertypes, power, toughness, keywords and kicker the
-     * card perpetually has, which {@link GameData} keeps apart from the card; {@code view} itself for a card with none
+     * card perpetually has, which {@link GameData} keeps apart from the card, and the colour chosen for it as a commander; {@code view} itself for a card with none
      * of them, so an ordinary card's view stays the shared one. A perpetually granted offspring is offered as its
      * kicker, as a printed one is (CR 702.175a), and a further one as a repeatable cost's payment (CR 702.175b).
      */
     static CardView withPerpetualCharacteristics(GameData gameData, Card card, CardView view) {
         UUID cardId = card.getId();
         boolean incorporated = gameData.perpetualManaCostIncreases.containsKey(cardId);
-        boolean colorsChanged = incorporated || gameData.perpetualCardColors.containsKey(cardId);
+        boolean colorsChanged = incorporated || gameData.colorsInPlaceOfPrinted(card, cardId) != null;
         boolean manaCostChanged = incorporated || gameData.perpetualCardManaCosts.containsKey(cardId);
         boolean supertypesChanged = gameData.perpetualCardSupertypes.containsKey(cardId);
         GameData.PerpetualBasePowerToughness basePowerToughness = gameData.perpetualCardBasePowerToughness.get(cardId);
@@ -1220,7 +1220,8 @@ public class GameViewProjectionFactory {
             List<CardColor> colors = gameData.colorsOf(card).stream().sorted().toList();
             builder.colors(colors)
                     .color(card.getColor() != null && colors.contains(card.getColor()) ? card.getColor()
-                            : colors.isEmpty() ? null : colors.getFirst());
+                            : colors.isEmpty() ? null : colors.getFirst())
+                    .colorIdentity(gameData.colorIdentityOf(card).stream().sorted().toList());
         }
         if (manaCostChanged) {
             ManaCost cost = gameData.manaCostOf(card);
@@ -1625,9 +1626,10 @@ public class GameViewProjectionFactory {
         game.playerCommandZones.forEach((id, cards) -> zones.put(id, cards.stream()
                 .map(card -> id.equals(actingPlayerId) && game.isCommander(card.getId())
                         ? withPrototyped(card, withAdventure(game, actingPlayerId, card, Zone.COMMAND,
-                                spellFaceView(game, actingPlayerId, card, Zone.COMMAND)),
+                                withPerpetualCharacteristics(game, card,
+                                        spellFaceView(game, actingPlayerId, card, Zone.COMMAND))),
                                 prototyped -> spellFaceView(game, actingPlayerId, prototyped, Zone.COMMAND))
-                        : cardViewFactory.create(card))
+                        : inGameCardView(game, card))
                 .toList()));
         game.playerCommanders.forEach((id, cards) -> commanders.put(id, cards.stream().map(Card::getId).toList()));
         // Named only for the commanders put face up into the command zone as the game began (CR 903.6): a card designated

@@ -2873,6 +2873,14 @@ public class Card {
         return OracleData.hasType(type, additionalTypes, cardType);
     }
 
+    /**
+     * Whether this card has "If [this card] is your commander, choose a color before the game begins. [This card] is the
+     * chosen color." The choice is made with the deck and kept in {@link GameData#commanderColorChoices} (CR 903.4b).
+     */
+    public boolean choosesColorAsCommander() {
+        return cardText != null && cardText.contains("is your commander, choose a color before the game begins");
+    }
+
     public boolean hasKeyword(Keyword keyword) {
         return keywords.contains(keyword)
                 || (keyword == Keyword.CHANGELING && getStaticEffects().stream()

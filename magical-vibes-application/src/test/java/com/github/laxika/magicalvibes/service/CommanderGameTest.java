@@ -307,4 +307,32 @@ class CommanderGameTest extends BaseCardTest {
         assertThat(first.getOwnerId()).isEqualTo(creator.getId());
         harness.getGameRegistry().remove(game.id);
     }
+
+    @Test
+    @DisplayName("The color chosen for a commander is set and announced as it is put into the command zone, and copied for simulation")
+    void setupAppliesTheColorChosenForACommander() {
+        var setup = harness.getGameSetupService();
+        Player creator = new Player(UUID.randomUUID(), "Color creator");
+        GameData game = setup.createGame("Color setup", creator, "10e-white-theme-deck", false);
+        game.format = DeckFormat.COMMANDER;
+        Card chooser = new Card(); chooser.setName("Chooser"); chooser.setType(CardType.CREATURE);
+        chooser.setCardText("If Chooser is your commander, choose a color before the game begins. Chooser is the chosen color.");
+        Card plain = new Card(); plain.setName("Plain"); plain.setType(CardType.CREATURE);
+        List<Card> main = new ArrayList<>(), other = new ArrayList<>();
+        for (int i = 0; i < 98; i++) { main.add(new Card()); other.add(new Card()); }
+        game.acceptedDecks.put(creator.getId(), new DeckDefinition(main, List.of(), List.of(chooser, plain),
+                Map.of(chooser.getId(), CardColor.GREEN, plain.getId(), CardColor.RED)));
+        setup.joinGame(game, new Player(UUID.randomUUID(), "Color joiner"), "10e-white-theme-deck",
+                new DeckDefinition(other, List.of(), List.of()));
+
+        for (GameData each : List.of(game, game.simulationCopy())) {
+            assertThat(each.colorsOf(chooser)).containsExactly(CardColor.GREEN);
+            assertThat(each.colorIdentityOf(chooser)).containsExactly(CardColor.GREEN);
+            assertThat(each.colorsOf(plain)).isEmpty();
+        }
+        assertThat(game.gameLog).extracting(GameLogEntry::plainText)
+                .contains("Color creator chose green as the color of Chooser.")
+                .noneMatch(line -> line.contains("color of Plain"));
+        harness.getGameRegistry().remove(game.id);
+    }
 }

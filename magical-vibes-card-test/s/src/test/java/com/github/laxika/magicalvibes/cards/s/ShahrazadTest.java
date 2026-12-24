@@ -116,6 +116,7 @@ class ShahrazadTest extends BaseCardTest {
         commander.setOwnerId(player1.getId());
         gd.makeCommander(player1.getId(), commander);
         gd.playerCommandZones.get(player1.getId()).add(commander);
+        gd.commanderColorChoices.put(commander.getId(), com.github.laxika.magicalvibes.model.CardColor.RED);
         harness.setLibrary(player1, library(20));
         harness.setLibrary(player2, library(20));
 
@@ -124,6 +125,7 @@ class ShahrazadTest extends BaseCardTest {
         assertThat(gd.playerCommandZones.get(player1.getId())).doesNotContain(commander);
         assertThat(child.playerCommandZones.get(player1.getId())).containsExactly(commander);
         assertThat(child.isCommander(commander.getId())).isTrue();
+        assertThat(child.colorIdentityOf(commander)).contains(com.github.laxika.magicalvibes.model.CardColor.RED);
         gs.surrender(child, player2);
         assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(commander);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(commander);

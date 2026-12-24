@@ -731,6 +731,12 @@ public class GameData {
     private final Map<UUID, Permanent> faceUpSchemeSourceViews = new ConcurrentHashMap<>();
     /** Cards currently designated as each player's commander, including commanders on the battlefield. */
     public final Map<UUID, List<Card>> playerCommanders = new ConcurrentHashMap<>();
+    /**
+     * The color chosen before the game began for each commander that {@linkplain Card#choosesColorAsCommander() has such
+     * a choice}, by card identity (CR 903.4b). It belongs to that card, so a copy of it has no chosen color (CR 707.6);
+     * read it through {@link #colorsOf} and {@link #colorIdentityOf}.
+     */
+    public final Map<UUID, CardColor> commanderColorChoices = new ConcurrentHashMap<>();
     /** Commander tax by card identity. */
     public final Map<UUID, Integer> commanderTaxByCardId = new ConcurrentHashMap<>();
     /** Number of times each player has cast a commander from the command zone this game. */
@@ -11057,6 +11063,7 @@ public class GameData {
         copy.faceDownCommandZoneCards.addAll(this.faceDownCommandZoneCards);
         this.playerSchemeDecks.forEach((k, v) -> copy.playerSchemeDecks.put(k, new ArrayList<>(v)));
         this.playerCommanders.forEach((k, v) -> copy.playerCommanders.put(k, new ArrayList<>(v)));
+        copy.commanderColorChoices.putAll(this.commanderColorChoices);
         copy.commanderTaxByCardId.putAll(this.commanderTaxByCardId);
         copy.commanderCastsFromCommandZoneThisGame.putAll(this.commanderCastsFromCommandZoneThisGame);
         copy.commanderReturnCandidates.addAll(this.commanderReturnCandidates);
@@ -11769,8 +11776,8 @@ public class GameData {
     }
 
     /**
-     * The colours {@code card} has of its own: the ones it perpetually became, else its printed ones, and the colours of
-     * the mana symbols it perpetually incorporated. Effects that change colours are not applied: read an object's
+     * The colours {@code card} has of its own: the ones it perpetually became, else the one chosen for it as a commander,
+     * else its printed ones, and the colours of the mana symbols it perpetually incorporated. Effects that change colours are not applied: read an object's
      * colours through the engine's {@code GameQueryService}.
      */
     public Set<CardColor> colorsOf(Card card) {
@@ -11814,12 +11821,37 @@ public class GameData {
         return Set.copyOf(kept);
     }
 
+    /**
+     * The colours the card {@code cardId} has in place of the printed ones of {@code values}, its current copiable
+     * values: the ones it perpetually became, else the one chosen for it before the game while it has the ability that
+     * makes it that color (CR 903.4b); {@code null} when it has the printed ones.
+     */
+    public Set<CardColor> colorsInPlaceOfPrinted(Card values, UUID cardId) {
+        Set<CardColor> perpetual = perpetualCardColors.get(cardId);
+        if (perpetual != null) {
+            return perpetual;
+        }
+        CardColor chosen = commanderColorChoices.get(cardId);
+        return chosen != null && values.choosesColorAsCommander() ? Set.of(chosen) : null;
+    }
+
+    /** The colour identity of {@code card}, with the colour chosen for it as a commander (CR 903.4b). */
+    public Set<CardColor> colorIdentityOf(Card card) {
+        Set<CardColor> identity = EnumSet.noneOf(CardColor.class);
+        identity.addAll(card.getColorIdentity());
+        CardColor chosen = commanderColorChoices.get(card.getId());
+        if (chosen != null) {
+            identity.add(chosen);
+        }
+        return identity;
+    }
+
     /** {@link #colorsOf(Card)} of {@code values} with the perpetual changes of the card {@code cardId}. */
     public Set<CardColor> colorsOf(Card values, UUID cardId) {
         Set<CardColor> colors = EnumSet.noneOf(CardColor.class);
-        Set<CardColor> perpetual = perpetualCardColors.get(cardId);
-        if (perpetual != null) {
-            colors.addAll(perpetual);
+        Set<CardColor> replaced = colorsInPlaceOfPrinted(values, cardId);
+        if (replaced != null) {
+            colors.addAll(replaced);
         } else {
             if (values.getColors() != null) {
                 colors.addAll(values.getColors());

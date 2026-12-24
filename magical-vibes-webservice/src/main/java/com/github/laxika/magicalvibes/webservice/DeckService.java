@@ -45,7 +45,13 @@ public class DeckService implements CustomDeckSource {
     private DeckDefinition resolve(SaveDeckRequest request) {
         if (request.commanders().stream().anyMatch(commander -> commander.count() != 1))
             throw new IllegalArgumentException("Each commander must be exactly one card");
-        return new DeckDefinition(build(request.entries()), build(request.sideboard()), build(request.commanders()));
+        List<Card> commanders = build(request.commanders());
+        Map<UUID, CardColor> colors = new HashMap<>();
+        for (int i = 0; i < commanders.size(); i++) {
+            CardColor chosen = request.commanders().get(i).chosenColor();
+            if (chosen != null && commanders.get(i).choosesColorAsCommander()) colors.put(commanders.get(i).getId(), chosen);
+        }
+        return new DeckDefinition(build(request.entries()), build(request.sideboard()), commanders, colors);
     }
 
     private List<Card> build(List<SaveDeckRequest.DeckEntryInfo> entries) {
