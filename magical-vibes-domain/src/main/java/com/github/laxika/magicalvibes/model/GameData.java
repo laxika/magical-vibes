@@ -2787,6 +2787,9 @@ public class GameData {
     /** The cards in the active discard event, retained for event-level type conditions. */
     public final List<Card> discardEventCards = new ArrayList<>();
 
+    /** The cards whose last discard a replacement put into the library without revealing them (Library of Leng). */
+    public final Set<UUID> cardsDiscardedUnrevealed = new HashSet<>();
+
     /** Mana value of the most recently discarded card (any player, any source), recorded by the
      *  central discard hook. Read by {@code LastDiscardedCardManaValue} so a later effect of the same
      *  spell can scale off the card just discarded (Blast of Genius). */
@@ -6988,11 +6991,13 @@ public class GameData {
     }
 
     /**
-     * Whether {@code card}, which {@code playerId} has just discarded, is in their library: a replacement put it there
-     * instead of into the graveyard, without revealing it (Library of Leng).
+     * Whether {@code card}, which {@code playerId} has just discarded, is hidden in their library: a replacement put
+     * it there instead of into the graveyard, without revealing it (Library of Leng). A card revealed as it is put
+     * there (Wheel of Sun and Moon) keeps its characteristics (CR 701.9c).
      */
     public boolean isDiscardedIntoLibrary(UUID playerId, Card card) {
-        return card != null && playerDecks.getOrDefault(playerId, List.of()).stream()
+        return card != null && cardsDiscardedUnrevealed.contains(card.getId())
+                && playerDecks.getOrDefault(playerId, List.of()).stream()
                 .anyMatch(inLibrary -> inLibrary.getId().equals(card.getId()));
     }
 
@@ -10968,6 +10973,7 @@ public class GameData {
         copy.discardEventPlayerId = this.discardEventPlayerId;
         copy.discardEventCardCount = this.discardEventCardCount;
         copy.discardEventCards.addAll(this.discardEventCards);
+        copy.cardsDiscardedUnrevealed.addAll(this.cardsDiscardedUnrevealed);
         copy.lastDiscardedCardManaValue = this.lastDiscardedCardManaValue;
         copy.greatestDiscardedCardManaValue = this.greatestDiscardedCardManaValue;
         copy.pendingRevealedPowerCostCards.putAll(this.pendingRevealedPowerCostCards);

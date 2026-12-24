@@ -1,9 +1,10 @@
 package com.github.laxika.magicalvibes.cards.c;
 
-import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.DevilthornFox;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.cards.t.TamiyoCollectorOfTales;
+import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.cards.w.WickerWitch;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -28,6 +29,21 @@ class CreepingDreadTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         harness.assertInGraveyard(player1, "Devilthorn Fox");
         harness.assertInGraveyard(player2, "Devilthorn Fox");
+    }
+
+    @Test
+    @CardUsed({CreepingDread.class, DevilthornFox.class, WheelOfSunAndMoon.class})
+    @DisplayName("A discarded card revealed and put into its owner's library still counts with its card type")
+    void discardRevealedIntoLibraryStillSharesAType() {
+        harness.addToBattlefieldAndReturn(player1, new WheelOfSunAndMoon()).setAttachedTo(player2.getId());
+        harness.addToBattlefieldAndReturn(player2, new WheelOfSunAndMoon()).setAttachedTo(player1.getId());
+
+        resolveWithHands(List.of(new DevilthornFox()), List.of(new DevilthornFox()));
+
+        harness.assertNotInGraveyard(player1, "Devilthorn Fox");
+        harness.assertNotInGraveyard(player2, "Devilthorn Fox");
+        harness.assertLife(player2, 17);
+        harness.assertLife(player1, 20);
     }
 
     @Test

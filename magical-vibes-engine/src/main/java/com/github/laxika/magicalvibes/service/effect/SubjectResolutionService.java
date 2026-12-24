@@ -496,12 +496,25 @@ public class SubjectResolutionService {
     /**
      * The cards whose characteristics {@link #bindCardSubjects} reads: {@link #locatedCards}, but the cards a
      * {@link CardSubject.TriggeringCards} names also once they left the zone the event put them in, as they last
-     * existed there (CR 608.2h: "shares a card type with one of the discarded cards" after one was exiled instead).
+     * existed there (CR 608.2h: "shares a card type with one of the discarded cards" after one was exiled instead), and
+     * the cards discarded this way in whatever zone a replacement put them revealed, the library too (CR 701.9c).
      */
     private List<LocatedCard> boundCards(GameData gameData, StackEntry entry, CardEffect effect, CardSubject subject) {
-        return subject instanceof CardSubject.TriggeringCards triggering
-                ? triggeringCardsAsLastKnown(gameData, entry, triggering)
-                : locatedCards(gameData, entry, effect, subject);
+        return switch (subject) {
+            case CardSubject.TriggeringCards triggering -> triggeringCardsAsLastKnown(gameData, entry, triggering);
+            case CardSubject.OwnedBy owned -> {
+                List<UUID> owners = players(gameData, entry, effect, owned.owners());
+                yield boundCards(gameData, entry, effect, owned.cards()).stream()
+                        .filter(located -> owners.contains(located.ownerId()))
+                        .toList();
+            }
+            case CardSubject.CardsThisWay thisWay when thisWay.kind() == StepKind.DISCARD && thisWay.filter() == null ->
+                    entry.getResolutionResults().outcome(StepKind.DISCARD).objectIds().stream()
+                            .map(cardId -> anywhere(gameData, cardId))
+                            .filter(Objects::nonNull)
+                            .toList();
+            default -> locatedCards(gameData, entry, effect, subject);
+        };
     }
 
     /**

@@ -389,9 +389,11 @@ public class GraveyardService {
 
     private boolean discardCardFor(GameData gameData, UUID ownerId, Card card,
                                    boolean applyDiscardToLibraryReplacement) {
+        gameData.cardsDiscardedUnrevealed.remove(card.getId());
         if (applyDiscardToLibraryReplacement && !isToken(gameData, card)
                 && findDiscardToLibraryReplacementSource(gameData, ownerId) != null) {
             gameData.playerDecks.get(ownerId).add(0, card);
+            gameData.cardsDiscardedUnrevealed.add(card.getId());
             gameLogService.append(gameData, GameLog.text(
                     "A discarded card is put on top of its owner's library instead of into the graveyard."));
             log.info("Game {} - {} discard replacement: put on top of library instead of graveyard", gameData.id, card.getName());

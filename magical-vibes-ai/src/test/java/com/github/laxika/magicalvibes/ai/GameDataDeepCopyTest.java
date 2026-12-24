@@ -374,6 +374,19 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the cards discarded unrevealed and records more of them independently")
+    void deepCopyKeepsCardsDiscardedUnrevealed() {
+        UUID cardId = UUID.randomUUID();
+        gd.cardsDiscardedUnrevealed.add(cardId);
+
+        GameData copy = gd.simulationCopy();
+        copy.cardsDiscardedUnrevealed.add(UUID.randomUUID());
+
+        assertThat(copy.cardsDiscardedUnrevealed).contains(cardId).hasSize(2);
+        assertThat(gd.cardsDiscardedUnrevealed).containsExactly(cardId);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the damage shields in force and reduces them independently")
     void deepCopyKeepsShieldsInForce() {
         UUID playerId = UUID.randomUUID();
