@@ -718,18 +718,20 @@ public class ActivatedAbilityExecutionService {
         }
         try {
             pushAbilityOnStack(gameData, ability, abilityEntry);
+            // "A player" announced with the targets (CR 601.2c, 602.2b), before anyone gets priority.
+            choosePlayerEffectHandler.announceChosenWithTargets(gameData, abilityEntry);
+            ActionEvents.crimeCommitted(gameData, abilityEntry);
+            // CR 602.2b, CR 601.2i: "whenever [a player] activates an ability" abilities trigger now that the ability
+            // is on the stack and its costs are paid, so they go on the stack above it and one that copies it has its
+            // targets and X. State-based actions are checked after that (CR 704.3), so a planeswalker whose last
+            // loyalty counters paid for the ability still sees it activated.
+            spellEvents.activated(gameData, new SpellEvents.Activation(
+                    playerId, abilityEntry, ability, activatedBattlefieldPermanent, activatedPermanentControllerId,
+                    false, artifactSource));
+            stateBasedActionService.performStateBasedActions(gameData);
         } finally {
             gameData.heldActivationTriggers.removeAll(heldTriggers);
         }
-        // "A player" announced with the targets (CR 601.2c, 602.2b), before anyone gets priority.
-        choosePlayerEffectHandler.announceChosenWithTargets(gameData, abilityEntry);
-        ActionEvents.crimeCommitted(gameData, abilityEntry);
-        // CR 602.2b, CR 601.2i: "whenever [a player] activates an ability" abilities trigger now that the ability
-        // is on the stack and its costs are paid, so they go on the stack above it and one that copies it has its
-        // targets and X.
-        spellEvents.activated(gameData, new SpellEvents.Activation(
-                playerId, abilityEntry, ability, activatedBattlefieldPermanent, activatedPermanentControllerId,
-                false, artifactSource));
         // Add "becomes tapped" triggers ON TOP of the ability so they resolve first (per CR rules)
         gameData.stack.addAll(deferredTapTriggers);
         // Add death triggers from sacrifice/exile ON TOP so they resolve first (per CR 603.3)
@@ -1551,8 +1553,8 @@ public class ActivatedAbilityExecutionService {
     /**
      * Puts {@code entry}, the stack object of a permanent's paid activation of {@code ability}, on the stack (CR
      * 602.2a): an "as an activation cost" roll of its effects is made first, the abilities that roll triggers going
-     * above it; then its target's becomes-the-target abilities trigger and its player gets priority again, state-based
-     * actions checked first (CR 117.3c, 704.3).
+     * above it; then its target's becomes-the-target abilities trigger. The caller checks state-based actions before
+     * its player gets priority again (CR 117.3c, 704.3).
      */
     private void pushAbilityOnStack(GameData gameData, ActivatedAbility ability, StackEntry entry) {
         if (ability.getLoyaltyCost() != null && !ability.isSparkAbility()) {
@@ -1574,7 +1576,6 @@ public class ActivatedAbilityExecutionService {
         gameData.stack.add(entry);
         gameData.stack.addAll(rollCostTriggers);
         targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData);
-        stateBasedActionService.performStateBasedActions(gameData);
         gameData.priorityPassedBy.clear();
         mutationCoordinator.invalidateAllPlayerViews(gameData);
     }
