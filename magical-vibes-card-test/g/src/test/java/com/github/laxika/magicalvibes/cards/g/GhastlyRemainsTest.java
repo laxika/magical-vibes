@@ -111,7 +111,7 @@ class GhastlyRemainsTest extends BaseCardTest {
 
         PendingInteraction.RevealAnyNumberOfCardsFromHandChoice original = gd.interaction
                 .activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
-        InteractionState copy = gd.interaction.deepCopy();
+        InteractionState copy = gd.simulationCopy().interaction;
         PendingInteraction.RevealAnyNumberOfCardsFromHandChoice copied = copy
                 .activeInteraction(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
         copied.amplifyEntry().permanent().setAmplifyRevealedCards(1);

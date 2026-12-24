@@ -255,16 +255,6 @@ class TurnCleanupServiceTest {
         }
 
         @Test
-        @DisplayName("Clears combatDamageExemptPredicate")
-        void clearsCombatDamageExemptPredicate() {
-            gd.combatDamageExemptPredicate = new com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate();
-
-            sut.resetEndOfTurnModifiers(gd);
-
-            assertThat(gd.combatDamageExemptPredicate).isNull();
-        }
-
-        @Test
         @DisplayName("The cleanup step's damage removal is the rules event at which \"until end of turn\" effects end")
         void emitsTheCleanupEvent() {
             gd.activePlayerId = player1Id;

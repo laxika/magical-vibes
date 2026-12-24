@@ -152,6 +152,8 @@ public final class DamageJournal {
         for (Slot slot : slots) {
             copiedSlots.add(slot instanceof Slot.Ready ready ? new Slot.Ready(ready.event().copyForSimulation()) : slot);
         }
-        return new DamageJournal(entryId, effectIndex, copiedSlots, cursor, blocked, active, rerunRequested);
+        DamageJournal copy = new DamageJournal(entryId, effectIndex, copiedSlots, cursor, blocked, active, rerunRequested);
+        copy.depth = depth;
+        return copy;
     }
 }

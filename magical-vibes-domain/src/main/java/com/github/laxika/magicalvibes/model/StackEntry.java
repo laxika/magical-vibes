@@ -80,11 +80,13 @@ public class StackEntry {
         return matching.isEmpty() ? targetId : matching.getFirst().getTargetableId();
     }
 
-    /** Copies an ability's context for another trigger or copy that is a distinct stack object. */
+    /**
+     * Another stack object of the same ability, with everything this entry holds but an identity of its own: an
+     * additional time the ability triggers, or a parked ability as it goes on the stack. This entry must not have begun
+     * to resolve: what one resolution did isn't part of another object.
+     */
     public StackEntry copyForNewStackObject() {
-        StackEntry copy = new StackEntry(this);
-        copy.planarAbilityId = UUID.randomUUID();
-        return copy;
+        return copyForNewStackObject(card);
     }
 
     /**
@@ -92,6 +94,9 @@ public class StackEntry {
      * the modes chosen for it on a runtime copy of its card ({@link StackDoor}).
      */
     StackEntry copyForNewStackObject(Card card) {
+        if (resolvingEffectIndex >= 0 || leftStackResolving) {
+            throw new IllegalStateException("A resolving ability is no template for a new stack object: " + description);
+        }
         StackEntry copy = new StackEntry(this, freezeCard(card));
         copy.planarAbilityId = UUID.randomUUID();
         return copy;
@@ -1695,8 +1700,9 @@ public class StackEntry {
     }
 
     /**
-     * Copy constructor for deep-copying game state during AI simulation.
-     * Card and CardEffect references are shared (immutable after construction).
+     * The same stack object as {@code source} is now, how far it has resolved included: a simulation's own copy, or a
+     * snapshot that later changes to the original don't reach. A distinct object is {@link #copyForNewStackObject()}.
+     * Cards and effects are shared, as they never change.
      */
     public StackEntry(StackEntry source) {
         this(source, source.card);
@@ -1735,11 +1741,13 @@ public class StackEntry {
         this.nextSimultaneousGroup = source.nextSimultaneousGroup;
         this.xValue = source.xValue;
         this.xValueSetByCastTrigger = source.xValueSetByCastTrigger;
+        this.tokenCopyXValue = source.tokenCopyXValue;
         this.modalModeCount = source.modalModeCount;
         this.phyrexianManaPaidWithLife = source.phyrexianManaPaidWithLife;
         this.targetId = source.targetId;
         this.opponentChosenTargetPlayerId = source.opponentChosenTargetPlayerId;
         this.sourcePermanentId = source.sourcePermanentId;
+        this.sourcePermanentControllerId = source.sourcePermanentControllerId;
         this.damageAssignments = source.damageAssignments.isEmpty() ? Map.of() : new LinkedHashMap<>(source.damageAssignments);
         this.divisionAnnounced = source.divisionAnnounced;
         this.lastKnownPermanentCards.putAll(source.lastKnownPermanentCards);
@@ -1748,7 +1756,9 @@ public class StackEntry {
         this.lastKnownPermanentAttachments.putAll(source.lastKnownPermanentAttachments);
         source.lastKnownPermanentCounters.forEach((id, counts) ->
                 this.lastKnownPermanentCounters.put(id, new EnumMap<>(counts)));
+        this.amountsDeterminedOnce.putAll(source.amountsDeterminedOnce);
         this.returnedPermanentIds.addAll(source.returnedPermanentIds);
+        this.deferredLibraryShuffleOwnerIds.addAll(source.deferredLibraryShuffleOwnerIds);
         this.returnsAwaitingEntry.putAll(source.returnsAwaitingEntry);
         this.lastKnownTargetColors.putAll(source.lastKnownTargetColors);
         this.counters.putAll(source.counters);
@@ -1842,6 +1852,7 @@ public class StackEntry {
         this.alternativeCost = source.alternativeCost;
         this.grantedAlternativeCost = source.grantedAlternativeCost;
         this.webSlingingReturnedCreatureManaValue = source.webSlingingReturnedCreatureManaValue;
+        this.madness = source.madness;
         this.overloaded = source.overloaded;
         this.controlledMountAsCast = source.controlledMountAsCast;
         this.controlledDragonAsCast = source.controlledDragonAsCast;
@@ -1885,7 +1896,8 @@ public class StackEntry {
         this.unlessAnswer = source.unlessAnswer;
         this.addingUpSteps = source.addingUpSteps;
         this.playerRuns = source.playerRuns;
-        this.sourcePermanentSnapshot = source.sourcePermanentSnapshot;
+        this.sourcePermanentSnapshot = source.sourcePermanentSnapshot == null
+                ? null : new Permanent(source.sourcePermanentSnapshot);
         this.sourceAttachmentIds = source.sourceAttachmentIds;
         this.sacrificedAttachedEquipmentIds = source.sacrificedAttachedEquipmentIds.isEmpty()
                 ? List.of() : new ArrayList<>(source.sacrificedAttachedEquipmentIds);
@@ -1934,6 +1946,7 @@ public class StackEntry {
         this.sharedTargetsAllowed = source.sharedTargetsAllowed;
         this.targetIdOverriddenForEffectResolution = source.targetIdOverriddenForEffectResolution;
         this.primaryTargetBeforeEffectResolution = source.primaryTargetBeforeEffectResolution;
+        this.resolvingEffectTargetGroup = source.resolvingEffectTargetGroup;
         this.targetIdsFromAssignments = source.targetIdsFromAssignments;
         this.primaryTargetStoredSeparately = source.primaryTargetStoredSeparately;
         this.targetGroupSizes = source.targetGroupSizes.isEmpty()
@@ -1949,6 +1962,7 @@ public class StackEntry {
         this.basePowerOverrideOnEntry = source.basePowerOverrideOnEntry;
         this.baseToughnessOverrideOnEntry = source.baseToughnessOverrideOnEntry;
         this.grantedKeywordsWhileOnStack.addAll(source.grantedKeywordsWhileOnStack);
+        this.artifactManaSplitSecond = source.artifactManaSplitSecond;
         this.grantedBloodthirst = source.grantedBloodthirst;
         this.grantedSunburst = source.grantedSunburst;
         this.grantedDevour = source.grantedDevour;
@@ -1956,9 +1970,13 @@ public class StackEntry {
         this.persistentAbilitiesOnEntry.addAll(source.persistentAbilitiesOnEntry);
         this.grantedAdditionalLoyaltyCounters = source.grantedAdditionalLoyaltyCounters;
         this.startingLoyalty = source.startingLoyalty;
+        this.createdPermanentIds.addAll(source.createdPermanentIds);
+        this.addedByReplacementPermanentIds.addAll(source.addedByReplacementPermanentIds);
         this.drawnCardIdsThisResolution.addAll(source.drawnCardIdsThisResolution);
         this.unreplacedDrawnCardIdsThisResolution.addAll(source.unreplacedDrawnCardIdsThisResolution);
         this.drawsAwaitingAnswer = source.drawsAwaitingAnswer;
+        this.playersDealtDamageThisResolution.addAll(source.playersDealtDamageThisResolution);
+        this.permanentsDealtDamageThisResolution.addAll(source.permanentsDealtDamageThisResolution);
         source.noncombatExcessDamageTriggerEffectsFired.forEach((sourceId, effects) ->
                 this.noncombatExcessDamageTriggerEffectsFired.put(sourceId, new HashSet<>(effects)));
         copyTriggerEventFrom(source);
@@ -2002,7 +2020,8 @@ public class StackEntry {
         this.eventCardGraveyardEntryVersions.putAll(source.eventCardGraveyardEntryVersions);
         this.eventCardExileEntryVersions.clear();
         this.eventCardExileEntryVersions.putAll(source.eventCardExileEntryVersions);
-        this.attachedPermanentSnapshot = source.attachedPermanentSnapshot;
+        this.attachedPermanentSnapshot = source.attachedPermanentSnapshot == null
+                ? null : new Permanent(source.attachedPermanentSnapshot);
         this.triggeringCardId = source.triggeringCardId;
         this.triggeringCardSnapshot = source.triggeringCardSnapshot;
         this.triggeringCardGraveyardEntryVersion = source.triggeringCardGraveyardEntryVersion;

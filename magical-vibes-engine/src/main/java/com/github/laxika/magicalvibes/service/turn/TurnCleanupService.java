@@ -214,8 +214,6 @@ public class TurnCleanupService {
             }
         }));
 
-        gameData.combatDamageExemptPredicate = null;
-        gameData.combatDamageExemptControllerId = null;
         gameData.activeAdditionalCountersForEnchantmentCreatureEntryBatch.clear();
         gameData.sourceRedirectShieldsUsedInOpenEvent.clear();
         gameData.playerSourceShieldsUsedInOpenEvent.clear();

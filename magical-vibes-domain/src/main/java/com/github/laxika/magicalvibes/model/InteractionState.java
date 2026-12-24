@@ -51,9 +51,6 @@ public class InteractionState {
     private UUID pendingEquipmentAttachEquipmentId;
     private UUID pendingEquipmentAttachTargetId;
 
-    /**
-     * Creates a deep copy of this interaction state for AI simulation.
-     */
     public InteractionState() {
         this(() -> null, interaction -> { });
     }
@@ -68,52 +65,51 @@ public class InteractionState {
         this.withoutTriggerRecord = withoutTriggerRecord;
     }
 
-    public InteractionState deepCopy() {
-        InteractionState copy = new InteractionState();
-        copy.activeTriggerRecord = this.activeTriggerRecord == null ? null : new StackEntry(this.activeTriggerRecord);
-        copy.activeInteraction = this.activeInteraction;
-        if (activeInteraction instanceof PendingInteraction.ColorChoice choice) {
-            copy.activeInteraction = choice.copyPausedEntry();
-        }
-        if (activeInteraction instanceof PendingInteraction.DiscardChoice discard) {
-            copy.activeInteraction = discard.deepCopy();
-        }
-        if (activeInteraction instanceof PendingInteraction.RevealAnyNumberOfCardsFromHandChoice reveal
-                && (reveal.amplifyEntry() != null || reveal.duplicateManaValueRevealContext() != null)) {
-            copy.activeInteraction = new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
-                    reveal.playerId(), reveal.validCardIds(), reveal.cardName(),
-                    reveal.activatedAbilityContext(),
-                    reveal.amplifyEntry() == null ? null : reveal.amplifyEntry().deepCopy(),
-                    reveal.duplicateManaValueRevealContext());
-        }
-        copy.activeDecisionId = this.activeDecisionId;
-        copy.suspendedInteractions.addAll(this.suspendedInteractions);
-        copy.nestedPromptWindowDecisionId = this.nestedPromptWindowDecisionId;
-        copy.permanentChoiceContext = copyPermanentChoiceContext(this.permanentChoiceContext);
-        if (activeInteraction instanceof PendingInteraction.PermanentChoice choice) {
-            PermanentChoiceContext context = choice.context() == this.permanentChoiceContext
-                    ? copy.permanentChoiceContext : copyPermanentChoiceContext(choice.context());
-            copy.activeInteraction = new PendingInteraction.PermanentChoice(choice.playerId(),
-                    choice.validPermanentIds(), choice.validPlayerIds(), context, choice.prompt());
-        }
-        if (activeInteraction instanceof PendingInteraction.GraveyardChoice choice && choice.auraHostContext() != null) {
-            copy.activeInteraction = choice.withAuraHostContext(copyPermanentChoiceContext(choice.auraHostContext()));
-        }
-        if (activeInteraction instanceof PendingInteraction.MultiPermanentChoice choice) {
-            copy.activeInteraction = copyMultiPermanentChoice(choice);
-        }
-        copy.pendingAuraCard = this.pendingAuraCard;
-        copy.pendingAuraOriginalCard = this.pendingAuraOriginalCard;
-        copy.pendingAuraEntryRequest = this.pendingAuraEntryRequest == null
-                ? null : this.pendingAuraEntryRequest.deepCopy();
-        copy.pendingAuraOwnerId = this.pendingAuraOwnerId;
-        copy.pendingAuraEntryReplacement = this.pendingAuraEntryReplacement;
-        copy.pendingAuraGraveyardReturn = this.pendingAuraGraveyardReturn;
-        copy.pendingAuraResolutionEntry = this.pendingAuraResolutionEntry == null
-                ? null : new StackEntry(this.pendingAuraResolutionEntry);
-        copy.pendingEquipmentAttachEquipmentId = this.pendingEquipmentAttachEquipmentId;
-        copy.pendingEquipmentAttachTargetId = this.pendingEquipmentAttachTargetId;
-        return copy;
+    /**
+     * Makes this state, a simulation copy's, a copy of {@code source}, whose callbacks into its own game it doesn't take.
+     */
+    void copyFrom(InteractionState source) {
+        this.activeTriggerRecord = source.activeTriggerRecord == null ? null : new StackEntry(source.activeTriggerRecord);
+        this.permanentChoiceContext = copyPermanentChoiceContext(source.permanentChoiceContext);
+        this.activeInteraction = source.copyInteraction(source.activeInteraction, this.permanentChoiceContext);
+        this.activeDecisionId = source.activeDecisionId;
+        source.suspendedInteractions.forEach(suspended -> this.suspendedInteractions.add(new SuspendedInteraction(
+                source.copyInteraction(suspended.interaction(), this.permanentChoiceContext), suspended.decisionId(),
+                suspended.triggerRecord() == null ? null : new StackEntry(suspended.triggerRecord()))));
+        this.nestedPromptWindowDecisionId = source.nestedPromptWindowDecisionId;
+        this.pendingAuraCard = source.pendingAuraCard;
+        this.pendingAuraOriginalCard = source.pendingAuraOriginalCard;
+        this.pendingAuraEntryRequest = source.pendingAuraEntryRequest == null
+                ? null : source.pendingAuraEntryRequest.deepCopy();
+        this.pendingAuraOwnerId = source.pendingAuraOwnerId;
+        this.pendingAuraEntryReplacement = source.pendingAuraEntryReplacement;
+        this.pendingAuraGraveyardReturn = source.pendingAuraGraveyardReturn;
+        this.pendingAuraResolutionEntry = source.pendingAuraResolutionEntry == null
+                ? null : new StackEntry(source.pendingAuraResolutionEntry);
+        this.pendingEquipmentAttachEquipmentId = source.pendingEquipmentAttachEquipmentId;
+        this.pendingEquipmentAttachTargetId = source.pendingEquipmentAttachTargetId;
+    }
+
+    /** {@code interaction} of this state for a simulation copy whose pre-seeded choice context is {@code copiedContext}. */
+    private PendingInteraction copyInteraction(PendingInteraction interaction, PermanentChoiceContext copiedContext) {
+        return switch (interaction) {
+            case PendingInteraction.ColorChoice choice -> choice.copyPausedEntry();
+            case PendingInteraction.DiscardChoice discard -> discard.deepCopy();
+            case PendingInteraction.RevealAnyNumberOfCardsFromHandChoice reveal when reveal.amplifyEntry() != null ->
+                    new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
+                            reveal.playerId(), reveal.validCardIds(), reveal.cardName(),
+                            reveal.activatedAbilityContext(), reveal.amplifyEntry().deepCopy(),
+                            reveal.duplicateManaValueRevealContext());
+            case PendingInteraction.PermanentChoice choice -> new PendingInteraction.PermanentChoice(choice.playerId(),
+                    choice.validPermanentIds(), choice.validPlayerIds(),
+                    choice.context() == this.permanentChoiceContext
+                            ? copiedContext : copyPermanentChoiceContext(choice.context()),
+                    choice.prompt());
+            case PendingInteraction.GraveyardChoice choice when choice.auraHostContext() != null ->
+                    choice.withAuraHostContext(copyPermanentChoiceContext(choice.auraHostContext()));
+            case PendingInteraction.MultiPermanentChoice choice -> copyMultiPermanentChoice(choice);
+            case null, default -> interaction;
+        };
     }
 
     /** {@code choice} for a simulation copy, with its context copied as {@link MultiPermanentChoiceContext#copyForSimulation}. */
@@ -218,11 +214,6 @@ public class InteractionState {
             }
         }
         return records;
-    }
-
-    /** Gives the active interaction {@code record} (a simulation copy restoring its state). */
-    public void keepTriggerRecord(StackEntry record) {
-        this.activeTriggerRecord = record;
     }
 
     /**

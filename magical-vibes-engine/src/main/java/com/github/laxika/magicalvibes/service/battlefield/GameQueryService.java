@@ -14262,13 +14262,6 @@ public class GameQueryService {
                 PreventionScope.ALL_BY_SELF)) {
             return true;
         }
-        if (isCombatDamage && gameData.combatDamageExemptPredicate != null
-                && !predicateEvaluationService.matchesPermanentPredicate(creature,
-                asDamageSourcePredicate(gameData, gameData.combatDamageExemptPredicate,
-                        getEffectiveColors(gameData, creature)),
-                FilterContext.of(gameData).withSourceControllerId(gameData.combatDamageExemptControllerId))) {
-            return true;
-        }
         if (isCombatDamage && gameData.preventionEffects(PreventionScope.ALL_COMBAT_EXCEPT).stream()
                 .anyMatch(exemption -> !predicateEvaluationService.matchesPermanentPredicate(creature,
                         asDamageSourcePredicate(gameData, ((PreventDamageEffect) exemption.effect()).exemptPredicate(),

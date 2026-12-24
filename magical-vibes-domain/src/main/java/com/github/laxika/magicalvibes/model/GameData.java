@@ -62,7 +62,6 @@ import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.effect.RemoveAllMireCountersFromChosenLandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
@@ -877,9 +876,6 @@ public class GameData {
      *  as-enters choice of one of them (Rescuer Sphinx) can't pick another, as they weren't there yet. */
     public final Set<UUID> permanentsEnteringSimultaneously = ConcurrentHashMap.newKeySet();
 
-    /** When non-null, creatures NOT matching this predicate are prevented from dealing combat damage this turn. */
-    public PermanentPredicate combatDamageExemptPredicate;
-    public UUID combatDamageExemptControllerId;
     /** Opponents chosen for a simultaneous attacking-token-copy event, keyed by its choice batch. */
     public final Map<UUID, List<UUID>> pendingAttackingCopyOpponents = new ConcurrentHashMap<>();
     /** Remaining independent opponent choices for each attacking-token-copy event. */
@@ -1059,8 +1055,6 @@ public class GameData {
     public CardSubtype chosenSpellSubtype;
     /** Resolution-time "choose a color" answer for a spell with no permanent to store it on. */
     public CardColor chosenSpellColor;
-    /** Resolution-time odd/even mana-value answer for a spell or ability with no permanent to store it on. */
-    public ManaValueParity chosenSpellParity;
     /** Resolution-time "choose a number" answer for a spell with no permanent to store it on. */
     public Integer chosenSpellNumber;
     /** Resolution-time odd/even mana value quality choice for a spell with no permanent to store it on. */
@@ -1585,8 +1579,6 @@ public class GameData {
     public final List<UUID> pendingEachPlayerDrawUpToQueue = Collections.synchronizedList(new ArrayList<>());
     /** Each player's chosen draw count for the current "each player may draw up to N" effect, in APNAP order. */
     public final Map<UUID, Integer> pendingEachPlayerDrawUpToChoices = Collections.synchronizedMap(new LinkedHashMap<>());
-    /** Draw count before the current optional draw instruction, retained across replacement choices. */
-    public Integer pendingEachPlayerDrawUpToInitialCount;
     /** Each player's draw count before the simultaneous optional draw of the current "each player may draw up to N" effect began, retained across replacement choices; null until every player has chosen. */
     public Map<UUID, Integer> pendingEachPlayerDrawUpToInitialCounts;
     /** Hypergenesis-style put-from-hand process paused behind the prompt opened by the card just put. */
@@ -2711,17 +2703,20 @@ public class GameData {
     }
 
     /**
-     * {@code replay} for a simulation copy: an as-enters sacrifice's entering permanent is copied; every other replay is
-     * plain data and is shared.
+     * {@code replay} for a simulation copy: an as-enters sacrifice's entering permanent and the "you may" question are
+     * copied; every other replay is plain data and is shared.
      */
     private static DeathReplacementChoiceReplay copyDeathReplacementChoiceReplay(DeathReplacementChoiceReplay replay) {
-        if (replay instanceof ContinuationReplay continuation
-                && continuation.carrier() instanceof PendingInteraction.MultiPermanentChoice multi) {
-            PendingInteraction.MultiPermanentChoice choice = InteractionState.copyMultiPermanentChoice(multi);
-            return choice == multi ? replay
-                    : new ContinuationReplay(continuation.player(), choice, continuation.answer());
-        }
-        return replay;
+        return switch (replay) {
+            case ContinuationReplay continuation
+                    when continuation.carrier() instanceof PendingInteraction.MultiPermanentChoice multi ->
+                    new ContinuationReplay(continuation.player(), InteractionState.copyMultiPermanentChoice(multi),
+                            continuation.answer());
+            case MayAnswerReplay may -> may.copyForSimulation();
+            case MayPaymentReplay payment ->
+                    new MayPaymentReplay(payment.player(), payment.ability().deepCopyEntryRequests());
+            case null, default -> replay;
+        };
     }
 
     /**
@@ -2742,6 +2737,10 @@ public class GameData {
      */
     public record MayAnswerReplay(Player player, PendingMayAbility ability, boolean accepted)
             implements DeathReplacementChoiceReplay, CoinFlipChoiceReplay {
+
+        private MayAnswerReplay copyForSimulation() {
+            return new MayAnswerReplay(player, ability.deepCopyEntryRequests(), accepted);
+        }
     }
 
     /**
@@ -10597,11 +10596,9 @@ public class GameData {
         copy.entryBatchAsEntersOuterCollecting = this.entryBatchAsEntersOuterCollecting;
         this.simultaneousCreatureEntryTriggers.forEach((id, abilities) ->
                 copy.simultaneousCreatureEntryTriggers.put(id, new HashSet<>(abilities)));
-        copy.combatDamageExemptPredicate = this.combatDamageExemptPredicate;
         this.pendingAttackingCopyOpponents.forEach((batchId, opponents) ->
                 copy.pendingAttackingCopyOpponents.put(batchId, new ArrayList<>(opponents)));
         copy.pendingAttackingCopyChoices.putAll(this.pendingAttackingCopyChoices);
-        copy.combatDamageExemptControllerId = this.combatDamageExemptControllerId;
         copy.activeAdditionalCountersForEnchantmentCreatureEntryBatch.putAll(
                 this.activeAdditionalCountersForEnchantmentCreatureEntryBatch);
         copy.pendingEffectResolutionEntry = this.pendingEffectResolutionEntry != null
@@ -10635,7 +10632,6 @@ public class GameData {
         copy.unusedSpellCostReduction = this.unusedSpellCostReduction;
         copy.chosenSpellSubtype = this.chosenSpellSubtype;
         copy.chosenSpellColor = this.chosenSpellColor;
-        copy.chosenSpellParity = this.chosenSpellParity;
         copy.chosenSpellNumber = this.chosenSpellNumber;
         copy.chosenSpellManaValueParity = this.chosenSpellManaValueParity;
         copy.chosenSpellCardType = this.chosenSpellCardType;
@@ -10709,6 +10705,8 @@ public class GameData {
         copy.torment.currentOpponentId = this.torment.currentOpponentId;
         copy.torment.chosenMode = this.torment.chosenMode;
         copy.torment.deferred = this.torment.deferred;
+        copy.torment.deferEachIteration = this.torment.deferEachIteration;
+        copy.torment.targetedFlow = this.torment.targetedFlow;
         copy.torment.opponentPassesLeft = this.torment.opponentPassesLeft;
         copy.torment.totalPasses = this.torment.totalPasses;
         copy.torment.chosenSacrifices.addAll(this.torment.chosenSacrifices);
@@ -10775,7 +10773,9 @@ public class GameData {
         copy.combatDamageFirstStrikeAssignmentPhase = this.combatDamageFirstStrikeAssignmentPhase;
         copy.combatDamageFirstestStrikeAssignmentPhase = this.combatDamageFirstestStrikeAssignmentPhase;
         copy.pendingGraveyardReturnQueue.addAll(this.pendingGraveyardReturnQueue);
-        copy.deferredGraveyardCastCopies.addAll(this.deferredGraveyardCastCopies);
+        this.deferredGraveyardCastCopies.forEach(deferred -> copy.deferredGraveyardCastCopies.add(
+                new DeferredSpellCopy(new StackEntry(deferred.original()), deferred.cardToCast(),
+                        deferred.controllerId(), deferred.requestedCopies())));
         this.stagedCopies.forEach(se -> copy.stagedCopies.add(new StackEntry(se)));
         copy.pendingGraveyardReturnBatch = this.pendingGraveyardReturnBatch;
         copy.graveyardReturnQueueLeaveBatchOpen = this.graveyardReturnQueueLeaveBatchOpen;
@@ -10784,7 +10784,6 @@ public class GameData {
         copy.holdGraveyardHandReturns = this.holdGraveyardHandReturns;
         copy.heldGraveyardHandReturns.putAll(this.heldGraveyardHandReturns);
         copy.pendingEachPlayerDrawUpToQueue.addAll(this.pendingEachPlayerDrawUpToQueue);
-        copy.pendingEachPlayerDrawUpToInitialCount = this.pendingEachPlayerDrawUpToInitialCount;
         copy.pendingEachPlayerDrawUpToChoices.putAll(this.pendingEachPlayerDrawUpToChoices);
         copy.pendingEachPlayerDrawUpToInitialCounts = this.pendingEachPlayerDrawUpToInitialCounts == null
                 ? null : new LinkedHashMap<>(this.pendingEachPlayerDrawUpToInitialCounts);
@@ -10945,7 +10944,6 @@ public class GameData {
         copy.drawStepFirstDrawTaken.addAll(this.drawStepFirstDrawTaken);
         copy.firstNonDrawStepDrawReplacementsUsedThisTurn
                 .addAll(this.firstNonDrawStepDrawReplacementsUsedThisTurn);
-        copy.activeMysticReflectionsForEntryBatch.addAll(this.activeMysticReflectionsForEntryBatch);
         copy.cardsDrawnLastTurn.putAll(this.cardsDrawnLastTurn);
         copy.unreplacedDrawnCards.putAll(this.unreplacedDrawnCards);
         copy.drawEventDepth = this.drawEventDepth;
@@ -11102,8 +11100,7 @@ public class GameData {
         this.triggersHeldForCombatDamage.forEach(se -> copy.triggersHeldForCombatDamage.add(new StackEntry(se)));
 
         // --- InteractionState ---
-        InteractionState copiedInteraction = this.interaction.deepCopy();
-        copyInteractionInto(copy, copiedInteraction);
+        copy.interaction.copyFrom(this.interaction);
 
         // --- Map<UUID, Set<UUID>> ---
         this.cardsPutIntoGraveyardThisCombat.forEach((k, v) ->
@@ -11292,7 +11289,7 @@ public class GameData {
         copy.pendingAnyNumberHandPutCardIds.addAll(this.pendingAnyNumberHandPutCardIds);
         copy.holdingHandBattlefieldPuts = this.holdingHandBattlefieldPuts;
         copy.heldHandBattlefieldPutsLeaveHand = this.heldHandBattlefieldPutsLeaveHand;
-        copy.heldHandBattlefieldPuts.addAll(this.heldHandBattlefieldPuts);
+        this.heldHandBattlefieldPuts.forEach(put -> copy.heldHandBattlefieldPuts.add(put.deepCopy()));
         copy.cloneOperation.physicalCard = this.cloneOperation.physicalCard;
         copy.cloneOperation.preparedPermanent = this.cloneOperation.preparedPermanent == null
                 ? null : new Permanent(this.cloneOperation.preparedPermanent);
@@ -11333,6 +11330,7 @@ public class GameData {
                 this.cloneOperation.exileTwoAndAddOtherPowerCounters;
         copy.cloneOperation.selectedGraveyardCopyCardIds = this.cloneOperation.selectedGraveyardCopyCardIds;
         copy.cloneOperation.copyColor = this.cloneOperation.copyColor;
+        copy.cloneOperation.grantHasteUntilEndOfTurn = this.cloneOperation.grantHasteUntilEndOfTurn;
         copy.cloneOperation.copyUntilEndOfTurn = this.cloneOperation.copyUntilEndOfTurn;
         copy.cloneOperation.addVanishingIfCopiedPermanentLacksIt =
                 this.cloneOperation.addVanishingIfCopiedPermanentLacksIt;
@@ -11495,7 +11493,8 @@ public class GameData {
         copy.departedExileReturnSourceIds.addAll(this.departedExileReturnSourceIds);
         copy.heldLeaveSnapshots.addAll(this.heldLeaveSnapshots);
         copy.deathReplacementChoiceBatchDepth = this.deathReplacementChoiceBatchDepth;
-        copy.deferredDeathReplacementChoices.addAll(this.deferredDeathReplacementChoices);
+        this.deferredDeathReplacementChoices.forEach(choice ->
+                copy.deferredDeathReplacementChoices.add(choice.copyPausedEntry()));
         copy.deathReplacementsCanRerunEffect = this.deathReplacementsCanRerunEffect;
         copy.coinFlipChoicesCanRerunEffect = this.coinFlipChoicesCanRerunEffect;
         copy.recordedCoinFlips.addAll(this.recordedCoinFlips);
@@ -11503,7 +11502,8 @@ public class GameData {
         copy.replayedCoinFlips = this.replayedCoinFlips;
         copy.coinFlipCheckpointEffect = this.coinFlipCheckpointEffect;
         copy.coinFlipResumePoint = this.coinFlipResumePoint;
-        copy.pendingCoinFlipChoiceReplay = this.pendingCoinFlipChoiceReplay;
+        copy.pendingCoinFlipChoiceReplay = this.pendingCoinFlipChoiceReplay instanceof MayAnswerReplay may
+                ? may.copyForSimulation() : this.pendingCoinFlipChoiceReplay;
         copy.stepDepartureEffect = this.stepDepartureEffect;
         copy.chosenDeathReplacementsForRerun.putAll(this.chosenDeathReplacementsForRerun);
         copy.rerunMayLibraryChoices.addAll(this.rerunMayLibraryChoices);
@@ -11661,6 +11661,9 @@ public class GameData {
         java.util.function.Function<Permanent, Permanent> copyCombatPermanent = permanent ->
                 permanent == null ? null : copiedCombatPermanents.computeIfAbsent(
                         permanent.getId(), ignored -> new Permanent(permanent));
+        this.activeMysticReflectionsForEntryBatch.forEach(reflection -> copy.activeMysticReflectionsForEntryBatch.add(
+                new PendingMysticReflection(reflection.targetPermanentId(), reflection.lastKnownTargetCard(),
+                        copyCombatPermanent.apply(reflection.targetPermanent()))));
         copy.pendingCombatDamageState = copyCombatDamageState(this.pendingCombatDamageState, copyCombatPermanent);
         copy.simultaneousTokenEntry = this.simultaneousTokenEntry == null ? null
                 : this.simultaneousTokenEntry.copy(copyCombatPermanent::apply,
@@ -11669,27 +11672,6 @@ public class GameData {
         copy.rulesEvents.resume();
         copy.rulesEvents.copyFrom(this.rulesEvents);
         return copy;
-    }
-
-    /**
-     * Copies the fields from a deep-copied InteractionState into this GameData's interaction.
-     * Since GameData.interaction is final, we need to copy field-by-field.
-     */
-    private static void copyInteractionInto(GameData target, InteractionState source) {
-        // The interaction field is final on GameData, so we replicate its state
-        // through its public methods.
-
-        // The permanent-choice pre-seed carrier is copied unconditionally: it can be set
-        // outside any awaiting window (e.g. a clone-copy context pre-seeded across the
-        // MAY_ABILITY_CHOICE window).
-        target.interaction.setPermanentChoiceContext(source.permanentChoiceContext());
-
-        // The active interaction record carries everything (immutable, shallow copy)
-        if (source.activeInteraction() != null) {
-            target.interaction.beginInteraction(
-                    source.activeInteraction(), source.activeDecisionId());
-            target.interaction.keepTriggerRecord(source.activeTriggerRecord());
-        }
     }
 
     /** Records one damage bonus grant under {@code key} in a grant map such as {@link #perpetualNoncombatDamageBonuses}. */

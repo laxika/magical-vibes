@@ -25,7 +25,6 @@ class UndergrowthTest extends BaseCardTest {
         castUndergrowth(false);
 
         assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
-        assertThat(gd.combatDamageExemptPredicate).isNull();
         harness.assertInGraveyard(player1, "Undergrowth");
     }
 
@@ -110,7 +109,6 @@ class UndergrowthTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isFalse();
-        assertThat(gd.combatDamageExemptPredicate).isNull();
     }
 
     @Test

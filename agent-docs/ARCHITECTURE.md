@@ -115,8 +115,8 @@ Owner: `GameData.addFloatingEffect`, `DurationClock`, `TemporaryGlobalTriggeredA
 Why: a field skips timestamp order (CR 613.7) and needs its own expiry at every moment its duration can end.
 
 ### New game state is copied for simulations
-New state on `GameData`, `StackEntry` or `Permanent` is copied by the simulation copy, with a deep-copy test case, unless it is derived data that rebuilds itself.
-Owner: `GameData.simulationFrameCopy()`, `GameDataDeepCopyTest`.
+New state on `GameData`, `StackEntry` or `Permanent` is copied by the simulation copy, unless it is derived data that rebuilds itself. `SimulationCopyCompletenessTest` fills every field and fails on one the copy loses or shares; a field that may be either is listed there with the reason.
+Owner: `GameData.simulationFrameCopy()`, `SimulationCopyCompletenessTest`.
 Why: AI simulations run on copies; shared mutable state leaks a simulated move into the real game.
 
 ### Thread safety
