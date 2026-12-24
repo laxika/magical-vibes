@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +22,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AntManElusiveAvenger.class, GrizzlyBears.class, SuntailHawk.class, GiantGrowth.class, Fireshrieker.class})
 class AntManElusiveAvengerTest extends BaseCardTest {
+
+    /** The random opening hands could hold a card one of the Treasures pays for, which keeps a priority pass from going on. */
+    @BeforeEach
+    void emptyHands() {
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+    }
 
     @Test
     @DisplayName("Can't be blocked by a creature with greater power")
