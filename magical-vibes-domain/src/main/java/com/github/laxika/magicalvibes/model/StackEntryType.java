@@ -55,6 +55,11 @@ public enum StackEntryType {
         return Collections.unmodifiableSet(types);
     }
 
+    /** Whether this is a spell that becomes a permanent as it resolves (CR 608.3). */
+    public boolean isPermanentSpell() {
+        return !isAbility() && this != INSTANT_SPELL && this != SORCERY_SPELL;
+    }
+
     /** Whether this is an activated or triggered ability rather than a spell. */
     public boolean isAbility() {
         return this == ACTIVATED_ABILITY || this == TRIGGERED_ABILITY;

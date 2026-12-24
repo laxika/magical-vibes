@@ -17,12 +17,8 @@ import java.util.UUID;
  * it is on the stack, which may be later, after its caster has answered the graveyard target choice the cast stopped
  * for; so its stamps keep their own copies of the lists they hold.
  *
- * <p>Some values are only stamped on one kind of spell ({@code stampCast} says which); they are still filled for both.
- *
  * @param card                                 the spell's card, as it is cast
  * @param playerId                             its caster
- * @param permanentSpell                       whether it is a permanent spell rather than an instant or sorcery
- * @param targetIds                            the targets it chose
  * @param convokeCreatureIds                   the creatures that convoked it
  * @param repeatedAdditionalCosts              the additional costs it paid more than once (multikicker, ...)
  * @param physicalSourceCard                   the physical card it was cast from
@@ -72,7 +68,7 @@ import java.util.UUID;
  * @param conspireCopies                       how many of its conspire abilities it paid, each copying it
  * @param casualtyCopies                       how many of its granted casualty abilities it paid, each copying it
  */
-record CastStamps(Card card, UUID playerId, boolean permanentSpell, List<UUID> targetIds,
+record CastStamps(Card card, UUID playerId,
                   List<UUID> convokeCreatureIds, List<String> repeatedAdditionalCosts, Card physicalSourceCard,
                   Card printedHandCard, Zone castSourceZone, SpellCastingService.SourceCastUse sourceUse,
                   boolean adventure, boolean kicked, boolean kickerAnnounced, boolean buybackAnnounced,
@@ -93,22 +89,18 @@ record CastStamps(Card card, UUID playerId, boolean permanentSpell, List<UUID> t
                   boolean usingWarpAlternativeCost, int paidEnterCounters, int conspireCopies, int casualtyCopies) {
 
     CastStamps {
-        if (!permanentSpell) {
-            targetIds = List.copyOf(targetIds);
-            convokeCreatureIds = convokeCreatureIds == null ? null : List.copyOf(convokeCreatureIds);
-            repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
-        }
+        convokeCreatureIds = List.copyOf(convokeCreatureIds);
+        repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
     }
 
     /**
-     * The stamps of the cast {@code ctx} describes, read from what its phases chose and paid. {@code targetIds} are
-     * the targets it ended up with.
+     * The stamps of the cast {@code ctx} describes, read from what its phases chose and paid.
      */
     static CastStamps of(CastContext ctx, CastOrigin origin, AlternativeCostChoice alternative, CastFaceChoice face,
-                         PreparedSpell prepared, SpellChoices choices, List<UUID> targetIds, TotalCost totalCost,
-                         Prepayment prepayment, CastPayment payment, boolean permanentSpell) {
+                         PreparedSpell prepared, SpellChoices choices, TotalCost totalCost,
+                         Prepayment prepayment, CastPayment payment) {
         List<UUID> convokeCreatureIds = ctx.convokeCreatureIds() == null ? List.of() : ctx.convokeCreatureIds();
-        return new CastStamps(prepared.card(), ctx.player().getId(), permanentSpell, targetIds, convokeCreatureIds,
+        return new CastStamps(prepared.card(), ctx.player().getId(), convokeCreatureIds,
                 choices.repeatedAdditionalCosts(), origin.physicalSourceCard(), origin.printedHandCard(),
                 origin.castSourceZone(), face.sourceUse(), ctx.adventure(), ctx.kicked(),
                 ctx.kicked() && payment.kickerEffect() != null, ctx.buyback() && prepayment.buybackEffect() != null,

@@ -181,8 +181,6 @@ public class StackEntry {
     @Setter private UUID targetId;
     /** The opponent chosen before that opponent selected the spell's creature target. */
     @Setter private UUID opponentChosenTargetPlayerId;
-    /** Controller fixed when choosing a group of targets controlled by the same player. */
-    @Setter private UUID requiredTargetControllerId;
     /**
      * Controller of each target permanent when it was chosen, for targets worded "that player controls"
      * ("for each opponent, choose up to one target creature that player controls"). A target whose
@@ -404,8 +402,9 @@ public class StackEntry {
      */
     @Setter private boolean castAsPrepareSpell;
     /**
-     * Whether this spell was cast transformed without paying its mana cost after a Siege battle
-     * was defeated. Enters as the back face (like Disturb) but uses normal spell disposition on fizzle.
+     * Whether this spell was cast as the back face of its double-faced card: a nonmodal one cast transformed
+     * (CR 712.8a) or a modal one whose back face its caster chose (CR 712.8b). A permanent spell enters with that face
+     * up. {@link #isCastTransformedNonmodal} tells the two apart.
      */
     @Setter private boolean castTransformed;
     /** Whether a creature spell resolves as a face-down 2/2 from a morph cast. */
@@ -2271,7 +2270,6 @@ public class StackEntry {
         this.modalModeCount = null;
         this.phyrexianManaPaidWithLife = 0;
         this.opponentChosenTargetPlayerId = null;
-        this.requiredTargetControllerId = null;
         this.targetControllersAtCast.clear();
         this.targetIdOverriddenForEffectResolution = false;
         this.resolvingEffectTargetGroup = null;

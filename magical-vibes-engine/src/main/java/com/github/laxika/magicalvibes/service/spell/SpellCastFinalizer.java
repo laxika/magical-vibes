@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -68,29 +67,27 @@ public class SpellCastFinalizer {
      *                          on top of the stack
      * @param castZone          the zone it was cast from (CR 601.2a), {@code null} for the hand; the command zone when
      *                          the cast is a commander's
-     * @param castModalBackFace it was cast as the back face of a modal double-faced card, so its spell-cast triggers
-     *                          see that face's characteristics
      * @param log               the log line the cast writes, or {@code null} for "[player] casts [spell]", naming the
      *                          library, exile, the battlefield or outside the game when it was cast from there
      * @param exiledFrom        its exile entry as it left exile, naming the permanent and copy effect it was exiled
      *                          with, or {@code null} for the one the cast recorded as it began, if any
      */
-    public record BecomesCast(UUID casterId, Card card, StackEntry entry, Zone castZone, boolean castModalBackFace,
+    public record BecomesCast(UUID casterId, Card card, StackEntry entry, Zone castZone,
                               GameLogEntry log, ExiledCardEntry exiledFrom) {
 
         /** {@code entry}, cast by its controller from {@code castZone}, becomes cast. */
         public static BecomesCast of(StackEntry entry, Zone castZone) {
-            return new BecomesCast(entry.getControllerId(), entry.getCard(), entry, castZone, false, null, null);
+            return new BecomesCast(entry.getControllerId(), entry.getCard(), entry, castZone, null, null);
         }
 
         /** This cast, writing {@code castLog} instead of the default log line. */
         public BecomesCast logged(GameLogEntry castLog) {
-            return new BecomesCast(casterId, card, entry, castZone, castModalBackFace, castLog, exiledFrom);
+            return new BecomesCast(casterId, card, entry, castZone, castLog, exiledFrom);
         }
 
         /** This cast, of a card that left exile as {@code exiledEntry}. */
         public BecomesCast exiledFrom(ExiledCardEntry exiledEntry) {
-            return new BecomesCast(casterId, card, entry, castZone, castModalBackFace, log, exiledEntry);
+            return new BecomesCast(casterId, card, entry, castZone, log, exiledEntry);
         }
     }
 
@@ -109,7 +106,7 @@ public class SpellCastFinalizer {
         Card card = cast.card();
         StackEntry castEntry = cast.entry();
         Zone castZone = cast.castZone() != null ? cast.castZone() : Zone.HAND;
-        Card castCharacteristics = castCharacteristics(castEntry, card, cast.castModalBackFace());
+        Card castCharacteristics = castCharacteristics(castEntry, card);
 
         // An offer from among several cards this cast took ends its round, before anything else is asked: the
         // round's other offers are withdrawn (Shell of the Last Kappa's "cast a spell from among them").
@@ -226,7 +223,7 @@ public class SpellCastFinalizer {
      * a spell cast as a card's Adventure, Omen, disturb, transformed or modal back face has that face's. A modal
      * double-faced instant or sorcery cast as its back face is copied from that face (CR 707.2), so its entry keeps it.
      */
-    private static Card castCharacteristics(StackEntry castEntry, Card card, boolean castModalBackFace) {
+    private static Card castCharacteristics(StackEntry castEntry, Card card) {
         if (castEntry == null) {
             return card;
         }
@@ -245,11 +242,10 @@ public class SpellCastFinalizer {
         }
         if (card.getBackFaceCard() != null
                 && (castEntry.isCastWithAdventure() || castEntry.isCastWithOmen()
-                || castEntry.isCastWithDisturb() || castEntry.isCastTransformed() || castModalBackFace)) {
+                || castEntry.isCastWithDisturb() || castEntry.isCastTransformed())) {
             Card characteristics = card.createRuntimeCopyWithFace(card.getBackFaceCard());
             characteristics.freeze();
-            if (castModalBackFace && (castEntry.getEntryType() == StackEntryType.INSTANT_SPELL
-                    || castEntry.getEntryType() == StackEntryType.SORCERY_SPELL)) {
+            if (castEntry.isCastTransformed() && !castEntry.getEntryType().isPermanentSpell()) {
                 castEntry.setCastCard(characteristics);
             }
             return characteristics;

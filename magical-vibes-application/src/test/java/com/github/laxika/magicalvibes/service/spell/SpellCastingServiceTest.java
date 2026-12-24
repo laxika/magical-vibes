@@ -2239,6 +2239,27 @@ class SpellCastingServiceTest {
         }
 
         @Test
+        @DisplayName("An instant back face of a modal double-faced card is on the stack with that face up, as a permanent one is")
+        void modalDoubleFacedInstantBackFaceIsCastWithThatFaceUp() {
+            Card creature = createCreature("Exiled God", "{2}{W}{W}");
+            creature.setBackFaceCard(createInstant("Exiled Bolt", "{1}{W}"));
+            creature.setModalDoubleFaced(true);
+            gd.addToExile(player1Id, creature);
+            gd.grantExilePlayPermission(creature.getId(), player1Id, Duration.PERMANENT);
+            when(castingPermissionService.exilePlayPermissionAdmits(eq(gd), eq(player1Id), eq(creature.getId()),
+                    argThat(face -> "Exiled Bolt".equals(face.getName())), eq(false))).thenReturn(true);
+            addMana(player1Id, ManaColor.WHITE, 2);
+
+            svc.playCardFromExile(gd, player1, CastRequest.forCard(creature.getId()).xValue(1).build());
+
+            StackEntry entry = gd.stack.getLast();
+            assertThat(entry.getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
+            assertThat(entry.getCard().getName()).isEqualTo("Exiled Bolt");
+            assertThat(entry.getPhysicalCard()).isSameAs(creature);
+            assertThat(entry.isCastTransformed()).isTrue();
+        }
+
+        @Test
         @DisplayName("A cast made while an effect resolves casts an exiled modal double-faced card as the back face it names")
         void resolutionCastOfModalDoubleFacedBackFaceGoesOnStackAsThatFace() {
             Card creature = createCreature("Exiled God", "{2}{W}{W}");

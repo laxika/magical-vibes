@@ -175,7 +175,7 @@ public class CopyTriggeringSpellEffectHandler implements NormalEffectHandlerBean
         }
         entry.recordStep(StepKind.COPY_SPELL, StepOutcome.ofObjects(List.of(spell.getTargetableId()), List.of()));
         Card spellCard = spell.getCard();
-        boolean token = effect.tokenCopy() || effect.permanentSpellToken() && isPermanentSpell(spell.getEntryType());
+        boolean token = effect.tokenCopy() || effect.permanentSpellToken() && spell.getEntryType().isPermanentSpell();
         int dividedDamage = spell.getDamageAssignments().values().stream().mapToInt(Integer::intValue).sum();
         List<StackEntry> copies = new ArrayList<>();
         gameData.inCopyBatch(() -> {
@@ -207,12 +207,5 @@ public class CopyTriggeringSpellEffectHandler implements NormalEffectHandlerBean
                     new ChoiceContext.TriggerOrder(ids, List.of()), options,
                     GameText.plain("Choose the copy to put on the stack first (it will resolve last).")));
         }
-    }
-
-    private static boolean isPermanentSpell(StackEntryType entryType) {
-        return switch (entryType) {
-            case CREATURE_SPELL, ENCHANTMENT_SPELL, ARTIFACT_SPELL, PLANESWALKER_SPELL, BATTLE_SPELL -> true;
-            case TRIGGERED_ABILITY, ACTIVATED_ABILITY, INSTANT_SPELL, SORCERY_SPELL -> false;
-        };
     }
 }

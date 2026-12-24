@@ -3123,7 +3123,6 @@ public class SpellCastingService {
         SpellChoices choices = chooseModesAndAdditionalCosts(ctx, origin, alternative, face, prepared, effectiveXValue,
                 targetIds, repeatedAdditionalCosts);
         targetIds = choices.targetIds();
-        boolean castModalBackFace = choices.castModalBackFace();
 
         CastTargets targets = new CastTargets(targetId, targetIds);
         shapeTargets(ctx, prepared, choices, targets);
@@ -3160,14 +3159,14 @@ public class SpellCastingService {
                     choices, targets, totalCost, assistance, prepayment, castTargetIds, true);
             StackEntry entry = permanentStackEntry(ctx, prepared, prepayment, targets, permanentEntryType,
                     stackTarget, payment.xOnStack());
-            stampCast(gameData, entry, CastStamps.of(ctx, origin, alternative, face, prepared, choices,
-                    targets.targetIds, totalCost, prepayment, payment, true));
+            stampCast(gameData, entry, CastStamps.of(ctx, origin, alternative, face, prepared, choices, totalCost,
+                    prepayment, payment));
             gameData.stack.add(entry);
             gameData.stack.stream()
                     .filter(stackEntry -> stackEntry.isIdentifiedBy(card.getId()))
                     .findFirst()
                     .ifPresent(stackEntry -> stackEntry.setGiftPromised(giftPromised));
-            finishSpellCast(gameData, playerId, card, false);
+            finishSpellCast(gameData, playerId, card);
         } else if (castCharacteristics.hasType(CardType.SORCERY)
                 || castCharacteristics.hasType(CardType.INSTANT)
                 || castCharacteristics.hasType(CardType.EMBLEM)) {
@@ -3178,8 +3177,8 @@ public class SpellCastingService {
 
             // What this cast chose and paid, stamped onto its spell once it is on the stack: below, or by the answer to
             // a graveyard target choice the cast stops for in instantOrSorceryStackEntry, which then makes it cast.
-            CastStamps stamps = CastStamps.of(ctx, origin, alternative, face, prepared, choices, targets.targetIds,
-                    totalCost, prepayment, payment, false);
+            CastStamps stamps = CastStamps.of(ctx, origin, alternative, face, prepared, choices, totalCost,
+                    prepayment, payment);
             gameData.graveyardTargetOperation.handCastCompletion =
                     (castGame, spell) -> completeHandCastAfterGraveyardTargets(castGame, spell, stamps);
             StackEntry entry = instantOrSorceryStackEntry(ctx, origin, face, prepared, choices, targets, payment,
@@ -3190,7 +3189,7 @@ public class SpellCastingService {
             gameData.stack.add(entry);
             gameData.graveyardTargetOperation.handCastCompletion = null;
             stampCast(gameData, entry, stamps);
-            finishSpellCast(gameData, playerId, card, castModalBackFace);
+            finishSpellCast(gameData, playerId, card);
         }
     }
 
@@ -5709,17 +5708,6 @@ public class SpellCastingService {
             throw new IllegalStateException("Not enough life to pay the per-target life cost");
         }
         int targetSubtypeCostReduction = assistance.targetBasedCostReduction();
-        boolean needsConvergeValue;
-        java.util.EnumMap<ManaColor, Integer> colorsSpentSnapshot = null;
-        java.util.EnumMap<ManaColor, Integer> convergeSnapshot = null;
-        // An instant or sorcery snapshots the pool before its checks, not at payment (refactors entry 100).
-        if (!permanentSpell) {
-            needsConvergeValue = needsConvergeValue(gameData, card);
-            colorsSpentSnapshot = gameData.playerManaPools.get(playerId).getAllManaTotals();
-            convergeSnapshot = needsConvergeValue
-                    ? gameData.playerManaPools.get(playerId).getColoredManaTotals()
-                    : null;
-        }
         // CR 601.2h: a cast either completes or leaves the game state untouched — reject an
         // unpayable non-mana additional cost up front, before any cost is consumed. A throw
         // later in the pay chain would keep the mana (and costs) already paid.
@@ -5744,10 +5732,7 @@ public class SpellCastingService {
                                 gameData, player, card, costSelection.chosenObjectId());
         // CR 708.4: a cost counted from the spell's mana symbols sees only the face-down spell, which has none.
         Card imposedTaxCard = castingFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : card;
-        // A permanent spell checks the imposed tax before delve, splice and discard X (refactors entry 100).
-        if (permanentSpell) {
-            validateImposedSacrificeTax(gameData, player, imposedTaxCard, imposedSacrificePermanentIds);
-        }
+        validateImposedSacrificeTax(gameData, player, imposedTaxCard, imposedSacrificePermanentIds);
         int delveReduction = 0;
         // An instant or sorcery checks delve here, before the cost reductions (refactors entry 100).
         if (!permanentSpell) {
@@ -5764,9 +5749,6 @@ public class SpellCastingService {
             additionalSpellCostService.validateDiscardXCardsCost(gameData, player, card,
                     additionalCosts.discardXCardsCost(), resolvedXValue, discardHandCardIndices, handCostIndex);
         }
-        if (!permanentSpell) {
-            validateImposedSacrificeTax(gameData, player, imposedTaxCard, imposedSacrificePermanentIds);
-        }
         validateKickerAndBuybackCosts(gameData, player, card, kicked, kickerEffect, buyback, buybackEffect,
                 optionalObjects);
         askCostCounterOrderFirst(gameData, player, card, castStart, ctx.request(), additionalCosts, paymentCostSelection,
@@ -5782,8 +5764,7 @@ public class SpellCastingService {
                         ? alternateHandCast : null,
                 alternativeObjects.sacrifices(), casualtyCreatureIds, imposedSacrificePermanentIds,
                 pendingSpliceCosts, spliceCostPermanentIds)), castLifePayments(gameData, player,
-                // A permanent spell's life payments count no X life (refactors entry 100).
-                castCharacteristics, additionalCosts, paymentCostSelection, permanentSpell ? 0 : resolvedXValue,
+                castCharacteristics, additionalCosts, paymentCostSelection, resolvedXValue,
                 kicked ? kickerEffect : null, buyback ? buybackEffect : null, !usingAlternateCost,
                 phyrexianLifeCount, resolvedXValue,
                 castingCostService.getCastCostModifier(gameData, playerId, card) + targetingTax
@@ -5803,9 +5784,7 @@ public class SpellCastingService {
         // 734.1), and its total cost is locked in before any of them changes the game (CR 601.2f).
         CostObjects waterbendTaps = CostObjects.NONE;
         if (waterbendCostPaid) {
-            // A permanent spell taps from its own cost selection (refactors entry 100).
-            waterbendTaps = CostObjects.permanents(
-                    (permanentSpell ? costSelection : paymentCostSelection).sacrificePermanentIds());
+            waterbendTaps = CostObjects.permanents(costSelection.sacrificePermanentIds());
             checkCost(CostContext.spellCast(gameData, player, card), additionalCosts.waterbendCost(), resolvedXValue,
                     waterbendTaps);
         }
@@ -5843,19 +5822,15 @@ public class SpellCastingService {
                 || additionalCosts.lifeOrManaCost() != null
                 || additionalCosts.additionalManaCost() != null
                 ? new ManaPool(gameData.playerManaPools.get(playerId)) : null;
-        // Converge on a permanent: snapshot the pool before payment so the number of distinct colors spent can be
-        // counted after it and carried as the stack entry's X, which its enters abilities read.
-        if (permanentSpell) {
-            needsConvergeValue = needsConvergeValue(gameData, card);
-            convergeSnapshot = needsConvergeValue
-                    ? gameData.playerManaPools.get(playerId).getColoredManaTotals()
-                    : null;
-            // Keep the distinct colored payment available to spell-cast triggers such as
-            // Magmablood Archaic, even when the spell itself has no ColorSpentToCast condition.
-            colorsSpentSnapshot = gameData.playerManaPools.get(playerId).getAllManaTotals();
-        }
-        // Only a permanent spell records the toughness its alternative cost sacrificed (refactors entry 100).
-        int alternateCostSacrificedToughness = permanentSpell && usingAlternateCost
+        // Converge: the pool before payment, so the number of distinct colors spent can be counted after it and carried
+        // as the stack entry's X, which the spell's effects and a permanent's enters abilities read.
+        java.util.EnumMap<ManaColor, Integer> convergeSnapshot = needsConvergeValue(gameData, card)
+                ? gameData.playerManaPools.get(playerId).getColoredManaTotals() : null;
+        // Keep the distinct colored payment available to spell-cast triggers such as
+        // Magmablood Archaic, even when the spell itself has no ColorSpentToCast condition.
+        java.util.EnumMap<ManaColor, Integer> colorsSpentSnapshot =
+                gameData.playerManaPools.get(playerId).getAllManaTotals();
+        int alternateCostSacrificedToughness = usingAlternateCost
                 ? computeAlternateCostSacrificedToughness(
                         gameData, alternateHandCast, alternativeObjects.sacrifices())
                 : 0;
@@ -5868,20 +5843,6 @@ public class SpellCastingService {
         if (usingAlternateCost) {
             webSlingingReturnedCreatureManaValue = payAlternativeCost(ctx, origin, alternative, face, prepared,
                     choices, targets, resolvedXValue, castTargetIds, additionalCostMana);
-        } else if (permanentSpell) {
-            // A permanent spell with {X} drops the per-target generic mana (refactors entry 100).
-            phyrexianManaPaidWithLife = paySpellManaCost(gameData, playerId, castCharacteristics, castFace,
-                    castFaceXValue(gameData, castFace, castModalBackFace, resolvedXValue), convokeContributions,
-                    phyrexianLifeCount, kicked,
-                    sacrificeCostReduction + counterCostReduction + delveReduction + targetSubtypeCostReduction
-                            + exileFromHandCostReduction + exileFromGraveyardCostReduction
-                            + tapCreaturesCostReduction, targetingTax,
-                    (hasXCost ? 0 : perTargetCost) + waterbendAdditionalGenericCost,
-                    perTargetManaCost + alternativeAdditionalManaSuffix(additionalCosts, paymentCostSelection)
-                            + (kickerManaFoldedIntoSpellCost ? kickerEffect.cost() : "")
-                            + buybackManaFoldedIntoSpellCost,
-                    escalateManaSuffix, collectEvidenceCostPaid, castTargetIds,
-                    chosenBattlefieldAlternativeManaCost);
         } else {
             int spellCostReduction = targetSubtypeCostReduction + sacrificeCostReduction + counterCostReduction
                     + delveReduction + exileFromHandCostReduction + exileFromGraveyardCostReduction
@@ -5895,7 +5856,7 @@ public class SpellCastingService {
             int perTargetInX = hasXCost && (chosenBattlefieldAlternativeManaCost == null
                     || new ManaCost(chosenBattlefieldAlternativeManaCost).hasX()) ? perTargetCost : 0;
             try {
-                paySpellManaCost(gameData, playerId, castCharacteristics, castFace,
+                phyrexianManaPaidWithLife = paySpellManaCost(gameData, playerId, castCharacteristics, castFace,
                         castFaceXValue(gameData, castFace, castModalBackFace, resolvedXValue)
                                 + perTargetInX, convokeContributions,
                         phyrexianLifeCount, kicked, spellCostReduction, targetingTax,
@@ -5911,7 +5872,7 @@ public class SpellCastingService {
                 // The splice mana could not be folded into the total cost: pay the spell alone and
                 // let the splice payment report which part cannot be afforded.
                 gameData.playerManaPools.put(playerId, new ManaPool(preManaPaymentPool));
-                paySpellManaCost(gameData, playerId, castCharacteristics, castFace,
+                phyrexianManaPaidWithLife = paySpellManaCost(gameData, playerId, castCharacteristics, castFace,
                         castFaceXValue(gameData, castFace, castModalBackFace, resolvedXValue)
                                 + perTargetInX, convokeContributions,
                         phyrexianLifeCount, kicked, spellCostReduction, targetingTax,
@@ -5958,32 +5919,19 @@ public class SpellCastingService {
         }
         AdditionalCostPayment additionalCostPayment = payAdditionalCosts(
                 gameData, player, card, additionalCosts, paymentCostSelection,
-                // A permanent spell's additional costs pay no X life (refactors entry 100).
-                permanentSpell ? 0 : resolvedXValue, resolvedXValue,
-                collectEvidenceMinimumManaValue,
+                resolvedXValue, collectEvidenceMinimumManaValue,
                 !usingAlternateCost);
-        // A permanent spell pays casualty before its repeatable costs (refactors entry 100).
-        int casualtyCopies = 0;
-        if (permanentSpell) {
-            casualtyCopies = payCasualty(gameData, player, card, casualtyValues, casualtyCreatureIds, castSourceZone);
-        }
+        // An additional cost may set X (a sacrificed permanent's mana value, the number of cards exiled).
+        resolvedXValue = additionalCostPayment.resolvedXValue();
+        int casualtyCopies = payCasualty(gameData, player, card, casualtyValues, casualtyCreatureIds, castSourceZone);
         payRepeatableGraveyardExileCost(
                 gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
                 optionalObjects.repeatedExiles(gameData));
         payRepeatableHandDiscardCost(
                 gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
                 optionalObjects.repeatedDiscards(gameData), -1);
-        // Only an instant or sorcery takes the X an additional cost set (refactors entry 100).
-        if (!permanentSpell) {
-            resolvedXValue = additionalCostPayment.resolvedXValue();
-            casualtyCopies = payCasualty(gameData, player, card, casualtyValues, casualtyCreatureIds, castSourceZone);
-        }
-        BeheldCardPayment beholdPayment = null;
-        // Only a permanent spell pays behold (refactors entry 100).
-        if (permanentSpell) {
-            beholdPayment = payBeholdCost(
-                    gameData, player, card, additionalCosts.beholdCost(), costSelection);
-        }
+        BeheldCardPayment beholdPayment = payBeholdCost(
+                gameData, player, card, additionalCosts.beholdCost(), costSelection);
         payPerTargetLifeCost(gameData, player, card, perTargetLifeCost);
         payImposedSacrificeTax(gameData, player, imposedTaxCard, imposedSacrificePermanentIds);
         payTargetingLifeCost(gameData, player, card, targetingLifeTax);
@@ -7073,10 +7021,11 @@ public class SpellCastingService {
     private AdditionalCostPayment payAdditionalCosts(GameData gameData, Player player, Card card,
                                                      AdditionalSpellCostService.ExtractedCosts extractedCosts,
                                                      AdditionalSpellCostService.CostSelection selection,
-                                                     int resolvedXValue, int announcedXValue,
+                                                     int announcedXValue,
                                                      Integer collectEvidenceMinimumManaValue,
                                                      boolean alternativeManaPaidWithBase) {
         AdditionalSpellCostService.ExtractedCosts costs = additionalSpellCostService.withChosenAlternative(extractedCosts, selection, card);
+        int resolvedXValue = announcedXValue;
         if (costs.beholdSelectionCost() != null && selection.beholdHandCardIndices() != null
                 && !selection.beholdHandCardIndices().isEmpty()) {
             List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
@@ -7110,10 +7059,9 @@ public class SpellCastingService {
             payLifeCost(gameData, player, card, new PayLifeCost(lifeInsteadOfMana));
         }
         // The spell's separate sacrifice costs are one sacrifice: the permanents leave as one event (CR 603.10a).
-        int xBeforeSacrifices = resolvedXValue;
         SacrificeCostPayment sacrificeCostPayment = permanentSacrificePaymentSupport.together(gameData, () -> {
             SacrificeCostPayment single = payAllSacrificeCosts(gameData, player, card,
-                    selection.sacrificePermanentId(), costs, xBeforeSacrifices, announcedXValue);
+                    selection.sacrificePermanentId(), costs, announcedXValue);
             paySacrificeChosenPermanentsCost(gameData, player, card, costs.sacrificeMultiplePermanentsCost(),
                     selection.sacrificePermanentIds());
             paySacrificeChosenPermanentsCost(gameData, player, card, costs.sacrificeFractionRoundedUpCost(),
@@ -7919,73 +7867,50 @@ public class SpellCastingService {
      * it was cast from, and the "next instant or sorcery you cast from your hand" rider it takes. A permanent spell is
      * stamped before it goes on the stack, an instant or sorcery once it is there.
      *
-     * <p>A stamp that only one kind of spell gets is guarded by {@code cast.permanentSpell()} and cites refactors entry
-     * 100. The others run for both: those only one kind of spell ever sets are a no-op for the other, because the
-     * value they stamp is then always 0, {@code false} or {@code null}.
+     * <p>The stamps say how the spell was cast, whatever kind of spell it is. Only what a rule gives the permanent a
+     * spell becomes is limited to permanent spells: entering tapped and attacking for sneak (CR 702.190b) and evoke's
+     * "when this permanent enters" (CR 702.74a).
      */
     private void stampCast(GameData gameData, StackEntry entry, CastStamps cast) {
         Card card = cast.card();
         UUID playerId = cast.playerId();
-        boolean permanentSpell = cast.permanentSpell();
+        boolean permanentSpell = entry.getEntryType().isPermanentSpell();
         AlternateHandCast alternateHandCast = cast.alternateHandCast();
-        // An instant or sorcery remembers its convoking creatures first, a permanent spell last (refactors entry 100).
-        if (!permanentSpell) {
-            entry.setConvokeCreatureIds(cast.convokeCreatureIds());
-            rememberConvokeCreatureCards(gameData, entry, cast.convokeCreatureIds());
-        }
-        // The physical card is the printed card in hand: a card cast as a static-effect copy returns
-        // to its owner's hand as printed when it leaves the battlefield. Permanent spells only (refactors entry 100).
-        entry.setPhysicalCard(permanentSpell && cast.printedHandCard() != null
+        entry.setConvokeCreatureIds(cast.convokeCreatureIds());
+        rememberConvokeCreatureCards(gameData, entry, cast.convokeCreatureIds());
+        // The physical card is the printed card in hand: a card cast as a static-effect copy is the printed one again
+        // when it leaves the stack or the battlefield.
+        entry.setPhysicalCard(cast.printedHandCard() != null
                 ? cast.printedHandCard() : cast.physicalSourceCard());
         entry.setPhyrexianManaPaidWithLife(cast.phyrexianManaPaidWithLife());
-        // Only a permanent spell records an alternative cost here, with its kind (refactors entry 100).
-        if (permanentSpell) {
-            entry.setAlternateCost(cast.alternateCostPaid());
-            if (cast.alternativeCostKind() != null) {
-                entry.setAlternativeCost(cast.alternativeCostKind());
-            }
-            entry.setGrantedAlternativeCost(cast.grantedAlternativeCostPaid());
+        entry.setAlternateCost(cast.alternateCostPaid());
+        if (cast.alternativeCostKind() != null) {
+            entry.setAlternativeCost(cast.alternativeCostKind());
         }
+        entry.setGrantedAlternativeCost(cast.grantedAlternativeCostPaid());
         entry.setCastWithMutate(cast.usingAlternateCost() && alternateHandCast != null && alternateHandCast.mutate());
         entry.setSacrificedToughness(cast.alternateCostSacrificedToughness());
         entry.setAdditionalEnterCounters(cast.paidEnterCounters());
         entry.setConspireCopies(cast.conspireCopies());
         entry.setCasualtyCopies(cast.casualtyCopies());
-        // Only a permanent spell is stamped with sneak, warp and web-slinging (refactors entry 100).
-        if (permanentSpell) {
-            if (cast.usingAlternateCost() && !cast.payingUnprintedAlternativeCost() && isSneakAlternateCost(card)) {
-                entry.setEntersTapped(true);
-                entry.setAttackedTargetId(cast.sneakAttackTargetId());
-            }
-            entry.setCastWithWarp(cast.usingWarpAlternativeCost()
-                    || (cast.usingAlternateCost() && !cast.payingUnprintedAlternativeCost()
-                    && card.getKeywords().contains(Keyword.WARP)));
-            entry.setWebSlingingReturnedCreatureManaValue(cast.webSlingingReturnedCreatureManaValue());
-            if (cast.sneakAttackTargetId() != null) {
-                entry.setSneak(true);
-                entry.setEntersTapped(true);
-                entry.setAttackedTargetId(cast.sneakAttackTargetId());
-            }
+        entry.setCastWithWarp(cast.usingWarpAlternativeCost()
+                || (cast.usingAlternateCost() && !cast.payingUnprintedAlternativeCost()
+                && card.getKeywords().contains(Keyword.WARP)));
+        entry.setWebSlingingReturnedCreatureManaValue(cast.webSlingingReturnedCreatureManaValue());
+        if (cast.sneakAttackTargetId() != null) {
+            entry.setSneak(true);
         }
-        // Only an instant or sorcery fixes the controller its first target sets (refactors entry 100).
-        if (!permanentSpell && card.getMultiTargetConstraint() == MultiTargetConstraint.CONTROLLED_BY_FIRST_TARGET
-                && !cast.targetIds().isEmpty()) {
-            entry.setRequiredTargetControllerId(
-                    gameQueryService.findPermanentController(gameData, cast.targetIds().getFirst()));
+        // A permanent spell whose sneak cost was paid enters tapped and attacking (CR 702.190b).
+        if (permanentSpell && (cast.sneakAttackTargetId() != null || cast.usingAlternateCost()
+                && !cast.payingUnprintedAlternativeCost() && isSneakAlternateCost(card))) {
+            entry.setEntersTapped(true);
+            entry.setAttackedTargetId(cast.sneakAttackTargetId());
         }
         entry.tieTargetsToPlayers(targetId -> gameQueryService.findPermanentController(gameData, targetId));
-        // Only an instant or sorcery records that it was cast as an Adventure or Omen (refactors entry 100).
-        if (!permanentSpell && cast.adventure()) {
+        if (cast.adventure()) {
             entry.setCastWithInsetSpellOf(cast.physicalSourceCard());
         }
-        if (permanentSpell) {
-            // A permanent spell records any back face as cast transformed (refactors entry 100).
-            entry.setCastTransformed(cast.castModalBackFace());
-        } else if (cast.castModalBackFace() && cast.physicalSourceCard() != null
-                && !cast.physicalSourceCard().isModalDoubleFaced()) {
-            // A transforming double-faced card's back face is on the stack transformed (CR 712.8a), a modal one's isn't.
-            entry.setCastTransformed(true);
-        }
+        entry.setCastTransformed(cast.castModalBackFace());
         if (cast.kickerAnnounced()) {
             entry.setKicked(true);
         }
@@ -7999,20 +7924,18 @@ public class SpellCastingService {
         // Evoke (CR 702.74a): a permanent cast for its alternate (evoke) cost is flagged so its
         // "when it enters, sacrifice it" ETB trigger fires. Harmless for non-evoke alternate
         // casts (e.g. Demon of Death's Gate), which have no evoke sacrifice ETB effect.
-        // Permanent spells only (refactors entry 100).
         if (permanentSpell && cast.usingAlternateCost() && !cast.usingBestowCost()
                 && !cast.usingGrantedBlitz()
                 && (!cast.payingUnprintedAlternativeCost() || cast.chosenAlternativeCost().evoke())
                 && !cast.usingCollectEvidenceAlternativeCost() && !cast.castingFaceDown()) {
             entry.setEvoked(true);
-            // Prowl (CR 702.76a): flag the entry so a creature's "if its prowl cost was paid" ETB
-            // trigger can gate on it. Only set for actual prowl alternate casts.
-            if (alternateHandCast != null && !alternateHandCast.prowlDamageSubtypes().isEmpty()) {
-                entry.setProwl(true);
-            }
-            if (alternateHandCast != null && alternateHandCast.spectacle()) {
-                entry.setSpectacle(true);
-            }
+        }
+        // Prowl (CR 702.76a) and spectacle: flag the entry so the spell's effects and a permanent's enters abilities can
+        // gate on "if its prowl cost was paid". Only the cost printed on the card counts, not a granted one.
+        if (cast.usingAlternateCost() && !cast.payingUnprintedAlternativeCost() && !cast.castingFaceDown()
+                && alternateHandCast != null) {
+            entry.setProwl(!alternateHandCast.prowlDamageSubtypes().isEmpty());
+            entry.setSpectacle(alternateHandCast.spectacle());
         }
         if (cast.usingBestowCost()) {
             entry.setBestowOriginalCard(cast.bestowOriginalCard());
@@ -8051,8 +7974,7 @@ public class SpellCastingService {
         entry.setCollectEvidenceCostPaid(
                 isCollectEvidenceCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
         entry.setBeholdCostPaid(isBeholdCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
-        // Only an instant or sorcery records the power of what it beheld (refactors entry 100).
-        if (!permanentSpell && cast.beholdPowerSnapshot() != null) {
+        if (cast.beholdPowerSnapshot() != null) {
             entry.setBeholdPower(cast.beholdPowerSnapshot().power());
             entry.setBeholdPermanentId(cast.beholdPowerSnapshot().permanentId());
             entry.setBeholdCardId(cast.beholdPowerSnapshot().cardId());
@@ -8076,19 +7998,6 @@ public class SpellCastingService {
             entry.setRepeatedAdditionalCosts(java.util.Collections.nCopies(
                     cast.extraTargetCount(), cast.additionalCosts().repeatableManaCost().manaCosts().getFirst()));
         }
-        // Prowl (CR 702.76a): flag the sorcery/instant entry so a "if this spell's prowl cost was
-        // paid" SPELL effect can gate on it (e.g. Notorious Throng's extra turn).
-        // Instants and sorceries only (refactors entry 100).
-        if (!permanentSpell && cast.alternateCostPaid()) {
-            entry.setAlternateCost(true);
-            entry.setGrantedAlternativeCost(cast.grantedAlternativeCostPaid());
-            if (alternateHandCast != null && !alternateHandCast.prowlDamageSubtypes().isEmpty()) {
-                entry.setProwl(true);
-            }
-            if (alternateHandCast != null && alternateHandCast.spectacle()) {
-                entry.setSpectacle(true);
-            }
-        }
         // Overload (CR 702.96a): flag the entry so the "target"→"each" text change is applied
         // again when the spell resolves.
         if (cast.overloaded()) {
@@ -8106,13 +8015,9 @@ public class SpellCastingService {
             stampSourceCast(gameData, playerId, entry, card, cast.sourceUse());
         }
         // Mirage flash clause: the permanent this becomes is sacrificed at the next cleanup step
-        // if the spell was cast any time a sorcery couldn't have been cast. Permanent spells only
-        // (refactors entry 100).
-        if (permanentSpell) {
-            entry.setCastWhenSorceryCouldNotBeCast(
-                    castingPermissionService.isUsingCleanupSacrificeFlashPermission(
-                            gameData, playerId, card));
-        }
+        // if the spell was cast any time a sorcery couldn't have been cast.
+        entry.setCastWhenSorceryCouldNotBeCast(
+                castingPermissionService.isUsingCleanupSacrificeFlashPermission(gameData, playerId, card));
         if (cast.beholdPayment() != null) {
             entry.setBeheldCard(cast.beholdPayment().card());
             entry.setBeheldCardOwnerId(cast.beholdPayment().ownerId());
@@ -8120,10 +8025,6 @@ public class SpellCastingService {
                     gameData.exileEntryVersions.getOrDefault(cast.beholdPayment().card().getId(), 0L));
         }
         entry.setModalModeCount(cast.modalModeCount());
-        if (permanentSpell) {
-            entry.setConvokeCreatureIds(cast.convokeCreatureIds());
-            rememberConvokeCreatureCards(gameData, entry, cast.convokeCreatureIds());
-        }
         entry.setGiftPromised(cast.giftPromised());
     }
 
@@ -8134,7 +8035,7 @@ public class SpellCastingService {
      */
     private void completeHandCastAfterGraveyardTargets(GameData gameData, StackEntry spell, CastStamps cast) {
         stampCast(gameData, spell, cast);
-        spellBecomesCast(gameData, cast.playerId(), cast.card(), cast.castModalBackFace());
+        spellBecomesCast(gameData, cast.playerId(), cast.card());
     }
 
     private void stampChosenObject(StackEntry entry,
@@ -8292,8 +8193,9 @@ public class SpellCastingService {
     private SacrificeCostPayment payAllSacrificeCosts(GameData gameData, Player player, Card card,
                                                       UUID sacrificePermanentId,
                                                       AdditionalSpellCostService.ExtractedCosts costs,
-                                                      int resolvedXValue, int announcedXValue) {
+                                                      int announcedXValue) {
         CostContext context = CostContext.spellCast(gameData, player, card);
+        int resolvedXValue = announcedXValue;
         SacrificedPermanent first = null;
         int sacrificedPower = 0;
         int sacrificedToughness = 0;
@@ -16342,15 +16244,7 @@ public class SpellCastingService {
     }
 
     public void finishSpellCast(GameData gameData, UUID playerId, Card card) {
-        finishSpellCast(gameData, playerId, card, false);
-    }
-
-    /**
-     * @param castModalBackFace the spell was cast as the back face of a modal double-faced card, so
-     *                           its spell-cast triggers see the back face's characteristics
-     */
-    private void finishSpellCast(GameData gameData, UUID playerId, Card card, boolean castModalBackFace) {
-        spellBecomesCast(gameData, playerId, card, castModalBackFace);
+        spellBecomesCast(gameData, playerId, card);
         stateBasedActionService.performStateBasedActions(gameData);
         mutationCoordinator.invalidateAllPlayerViews(gameData);
         // No player receives priority after a spell cast while something resolves (CR 608.2g).
@@ -16366,14 +16260,14 @@ public class SpellCastingService {
      * chose them.
      */
     public void spellFromHandBecomesCast(GameData gameData, UUID playerId, Card card) {
-        spellBecomesCast(gameData, playerId, card, false);
+        spellBecomesCast(gameData, playerId, card);
     }
 
     /**
      * CR 601.2i: the spell just put on the stack as {@code card} becomes cast ({@link SpellCastFinalizer}): its entry
      * is the spell on top of the stack, cast from the zone the entry names, else from the hand.
      */
-    private void spellBecomesCast(GameData gameData, UUID playerId, Card card, boolean castModalBackFace) {
+    private void spellBecomesCast(GameData gameData, UUID playerId, Card card) {
         StackEntry castEntry = null;
         if (!gameData.stack.isEmpty()) {
             StackEntry latestEntry = gameData.stack.getLast();
@@ -16383,7 +16277,7 @@ public class SpellCastingService {
         }
         Zone castZone = castEntry != null && castEntry.getSourceZone() != null ? castEntry.getSourceZone() : Zone.HAND;
         spellCastFinalizer.becomesCast(gameData, new SpellCastFinalizer.BecomesCast(
-                playerId, card, castEntry, castZone, castModalBackFace, null, null));
+                playerId, card, castEntry, castZone, null, null));
     }
 
     private void validateBuybackSacrificeCost(GameData gameData, Player player, Card card,

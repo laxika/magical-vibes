@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyControllerCastSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellRetargetEffect;
@@ -96,7 +95,7 @@ public class CopyControllerCastSpellEffectHandler implements NormalEffectHandler
     private void createCopy(GameData gameData, StackEntry entry, CopyControllerCastSpellEffect e,
                             StackEntry spellSnapshot, UUID castingPlayerId, Card spellCard, boolean singleCopy) {
         Card copyCard = copySupport.createCopyCard(spellSnapshot);
-        boolean permanentSpell = isPermanentSpell(spellSnapshot.getEntryType());
+        boolean permanentSpell = spellSnapshot.getEntryType().isPermanentSpell();
         applyCopyExceptions(e, spellSnapshot, copyCard, permanentSpell);
         if (copyCard.hasOtherCardFace()) {
             // Each face of a double-faced spell's copy has the copy effect's exceptions (CR 707.10g).
@@ -183,12 +182,5 @@ public class CopyControllerCastSpellEffectHandler implements NormalEffectHandler
             // The copy's starting loyalty is part of its copiable values; set it before the stack entry freezes the card.
             copyCard.setLoyalty(spellSnapshot.isXValueSetByCastTrigger() ? 0 : spellSnapshot.getXValue());
         }
-    }
-
-    private boolean isPermanentSpell(StackEntryType entryType) {
-        return switch (entryType) {
-            case CREATURE_SPELL, ENCHANTMENT_SPELL, ARTIFACT_SPELL, PLANESWALKER_SPELL, BATTLE_SPELL -> true;
-            case TRIGGERED_ABILITY, ACTIVATED_ABILITY, INSTANT_SPELL, SORCERY_SPELL -> false;
-        };
     }
 }

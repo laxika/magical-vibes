@@ -450,7 +450,7 @@ public class CopySupport {
                 // The parts of a division are the copy's targets as they are the original's.
                 source.isTargetIdsFromAssignments() ? null : sourceTargetIds
         );
-        if (isPermanentSpell(source) && hasBackFaceUp(source) && copyCard.hasOtherCardFace()) {
+        if (source.getEntryType().isPermanentSpell() && hasBackFaceUp(source) && copyCard.hasOtherCardFace()) {
             // The copy of a spell with its back face up is created with its back face up (CR 707.10g).
             copy.setCastTransformed(true);
             copy.setCastCard(copyCard.createRuntimeCopyWithFace(copyCard.getBackFaceCard()));
@@ -603,7 +603,8 @@ public class CopySupport {
      */
     public Card createCopyCard(StackEntry spell) {
         if (!spell.isCastFaceDown()) {
-            return isPermanentSpell(spell) ? createPermanentSpellCopyCard(spell) : createCopyCard(spell.getCard());
+            return spell.getEntryType().isPermanentSpell() ? createPermanentSpellCopyCard(spell)
+                    : createCopyCard(spell.getCard());
         }
         Card copy = createCopyCard(CastingPermissionService.faceDownSpellCharacteristics(spell.getCard()));
         copy.setKeywords(EnumSet.noneOf(Keyword.class));
@@ -623,13 +624,6 @@ public class CopySupport {
                 ? spell.getCard() : physical.getBackFaceCard()));
         copy.setModalDoubleFaced(physical.isModalDoubleFaced());
         return copy;
-    }
-
-    private static boolean isPermanentSpell(StackEntry spell) {
-        return switch (spell.getEntryType()) {
-            case CREATURE_SPELL, ENCHANTMENT_SPELL, ARTIFACT_SPELL, PLANESWALKER_SPELL, BATTLE_SPELL -> true;
-            case TRIGGERED_ABILITY, ACTIVATED_ABILITY, INSTANT_SPELL, SORCERY_SPELL -> false;
-        };
     }
 
     /** Whether {@code spell} was put on the stack with its back face up (CR 712.8a, 712.8c). */
