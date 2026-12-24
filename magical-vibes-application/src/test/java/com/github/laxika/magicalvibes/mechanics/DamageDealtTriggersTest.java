@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.AbilityZones;
+import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Emblem;
@@ -19,9 +21,13 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
+import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
@@ -29,6 +35,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -221,5 +228,100 @@ class DamageDealtTriggersTest extends BaseCardTest {
 
     private List<StackEntry> entriesOf(Card source) {
         return gd.stack.stream().filter(entry -> entry.getCard() == source).toList();
+    }
+
+    @Test
+    @DisplayName("An emblem's \"a source you control deals damage to an opponent\" ability triggers")
+    void emblemSeesDamageItsControllersSourcesDeal() {
+        Card source = emblemOf(player1.getId(), Triggers.sourceYouControlDealsDamageToOpponent());
+
+        shock(player2.getId());
+
+        assertThat(entriesOf(source)).singleElement().extracting(StackEntry::getEventValue).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A source that deals damage to several creatures at once triggers \"a source deals damage\" once, with all of it")
+    void sourceDealingDamageToSeveralTriggersOnce() {
+        Card watcher = watcher(Triggers.sourceDealsDamage());
+        harness.addToBattlefield(player1, watcher);
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of(new BlasphemousAct()));
+        harness.addMana(player2, ManaColor.RED, 9);
+        harness.forceActivePlayer(player2);
+
+        harness.castAndResolveSorcery(player2, 0, 0);
+
+        assertThat(entriesOf(watcher)).singleElement().extracting(StackEntry::getEventValue).isEqualTo(26);
+    }
+
+    @Test
+    @DisplayName("A creature that left the battlefield before it deals damage has no \"this deals damage\" ability to trigger")
+    void departedSourceHasNoAbilityOfItsOwn() {
+        Card dealer = watcher(Triggers.dealsDamage());
+        dealer.addActivatedAbility(new ActivatedAbility(false, null,
+                List.of(new SacrificeSelfCost(), DealDamageEffect.toAnyTarget(1)), "Sacrifice this: 1 damage"));
+        harness.addToBattlefield(player1, dealer);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 19);
+        assertThat(entriesOf(dealer)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A delayed \"until end of turn, whenever a source you control deals damage to an opponent\" ability triggers")
+    void delayedAbilitySeesDamageItsControllersSourcesDeal() {
+        Card spell = new Card();
+        spell.setName("Delaying Spell");
+        spell.setType(CardType.INSTANT);
+        spell.setManaCost("{R}");
+        spell.addSpellEffect(new RegisterGlobalTriggeredAbilityEffect(new TriggeredAbility(
+                Triggers.sourceYouControlDealsDamageToOpponent(), new GainLifeEffect(new EventValue()))));
+        harness.setHand(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0);
+
+        shock(player1.getId());
+        assertThat(gd.stack).isEmpty();
+
+        shock(player2.getId());
+        resolveAllTriggers();
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("A card in a graveyard watches damage only with an ability that says it functions there")
+    void graveyardAbilitySeesDamageOnlyWhereItFunctions() {
+        Card functioning = watcher(Triggers.dealtDamage());
+        functioning.addTrigger(new TriggerCondition(Triggers.sourceYouControlDealsDamageToOpponent(),
+                AbilityZones.GRAVEYARD), TriggerOptions.DEFAULT, new GainLifeEffect(new EventValue()));
+        Card other = watcher(Triggers.sourceYouControlDealsDamageToOpponent());
+        harness.setGraveyard(player1, List.of(functioning, other));
+
+        shock(player2.getId());
+
+        assertThat(entriesOf(functioning)).singleElement().extracting(StackEntry::getEventValue).isEqualTo(2);
+        assertThat(entriesOf(other)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A face-down creature's granted ability doesn't tell its name on the stack or in the log")
+    void faceDownCreaturesAbilityHidesItsName() {
+        Card hidden = new HillGiant();
+        Permanent dealer = addCreatureReady(player1, hidden);
+        dealer.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+        PermanentGrants.ability(gd, dealer,
+                new TriggeredAbility(Triggers.dealsDamage(), new GainLifeEffect(new EventValue())));
+        gd.gameLog.clear();
+
+        dealer.setAttacking(true);
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> resolveCombat(player1));
+
+        assertThat(entriesOf(hidden)).singleElement()
+                .satisfies(entry -> assertThat(entry.getDescription()).doesNotContain(hidden.getName()));
+        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().endsWith("ability triggers."))
+                .hasSize(1).noneMatch(entry -> entry.plainText().contains(hidden.getName()));
     }
 }

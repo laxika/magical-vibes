@@ -28,11 +28,8 @@ public class VraskaSwarmsEminence extends Card {
     public VraskaSwarmsEminence() {
         CardEffect putCounterOnDealer = new PutCountersEffect(
                 Subjects.triggering(), CounterType.PLUS_ONE_PLUS_ONE);
-        addTrigger(List.of(
-                        Triggers.sourceYouControlDealsDamageToPlayer()
-                                .withFilter(new PermanentHasKeywordPredicate(Keyword.DEATHTOUCH)),
-                        Triggers.creatureYouControlDealsDamageToPlaneswalker()
-                                .withFilter(new PermanentHasKeywordPredicate(Keyword.DEATHTOUCH))),
+        addTrigger(Triggers.creatureYouControlDealsDamageToPlayerOrPlaneswalker()
+                        .withFilter(new PermanentHasKeywordPredicate(Keyword.DEATHTOUCH)),
                 putCounterOnDealer);
 
         List<Ability> assassinTokenEffects = List.of(

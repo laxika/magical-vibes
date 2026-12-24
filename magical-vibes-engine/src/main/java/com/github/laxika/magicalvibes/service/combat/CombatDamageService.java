@@ -541,7 +541,7 @@ public class CombatDamageService {
         gameData.combatDamageAssignmentModeChoices.clear();
         for (DamageDealtEvent.ToPlayer damage : damageToPlayers(state)) {
             // Each commander among the cards of a melded or merged permanent dealt it (CR 903.3b, 903.3c, 903.10a).
-            for (Card commander : gameData.commanderCardsOf(damage.opponentDealer())) {
+            for (Card commander : gameData.commanderCardsOf(damage.sourcePermanent())) {
                 gameData.commanderDamageReceived.computeIfAbsent(damage.playerId(), id -> new HashMap<>())
                         .merge(commander.getId(), damage.damage(), Integer::sum);
             }
@@ -1376,11 +1376,9 @@ public class CombatDamageService {
 
     /** Records which permanents dealt damage, combat damage, this turn, once the step's abilities have triggered. */
     private static void recordCombatDamageBySource(GameData gameData, CombatDamageState state) {
-        for (DamageDealtEvent damage : state.dealt) {
-            UUID sourceId = damage instanceof DamageDealtEvent.ToPlayer toPlayer ? toPlayer.sourceId()
-                    : ((DamageDealtEvent.ToPermanent) damage).sourceId();
-            gameData.permanentsThatHaveDealtDamage.add(sourceId);
-            gameData.permanentsThatHaveDealtCombatDamage.add(sourceId);
+        for (DamageDealtEvent.Hit damage : state.dealt) {
+            gameData.permanentsThatHaveDealtDamage.add(damage.sourceId());
+            gameData.permanentsThatHaveDealtCombatDamage.add(damage.sourceId());
         }
     }
 

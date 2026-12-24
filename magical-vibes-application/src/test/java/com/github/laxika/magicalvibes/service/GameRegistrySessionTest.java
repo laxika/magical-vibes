@@ -89,15 +89,16 @@ class GameRegistrySessionTest {
         Permanent permanent = new Permanent(new Card());
         root.playerBattlefields.put(player, new java.util.ArrayList<>(java.util.List.of(permanent)));
         root.pendingCombatDamageState = new CombatDamageState();
-        root.pendingCombatDamageState.dealt.add(new DamageDealtEvent.ToPermanent(permanent, 2, null, player,
-                permanent.getCard(), permanent.getId(), permanent, permanent, player, player, 0, false));
+        root.pendingCombatDamageState.dealt.add(new DamageDealtEvent.ToPermanent(
+                new DamageDealtEvent.Dealer(permanent.getCard(), permanent.getId(), permanent, player, null),
+                permanent, player, 2, 0));
         GameData copy = root.simulationCopy();
         Permanent copiedPermanent = copy.playerBattlefields.get(player).getFirst();
         assertThat(copiedPermanent).isNotSameAs(permanent);
         DamageDealtEvent.ToPermanent dealt =
                 (DamageDealtEvent.ToPermanent) copy.pendingCombatDamageState.dealt.getFirst();
         assertThat(dealt.target()).isSameAs(copiedPermanent);
-        assertThat(dealt.dealer()).isSameAs(copiedPermanent);
+        assertThat(dealt.sourcePermanent()).isSameAs(copiedPermanent);
         assertThat(dealt.damage()).isEqualTo(2);
         copy.pendingCombatDamageState.dealt.clear();
         assertThat(root.pendingCombatDamageState.dealt).hasSize(1);

@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.trigger.CombatTrigger;
 import com.github.laxika.magicalvibes.model.trigger.ControlChangeTrigger;
 import com.github.laxika.magicalvibes.model.trigger.CounterTrigger;
 import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger;
-import com.github.laxika.magicalvibes.model.trigger.DamageTrigger;
 import com.github.laxika.magicalvibes.model.trigger.DayNightTrigger;
 import com.github.laxika.magicalvibes.model.trigger.FinalChapterTrigger;
 import com.github.laxika.magicalvibes.model.trigger.LibraryTrigger;
@@ -221,8 +220,7 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
                 if (!combat.isEmpty() && combat.stream().noneMatch(TriggeredAbility::readsOneOrMore)) {
                     throw new IllegalArgumentException("No combat collector reads \"one or more\" for " + conditions);
                 }
-                if (conditions.stream().anyMatch(condition -> condition.trigger() instanceof DamageTrigger
-                        || condition.trigger() instanceof DamageDealtTrigger)) {
+                if (conditions.stream().anyMatch(condition -> condition.trigger() instanceof DamageDealtTrigger)) {
                     throw new IllegalArgumentException("No damage collector reads \"one or more\" for " + conditions);
                 }
                 if (conditions.stream().anyMatch(condition -> condition.trigger() instanceof CounterTrigger)) {
@@ -274,7 +272,7 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
     private static boolean readsOneOrMore(CombatTrigger trigger) {
         return switch (trigger.event()) {
             case BLOCKS, BECOMES_BLOCKED, COMBAT_DAMAGE_TO_YOU, COMBAT_DAMAGE_TO_OPPONENT -> true;
-            case COMBAT_DAMAGE_TO_PLAYER, COMBAT_DAMAGE_TO_PLAYER_OR_BATTLE, COMBAT_DAMAGE_TO_PLAYER_OR_PLANESWALKER ->
+            case COMBAT_DAMAGE_TO_PLAYER, COMBAT_DAMAGE_TO_PLAYER_OR_BATTLE ->
                     trigger.relation() == ObjectRelation.YOU_CONTROL
                             || trigger.equals(Triggers.creatureWithSameNameDealsCombatDamageToPlayer());
             default -> false;

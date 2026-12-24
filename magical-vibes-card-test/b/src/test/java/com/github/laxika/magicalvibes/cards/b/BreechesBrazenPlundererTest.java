@@ -6,9 +6,11 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HermeticStudy;
 import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.cards.d.Divination;
+import com.github.laxika.magicalvibes.cards.l.LukkaCoppercoatOutcast;
 import com.github.laxika.magicalvibes.cards.t.TalasScout;
 import com.github.laxika.magicalvibes.cards.m.MatterReshaper;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -26,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BreechesBrazenPlunderer.class, TalasScout.class, GrizzlyBears.class,
         HermeticStudy.class, Divination.class, Forest.class, FanaticalFirebrand.class,
-        MatterReshaper.class, Humble.class})
+        MatterReshaper.class, Humble.class, LukkaCoppercoatOutcast.class})
 class BreechesBrazenPlundererTest extends BaseCardTest {
 
     @Test
@@ -264,5 +266,25 @@ class BreechesBrazenPlundererTest extends BaseCardTest {
         harness.assertLife(player2, 19);
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
         assertThat(gd.exilePlayPermissionHolders()).containsEntry(topCard.getId(), player1.getId());
+    }
+
+    @Test
+    @DisplayName("Two Pirates dealing noncombat damage to an opponent at the same time exile one card")
+    void simultaneousNoncombatDamageTriggersOnce() {
+        Card first = new Divination();
+        Card second = new Forest();
+        harness.setLibrary(player2, List.of(first, second));
+        addCreatureReady(player1, new BreechesBrazenPlunderer());
+        addCreatureReady(player1, new TalasScout());
+        Permanent lukka = harness.addToBattlefieldAndReturn(player1, new LukkaCoppercoatOutcast());
+        lukka.setCounterCount(CounterType.LOYALTY, 7);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(lukka), 2, null, null);
+        resolveAllTriggers();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(first);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(second);
     }
 }

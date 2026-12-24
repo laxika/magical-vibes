@@ -28,7 +28,8 @@ public class VraskaTheUnseen extends Card {
         addActivatedAbility(new ActivatedAbility(
                 +1,
                 List.of(RegisterGlobalTriggeredAbilityEffect.untilYourNextTurn(new TriggeredAbility(
-                        Triggers.creatureDealsCombatDamageToThisPlaneswalker(), new DestroyTargetPermanentEffect()))),
+                        Triggers.creatureDealsCombatDamageToThisPlaneswalker(),
+                        new DestroyTargetPermanentEffect(Subjects.triggering())))),
                 "+1: Until your next turn, whenever a creature deals combat damage to Vraska, destroy that creature."
         ));
 

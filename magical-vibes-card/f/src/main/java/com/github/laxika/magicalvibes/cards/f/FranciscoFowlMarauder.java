@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ExploreEffect;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -17,8 +18,9 @@ public class FranciscoFowlMarauder extends Card {
         addStaticEffect(new CantBlockEffect());
 
         // Whenever one or more Pirates you control deal damage to a player, Francisco explores.
-        addTrigger(Triggers.creaturesYouControlDealDamageToPlayer()
-                        .withFilter(new PermanentHasSubtypePredicate(CardSubtype.PIRATE)),
+        addTrigger(Triggers.oneOrMoreSourcesYouControlDealDamageToPlayer()
+                        .withFilter(new PermanentHasSubtypePredicate(CardSubtype.PIRATE))
+                        .withDamageSourceSpellFilter(new CardSubtypePredicate(CardSubtype.PIRATE)),
                 new ExploreEffect());
     }
 }

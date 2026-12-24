@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.cards.f.FanaticalFirebrand;
 import com.github.laxika.magicalvibes.cards.g.GiantCockroach;
 import com.github.laxika.magicalvibes.cards.p.Pyromancy;
 import com.github.laxika.magicalvibes.cards.t.ThornwindFaeries;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({NoMercy.class, ThornwindFaeries.class, GiantCockroach.class, Pyromancy.class})
+@CardUsed({NoMercy.class, ThornwindFaeries.class, GiantCockroach.class, Pyromancy.class, FanaticalFirebrand.class})
 class NoMercyTest extends BaseCardTest {
 
     @Test
@@ -146,5 +147,21 @@ class NoMercyTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(first, second);
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .filteredOn(card -> card.getName().equals("Giant Cockroach")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("A creature sacrificed to pay for its damage still triggers No Mercy")
+    void departedCreatureStillTriggers() {
+        harness.addToBattlefield(player2, new NoMercy());
+        addCreatureReady(player1, new FanaticalFirebrand());
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 19);
+        assertThat(gd.stack).singleElement().satisfies(entry ->
+                assertThat(entry.getControllerId()).isEqualTo(player2.getId()));
+        resolveAllTriggers();
+        harness.assertInGraveyard(player1, "Fanatical Firebrand");
     }
 }

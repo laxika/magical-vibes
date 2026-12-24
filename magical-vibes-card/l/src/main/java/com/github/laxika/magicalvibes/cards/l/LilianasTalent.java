@@ -40,6 +40,6 @@ public class LilianasTalent extends Card {
                 new PermanentIsPlaneswalkerPredicate()));
 
         addTrigger(Triggers.creatureDealsDamageToEnchantedPlaneswalker(),
-                new DestroyTargetPermanentEffect());
+                new DestroyTargetPermanentEffect(Subjects.triggering()));
     }
 }

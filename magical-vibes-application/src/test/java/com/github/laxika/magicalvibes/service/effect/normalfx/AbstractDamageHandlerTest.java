@@ -46,7 +46,6 @@ abstract class AbstractDamageHandlerTest {
     @Mock protected PredicateEvaluationService predicateEvaluationService;
     @Mock protected GameLogService gameLogService;
     @Mock protected PermanentRemovalService permanentRemovalService;
-    @Mock protected com.github.laxika.magicalvibes.service.trigger.pipeline.DamageTriggers damageTriggers;
     @Mock protected LifeSupport lifeSupport;
     @Mock protected com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService conditionEvaluationService;
     /** Real journal: it keeps its state on {@link GameData}, so with no journal open every event is untracked. */
@@ -74,7 +73,6 @@ abstract class AbstractDamageHandlerTest {
         gd = game.gameData();
         amountEvaluationService = new AmountEvaluationService(predicateEvaluationService, gameQueryService);
         // Field-injected (@Lazy) in production, so constructor injection leaves it out.
-        org.springframework.test.util.ReflectionTestUtils.setField(damageSupport, "damageTriggers", damageTriggers);
         // The production rule: the source permanent's controller (looked up on the battlefields), else its last
         // known controller, else the entry's.
         lenient().when(gameQueryService.findDamageSourceController(eq(gd), any(), any())).thenAnswer(inv -> {
@@ -219,10 +217,18 @@ abstract class AbstractDamageHandlerTest {
                 .map(com.github.laxika.magicalvibes.model.rules.DamageDealtEvent.class::cast).toList();
     }
 
+    /** The damage the handler dealt, one hit for each source and recipient, in order. */
+    protected java.util.List<com.github.laxika.magicalvibes.model.rules.DamageDealtEvent.Hit> damageHits() {
+        return damageEvents().stream()
+                .filter(com.github.laxika.magicalvibes.model.rules.DamageDealtEvent.DealtTogether.class::isInstance)
+                .map(com.github.laxika.magicalvibes.model.rules.DamageDealtEvent.DealtTogether.class::cast)
+                .flatMap(event -> event.hits().stream()).toList();
+    }
+
     /** Asserts the handler emitted the damage event of {@code damage} dealt to {@code target} by the source named. */
     protected void assertDamageToPermanent(Permanent target, int damage, UUID sourceControllerId, Card sourceCard,
                                            UUID sourceId) {
-        org.assertj.core.api.Assertions.assertThat(damageEvents()).anySatisfy(event ->
+        org.assertj.core.api.Assertions.assertThat(damageHits()).anySatisfy(event ->
                 org.assertj.core.api.Assertions.assertThat(event)
                         .isInstanceOfSatisfying(com.github.laxika.magicalvibes.model.rules.DamageDealtEvent.ToPermanent.class,
                                 dealt -> {
@@ -237,7 +243,7 @@ abstract class AbstractDamageHandlerTest {
 
     /** Asserts the handler emitted the damage event of {@code damage} dealt to the player {@code playerId}. */
     protected void assertDamageToPlayer(UUID playerId, int damage) {
-        org.assertj.core.api.Assertions.assertThat(damageEvents()).anySatisfy(event ->
+        org.assertj.core.api.Assertions.assertThat(damageHits()).anySatisfy(event ->
                 org.assertj.core.api.Assertions.assertThat(event)
                         .isInstanceOfSatisfying(com.github.laxika.magicalvibes.model.rules.DamageDealtEvent.ToPlayer.class,
                                 dealt -> {

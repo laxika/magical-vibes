@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -68,9 +69,11 @@ class DamageAndTargetCollectorAbilityStackObjectTest extends BaseCardTest {
         Card card = watcher("Damage Dealer");
         card.addTrigger(Triggers.dealsDamageToPlayer(), new DrawCardEffect(1), new GainLifeEffect(1));
         Permanent dealer = addCreatureReady(player1, card);
+        DamageDealtEvent.Dealer source = new DamageDealtEvent.Dealer(card, dealer.getId(), dealer, player1.getId(),
+                null);
 
-        harness.inMutationScope(() -> damageCollectors().checkSourceDealsDamageToPlayerTriggers(gd, dealer,
-                player1.getId(), player2.getId(), 2));
+        harness.inMutationScope(() -> damageCollectors().trigger(gd, new DamageDealtEvent.DealtTogether(
+                List.of(new DamageDealtEvent.ToPlayer(source, player2.getId(), 2)))));
 
         assertThat(entriesOf("Damage Dealer")).singleElement()
                 .satisfies(entry -> assertThat(entry.getEffectsToResolve()).hasSize(2));
@@ -85,8 +88,8 @@ class DamageAndTargetCollectorAbilityStackObjectTest extends BaseCardTest {
         addCreatureReady(player1, card);
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> damageCollectors().checkDamageDealtToControllerTriggers(gd, player1.getId(),
-                bears.getId(), true));
+        harness.inMutationScope(() -> damageCollectors().checkCombatDamageToYouTriggers(gd, player1.getId(),
+                bears.getId(), new HashSet<>(), 2));
 
         assertThat(entriesOf("Damage Watcher")).hasSize(2)
                 .allSatisfy(entry -> assertThat(entry.getEffectsToResolve()).hasSize(1));
@@ -106,10 +109,10 @@ class DamageAndTargetCollectorAbilityStackObjectTest extends BaseCardTest {
         HashSet<String> firedThisStep = new HashSet<>();
 
         harness.inMutationScope(() -> {
-            damageCollectors().checkDamageDealtToControllerTriggers(gd, player1.getId(), first.getId(), true,
-                    firedThisStep);
-            damageCollectors().checkDamageDealtToControllerTriggers(gd, player1.getId(), second.getId(), true,
-                    firedThisStep);
+            damageCollectors().checkCombatDamageToYouTriggers(gd, player1.getId(), first.getId(),
+                    firedThisStep, 2);
+            damageCollectors().checkCombatDamageToYouTriggers(gd, player1.getId(), second.getId(),
+                    firedThisStep, 2);
         });
 
         assertThat(entriesOf("Batch Damage Watcher")).hasSize(2);

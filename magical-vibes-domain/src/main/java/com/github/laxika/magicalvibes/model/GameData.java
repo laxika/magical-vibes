@@ -1346,11 +1346,6 @@ public class GameData {
     /** Pending Eye for an Eye reflected damage to deal after a shield matches (populated by
      *  DamagePreventionService, consumed by the damage-dealing services). */
     public final List<EyeForAnEyeReflection> pendingEyeForAnEyeReflections = Collections.synchronizedList(new ArrayList<>());
-    /** Per-source damage accumulated during one non-combat damage event (a single stack-entry
-     *  resolution), keyed by the damage source card's id. Flushed after the resolution completes so a
-     *  global "whenever a [color] source deals damage" watcher (Justice) reflects the summed total
-     *  once per source (CR ruling). Combat damage batches separately via {@code combatDamageDealt}. */
-    public final Map<UUID, PendingSourceDamage> pendingSourceDamageForReflection = new LinkedHashMap<>();
     /** Lifelink gains summed per source and player during the open damage event of a resolution;
      *  applied as one life-gain event each when that damage event ends. */
     public final List<PendingLifelinkGain> pendingLifelinkGains = new ArrayList<>();
@@ -1360,9 +1355,6 @@ public class GameData {
      * (CR 120.4d).
      */
     public final Map<UUID, Integer> pendingFlooredDamage = new LinkedHashMap<>();
-    /** The noncombat damage each permanent dealt in the open damage event of a resolution, by the permanent's id;
-     *  "whenever enchanted creature deals damage" triggers once with the total as that event ends. */
-    public final Map<UUID, Integer> pendingDamageDealtByPermanents = new LinkedHashMap<>();
     /** The noncombat damage dealt in the open damage event of a resolution, one event for each source and recipient;
      *  the abilities that see damage dealt trigger on all of it together as that event ends (CR 603.2c). */
     public final List<com.github.laxika.magicalvibes.model.rules.DamageDealtEvent.Hit> pendingDamageDealt =

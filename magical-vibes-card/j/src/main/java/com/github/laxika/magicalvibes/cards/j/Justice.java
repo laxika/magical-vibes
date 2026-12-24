@@ -33,7 +33,7 @@ public class Justice extends Card {
                         .withFilter(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentColorInPredicate(Set.of(CardColor.RED)))))
-                        .withSpellFilter(new CardColorPredicate(CardColor.RED)),
+                        .withDamageSourceSpellFilter(new CardColorPredicate(CardColor.RED)),
                 DealDamageEffect.to(Subjects.controllerOf(Subjects.triggering()), new EventValue()));
     }
 }

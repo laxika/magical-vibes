@@ -464,8 +464,8 @@ class GameDataDeepCopyTest {
     void deepCopyKeepsDamageDealtAtOnce() {
         StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, new GrizzlyBears(),
                 player1.getId(), "Damage", List.of());
-        gd.damageDealtAtOnce = new java.util.ArrayList<>(List.of(new DamageDealtEvent.ToPlayer(player2.getId(), 2,
-                entry, entry.getCard(), player1.getId(), null, null, null, null, null)));
+        gd.damageDealtAtOnce = new java.util.ArrayList<>(List.of(new DamageDealtEvent.ToPlayer(
+                new DamageDealtEvent.Dealer(entry.getCard(), null, null, player1.getId(), entry), player2.getId(), 2)));
         gd.damageDealtAtOnceDepth = 1;
 
         GameData copy = gd.simulationCopy();
@@ -480,27 +480,14 @@ class GameDataDeepCopyTest {
     void deepCopyKeepsPendingDamageDealt() {
         StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, new GrizzlyBears(),
                 player1.getId(), "Damage", List.of());
-        gd.pendingDamageDealt.add(new DamageDealtEvent.ToPlayer(player2.getId(), 2, entry, entry.getCard(),
-                player1.getId(), null, null, null, null, null));
+        gd.pendingDamageDealt.add(new DamageDealtEvent.ToPlayer(
+                new DamageDealtEvent.Dealer(entry.getCard(), null, null, player1.getId(), entry), player2.getId(), 2));
 
         GameData copy = gd.simulationCopy();
         assertThat(copy.pendingDamageDealt).hasSize(1);
         copy.pendingDamageDealt.clear();
 
         assertThat(gd.pendingDamageDealt).hasSize(1);
-    }
-
-    @Test
-    @DisplayName("Deep copy keeps the damage each permanent dealt in the open damage event, in an independent map")
-    void deepCopyKeepsPendingDamageDealtByPermanents() {
-        UUID sourceId = UUID.randomUUID();
-        gd.pendingDamageDealtByPermanents.put(sourceId, 2);
-
-        GameData copy = gd.simulationCopy();
-
-        assertThat(copy.pendingDamageDealtByPermanents).containsEntry(sourceId, 2);
-        copy.pendingDamageDealtByPermanents.clear();
-        assertThat(gd.pendingDamageDealtByPermanents).containsEntry(sourceId, 2);
     }
 
     @Test

@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HermeticStudy;
 import com.github.laxika.magicalvibes.cards.d.DaringBuccaneer;
+import com.github.laxika.magicalvibes.cards.r.RakdosCharm;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -20,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({FranciscoFowlMarauder.class, DaringBuccaneer.class, Forest.class,
-        GrizzlyBears.class, HermeticStudy.class})
+        GrizzlyBears.class, HermeticStudy.class, RakdosCharm.class})
 class FranciscoFowlMarauderTest extends BaseCardTest {
 
     @Test
@@ -169,5 +171,22 @@ class FranciscoFowlMarauderTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(land);
         assertThat(francisco.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Two Pirates dealing noncombat damage to one player at the same time trigger Francisco once")
+    void simultaneousNoncombatDamageToOnePlayerTriggersOnce() {
+        Permanent francisco = harness.addToBattlefieldAndReturn(player1, new FranciscoFowlMarauder());
+        harness.addToBattlefield(player1, new DaringBuccaneer());
+        harness.setLibrary(player1, List.of());
+        harness.setHand(player1, List.of(new RakdosCharm()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, 2, null);
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 18);
+        assertThat(francisco.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

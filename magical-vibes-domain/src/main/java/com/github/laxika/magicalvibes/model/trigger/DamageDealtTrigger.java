@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.DamageMatch.DamageKind;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicate;
 
 import java.util.List;
@@ -31,6 +32,8 @@ public record DamageDealtTrigger(Source source, Recipient recipient, DamageKind 
     public enum Per {
         /** Once for each source and each recipient: "whenever a source deals damage to this creature". */
         SOURCE_AND_RECIPIENT,
+        /** Once for each source, for all it deals to whatever it deals it: "whenever this creature deals damage". */
+        SOURCE,
         /** Once for each recipient, however many sources deal it damage: "whenever this creature is dealt damage". */
         RECIPIENT,
         /** Once for the event: "whenever one or more opponents are dealt noncombat damage". */
@@ -38,21 +41,50 @@ public record DamageDealtTrigger(Source source, Recipient recipient, DamageKind 
     }
 
     /**
-     * Which sources' damage counts: every source's without a filter; with one, only that of a source of a kind it has
-     * a filter for, judged as it deals the damage (as it last existed once it has left the battlefield, CR 608.2h)
-     * with the ability's source as the filter's source.
+     * Which sources' damage counts, judged as the source deals the damage (as it last existed once it has left the
+     * battlefield, CR 608.2h) with the ability's source as the filters' source. Without a filter every source the
+     * relation allows counts; with one, only a source of a kind it has a filter for.
      *
-     * @param permanent what a permanent that deals the damage must be, or {@code null}
-     * @param spell     what a spell that deals the damage must be, or {@code null}. A spell (CR 112.1) is the source
-     *                  only of the damage it deals itself as it resolves; the source of an activated or triggered
-     *                  ability never is one, even a card outside the battlefield (CR 113.7)
+     * @param relation     how the source relates to the ability's source: {@link ObjectRelation#THIS} (for a delayed
+     *                     ability the permanent it is about, CR 603.7c), {@link ObjectRelation#ENCHANTED} and
+     *                     {@link ObjectRelation#EQUIPPED} for the permanent it is attached to, or a relation about the
+     *                     source's controller as it deals the damage
+     * @param permanent    what a permanent that deals the damage must be, or {@code null}
+     * @param spell        what a spell that deals the damage must be, or {@code null}. A spell (CR 112.1) is the source
+     *                     only of the damage it deals itself as it resolves; the source of an activated or triggered
+     *                     ability never is one, even a card outside the battlefield (CR 113.7)
+     * @param nonPermanent what a source that isn't a permanent must be, a spell or a card that deals damage from
+     *                     another zone through its ability, or {@code null}; never together with {@code spell}
      */
-    public record Source(PermanentPredicate permanent, CardPredicate spell) {
+    public record Source(ObjectRelation relation, PermanentPredicate permanent, CardPredicate spell,
+                         CardPredicate nonPermanent) {
 
-        public static final Source ANY = new Source(null, null);
+        public static final Source ANY = of(ObjectRelation.ANY, null);
+
+        public Source {
+            Objects.requireNonNull(relation, "relation");
+            switch (relation) {
+                case ANY, THIS, ENCHANTED, EQUIPPED, YOU_CONTROL, ANOTHER_YOU_CONTROL, OPPONENT_CONTROLS -> {
+                }
+                default -> throw new IllegalArgumentException("Not a damage source's relation: " + relation);
+            }
+            if (spell != null && nonPermanent != null) {
+                throw new IllegalArgumentException("A nonpermanent-source filter covers spells too: " + spell);
+            }
+        }
+
+        /** The sources that relate to the ability's source as {@code relation} says, or its permanents among them. */
+        public static Source of(ObjectRelation relation, PermanentPredicate permanent) {
+            return new Source(relation, permanent, null, null);
+        }
 
         public boolean filtered() {
-            return permanent != null || spell != null;
+            return permanent != null || spell != null || nonPermanent != null;
+        }
+
+        /** Whether the trigger names the source ("a source you control deals damage"), not only the recipient. */
+        public boolean named() {
+            return relation != ObjectRelation.ANY || filtered();
         }
     }
 
@@ -68,9 +100,13 @@ public record DamageDealtTrigger(Source source, Recipient recipient, DamageKind 
      * @param permanent what a damaged permanent must be, or {@code null} for any
      * @param player    the player dealt the damage, or {@code null} when damage to a player doesn't count
      * @param playerFilter what a damaged player must be, or {@code null} for any
+     * @param onlyTarget whether the damaged permanent must be the only target of the spell that deals the damage
      */
     public record Recipient(ObjectRelation relation, PermanentPredicate permanent, DamagedPlayer player,
-                            PlayerPredicate playerFilter) {
+                            PlayerPredicate playerFilter, boolean onlyTarget) {
+
+        /** Whatever is dealt the damage. */
+        public static final Recipient ANYTHING = new Recipient(ObjectRelation.ANY, null, DamagedPlayer.ANY, null);
 
         public Recipient {
             if (relation == null && player == null) {
@@ -88,12 +124,21 @@ public record DamageDealtTrigger(Source source, Recipient recipient, DamageKind 
             }
         }
 
+        public Recipient(ObjectRelation relation, PermanentPredicate permanent, DamagedPlayer player,
+                         PlayerPredicate playerFilter) {
+            this(relation, permanent, player, playerFilter, false);
+        }
+
         public static Recipient permanent(ObjectRelation relation, PermanentPredicate filter) {
             return new Recipient(relation, filter, null, null);
         }
 
         public static Recipient player(DamagedPlayer player) {
             return new Recipient(null, null, player, null);
+        }
+
+        private Recipient withPermanent(PermanentPredicate filter) {
+            return new Recipient(relation, and(permanent, filter), player, playerFilter, onlyTarget);
         }
     }
 
@@ -105,10 +150,6 @@ public record DamageDealtTrigger(Source source, Recipient recipient, DamageKind 
         if (excess && recipient.relation() == null) {
             throw new IllegalArgumentException("Only a permanent is dealt excess damage: " + recipient);
         }
-        if (source.filtered() && per != Per.SOURCE_AND_RECIPIENT) {
-            throw new IllegalArgumentException("A trigger on the source of the damage triggers once for each source: "
-                    + source);
-        }
     }
 
     /** This trigger once for each source of the damage: "whenever a source deals damage to this creature". */
@@ -116,13 +157,33 @@ public record DamageDealtTrigger(Source source, Recipient recipient, DamageKind 
         return new DamageDealtTrigger(source, recipient, kind, Per.SOURCE_AND_RECIPIENT, excess);
     }
 
-    /** This trigger on a damaged permanent that also matches {@code filter}: "whenever a Dinosaur you control is dealt damage". */
+    /** This trigger once for all a source deals: "whenever this creature deals damage to one or more creatures". */
+    public DamageDealtTrigger toOneOrMore() {
+        return new DamageDealtTrigger(source, recipient, kind, Per.SOURCE, excess);
+    }
+
+    /** This trigger for combat damage only: "whenever this creature deals combat damage to a creature". */
+    public DamageDealtTrigger withCombatDamageOnly() {
+        return new DamageDealtTrigger(source, recipient, DamageKind.COMBAT, per, excess);
+    }
+
+    /**
+     * This trigger on the permanent it is about that also matches {@code filter}: the one that deals the damage when
+     * the trigger names it or only a player is dealt it ("whenever a Sliver you control deals damage"), else the damaged
+     * one ("whenever a Dinosaur you control is dealt damage").
+     */
     public DamageDealtTrigger withFilter(PermanentPredicate filter) {
+        return source.named() || recipient.relation() == null || per == Per.SOURCE ? withDamageSourceFilter(filter)
+                : withDamagedFilter(filter);
+    }
+
+    /** This trigger on a damaged permanent that also matches {@code filter}: "whenever this deals damage to a Vampire". */
+    public DamageDealtTrigger withDamagedFilter(PermanentPredicate filter) {
         Objects.requireNonNull(filter, "filter");
-        PermanentPredicate narrowed = recipient.permanent() == null ? filter
-                : new PermanentAllOfPredicate(List.of(recipient.permanent(), filter));
-        return new DamageDealtTrigger(source, new Recipient(recipient.relation(), narrowed, recipient.player(),
-                recipient.playerFilter()), kind, per, excess);
+        if (recipient.relation() == null) {
+            throw new IllegalStateException("This damage trigger is on no damaged permanent: " + this);
+        }
+        return new DamageDealtTrigger(source, recipient.withPermanent(filter), kind, per, excess);
     }
 
     /** This trigger on a damaged player who matches {@code filter}: "whenever damage is dealt to one of the chosen players". */
@@ -132,26 +193,45 @@ public record DamageDealtTrigger(Source source, Recipient recipient, DamageKind 
             throw new IllegalStateException("This damage trigger already has a damaged-player filter: " + this);
         }
         return new DamageDealtTrigger(source, new Recipient(recipient.relation(), recipient.permanent(),
-                recipient.player(), filter), kind, per, excess);
+                recipient.player(), filter, recipient.onlyTarget()), kind, per, excess);
     }
 
-    /** This trigger once for each permanent matching {@code filter} that deals the damage: "whenever a creature deals damage to this creature". */
+    /** This trigger on a permanent matching {@code filter} that deals the damage: "whenever a creature deals damage to this creature". */
     public DamageDealtTrigger withDamageSourceFilter(PermanentPredicate filter) {
         Objects.requireNonNull(filter, "filter");
-        if (source.permanent() != null) {
-            throw new IllegalStateException("This damage trigger already has a damage-source filter: " + this);
-        }
-        return new DamageDealtTrigger(new Source(filter, source.spell()), recipient, kind, Per.SOURCE_AND_RECIPIENT,
-                excess);
+        return onSource(new Source(source.relation(), and(source.permanent(), filter), source.spell(),
+                source.nonPermanent()));
     }
 
-    /** This trigger once for each spell matching {@code filter} that deals the damage: "whenever a spell deals damage to this creature". */
+    /** This trigger on a spell matching {@code filter} that deals the damage: "whenever a spell deals damage to this creature". */
     public DamageDealtTrigger withDamageSourceSpellFilter(CardPredicate filter) {
         Objects.requireNonNull(filter, "filter");
         if (source.spell() != null) {
             throw new IllegalStateException("This damage trigger already has a damage-source spell filter: " + this);
         }
-        return new DamageDealtTrigger(new Source(source.permanent(), filter), recipient, kind,
-                Per.SOURCE_AND_RECIPIENT, excess);
+        return onSource(new Source(source.relation(), source.permanent(), filter, source.nonPermanent()));
+    }
+
+    /**
+     * This trigger on a source that isn't a permanent and matches {@code filter}: "whenever a red source you control
+     * deals damage", beside {@link #withDamageSourceFilter} for a permanent.
+     */
+    public DamageDealtTrigger withNonPermanentSourceFilter(CardPredicate filter) {
+        Objects.requireNonNull(filter, "filter");
+        if (source.nonPermanent() != null) {
+            throw new IllegalStateException("This damage trigger already has a nonpermanent-source filter: " + this);
+        }
+        return onSource(new Source(source.relation(), source.permanent(), source.spell(), filter));
+    }
+
+    /** This trigger with {@code narrowed} as its source; one that named no source now triggers once for each. */
+    private DamageDealtTrigger onSource(Source narrowed) {
+        Per narrowedPer = !source.named() && per != Per.SOURCE ? Per.SOURCE_AND_RECIPIENT : per;
+        return new DamageDealtTrigger(narrowed, recipient, kind, narrowedPer, excess);
+    }
+
+    private static PermanentPredicate and(PermanentPredicate first, PermanentPredicate second) {
+        return first == null || first instanceof PermanentTruePredicate ? second
+                : new PermanentAllOfPredicate(List.of(first, second));
     }
 }

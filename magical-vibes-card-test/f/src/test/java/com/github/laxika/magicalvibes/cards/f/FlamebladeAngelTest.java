@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.d.DevilthornFox;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -12,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({FlamebladeAngel.class, FieryTemper.class, DevilthornFox.class})
+@CardUsed({FlamebladeAngel.class, FieryTemper.class, DevilthornFox.class, ColossalDreadmaw.class})
 class FlamebladeAngelTest extends BaseCardTest {
 
     @Test
@@ -118,5 +120,26 @@ class FlamebladeAngelTest extends BaseCardTest {
 
         harness.assertLife(player1, 17);
         harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("A trampling attacker that damages a blocker and the player triggers it once for each of them")
+    void tramplerDamagingBlockerAndPlayerTriggersTwice() {
+        harness.addToBattlefield(player1, new FlamebladeAngel());
+        Permanent dreadmaw = addCreatureReady(player2, new ColossalDreadmaw());
+        Permanent fox = addCreatureReady(player1, new DevilthornFox());
+        dreadmaw.setAttacking(true);
+        fox.setBlocking(true);
+        blockAttackerAt(fox, 0);
+
+        resolveCombat(player2);
+        harness.handleCombatDamageAssigned(player2, 0, Map.of(fox.getId(), 3, player1.getId(), 3));
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertLife(player1, 17);
+        harness.assertLife(player2, 18);
     }
 }

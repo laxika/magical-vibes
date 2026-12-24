@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.a.ArcTrail;
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({EleshNorn.class, ArcTrail.class, GrizzlyBears.class, LightningBolt.class,
-        PhyrexianAwakening.class, Opalescence.class})
+        PhyrexianAwakening.class, Opalescence.class, ColossalDreadmaw.class})
 class EleshNornTest extends BaseCardTest {
 
     @Test
@@ -341,5 +343,26 @@ class EleshNornTest extends BaseCardTest {
         card.setType(type);
         card.setToken(true);
         return card;
+    }
+
+    @Test
+    @DisplayName("An attacker that deals combat damage to two blockers triggers it once for each of them")
+    void combatDamageToTwoBlockersTriggersTwice() {
+        harness.addToBattlefield(player1, new EleshNorn());
+        Permanent attacker = addCreatureReady(player2, new ColossalDreadmaw());
+        Permanent first = addCreatureReady(player1, new GrizzlyBears());
+        Permanent second = addCreatureReady(player1, new GrizzlyBears());
+        attacker.setAttacking(true);
+        for (Permanent blocker : List.of(first, second)) {
+            blocker.setBlocking(true);
+            blockAttackerAt(blocker, 0);
+        }
+
+        resolveCombat(player2);
+        harness.handleCombatDamageAssigned(player2, 0, Map.of(first.getId(), 3, second.getId(), 3));
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 16);
     }
 }

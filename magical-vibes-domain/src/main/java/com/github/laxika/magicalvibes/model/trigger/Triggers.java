@@ -7,6 +7,11 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.DamageMatch.DamageKind;
 import com.github.laxika.magicalvibes.model.effect.StateTriggerPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
@@ -18,17 +23,20 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsBattlePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsGoadedPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsHostOfSourceAuraPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTransformedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.rules.PermanentChange;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
 import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Per;
 import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Source;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -49,6 +57,15 @@ public final class Triggers {
     /** An instant or a sorcery card. */
     public static final PermanentPredicate INSTANT_OR_SORCERY = new PermanentAnyOfPredicate(List.of(
             new PermanentHasCardTypePredicate(CardType.INSTANT), new PermanentHasCardTypePredicate(CardType.SORCERY)));
+    /** An instant or sorcery spell. */
+    private static final CardPredicate INSTANT_OR_SORCERY_SPELL = new CardAnyOfPredicate(List.of(
+            new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY)));
+    /** An instant or sorcery spell you control, as the source of damage. */
+    private static final Source INSTANT_OR_SORCERY_YOU_CONTROL =
+            new Source(ObjectRelation.YOU_CONTROL, null, INSTANT_OR_SORCERY_SPELL, null);
+    /** You or a permanent you control, as what is dealt damage. */
+    private static final Recipient YOU_OR_YOUR_PERMANENT =
+            new Recipient(ObjectRelation.YOU_CONTROL, null, DamagedPlayer.YOU, null);
     /** A creature or a planeswalker. */
     public static final PermanentPredicate CREATURE_OR_PLANESWALKER = new PermanentAnyOfPredicate(List.of(
             new PermanentIsCreaturePredicate(), new PermanentIsPlaneswalkerPredicate()));
@@ -803,10 +820,16 @@ public final class Triggers {
                 ObjectRelation.THIS);
     }
 
+    /** "Whenever a creature you control deals damage to a player or planeswalker". */
+    public static DamageDealtTrigger creatureYouControlDealsDamageToPlayerOrPlaneswalker() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, CREATURE),
+                new Recipient(ObjectRelation.ANY, new PermanentIsPlaneswalkerPredicate(), DamagedPlayer.ANY, null),
+                DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
+    }
+
     /** "Whenever a creature you control deals combat damage to a player or planeswalker". */
-    public static CombatTrigger creatureYouControlDealsCombatDamageToPlayerOrPlaneswalker() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE_TO_PLAYER_OR_PLANESWALKER,
-                ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger creatureYouControlDealsCombatDamageToPlayerOrPlaneswalker() {
+        return creatureYouControlDealsDamageToPlayerOrPlaneswalker().withCombatDamageOnly();
     }
 
     /** "Whenever this creature deals combat damage to a player or battle". */
@@ -852,19 +875,40 @@ public final class Triggers {
                 DamageKind.COMBAT, Per.RECIPIENT, false);
     }
 
-    /** "Whenever this deals damage to a player"; on an Aura or Equipment, the attached creature. */
-    public static DamageTrigger dealsDamageToPlayer() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_PLAYER, ObjectRelation.THIS);
+    /** "Whenever this deals damage to a player". */
+    public static DamageDealtTrigger dealsDamageToPlayer() {
+        return deals(Source.of(ObjectRelation.THIS, null),
+                Recipient.player(DamagedPlayer.ANY), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
-    /** "Whenever this deals damage to an opponent"; on an Aura or Equipment, the attached creature. */
-    public static DamageTrigger dealsDamageToOpponent() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_OPPONENT, ObjectRelation.THIS);
+    /** "Whenever enchanted creature deals damage to a player". */
+    public static DamageDealtTrigger enchantedCreatureDealsDamageToPlayer() {
+        return deals(Source.of(ObjectRelation.ENCHANTED, null),
+                Recipient.player(DamagedPlayer.ANY), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
+    }
+
+    /** "Whenever equipped creature deals damage to a player". */
+    public static DamageDealtTrigger equippedCreatureDealsDamageToPlayer() {
+        return deals(Source.of(ObjectRelation.EQUIPPED, null),
+                Recipient.player(DamagedPlayer.ANY), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
+    }
+
+    /** "Whenever this deals damage to an opponent". */
+    public static DamageDealtTrigger dealsDamageToOpponent() {
+        return deals(Source.of(ObjectRelation.THIS, null),
+                Recipient.player(DamagedPlayer.OPPONENT), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
+    }
+
+    /** "Whenever enchanted creature deals damage to an opponent": an opponent of the Aura's controller. */
+    public static DamageDealtTrigger enchantedCreatureDealsDamageToOpponent() {
+        return deals(Source.of(ObjectRelation.ENCHANTED, null),
+                Recipient.player(DamagedPlayer.OPPONENT), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /** "Whenever a permanent deals damage to you". */
-    public static DamageTrigger permanentDealsDamageToYou() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_YOU, ObjectRelation.ANY);
+    public static DamageDealtTrigger permanentDealsDamageToYou() {
+        return deals(Source.of(ObjectRelation.ANY, new PermanentTruePredicate()),
+                Recipient.player(DamagedPlayer.YOU), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /** "Whenever enchanted creature is dealt damage". */
@@ -880,18 +924,23 @@ public final class Triggers {
     }
 
     /** "Whenever enchanted creature deals damage to you". */
-    public static DamageTrigger enchantedCreatureDealsDamageToYou() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_YOU, ObjectRelation.ENCHANTED);
+    public static DamageDealtTrigger enchantedCreatureDealsDamageToYou() {
+        return deals(Source.of(ObjectRelation.ENCHANTED, null),
+                Recipient.player(DamagedPlayer.YOU), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /** "Whenever enchanted creature deals damage". */
-    public static DamageTrigger enchantedCreatureDealsDamage() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE, ObjectRelation.ENCHANTED);
+    public static DamageDealtTrigger enchantedCreatureDealsDamage() {
+        return deals(Source.of(ObjectRelation.ENCHANTED, null),
+                Recipient.ANYTHING, DamageKind.ALL, Per.SOURCE);
     }
 
-    /** "Whenever enchanted creature deals damage to a creature". */
-    public static DamageTrigger enchantedCreatureDealsDamageToCreature() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_CREATURE, ObjectRelation.ENCHANTED);
+    /** "Whenever enchanted creature deals damage to a creature", another one: the abilities say "the other creature". */
+    public static DamageDealtTrigger enchantedCreatureDealsDamageToCreature() {
+        return deals(Source.of(ObjectRelation.ENCHANTED, null),
+                Recipient.permanent(ObjectRelation.ANY, new PermanentAllOfPredicate(List.of(CREATURE,
+                        new PermanentNotPredicate(new PermanentIsHostOfSourceAuraPredicate())))),
+                DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /**
@@ -976,167 +1025,165 @@ public final class Triggers {
 
     /**
      * "Whenever a creature you control deals damage to a creature", the creature that deals it the trigger's filter
-     * ("an Archer you control"); {@link DamageTrigger#withDamagedFilter} narrows the damaged creature and
-     * {@link DamageTrigger#withCombatDamageOnly()} the damage.
+     * ("an Archer you control"); {@link DamageDealtTrigger#withDamagedFilter} narrows the damaged creature and
+     * {@link DamageDealtTrigger#withCombatDamageOnly()} the damage.
      */
-    public static DamageTrigger creatureYouControlDealsDamageToCreature() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_CREATURE, ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger creatureYouControlDealsDamageToCreature() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, CREATURE),
+                Recipient.permanent(ObjectRelation.ANY, CREATURE), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /**
-     * "Whenever this creature deals damage to a creature"; {@link DamageTrigger#withDamagedFilter} narrows the
-     * damaged creature ("to a Vampire") and {@link DamageTrigger#withCombatDamageOnly()} the damage.
+     * "Whenever this creature deals damage to a creature"; {@link DamageDealtTrigger#withDamagedFilter} narrows the
+     * damaged creature ("to a Vampire") and {@link DamageDealtTrigger#withCombatDamageOnly()} the damage.
      */
-    public static DamageTrigger dealsDamageToCreature() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_CREATURE, ObjectRelation.THIS);
+    public static DamageDealtTrigger dealsDamageToCreature() {
+        return deals(Source.of(ObjectRelation.THIS, null),
+                Recipient.permanent(ObjectRelation.ANY, CREATURE), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
-    /**
-     * "Whenever equipped creature deals damage to a creature", on an Equipment: the creature it is attached to, or was
-     * attached to as that creature left the battlefield with the same damage.
-     */
-    public static DamageTrigger equippedCreatureDealsDamageToCreature() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_CREATURE, ObjectRelation.EQUIPPED);
+    /** "Whenever equipped creature deals damage to a creature". */
+    public static DamageDealtTrigger equippedCreatureDealsDamageToCreature() {
+        return deals(Source.of(ObjectRelation.EQUIPPED, null),
+                Recipient.permanent(ObjectRelation.ANY, CREATURE), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /**
      * "Whenever a creature deals damage to a creature", whoever controls it, the creature that deals it the
      * trigger's filter ("whenever a Sliver deals combat damage to a creature").
      */
-    public static DamageTrigger creatureDealsDamageToCreature() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_CREATURE, ObjectRelation.ANY);
+    public static DamageDealtTrigger creatureDealsDamageToCreature() {
+        return deals(Source.of(ObjectRelation.ANY, CREATURE),
+                Recipient.permanent(ObjectRelation.ANY, CREATURE), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /**
-     * "Whenever an opponent is dealt noncombat damage by a red instant or sorcery spell you control or by a red
-     * planeswalker you control".
+     * "Whenever an opponent is dealt damage by a red instant or sorcery spell you control or by a red planeswalker you
+     * control".
      */
-    public static DamageTrigger opponentDealtDamageByRedInstantSorceryOrPlaneswalkerYouControl() {
-        return new DamageTrigger(
-                DamageTrigger.DamageEvent.OPPONENT_DEALT_NONCOMBAT_DAMAGE_BY_RED_INSTANT_SORCERY_OR_PLANESWALKER,
-                ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger opponentDealtDamageByRedInstantSorceryOrPlaneswalkerYouControl() {
+        return deals(new Source(ObjectRelation.YOU_CONTROL,
+                        new PermanentAllOfPredicate(List.of(new PermanentIsPlaneswalkerPredicate(),
+                                new PermanentColorInPredicate(Set.of(CardColor.RED)))),
+                        new CardAllOfPredicate(List.of(INSTANT_OR_SORCERY_SPELL, new CardColorPredicate(CardColor.RED))),
+                        null),
+                Recipient.player(DamagedPlayer.OPPONENT), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /**
      * "Whenever an instant or sorcery spell you control deals damage to an opponent or a battle".
      */
-    public static DamageTrigger instantOrSorceryYouControlDealsDamageToOpponentOrBattle() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.INSTANT_OR_SORCERY_DEALS_DAMAGE_TO_OPPONENT_OR_BATTLE,
-                ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger instantOrSorceryYouControlDealsDamageToOpponentOrBattle() {
+        return deals(INSTANT_OR_SORCERY_YOU_CONTROL,
+                new Recipient(ObjectRelation.ANY, new PermanentIsBattlePredicate(), DamagedPlayer.OPPONENT, null), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /**
      * "Whenever an instant or sorcery spell you control deals damage to an opponent": once for each opponent dealt
      * damage, "that player" being that opponent and "that much" the damage dealt to them.
      */
-    public static DamageTrigger instantOrSorceryYouControlDealsDamageToOpponent() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.INSTANT_OR_SORCERY_DEALS_DAMAGE_TO_OPPONENT,
-                ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger instantOrSorceryYouControlDealsDamageToOpponent() {
+        return deals(INSTANT_OR_SORCERY_YOU_CONTROL,
+                Recipient.player(DamagedPlayer.OPPONENT), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /**
      * "Whenever an instant or sorcery spell you control deals damage to a player" (Syr Carah, the Bold): once for each
      * player dealt damage, "that player" being that player and "that much" the damage dealt to them.
      */
-    public static DamageTrigger instantOrSorceryYouControlDealsDamageToPlayer() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.INSTANT_OR_SORCERY_DEALS_DAMAGE_TO_PLAYER,
-                ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger instantOrSorceryYouControlDealsDamageToPlayer() {
+        return deals(INSTANT_OR_SORCERY_YOU_CONTROL,
+                Recipient.player(DamagedPlayer.ANY), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /** "Whenever a source you control deals noncombat damage to an opponent". */
-    public static DamageTrigger sourceYouControlDealsNoncombatDamageToOpponent() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_NONCOMBAT_DAMAGE_TO_OPPONENT, ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger sourceYouControlDealsNoncombatDamageToOpponent() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, null),
+                Recipient.player(DamagedPlayer.OPPONENT), DamageKind.NONCOMBAT, Per.SOURCE_AND_RECIPIENT);
     }
 
     /**
      * "Whenever a source deals damage", whoever controls it; {@code withFilter} narrows the source as a permanent and
-     * {@code withSpellFilter} as a spell or card ("a red creature or spell", "a Sliver").
+     * {@code withDamageSourceSpellFilter} as a spell or card ("a red creature or spell", "a Sliver").
      */
-    public static DamageTrigger sourceDealsDamage() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE, ObjectRelation.ANY);
+    public static DamageDealtTrigger sourceDealsDamage() {
+        return deals(Source.ANY, Recipient.ANYTHING, DamageKind.ALL, Per.SOURCE);
     }
 
     /**
      * "Whenever a source you control deals damage"; filtered as {@link #sourceDealsDamage()} is ("a red source you
      * control", "a noncreature source you control").
      */
-    public static DamageTrigger sourceYouControlDealsDamage() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE, ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger sourceYouControlDealsDamage() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, null),
+                Recipient.ANYTHING, DamageKind.ALL, Per.SOURCE);
     }
 
     /** "Whenever an instant or sorcery spell you control deals damage". */
-    public static DamageTrigger instantOrSorceryYouControlDealsDamage() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.INSTANT_OR_SORCERY_DEALS_DAMAGE, ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger instantOrSorceryYouControlDealsDamage() {
+        return deals(INSTANT_OR_SORCERY_YOU_CONTROL,
+                Recipient.ANYTHING, DamageKind.ALL, Per.SOURCE);
     }
 
     /**
      * "Whenever an instant or sorcery spell you control that targets only a single creature deals damage to that
      * creature" (Imodane): that creature is the stack entry's triggering permanent, "that much" its event value.
      */
-    public static DamageTrigger instantOrSorceryYouControlDealsDamageToItsOnlyTargetCreature() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.INSTANT_OR_SORCERY_DEALS_DAMAGE_TO_ITS_ONLY_TARGET_CREATURE,
-                ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger instantOrSorceryYouControlDealsDamageToItsOnlyTargetCreature() {
+        return deals(INSTANT_OR_SORCERY_YOU_CONTROL,
+                new Recipient(ObjectRelation.ANY, CREATURE, null, null, true), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /**
      * "Whenever a source deals damage to you", once for each source, the damage dealt to you the event's value;
-     * {@code withFilter} narrows the source as a permanent and {@code withSpellFilter} as a spell or card ("a source of
+     * {@code withFilter} narrows the source as a permanent and {@code withDamageSourceSpellFilter} as a spell or card ("a source of
      * the chosen color").
      */
-    public static DamageTrigger sourceDealsDamageToYou() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.SOURCE_DEALS_DAMAGE_TO_YOU, ObjectRelation.ANY);
+    public static DamageDealtTrigger sourceDealsDamageToYou() {
+        return youAreDealtDamage().forEachSource();
     }
 
     /**
-     * "Whenever a source deals damage to a permanent or player", whoever controls the source: once for each source and
-     * each permanent and player it deals damage to, that permanent or player the stack entry's non-targeting
-     * {@code targetId} (also its triggering permanent or triggering player) and the damage dealt to it the event's
-     * value. {@code withFilter} / {@code withSpellFilter} narrow the source, {@code withDamagedFilter} /
-     * {@code withDamagedPlayerFilter} the recipient. "Whenever damage is dealt to [a player]", which triggers once for
-     * each damage event however many sources deal it, is {@link #playerDealtDamage()}.
+     * "Whenever another source you control deals damage to a permanent or player": once for each source and each
+     * permanent and player it deals damage to, "that permanent or player" the stack entry's non-targeting
+     * {@code targetId} and the damage dealt to it the event's value (Ghyrson Starn's "exactly 1 damage" is an event
+     * condition on it).
      */
-    public static DamageTrigger sourceDealsDamageToPermanentOrPlayer() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_PERMANENT_OR_PLAYER, ObjectRelation.ANY);
-    }
-
-    /**
-     * "Whenever another source you control deals damage to a permanent or player", read as
-     * {@link #sourceDealsDamageToPermanentOrPlayer()} is (Ghyrson Starn's "exactly 1 damage" an event condition on the
-     * event's value).
-     */
-    public static DamageTrigger anotherSourceYouControlDealsDamageToPermanentOrPlayer() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_PERMANENT_OR_PLAYER,
-                ObjectRelation.ANOTHER_YOU_CONTROL);
+    public static DamageDealtTrigger anotherSourceYouControlDealsDamageToPermanentOrPlayer() {
+        return deals(Source.of(ObjectRelation.ANOTHER_YOU_CONTROL, null),
+                Recipient.ANYTHING, DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /** "Whenever this deals damage". */
-    public static DamageTrigger dealsDamage() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE, ObjectRelation.THIS);
+    public static DamageDealtTrigger dealsDamage() {
+        return deals(Source.of(ObjectRelation.THIS, null),
+                Recipient.ANYTHING, DamageKind.ALL, Per.SOURCE);
     }
 
     /** "Whenever a creature you control deals damage to a planeswalker". */
-    public static DamageTrigger creatureYouControlDealsDamageToPlaneswalker() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_PLANESWALKER, ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger creatureYouControlDealsDamageToPlaneswalker() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, CREATURE),
+                Recipient.permanent(ObjectRelation.ANY, new PermanentIsPlaneswalkerPredicate()), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /** "Whenever a creature you control deals combat damage to a planeswalker". */
-    public static DamageTrigger creatureYouControlDealsCombatDamageToPlaneswalker() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_COMBAT_DAMAGE_TO_PLANESWALKER,
-                ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger creatureYouControlDealsCombatDamageToPlaneswalker() {
+        return creatureYouControlDealsDamageToPlaneswalker().withCombatDamageOnly();
     }
 
     /**
      * "Whenever a creature deals combat damage to this planeswalker": for a delayed ability, the planeswalker whose
      * ability created it. The creature is the entry's non-targeting "that creature" and triggering permanent.
      */
-    public static DamageTrigger creatureDealsCombatDamageToThisPlaneswalker() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_COMBAT_DAMAGE_TO_THIS_PLANESWALKER,
-                ObjectRelation.ANY);
+    public static DamageDealtTrigger creatureDealsCombatDamageToThisPlaneswalker() {
+        return deals(Source.of(ObjectRelation.ANY, CREATURE),
+                Recipient.permanent(ObjectRelation.THIS, new PermanentIsPlaneswalkerPredicate()), DamageKind.COMBAT, Per.SOURCE_AND_RECIPIENT);
     }
 
     /** "Whenever a creature deals damage to enchanted planeswalker". */
-    public static DamageTrigger creatureDealsDamageToEnchantedPlaneswalker() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_ENCHANTED_PLANESWALKER, ObjectRelation.ANY);
+    public static DamageDealtTrigger creatureDealsDamageToEnchantedPlaneswalker() {
+        return deals(Source.of(ObjectRelation.ANY, CREATURE),
+                Recipient.permanent(ObjectRelation.ENCHANTED, new PermanentIsPlaneswalkerPredicate()), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /**
@@ -1158,13 +1205,14 @@ public final class Triggers {
     }
 
     /** "Whenever a source you control deals damage to you". */
-    public static DamageTrigger youAreDealtDamageBySourceYouControl() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.YOU_DEALT_DAMAGE, ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger youAreDealtDamageBySourceYouControl() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, null),
+                Recipient.player(DamagedPlayer.YOU), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /** "Whenever damage that would be dealt to you is prevented". */
-    public static DamageTrigger damageToYouPrevented() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DAMAGE_TO_YOU_PREVENTED, ObjectRelation.ANY);
+    public static DamagePreventedTrigger damageToYouPrevented() {
+        return new DamagePreventedTrigger();
     }
 
     /** "Whenever an opponent is dealt damage": once for each opponent, however many sources deal the damage. */
@@ -1174,59 +1222,70 @@ public final class Triggers {
     }
 
     /** "Whenever a source you control deals damage to an opponent". */
-    public static DamageTrigger sourceYouControlDealsDamageToOpponent() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_OPPONENT, ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger sourceYouControlDealsDamageToOpponent() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, null),
+                Recipient.player(DamagedPlayer.OPPONENT), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /** "Whenever a source you control deals damage to a player". */
-    public static DamageTrigger sourceYouControlDealsDamageToPlayer() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_PLAYER, ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger sourceYouControlDealsDamageToPlayer() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, null),
+                Recipient.player(DamagedPlayer.ANY), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
+    }
+
+    /** "Whenever a creature deals damage to one or more players". */
+    public static DamageDealtTrigger creatureDealsDamageToPlayers() {
+        return deals(Source.of(ObjectRelation.ANY, CREATURE),
+                Recipient.player(DamagedPlayer.ANY), DamageKind.ALL, Per.SOURCE);
     }
 
     /**
-     * "Whenever a creature deals damage to its controller", on a plane: a creature whose controller isn't the planar
-     * controller.
+     * "Whenever one or more [Pirates] you control deal damage to a player": once for each player dealt damage
+     * (Francisco, Fowl Marauder's ruling). {@code withDamageSourceFilter} and {@code withDamageSourceSpellFilter} say
+     * what the sources are.
      */
-    public static DamageTrigger creatureDealsDamageToItsController() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_ITS_CONTROLLER, ObjectRelation.ANY);
+    public static DamageDealtTrigger oneOrMoreSourcesYouControlDealDamageToPlayer() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, null),
+                Recipient.player(DamagedPlayer.ANY), DamageKind.ALL, Per.RECIPIENT);
     }
 
-    /** "Whenever one or more creatures you control deal damage to a player". */
-    public static DamageTrigger creaturesYouControlDealDamageToPlayer() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.ONE_OR_MORE_DEAL_DAMAGE_TO_PLAYER,
-                ObjectRelation.YOU_CONTROL);
-    }
-
-    /** "Whenever one or more creatures you control deal damage to an opponent". */
-    public static DamageTrigger creaturesYouControlDealDamageToOpponent() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.ONE_OR_MORE_DEAL_DAMAGE_TO_OPPONENT,
-                ObjectRelation.YOU_CONTROL);
+    /**
+     * "Whenever one or more [Pirates] you control deal damage to your opponents": once, however many of them are dealt
+     * damage (Breeches, Brazen Plunderer's ruling); narrowed as {@link #oneOrMoreSourcesYouControlDealDamageToPlayer}.
+     */
+    public static DamageDealtTrigger oneOrMoreSourcesYouControlDealDamageToOpponents() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, null),
+                Recipient.player(DamagedPlayer.OPPONENT), DamageKind.ALL, Per.EVENT);
     }
 
     /** "Whenever a source an opponent controls deals damage to you". */
-    public static DamageTrigger youAreDealtDamageBySourceOpponentControls() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.YOU_DEALT_DAMAGE, ObjectRelation.OPPONENT_CONTROLS);
-    }
-
-    /** "Whenever a source an opponent controls deals damage to you or a permanent you control". */
-    public static DamageTrigger sourceOpponentControlsDealsDamageToYouOrYourPermanent() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE_TO_YOU_OR_YOUR_PERMANENT,
-                ObjectRelation.OPPONENT_CONTROLS);
+    public static DamageDealtTrigger youAreDealtDamageBySourceOpponentControls() {
+        return deals(Source.of(ObjectRelation.OPPONENT_CONTROLS, null),
+                Recipient.player(DamagedPlayer.YOU), DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /**
-     * "Whenever a creature deals damage to you or a permanent you control"; the effect filters the creature ("of the
-     * chosen color").
+     * "Whenever a source an opponent controls deals damage to you or a permanent you control": once for each source and
+     * each of you and those permanents it deals damage to (Elesh Norn's and Flameblade Angel's rulings).
      */
-    public static DamageTrigger creatureDealsDamageToYouOrYourPermanent() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.CREATURE_DEALS_DAMAGE_TO_YOU_OR_YOUR_PERMANENT,
-                ObjectRelation.ANY);
+    public static DamageDealtTrigger sourceOpponentControlsDealsDamageToYouOrYourPermanent() {
+        return deals(Source.of(ObjectRelation.OPPONENT_CONTROLS, null),
+                YOU_OR_YOUR_PERMANENT, DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
+    }
+
+    /**
+     * "Whenever a creature deals damage to you or a permanent you control"; {@code withDamagedFilter} narrows the
+     * permanent ("a white creature you control").
+     */
+    public static DamageDealtTrigger creatureDealsDamageToYouOrYourPermanent() {
+        return deals(Source.of(ObjectRelation.ANY, CREATURE),
+                YOU_OR_YOUR_PERMANENT, DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
     /** "Whenever a source you control deals noncombat damage to a creature". */
-    public static DamageTrigger sourceYouControlDealsNoncombatDamageToCreature() {
-        return new DamageTrigger(DamageTrigger.DamageEvent.DEALS_NONCOMBAT_DAMAGE_TO_CREATURE,
-                ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger sourceYouControlDealsNoncombatDamageToCreature() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, null),
+                Recipient.permanent(ObjectRelation.ANY, CREATURE), DamageKind.NONCOMBAT, Per.SOURCE_AND_RECIPIENT);
     }
 
     /** "Whenever a time counter is removed from this card while it's exiled", from exile. */
@@ -2406,6 +2465,11 @@ public final class Triggers {
 
     private static DamageDealtTrigger dealt(Recipient recipient, DamageKind kind,
                                             Per per, boolean excess) {
-        return new DamageDealtTrigger(DamageDealtTrigger.Source.ANY, recipient, kind, per, excess);
+        return new DamageDealtTrigger(Source.ANY, recipient, kind, per, excess);
+    }
+
+    /** "[A source] deals damage to [a recipient]"; the source is the subject {@code withFilter} narrows. */
+    private static DamageDealtTrigger deals(Source source, Recipient recipient, DamageKind kind, Per per) {
+        return new DamageDealtTrigger(source, recipient, kind, per, false);
     }
 }

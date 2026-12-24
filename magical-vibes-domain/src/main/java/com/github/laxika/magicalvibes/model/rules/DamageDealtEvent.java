@@ -1,50 +1,18 @@
 package com.github.laxika.magicalvibes.model.rules;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.PendingSourceDamage;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
 /**
  * Damage was dealt (CR 120.1, 120.2), or damage to a player was prevented (CR 615.1): the events the damage abilities
- * trigger on (CR 603.2). Each is emitted as an occurrence of its own where the damage is dealt, except that a
- * combat damage step's damage is one {@link CombatDamageStepEvent}, which holds these.
+ * trigger on (CR 603.2). The damage of a combat damage step is a {@link CombatDamageStepEvent} instead.
  */
 public sealed interface DamageDealtEvent extends RulesEvent {
-
-    /** Damage one source dealt one recipient. */
-    sealed interface Hit extends DamageDealtEvent {
-
-        int damage();
-
-        StackEntry entry();
-
-        /** The source's card. */
-        Card sourceCard();
-
-        /** The source permanent's id, on the battlefield or not, or {@code null} when the source is no permanent. */
-        UUID sourceId();
-
-        /** The source's controller as it dealt the damage. */
-        UUID sourceControllerId();
-
-        /** The source permanent as it dealt the damage, or {@code null} when the source is no permanent. */
-        Permanent sourcePermanent();
-
-        /** The damaged permanent or player. */
-        UUID recipientId();
-
-        /** Whether a spell dealt the damage itself as it resolved (CR 112.1), not an ability. */
-        default boolean dealtBySpell() {
-            return sourceId() == null && entry() != null && !entry().getEntryType().isAbility();
-        }
-    }
 
     /** Everything a damage event dealt outside combat, for the abilities that see all of it (CR 603.2c). */
     record DealtTogether(List<Hit> hits) implements DamageDealtEvent {
@@ -54,28 +22,69 @@ public sealed interface DamageDealtEvent extends RulesEvent {
         }
     }
 
+    /** Damage that would have been dealt to {@code playerId} was prevented (CR 615.1). */
+    record PreventedToPlayer(UUID playerId, int amount) implements DamageDealtEvent {}
+
+    /** Damage one source dealt one recipient. */
+    sealed interface Hit {
+
+        Dealer dealer();
+
+        int damage();
+
+        /** The damaged permanent or player. */
+        UUID recipientId();
+
+        /** The source's card. */
+        default Card sourceCard() {
+            return dealer().card();
+        }
+
+        /** The source permanent's id, on the battlefield or not, or {@code null} when the source is no permanent. */
+        default UUID sourceId() {
+            return dealer().permanentId();
+        }
+
+        /** The source permanent as it dealt the damage, or {@code null} when the source is no permanent. */
+        default Permanent sourcePermanent() {
+            return dealer().permanent();
+        }
+
+        /** The source's controller as it dealt the damage. */
+        default UUID sourceControllerId() {
+            return dealer().controllerId();
+        }
+    }
+
     /**
-     * Damage dealt to a permanent: by a spell or ability, by a fight, or combat damage of a step.
+     * The source of damage, as it dealt it.
      *
-     * @param target                      the damaged permanent
-     * @param damage                      the damage dealt
-     * @param entry                       the stack object that dealt it
-     * @param sourceControllerId          the source's controller as it dealt the damage
-     * @param sourceCard                  the source's card
-     * @param sourceId                    the source permanent, or {@code null} for a spell
-     * @param dealer                      the source permanent that dealt it, or {@code null}
-     * @param reflectionSource            the source as it dealt it, its last-known information once it left (CR 608.2h)
-     * @param damagedCreatureControllerId the damaged permanent's controller as it was dealt the damage
-     * @param targetControllerId          the damaged permanent's controller the damage was assigned against
-     * @param excessDamage                the damage beyond lethal (CR 120.10), or 0
-     * @param noncombat                   whether it is noncombat damage
+     * @param card         its card
+     * @param permanentId  the permanent it is, on the battlefield or not, or {@code null} when it is no permanent
+     * @param permanent    that permanent, its last-known information once it has left (CR 608.2h), or {@code null}
+     * @param controllerId its controller
+     * @param entry        the stack object whose instruction dealt the damage, or {@code null}
      */
-    record ToPermanent(Permanent target, int damage, StackEntry entry, UUID sourceControllerId, Card sourceCard,
-                       UUID sourceId, Permanent dealer, Permanent reflectionSource, UUID damagedCreatureControllerId,
-                       UUID targetControllerId, int excessDamage, boolean noncombat)
+    record Dealer(Card card, UUID permanentId, Permanent permanent, UUID controllerId, StackEntry entry) {
+
+        /** Whether a spell dealt the damage itself as it resolved (CR 112.1), not an ability. */
+        public boolean spell() {
+            return permanentId == null && entry != null && !entry.getEntryType().isAbility();
+        }
+    }
+
+    /**
+     * Damage dealt to a permanent.
+     *
+     * @param target             the damaged permanent
+     * @param targetControllerId its controller as it was dealt the damage
+     * @param excessDamage       the damage beyond lethal (CR 120.10), or 0
+     */
+    record ToPermanent(Dealer dealer, Permanent target, UUID targetControllerId, int damage, int excessDamage)
             implements Hit {
 
         public ToPermanent {
+            Objects.requireNonNull(dealer, "dealer");
             Objects.requireNonNull(target, "target");
         }
 
@@ -83,72 +92,19 @@ public sealed interface DamageDealtEvent extends RulesEvent {
         public UUID recipientId() {
             return target.getId();
         }
-
-        @Override
-        public Permanent sourcePermanent() {
-            return sourceId == null ? null : reflectionSource;
-        }
     }
 
-    /**
-     * Damage dealt to a player: by a spell or ability, or combat damage of a step.
-     *
-     * @param playerId           the damaged player
-     * @param damage             the damage dealt
-     * @param entry              the stack object that dealt it
-     * @param source             the source's card
-     * @param sourceControllerId the source's controller as it dealt the damage
-     * @param sourceId           the source permanent, on the battlefield or not, or {@code null} for a spell
-     * @param creatureSource     the source permanent if it is a creature, as it dealt the damage, or {@code null}
-     * @param opponentDealer     the permanent or spell as it dealt the damage, for "creatures deal damage to an
-     *                           opponent", or {@code null}
-     * @param dealingPermanent   the source permanent still on the battlefield, or {@code null}
-     * @param dealingControllerId the controller of {@code dealingPermanent} as it dealt the damage
-     */
-    record ToPlayer(UUID playerId, int damage, StackEntry entry, Card source, UUID sourceControllerId,
-                    UUID sourceId, Permanent creatureSource, Permanent opponentDealer, Permanent dealingPermanent,
-                    UUID dealingControllerId)
-            implements Hit {
+    /** Damage dealt to the player {@code playerId}. */
+    record ToPlayer(Dealer dealer, UUID playerId, int damage) implements Hit {
 
         public ToPlayer {
+            Objects.requireNonNull(dealer, "dealer");
             Objects.requireNonNull(playerId, "playerId");
-            Objects.requireNonNull(entry, "entry");
         }
 
         @Override
         public UUID recipientId() {
             return playerId;
         }
-
-        @Override
-        public Card sourceCard() {
-            return source;
-        }
-
-        @Override
-        public Permanent sourcePermanent() {
-            return sourceId == null ? null : opponentDealer;
-        }
     }
-
-    /**
-     * A resolution finished dealing its noncombat damage: each source that dealt any, keyed as the damage was
-     * accumulated (by the source object, or by the stack object for a spell's own damage), with what it dealt to whom,
-     * for the abilities that add up a source's damage of one event (CR 603.2c).
-     */
-    record SourcesDealtDamage(Map<UUID, PendingSourceDamage> sources) implements DamageDealtEvent {
-
-        public SourcesDealtDamage {
-            sources = new LinkedHashMap<>(sources);
-        }
-    }
-
-    /**
-     * All the noncombat damage a permanent dealt in one damage event, to whatever it dealt it, for the "whenever
-     * enchanted creature deals damage" abilities of the Auras attached to it (CR 603.2c).
-     */
-    record DealtByCreature(Permanent creature, int damage) implements DamageDealtEvent {}
-
-    /** Damage that would have been dealt to {@code playerId} was prevented (CR 615.1). */
-    record PreventedToPlayer(UUID playerId, int amount) implements DamageDealtEvent {}
 }

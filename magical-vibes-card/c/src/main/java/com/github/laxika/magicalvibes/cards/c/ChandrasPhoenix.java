@@ -17,8 +17,7 @@ public class ChandrasPhoenix extends Card {
 
     public ChandrasPhoenix() {
         // Whenever an opponent is dealt damage by a red instant or sorcery spell you control or by a
-        // red planeswalker you control, return this card from your graveyard to your hand. The source
-        // gating lives in the slot's collector; the effect is a mandatory self-return.
+        // red planeswalker you control, return this card from your graveyard to your hand.
         addTrigger(new TriggerCondition(Triggers.opponentDealtDamageByRedInstantSorceryOrPlaneswalkerYouControl(), AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT,
                 ReturnCardFromGraveyardEffect.builder()

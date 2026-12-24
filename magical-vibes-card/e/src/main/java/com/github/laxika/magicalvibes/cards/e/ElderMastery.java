@@ -23,7 +23,6 @@ public class ElderMastery extends Card {
         addStaticEffect(new StaticBoostEffect(3, 3, Set.of(Keyword.FLYING), Subjects.attachedCreature()));
 
         // Whenever enchanted creature deals damage to a player, that player discards two cards.
-        // (The damaged player is supplied as the effect's target by CombatDamageService.)
-        addTrigger(Triggers.dealsDamageToPlayer(), new DiscardEffect(2, Subjects.targetPlayer(), false));
+        addTrigger(Triggers.enchantedCreatureDealsDamageToPlayer(), new DiscardEffect(2, Subjects.targetPlayer(), false));
     }
 }

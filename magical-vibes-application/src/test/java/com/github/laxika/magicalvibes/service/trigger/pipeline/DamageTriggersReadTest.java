@@ -38,11 +38,11 @@ class DamageTriggersReadTest {
     @Test
     void theReadGivesTheFilterAndTheLimitAndWrapsTheInterveningIfAroundTheEffect() {
         Card card = new Card();
-        card.addTrigger(Triggers.sourceDealsDamage().withFilter(DRAGON), TriggerOptions.DEFAULT
+        card.addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(DRAGON), TriggerOptions.DEFAULT
                 .withInterveningIf(new ControllerTurn()).withLimit(TriggerLimit.DO_ONLY_ONCE_EACH_TURN), DRAW);
 
-        List<Read> reads = Read.read(WatchedAbilities.printed(card, Triggers.sourceDealsDamage(), Zone.BATTLEFIELD),
-                Triggers.sourceDealsDamage());
+        List<Read> reads = Read.read(WatchedAbilities.printed(card, Triggers.creatureYouControlDealsCombatDamageToPlayer(), Zone.BATTLEFIELD),
+                Triggers.creatureYouControlDealsCombatDamageToPlayer());
 
         assertThat(reads).singleElement().satisfies(read -> {
             assertThat(read.effect()).isEqualTo(new ConditionalEffect(new ControllerTurn(), DRAW));
@@ -54,9 +54,9 @@ class DamageTriggersReadTest {
     @Test
     void triggersOnlyOnceEachTurnIsMarkedByTheAbilityOnItsSource() {
         Card card = new Card();
-        card.addTrigger(Triggers.dealsDamage(), TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN), DRAW);
-        card.addTrigger(Triggers.dealsDamage(), TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN), GAIN);
-        List<Read> reads = Read.read(Read.printed(card, Triggers.dealsDamage()), Triggers.dealsDamage());
+        card.addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(), TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN), DRAW);
+        card.addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(), TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN), GAIN);
+        List<Read> reads = Read.read(Read.printed(card, Triggers.creatureYouControlDealsCombatDamageToPlayer()), Triggers.creatureYouControlDealsCombatDamageToPlayer());
         GameData gameData = new GameData(UUID.randomUUID(), "test", UUID.randomUUID(), "owner");
         UUID sourceId = UUID.randomUUID();
 
@@ -70,21 +70,21 @@ class DamageTriggersReadTest {
     @Test
     void theStrictReadRejectsAFilterOrALimit() {
         Card filtered = new Card();
-        filtered.addTrigger(Triggers.dealsDamage().withFilter(DRAGON), DRAW);
+        filtered.addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(DRAGON), DRAW);
         Card limited = new Card();
-        limited.addTrigger(Triggers.dealsDamage(), TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE), DRAW);
+        limited.addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(), TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE), DRAW);
         Card plain = new Card();
-        plain.addTrigger(Triggers.dealsDamage(), DRAW);
+        plain.addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(), DRAW);
 
-        assertThatThrownBy(() -> Read.effects(Read.printed(filtered, Triggers.dealsDamage()), Triggers.dealsDamage()))
+        assertThatThrownBy(() -> Read.effects(Read.printed(filtered, Triggers.creatureYouControlDealsCombatDamageToPlayer()), Triggers.creatureYouControlDealsCombatDamageToPlayer()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> Read.effects(Read.printed(limited, Triggers.dealsDamage()), Triggers.dealsDamage()))
+        assertThatThrownBy(() -> Read.effects(Read.printed(limited, Triggers.creatureYouControlDealsCombatDamageToPlayer()), Triggers.creatureYouControlDealsCombatDamageToPlayer()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(Read.effects(Read.printed(plain, Triggers.dealsDamage()), Triggers.dealsDamage()))
+        assertThat(Read.effects(Read.printed(plain, Triggers.creatureYouControlDealsCombatDamageToPlayer()), Triggers.creatureYouControlDealsCombatDamageToPlayer()))
                 .containsExactly(DRAW);
-        assertThat(Read.effects(Read.printed(filtered, Triggers.dealsDamage()), Triggers.dealsDamage(),
+        assertThat(Read.effects(Read.printed(filtered, Triggers.creatureYouControlDealsCombatDamageToPlayer()), Triggers.creatureYouControlDealsCombatDamageToPlayer(),
                 filter -> false)).isEmpty();
-        assertThat(Read.effects(Read.printed(filtered, Triggers.dealsDamage()), Triggers.dealsDamage(),
+        assertThat(Read.effects(Read.printed(filtered, Triggers.creatureYouControlDealsCombatDamageToPlayer()), Triggers.creatureYouControlDealsCombatDamageToPlayer(),
                 DRAGON::equals)).containsExactly(DRAW);
     }
 
@@ -92,30 +92,30 @@ class DamageTriggersReadTest {
     void anAbilityWithSeveralDamageConditionsIsReadForEachWithItsOwnFilter() {
         PermanentPredicate pirate = new PermanentHasSubtypePredicate(CardSubtype.PIRATE);
         Card card = new Card();
-        card.addTrigger(List.of(Triggers.sourceYouControlDealsDamageToPlayer().withFilter(DRAGON),
-                Triggers.creatureYouControlDealsDamageToPlaneswalker().withFilter(pirate)), DRAW);
+        card.addTrigger(List.of(Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(DRAGON),
+                Triggers.creatureDealsCombatDamageToOpponent().withFilter(pirate)), DRAW);
 
         assertThat(card.getTriggeredAbilities()).hasSize(1);
-        assertThat(Read.read(Read.printed(card, Triggers.sourceYouControlDealsDamageToPlayer()),
-                Triggers.sourceYouControlDealsDamageToPlayer())).singleElement().extracting(Read::filter)
+        assertThat(Read.read(Read.printed(card, Triggers.creatureYouControlDealsCombatDamageToPlayer()),
+                Triggers.creatureYouControlDealsCombatDamageToPlayer())).singleElement().extracting(Read::filter)
                 .isEqualTo(DRAGON);
-        assertThat(Read.read(Read.printed(card, Triggers.creatureYouControlDealsDamageToPlaneswalker()),
-                Triggers.creatureYouControlDealsDamageToPlaneswalker())).singleElement().extracting(Read::filter)
+        assertThat(Read.read(Read.printed(card, Triggers.creatureDealsCombatDamageToOpponent()),
+                Triggers.creatureDealsCombatDamageToOpponent())).singleElement().extracting(Read::filter)
                 .isEqualTo(pirate);
     }
 
     @Test
     @DisplayName("Abilities a resolved effect granted are found by their watched trigger and read with their filter")
     void grantedAbilitiesAreFoundByTheWatchedTriggerAndReadWithTheirFilter() {
-        TriggeredAbility ability = new TriggeredAbility(Triggers.dealsDamage().withFilter(DRAGON), DRAW);
+        TriggeredAbility ability = new TriggeredAbility(Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(DRAGON), DRAW);
         Permanent permanent = new Permanent(new Card());
         GameData gameData = new GameData(UUID.randomUUID(), "test", UUID.randomUUID(), "p1");
         PermanentGrants.abilityUntilEndOfTurn(gameData, permanent, ability);
 
-        assertThat(WatchedAbilities.grantedByEffects(gameData, permanent, Triggers.dealsDamage()))
+        assertThat(WatchedAbilities.grantedByEffects(gameData, permanent, Triggers.creatureYouControlDealsCombatDamageToPlayer()))
                 .containsExactly(ability);
-        assertThat(Read.read(WatchedAbilities.grantedByEffects(gameData, permanent, Triggers.dealsDamage()),
-                Triggers.dealsDamage()))
+        assertThat(Read.read(WatchedAbilities.grantedByEffects(gameData, permanent, Triggers.creatureYouControlDealsCombatDamageToPlayer()),
+                Triggers.creatureYouControlDealsCombatDamageToPlayer()))
                 .singleElement().extracting(Read::filter).isEqualTo(DRAGON);
     }
 

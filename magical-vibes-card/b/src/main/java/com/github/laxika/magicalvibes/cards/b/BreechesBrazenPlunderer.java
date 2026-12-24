@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEf
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -13,8 +14,9 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class BreechesBrazenPlunderer extends Card {
 
     public BreechesBrazenPlunderer() {
-        addTrigger(Triggers.creaturesYouControlDealDamageToOpponent()
-                        .withFilter(new PermanentHasSubtypePredicate(CardSubtype.PIRATE)),
+        addTrigger(Triggers.oneOrMoreSourcesYouControlDealDamageToOpponents()
+                        .withFilter(new PermanentHasSubtypePredicate(CardSubtype.PIRATE))
+                        .withDamageSourceSpellFilter(new CardSubtypePredicate(CardSubtype.PIRATE)),
                 new ExileTopCardMayPlayThisTurnEffect(1, false).fromLibraryOf(Subjects.triggeringPlayer())
                         .withManaAsThoughAnyColor());
     }

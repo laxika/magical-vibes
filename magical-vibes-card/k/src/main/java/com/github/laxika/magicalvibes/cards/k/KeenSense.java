@@ -13,7 +13,7 @@ public class KeenSense extends Card {
 
     public KeenSense() {
         target(TargetFilters.creature())
-                .addTrigger(Triggers.dealsDamageToOpponent(),
+                .addTrigger(Triggers.enchantedCreatureDealsDamageToOpponent(),
                         new MayEffect(new DrawCardEffect(), "Draw a card?"));
     }
 }

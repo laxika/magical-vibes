@@ -19,7 +19,7 @@ public class SigilOfSleep extends Card {
         target(TargetFilters.creature())
                 // Whenever enchanted creature deals damage to a player, return target creature that
                 // player controls to its owner's hand.
-                .addTrigger(Triggers.dealsDamageToPlayer(),
+                .addTrigger(Triggers.enchantedCreatureDealsDamageToPlayer(),
                         ReturnToHandEffect.target(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentControlledByTriggeringPlayerPredicate()))));

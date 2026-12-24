@@ -722,9 +722,6 @@ public class EffectResolutionService {
         // Lethally-damaged creatures die at the state-based action check that follows this
         // resolution (CR 704.5g/704.5h) — damage handlers only record marked damage.
         permanentRemovalService.removeOrphanedAuras(gameData);
-        // Now that the whole resolution's damage is dealt, queue any "whenever a [color] source deals
-        // damage" reflections (Justice) once per source with the summed total (CR ruling).
-        damageSupport.flushSourceDamageReflections(gameData);
     }
 
     /**

@@ -19,6 +19,6 @@ public class Curiosity extends Card {
     public Curiosity() {
         target(TargetFilters.creature())
                 // Whenever enchanted creature deals damage to an opponent, you may draw a card.
-                .addTrigger(Triggers.dealsDamageToOpponent(), new MayEffect(new DrawCardEffect(), "Draw a card?"));
+                .addTrigger(Triggers.enchantedCreatureDealsDamageToOpponent(), new MayEffect(new DrawCardEffect(), "Draw a card?"));
     }
 }

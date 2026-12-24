@@ -60,15 +60,10 @@ A `RegisterNextDrawReplacementEffect` or a static `DrawReplacementEffect` replac
 Owner: `PayloadDrawReplacements`, `DrawService` (`drawChoicePending`), `InputCompletionService` (the parked-resolution loop).
 Why: a choice in the payload (Words of Wind's, Words of Waste's) must not let the next draw or the outer spell go first.
 
-### "Whenever a source deals damage" triggers once per source and damage event (CR 603.2c)
-What one source deals by separate instructions of a spell or ability is dealt in separate events, so each triggers with its own amount; the steps of a simultaneous sequence are one event.
-Owner: `DamageSupport.accumulateSourceDamageForReflection` (`damageEventKey`), `PendingSourceDamage`.
+### "Whenever [a source] deals damage" triggers once per source and damage event (CR 603.2c)
+What one source deals by separate instructions of a spell or ability is dealt in separate events, so each triggers with its own amount; the steps of a simultaneous sequence are one event, and all the source deals in it is one total, whoever is dealt it. Damage an Equipment deals through the creature's ability is the Equipment's (CR 120.1).
+Owner: `DamageSupport` (`addDamageDealt`, `flushDamageDealt`), `DamageDealtTriggers`.
 Why: added up per resolution, an ability that deals damage twice would trigger once.
-
-### "Whenever enchanted creature deals damage" triggers once per damage event (CR 603.2c)
-All the noncombat damage a permanent deals in one damage event is one occurrence for its Auras, whoever is dealt it: add it to `GameData.pendingDamageDealtByPermanents` where the damage is dealt, once per recipient whatever its types. It is matched as `DamageDealtEvent.DealtByCreature` as the event ends, like lifelink. Damage an Equipment deals through the creature's ability is the Equipment's (CR 120.1).
-Owner: `DamageSupport` (`addDamageDealtByPermanent`, `flushDamageDealtByPermanents`, `dealingPermanent`), `CombatDamageTriggers` (`dealt`) for a combat damage step.
-Why: the ability names no recipient, so the total is "that much".
 
 ### A masked creature is turned face up before it deals or is dealt damage
 Illusionary Mask's replacement turns a creature cast face down with it face up before it deals damage, combat or noncombat, or is dealt damage; one that can't be turned face up (Karlov Watchdog) deals or takes it face down.
@@ -222,8 +217,8 @@ The -1/-1 and poison counters of a damage event are held and put as it ends: one
 Owner: `DamageSupport` (`holdDamageCounters`, `putDamageCounters`, `endCombatDamageEvent`).
 
 ### Damage several sources deal one recipient at once is one event for it (CR 603.2c, 615.13)
-An effect's several dealers deal through `dealAtOnce`, which gathers their damage and deals it as a simultaneous event's is: one `DamageEvent` per recipient with a `DamagePortion` per source (`DamageEvent.together`), so a shield counter is used once. One sentence that deals damage to two recipients ("2 damage to any target and 3 damage to you") is a `SequenceEffect.simultaneous`, `addSimultaneousSpellEffects` or `addSimultaneousTrigger`, never two effects in a row. A rule about the source stays per source, or `wholeInCombat` when only combat has judged the sources already. Each portion gets its own source's results; the "is dealt damage" abilities see every hit of the damage event together (`DamageDealtEvent.DealtTogether`, matched as the event ends), each source's abilities its own hit. A handler reads what was dealt after `dealAtOnce` returns.
-Owner: `DamageSupport` (`dealAtOnce`, `dealTogether`, `finishDamage`), `DamageDealtTriggers`, `DamageTriggers` (`toPermanent`, `toPlayer`).
+An effect's several dealers deal through `dealAtOnce`, which gathers their damage and deals it as a simultaneous event's is: one `DamageEvent` per recipient with a `DamagePortion` per source (`DamageEvent.together`), so a shield counter is used once. One sentence that deals damage to two recipients ("2 damage to any target and 3 damage to you") is a `SequenceEffect.simultaneous`, `addSimultaneousSpellEffects` or `addSimultaneousTrigger`, never two effects in a row. A rule about the source stays per source, or `wholeInCombat` when only combat has judged the sources already. Each portion gets its own source's results; the damage abilities see every hit of the damage event together (`DamageDealtEvent.DealtTogether`, matched as the event ends). A handler reads what was dealt after `dealAtOnce` returns.
+Owner: `DamageSupport` (`dealAtOnce`, `dealTogether`, `finishDamage`), `DamageDealtTriggers`.
 Why: "whenever this is dealt damage" triggers once (the Boros Reckoner ruling), as in the combat damage step.
 
 ### Lifelink gains life once per source per damage event (CR 702.15b)

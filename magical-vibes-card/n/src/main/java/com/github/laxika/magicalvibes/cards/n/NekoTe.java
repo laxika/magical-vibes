@@ -16,7 +16,7 @@ public class NekoTe extends Card {
         addTrigger(Triggers.equippedCreatureDealsDamageToCreature(),
                 new TapPermanentsEffect(Subjects.triggering()),
                 DoesntUntapEffect.triggeringWhileSourceOnBattlefield());
-        addTrigger(Triggers.dealsDamageToPlayer(),
+        addTrigger(Triggers.equippedCreatureDealsDamageToPlayer(),
                 new LoseLifeEffect(1, Subjects.targetPlayer()));
         addActivatedAbility(new EquipActivatedAbility("{2}"));
     }

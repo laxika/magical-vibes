@@ -3,6 +3,10 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.a.AgentOfAtlas;
 import com.github.laxika.magicalvibes.cards.a.AerialDoombot;
 import com.github.laxika.magicalvibes.cards.h.HumanTorchJohnnyStorm;
+import com.github.laxika.magicalvibes.cards.r.RakdosCharm;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +20,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TheThingBenGrimm.class, AgentOfAtlas.class, AerialDoombot.class, HumanTorchJohnnyStorm.class})
+@CardUsed({TheThingBenGrimm.class, AgentOfAtlas.class, AerialDoombot.class, HumanTorchJohnnyStorm.class, RakdosCharm.class})
 class TheThingBenGrimmTest extends BaseCardTest {
 
     private Permanent addAttacker(com.github.laxika.magicalvibes.model.Card card) {
@@ -154,5 +158,23 @@ class TheThingBenGrimmTest extends BaseCardTest {
         harness.assertLife(player2, 20);
         harness.assertInGraveyard(player2, "Aerial Doombot");
         assertThat(theThing.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    // No ruling settles it: our reading is the one of "one or more ... deal damage to a player" (CR 603.2c).
+    @Test
+    @DisplayName("Two Heroes dealing noncombat damage to one player at the same time trigger it once")
+    void simultaneousNoncombatDamageToOnePlayerTriggersOnce() {
+        Permanent thing = harness.addToBattlefieldAndReturn(player1, new TheThingBenGrimm());
+        grantSubtypeUntilEndOfTurn(harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()), CardSubtype.HERO, false);
+        harness.setHand(player1, List.of(new RakdosCharm()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, 2, null);
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 18);
+        assertThat(thing.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 }

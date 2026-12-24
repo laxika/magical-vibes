@@ -23,10 +23,7 @@ public class Stensia extends Card {
     public Stensia() {
         var putCounterOnDamagingCreature = new PutCountersEffect(
                 Subjects.triggering(), CounterType.PLUS_ONE_PLUS_ONE);
-        addTrigger(List.of(
-                        Triggers.sourceYouControlDealsDamageToOpponent(),
-                        Triggers.permanentDealsDamageToYou(),
-                        Triggers.creatureDealsDamageToItsController()),
+        addTrigger(Triggers.creatureDealsDamageToPlayers(),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN_FOR_EACH_CREATURE),
                 putCounterOnDamagingCreature);
 

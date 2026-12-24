@@ -202,7 +202,6 @@ public class TurnCleanupService {
         gameData.sourceRedirectShieldsUsedInOpenEvent.clear();
         gameData.nextDamageShieldsUsedInOpenEvent.clear();
         gameData.pendingEyeForAnEyeReflections.clear();
-        gameData.pendingSourceDamageForReflection.clear();
         // A "this turn" one that waits for its controller to lose control of a permanent ends after control is
         // recomputed (applyCleanupResets), so it triggers as the control effect that ends with it ends.
         gameData.temporaryGlobalTriggeredAbilities.removeIf(watcher ->

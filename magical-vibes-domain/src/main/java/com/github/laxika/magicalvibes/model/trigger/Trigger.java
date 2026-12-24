@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
  * the trigger, decides whether something that happens in the game matches it.
  */
 public sealed interface Trigger permits AbilityTrigger, AttachTrigger, ChapterTrigger, CombatTrigger,
-        ControlChangeTrigger, CounterTrigger, DamageDealtTrigger, DamageTrigger, DayNightTrigger, FinalChapterTrigger, LandPlayTrigger,
+        ControlChangeTrigger, CounterTrigger, DamageDealtTrigger, DamagePreventedTrigger, DayNightTrigger, FinalChapterTrigger, LandPlayTrigger,
         LibraryTrigger, LifeTrigger, ObjectActionTrigger, PermanentChangeTrigger, PlanarTrigger,
         PlayerActionTrigger, SpellTrigger, StateTrigger, StepTrigger, TapTrigger, TargetTrigger, ZoneChangeTrigger {
 

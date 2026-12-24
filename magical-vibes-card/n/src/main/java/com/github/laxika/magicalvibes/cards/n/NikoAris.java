@@ -40,7 +40,7 @@ public class NikoAris extends Card {
                 List.of(
                         new MakeCreatureUnblockableEffect(),
                         new RegisterGlobalTriggeredAbilityAboutTargetUntilEndOfTurnEffect(new TriggeredAbility(
-                                Triggers.dealsDamage(), ReturnToHandEffect.target()))
+                                Triggers.dealsDamage(), ReturnToHandEffect.triggering()))
                 ),
                 "+1: Up to one target creature you control can't be blocked this turn. Whenever that creature deals damage this turn, return it to its owner's hand.",
                 TargetFilters.creatureYouControl(),

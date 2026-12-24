@@ -12,6 +12,6 @@ public class OphidianEye extends Card {
 
     public OphidianEye() {
         target(TargetFilters.creature())
-                .addTrigger(Triggers.dealsDamageToOpponent(), new MayEffect(new DrawCardEffect(), "Draw a card?"));
+                .addTrigger(Triggers.enchantedCreatureDealsDamageToOpponent(), new MayEffect(new DrawCardEffect(), "Draw a card?"));
     }
 }

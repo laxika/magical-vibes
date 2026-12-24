@@ -79,7 +79,7 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
                 damageSupport.dealCreatureDamage(gd, entry, target, 2, second);
             });
 
-            assertThat(damageEvents()).filteredOn(DamageDealtEvent.ToPermanent.class::isInstance)
+            assertThat(damageHits()).filteredOn(DamageDealtEvent.ToPermanent.class::isInstance)
                     .map(DamageDealtEvent.ToPermanent.class::cast)
                     .extracting(DamageDealtEvent.ToPermanent::damage,
                             DamageDealtEvent.ToPermanent::excessDamage, DamageDealtEvent.ToPermanent::sourceId)
@@ -714,7 +714,6 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
                 Permanent targetCreature = addPermanent(player2Id, createCreature("Bear", 2, 2));
                 StackEntry entry = createEntry(outrageCard, player1Id, targetCreature.getId());
 
-                when(gameQueryService.findPermanentById(gd, targetCreature.getId())).thenReturn(targetCreature);
                 when(gameQueryService.findPermanentController(gd, targetCreature.getId())).thenReturn(player2Id);
                 stubNoDamageMultiplier();
                 stubDamageFromSourceNotPrevented();
@@ -726,7 +725,7 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
                 assertThat(gd.playerLifeTotals.get(player2Id)).isEqualTo(18);
                 // The victim is player2, but the damage SOURCE controller stays the caster (player1) so
                 // opponent-source damage-reduction shields keep applying — entry.controllerId is never remapped.
-                assertThat(damageEvents()).anySatisfy(event -> assertThat(event)
+                assertThat(damageHits()).anySatisfy(event -> assertThat(event)
                         .isInstanceOfSatisfying(DamageDealtEvent.ToPlayer.class, dealt -> {
                             assertThat(dealt.playerId()).isEqualTo(player2Id);
                             assertThat(dealt.sourceControllerId()).isEqualTo(player1Id);
