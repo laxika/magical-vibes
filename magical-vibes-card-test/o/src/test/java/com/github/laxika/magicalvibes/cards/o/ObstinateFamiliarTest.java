@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.cards.p.PossessedPortal;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ObstinateFamiliar.class, Mountain.class, Forest.class, Humility.class, SharedFate.class})
+@CardUsed({ObstinateFamiliar.class, Mountain.class, Forest.class, Humility.class, SharedFate.class, PossessedPortal.class})
 class ObstinateFamiliarTest extends BaseCardTest {
 
     private void resolveDraw() {
@@ -185,5 +186,38 @@ class ObstinateFamiliarTest extends BaseCardTest {
                 .containsExactly("Mountain");
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Forest");
+    }
+
+    @Test
+    @DisplayName("With a mandatory skip, choosing the Familiar and declining it leaves the mandatory skip to apply")
+    void decliningBesideAMandatorySkipStillSkips() {
+        harness.addToBattlefield(player1, new ObstinateFamiliar());
+        harness.addToBattlefield(player2, new PossessedPortal());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Mountain(), new Forest()));
+
+        resolveDraw();
+        harness.handleListChoice(player1, "Obstinate Familiar");
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("With a mandatory skip, choosing that skip makes no offer")
+    void choosingAMandatorySkipMakesNoOffer() {
+        harness.addToBattlefield(player1, new ObstinateFamiliar());
+        harness.addToBattlefield(player2, new PossessedPortal());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Mountain(), new Forest()));
+
+        resolveDraw();
+        harness.handleListChoice(player1, "Possessed Portal");
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
     }
 }

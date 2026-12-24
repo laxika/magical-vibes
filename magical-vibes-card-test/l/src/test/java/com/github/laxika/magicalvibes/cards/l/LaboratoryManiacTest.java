@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.t.ThoughtReflection;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -21,7 +22,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({LaboratoryManiac.class, PlatinumAngel.class, SharedFate.class, ThinkTwice.class, TurnToFrog.class})
+@CardUsed({LaboratoryManiac.class, PlatinumAngel.class, SharedFate.class, ThinkTwice.class, TurnToFrog.class, ThoughtReflection.class})
 class LaboratoryManiacTest extends BaseCardTest {
 
     @Test
@@ -197,5 +198,19 @@ class LaboratoryManiacTest extends BaseCardTest {
 
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
         assertThat(gd.winnerPlayerId).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @DisplayName("Doubling an empty-library draw first still wins with the first of the two draws")
+    void doublingAnEmptyLibraryDrawStillWins() {
+        harness.addToBattlefield(player1, new LaboratoryManiac());
+        harness.addToBattlefield(player1, new ThoughtReflection());
+        harness.setLibrary(player1, List.of());
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.handleListChoice(player1, "Thought Reflection");
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(l -> l.contains(gd.playerIdToName.get(player1.getId())) && l.contains("wins the game"));
     }
 }

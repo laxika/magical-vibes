@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.t.ThoughtReflection;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.c.CourierHawk;
 import com.github.laxika.magicalvibes.model.Card;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({StinkweedImp.class, CourierHawk.class, Forest.class, SnappingDrake.class})
+@CardUsed({StinkweedImp.class, CourierHawk.class, Forest.class, SnappingDrake.class, ThoughtReflection.class})
 class StinkweedImpTest extends BaseCardTest {
 
     @Test
@@ -181,6 +182,69 @@ class StinkweedImpTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(imp);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(milled);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("With a draw doubler, doubling first offers dredge for each of the two draws")
+    void doublerAppliedFirstOffersDredgeForEachDraw() {
+        StinkweedImp imp = new StinkweedImp();
+        Card lastCard = new CourierHawk();
+        harness.addToBattlefield(player1, new ThoughtReflection());
+        harness.setHand(player1, List.of());
+        harness.setGraveyard(player1, List.of(imp));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest(),
+                lastCard));
+
+        resolveDraw();
+        harness.handleListChoice(player1, "Thought Reflection");
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(imp, lastCard);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("With a draw doubler, declining dredge for both doubled draws draws two cards")
+    void decliningDredgeForBothDoubledDraws() {
+        StinkweedImp imp = new StinkweedImp();
+        harness.addToBattlefield(player1, new ThoughtReflection());
+        harness.setHand(player1, List.of());
+        harness.setGraveyard(player1, List.of(imp));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest(),
+                new Forest()));
+
+        resolveDraw();
+        harness.handleListChoice(player1, "Thought Reflection");
+        harness.handleGraveyardCardChosen(player1, -1);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        harness.handleGraveyardCardChosen(player1, -1);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2).doesNotContain(imp);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(imp);
+    }
+
+    @Test
+    @DisplayName("With a draw doubler, dredging first leaves no draw to double")
+    void dredgeAppliedFirstLeavesNothingToDouble() {
+        StinkweedImp imp = new StinkweedImp();
+        Card lastCard = new CourierHawk();
+        harness.addToBattlefield(player1, new ThoughtReflection());
+        harness.setHand(player1, List.of());
+        harness.setGraveyard(player1, List.of(imp));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest(),
+                lastCard));
+
+        resolveDraw();
+        harness.handleListChoice(player1, "Dredge 5 \u2014 Stinkweed Imp");
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(imp);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(lastCard);
         assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 }
