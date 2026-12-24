@@ -1444,6 +1444,11 @@ public class GameData {
     public final Map<UUID, Integer> pendingProliferateLinks = new java.util.LinkedHashMap<>();
     /** The damage event the resolving spell or ability is in, or null outside a resolution. */
     public ResolutionDamageEvent openDamageEvent;
+    /**
+     * The -1/-1 and poison counters the damage of {@link #openDamageEvent} puts, before their replacements: they are put
+     * together as that event ends (CR 120.4c), one player's on one permanent or player as one placement.
+     */
+    public final List<ChoiceContext.PlannedCounters> pendingDamageCounters = new ArrayList<>();
     /** The damage-dealt events of damage several sources are dealing at once ({@code DamageSupport.dealAtOnce}),
      *  matched once all of it is dealt; kept while a replacement-order prompt of that damage waits, else null. */
     public List<com.github.laxika.magicalvibes.model.rules.DamageDealtEvent> damageDealtAtOnce;
@@ -10515,6 +10520,11 @@ public class GameData {
         copy.combatExcessDamage.putAll(source.combatExcessDamage);
         source.minusOneCountersPut.forEach((key, value) ->
                 copy.minusOneCountersPut.put(key, new LinkedHashMap<>(value)));
+        source.counterDamage.forEach((key, value) -> copy.counterDamage.put(key, new LinkedHashMap<>(value)));
+        source.redirectedPoisonDamage.forEach((key, value) ->
+                copy.redirectedPoisonDamage.put(key, new LinkedHashMap<>(value)));
+        copy.damageCountersDecided = source.damageCountersDecided;
+        copy.poisonCounters.addAll(source.poisonCounters);
         source.markedDamageBeforeStep.forEach((key, value) -> copy.markedDamageBeforeStep.put(key, value));
         source.toughnessBeforeStep.forEach((key, value) -> copy.toughnessBeforeStep.put(key, value));
         source.lethalDamageThresholdBeforeStep.forEach((key, value) -> copy.lethalDamageThresholdBeforeStep.put(key, value));
@@ -10851,6 +10861,7 @@ public class GameData {
         copy.pendingDamageDealtByPermanents.putAll(this.pendingDamageDealtByPermanents);
         copy.pendingProliferateLinks.putAll(this.pendingProliferateLinks);
         copy.openDamageEvent = this.openDamageEvent;
+        copy.pendingDamageCounters.addAll(this.pendingDamageCounters);
         copy.damageDealtAtOnce = this.damageDealtAtOnce == null ? null : new ArrayList<>(this.damageDealtAtOnce);
         copy.damageDealtAtOnceDepth = this.damageDealtAtOnceDepth;
         copy.stateTriggerOnStack.addAll(this.stateTriggerOnStack);

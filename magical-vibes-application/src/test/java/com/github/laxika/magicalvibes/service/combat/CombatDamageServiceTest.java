@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CombatDamagePhase1State;
 import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -78,6 +79,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.PlayerCounterType;
 
 @ExtendWith(MockitoExtension.class)
 // Prevention stubs guard paths the combat damage events now take through the replacement pool.
@@ -171,6 +173,13 @@ class CombatDamageServiceTest {
                 stateBasedActionService,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.event.VisualCueService.class),
                 stackService);
+        // No counter replacement applies: the counters the damage puts are put as they are.
+        var plannedCounterReplacementSupport = org.mockito.Mockito.mock(
+                com.github.laxika.magicalvibes.service.effect.normalfx.PlannedCounterReplacementSupport.class);
+        lenient().when(plannedCounterReplacementSupport.applyReplacements(any(), any(), any()))
+                .thenAnswer(inv -> java.util.Optional.of(inv.getArgument(1)));
+        org.springframework.test.util.ReflectionTestUtils.setField(combatDamageService,
+                "plannedCounterReplacementSupport", plannedCounterReplacementSupport);
         // Combat damage triggers are matched by the trigger pipeline from the rules events the step emits.
         triggerPipeline = newTriggerPipeline(stackService);
         // Abilities without an event condition trigger; the collectors judge only the event condition.
@@ -443,12 +452,6 @@ class CombatDamageServiceTest {
                     return perm.getCard().getKeywords().contains(Keyword.INFECT)
                             || perm.getCard().getKeywords().contains(Keyword.WITHER);
                 });
-        when(gameQueryService.cantHaveCounters(eq(gameData), any(Permanent.class))).thenReturn(false);
-        when(gameQueryService.cantHaveMinusOneMinusOneCounters(eq(gameData), any(Permanent.class)))
-                .thenReturn(false);
-        // No Vizier of Remedies-style reducer in these scenarios: every -1/-1 counter lands.
-        when(gameQueryService.replaceCounters(eq(gameData), any(Permanent.class), eq(CounterType.MINUS_ONE_MINUS_ONE),
-                anyInt(), any(), any(CounterCause.class))).thenAnswer(invocation -> invocation.getArgument(3));
     }
 
     /** Stubs for infect damage to player (poison counters via accumulatePlayerDamage path). */
@@ -1056,8 +1059,9 @@ class CombatDamageServiceTest {
             combatDamageService.resolveCombatDamage(gameData);
 
             assertThat(gameData.playerLifeTotals.get(player2Id)).isEqualTo(20);
-            // LifeSupport puts the poison counters on the player (and applies their replacement effects).
-            verify(lifeSupport).applyPoisonCounters(gameData, player2Id, 1, "Combat damage", player1Id);
+            verify(lifeSupport).putPlannedPlayerCounters(gameData, List.of(ChoiceContext.PlannedCounters
+                    .onPlayer(player2Id, PlayerCounterType.POISON, 1, player1Id).putBy(CounterCause.COMBAT_DAMAGE)),
+                    com.github.laxika.magicalvibes.model.text.GameText.plain("Combat damage"));
         }
     }
 

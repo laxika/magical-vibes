@@ -60,6 +60,7 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.event.VisualCueType;
 import com.github.laxika.magicalvibes.service.event.VisualCueService;
 import lombok.RequiredArgsConstructor;
@@ -109,6 +110,7 @@ public class DamageSupport {
     private final VisualCueService visualCueService;
     private final ObjectProvider<DepartureService> departureService;
     private final ObjectProvider<ProliferateEffectHandler> proliferateHandler;
+    private final ObjectProvider<SimultaneousCounterSupport> simultaneousCounterSupport;
 
     /**
      * Whether a creature source's damage is dealt by another object, such as the Equipment whose granted
@@ -406,6 +408,11 @@ public class DamageSupport {
                                             UUID controllerId, Card sourceCard) {
         if (damage <= 0 || gameQueryService.cantHaveCounters(gameData, target)
                 || gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, target)) return;
+        if (holdsDamageCounters(gameData)) {
+            holdDamageCounters(gameData, new ChoiceContext.PlannedCounters(target.getId(),
+                    CounterType.MINUS_ONE_MINUS_ONE, damage, controllerId));
+            return;
+        }
         int counters = gameQueryService.replaceCounters(gameData, target, CounterType.MINUS_ONE_MINUS_ONE, damage,
                 controllerId);
         if (counters <= 0) return;
@@ -417,6 +424,39 @@ public class DamageSupport {
                 sourceCard.getName(), counters, target.getCard().getName());
         permanentCounterSupport.announceCountersPut(gameData, target,
                 Map.of(CounterType.MINUS_ONE_MINUS_ONE, counters), controllerId);
+    }
+
+    /** Whether the counters damage puts wait for the end of the open damage event. */
+    private static boolean holdsDamageCounters(GameData gameData) {
+        return gameData.effectResolutionDepth > 0 && gameData.openDamageEvent != null;
+    }
+
+    /**
+     * Adds {@code counters} to those the open damage event puts as it ends: what one player's sources put on one
+     * permanent or player is one placement, so a replacement applies to all of it once (Vizier of Remedies' ruling).
+     */
+    private static void holdDamageCounters(GameData gameData, ChoiceContext.PlannedCounters counters) {
+        List<ChoiceContext.PlannedCounters> pending = gameData.pendingDamageCounters;
+        for (int i = 0; i < pending.size(); i++) {
+            ChoiceContext.PlannedCounters held = pending.get(i);
+            int total = SaturatingMath.add(held.count(), counters.count());
+            if (held.withCount(total).equals(counters.withCount(total))) {
+                pending.set(i, held.withCount(total));
+                return;
+            }
+        }
+        pending.add(counters);
+    }
+
+    /**
+     * Puts the counters of the damage event that ends (CR 120.4c). Returns {@code false} while a player is asked for
+     * the order of their replacements (CR 616.1): the counters are put with the answer.
+     */
+    private boolean putDamageCounters(GameData gameData) {
+        if (gameData.pendingDamageCounters.isEmpty()) return true;
+        List<ChoiceContext.PlannedCounters> counters = List.copyOf(gameData.pendingDamageCounters);
+        gameData.pendingDamageCounters.clear();
+        return simultaneousCounterSupport.getObject().put(gameData, gameData.resolvingEntry, counters);
     }
 
     /** "Exile it instead if it would die": the damaged creature of an entry that exiles the creatures it damages. */
@@ -757,12 +797,13 @@ public class DamageSupport {
 
     /**
      * Ends the open damage event: deals the damage its simultaneous steps held, combined per
-     * recipient and source, then gains its lifelink and matches what each permanent dealt in it. Returns
+     * recipient and source, puts the -1/-1 and poison counters of its damage, then gains its lifelink and matches what each permanent dealt in it. Returns
      * {@code false} while a prompt the combined damage raised waits for its player.
      */
     public boolean endOpenDamageEvent(GameData gameData) {
         if (!dealSimultaneousDamage(gameData)) return false;
         if (!applyPreventionRiders(gameData)) return false;
+        if (!putDamageCounters(gameData)) return false;
         flushLifelinkGains(gameData);
         flushDamageDealtByPermanents(gameData);
         return flushProliferateLinks(gameData);
@@ -774,6 +815,7 @@ public class DamageSupport {
         flushLifelinkGains(gameData);
         flushDamageDealtByPermanents(gameData);
         gameData.pendingProliferateLinks.clear();
+        gameData.pendingDamageCounters.clear();
         gameData.sourceRedirectShieldsUsedInOpenEvent.clear();
         gameData.playerSourceShieldsUsedInOpenEvent.clear();
         gameData.nextDamageShieldsUsedInOpenEvent.clear();
@@ -1851,7 +1893,10 @@ public class DamageSupport {
         }
 
         if (treatAsInfect) {
-            if (effectiveDamage > 0) {
+            if (effectiveDamage > 0 && holdsDamageCounters(gameData)) {
+                holdDamageCounters(gameData, ChoiceContext.PlannedCounters.onPlayer(playerId, PlayerCounterType.POISON,
+                        effectiveDamage, entry.getControllerId()));
+            } else if (effectiveDamage > 0) {
                 lifeSupport.applyPoisonCounters(gameData, playerId, effectiveDamage,
                         source != null ? source.getName() : entry.getCard().getName(),
                         entry.getControllerId());

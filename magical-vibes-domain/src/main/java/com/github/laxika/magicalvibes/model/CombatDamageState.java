@@ -63,6 +63,17 @@ public class CombatDamageState {
             new ArrayList<>();
     /** The excess damage (CR 120.10) each creature and planeswalker was dealt by the step's damage, once it is dealt. */
     public final Map<UUID, Integer> combatExcessDamage = new LinkedHashMap<>();
+    /**
+     * The step's infect and wither damage to each permanent, by the player who puts the -1/-1 counters for it: all of
+     * the step's damage is dealt at once (CR 510.2), so one player's sources put them as one placement.
+     */
+    public final Map<UUID, Map<UUID, Integer>> counterDamage = new LinkedHashMap<>();
+    /** The redirected damage each player is dealt as poison counters, by the player who gives them. */
+    public final Map<UUID, Map<UUID, Integer>> redirectedPoisonDamage = new LinkedHashMap<>();
+    /** Whether the replacements of the counters the step's damage puts have been applied (CR 616.1). */
+    public boolean damageCountersDecided;
+    /** The poison counters the step's damage gives, their replacements applied, not given yet. */
+    public final List<ChoiceContext.PlannedCounters> poisonCounters = new ArrayList<>();
     /** The -1/-1 counters the step's infect and wither damage put on each permanent, by the player who put them. */
     public final Map<UUID, Map<UUID, Integer>> minusOneCountersPut = new LinkedHashMap<>();
     public final Map<UUID, Integer> markedDamageBeforeStep = new HashMap<>();

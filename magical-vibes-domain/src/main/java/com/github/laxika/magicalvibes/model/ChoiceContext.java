@@ -438,6 +438,9 @@ public sealed interface ChoiceContext {
          * with them ({@link CastRequest#costCounters()}).
          */
         record CastCost(GameData.SpellCastReplay cast) implements AfterPlannedCounters {}
+
+        /** The counters are results of the combat damage {@link GameData#pendingCombatDamageState} holds (CR 120.4c). */
+        record CombatDamage() implements AfterPlannedCounters {}
     }
 
     /**
