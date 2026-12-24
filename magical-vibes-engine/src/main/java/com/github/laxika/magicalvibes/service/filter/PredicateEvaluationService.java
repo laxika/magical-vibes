@@ -1764,7 +1764,8 @@ public class PredicateEvaluationService {
 
         return switch (predicate) {
             case PermanentActivatedThisTurnPredicate ignored ->
-                    gameData != null && gameData.activatedAbilityUsesThisTurn.containsKey(permanent.getId());
+                    gameData != null && ActivationHistory.activations(gameData.turnHistory())
+                            .anyMatch(ActivationHistory.ofPermanent(permanent.getId()));
             case ControllerActivatedArtifactAbilityThisTurnPredicate ignored ->
                     gameData != null && sourceControllerId != null
                             && ActivationHistory.activatedBy(gameData.turnHistory(), sourceControllerId,

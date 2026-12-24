@@ -41,6 +41,12 @@ public final class ActivationHistory {
         return activation -> activation.ability() != null && filter.test(activation.ability());
     }
 
+    /** Matches the activations of an ability of the permanent {@code permanentId}, whatever it has become since. */
+    public static Predicate<SpellEvent.Activated> ofPermanent(UUID permanentId) {
+        return activation -> activation.activatedPermanent() != null
+                && activation.activatedPermanent().getId().equals(permanentId);
+    }
+
     /** Matches the activations of an artifact's ability ({@link SpellEvent.Activated#artifactSource}). */
     public static Predicate<SpellEvent.Activated> ofArtifact() {
         return SpellEvent.Activated::artifactSource;

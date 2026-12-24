@@ -97,6 +97,12 @@ public final class CombatHistoryFixtures {
                 artifactSource));
     }
 
+    /** Records that {@code playerId}, who controls {@code permanent}, activated its {@code ability} this turn. */
+    public static SpellEvent.Activated activated(GameData gd, UUID playerId, Permanent permanent,
+                                                 ActivatedAbility ability) {
+        return record(gd, new SpellEvent.Activated(playerId, null, ability, permanent, playerId, false, 0, false));
+    }
+
     private static <T extends RulesEvent> T record(GameData gd, T event) {
         // What already happened comes first: drained, it precedes this.
         gd.drainRulesEvents();

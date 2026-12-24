@@ -1,14 +1,18 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.a.AlabasterHostSanctifier;
+import com.github.laxika.magicalvibes.cards.g.GristTheHungerTide;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.l.LazavTheMultifarious;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({CutShort.class, JaceBeleren.class, AlabasterHostSanctifier.class})
+@CardUsed({LazavTheMultifarious.class, GristTheHungerTide.class, CutShort.class, JaceBeleren.class, AlabasterHostSanctifier.class})
 class CutShortTest extends BaseCardTest {
 
     @Test
@@ -72,6 +76,23 @@ class CutShortTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Alabaster Host Sanctifier");
         harness.assertInGraveyard(player1, "Cut Short");
+    }
+
+    @Test
+    @DisplayName("Can target a permanent that became a planeswalker through the ability it activated this turn")
+    void targetsPermanentThatBecameAPlaneswalkerCopyAfterItsActivation() {
+        Permanent lazav = addCreatureReady(player1, new LazavTheMultifarious());
+        lazav.setCounterCount(CounterType.LOYALTY, 3);
+        GristTheHungerTide grist = new GristTheHungerTide();
+        harness.setGraveyard(player1, List.of(grist));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.activateAbility(player1, 0, 3, grist.getId(), Zone.GRAVEYARD);
+        harness.passBothPriorities();
+        assertThat(gqs.isPlaneswalker(gd, lazav)).isTrue();
+
+        castCutShort(player1, lazav.getId());
+
+        harness.assertInGraveyard(player1, "Lazav, the Multifarious");
     }
 
     @Test

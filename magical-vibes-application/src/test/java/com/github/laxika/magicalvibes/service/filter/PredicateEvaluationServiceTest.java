@@ -228,7 +228,6 @@ import java.util.Collections;
 import java.util.EnumSet;
 import com.github.laxika.magicalvibes.model.Zone;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -1965,7 +1964,8 @@ class PredicateEvaluationServiceTest {
         @DisplayName("PermanentActivatedThisTurnPredicate matches an activated permanent")
         void activatedThisTurnPredicateMatches() {
             Permanent perm = addPermanent(player1Id, createCreature("Activated Permanent", 2, 2, CardColor.GREEN));
-            gd.activatedAbilityUsesThisTurn.put(perm.getId(), Map.of(0, 1));
+            CombatHistoryFixtures.activated(gd, player1Id, perm,
+                    new ActivatedAbility(true, null, List.of(), "{T}: Do nothing."));
 
             assertThat(evaluator.matchesPermanentPredicate(gd, perm,
                     new PermanentActivatedThisTurnPredicate())).isTrue();
