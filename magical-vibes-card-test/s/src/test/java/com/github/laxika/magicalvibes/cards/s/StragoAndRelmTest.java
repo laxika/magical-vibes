@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Harmonize;
 import com.github.laxika.magicalvibes.cards.i.IncubationDruid;
 import com.github.laxika.magicalvibes.cards.i.InspiringCall;
+import com.github.laxika.magicalvibes.cards.u.Unsubstantiate;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -23,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({StragoAndRelm.class, Forest.class, GrizzlyBears.class, IncubationDruid.class,
-        Harmonize.class, InspiringCall.class, Disallow.class})
+        Harmonize.class, InspiringCall.class, Disallow.class, Unsubstantiate.class})
 class StragoAndRelmTest extends BaseCardTest {
 
     @Test
@@ -221,5 +222,32 @@ class StragoAndRelmTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, null, player2.getId());
+    }
+
+    @Test
+    @DisplayName("The creature card returned to its owner's hand and cast again has neither haste nor the sacrifice")
+    void creatureCastAgainKeepsNeitherGrant() {
+        GrizzlyBears bears = new GrizzlyBears();
+        activateWithLibrary(List.of(bears));
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.setHand(player2, List.of(new Unsubstantiate()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.ensurePriority(player2);
+        harness.castAndResolveInstant(player2, 0, bears.getId());
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(bears));
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.castCreature(player2, 0);
+        harness.passBothPriorities();
+        assertThat(gqs.hasKeyword(gd, findPermanent(player2, "Grizzly Bears"), Keyword.HASTE)).isFalse();
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(TurnStep.END_STEP);
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
     }
 }

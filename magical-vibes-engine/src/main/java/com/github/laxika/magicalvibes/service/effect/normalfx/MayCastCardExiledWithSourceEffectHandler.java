@@ -83,7 +83,7 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
             Card card = offeredCards.get(i);
             CardEffect offer = castEffect.withoutPayingManaCost()
                     ? new MayPlayExiledCardWithoutPayingManaCostEffect(
-                            !castEffect.offerEveryCard(), false, castEffect.returnSourceToHandIfCast())
+                            !castEffect.offerEveryCard(), castEffect.returnSourceToHandIfCast())
                             .castingOnly(spellFilter)
                     : new MayCastExiledCardWithNormalCostEffect(
                             offerGroupId, false, false, castEffect.genericCostReduction(), spellFilter);

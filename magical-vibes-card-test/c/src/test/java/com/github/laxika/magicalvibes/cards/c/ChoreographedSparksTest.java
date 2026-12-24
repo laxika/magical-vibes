@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
+import com.github.laxika.magicalvibes.cards.t.TwinningStaff;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.cards.a.AngelsMercy;
@@ -23,7 +25,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ChoreographedSparks.class, AngelsMercy.class, LightningBolt.class, RuneclawBear.class, Twincast.class})
+@CardUsed({ChoreographedSparks.class, AngelsMercy.class, LightningBolt.class, RuneclawBear.class, Twincast.class, DoubleMajor.class, TwinningStaff.class})
 class ChoreographedSparksTest extends BaseCardTest {
 
     // Generous colorless covers generic costs; red is over-provisioned so Choreographed Sparks' {R}{R}
@@ -252,5 +254,42 @@ class ChoreographedSparksTest extends BaseCardTest {
         assertThat(gd.stack).noneMatch(se -> se.getDescription() != null
                 && se.getDescription().equals("Copy of Choreographed Sparks"));
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("can't be copied"));
+    }
+
+    @Test
+    @DisplayName("The additional copy a replacement makes has haste too")
+    void additionalCopyHasHaste() {
+        harness.addToBattlefield(player1, new TwinningStaff());
+        RuneclawBear bears = new RuneclawBear();
+        harness.setHand(player1, List.of(bears, new ChoreographedSparks()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        giveSparksMana(player1);
+        harness.castCreature(player1, 0);
+        harness.castInstant(player1, 0, 1, bears.getId());
+
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Runeclaw Bear")).hasSize(2).allSatisfy(copy ->
+                assertThat(gqs.hasKeyword(gd, copy, Keyword.HASTE)).isTrue());
+    }
+
+    @Test
+    @DisplayName("A copy of the hasty copy has no haste: the copy gained it (CR 707.2)")
+    void copyOfTheHastyCopyHasNoHaste() {
+        RuneclawBear bears = new RuneclawBear();
+        harness.setHand(player1, List.of(bears, new ChoreographedSparks(), new DoubleMajor()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        giveSparksMana(player1);
+        harness.castCreature(player1, 0);
+        harness.castInstant(player1, 0, 1, bears.getId());
+        harness.passBothPriorities();
+        harness.castAndResolveInstant(player1, 0, gd.stack.getLast().getTargetableId());
+
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Runeclaw Bear"), Keyword.HASTE)).isFalse();
     }
 }

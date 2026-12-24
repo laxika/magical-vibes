@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.RevealTopCardGrantFreePlayUnt
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -2931,16 +2930,10 @@ public class CastingPermissionService {
         return source == null ? Optional.empty() : Optional.ofNullable(source.permanentId());
     }
 
-    /** Marks the selected once-each-turn top-library permission as used by a successful cast. */
-    public void markTopLibraryCastPermissionUsed(GameData gameData, UUID playerId, Card card) {
-        markTopLibraryCastPermissionUsed(gameData, card,
-                findTopLibraryCastPermissionInternal(gameData, playerId, card, null));
-    }
-
     /**
      * The normal-cost permission a cast of {@code card} from the top of a library uses, with the X chosen for it
      * ({@link #canCastFromTopOfLibrary(GameData, UUID, Card, Integer)}), read while the card is still on top; null when
-     * none covers it. {@link #markTopLibraryCastPermissionUsed(GameData, Card, TopLibraryCastPermission)} marks it used
+     * none covers it. {@link #markTopLibraryCastPermissionUsed(GameData, TopLibraryCastPermission)} marks it used
      * once the cast is paid for.
      */
     public TopLibraryCastPermission findTopLibraryCastPermission(GameData gameData, UUID playerId, Card card,
@@ -2949,14 +2942,10 @@ public class CastingPermissionService {
     }
 
     /**
-     * Marks {@code source}, the permission a cast of {@code card} from the top of a library used, used for the turn
-     * when it is once each turn, and has a creature spell cast with it enter with the counters it gives.
+     * Marks {@code source}, the permission a cast from the top of a library used, used for the turn when it is once
+     * each turn.
      */
-    public void markTopLibraryCastPermissionUsed(GameData gameData, Card card, TopLibraryCastPermission source) {
-        if (source != null && source.enterWithCounterCount() > 0
-                && gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) {
-            gameData.spellAdditionalEnterCounters.merge(card.getId(), source.enterWithCounterCount(), Integer::sum);
-        }
+    public void markTopLibraryCastPermissionUsed(GameData gameData, TopLibraryCastPermission source) {
         if (source != null && source.oncePerTurn()) {
             if (source.sharedLandAndCast()) {
                 gameData.oncePerTurnLibraryPlayPermissionsUsedThisTurn.add(source.permanentId());
@@ -3216,11 +3205,6 @@ public class CastingPermissionService {
             return allow.additionalCosts();
         }
         return List.of();
-    }
-
-    /** Marks the once-each-turn top-library permission used by a successful normal-cost cast. */
-    public void markOncePerTurnLibraryCastPermissionUsed(GameData gameData, UUID playerId, Card card) {
-        markTopLibraryCastPermissionUsed(gameData, playerId, card);
     }
 
     private boolean matchesTopLibraryPermission(GameData gameData, UUID playerId, LibraryTopGrant grant,

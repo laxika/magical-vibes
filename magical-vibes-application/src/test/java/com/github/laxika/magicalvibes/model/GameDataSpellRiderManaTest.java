@@ -35,14 +35,6 @@ class GameDataSpellRiderManaTest {
     }
 
     @Test
-    @DisplayName("An undone cast forgets the rider mana its payments spent")
-    void undoneCastForgetsRiderMana() {
-        gameData.forgetUndoneCast(spell.getId());
-
-        assertThat(pool.takeSpentSpellRiderMana(spell.getId()).units()).isEmpty();
-    }
-
-    @Test
     @DisplayName("Another card's cast leaves the rider mana kept for this one")
     void otherCastKeepsRiderMana() {
         gameData.forgetEarlierCastSnapshots(new Card().getId());

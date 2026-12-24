@@ -38,12 +38,12 @@ public class GrantKeywordsToCastSpellEffectHandler implements NormalEffectHandle
             }
 
             if (Duration.UNTIL_YOUR_NEXT_TURN.equals(grant.duration())) {
-                spellEntry.getUntilNextTurnKeywordsOnEntry().addAll(grant.keywords());
+                spellEntry.grantKeywordsOnEntry(grant.keywords(), grant.duration());
                 gameLogService.append(gameData, GameLog.cardThen(spellEntry.getCard(),
                         " gains " + grant.keywords() + " until your next turn."));
                 return;
             }
-            spellEntry.getGrantedKeywordsOnEntry().addAll(grant.keywords());
+            spellEntry.grantKeywordsOnEntry(grant.keywords(), Duration.UNTIL_END_OF_TURN);
             if (grant.keywords().contains(Keyword.SUNBURST)) {
                 spellEntry.setGrantedSunburst(spellEntry.getGrantedSunburst() + 1);
             }

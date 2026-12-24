@@ -1,18 +1,19 @@
 package com.github.laxika.magicalvibes.cards.b;
 
-import com.github.laxika.magicalvibes.cards.r.RadicalIdea;
-import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
-import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.Contamination;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.d.DrippingTongueZubera;
 import com.github.laxika.magicalvibes.cards.e.ElectrosBolt;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HarvestMage;
-import com.github.laxika.magicalvibes.cards.m.Mossdog;
-import com.github.laxika.magicalvibes.cards.t.TheirNumberIsLegion;
-import com.github.laxika.magicalvibes.cards.t.Thoughtbind;
 import com.github.laxika.magicalvibes.cards.m.ManaReflection;
+import com.github.laxika.magicalvibes.cards.m.Mossdog;
+import com.github.laxika.magicalvibes.cards.r.RadicalIdea;
+import com.github.laxika.magicalvibes.cards.t.TheirNumberIsLegion;
+import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
+import com.github.laxika.magicalvibes.cards.t.Thoughtbind;
+import com.github.laxika.magicalvibes.cards.u.Unsubstantiate;
 import com.github.laxika.magicalvibes.cards.y.YamabushisFlame;
 import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -38,7 +39,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BoseijuWhoSheltersAll.class, CounselOfTheSoratami.class, DrippingTongueZubera.class,
         Thoughtbind.class, YamabushisFlame.class, ManaReflection.class, Contamination.class,
-        HarvestMage.class, Mossdog.class})
+        HarvestMage.class, Mossdog.class, Unsubstantiate.class})
 class BoseijuWhoSheltersAllTest extends BaseCardTest {
 
     private void addBoseiju(int count) {
@@ -492,6 +493,36 @@ class BoseijuWhoSheltersAllTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Counterspell");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A sorcery returned to hand and cast again with other mana can be countered (CR 400.7)")
+    void sorceryCastAgainWithOtherManaCanBeCountered() {
+        addBoseiju(1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        CounselOfTheSoratami counsel = new CounselOfTheSoratami();
+        harness.setHand(player1, List.of(counsel));
+        harness.setHand(player2, List.of(new Unsubstantiate(), new Thoughtbind()));
+        harness.addMana(player2, ManaColor.BLUE, 5);
+        harness.forceActivePlayer(player1);
+        harness.castSorcery(player1, 0, 0);
+        assertThat(gqs.isUncounterable(gd, counsel)).isTrue();
+        harness.ensurePriority(player2);
+        harness.castAndResolveInstant(player2, 0, counsel.getId());
+        assertThat(gd.playerHands.get(player1.getId())).contains(counsel);
+
+        harness.ensurePriority(player1);
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castSorcery(player1, 0, 0);
+        assertThat(gqs.isUncounterable(gd, counsel)).isFalse();
+        harness.ensurePriority(player2);
+        harness.castAndResolveInstant(player2, 0, counsel.getId());
+
+        harness.assertInGraveyard(player1, "Counsel of the Soratami");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
     }
 }

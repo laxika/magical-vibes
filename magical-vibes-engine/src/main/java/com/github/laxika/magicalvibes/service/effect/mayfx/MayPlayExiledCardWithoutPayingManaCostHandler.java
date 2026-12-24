@@ -51,18 +51,7 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
             return;
         }
         if (accepted && ability.targetCardId() != null) {
-            if (grantsHaste(ability)) {
-                var exiled = gameData.findExiledCard(ability.targetCardId());
-                if (exiled != null
-                        && gameQueryService.cardHasType(exiled.card(), com.github.laxika.magicalvibes.model.CardType.CREATURE, gameData)) {
-                    gameData.spellsGrantedHasteOnEntry.add(ability.targetCardId());
-                }
-            }
             proposeRound(gameData, ability);
-            boolean grantHaste = ability.effects().stream()
-                    .filter(MayPlayExiledCardWithoutPayingManaCostEffect.class::isInstance)
-                    .map(MayPlayExiledCardWithoutPayingManaCostEffect.class::cast)
-                    .anyMatch(MayPlayExiledCardWithoutPayingManaCostEffect::grantHaste);
             Integer maxManaValue = ability.effects().stream()
                     .filter(MayPlayExiledCardWithoutPayingManaCostEffect.class::isInstance)
                     .map(MayPlayExiledCardWithoutPayingManaCostEffect.class::cast)
@@ -83,14 +72,13 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
             if (spellFilter != null) {
                 // "Cast an artifact spell": only a face the filter admits is cast (CR 601.3e).
                 exileFreeCastSupport.castAsAdmittedSpell(gameData, player, ability.targetCardId(), maxManaValue,
-                        spellFilter, grantHaste, baseGenericCost);
+                        spellFilter, baseGenericCost);
             } else if (maxManaValue != null || baseGenericCost > 0) {
                 // "By paying {N} rather than paying its mana cost" (CR 118.9): a card that isn't cast stays exiled.
                 exileFreeCastSupport.castWithManaValueLimit(
                         gameData, player, ability.targetCardId(), maxManaValue, false, baseGenericCost);
             } else {
-                exileFreeCastSupport.castFromExileWithoutPaying(
-                        gameData, player, ability.targetCardId(), grantHaste);
+                exileFreeCastSupport.castFromExileWithoutPaying(gameData, player, ability.targetCardId());
             }
             if (returnsSourceToHand(ability) && gameData.findExiledCard(ability.targetCardId()) == null) {
                 returnSourceToHand(gameData, ability);
@@ -158,10 +146,5 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
     private boolean isExclusive(PendingMayAbility ability) {
         return ability.effects().stream()
                 .anyMatch(effect -> effect instanceof MayPlayExiledCardWithoutPayingManaCostEffect e && e.exclusive());
-    }
-
-    private boolean grantsHaste(PendingMayAbility ability) {
-        return ability.effects().stream()
-                .anyMatch(effect -> effect instanceof MayPlayExiledCardWithoutPayingManaCostEffect e && e.grantHaste());
     }
 }

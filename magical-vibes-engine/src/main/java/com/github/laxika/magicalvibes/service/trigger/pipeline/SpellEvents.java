@@ -103,8 +103,6 @@ public class SpellEvents {
     public void cast(GameData gameData, Card spellCard, UUID castingPlayerId, Zone castZone,
                      ExiledCardEntry exiledFrom, boolean castFaceDown) {
         recordCastDuringResolution(gameData, spellCard, castingPlayerId);
-        applyManaRiders(gameData, spellCard, castingPlayerId, castFaceDown);
-        applyNextSpellRiders(gameData, spellCard, castingPlayerId, castFaceDown);
         emitSpellCastCue(gameData, spellCard);
         gameData.initializeCardIntensity(spellCard);
         Zone copyCreatedIn = gameData.castCopyCreationZones.remove(spellCard.getId());
@@ -130,12 +128,6 @@ public class SpellEvents {
                 spell.setSourceZone(copyCreatedIn);
             }
             if (spell.getCard() != null && spell.getCard().getId().equals(spellCard.getId()) && !spell.isCopy()) {
-                // The counters its mana, its casting permission and "next spell" effects have its permanent enter with
-                // are the spell's from now on, so a countered spell's don't stay with its card. They are effects on
-                // this spell, which a copy of it doesn't share (CR 106.6, 707.2), unlike those of a cost it paid.
-                Integer grantedEnterCounters = gameData.spellAdditionalEnterCounters.remove(spellCard.getId());
-                spell.addEnteringCounters(CounterType.PLUS_ONE_PLUS_ONE,
-                        grantedEnterCounters == null ? 0 : grantedEnterCounters);
                 // The mana spent to cast it, and the part of it creatures produced, as the spell becomes cast (CR
                 // 601.2i): the game's records are cleared once its cast triggers are collected, so the cast triggers
                 // read them from the spell's entry (or their snapshot of it) as they resolve.
@@ -153,6 +145,10 @@ public class SpellEvents {
                 }
                 spellEntry = spell;
             }
+        }
+        if (castSpellEntry != null) {
+            applyManaRiders(gameData, spellCard, castSpellEntry, castingPlayerId, castFaceDown);
+            applyNextSpellRiders(gameData, spellCard, castSpellEntry, castingPlayerId, castFaceDown);
         }
         SpellEvent.AsCast asCast = asCast(gameData, spellCard, castingPlayerId, castSpellEntry, castFaceDown);
 
@@ -237,12 +233,13 @@ public class SpellEvents {
     }
 
     /**
-     * Applies to {@code spellCard} as it becomes cast (CR 601.2i), its total cost paid, the riders of the mana units its
+     * Applies to {@code spell}, {@code spellCard}'s, as it becomes cast (CR 601.2i), its total cost paid, the riders of the mana units its
      * payments spent, one effect per unit (CR 106.6), judged by the spell's characteristics: a face-down spell's are only
      * those of a face-down spell (CR 708.4). A payment for either face of the card counts. Copy riders are delayed
      * triggers the cast claims below.
      */
-    private void applyManaRiders(GameData gameData, Card spellCard, UUID castingPlayerId, boolean castFaceDown) {
+    private void applyManaRiders(GameData gameData, Card spellCard, StackEntry spell, UUID castingPlayerId,
+                                 boolean castFaceDown) {
         ManaPool pool = gameData.playerManaPools.get(castingPlayerId);
         if (pool == null) {
             return;
@@ -251,17 +248,18 @@ public class SpellEvents {
                 spellCard.getBackFaceCard() == null ? null : spellCard.getBackFaceCard().getId());
         if (spent.total() > 0) {
             manaSpendRules.applySpellRiders(gameData, castingPlayerId, castFaceDown
-                    ? CastingPermissionService.faceDownSpellCharacteristics(spellCard) : spellCard, spent);
+                    ? CastingPermissionService.faceDownSpellCharacteristics(spellCard) : spellCard, spell, spent);
         }
     }
 
     /**
      * Applies the "next [matching] spell you cast this turn" riders ({@link EmpowerNextCreatureSpellThisTurnEffect}: it
-     * can't be countered, its permanent enters with additional +1/+1 counters) to {@code spellCard} as it becomes cast
-     * (CR 601.2i), before its entry takes its entering counters. A rider applies when the duration clock's judge says
+     * can't be countered, its permanent enters with additional +1/+1 counters) to {@code spell}, {@code spellCard}'s, as
+     * it becomes cast (CR 601.2i). A rider applies when the duration clock's judge says
      * this cast is the one that ends it, so the spell that uses a rider up is the spell it applies to.
      */
-    private void applyNextSpellRiders(GameData gameData, Card spellCard, UUID castingPlayerId, boolean castFaceDown) {
+    private void applyNextSpellRiders(GameData gameData, Card spellCard, StackEntry spell, UUID castingPlayerId,
+                                      boolean castFaceDown) {
         for (FloatingContinuousEffect rider
                 : gameData.floatingEffectsOnPlayer(castingPlayerId, EmpowerNextCreatureSpellThisTurnEffect.class)) {
             if (!durationClock.waitsForSpell(gameData, rider, spellCard, castingPlayerId, castFaceDown)) {
@@ -269,12 +267,9 @@ public class SpellEvents {
             }
             var grant = (EmpowerNextCreatureSpellThisTurnEffect) rider.effect();
             if (grant.uncounterable()) {
-                gameData.spellsMadeUncounterable.add(spellCard.getId());
+                spell.setMadeUncounterable(true);
             }
-            if (grant.additionalPlusOneCounters() > 0) {
-                gameData.spellAdditionalEnterCounters.merge(spellCard.getId(), grant.additionalPlusOneCounters(),
-                        Integer::sum);
-            }
+            spell.addEnteringCounters(CounterType.PLUS_ONE_PLUS_ONE, grant.additionalPlusOneCounters());
         }
     }
 

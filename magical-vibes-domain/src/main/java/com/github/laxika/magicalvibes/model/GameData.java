@@ -1617,10 +1617,6 @@ public class GameData {
         }
     }
 
-    /** Card IDs of individual spells on the stack that have been made uncounterable (e.g. Vexing Shusher's
-     *  "Target spell can't be countered"). Only relevant while the spell is on the stack. */
-    public final Set<UUID> spellsMadeUncounterable = ConcurrentHashMap.newKeySet();
-
     /** Text-change replacements applied to a spell on the stack (e.g. Glamerdye targeting a spell).
      *  Keyed by the spell's card id; carried onto the permanent it resolves into (CR 400.7a). */
     public final Map<UUID, List<TextReplacement>> spellTextReplacements = new ConcurrentHashMap<>();
@@ -1684,37 +1680,9 @@ public class GameData {
         return warpEntryVersion != null && warpEntryVersion.equals(exileEntryVersions.getOrDefault(cardId, 0L));
     }
 
-    /** Extra +1/+1 counters a spell being cast grants its permanent, by the mana that pays for it (Guildmages' Forum's)
-     *  or by the permission it is cast with, keyed by card id while the cast is under way. Moved onto the spell's
-     *  {@link StackEntry} as it becomes cast ({@code SpellEvents}), and dropped by {@link #clearSpellEntryGrants} as its
-     *  card starts to be cast and at end of turn. */
-    public final Map<UUID, Integer> spellAdditionalEnterCounters = new ConcurrentHashMap<>();
-
-    /** Subtypes granted to a permanent spell by a one-shot graveyard cast permission. */
-    public final Map<UUID, Set<CardSubtype>> spellGrantedSubtypesOnEntry = new ConcurrentHashMap<>();
-
     /** Mystic Reflection replacements already applied to the current simultaneous entry event. */
     public final List<PendingMysticReflection> activeMysticReflectionsForEntryBatch =
             Collections.synchronizedList(new ArrayList<>());
-
-    /** Card ids of creature spells paid for with haste-granting mana (Generator Servant), so the
-     *  permanent they become enters with haste until end of turn. Consumed by
-     *  {@code BattlefieldEntryService} and cleared at end of turn. */
-    public final Set<UUID> spellsGrantedHasteOnEntry = ConcurrentHashMap.newKeySet();
-    /** The subset of {@link #spellsGrantedHasteOnEntry} whose haste has no duration (Hall of the Bandit Lord). */
-    public final Set<UUID> spellsGrantedPermanentHasteOnEntry = ConcurrentHashMap.newKeySet();
-    /**
-     * Card ids of creature spells an effect cast with "At the beginning of the end step, sacrifice this creature"
-     * (Strago and Relm), so the permanent they become has that ability. Consumed by {@code BattlefieldPlacementService}
-     * and cleared at end of turn.
-     */
-    public final Set<UUID> spellsSacrificedAtEndStepOnEntry = ConcurrentHashMap.newKeySet();
-    /** Native suspend haste awaiting the completion of an exile-cast target choice. */
-    public final Set<UUID> spellsGrantedSuspendHasteOnEntry = ConcurrentHashMap.newKeySet();
-
-    /** Card ids of creature spells paid for with riot-granting mana, so the permanents they become
-     *  enter with riot. Consumed by {@code BattlefieldEntryService} and cleared at end of turn. */
-    public final Set<UUID> spellsGrantedRiotOnEntry = ConcurrentHashMap.newKeySet();
 
     /**
      * A one-shot permission to cast a specific graveyard card for its normal cost.
@@ -6743,20 +6711,9 @@ public class GameData {
     }
 
     /**
-     * Drops the entry counters an unfinished cast of {@code cardId} left in {@link #spellAdditionalEnterCounters}: a
-     * card cast again is a new object (CR 400.7). Called as its card starts to be cast, before the new cast grants any.
-     */
-    public void clearSpellEntryGrants(UUID cardId) {
-        spellAdditionalEnterCounters.remove(cardId);
-    }
-
-    /**
      * Records a spell cast by the given player this turn.
      */
     public void recordSpellCast(UUID playerId, Card card) {
-        // Per-spell entry grants belong to this cast object. Clear a stale grant when a countered
-        // card is cast again before end-of-turn cleanup, then let current grants be recorded below.
-        spellAdditionalEnterCounters.remove(card.getId());
         recordPlayerActionDuringOwnTurn(playerId);
         spellNameCastCountsThisGame.computeIfAbsent(playerId, k -> new ConcurrentHashMap<>())
                 .merge(card.hasAllCardNames() ? CardNames.EVERY : card.getName(), 1, Integer::sum);
@@ -7326,10 +7283,11 @@ public class GameData {
 
     /**
      * Forgets every cast-time snapshot of {@code spellCardId} (the mana spent and its kinds, colours and sources, the
-     * spliced names and keywords, the mana with riders its payments spent that the cast hasn't
-     * claimed) as a new cast of that card begins: a card that left the stack unresolved (countered into its owner's
-     * hand) is a new object (CR 400.7), so its next cast must not read what an earlier one spent. Does nothing while a
-     * spell with that card is on the stack or resolving, since a copy cast shares its original's card id.
+     * spliced names and keywords, the mana with riders its payments spent that the cast hasn't claimed, its use of a
+     * permission to spend mana of any type) as a new cast of that card begins: a card that left the stack unresolved
+     * (countered into its owner's hand) is a new object (CR 400.7), so its next cast must not read what an earlier one
+     * spent. Does nothing while a spell with that card is on the stack or resolving, since a copy cast shares its
+     * original's card id.
      */
     public void forgetEarlierCastSnapshots(UUID spellCardId) {
         if (spellCardId == null || isSpellOnStackOrResolving(spellCardId)) {
@@ -7351,30 +7309,8 @@ public class GameData {
         spellCastSplicedNames.remove(spellCardId);
         spellCastSplicedKeywords.remove(spellCardId);
         spellCastManaSpentOnX.remove(spellCardId);
-        playerManaPools.values().forEach(pool -> pool.forgetSpentSpellRiderMana(spellCardId));
-    }
-
-    /**
-     * Forgets everything paying for an undone cast of {@code spellCardId} recorded (CR 734.1: the payments are canceled
-     * and no effect applies as a result of the undone action): its cast-time snapshots
-     * ({@link #forgetEarlierCastSnapshots}), its entry counters ({@link #clearSpellEntryGrants}), and the haste, riot
-     * and "can't be countered" its mana granted, none of which may reach a later cast of that card, and its use of a
-     * permission to spend mana as though it were mana of any type, which a later cast of that card would otherwise use
-     * up ({@link #consumePendingAnyManaTypePermission}). Does nothing while a spell with that card is on the stack or
-     * resolving, as {@link #forgetEarlierCastSnapshots} doesn't.
-     */
-    public void forgetUndoneCast(UUID spellCardId) {
-        if (spellCardId == null || isSpellOnStackOrResolving(spellCardId)) {
-            return;
-        }
-        forgetEarlierCastSnapshots(spellCardId);
-        clearSpellEntryGrants(spellCardId);
         spellsPaidUsingPendingAnyManaTypeThisTurn.remove(spellCardId);
-        spellsMadeUncounterable.remove(spellCardId);
-        spellsGrantedHasteOnEntry.remove(spellCardId);
-        spellsGrantedPermanentHasteOnEntry.remove(spellCardId);
-        spellsSacrificedAtEndStepOnEntry.remove(spellCardId);
-        spellsGrantedRiotOnEntry.remove(spellCardId);
+        playerManaPools.values().forEach(pool -> pool.forgetSpentSpellRiderMana(spellCardId));
     }
 
     /** Whether a spell with the card {@code spellCardId} (a copy shares its original's id) is on the stack or resolving. */

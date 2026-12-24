@@ -9821,7 +9821,7 @@ public class GameQueryService {
                 && entry.getCard() != null
                 && (entry.getCard().getKeywords().contains(keyword)
                 || gameData.perpetualCardKeywords.getOrDefault(entry.getCard().getId(), Set.of()).contains(keyword)
-                || entry.getGrantedKeywordsOnEntry().contains(keyword)
+                || entry.hasKeywordOnEntry(keyword)
                 || entry.getGrantedKeywordsWhileOnStack().contains(keyword));
         if (entryHasKeyword) {
             return true;
@@ -10735,7 +10735,7 @@ public class GameQueryService {
                 return true;
             }
         }
-        if (gameData.spellsMadeUncounterable.contains(card.getId())) {
+        if (spell != null && spell.isMadeUncounterable()) {
             return true;
         }
         StackEntry stackEntry = gameData.stack.stream()

@@ -1,10 +1,11 @@
 package com.github.laxika.magicalvibes.cards.d;
 
-import com.github.laxika.magicalvibes.cards.f.FutureSight;
-import com.github.laxika.magicalvibes.cards.t.TerritorialBoar;
-import com.github.laxika.magicalvibes.cards.g.GruulBeastmaster;
 import com.github.laxika.magicalvibes.cards.a.AxebaneBeast;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
+import com.github.laxika.magicalvibes.cards.g.GruulBeastmaster;
 import com.github.laxika.magicalvibes.cards.s.StompingGround;
+import com.github.laxika.magicalvibes.cards.t.TerritorialBoar;
+import com.github.laxika.magicalvibes.cards.u.Unsubstantiate;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -28,7 +29,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({DomriChaosBringer.class, TerritorialBoar.class, AxebaneBeast.class,
-        Deface.class, StompingGround.class, GruulBeastmaster.class})
+        Deface.class, StompingGround.class, GruulBeastmaster.class, Unsubstantiate.class})
 class DomriChaosBringerTest extends BaseCardTest {
 
     @Test
@@ -293,5 +294,53 @@ class DomriChaosBringerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         Permanent boarPermanent = findPermanent(player1, "Territorial Boar");
         assertThat(boarPermanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A creature spell returned to hand and cast again with other mana has no riot (CR 400.7)")
+    void spellCastAgainWithOtherManaHasNoRiot() {
+        addReadyDomri(player1);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "GREEN");
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        TerritorialBoar boar = new TerritorialBoar();
+        harness.setHand(player1, List.of(boar));
+        harness.castCreature(player1, 0);
+        returnToHand(boar);
+
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertOnBattlefield(player1, "Territorial Boar");
+    }
+
+    @Test
+    @DisplayName("Each mana with riot spent on a creature spell gives it an instance of riot (CR 702.136b)")
+    void eachRiotManaGivesItsOwnInstance() {
+        addReadyDomri(player1);
+        gd.playerManaPools.get(player1.getId())
+                .add(ManaUnit.plain(ManaColor.GREEN).withRider(new ManaRider.Riot()), 2);
+        harness.setHand(player1, List.of(new TerritorialBoar()));
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player1, false);
+
+        Permanent boar = findPermanent(player1, "Territorial Boar");
+        assertThat(boar.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, boar, Keyword.HASTE)).isTrue();
+    }
+
+    private void returnToHand(Card spell) {
+        harness.setHand(player2, List.of(new Unsubstantiate()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.ensurePriority(player2);
+        harness.castAndResolveInstant(player2, 0, spell.getId());
+        assertThat(gd.playerHands.get(player1.getId())).contains(spell);
+        harness.ensurePriority(player1);
     }
 }

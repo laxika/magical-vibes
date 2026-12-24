@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
+import com.github.laxika.magicalvibes.cards.u.Unsubstantiate;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({HallOfTheBanditLord.class, HumbleBudoka.class, CounselOfTheSoratami.class})
+@CardUsed({HallOfTheBanditLord.class, HumbleBudoka.class, CounselOfTheSoratami.class, Unsubstantiate.class})
 class HallOfTheBanditLordTest extends BaseCardTest {
 
     @Test
@@ -138,5 +140,33 @@ class HallOfTheBanditLordTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
         assertThat(findPermanent(player1, "Hall of the Bandit Lord").isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A creature spell returned to hand and cast again with other mana has no haste (CR 400.7)")
+    void spellCastAgainWithOtherManaHasNoHaste() {
+        Permanent hall = harness.addToBattlefieldAndReturn(player1, new HallOfTheBanditLord());
+        hall.untap();
+        harness.activateAbility(player1, 0, null, null);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        HumbleBudoka budoka = new HumbleBudoka();
+        harness.setHand(player1, List.of(budoka));
+        harness.castCreature(player1, 0);
+        returnToHand(budoka);
+
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Humble Budoka"), Keyword.HASTE)).isFalse();
+    }
+
+    private void returnToHand(Card spell) {
+        harness.setHand(player2, List.of(new Unsubstantiate()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.ensurePriority(player2);
+        harness.castAndResolveInstant(player2, 0, spell.getId());
+        assertThat(gd.playerHands.get(player1.getId())).contains(spell);
+        harness.ensurePriority(player1);
     }
 }

@@ -48,6 +48,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -431,7 +432,7 @@ class FaceDownStackIdentityTest extends BaseCardTest {
     @DisplayName("A keyword a face-down spell gained doesn't name it on the permanent it becomes")
     void grantedKeywordDoesNotNamePermanent() {
         Card angel = castFaceDown(new ExaltedAngel());
-        gd.stack.getLast().getGrantedKeywordsOnEntry().add(Keyword.HASTE);
+        gd.stack.getLast().grantKeywordsOnEntry(Set.of(Keyword.HASTE), Duration.UNTIL_END_OF_TURN);
         harness.clearMessages();
 
         harness.passBothPriorities();
@@ -518,7 +519,7 @@ class FaceDownStackIdentityTest extends BaseCardTest {
         Card angel = castFaceDown(new ExaltedAngel());
         Card otherAngel = new ExaltedAngel();
         harness.setLibrary(player1, List.of(otherAngel));
-        gd.spellsMadeUncounterable.add(angel.getId());
+        gd.stack.getLast().setMadeUncounterable(true);
         respond(new Counterbore(), harness.stackIdOf(angel), ManaColor.BLUE);
         harness.clearMessages();
 

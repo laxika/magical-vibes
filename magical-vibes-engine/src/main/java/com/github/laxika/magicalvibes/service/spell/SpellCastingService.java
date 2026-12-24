@@ -5803,11 +5803,6 @@ public class SpellCastingService {
                         ? alternateHandCast : null,
                 (perTargetLifeCost > 0 ? 1 : 0) + (targetingLifeTax > 0 ? 1 : 0)
                         + sourceLifePayments(gameData, playerId, sourceUse)));
-        // Only a permanent spell clears the previous cast's grants (refactors entry 100).
-        if (permanentSpell) {
-            // Clear the previous cast's grants before this cast's payment can grant new counters.
-            gameData.clearSpellEntryGrants(card.getId());
-        }
         int waterbendAdditionalGenericCost = waterbendCostPaid
                 ? additionalCosts.waterbendCost().effectiveAmount(resolvedXValue) : 0;
         // The waterbend taps, the sacrifices and the counter removals that reduce the cost are checked and priced now
@@ -11986,9 +11981,7 @@ public class SpellCastingService {
                             spell.addEnteringCounters(permission.entryCounterType(), 1);
                         }
                         if (permission.grantedSubtype() != null) {
-                            gameData.spellGrantedSubtypesOnEntry
-                                    .computeIfAbsent(card.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                                    .add(permission.grantedSubtype());
+                            spell.getGrantedSubtypesOnEntry().add(permission.grantedSubtype());
                         }
                     }
                     if (permanentSpell && permission.enterWithCounter() != null
@@ -12790,8 +12783,11 @@ public class SpellCastingService {
             spell.setOwnerIdOverride(use.libraryOwnerId());
         }
         if (use.permission() != null) {
-            spell.getGrantedKeywordsOnEntry().addAll(use.permission().grantedKeywords());
-            castingPermissionService.markTopLibraryCastPermissionUsed(gameData, card, use.permission());
+            spell.grantKeywordsOnEntry(use.permission().grantedKeywords(), Duration.UNTIL_END_OF_TURN);
+            if (gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) {
+                spell.addEnteringCounters(CounterType.PLUS_ONE_PLUS_ONE, use.permission().enterWithCounterCount());
+            }
+            castingPermissionService.markTopLibraryCastPermissionUsed(gameData, use.permission());
         }
         if (use.freePlay()) {
             gameData.floatingEffectsOnPlayer(playerId, RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class)

@@ -31,7 +31,6 @@ import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.HarmonizeCast;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -119,20 +118,6 @@ class CastingPermissionServiceTest {
                 GraveyardCastPermission.Kind.DISTURB, GraveyardCastPermission.Kind.HARMONIZE))
                 .noneMatch(kind -> svc.graveyardPermissionPaysManaCost(gd, player1Id, card,
                         new GraveyardCastPermission(kind, "{1}")));
-    }
-
-    @Test
-    void topLibraryPermissionAttachesEntryCountersToCreatureSpell() {
-        Card source = new Card();
-        source.addStaticEffect(new AllowCastFromTopOfLibraryEffect(
-                Set.of(CardType.CREATURE), false, null, false, List.of(), 1));
-        gd.playerBattlefields.put(player1Id, new ArrayList<>(List.of(new Permanent(source))));
-        Card creature = new Card();
-        creature.setType(CardType.CREATURE);
-
-        svc.markTopLibraryCastPermissionUsed(gd, player1Id, creature);
-
-        assertThat(gd.spellAdditionalEnterCounters).containsEntry(creature.getId(), 1);
     }
 
     @BeforeEach
@@ -591,7 +576,7 @@ class CastingPermissionServiceTest {
             gd.castSourcePlayerId = player1Id;
 
             assertThat(svc.findTopLibraryCastPermissionSource(gd, player1Id, creature)).contains(other.getId());
-            svc.markTopLibraryCastPermissionUsed(gd, player1Id, creature);
+            svc.markTopLibraryCastPermissionUsed(gd, svc.findTopLibraryCastPermission(gd, player1Id, creature, null));
 
             assertThat(gd.oncePerTurnLibraryCastPermissionsUsedThisTurn)
                     .contains(other.getId()).doesNotContain(used.getId());
@@ -620,7 +605,7 @@ class CastingPermissionServiceTest {
             assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, creature)).isTrue();
             assertThat(svc.findTopLibraryCastPermissionSource(gd, player1Id, creature))
                     .contains(source.getId());
-            svc.markTopLibraryCastPermissionUsed(gd, player1Id, creature);
+            svc.markTopLibraryCastPermissionUsed(gd, svc.findTopLibraryCastPermission(gd, player1Id, creature, null));
             assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, creature)).isFalse();
             assertThat(svc.findTopLibraryCastPermissionSource(gd, player1Id, creature)).isEmpty();
         }
@@ -642,7 +627,7 @@ class CastingPermissionServiceTest {
 
             assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, goblin)).isTrue();
 
-            svc.markOncePerTurnLibraryCastPermissionUsed(gd, player1Id, goblin);
+            svc.markTopLibraryCastPermissionUsed(gd, svc.findTopLibraryCastPermission(gd, player1Id, goblin, null));
 
             assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, goblin)).isFalse();
             assertThat(gd.oncePerTurnLibraryCastPermissionsUsedThisTurn).contains(source.getId());
@@ -715,7 +700,7 @@ class CastingPermissionServiceTest {
             instant.setType(CardType.INSTANT);
 
             assertThat(svc.canCastFromTopOfLibraryNormally(gd, player1Id, instant)).isTrue();
-            svc.markTopLibraryCastPermissionUsed(gd, player1Id, instant);
+            svc.markTopLibraryCastPermissionUsed(gd, svc.findTopLibraryCastPermission(gd, player1Id, instant, null));
             assertThat(svc.canCastFromTopOfLibraryNormally(gd, player1Id, instant)).isFalse();
 
             gd.oncePerTurnLibraryCastPermissionsUsedThisTurn.clear();

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -1315,18 +1317,17 @@ public class StackEntry {
     @Getter(AccessLevel.NONE)
     private final Set<Integer> illegalTargetIndices = new HashSet<>();
     /**
-     * Keywords the resolving permanent enters with as a <em>granted</em> keyword rather than a
-     * printed one (Choreographed Sparks: "the copy gains haste"). Kept off the {@link Card} so the
-     * UI can tell granted keywords from printed ones; {@code StackResolutionService} turns them into an
-     * until-end-of-turn keyword grant on the entering permanent.
+     * Keywords this spell gained, and so the permanent it becomes has (CR 400.7a), by how long it has them: haste from
+     * the mana spent on it (Generator Servant until end of turn, Hall of the Bandit Lord with no duration), "the copy
+     * gains haste" (Choreographed Sparks), hexproof until its controller's next turn (Jade Orb of Dragonkind). They are
+     * effects on this spell, so a copy of it doesn't have them (CR 707.2).
      */
-    private final Set<Keyword> grantedKeywordsOnEntry = EnumSet.noneOf(Keyword.class);
-    /**
-     * Keywords the resolving permanent enters with that last until the start of its controller's
-     * next turn (Jade Orb of Dragonkind's hexproof on a Dragon). {@code StackResolutionService} turns them
-     * into a keyword grant on the entering permanent that lasts until the spell controller's next turn.
-     */
-    private final Set<Keyword> untilNextTurnKeywordsOnEntry = EnumSet.noneOf(Keyword.class);
+    @Getter(AccessLevel.NONE)
+    private final Map<Duration, Set<Keyword>> keywordsOnEntry = new HashMap<>();
+    /** How many instances of riot the mana spent on this spell gave it; each works separately (CR 702.136b). */
+    @Setter private int grantedRiot;
+    /** Whether an effect on this spell says it can't be countered (Vexing Shusher, Cavern of Souls' mana). */
+    @Setter private boolean madeUncounterable;
     /** Suspend grants haste for as long as the same player controls the resulting permanent. */
     @Setter private boolean suspendHasteOnEntry;
     /** Colors granted to the permanent as this spell enters the battlefield. */
@@ -2029,6 +2030,23 @@ public class StackEntry {
         this.triggerRecordSettled = true;
     }
 
+    /** This spell gains {@code keywords}, which the permanent it becomes has for {@code duration}. */
+    public void grantKeywordsOnEntry(Collection<Keyword> keywords, Duration duration) {
+        if (!keywords.isEmpty()) {
+            keywordsOnEntry.computeIfAbsent(duration, ignored -> EnumSet.noneOf(Keyword.class)).addAll(keywords);
+        }
+    }
+
+    /** The keywords this spell gained for the permanent it becomes, by how long that permanent has them. */
+    public Map<Duration, Set<Keyword>> getKeywordsOnEntry() {
+        return Collections.unmodifiableMap(keywordsOnEntry);
+    }
+
+    /** Whether this spell gained {@code keyword} for the permanent it becomes. */
+    public boolean hasKeywordOnEntry(Keyword keyword) {
+        return keywordsOnEntry.values().stream().anyMatch(keywords -> keywords.contains(keyword));
+    }
+
     /** The abilities the permanent this spell becomes gains until end of turn as it enters. */
     public List<Ability> getGrantedAbilitiesOnEntry() {
         return Collections.unmodifiableList(grantedAbilitiesOnEntry);
@@ -2234,6 +2252,11 @@ public class StackEntry {
         this.illegalTargetIndices.clear();
         this.grantedColorsOnEntry.clear();
         this.grantedSubtypesOnEntry.clear();
+        this.keywordsOnEntry.clear();
+        this.persistentAbilitiesOnEntry.clear();
+        this.enteringCounters.clear();
+        this.grantedRiot = 0;
+        this.madeUncounterable = false;
         this.basePowerOverrideOnEntry = null;
         this.baseToughnessOverrideOnEntry = null;
 

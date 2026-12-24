@@ -472,7 +472,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
         MayPlayExiledCardWithoutPayingManaCostEffect exileOffer = (effect.choiceGroupId() != null
                 ? MayPlayExiledCardWithoutPayingManaCostEffect.inChoiceGroup(effect.choiceGroupId(),
                 effect.maxSpellManaValue(), effect.nextOffers())
-                : new MayPlayExiledCardWithoutPayingManaCostEffect(false, false, false, effect.maxSpellManaValue()))
+                : new MayPlayExiledCardWithoutPayingManaCostEffect(false, false, effect.maxSpellManaValue()))
                 .payingRatherThanManaCost(baseGenericCost(effect));
         if (effect.filterJudgesSpell()) {
             // "If the spell's mana value is …": only a face or half the filter admits is cast (CR 601.3e, 709.3a).

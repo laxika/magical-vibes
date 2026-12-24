@@ -6,11 +6,15 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
@@ -25,6 +29,7 @@ import com.github.laxika.magicalvibes.model.ManaSpendPermissions;
 import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
@@ -787,15 +792,22 @@ class ManaSpendRulesTest {
     @DisplayName("Applying the riders of spent mana")
     class ApplyingRiders {
 
+        private StackEntry entry;
+
+        @BeforeEach
+        void putSpellOnStack() {
+            entry = new StackEntry(StackEntryType.CREATURE_SPELL, spell, playerId, "spell", List.of());
+        }
+
         @Test
         @DisplayName("Each spent unit of counter mana gives the creature spell one more counter")
         void eachCounterUnitAddsOneCounter() {
             spellHasTypes(CardType.CREATURE);
 
-            rules.applySpellRiders(gd, playerId, spell,
+            rules.applySpellRiders(gd, playerId, spell, entry,
                     spent(new ManaRider.AdditionalCounter(ManaRider.CounterSpells.CREATURE), 2));
 
-            assertThat(gd.spellAdditionalEnterCounters).containsEntry(spell.getId(), 2);
+            assertThat(entry.getEnteringCounters()).containsEntry(CounterType.PLUS_ONE_PLUS_ONE, 2);
         }
 
         @Test
@@ -803,12 +815,12 @@ class ManaSpendRulesTest {
         void hasteAndRiotMarkTheSpell() {
             spellHasTypes(CardType.CREATURE);
 
-            rules.applySpellRiders(gd, playerId, spell, spent(new ManaRider.Haste(null, false), 1));
-            rules.applySpellRiders(gd, playerId, spell, spent(new ManaRider.Riot(), 1));
+            rules.applySpellRiders(gd, playerId, spell, entry, spent(new ManaRider.Haste(null, false), 1));
+            rules.applySpellRiders(gd, playerId, spell, entry, spent(new ManaRider.Riot(), 1));
 
-            assertThat(gd.spellsGrantedHasteOnEntry).contains(spell.getId());
-            assertThat(gd.spellsGrantedPermanentHasteOnEntry).contains(spell.getId());
-            assertThat(gd.spellsGrantedRiotOnEntry).contains(spell.getId());
+            assertThat(entry.getKeywordsOnEntry()).containsOnly(
+                    Map.entry(Duration.PERMANENT, Set.of(Keyword.HASTE)));
+            assertThat(entry.getGrantedRiot()).isEqualTo(1);
         }
 
         @Test
@@ -816,19 +828,19 @@ class ManaSpendRulesTest {
         void uncounterableRiderNeedsInstantOrSorcery() {
             spellHasTypes(CardType.CREATURE);
 
-            rules.applySpellRiders(gd, playerId, spell, spent(new ManaRider.CantBeCountered(true), 1));
-            assertThat(gd.spellsMadeUncounterable).doesNotContain(spell.getId());
+            rules.applySpellRiders(gd, playerId, spell, entry, spent(new ManaRider.CantBeCountered(true), 1));
+            assertThat(entry.isMadeUncounterable()).isFalse();
 
-            rules.applySpellRiders(gd, playerId, spell, spent(new ManaRider.CantBeCountered(false), 1));
-            assertThat(gd.spellsMadeUncounterable).contains(spell.getId());
+            rules.applySpellRiders(gd, playerId, spell, entry, spent(new ManaRider.CantBeCountered(false), 1));
+            assertThat(entry.isMadeUncounterable()).isTrue();
         }
 
         @Test
         @DisplayName("Commander counter mana spent on a card that isn't its caster's commander does nothing")
         void commanderCountersNeedOwnCommander() {
-            rules.applySpellRiders(gd, playerId, spell, spent(new ManaRider.CommanderCounters(), 3));
+            rules.applySpellRiders(gd, playerId, spell, entry, spent(new ManaRider.CommanderCounters(), 3));
 
-            assertThat(gd.spellAdditionalEnterCounters).doesNotContainKey(spell.getId());
+            assertThat(entry.getEnteringCounters()).isEmpty();
         }
 
         @Test
@@ -837,9 +849,9 @@ class ManaSpendRulesTest {
             gd.playerCommanders.put(playerId, List.of(spell));
             gd.commanderTaxByCardId.put(spell.getId(), 4);
 
-            rules.applySpellRiders(gd, playerId, spell, spent(new ManaRider.CommanderCounters(), 1));
+            rules.applySpellRiders(gd, playerId, spell, entry, spent(new ManaRider.CommanderCounters(), 1));
 
-            assertThat(gd.spellAdditionalEnterCounters).containsEntry(spell.getId(), 2);
+            assertThat(entry.getEnteringCounters()).containsEntry(CounterType.PLUS_ONE_PLUS_ONE, 2);
         }
     }
 

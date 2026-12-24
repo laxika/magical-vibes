@@ -33,7 +33,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
@@ -77,7 +76,7 @@ class MayPlayExiledCardWithoutPayingManaCostHandlerTest {
 
         handler.handle(gd, player, true, offerFor(card, offer));
 
-        verify(exileFreeCastSupport).castFromExileWithoutPaying(eq(gd), eq(player), eq(card.getId()), anyBoolean());
+        verify(exileFreeCastSupport).castFromExileWithoutPaying(eq(gd), eq(player), eq(card.getId()));
         assertThat(gd.pendingMayAbilities).containsExactly(sibling);
         assertThat(resolving.getEffectsToResolve()).isEmpty();
     }
@@ -93,7 +92,7 @@ class MayPlayExiledCardWithoutPayingManaCostHandlerTest {
         doAnswer(invocation -> {
             CastOfferRounds.cast(gd, card.getId());
             return null;
-        }).when(exileFreeCastSupport).castFromExileWithoutPaying(eq(gd), eq(player), eq(card.getId()), anyBoolean());
+        }).when(exileFreeCastSupport).castFromExileWithoutPaying(eq(gd), eq(player), eq(card.getId()));
 
         handler.handle(gd, player, true, offerFor(card, offer));
 
@@ -137,7 +136,7 @@ class MayPlayExiledCardWithoutPayingManaCostHandlerTest {
         doAnswer(invocation -> {
             CastOfferRounds.cast(gd, card.getId());
             return null;
-        }).when(exileFreeCastSupport).castFromExileWithoutPaying(eq(gd), eq(player), eq(card.getId()), anyBoolean());
+        }).when(exileFreeCastSupport).castFromExileWithoutPaying(eq(gd), eq(player), eq(card.getId()));
 
         handler.handle(gd, player, true, offerFor(card, offer));
 
@@ -154,8 +153,8 @@ class MayPlayExiledCardWithoutPayingManaCostHandlerTest {
 
         handler.handle(gd, player, true, offerFor(card, offer));
 
-        verify(exileFreeCastSupport).castAsAdmittedSpell(gd, player, card.getId(), null, artifact, false, 0);
-        verify(exileFreeCastSupport, never()).castFromExileWithoutPaying(any(), any(), any(), anyBoolean());
+        verify(exileFreeCastSupport).castAsAdmittedSpell(gd, player, card.getId(), null, artifact, 0);
+        verify(exileFreeCastSupport, never()).castFromExileWithoutPaying(any(), any(), any());
     }
 
     @Test
@@ -167,7 +166,7 @@ class MayPlayExiledCardWithoutPayingManaCostHandlerTest {
 
         assertThat(gd.pendingFreeCastSpellManaValueCap).isEqualTo(3);
         verify(exileFreeCastQueueSupport).castChosenSpellsWithoutPaying(gd, player, List.of(card.getId()));
-        verify(exileFreeCastSupport, never()).castFromExileWithoutPaying(any(), any(), any(), anyBoolean());
+        verify(exileFreeCastSupport, never()).castFromExileWithoutPaying(any(), any(), any());
     }
 
     @Test

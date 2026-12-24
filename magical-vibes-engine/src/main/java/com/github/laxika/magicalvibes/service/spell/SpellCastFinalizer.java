@@ -156,7 +156,7 @@ public class SpellCastFinalizer {
         } else {
             stampLatestCastDuringMainPhase(gameData, playerId, card);
         }
-        recordSpellCastPreservingEntryCounters(gameData, playerId, castCharacteristics);
+        gameData.recordSpellCast(playerId, castCharacteristics);
         gameData.priorityPassedBy.clear();
         if (castEntry != null && gameData.wordOfCommandCardId != null
                 && gameData.wordOfCommandCardId.equals(card.getId())) {
@@ -255,18 +255,6 @@ public class SpellCastFinalizer {
             return characteristics;
         }
         return castEntry.getCard();
-    }
-
-    /**
-     * Keeps this cast's payment and permission grants when recording the cast consumes other entry grants. A stale
-     * grant of an earlier cast was already dropped as this cast started ({@link GameData#clearSpellEntryGrants}).
-     */
-    private static void recordSpellCastPreservingEntryCounters(GameData gameData, UUID playerId, Card card) {
-        Integer entryCounters = gameData.spellAdditionalEnterCounters.remove(card.getId());
-        gameData.recordSpellCast(playerId, card);
-        if (entryCounters != null) {
-            gameData.spellAdditionalEnterCounters.merge(card.getId(), entryCounters, Integer::sum);
-        }
     }
 
     private static void stampCastDuringMainPhase(GameData gameData, StackEntry entry, UUID playerId) {

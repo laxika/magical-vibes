@@ -206,10 +206,6 @@ public class StackResolutionService {
         if (!isInstantOrSorcerySpell(entry) && !isAbility(entry)) {
             gameData.removeResolvingSpellFromStack(entry);
         }
-        if (entry.getCard() != null && entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
-                && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY) {
-            gameData.spellsMadeUncounterable.remove(entry.getCard().getId());
-        }
         // CR 117.3b: the active player receives priority after a spell or ability resolves.
         gameData.resetPriorityToActivePlayer();
 
@@ -389,19 +385,9 @@ public class StackResolutionService {
         perm.setDelvedCards(entry.getDelvedCards());
         // What the permanent shows as the source of what it gained as a spell; a face-down one had no name (CR 708.2).
         String spellName = entry.isCastFaceDown() ? StackEntry.FACE_DOWN_SPELL : card.getName();
-        // Keywords the spell grants the permanent as it enters (Choreographed Sparks' hasty copy).
-        if (!entry.getGrantedKeywordsOnEntry().isEmpty()) {
-            gameData.addEffectOnPermanent(spellName, null, entry.getControllerId(),
-                    new GrantKeywordEffect(Set.copyOf(entry.getGrantedKeywordsOnEntry()), Subjects.target()),
-                    perm.getId(), Duration.UNTIL_END_OF_TURN);
-        }
-        // Keywords granted until the controller's next turn while the spell was on the stack (Jade Orb's hexproof).
-        if (!entry.getUntilNextTurnKeywordsOnEntry().isEmpty()) {
-            gameData.addEffectOnPermanent(spellName, null, entry.getControllerId(),
-                    new GrantKeywordEffect(Set.copyOf(entry.getUntilNextTurnKeywordsOnEntry()), Subjects.target(),
-                            Duration.UNTIL_YOUR_NEXT_TURN),
-                    perm.getId(), Duration.UNTIL_YOUR_NEXT_TURN);
-        }
+        entry.getKeywordsOnEntry().forEach((duration, keywords) -> gameData.addEffectOnPermanent(spellName, null,
+                entry.getControllerId(), new GrantKeywordEffect(Set.copyOf(keywords), Subjects.target(), duration),
+                perm.getId(), duration));
         // Bloodthirst granted while the spell was on the stack (Bloodlord of Vaasgoth).
         perm.setGrantedBloodthirst(entry.getGrantedBloodthirst());
         // Sunburst gained while the spell was on the stack (Solar Array).
@@ -531,8 +517,6 @@ public class StackResolutionService {
         UUID ownerId = entry.getOwnerId();
         Card physicalCard = entry.getPhysicalCard();
         gameData.endSpellChanges(physicalCard.getId());
-        gameData.clearSpellEntryGrants(card.getId());
-        gameData.spellGrantedSubtypesOnEntry.remove(card.getId());
         if (entry.isPutOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
             gameData.playerDecks.get(ownerId).add(physicalCard);
         } else if (entry.isCastWithFlashback() || entry.isCastWithDisturb()
@@ -1276,7 +1260,7 @@ public class StackResolutionService {
         }
         Card card = entry.getCard();
         if (!card.getKeywords().contains(Keyword.REBOUND)
-                && !entry.getGrantedKeywordsOnEntry().contains(Keyword.REBOUND)
+                && !entry.hasKeywordOnEntry(Keyword.REBOUND)
                 && !gameQueryService.hasSpellCastingAbilityGrant(
                         gameData, entry.getControllerId(), card, Keyword.REBOUND)) {
             return false;
@@ -1653,7 +1637,7 @@ public class StackResolutionService {
     private boolean hasReboundOnResolution(GameData gameData, StackEntry entry) {
         return entry.wasCastFrom(Zone.HAND)
                 && (entry.getCard().getKeywords().contains(Keyword.REBOUND)
-                || entry.getGrantedKeywordsOnEntry().contains(Keyword.REBOUND)
+                || entry.hasKeywordOnEntry(Keyword.REBOUND)
                 || gameQueryService.hasSpellCastingAbilityGrant(
                 gameData, entry.getControllerId(), entry.getCard(), Keyword.REBOUND));
     }

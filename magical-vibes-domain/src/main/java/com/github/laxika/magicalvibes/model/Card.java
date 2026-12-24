@@ -232,7 +232,6 @@ public class Card {
      * When true, the permanent this card becomes is registered for sacrifice at the beginning of
      * the next end step (e.g. the token created by copying a creature spell with Choreographed Sparks).
      */
-    private boolean sacrificeAtEndStep;
     private boolean requiresCreatureMana;
     private boolean requiresBasicLandMana;
     private boolean requiresNoMana;
@@ -476,7 +475,6 @@ public class Card {
         this.tokenCard = source.tokenCard;
         this.conjured = source.conjured;
         this.cantBeCopied = source.cantBeCopied;
-        this.sacrificeAtEndStep = source.sacrificeAtEndStep;
         this.requiresCreatureMana = source.requiresCreatureMana;
         this.requiresBasicLandMana = source.requiresBasicLandMana;
         this.requiresNoMana = source.requiresNoMana;
@@ -619,7 +617,6 @@ public class Card {
         this.bedtimeStory = face.bedtimeStory;
         this.tokenCard = face.tokenCard;
         this.cantBeCopied = face.cantBeCopied;
-        this.sacrificeAtEndStep = face.sacrificeAtEndStep;
         this.requiresCreatureMana = face.requiresCreatureMana;
         this.requiresBasicLandMana = face.requiresBasicLandMana;
         this.requiresNoMana = face.requiresNoMana;
@@ -795,7 +792,6 @@ public class Card {
     public void setTokenCard(boolean tokenCard) { assertMutable(); this.tokenCard = tokenCard; }
     public void setConjured(boolean conjured) { assertMutable(); this.conjured = conjured; }
     public void setCantBeCopied(boolean cantBeCopied) { assertMutable(); this.cantBeCopied = cantBeCopied; }
-    public void setSacrificeAtEndStep(boolean sacrificeAtEndStep) { assertMutable(); this.sacrificeAtEndStep = sacrificeAtEndStep; }
     public void setRequiresCreatureMana(boolean requiresCreatureMana) { assertMutable(); this.requiresCreatureMana = requiresCreatureMana; }
     public void setRequiresBasicLandMana(boolean requiresBasicLandMana) { assertMutable(); this.requiresBasicLandMana = requiresBasicLandMana; }
     public void setRequiresNoMana(boolean requiresNoMana) { assertMutable(); this.requiresNoMana = requiresNoMana; }
@@ -861,7 +857,6 @@ public class Card {
         setXValueCap(null);
         setMinimumXValue(0);
         setCantBeCopied(false);
-        setSacrificeAtEndStep(false);
         setRequiresCreatureMana(false);
         setRequiresBasicLandMana(false);
         setEnchantPlayer(false);

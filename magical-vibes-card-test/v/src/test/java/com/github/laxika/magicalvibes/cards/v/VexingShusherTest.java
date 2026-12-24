@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.u.Unsubstantiate;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -15,7 +16,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({VexingShusher.class, Cancel.class, GrizzlyBears.class})
+@CardUsed({VexingShusher.class, Cancel.class, GrizzlyBears.class, Unsubstantiate.class})
 class VexingShusherTest extends BaseCardTest {
 
     @Test
@@ -167,5 +168,31 @@ class VexingShusherTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Cancel");
         assertThat(harness.getGameData().stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A protected spell returned to hand and cast again can be countered (CR 400.7)")
+    void protectionEndsAsTheSpellLeavesTheStack() {
+        harness.addToBattlefield(player1, new VexingShusher());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears));
+        harness.addMana(player1, ManaColor.GREEN, 5);
+        harness.setHand(player2, List.of(new Unsubstantiate(), new Cancel()));
+        harness.addMana(player2, ManaColor.BLUE, 5);
+        harness.forceActivePlayer(player1);
+        harness.castCreature(player1, 0);
+        harness.activateAbility(player1, 0, null, bears.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.isUncounterable(gd, bears)).isTrue();
+        harness.ensurePriority(player2);
+        harness.castAndResolveInstant(player2, 0, bears.getId());
+
+        harness.ensurePriority(player1);
+        harness.castCreature(player1, 0);
+        harness.ensurePriority(player2);
+        harness.castAndResolveInstant(player2, 0, bears.getId());
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
     }
 }

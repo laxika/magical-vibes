@@ -62,23 +62,7 @@ public class ExileFreeCastSupport {
     }
 
     public void castFromExileWithoutPaying(GameData gameData, Player player, UUID exileCardId) {
-        castFromExileWithoutPaying(gameData, player, exileCardId, false);
-    }
-
-    public void castFromExileWithoutPaying(GameData gameData, Player player, UUID exileCardId,
-                                           boolean grantHaste) {
-        castFromExileWithoutPaying(gameData, player, exileCardId, grantHaste, false);
-    }
-
-    public void castFromExileWithoutPaying(GameData gameData, Player player, UUID exileCardId,
-                                           boolean grantHaste, boolean returnToHandIfUnable) {
-        castFromExileWithoutPaying(gameData, player, exileCardId, grantHaste, returnToHandIfUnable, false);
-    }
-
-    public void castFromExileWithoutPaying(GameData gameData, Player player, UUID exileCardId,
-                                           boolean grantHaste, boolean returnToHandIfUnable, boolean suspendHaste) {
-        castFromExileWithoutPaying(gameData, player, exileCardId, grantHaste, returnToHandIfUnable,
-                suspendHaste, true);
+        castFromExileWithoutPaying(gameData, player, exileCardId, false, false, false, true);
     }
 
     /** Defers input completion when casting inside an effect resolution already in progress. */
@@ -196,7 +180,7 @@ public class ExileFreeCastSupport {
             return;
         }
         castAdmittedFace(gameData, player, exiled.card(), maxManaValue, face -> hasCastableType(face, castableTypes),
-                false, returnToHandIfUnable, baseGenericCost);
+                returnToHandIfUnable, baseGenericCost);
     }
 
     /**
@@ -206,7 +190,7 @@ public class ExileFreeCastSupport {
      * characteristics (CR 601.3e, 709.3a, 712.8c, 716.3a). A card with no such face stays exiled.
      */
     public void castAsAdmittedSpell(GameData gameData, Player player, UUID exileCardId, Integer maxManaValue,
-                                    CardPredicate spellFilter, boolean grantHaste, int baseGenericCost) {
+                                    CardPredicate spellFilter, int baseGenericCost) {
         ExiledCardEntry exiled = gameData.findExiledCard(exileCardId);
         if (exiled == null) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -214,18 +198,18 @@ public class ExileFreeCastSupport {
         }
         castAdmittedFace(gameData, player, exiled.card(), maxManaValue == null ? Integer.MAX_VALUE : maxManaValue,
                 face -> predicateEvaluationService.matchesCardPredicate(face, spellFilter, null, gameData),
-                grantHaste, false, baseGenericCost);
+                false, baseGenericCost);
     }
 
     private void castAdmittedFace(GameData gameData, Player player, Card card, int maxManaValue,
-                                  java.util.function.Predicate<Card> admits, boolean grantHaste,
+                                  java.util.function.Predicate<Card> admits,
                                   boolean returnToHandIfUnable, int baseGenericCost) {
         ExiledCardEntry exiled = gameData.findExiledCard(card.getId());
         if (exiled == null) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        castThroughSession(gameData, player, exiled, maxManaValue, admits, haste(grantHaste, false),
+        castThroughSession(gameData, player, exiled, maxManaValue, admits, GameData.ResolutionCastFollowUp.Haste.NONE,
                 returnToHandIfUnable, true, baseGenericCost);
     }
 

@@ -31,7 +31,7 @@ public class MakeTargetSpellUncounterableEffectHandler implements NormalEffectHa
         StackEntry targetSpell = gameQueryService.findStackEntryByCardId(gameData, targetCardId);
         if (targetSpell == null) return;
 
-        gameData.spellsMadeUncounterable.add(targetSpell.getCard().getId());
+        targetSpell.setMadeUncounterable(true);
         gameLogService.append(gameData, GameLog.cardThen(targetSpell.getCard(), " can't be countered."));
     }
 }

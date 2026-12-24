@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
-import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JasperaSentinel;
@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({TyvarKell.class, LlanowarElves.class, GrizzlyBears.class, Forest.class, Mountain.class,
-        JasperaSentinel.class})
+        JasperaSentinel.class, DoubleMajor.class})
 class TyvarKellTest extends BaseCardTest {
 
     @Test
@@ -260,5 +261,25 @@ class TyvarKellTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return perm;
+    }
+
+    @Test
+    @DisplayName("A copy of an Elf spell the emblem gave haste has none (CR 707.2)")
+    void copyOfHastyElfSpellHasNoHaste() {
+        Permanent tyvar = addReadyTyvar(player1, 6);
+        harness.setLibrary(player1, List.of(new Forest(), new Mountain()));
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(tyvar), 2, null, null);
+        harness.passBothPriorities();
+        LlanowarElves elves = new LlanowarElves();
+        harness.setHand(player1, List.of(elves, new DoubleMajor()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.castAndResolveInstant(player1, 0, elves.getId());
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Llanowar Elves")).hasSize(2).allSatisfy(elf ->
+                assertThat(gqs.hasKeyword(gd, elf, Keyword.HASTE)).isEqualTo(!elf.getCard().isToken()));
     }
 }

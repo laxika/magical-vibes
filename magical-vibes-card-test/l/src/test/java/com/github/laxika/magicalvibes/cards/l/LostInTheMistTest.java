@@ -275,7 +275,7 @@ class LostInTheMistTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 5);
 
         harness.castCreature(player1, 0);
-        harness.getGameData().spellsMadeUncounterable.add(spell.getId());
+        gd.stack.getLast().setMadeUncounterable(true);
         harness.passPriority(player1);
         harness.castInstant(player2, 0, spell.getId(), permanentId);
         harness.passBothPriorities();

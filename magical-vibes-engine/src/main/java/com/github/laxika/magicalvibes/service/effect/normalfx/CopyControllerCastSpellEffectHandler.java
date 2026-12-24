@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyControllerCastSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellRetargetEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -63,10 +64,9 @@ public class CopyControllerCastSpellEffectHandler implements NormalEffectHandler
         }
 
         if (!e.grantedKeywords().isEmpty()) {
-            spellSnapshot.getGrantedKeywordsOnEntry().addAll(e.grantedKeywords());
             for (StackEntry stackEntry : gameData.stack) {
                 if (stackEntry.isIdentifiedBy(spellCard.getId())) {
-                    stackEntry.getGrantedKeywordsOnEntry().addAll(e.grantedKeywords());
+                    stackEntry.grantKeywordsOnEntry(e.grantedKeywords(), Duration.UNTIL_END_OF_TURN);
                     break;
                 }
             }
@@ -106,8 +106,9 @@ public class CopyControllerCastSpellEffectHandler implements NormalEffectHandler
         if (e.startingLoyaltyFromX()) {
             copyEntry.setStartingLoyalty(copyEntry.getXValue());
         }
+        copyEntry.grantKeywordsOnEntry(e.grantedKeywords(), Duration.UNTIL_END_OF_TURN);
         if (e.grantHasteToPermanentSpell() && permanentSpell) {
-            copyEntry.getGrantedKeywordsOnEntry().add(Keyword.HASTE);
+            copyEntry.grantKeywordsOnEntry(Set.of(Keyword.HASTE), Duration.UNTIL_END_OF_TURN);
         }
 
         PendingMayAbility retargetAbility = null;

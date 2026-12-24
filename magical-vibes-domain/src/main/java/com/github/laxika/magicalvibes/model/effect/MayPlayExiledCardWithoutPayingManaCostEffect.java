@@ -35,7 +35,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * without paying its mana cost", CR 702.88a): the spell is cast as choosing that card from among the offered ones
  * would cast it, each face judged within {@code maxManaValue} (CR 608.2g, 601.3), and declining casts no spell.</p>
  */
-public record MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste,
+public record MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive,
                                                            boolean returnSourceToHand,
                                                            Integer maxManaValue, java.util.UUID choiceGroupId,
                                                            CardEffect nextOffers, int baseGenericCost,
@@ -48,43 +48,43 @@ public record MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, bo
         }
     }
 
-    public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste,
+    public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive,
                                                         boolean returnSourceToHand, Integer maxManaValue,
                                                         java.util.UUID choiceGroupId, CardEffect nextOffers,
                                                         int baseGenericCost, CardPredicate spellFilter) {
-        this(exclusive, grantHaste, returnSourceToHand, maxManaValue, choiceGroupId, nextOffers, baseGenericCost,
+        this(exclusive, returnSourceToHand, maxManaValue, choiceGroupId, nextOffers, baseGenericCost,
                 spellFilter, false);
     }
 
-    public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste,
+    public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive,
                                                         boolean returnSourceToHand, Integer maxManaValue,
                                                         java.util.UUID choiceGroupId, CardEffect nextOffers,
                                                         int baseGenericCost) {
-        this(exclusive, grantHaste, returnSourceToHand, maxManaValue, choiceGroupId, nextOffers, baseGenericCost,
+        this(exclusive, returnSourceToHand, maxManaValue, choiceGroupId, nextOffers, baseGenericCost,
                 null);
     }
 
-    public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste,
+    public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive,
                                                         boolean returnSourceToHand, Integer maxManaValue,
                                                         java.util.UUID choiceGroupId, CardEffect nextOffers) {
-        this(exclusive, grantHaste, returnSourceToHand, maxManaValue, choiceGroupId, nextOffers, 0);
+        this(exclusive, returnSourceToHand, maxManaValue, choiceGroupId, nextOffers, 0);
     }
 
-    public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste,
+    public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive,
                                                         boolean returnSourceToHand, Integer maxManaValue) {
-        this(exclusive, grantHaste, returnSourceToHand, maxManaValue, null, null);
+        this(exclusive, returnSourceToHand, maxManaValue, null, null);
     }
 
-    public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste,
+    public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive,
                                                         boolean returnSourceToHand) {
-        this(exclusive, grantHaste, returnSourceToHand, null);
+        this(exclusive, returnSourceToHand, null);
     }
 
     /** Engine-built: one offer of {@code groupId}'s, followed once its spell is cast by {@code offers}. */
     public static MayPlayExiledCardWithoutPayingManaCostEffect inChoiceGroup(java.util.UUID groupId,
                                                                              Integer maxManaValue,
                                                                              CardEffect offers) {
-        return new MayPlayExiledCardWithoutPayingManaCostEffect(false, false, false, maxManaValue,
+        return new MayPlayExiledCardWithoutPayingManaCostEffect(false, false, maxManaValue,
                 java.util.Objects.requireNonNull(groupId, "groupId"), offers);
     }
 
@@ -93,31 +93,27 @@ public record MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, bo
      * {@code maxManaValue} ({@code null} for no limit).
      */
     public static MayPlayExiledCardWithoutPayingManaCostEffect soleOffer(Integer maxManaValue) {
-        return new MayPlayExiledCardWithoutPayingManaCostEffect(false, false, false, maxManaValue, null, null, 0,
+        return new MayPlayExiledCardWithoutPayingManaCostEffect(false, false, maxManaValue, null, null, 0,
                 null, true);
     }
 
     /** This offer cast for {@code genericMana} rather than the card's mana cost (CR 118.9). */
     public MayPlayExiledCardWithoutPayingManaCostEffect payingRatherThanManaCost(int genericMana) {
-        return new MayPlayExiledCardWithoutPayingManaCostEffect(exclusive, grantHaste, returnSourceToHand,
+        return new MayPlayExiledCardWithoutPayingManaCostEffect(exclusive, returnSourceToHand,
                 maxManaValue, choiceGroupId, nextOffers, genericMana, spellFilter, soleOffer);
     }
 
     /** This offer cast only as a spell {@code filter} admits ("an artifact spell", CR 601.3e). */
     public MayPlayExiledCardWithoutPayingManaCostEffect castingOnly(CardPredicate filter) {
-        return new MayPlayExiledCardWithoutPayingManaCostEffect(exclusive, grantHaste, returnSourceToHand,
+        return new MayPlayExiledCardWithoutPayingManaCostEffect(exclusive, returnSourceToHand,
                 maxManaValue, choiceGroupId, nextOffers, baseGenericCost, filter, soleOffer);
     }
 
-    public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste) {
-        this(exclusive, grantHaste, false);
-    }
-
     public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive) {
-        this(exclusive, false, false);
+        this(exclusive, false);
     }
 
     public MayPlayExiledCardWithoutPayingManaCostEffect() {
-        this(false, false, false);
+        this(false, false);
     }
 }

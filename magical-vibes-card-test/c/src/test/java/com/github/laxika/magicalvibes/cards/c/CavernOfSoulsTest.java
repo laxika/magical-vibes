@@ -93,7 +93,7 @@ class CavernOfSoulsTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.castCreature(player1, 0);
-        assertThat(gd.spellsMadeUncounterable).contains(bears.getId());
+        assertThat(gqs.isUncounterable(gd, bears)).isTrue();
 
         harness.castInstant(player2, 0, bears.getId());
 
@@ -120,7 +120,7 @@ class CavernOfSoulsTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.castCreature(player1, 0);
-        assertThat(gd.spellsMadeUncounterable).doesNotContain(bears.getId());
+        assertThat(gqs.isUncounterable(gd, bears)).isFalse();
 
         harness.castInstant(player2, 0, bears.getId());
 

@@ -52,7 +52,6 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.CastSpellsFromGraveyardPermission;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
@@ -765,19 +764,6 @@ class SpellCastingServiceTest {
         addMana(player1Id, ManaColor.COLORLESS, 3);
         permitGraveyardCast(GraveyardCastPermission.Kind.FLASHBACK);
         return spell;
-    }
-
-    @Test
-    void recastingCreatureClearsCountersGrantedToItsPreviousCast() {
-        Card creature = createCreature("Recast creature", "{1}{G}");
-        setHand(player1Id, List.of(creature));
-        addMana(player1Id, ManaColor.GREEN, 2);
-        gd.spellAdditionalEnterCounters.put(creature.getId(), 2);
-
-        svc.playCard(gd, player1, CastRequest.forCard(0).build());
-
-        assertThat(gd.stack).hasSize(1);
-        assertThat(gd.spellAdditionalEnterCounters).doesNotContainKey(creature.getId());
     }
 
     @Test

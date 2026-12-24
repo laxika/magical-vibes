@@ -2319,21 +2319,16 @@ class GameDataDeepCopyTest {
         EmpowerNextCreatureSpellThisTurnEffect empowerment = new EmpowerNextCreatureSpellThisTurnEffect(true, 1);
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Savage Summoning", null, player1.getId(),
                 empowerment, player1.getId(), Duration.UNTIL_MATCHING_SPELL_CAST));
-        UUID spellId = UUID.randomUUID();
-        gd.spellAdditionalEnterCounters.put(spellId, 2);
 
         GameData copy = gd.simulationCopy();
 
         assertThat(copy.floatingPlayerEffects(player1.getId(), EmpowerNextCreatureSpellThisTurnEffect.class))
                 .containsExactly(empowerment);
-        assertThat(copy.spellAdditionalEnterCounters).containsEntry(spellId, 2);
 
         copy.floatingEffectsOnPlayer(player1.getId(), EmpowerNextCreatureSpellThisTurnEffect.class)
                 .forEach(copy::endFloatingEffect);
-        copy.spellAdditionalEnterCounters.clear();
         assertThat(gd.floatingPlayerEffects(player1.getId(), EmpowerNextCreatureSpellThisTurnEffect.class))
                 .containsExactly(empowerment);
-        assertThat(gd.spellAdditionalEnterCounters).containsEntry(spellId, 2);
     }
 
     @Test

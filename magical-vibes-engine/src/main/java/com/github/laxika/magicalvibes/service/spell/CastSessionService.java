@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.spell;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastAssist;
@@ -19,7 +20,12 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -39,6 +45,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -642,18 +649,16 @@ public class CastSessionService {
                 .filter(spell -> gameQueryService.cardHasType(spell.getCard(), CardType.CREATURE, gameData,
                         spell.getControllerId()))
                 .ifPresent(spell -> {
-                    UUID spellCardId = spell.getCard().getId();
                     switch (haste) {
-                        case UNTIL_END_OF_TURN -> gameData.spellsGrantedHasteOnEntry.add(spellCardId);
-                        case NO_DURATION -> {
-                            gameData.spellsGrantedHasteOnEntry.add(spellCardId);
-                            gameData.spellsGrantedPermanentHasteOnEntry.add(spellCardId);
-                        }
+                        case UNTIL_END_OF_TURN ->
+                                spell.grantKeywordsOnEntry(Set.of(Keyword.HASTE), Duration.UNTIL_END_OF_TURN);
+                        case NO_DURATION -> spell.grantKeywordsOnEntry(Set.of(Keyword.HASTE), Duration.PERMANENT);
                         case UNTIL_CONTROL_IS_LOST -> spell.setSuspendHasteOnEntry(true);
                         case NONE -> { }
                     }
                     if (followUp.sacrificedAtEndStep()) {
-                        gameData.spellsSacrificedAtEndStepOnEntry.add(spellCardId);
+                        spell.addPersistentAbilityOnEntry(
+                                new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), new SacrificeSelfEffect()));
                     }
                 });
     }

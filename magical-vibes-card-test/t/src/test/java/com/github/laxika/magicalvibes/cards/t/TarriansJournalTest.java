@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.u.Unsubstantiate;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TarriansJournal.class, TheTombOfAclazotz.class, GrizzlyBears.class, Forest.class, TithingBlade.class})
+@CardUsed({TarriansJournal.class, TheTombOfAclazotz.class, GrizzlyBears.class, Forest.class, TithingBlade.class, Unsubstantiate.class})
 class TarriansJournalTest extends BaseCardTest {
 
     @Test
@@ -216,5 +217,32 @@ class TarriansJournalTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
+    }
+
+    @Test
+    @DisplayName("The creature spell is a Vampire on the stack, but not once returned to hand and cast from there")
+    void vampireSpellCastAgainFromHandIsNoVampire() {
+        addReadyTomb();
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(bears));
+        prepareMainPhase();
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.GREEN, 4);
+        harness.castFromGraveyard(player1, 0);
+        assertThat(gd.stack.getLast().getGrantedSubtypesOnEntry()).containsExactly(CardSubtype.VAMPIRE);
+        harness.setHand(player2, List.of(new Unsubstantiate()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.ensurePriority(player2);
+        harness.castAndResolveInstant(player2, 0, bears.getId());
+
+        harness.ensurePriority(player1);
+        harness.setHand(player1, List.of(bears));
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        Permanent permanent = findPermanent(player1, "Grizzly Bears");
+        assertThat(permanent.getCounterCount(CounterType.FINALITY)).isZero();
+        assertThat(gqs.effectiveCreatureSubtypes(gd, permanent)).doesNotContain(CardSubtype.VAMPIRE);
     }
 }

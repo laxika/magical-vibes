@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.model.PlayerSourceDamagePrevention;
 import com.github.laxika.magicalvibes.model.effect.ExileUncastEnteringCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleCreaturesEnteringFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect;
-import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.rules.AttachmentEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
@@ -79,7 +77,6 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.DiscardFollowUp;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -396,7 +393,6 @@ public class BattlefieldPlacementService {
             if (request.riotHaste()) {
                 grantKeywordOnEntry(gameData, controllerId, permanent, Keyword.HASTE);
             }
-            applySpellGrantedSubtypes(gameData, controllerId, permanent);
             applySpellCastCharacteristics(gameData, permanent, request.sourceStackEntry());
             applyEntryReplacementEffects(gameData, controllerId, permanent, xValue, kicked, repeatedAdditionalCosts);
             applyEnterWithAbilities(gameData, controllerId, permanent, xValue, kicked, repeatedAdditionalCosts);
@@ -587,22 +583,6 @@ public class BattlefieldPlacementService {
         }
         gameData.recordNontokenPermanentPutOntoBattlefield(permanent.getPutOntoBattlefieldBy() != null
                 ? permanent.getPutOntoBattlefieldBy() : puttingPlayerId, permanent.getCard());
-        // Delayed "sacrifice this token at the beginning of the next end step" (Choreographed Sparks).
-        if (permanent.getCard().isSacrificeAtEndStep()
-                || gameData.spellsSacrificedAtEndStepOnEntry.remove(permanent.getCard().getId())) {
-            // A non-token card cast this way (Strago and Relm) gains "At the beginning of the end step,
-            // sacrifice this creature", which keeps triggering at each end step until it is sacrificed.
-            if (permanent.getCard().isToken()) {
-                DelayedPermanentActions.scheduleOwn(gameData, controllerId, permanent,
-                        new DelayedPermanentAction(permanent.getId(), DelayedPermanentActionKind.SACRIFICE_AT_END_STEP),
-                        ActivePlayer.ANY);
-            } else {
-                gameData.grantAbilityToPermanent(FaceDownVisibility.ref(gameData, permanent).renderPublic(),
-                        permanent.getId(), controllerId,
-                        new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), new SacrificeSelfEffect()),
-                        permanent.getId(), Duration.PERMANENT);
-            }
-        }
         // CR 702.152a — a spell cast for a blitz cost creates the delayed "sacrifice at the beginning of the next
         // end step" trigger as it resolves, independent of any ETB trigger.
         if (permanent.isBlitzCostPaid()) {
@@ -962,7 +942,7 @@ public class BattlefieldPlacementService {
         Permanent permanent = request.permanent();
         UUID controllerId = request.controllerId();
         List<Permanent> simultaneouslyEntered = request.simultaneouslyEntered();
-        boolean grantedRiot = gameData.spellsGrantedRiotOnEntry.remove(permanent.getCard().getId());
+        int grantedRiot = request.sourceStackEntry() == null ? 0 : request.sourceStackEntry().getGrantedRiot();
         boolean creature = permanent.getCard().hasType(CardType.CREATURE);
         int ownRiot = creature && !permanent.isFaceDown()
                 && !gameQueryService.hasLostPrintedAbilitiesAsEntering(gameData, controllerId, permanent)
@@ -985,7 +965,7 @@ public class BattlefieldPlacementService {
                 .filter(grant -> (grant.filter() == null
                         || predicateEvaluationService.matchesPermanentPredicate(
                                 gameData, permanent, grant.filter()))).count() : 0;
-        int choices = ownRiot + (grantedRiot ? 1 : 0) + filteredBattlefieldRiot;
+        int choices = ownRiot + grantedRiot + filteredBattlefieldRiot;
         if (choices == 0) {
             return false;
         }
@@ -2017,7 +1997,6 @@ public class BattlefieldPlacementService {
 
         applyGrantedBloodthirst(gameData, controllerId, permanent, entryCounters);
         applySpellGrantedSunburst(permanent, entryCounters);
-        applySpellGrantedHaste(gameData, controllerId, permanent);
     }
 
     /**
@@ -2290,25 +2269,6 @@ public class BattlefieldPlacementService {
     }
 
     /**
-     * Haste granted by the mana that paid for the creature spell (Generator Servant). The grant is
-     * keyed by card id and consumed here, so it applies only to the permanent that spell becomes; it
-     * wears off with the permanent's other until-end-of-turn keyword grants.
-     */
-    private void applySpellGrantedHaste(GameData gameData, UUID controllerId, Permanent permanent) {
-        if (gameData.spellsGrantedHasteOnEntry.remove(permanent.getCard().getId())) {
-            if (gameData.spellsGrantedPermanentHasteOnEntry.remove(permanent.getCard().getId())) {
-                grantOnEntry(gameData, controllerId, permanent, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()));
-            } else {
-                gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, permanent).renderPublic(), null,
-                        controllerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), permanent.getId(),
-                        Duration.UNTIL_END_OF_TURN);
-            }
-            log.info("Game {} - {} enters with haste (paid for with haste-granting mana)",
-                    gameData.id, permanent.getCard().getName());
-        }
-    }
-
-    /**
      * Entry counters granted to the spell by abilities that resolved while it was on the stack ("that creature enters
      * with an additional +1/+1 counter on it"), held by its {@code sourceStackEntry}. An amount the grant counts as the
      * permanent enters (Torgal, A Fine Hound) is counted here.
@@ -2322,14 +2282,6 @@ public class BattlefieldPlacementService {
         for (StackEntry.EntryCounterAmount amount : sourceStackEntry.getGrantedEntryCounterAmounts()) {
             entryCounters.add(amount.counterType(), amountEvaluationService.evaluate(gameData, amount.amount(),
                     AmountContext.forEnteringPermanent(amount.controllerId(), permanent, 0)));
-        }
-    }
-
-    private void applySpellGrantedSubtypes(GameData gameData, UUID controllerId, Permanent permanent) {
-        Set<CardSubtype> granted = gameData.spellGrantedSubtypesOnEntry.remove(permanent.getCard().getId());
-        if (granted == null) return;
-        for (CardSubtype subtype : granted) {
-            grantOnEntry(gameData, controllerId, permanent, new GrantSubtypeEffect(subtype, Subjects.target()));
         }
     }
 

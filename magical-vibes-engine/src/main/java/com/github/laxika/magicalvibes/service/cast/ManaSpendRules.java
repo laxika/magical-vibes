@@ -6,9 +6,11 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastSource;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPaymentPredicate;
@@ -18,7 +20,9 @@ import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaSpendPermissions;
 import com.github.laxika.magicalvibes.model.ManaUnit;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -358,54 +362,30 @@ public class ManaSpendRules {
     }
 
     /**
-     * Applies to {@code spell} the riders of the units {@code spent} paid for it: each firing unit is its own effect
-     * (CR 106.6). Copy riders are delayed triggers the cast itself claims from the pool, so they are left out.
+     * Applies to {@code entry}, the spell with the characteristics {@code spell}, the riders of the units {@code spent}
+     * paid for it: each firing unit is its own effect (CR 106.6). Copy riders are delayed triggers the cast itself claims
+     * from the pool, so they are left out.
      */
-    public void applySpellRiders(GameData gameData, UUID playerId, Card spell, ManaPayment spent) {
-        int additionalCounters = 0;
-        int commanderCounterUnits = 0;
-        boolean haste = false;
-        boolean permanentHaste = false;
-        boolean uncounterable = false;
-        boolean riot = false;
-        for (Map.Entry<ManaUnit, Integer> entry : spent.units().entrySet()) {
-            int amount = entry.getValue();
-            for (ManaRider rider : entry.getKey().riders()) {
+    public void applySpellRiders(GameData gameData, UUID playerId, Card spell, StackEntry entry, ManaPayment spent) {
+        for (Map.Entry<ManaUnit, Integer> units : spent.units().entrySet()) {
+            int amount = units.getValue();
+            for (ManaRider rider : units.getKey().riders()) {
                 if (!firesForSpell(gameData, playerId, spell, rider)) {
                     continue;
                 }
                 switch (rider) {
-                    case ManaRider.Haste hasteRider -> {
-                        haste = true;
-                        permanentHaste |= !hasteRider.untilEndOfTurn();
-                    }
-                    case ManaRider.CantBeCountered ignored -> uncounterable = true;
-                    case ManaRider.AdditionalCounter ignored -> additionalCounters += amount;
-                    case ManaRider.CommanderCounters ignored -> commanderCounterUnits += amount;
-                    case ManaRider.Riot ignored -> riot = true;
+                    case ManaRider.Haste haste -> entry.grantKeywordsOnEntry(Set.of(Keyword.HASTE),
+                            haste.untilEndOfTurn() ? Duration.UNTIL_END_OF_TURN : Duration.PERMANENT);
+                    case ManaRider.CantBeCountered ignored -> entry.setMadeUncounterable(true);
+                    case ManaRider.AdditionalCounter ignored ->
+                            entry.addEnteringCounters(CounterType.PLUS_ONE_PLUS_ONE, amount);
+                    case ManaRider.CommanderCounters ignored -> entry.addEnteringCounters(
+                            CounterType.PLUS_ONE_PLUS_ONE, amount * commandZoneCasts(gameData, spell));
+                    case ManaRider.Riot ignored -> entry.setGrantedRiot(entry.getGrantedRiot() + amount);
                     case ManaRider.Copy ignored -> {
                     }
                 }
             }
-        }
-        UUID spellId = spell.getId();
-        if (uncounterable) {
-            gameData.spellsMadeUncounterable.add(spellId);
-        }
-        if (haste) {
-            gameData.spellsGrantedHasteOnEntry.add(spellId);
-            if (permanentHaste) {
-                gameData.spellsGrantedPermanentHasteOnEntry.add(spellId);
-            } else {
-                gameData.spellsGrantedPermanentHasteOnEntry.remove(spellId);
-            }
-        }
-        if (riot) {
-            gameData.spellsGrantedRiotOnEntry.add(spellId);
-        }
-        int counters = additionalCounters + commanderCounterUnits * commandZoneCasts(gameData, spell);
-        if (counters > 0) {
-            gameData.spellAdditionalEnterCounters.merge(spellId, counters, Integer::sum);
         }
     }
 
