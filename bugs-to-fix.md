@@ -45,3 +45,51 @@ Likely fix: once that is settled, let `showsOwnNonmodalBackFace` say no for a to
 which needs the permanent to remember that.
 
 ---
+
+## 677. Counters some follow-ups, replacements, entries and mana abilities put never ask for the order of their counter replacements
+
+**Found:** 2026-12-23, while fixing entries 114, 121 and 124; narrowed 2026-12-24 after resolving effects, costs and
+damage were fixed.
+
+When two replacement effects would change how many counters are put, the controller of the permanent, or the player who
+gets the counters, chooses which applies first (CR 616.1). With Pir, Imaginative Rascal and Vorinclex one counter
+becomes three or four depending on that choice.
+
+Resolving effects (SimultaneousCounterSupport), costs (CounterPaymentSupport) and the results of damage (DamageSupport,
+CombatDamageService) ask. These still apply the replacements in battlefield order without asking:
+
+- counters put by the handler of an answer: CardChoiceHandlerService (a card put onto the battlefield from the hand with
+  counters put on it after, two places), LibraryChoiceHandlerService.placeBattlefieldCounter;
+- counters put after a card returned to the battlefield: GraveyardReturnSupport (+1/+1 counters after entry, the counters
+  of an exiled cost card), FlickerEffectHandler;
+- PutCountersEffect with a predicate (PermanentCounterSupport.resolveCounterOnOwnPermanent);
+- counters a replacement or prevention effect puts: DamagePreventionReplacementSupport, DamagePreventionService
+  (putCountersForDamage, the +1/+1 counters put for prevented damage, giveEachPlayerRadCounters),
+  CombatDamageService.replaceCombatDamageWithMill, UntapStepService (counters instead of untapping),
+  TurnFaceUpCopyService (counters as it is turned face up);
+- mana abilities: GivePoisonCountersManaAbilityEffectHandler, GiveRadCountersManaAbilityEffectHandler and
+  PutCountersEffect on a mana ability (ActivatedAbilityExecutionService);
+- counters chosen or put as a permanent enters beside BattlefieldPlacementService, which asks (UnleashHandler, RiotHandler,
+  SagaChapterService.initializeSaga), and the lore counter of the precombat main phase (StepTriggerService).
+
+Found by reading the code; there is no test yet. The first three groups can call SimultaneousCounterSupport.put with the
+parked entry. The replacement and prevention groups and the entries happen inside another event, which has to wait for
+the answer: hold the counters until that event is done, as GameData.pendingDamageCounters does, or decide them before it
+starts, as the costs do (ActivationRequest.costCounters).
+
+---
+
+## 678. Combat damage on the stack stays there after a proliferatelink prompt
+
+**Found:** 2026-12-24, while making combat damage wait for the order of its counter replacements; read in the code, not
+reproduced.
+
+With Stack of Paperwork combat damage is an object on the stack. When it resolves and a source with proliferatelink
+dealt damage, CombatDamageService parks the step for the proliferate prompt, and the resolving stack object is parked
+with it (GameData.pendingEffectResolutionEntry). ProliferateContinuation.goOn then finishes the damage step and ends with
+Epilogue.NONE, which never resumes the parked object, so it probably stays on the stack after it has resolved
+(CR 608.2n says an ability's last step is its removal from the stack). The same happened in PlannedCountersOrderContinuation until its
+CombatDamage case ended through SBA_MAY_THEN_AUTO_PASS when a resolution is parked; likely fix: the same in
+ProliferateContinuation.goOn, with a test.
+
+---
