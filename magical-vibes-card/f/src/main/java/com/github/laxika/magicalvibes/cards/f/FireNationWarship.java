@@ -15,7 +15,7 @@ import java.util.List;
 public class FireNationWarship extends Card {
 
     public FireNationWarship() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.dies(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1).withInvestigate(false));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

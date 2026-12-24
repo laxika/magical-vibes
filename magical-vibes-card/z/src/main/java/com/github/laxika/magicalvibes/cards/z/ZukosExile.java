@@ -24,6 +24,6 @@ public class ZukosExile extends Card {
                 artifactCreatureOrEnchantment,
                 "Target must be an artifact, creature, or enchantment"))
                 .addSpellEffect(new ExileTargetPermanentEffect(
-                        CreateTokenEffect.ofClueToken(1), artifactCreatureOrEnchantment));
+                        CreateTokenEffect.ofClueToken(1).withInvestigate(false), artifactCreatureOrEnchantment));
     }
 }

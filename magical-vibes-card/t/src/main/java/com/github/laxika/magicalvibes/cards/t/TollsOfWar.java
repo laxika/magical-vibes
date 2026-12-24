@@ -17,7 +17,7 @@ import java.util.Set;
 public class TollsOfWar extends Card {
 
     public TollsOfWar() {
-        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CreateTokenEffect.ofClueToken(1).withInvestigate(false));
         addTrigger(Triggers.sacrificed(null, ObjectRelation.YOU_CONTROL).onlyDuringYourTurn(),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
                 new CreateTokenEffect("Ally", 1, 1, CardColor.WHITE, List.of(CardSubtype.ALLY), Set.of(), Set.of()));

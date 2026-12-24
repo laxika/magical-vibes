@@ -22,6 +22,6 @@ public class LostDays extends Card {
                 creatureOrEnchantment,
                 "Target must be a creature or enchantment"))
                 .addSpellEffect(new PutTargetPermanentIntoLibraryNFromTopOrBottomEffect(1, creatureOrEnchantment))
-                .addSpellEffect(CreateTokenEffect.ofClueToken(1));
+                .addSpellEffect(CreateTokenEffect.ofClueToken(1).withInvestigate(false));
     }
 }

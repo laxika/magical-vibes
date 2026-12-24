@@ -15,6 +15,6 @@ public class CallousInspector extends Card {
     public CallousInspector() {
         addTrigger(Triggers.dies(ObjectRelation.THIS), SequenceEffect.of(
                 DealDamageEffect.to(Subjects.you(), 1),
-                CreateTokenEffect.ofClueToken(1)));
+                CreateTokenEffect.ofClueToken(1).withInvestigate(false)));
     }
 }

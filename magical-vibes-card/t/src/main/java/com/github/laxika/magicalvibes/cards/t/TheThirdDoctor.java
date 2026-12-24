@@ -36,7 +36,7 @@ public class TheThirdDoctor extends Card {
         addStaticEffect(new DynamicStaticBoostEffect(noncreatureTokens, noncreatureTokens, Subjects.source()));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ChooseOneAtTriggerTimeEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
-                        "Create a Clue token", CreateTokenEffect.ofClueToken(1)),
+                        "Create a Clue token", CreateTokenEffect.ofClueToken(1).withInvestigate(false)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Create a Food token", CreateTokenEffect.ofFoodToken(1)),
                 new ChooseOneEffect.ChooseOneOption(

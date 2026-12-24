@@ -12,6 +12,6 @@ public class SokkasSwordTraining extends Card {
     public SokkasSwordTraining() {
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(2, 2))
-                .addSpellEffect(CreateTokenEffect.ofClueToken(1));
+                .addSpellEffect(CreateTokenEffect.ofClueToken(1).withInvestigate(false));
     }
 }
