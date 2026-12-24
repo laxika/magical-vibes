@@ -7532,16 +7532,7 @@ public class GameQueryService {
                 return Math.max(0, toughness);
             }
 
-            // Some Aura wordings require toughness regardless of the creature's power.
-            if (hasAuraWithEffect(gameData, creature,
-                    effect -> effect instanceof AssignCombatDamageWithToughnessEffect acdt
-                            && acdt.alwaysUseToughness())) {
-                return Math.max(0, toughness);
-            }
-
-            // Equipment/aura-scoped effects such as Bark of Doran use toughness only when it is
-            // greater than power.
-            if (toughness > power && hasAuraWithEffect(gameData, creature, AssignCombatDamageWithToughnessEffect.class)) {
+            if (hasAttachedToughnessAssignEffect(gameData, creature)) {
                 return Math.max(0, toughness);
             }
 
@@ -7578,9 +7569,22 @@ public class GameQueryService {
                         gameData, CombatDamageAssignmentMode.MANA_VALUE)
                 && (hasSelfToughnessAssignEffect(gameData, creature)
                 || hasGlobalToughnessAssignEffect(gameData)
-                || hasControllerToughnessAssignEffect(gameData, creature))
+                || hasControllerToughnessAssignEffect(gameData, creature)
+                || hasAttachedToughnessAssignEffect(gameData, creature))
                 && Math.max(0, getPermanentManaValue(gameData, creature))
                 != Math.max(0, getEffectiveToughness(gameData, creature)));
+    }
+
+    /**
+     * Whether an attached Aura or Equipment has {@code creature} assign combat damage equal to its toughness: always
+     * for one that says so (Gauntlets of Light), else only while its toughness is greater than its power (Bark of
+     * Doran).
+     */
+    private boolean hasAttachedToughnessAssignEffect(GameData gameData, Permanent creature) {
+        return hasAuraWithEffect(gameData, creature,
+                effect -> effect instanceof AssignCombatDamageWithToughnessEffect assign && assign.alwaysUseToughness())
+                || hasAuraWithEffect(gameData, creature, AssignCombatDamageWithToughnessEffect.class)
+                && getEffectiveToughness(gameData, creature) > getEffectivePower(gameData, creature);
     }
 
     private boolean hasSelfToughnessAssignEffect(GameData gameData, Permanent creature) {
