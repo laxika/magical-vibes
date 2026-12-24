@@ -121,9 +121,9 @@ public class CombatDamageService {
 
         // Re-entry: if pending damage assignments remain (for either damage step), send the next
         // assignment request. Attacker assignments are collected before blocker divisions (CR 510.1).
-        if ((gameData.combatDamagePhase1Complete || gameData.combatDamageFirstStrikeAssignmentPhase)
-                && (!gameData.combatDamagePendingIndices.isEmpty()
-                        || !gameData.combatDamagePendingBlockerIndices.isEmpty())) {
+        if ((gameData.combatRecords.regularStepComplete || gameData.combatRecords.firstStrikeAssignmentPhase)
+                && (!gameData.combatRecords.pendingIndices.isEmpty()
+                        || !gameData.combatRecords.pendingBlockerIndices.isEmpty())) {
             sendNextCombatDamageAssignment(gameData, atkBf, defBf, activeId, defenderId);
             return CombatResult.DONE;
         }
@@ -141,11 +141,11 @@ public class CombatDamageService {
                 && collectManualAssignments(gameData, blockerMap, atkBf, defBf, phase)) {
             // CR 510.1c-d: each step's damage assignment has its own choices, made before its damage is dealt; a
             // double striker assigns its regular damage anew.
-            gameData.combatDamageBlockerMap = blockerMap;
+            gameData.combatRecords.blockerMap = blockerMap;
             switch (phase) {
-                case FIRSTEST_STRIKE -> gameData.combatDamageFirstestStrikeAssignmentPhase = true;
-                case FIRST_STRIKE -> gameData.combatDamageFirstStrikeAssignmentPhase = true;
-                case REGULAR -> gameData.combatDamagePhase1Complete = true;
+                case FIRSTEST_STRIKE -> gameData.combatRecords.firstestStrikeAssignmentPhase = true;
+                case FIRST_STRIKE -> gameData.combatRecords.firstStrikeAssignmentPhase = true;
+                case REGULAR -> gameData.combatRecords.regularStepComplete = true;
             }
             sendNextCombatDamageAssignment(gameData, atkBf, defBf, activeId, defenderId);
             return CombatResult.DONE;
@@ -169,18 +169,18 @@ public class CombatDamageService {
      */
     private DamagePhase nextDamagePhase(GameData gameData, List<Permanent> attackers, List<Permanent> defenders,
                                         List<Integer> attackingIndices, Map<Integer, List<Integer>> blockerMap) {
-        if (gameData.combatDamagePhase1Complete) {
+        if (gameData.combatRecords.regularStepComplete) {
             return DamagePhase.REGULAR;
         }
         return gameQueryService.withQueryScope(gameData, () -> {
             List<Permanent> creatures = new ArrayList<>();
             attackingIndices.forEach(i -> creatures.add(attackers.get(i)));
             blockerMap.values().forEach(blockers -> blockers.forEach(i -> creatures.add(defenders.get(i))));
-            if (!gameData.combatDamageFirstestStrikeStepComplete
+            if (!gameData.combatRecords.firstestStrikeStepComplete
                     && creatures.stream().anyMatch(creature -> hasFirstestStrike(gameData, creature))) {
                 return DamagePhase.FIRSTEST_STRIKE;
             }
-            return !gameData.combatDamageFirstStrikeStepComplete
+            return !gameData.combatRecords.firstStrikeStepComplete
                     && creatures.stream().anyMatch(creature -> hasFirstOrDoubleStrike(gameData, creature))
                     ? DamagePhase.FIRST_STRIKE : DamagePhase.REGULAR;
         });
@@ -189,9 +189,9 @@ public class CombatDamageService {
     /** Whether the damage assignment choices of {@code phase} have been made. */
     private static boolean assignmentsCollected(GameData gameData, DamagePhase phase) {
         return switch (phase) {
-            case FIRSTEST_STRIKE -> gameData.combatDamageFirstestStrikeAssignmentPhase;
-            case FIRST_STRIKE -> gameData.combatDamageFirstStrikeAssignmentPhase;
-            case REGULAR -> gameData.combatDamagePhase1Complete;
+            case FIRSTEST_STRIKE -> gameData.combatRecords.firstestStrikeAssignmentPhase;
+            case FIRST_STRIKE -> gameData.combatRecords.firstStrikeAssignmentPhase;
+            case REGULAR -> gameData.combatRecords.regularStepComplete;
         };
     }
 
@@ -214,7 +214,7 @@ public class CombatDamageService {
             }
         }
         for (Permanent creature : creatures) {
-            if (gameData.combatDamageAssignmentModeChoices.containsKey(creature.getId())
+            if (gameData.combatRecords.assignmentModeChoices.containsKey(creature.getId())
                     || !gameQueryService.hasCompetingCombatDamageAssignmentEffects(gameData, creature)) continue;
             UUID controllerId = gameQueryService.findPermanentController(gameData, creature.getId());
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
@@ -233,12 +233,12 @@ public class CombatDamageService {
 
     private boolean prepareSharedCombatPrevention(GameData gameData, List<Permanent> attackers,
                                                   List<Permanent> defenders) {
-        for (var assignment : gameData.combatDamagePlayerAssignments.entrySet()) {
+        for (var assignment : gameData.combatRecords.playerAssignments.entrySet()) {
             if (assignment.getKey() < attackers.size()
                     && prepareSharedCombatPreventionForSource(
                             gameData, attackers.get(assignment.getKey()), assignment.getValue())) return true;
         }
-        for (var assignment : gameData.combatDamageBlockerAssignments.entrySet()) {
+        for (var assignment : gameData.combatRecords.blockerAssignments.entrySet()) {
             if (assignment.getKey() < defenders.size()
                     && prepareSharedCombatPreventionForSource(
                             gameData, defenders.get(assignment.getKey()), assignment.getValue())) return true;
@@ -257,7 +257,7 @@ public class CombatDamageService {
             Permanent preventionSource = active.source();
             var prevention = active.effect();
             if (prevention.creatureSourcesOnly() && !gameQueryService.isCreature(gameData, damageSource)) continue;
-            var preventionSources = gameData.combatSharedDamagePreventionAllocations
+            var preventionSources = gameData.combatRecords.sharedPreventionAllocations
                     .computeIfAbsent(damageSource.getId(), ignored -> new LinkedHashMap<>());
             if (preventionSources.containsKey(preventionSource.getId())) continue;
             Map<UUID, Integer> eligible = new LinkedHashMap<>();
@@ -291,7 +291,7 @@ public class CombatDamageService {
 
     private void beginSharedCombatPreventionChoice(GameData gameData,
             com.github.laxika.magicalvibes.model.ChoiceContext.CombatSharedDamagePreventionChoice choice) {
-        Map<UUID, Integer> allocations = gameData.combatSharedDamagePreventionAllocations
+        Map<UUID, Integer> allocations = gameData.combatRecords.sharedPreventionAllocations
                 .get(choice.damageSourceId()).get(choice.preventionSourceId());
         List<ChoiceOption> options = choice.recipients().stream()
                 .filter(id -> allocations.getOrDefault(id, 0) < choice.damage().get(id))
@@ -356,7 +356,7 @@ public class CombatDamageService {
 
     private static Map<UUID, Integer> sharedPreventionAllocations(GameData gameData,
             com.github.laxika.magicalvibes.model.ChoiceContext.CombatSharedDamagePreventionChoice choice) {
-        return gameData.combatSharedDamagePreventionAllocations
+        return gameData.combatRecords.sharedPreventionAllocations
                 .get(choice.damageSourceId()).get(choice.preventionSourceId());
     }
 
@@ -501,20 +501,20 @@ public class CombatDamageService {
     /** Marks {@code phase} dealt in this combat and drops its damage assignment. */
     private static void completeDamagePhase(GameData gameData, DamagePhase phase) {
         if (phase == DamagePhase.REGULAR) {
-            gameData.combatDamageFirstestStrikeStepComplete = false;
-            gameData.combatDamageFirstStrikeStepComplete = false;
+            gameData.combatRecords.firstestStrikeStepComplete = false;
+            gameData.combatRecords.firstStrikeStepComplete = false;
             return;
         }
         if (phase == DamagePhase.FIRSTEST_STRIKE) {
-            gameData.combatDamageFirstestStrikeAssignmentPhase = false;
-            gameData.combatDamageFirstestStrikeStepComplete = true;
+            gameData.combatRecords.firstestStrikeAssignmentPhase = false;
+            gameData.combatRecords.firstestStrikeStepComplete = true;
         } else {
-            gameData.combatDamageFirstStrikeAssignmentPhase = false;
-            gameData.combatDamageFirstStrikeStepComplete = true;
+            gameData.combatRecords.firstStrikeAssignmentPhase = false;
+            gameData.combatRecords.firstStrikeStepComplete = true;
         }
-        gameData.combatDamagePlayerAssignments.clear();
-        gameData.combatDamageBlockerAssignments.clear();
-        gameData.combatDamageBlockerMap = null;
+        gameData.combatRecords.playerAssignments.clear();
+        gameData.combatRecords.blockerAssignments.clear();
+        gameData.combatRecords.blockerMap = null;
     }
 
     /**
@@ -537,8 +537,8 @@ public class CombatDamageService {
         List<DamageEvent> events = new ArrayList<>(toPlayers.values());
         events.addAll(toPermanents.values());
         state.dealt.addAll(damageSupport.dealCombatDamage(gameData, events));
-        gameData.combatSharedDamagePreventionAllocations.clear();
-        gameData.combatDamageAssignmentModeChoices.clear();
+        gameData.combatRecords.sharedPreventionAllocations.clear();
+        gameData.combatRecords.assignmentModeChoices.clear();
         for (DamageDealtEvent.ToPlayer damage : damageToPlayers(state)) {
             // Each commander among the cards of a melded or merged permanent dealt it (CR 903.3b, 903.3c, 903.10a).
             for (Card commander : gameData.commanderCardsOf(damage.sourcePermanent())) {
@@ -705,7 +705,7 @@ public class CombatDamageService {
      * Processes a player's combat damage assignment for a single attacker.
      */
     public void handleCombatDamageAssigned(GameData gameData, Player player, int attackerIndex, Map<UUID, Integer> assignments) {
-        if (!gameData.combatDamagePhase1Complete && !gameData.combatDamageFirstStrikeAssignmentPhase) {
+        if (!gameData.combatRecords.regularStepComplete && !gameData.combatRecords.firstStrikeAssignmentPhase) {
             throw new IllegalStateException("Not in combat damage assignment phase");
         }
 
@@ -717,8 +717,8 @@ public class CombatDamageService {
         // drained before blocker divisions (CR 510.1d), so the carried index is unambiguous — the
         // carried index is a blocker's defending-battlefield index once no attacker prompts remain.
         // (Done before reading the defending battlefield so a non-pending index is rejected cleanly.)
-        if (!gameData.combatDamagePendingIndices.contains(attackerIndex)) {
-            if (gameData.combatDamagePendingBlockerIndices.contains(attackerIndex)) {
+        if (!gameData.combatRecords.pendingIndices.contains(attackerIndex)) {
+            if (gameData.combatRecords.pendingBlockerIndices.contains(attackerIndex)) {
                 handleBlockerCombatDamageAssigned(gameData, player, attackerIndex, assignments, activeId, defenderId);
                 return;
             }
@@ -731,7 +731,7 @@ public class CombatDamageService {
 
         // CR 702.22j — a blocked attacker's combat damage is assigned by the defending player (not
         // the active player) when any of its living blockers has banding.
-        List<Integer> blockers = gameData.combatDamageBlockerMap.getOrDefault(attackerIndex, List.of());
+        List<Integer> blockers = gameData.combatRecords.blockerMap.getOrDefault(attackerIndex, List.of());
         UUID expectedAssigner = attackerDamageAssigner(gameData, atk, blockers, defBf, activeId, defenderId);
         if (!player.getId().equals(expectedAssigner)) {
             throw new IllegalStateException(expectedAssigner.equals(defenderId)
@@ -875,8 +875,8 @@ public class CombatDamageService {
         }
 
         // Store and remove from pending
-        gameData.combatDamagePlayerAssignments.put(attackerIndex, assignments);
-        gameData.combatDamagePendingIndices.remove(Integer.valueOf(attackerIndex));
+        gameData.combatRecords.playerAssignments.put(attackerIndex, assignments);
+        gameData.combatRecords.pendingIndices.remove(Integer.valueOf(attackerIndex));
         gameData.interaction.clearAwaitingInput();
 
         // Log accepted assignment
@@ -913,10 +913,10 @@ public class CombatDamageService {
     private void handleBlockerCombatDamageAssigned(GameData gameData, Player player, int blockerIndex,
                                                    Map<UUID, Integer> assignments,
                                                    UUID activeId, UUID defenderId) {
-        if (!gameData.combatDamagePendingIndices.isEmpty()) {
+        if (!gameData.combatRecords.pendingIndices.isEmpty()) {
             throw new IllegalStateException("Attacker damage assignments must be completed first");
         }
-        if (!gameData.combatDamagePendingBlockerIndices.contains(blockerIndex)) {
+        if (!gameData.combatRecords.pendingBlockerIndices.contains(blockerIndex)) {
             throw new IllegalStateException("Blocker index " + blockerIndex + " is not pending assignment");
         }
 
@@ -947,7 +947,7 @@ public class CombatDamageService {
         }
 
         Set<UUID> validTargetIds = new HashSet<>();
-        for (var bEntry : gameData.combatDamageBlockerMap.entrySet()) {
+        for (var bEntry : gameData.combatRecords.blockerMap.entrySet()) {
             if (bEntry.getValue().contains(blockerIndex)) {
                 validTargetIds.add(atkBf.get(bEntry.getKey()).getId());
             }
@@ -970,7 +970,7 @@ public class CombatDamageService {
             validTargetIds.add(activeId);
             if (assignments.getOrDefault(activeId, 0) > 0) {
                 boolean blockerHasDeathtouch = gameQueryService.hasKeyword(gameData, blk, Keyword.DEATHTOUCH);
-                for (var bEntry : gameData.combatDamageBlockerMap.entrySet()) {
+                for (var bEntry : gameData.combatRecords.blockerMap.entrySet()) {
                     if (!bEntry.getValue().contains(blockerIndex)) {
                         continue;
                     }
@@ -994,8 +994,8 @@ public class CombatDamageService {
             }
         }
 
-        gameData.combatDamageBlockerAssignments.put(blockerIndex, assignments);
-        gameData.combatDamagePendingBlockerIndices.remove(Integer.valueOf(blockerIndex));
+        gameData.combatRecords.blockerAssignments.put(blockerIndex, assignments);
+        gameData.combatRecords.pendingBlockerIndices.remove(Integer.valueOf(blockerIndex));
         gameData.interaction.clearAwaitingInput();
 
         List<String> parts = new ArrayList<>();
@@ -1088,10 +1088,10 @@ public class CombatDamageService {
             // CR 510.4 (by analogy): which creatures belong to the firstest-strike step is fixed as the
             // step begins; a creature that gains firstest strike later deals damage in the regular step.
             snap.attackerStats().forEach((idx, stats) -> {
-                if (stats.firstestStrike()) gameData.creaturesInFirstestStrikeDamageStepThisCombat.add(atkBf.get(idx).getId());
+                if (stats.firstestStrike()) gameData.combatRecords.creaturesInFirstestStrikeStep.add(atkBf.get(idx).getId());
             });
             snap.defenderStats().forEach((idx, stats) -> {
-                if (stats.firstestStrike()) gameData.creaturesInFirstestStrikeDamageStepThisCombat.add(defBf.get(idx).getId());
+                if (stats.firstestStrike()) gameData.combatRecords.creaturesInFirstestStrikeStep.add(defBf.get(idx).getId());
             });
         }
 
@@ -1100,12 +1100,12 @@ public class CombatDamageService {
             // strike later still assigns damage in the regular step, and one that loses it doesn't assign it again.
             snap.attackerStats().forEach((idx, stats) -> {
                 if (stats.participatesInDamagePhase(phase)) {
-                    gameData.creaturesInFirstStrikeDamageStepThisCombat.add(atkBf.get(idx).getId());
+                    gameData.combatRecords.creaturesInFirstStrikeStep.add(atkBf.get(idx).getId());
                 }
             });
             snap.defenderStats().forEach((idx, stats) -> {
                 if (stats.participatesInDamagePhase(phase)) {
-                    gameData.creaturesInFirstStrikeDamageStepThisCombat.add(defBf.get(idx).getId());
+                    gameData.combatRecords.creaturesInFirstStrikeStep.add(defBf.get(idx).getId());
                 }
             });
         }
@@ -1132,7 +1132,7 @@ public class CombatDamageService {
             CombatantStats atkStats = snap.attackerStats().get(atkIdx);
             boolean atkParticipates = atkStats.participatesInDamagePhase(phase);
 
-            Map<UUID, Integer> playerAssignment = gameData.combatDamagePlayerAssignments.get(atkIdx);
+            Map<UUID, Integer> playerAssignment = gameData.combatRecords.playerAssignments.get(atkIdx);
 
             boolean assignAsUnblocked = assignsCombatDamageAsThoughUnblocked(gameData, atk);
 
@@ -1169,7 +1169,7 @@ public class CombatDamageService {
                     boolean blkParticipates = blkStats.participatesInDamagePhase(phase);
                     if (blkParticipates && !blkStats.assignsNoCombatDamage()) {
                         int blkTargetCount = blk.getBlockingTargetIds().size();
-                        Map<UUID, Integer> blockerAssignment = gameData.combatDamageBlockerAssignments.get(blkIdx);
+                        Map<UUID, Integer> blockerAssignment = gameData.combatRecords.blockerAssignments.get(blkIdx);
                         int assignedDmg;
                         if (blockerAssignment != null) {
                             // CR 510.1d — the defending player's collected division for this
@@ -1200,7 +1200,7 @@ public class CombatDamageService {
             }
         }
 
-        for (var assignmentEntry : gameData.combatDamageBlockerAssignments.entrySet()) {
+        for (var assignmentEntry : gameData.combatRecords.blockerAssignments.entrySet()) {
             int blockerIndex = assignmentEntry.getKey();
             Permanent blocker = defBf.get(blockerIndex);
             CombatantStats stats = snap.defenderStats().get(blockerIndex);
@@ -1306,9 +1306,9 @@ public class CombatDamageService {
                 gameQueryService.getEffectiveCombatDamage(gameData, creature),
                 gameQueryService.getLethalDamageThreshold(gameData, creature),
                 gameQueryService.hasActiveStaticEffect(gameData, creature, FirstestStrikeEffect.class),
-                gameData.creaturesInFirstestStrikeDamageStepThisCombat.contains(creature.getId()),
+                gameData.combatRecords.creaturesInFirstestStrikeStep.contains(creature.getId()),
                 gameQueryService.hasKeyword(gameData, creature, Keyword.FIRST_STRIKE),
-                gameData.creaturesInFirstStrikeDamageStepThisCombat.contains(creature.getId()),
+                gameData.combatRecords.creaturesInFirstStrikeStep.contains(creature.getId()),
                 gameQueryService.hasKeyword(gameData, creature, Keyword.DOUBLE_STRIKE),
                 gameQueryService.hasKeyword(gameData, creature, Keyword.DEATHTOUCH),
                 gameQueryService.hasKeyword(gameData, creature, Keyword.TRAMPLE),
@@ -1877,12 +1877,12 @@ public class CombatDamageService {
     /** Whether the creature had firstest strike as this combat's firstest-strike damage step began. */
     private boolean tookPartInFirstestStrikeStep(GameData gameData, Permanent creature) {
         return hasFirstestStrike(gameData, creature)
-                && gameData.creaturesInFirstestStrikeDamageStepThisCombat.contains(creature.getId());
+                && gameData.combatRecords.creaturesInFirstestStrikeStep.contains(creature.getId());
     }
 
     /** Whether the creature took part in no earlier damage step of this combat (CR 510.4, 702.7c). */
     private boolean assignsInRegularStepWithoutDoubleStrike(GameData gameData, Permanent creature) {
-        return !gameData.creaturesInFirstStrikeDamageStepThisCombat.contains(creature.getId())
+        return !gameData.combatRecords.creaturesInFirstStrikeStep.contains(creature.getId())
                 && !tookPartInFirstestStrikeStep(gameData, creature);
     }
 
@@ -2054,8 +2054,8 @@ public class CombatDamageService {
             }
             return new Collected(attackers, blockers);
         });
-        gameData.combatDamagePendingIndices.addAll(collected.attackerIndices());
-        gameData.combatDamagePendingBlockerIndices.addAll(collected.blockerIndices());
+        gameData.combatRecords.pendingIndices.addAll(collected.attackerIndices());
+        gameData.combatRecords.pendingBlockerIndices.addAll(collected.blockerIndices());
         return !collected.attackerIndices().isEmpty() || !collected.blockerIndices().isEmpty();
     }
 
@@ -2139,7 +2139,7 @@ public class CombatDamageService {
     private UUID blockerDamageAssigner(GameData gameData, int blkIdx,
                                        List<Permanent> atkBf, UUID activeId, UUID defenderId) {
         List<Permanent> blockedAttackers = new ArrayList<>();
-        for (var bEntry : gameData.combatDamageBlockerMap.entrySet()) {
+        for (var bEntry : gameData.combatRecords.blockerMap.entrySet()) {
             int atkIdx = bEntry.getKey();
             if (!bEntry.getValue().contains(blkIdx)) continue;
             blockedAttackers.add(atkBf.get(atkIdx));
@@ -2166,13 +2166,13 @@ public class CombatDamageService {
     private void sendNextCombatDamageAssignment(GameData gameData, List<Permanent> atkBf,
                                                  List<Permanent> defBf, UUID activeId, UUID defenderId) {
         // Attacker assignments first (CR 510.1c before 510.1d); blocker divisions after.
-        if (gameData.combatDamagePendingIndices.isEmpty()) {
+        if (gameData.combatRecords.pendingIndices.isEmpty()) {
             sendNextBlockerDamageAssignment(gameData, atkBf, defBf, activeId, defenderId);
             return;
         }
-        int atkIdx = gameData.combatDamagePendingIndices.get(0);
+        int atkIdx = gameData.combatRecords.pendingIndices.get(0);
         Permanent atk = atkBf.get(atkIdx);
-        List<Integer> blockers = gameData.combatDamageBlockerMap.get(atkIdx);
+        List<Integer> blockers = gameData.combatRecords.blockerMap.get(atkIdx);
 
         List<CombatDamageTarget> domainTargets = new ArrayList<>();
         Set<UUID> domainTargetIds = new HashSet<>();
@@ -2268,11 +2268,11 @@ public class CombatDamageService {
      */
     private void sendNextBlockerDamageAssignment(GameData gameData, List<Permanent> atkBf,
                                                   List<Permanent> defBf, UUID activeId, UUID defenderId) {
-        int blkIdx = gameData.combatDamagePendingBlockerIndices.get(0);
+        int blkIdx = gameData.combatRecords.pendingBlockerIndices.get(0);
         Permanent blk = defBf.get(blkIdx);
 
         List<CombatDamageTarget> domainTargets = new ArrayList<>();
-        for (var bEntry : gameData.combatDamageBlockerMap.entrySet()) {
+        for (var bEntry : gameData.combatRecords.blockerMap.entrySet()) {
             int atkIdx = bEntry.getKey();
             if (!bEntry.getValue().contains(blkIdx)) continue;
             Permanent atk = atkBf.get(atkIdx);

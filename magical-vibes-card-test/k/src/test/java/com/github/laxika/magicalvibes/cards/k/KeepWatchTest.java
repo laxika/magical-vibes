@@ -67,7 +67,6 @@ class KeepWatchTest extends BaseCardTest {
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new TrainedPronghorn());
         attacker.setAttacking(true);
         attacker.untap();
-        attacker.setBlockedThisCombat(true);
         harness.addToBattlefieldAndReturn(player1, new TrainedPronghorn()).setBlocking(true);
         harness.addToBattlefieldAndReturn(player2, new SuntailHawk()).tap();
         harness.setHand(player2, java.util.List.of());

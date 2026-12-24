@@ -293,7 +293,7 @@ public class DamagePreventionService {
                                               UUID preventionSourceId, UUID recipientId,
                                               int defaultAmount, boolean combatDamage) {
         if (!combatDamage || damageSourceId == null) return defaultAmount;
-        var sourceAllocations = gameData.combatSharedDamagePreventionAllocations.get(damageSourceId);
+        var sourceAllocations = gameData.combatRecords.sharedPreventionAllocations.get(damageSourceId);
         if (sourceAllocations == null || !sourceAllocations.containsKey(preventionSourceId)) return defaultAmount;
         return sourceAllocations.get(preventionSourceId).getOrDefault(recipientId, 0);
     }

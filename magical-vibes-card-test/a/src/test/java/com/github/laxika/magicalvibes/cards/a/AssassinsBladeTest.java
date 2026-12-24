@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BogImp;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -193,6 +194,7 @@ class AssassinsBladeTest extends BaseCardTest {
         Permanent perm = addCreatureReady(controller, card);
         perm.setAttacking(true);
         perm.setAttackTarget(defender.getId());
+        CombatHistoryFixtures.attackedPlayerWith(gd, controller.getId(), defender.getId(), perm);
         return perm;
     }
 }

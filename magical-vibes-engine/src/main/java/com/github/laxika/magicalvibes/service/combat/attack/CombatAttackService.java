@@ -829,19 +829,14 @@ public class CombatAttackService {
                 .toList();
 
         combatCostPaymentService.payAttackTapCosts(gameData, playerId, declaredAttackers);
-        declaredAttackers.forEach(attacker -> gameData.declaredAttackerIdsThisCombat.add(attacker.getId()));
 
         // Mark creatures as attacking and tap them unless vigilance or a combat permission skips it.
         gameData.beginPermanentTapTriggerBatch();
         for (int idx : committedIndices) {
             Permanent attacker = battlefield.get(idx);
+            attacker.setAttackTarget(committedTargets.get(idx));
             attacker.setAttacking(true);
             attacker.setAttackedOrBlockedSinceLastUpkeep(true);
-            UUID attackTarget = committedTargets.get(idx);
-            attacker.setAttackTarget(attackTarget);
-            if (attackTarget != null && gameData.playerIds.contains(attackTarget)) {
-                gameData.playersAttackedThisCombat.add(attackTarget);
-            }
             if (gameQueryService.attackingCausesTapping(gameData, attacker)) {
                 attacker.tap();
                 gameData.rulesEvents.occur(new TapEvent.BecameTapped(attacker, null, true));
@@ -1212,7 +1207,6 @@ public class CombatAttackService {
                 supporter.tap();
                 gameData.rulesEvents.occur(new TapEvent.BecameTapped(supporter, context.playerId(), false));
                 usedSupporterIds.add(supporter.getId());
-                gameData.creaturesThatEnlistedThisCombat.add(attacker.getId());
                 boostPowers.put(attacker.getId(), gameQueryService.getEffectivePower(gameData, supporter));
                 enlistedSupporters.put(attacker.getId(), supporter.getId());
                 gameLogService.append(gameData, GameLog.builder()

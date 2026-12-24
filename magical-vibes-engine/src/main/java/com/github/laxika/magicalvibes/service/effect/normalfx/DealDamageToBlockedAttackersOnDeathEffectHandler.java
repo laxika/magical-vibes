@@ -5,9 +5,9 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageToBlockedAttackersOnDeathEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import java.util.List;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -32,7 +32,7 @@ public class DealDamageToBlockedAttackersOnDeathEffectHandler implements NormalE
             return;
         }
         int damage = e.damage();
-        for (UUID blockedId : List.copyOf(dying.getBlockedAttackerIdsThisCombat())) {
+        for (UUID blockedId : CombatHistory.attackersBlockedBy(gameData.turnHistory(), dying.getId())) {
             Permanent blocked = gameQueryService.findPermanentById(gameData, blockedId);
             if (blocked == null) continue;
             damageSupport.dealCreatureDamage(gameData, entry, blocked, damage);

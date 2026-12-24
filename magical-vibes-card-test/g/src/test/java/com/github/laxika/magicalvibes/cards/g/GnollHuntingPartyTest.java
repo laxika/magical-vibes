@@ -84,7 +84,6 @@ class GnollHuntingPartyTest extends BaseCardTest {
 
         attacker.untap();
         attacker.setAttacking(false);
-        gd.declaredAttackerIdsThisCombat.clear();
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
@@ -146,7 +145,6 @@ class GnollHuntingPartyTest extends BaseCardTest {
 
         attacker.untap();
         attacker.setAttacking(false);
-        gd.declaredAttackerIdsThisCombat.clear();
         declareAttackers(List.of(0));
         resolveAllTriggers();
 

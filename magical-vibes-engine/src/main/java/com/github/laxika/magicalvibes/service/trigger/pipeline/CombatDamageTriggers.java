@@ -36,7 +36,6 @@ import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -250,9 +249,6 @@ public class CombatDamageTriggers {
             if (damageDealt <= 0) continue;
 
             gameData.recordCombatDamageByCreatureNameToPlayer(creature.getCard().getName(), defenderId);
-            gameData.combatDamageToPlayersThisCombat
-                    .computeIfAbsent(creature.getId(), k -> ConcurrentHashMap.newKeySet())
-                    .add(defenderId);
             gameData.recordDamageRecipientBySource(creature.getId(), defenderId);
 
             // CR 603.4 — only an ability's intervening "if" (and its event condition, CR 603.2) gates whether it

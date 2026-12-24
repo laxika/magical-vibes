@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.combat;
 
 import com.github.laxika.magicalvibes.service.GameLogService;
 
+import com.github.laxika.magicalvibes.model.CombatRecords;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.CombatAttackTarget;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -143,22 +144,7 @@ public class CombatService {
             }
             permanent.clearCombatState();
         }));
-        gameData.declaredAttackerIdsThisCombat.clear();
-        gameData.creaturesThatEnlistedThisCombat.clear();
-        gameData.combatDamagePlayerAssignments.clear();
-        gameData.combatSharedDamagePreventionAllocations.clear();
-        gameData.combatDamageAssignmentModeChoices.clear();
-        gameData.combatDamagePendingIndices.clear();
-        gameData.combatDamageBlockerAssignments.clear();
-        gameData.combatDamagePendingBlockerIndices.clear();
-        gameData.combatDamageFirstStrikeAssignmentPhase = false;
-        gameData.combatDamageFirstestStrikeAssignmentPhase = false;
-        gameData.combatDamageFirstestStrikeStepComplete = false;
-        gameData.creaturesInFirstestStrikeDamageStepThisCombat.clear();
-        gameData.creaturesInFirstStrikeDamageStepThisCombat.clear();
-        gameData.combatDamageFirstStrikeStepComplete = false;
-        gameData.combatDamagePhase1Complete = false;
-        gameData.combatDamageBlockerMap = null;
+        gameData.combatRecords = new CombatRecords();
     }
 
     /**

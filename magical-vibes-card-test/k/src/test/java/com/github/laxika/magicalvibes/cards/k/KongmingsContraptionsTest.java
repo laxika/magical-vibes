@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfKamigawa;
 import com.github.laxika.magicalvibes.cards.r.RooftopSaboteurs;
 import com.github.laxika.magicalvibes.cards.w.WuInfantry;
@@ -175,6 +176,7 @@ class KongmingsContraptionsTest extends BaseCardTest {
         Permanent perm = addCreatureReady(attackerController, card);
         perm.setAttacking(true);
         perm.setAttackTarget(defender.getId());
+        CombatHistoryFixtures.attackedPlayerWith(gd, attackerController.getId(), defender.getId(), perm);
         return perm;
     }
 

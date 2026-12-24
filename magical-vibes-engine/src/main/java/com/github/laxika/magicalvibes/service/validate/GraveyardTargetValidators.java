@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithImprintedCardPredicate;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
@@ -28,7 +29,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -152,9 +152,7 @@ public class GraveyardTargetValidators {
         }
         if (effect.targetNotPutIntoGraveyardThisCombat()) {
             boolean tracked = graveyardOwnerId != null
-                    && ctx.gameData().cardsPutIntoGraveyardThisCombat
-                            .getOrDefault(graveyardOwnerId, Set.of())
-                            .contains(ctx.targetId());
+                    && CombatHistory.putIntoGraveyard(ctx.gameData().turnHistory(), graveyardOwnerId, ctx.targetId());
             if (tracked) {
                 return Optional.of(GameText.plain("Target can't have been put into a graveyard during this combat"));
             }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
@@ -72,7 +73,8 @@ class ScorchingWindsTest extends BaseCardTest {
     void cannotCastWhenOnlyPlaneswalkerWasAttacked() {
         harness.forceActivePlayer(player1);
         Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
-        Permanent attacker = addAttacker(player1, player2, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        attacker.setAttacking(true);
         attacker.setAttackTarget(jace.getId());
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
 
@@ -168,6 +170,7 @@ class ScorchingWindsTest extends BaseCardTest {
         Permanent perm = addCreatureReady(controller, card);
         perm.setAttacking(true);
         perm.setAttackTarget(defender.getId());
+        CombatHistoryFixtures.attackedPlayerWith(gd, controller.getId(), defender.getId(), perm);
         return perm;
     }
 }

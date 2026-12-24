@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.a.AlertShuInfantry;
 import com.github.laxika.magicalvibes.cards.n.NicolBolasPlaneswalker;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -67,7 +68,8 @@ class RallyTheTroopsTest extends BaseCardTest {
     void cannotCastWhenOnlyPlaneswalkerIsAttacked() {
         harness.forceActivePlayer(player1);
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new NicolBolasPlaneswalker());
-        Permanent attacker = addAttackerTargeting(player1, player2);
+        Permanent attacker = addCreatureReady(player1, new AlertShuInfantry());
+        attacker.setAttacking(true);
         attacker.setAttackTarget(planeswalker.getId());
         harness.setHand(player2, List.of(new RallyTheTroops()));
         harness.addMana(player2, ManaColor.WHITE, 1);
@@ -172,6 +174,7 @@ class RallyTheTroopsTest extends BaseCardTest {
         Permanent perm = addCreatureReady(attackerController, new AlertShuInfantry());
         perm.setAttacking(true);
         perm.setAttackTarget(defender.getId());
+        CombatHistoryFixtures.attackedPlayerWith(gd, attackerController.getId(), defender.getId(), perm);
         return perm;
     }
 

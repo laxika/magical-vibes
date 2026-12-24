@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -206,6 +207,7 @@ class CommandOfUnsummoningTest extends BaseCardTest {
         Permanent perm = addCreatureReady(attackerController, new GrizzlyBears());
         perm.setAttacking(true);
         perm.setAttackTarget(defender.getId());
+        CombatHistoryFixtures.attackedPlayerWith(gd, attackerController.getId(), defender.getId(), perm);
         return perm;
     }
 

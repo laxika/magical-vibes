@@ -47,6 +47,9 @@ class BlockHistoryTest {
         assertThat(BlockHistory.attackersBlockedBy(history, blocker)).containsExactly(attacker, otherAttacker);
         assertThat(BlockHistory.combatOpponents(history, attacker)).containsExactly(blocker, token);
         assertThat(BlockHistory.enteredBlocking(history, token)).isTrue();
+        assertThat(BlockHistory.blocked(history, token)).isFalse();
+        assertThat(BlockHistory.blockedOrWasBlocked(history, token)).isFalse();
+        assertThat(BlockHistory.wasBlocked(history, attacker)).isTrue();
         assertThat(BlockHistory.enteredBlocking(history, blocker)).isFalse();
     }
 

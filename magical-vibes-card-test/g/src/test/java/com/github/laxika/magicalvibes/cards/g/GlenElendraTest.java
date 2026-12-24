@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
 import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,9 +37,7 @@ class GlenElendraTest extends BaseCardTest {
     void exchangesTargetCreaturesWhenAccepted() {
         Permanent first = addCreatureReady(player1, new GrizzlyBears());
         Permanent second = addCreatureReady(player2, new GrizzlyBears());
-        gd.combatDamageToPlayersThisCombat
-                .computeIfAbsent(first.getId(), ignored -> new java.util.HashSet<>())
-                .add(player2.getId());
+        DamageHistoryFixtures.combatDamageToPlayer(gd, first, player1.getId(), player2.getId(), 2);
 
         triggerEndOfCombat();
 
@@ -59,9 +58,7 @@ class GlenElendraTest extends BaseCardTest {
         Permanent first = addCreatureReady(player1, new GrizzlyBears());
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
-        gd.combatDamageToPlayersThisCombat
-                .computeIfAbsent(first.getId(), ignored -> new java.util.HashSet<>())
-                .add(player2.getId());
+        DamageHistoryFixtures.combatDamageToPlayer(gd, first, player1.getId(), player2.getId(), 2);
 
         triggerEndOfCombat();
         harness.handlePermanentChosen(player1, first.getId());
@@ -90,9 +87,7 @@ class GlenElendraTest extends BaseCardTest {
     void decliningExchangeLeavesBothControllersUnchanged() {
         Permanent first = addCreatureReady(player1, new GrizzlyBears());
         Permanent second = addCreatureReady(player2, new GrizzlyBears());
-        gd.combatDamageToPlayersThisCombat
-                .computeIfAbsent(first.getId(), ignored -> new java.util.HashSet<>())
-                .add(player2.getId());
+        DamageHistoryFixtures.combatDamageToPlayer(gd, first, player1.getId(), player2.getId(), 2);
 
         triggerEndOfCombat();
         harness.handlePermanentChosen(player1, first.getId());
@@ -108,9 +103,7 @@ class GlenElendraTest extends BaseCardTest {
     void exchangeDoesNothingWhenSecondTargetLeavesBeforeResolution() {
         Permanent first = addCreatureReady(player1, new GrizzlyBears());
         Permanent second = addCreatureReady(player2, new GrizzlyBears());
-        gd.combatDamageToPlayersThisCombat
-                .computeIfAbsent(first.getId(), ignored -> new java.util.HashSet<>())
-                .add(player2.getId());
+        DamageHistoryFixtures.combatDamageToPlayer(gd, first, player1.getId(), player2.getId(), 2);
 
         triggerEndOfCombat();
         harness.handlePermanentChosen(player1, first.getId());

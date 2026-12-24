@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.c.CentaurNurturer;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.t.TotallyLost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -69,8 +71,7 @@ class StorrevDevkarinLichTest extends BaseCardTest {
         Permanent storrev = addCreatureReady(player1, new StorrevDevkarinLich());
         Permanent dyingAttacker = addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player2, new HillGiant());
-        storrev.setAttacking(true);
-        dyingAttacker.setAttacking(true);
+        PhaseFixtures.begin(gd, StepTrigger.Moment.BEGINNING_OF_COMBAT);
 
         declareAttackersAndPrepareBlockers(List.of(0, 1));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
@@ -88,6 +89,7 @@ class StorrevDevkarinLichTest extends BaseCardTest {
         Permanent storrev = addCreatureReady(player1, new StorrevDevkarinLich());
         Permanent firstBlocker = addCreatureReady(player2, new NagaEternal());
         Permanent secondBlocker = addCreatureReady(player2, new NagaEternal());
+        PhaseFixtures.begin(gd, StepTrigger.Moment.BEGINNING_OF_COMBAT);
 
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));

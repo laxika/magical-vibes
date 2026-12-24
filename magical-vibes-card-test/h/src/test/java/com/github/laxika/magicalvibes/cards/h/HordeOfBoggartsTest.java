@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.IntimidatorInitiate;
 import com.github.laxika.magicalvibes.cards.z.ZealousGuardian;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -110,7 +111,7 @@ class HordeOfBoggartsTest extends BaseCardTest {
 
         gs.declareBlockers(gd, player2, List.of());
 
-        assertThat(horde.isBlockedThisCombat()).isFalse();
+        assertThat(CombatHistory.blocked(gd.turnHistory(), horde.getId())).isFalse();
     }
 
     @Test

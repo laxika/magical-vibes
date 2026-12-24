@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import java.util.List;
@@ -147,8 +148,7 @@ public class ExchangeControlOfTargetPermanentsEffectHandler implements NormalEff
                         exchange.sharedCardTypes()))
                 && (entry.getMultiTargetConstraint()
                         != MultiTargetConstraint.CONTROLLED_BY_PLAYER_DAMAGED_BY_FIRST_TARGET_THIS_COMBAT
-                        || gameData.combatDamageToPlayersThisCombat
-                        .getOrDefault(ownTarget.getId(), java.util.Set.of())
+                        || CombatHistory.playersDealtCombatDamageBy(gameData.turnHistory(), ownTarget.getId())
                         .contains(opponentController));
         if (!stillLegal) {
             logFizzle(gameData, entry, exchange, ownTarget);

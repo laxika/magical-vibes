@@ -260,7 +260,7 @@ class OrderPickCoinAndCounterContinuationsTest {
                     ChoiceContext.CombatDamageAssignmentModeChoice.TOUGHNESS));
 
             assertThat(ending).isEqualTo(Epilogue.NONE);
-            assertThat(gameData.combatDamageAssignmentModeChoices)
+            assertThat(gameData.combatRecords.assignmentModeChoices)
                     .containsEntry(creatureId, CombatDamageAssignmentMode.TOUGHNESS);
             verify(turnProgressionService).handleCombatResult(result, gameData);
         }

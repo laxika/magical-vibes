@@ -127,8 +127,6 @@ class TolsimirMidnightsLightTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
         wolf.untap();
-        gd.playerBattlefields.get(player1.getId()).getFirst().setAttackedThisCombat(false);
-
 
         declareAttackers(player1, List.of(1));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();

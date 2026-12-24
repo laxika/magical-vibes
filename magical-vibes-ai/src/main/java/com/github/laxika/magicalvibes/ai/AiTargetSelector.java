@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -1146,9 +1147,8 @@ class AiTargetSelector {
                 case SHARE_PERMANENT_TYPE -> gameQueryService.sharesPermanentType(gameData, other, candidate);
                 case CONTROLLED_BY_FIRST_TARGET -> java.util.Objects.equals(candidateControllerId,
                         gameQueryService.findPermanentController(gameData, other.getId()));
-                case CONTROLLED_BY_PLAYER_DAMAGED_BY_FIRST_TARGET_THIS_COMBAT -> gameData
-                        .combatDamageToPlayersThisCombat
-                        .getOrDefault(other.getId(), Set.of())
+                case CONTROLLED_BY_PLAYER_DAMAGED_BY_FIRST_TARGET_THIS_COMBAT -> CombatHistory
+                        .playersDealtCombatDamageBy(gameData.turnHistory(), other.getId())
                         .contains(candidateControllerId);
                 case ATTACHED_TO_FIRST_TARGET -> java.util.Objects.equals(other.getId(), candidate.getAttachedTo());
                 case BLOCKED_BY_FIRST_TARGET -> BlockHistory.attackersBlockedBy(gameData.turnHistory(), other.getId())

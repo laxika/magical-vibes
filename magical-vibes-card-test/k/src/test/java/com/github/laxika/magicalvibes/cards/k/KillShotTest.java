@@ -96,7 +96,6 @@ class KillShotTest extends BaseCardTest {
         blocker.setBlocking(true);
         blockAttackerAt(blocker, 0);
         blocker.getBlockingTargetIds().add(attacker.getId());
-        attacker.setBlockedThisCombat(true);
         harness.setHand(player2, List.of(new KillShot()));
         harness.addMana(player2, ManaColor.WHITE, 3);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

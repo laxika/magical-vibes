@@ -52,6 +52,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
@@ -1944,8 +1945,7 @@ public class ValidTargetService {
                             continue;
                         }
                         if (rge.targetNotPutIntoGraveyardThisCombat()
-                                && gameData.cardsPutIntoGraveyardThisCombat
-                                        .getOrDefault(playerId, Set.of()).contains(c.getId())) {
+                                && CombatHistory.putIntoGraveyard(gameData.turnHistory(), playerId, c.getId())) {
                             continue;
                         }
                         validIds.add(c.getId());

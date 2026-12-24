@@ -53,9 +53,10 @@ public final class BlockHistory {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    /** Whether {@code creatureId} blocked a creature. */
+    /** Whether {@code creatureId} blocked a creature; one put onto the battlefield blocking didn't (CR 509.4). */
     public static boolean blocked(TurnHistory history, UUID creatureId) {
-        return !attackersBlockedBy(history, creatureId).isEmpty();
+        return creatureId != null && blocks(history)
+                .anyMatch(block -> !block.enteredBlocking() && creatureId.equals(block.blockerId()));
     }
 
     /** Whether {@code attackerId} was blocked by a creature. */
@@ -88,7 +89,7 @@ public final class BlockHistory {
 
     /** Whether {@code creatureId} blocked or was blocked by a creature. */
     public static boolean blockedOrWasBlocked(TurnHistory history, UUID creatureId) {
-        return !combatOpponents(history, creatureId).isEmpty();
+        return blocked(history, creatureId) || wasBlocked(history, creatureId);
     }
 
     /**

@@ -336,7 +336,7 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   `makeAttackingCreatureBlockedWithoutBlockers`, which extend it to the attacker's band (CR 702.22h, 702.22i) and pass
   over pairs that already are. "Becomes blocked" and the watchers trigger only for an attacker that was unblocked
   (CR 509.3c); "becomes blocked by a creature" and flanking for each added blocker (CR 509.3d); "by one or more [quality]
-  creatures" for the first one of that quality this combat (CR 509.3e, `GameData.matchingBlockersSeenThisCombat`). A
+  creatures" for the first one of that quality this combat (CR 509.3e, `CombatRecords.matchingBlockersSeen`). A
   creature that entered blocking never "blocks" (CR 509.4).
 - For an ability its source's own attack caused (`causedBySourceAttacking()`, CR 508.3a) the door calls
   `AttackTriggers.triggerAttackingSourceAbility`: "a creature you control attacking causes a triggered ability of that

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.rules.AbilityResolutionHistory;
 import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.rules.CounterHistory;
 import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
@@ -1430,7 +1431,7 @@ public class ConditionEvaluationService {
             case MinimumAttackers c ->
                     ctx.xValue() >= c.minimumAttackers();
             case MinimumAttackersThisCombat c ->
-                    gameData.declaredAttackerIdsThisCombat.size() >= c.minimumAttackers();
+                    CombatHistory.attackerCount(gameData.turnHistory()) >= c.minimumAttackers();
             case MinimumMatchingAttackers c ->
                     countMatchingAttackers(gameData, ctx, c.predicate()) >= c.minimum();
             case OpponentAttacksWithAtLeastCreatures c ->
@@ -1979,7 +1980,8 @@ public class ConditionEvaluationService {
                     isSourceCardSuspended(gameData, ctx);
             case SourceAttackedOrBlockedThisCombat ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && (source.isAttackedThisCombat() || source.isBlockedThisCombat());
+                yield source != null && (CombatHistory.attacked(gameData.turnHistory(), source.getId())
+                        || CombatHistory.blocked(gameData.turnHistory(), source.getId()));
             }
             case SourceAttackedOrBlockedThisTurn ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
@@ -2255,7 +2257,7 @@ public class ConditionEvaluationService {
                     BlockHistory.wasBlocked(gameData.turnHistory(), ctx.sourcePermanentId());
             case SourceAttackedThisCombat ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isAttackedThisCombat();
+                yield source != null && CombatHistory.attacked(gameData.turnHistory(), source.getId());
             }
             case SourceIsAttacking ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);

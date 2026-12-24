@@ -228,7 +228,7 @@ public final class AiUtils {
     static boolean combatDamageStillToCome(GameData gameData) {
         return gameData.currentStep == TurnStep.DECLARE_BLOCKERS
                 || gameData.currentStep == TurnStep.COMBAT_DAMAGE
-                && (gameData.combatDamageFirstestStrikeStepComplete || gameData.combatDamageFirstStrikeStepComplete
+                && (gameData.combatRecords.firstestStrikeStepComplete || gameData.combatRecords.firstStrikeStepComplete
                 || gameData.pendingCombatDamageState != null);
     }
 }

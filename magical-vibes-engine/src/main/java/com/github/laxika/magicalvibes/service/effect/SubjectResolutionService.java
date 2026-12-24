@@ -78,6 +78,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostPredicate
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerLessThanTargetPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -3259,13 +3260,13 @@ public class SubjectResolutionService {
 
     /**
      * {@link PermanentSubject.CombatOpponentsOf}: what each named permanent blocked or was blocked by in this combat
-     * ({@code GameData.combatBlockOpponentIdsThisCombat}), each once, while it is on the battlefield.
+     * ({@link CombatHistory#opponents}), each once, while it is on the battlefield.
      */
     private List<UUID> combatOpponentIds(Context ctx, PermanentSubject.CombatOpponentsOf subject) {
         Set<UUID> opponents = new LinkedHashSet<>();
         for (UUID creatureId : ids(ctx, subject.creatures())) {
             if (creatureId != null) {
-                opponents.addAll(ctx.gameData().combatBlockOpponentIdsThisCombat.getOrDefault(creatureId, Set.of()));
+                opponents.addAll(CombatHistory.opponents(ctx.gameData().turnHistory(), creatureId));
             }
         }
         return opponents.stream()

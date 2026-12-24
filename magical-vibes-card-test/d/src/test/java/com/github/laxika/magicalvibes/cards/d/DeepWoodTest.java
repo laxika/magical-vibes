@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.FrenziedBaloth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
@@ -169,6 +170,7 @@ class DeepWoodTest extends BaseCardTest {
         perm.tap();
         perm.setAttacking(true);
         perm.setAttackTarget(player2.getId());
+        CombatHistoryFixtures.creatureAttacked(gd, perm);
         return perm;
     }
 
@@ -196,6 +198,7 @@ class DeepWoodTest extends BaseCardTest {
         Permanent perm = addCreatureReady(attackerController, card);
         perm.setAttacking(true);
         perm.setAttackTarget(defender.getId());
+        CombatHistoryFixtures.attackedPlayerWith(gd, attackerController.getId(), defender.getId(), perm);
         return perm;
     }
 }

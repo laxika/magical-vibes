@@ -112,7 +112,6 @@ class SeafloorOracleTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new RaptorCompanion());
         blocker.setBlocking(true);
         blocker.addBlockingTargetId(oracle.getId());
-        oracle.setBlockedThisCombat(true);
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
@@ -133,7 +132,6 @@ class SeafloorOracleTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new RaptorCompanion());
         blocker.setBlocking(true);
         blocker.addBlockingTargetId(oracle.getId());
-        oracle.setBlockedThisCombat(true);
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
 

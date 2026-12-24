@@ -134,7 +134,6 @@ class WarriorsStandTest extends BaseCardTest {
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
         CombatHistoryFixtures.attackedPlayerWith(gd, player1.getId(), player2.getId(), attacker);
-        gd.playersAttackedThisCombat.add(player2.getId());
         attacker.setAttacking(false);
         attacker.setAttackTarget(null);
 
@@ -151,6 +150,7 @@ class WarriorsStandTest extends BaseCardTest {
         Permanent perm = addCreatureReady(attackerController, new WuInfantry());
         perm.setAttacking(true);
         perm.setAttackTarget(defender.getId());
+        CombatHistoryFixtures.attackedPlayerWith(gd, attackerController.getId(), defender.getId(), perm);
         return perm;
     }
 }

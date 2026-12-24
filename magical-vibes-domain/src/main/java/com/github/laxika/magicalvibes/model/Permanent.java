@@ -123,7 +123,6 @@ public class Permanent {
     @Setter private AttackTargetRestriction.Side entryAttackSide;
     /** Number of times this permanent has attacked during this game. */
     @Setter private int attacksThisGame;
-    private boolean attackedThisCombat;
     /**
      * Whether another effect reselected which player or planeswalker this creature is attacking. It is
      * still considered to have attacked what it was declared to attack, not the new defender.
@@ -134,7 +133,6 @@ public class Permanent {
     /** Player or permanent IDs this creature attacked during its immediately preceding combat. */
     private final Set<UUID> playersAttackedLastCombat = new HashSet<>();
     private boolean blocking;
-    private boolean blockedThisCombat;
     /** Set when this creature blocks or becomes blocked. It is NOT
      *  cleared at turn start — it stays set until an effect that reads a "since your last upkeep"
      *  window consumes it (Wiitigo's upkeep trigger clears it after resolving). */
@@ -146,8 +144,6 @@ public class Permanent {
      *  every "since your last upkeep" effect measures the window from its own controller's upkeep. */
     private final Map<UUID, Integer> upkeepsStartedSinceAttackOrBlock = new HashMap<>();
     private final List<UUID> blockingTargetIds = new ArrayList<>();
-    /** Creatures this permanent blocked during the current combat, retained when it leaves combat. */
-    private final List<UUID> blockedAttackerIdsThisCombat = new ArrayList<>();
     /** Identifies the attacking band (CR 702.22) this creature was declared in, or null if it is not
      *  in a band. Shared by every member of the same band. Set at declare-attackers time and cleared
      *  by {@link #clearCombatState()} when combat ends; persists for the rest of combat even if banding
@@ -570,7 +566,6 @@ public class Permanent {
         this.tapped = false;
         this.untappedAtTurnStart = true;
         this.attacksThisGame = 0;
-        this.attackedThisCombat = false;
         this.summoningSick = true;
     }
 
@@ -956,7 +951,6 @@ public class Permanent {
         this.attacking = attacking;
         if (attacking) {
             this.attacksThisGame++;
-            this.attackedThisCombat = true;
             if (attackTarget != null) {
                 playersAttackedThisCombat.add(attackTarget);
             }
@@ -972,15 +966,9 @@ public class Permanent {
         this.attacking = attacking;
     }
 
-    /**
-     * Sets what it is attacking. Only what it was declared as an attacker attacking is recorded as attacked: a creature
-     * that entered attacking never attacked it (CR 508.4).
-     */
+    /** Sets what it is attacking: before {@link #setAttacking} for a creature being declared as an attacker. */
     public void setAttackTarget(UUID attackTarget) {
         this.attackTarget = attackTarget;
-        if (attacking && attackedThisCombat && !attackTargetReselected && attackTarget != null) {
-            playersAttackedThisCombat.add(attackTarget);
-        }
     }
 
     /** Remembers the host in {@link #lastAttachedTo} so it survives the detach. */
@@ -999,16 +987,10 @@ public class Permanent {
 
     public void setBlocking(boolean blocking) {
         this.blocking = blocking;
-        if (blocking) {
-            this.blockedThisCombat = true;
-        }
     }
 
     public void addBlockingTargetId(UUID permanentId) {
         this.blockingTargetIds.add(permanentId);
-        if (!blockedAttackerIdsThisCombat.contains(permanentId)) {
-            blockedAttackerIdsThisCombat.add(permanentId);
-        }
     }
 
     /** This creature no longer blocks the attacker {@code attackerId}. It stays a blocking creature (CR 509.1g). */
@@ -1041,10 +1023,6 @@ public class Permanent {
         attackTargetReselected = false;
     }
 
-    public void setAttackedThisCombat(boolean attackedThisCombat) {
-        this.attackedThisCombat = attackedThisCombat;
-    }
-
     /** Records a creature devoured by this permanent's devour ability as it entered (CR 702.82). */
     public void recordDevouredCreature(Card devoured) {
         devouredCreatures.add(devoured);
@@ -1064,13 +1042,6 @@ public class Permanent {
             return List.copyOf(meldComponentCards);
         }
         return List.of(originalCard);
-    }
-
-    public void setBlockedThisCombat(boolean blockedThisCombat) {
-        this.blockedThisCombat = blockedThisCombat;
-        if (!blockedThisCombat) {
-            blockedAttackerIdsThisCombat.clear();
-        }
     }
 
     /**

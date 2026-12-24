@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.c.ClockworkBeast;
 import com.github.laxika.magicalvibes.cards.b.BenalishCavalry;
 import com.github.laxika.magicalvibes.cards.d.DriftOfPhantasms;
 import com.github.laxika.magicalvibes.cards.g.GhostWarden;
@@ -57,7 +60,9 @@ class AetherplasmTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(aetherplasm);
         assertThat(gd.playerHands.get(player2.getId())).containsExactlyInAnyOrder(aetherplasm.getCard(), replacementCard);
-        assertThat(attacker.isBlockedWithoutBlockers()).isTrue();
+        // Combat went on: the attacker stayed blocked, so it dealt no damage (CR 509.1h).
+        assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
+        harness.assertLife(player2, 20);
     }
 
     @Test
@@ -79,6 +84,26 @@ class AetherplasmTest extends BaseCardTest {
         assertThat(replacement.isBlocking()).isTrue();
         assertThat(replacement.getBlockingTargetIds()).containsExactly(attacker.getId());
         assertThat(attacker.isBlockedWithoutBlockers()).isFalse();
+    }
+
+    @Test
+    @CardUsed(ClockworkBeast.class)
+    @DisplayName("A creature that entered blocking never blocked, so Clockwork Beast loses no counter at end of combat")
+    void creatureThatEnteredBlockingNeverBlocked() {
+        Permanent attacker = addCreatureReady(player1, new GhostWarden());
+        Permanent aetherplasm = addCreatureReady(player2, new Aetherplasm());
+        harness.setHand(player2, List.of(new ClockworkBeast()));
+
+        declareBlock(attacker, aetherplasm);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, 0);
+        Permanent beast = findPermanent(player2, "Clockwork Beast");
+        assertThat(beast.isBlocking()).isTrue();
+
+        harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
+
+        assertThat(beast.getCounterCount(CounterType.PLUS_ONE_PLUS_ZERO)).isEqualTo(7);
     }
 
     @Test

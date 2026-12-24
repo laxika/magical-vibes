@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
@@ -4026,8 +4027,8 @@ public class TargetLegalityService {
         if (targetIds.size() < 2) {
             return Optional.empty();
         }
-        Set<UUID> damagedPlayerIds = gameData.combatDamageToPlayersThisCombat
-                .getOrDefault(targetIds.getFirst(), Set.of());
+        Set<UUID> damagedPlayerIds = CombatHistory.playersDealtCombatDamageBy(
+                gameData.turnHistory(), targetIds.getFirst());
         for (int i = 1; i < targetIds.size(); i++) {
             UUID controllerId = gameQueryService.findPermanentController(gameData, targetIds.get(i));
             if (!damagedPlayerIds.contains(controllerId)) {
@@ -4418,8 +4419,8 @@ public class TargetLegalityService {
             if (multiTargetConstraint
                     == MultiTargetConstraint.CONTROLLED_BY_PLAYER_DAMAGED_BY_FIRST_TARGET_THIS_COMBAT
                     && targetLegal.length > 0) {
-                Set<UUID> damagedPlayerIds = gameData.combatDamageToPlayersThisCombat
-                        .getOrDefault(declaredTargetIds.getFirst(), Set.of());
+                Set<UUID> damagedPlayerIds = CombatHistory.playersDealtCombatDamageBy(
+                        gameData.turnHistory(), declaredTargetIds.getFirst());
                 for (int i = 1; i < declaredTargetIds.size(); i++) {
                     UUID controllerId = gameQueryService.findPermanentController(gameData, declaredTargetIds.get(i));
                     if (targetLegal[i] && (!targetLegal[0] || !damagedPlayerIds.contains(controllerId))) {

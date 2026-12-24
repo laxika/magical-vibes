@@ -35,7 +35,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -335,8 +334,8 @@ class CombatServiceTest {
         void rollsOverPlayersAttackedDuringCompletedCombat() {
             gd.activePlayerId = player1Id;
             Permanent attacker = addPermanent(player1Id, createCreature("Grizzly Bears"));
-            attacker.setAttacking(true);
             attacker.setAttackTarget(player2Id);
+            attacker.setAttacking(true);
 
             combatService.clearCombatState(gd);
 
@@ -378,42 +377,42 @@ class CombatServiceTest {
         @Test
         @DisplayName("Clears combat damage player assignments")
         void clearsCombatDamagePlayerAssignments() {
-            gd.combatDamagePlayerAssignments.put(0, new HashMap<>(Map.of(player2Id, 3)));
+            gd.combatRecords.playerAssignments.put(0, new HashMap<>(Map.of(player2Id, 3)));
 
             combatService.clearCombatState(gd);
 
-            assertThat(gd.combatDamagePlayerAssignments).isEmpty();
+            assertThat(gd.combatRecords.playerAssignments).isEmpty();
         }
 
         @Test
         @DisplayName("Clears combat damage pending indices")
         void clearsCombatDamagePendingIndices() {
-            gd.combatDamagePendingIndices.add(0);
-            gd.combatDamagePendingIndices.add(1);
+            gd.combatRecords.pendingIndices.add(0);
+            gd.combatRecords.pendingIndices.add(1);
 
             combatService.clearCombatState(gd);
 
-            assertThat(gd.combatDamagePendingIndices).isEmpty();
+            assertThat(gd.combatRecords.pendingIndices).isEmpty();
         }
 
         @Test
         @DisplayName("Resets combat damage phase 1 complete flag")
         void resetsCombatDamagePhase1CompleteFlag() {
-            gd.combatDamagePhase1Complete = true;
+            gd.combatRecords.regularStepComplete = true;
 
             combatService.clearCombatState(gd);
 
-            assertThat(gd.combatDamagePhase1Complete).isFalse();
+            assertThat(gd.combatRecords.regularStepComplete).isFalse();
         }
 
         @Test
         @DisplayName("Clears the blockers combat damage was being assigned with")
         void clearsCombatDamageBlockerMap() {
-            gd.combatDamageBlockerMap = new HashMap<>();
+            gd.combatRecords.blockerMap = new HashMap<>();
 
             combatService.clearCombatState(gd);
 
-            assertThat(gd.combatDamageBlockerMap).isNull();
+            assertThat(gd.combatRecords.blockerMap).isNull();
         }
 
         @Test
@@ -421,10 +420,10 @@ class CombatServiceTest {
         void handlesEmptyBattlefields() {
             combatService.clearCombatState(gd);
 
-            assertThat(gd.combatDamagePlayerAssignments).isEmpty();
-            assertThat(gd.combatDamagePendingIndices).isEmpty();
-            assertThat(gd.combatDamagePhase1Complete).isFalse();
-            assertThat(gd.combatDamageBlockerMap).isNull();
+            assertThat(gd.combatRecords.playerAssignments).isEmpty();
+            assertThat(gd.combatRecords.pendingIndices).isEmpty();
+            assertThat(gd.combatRecords.regularStepComplete).isFalse();
+            assertThat(gd.combatRecords.blockerMap).isNull();
         }
     }
 }

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -147,7 +148,7 @@ class GoblinMotivatorTest extends BaseCardTest {
         harness.passBothPriorities();
         declareAttackersAndPrepareBlockers(player1, List.of(1));
 
-        assertThat(gd.declaredAttackerIdsThisCombat).contains(target.getId());
+        assertThat(CombatHistory.attacked(gd.turnHistory(), target.getId())).isTrue();
     }
 
     @Test

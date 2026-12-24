@@ -132,7 +132,7 @@ class ThroatWolfTest extends BaseCardTest {
     void lateFirstestStrikerDealsRegularDamage() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
-        gd.combatDamageFirstestStrikeStepComplete = true;
+        gd.combatRecords.firstestStrikeStepComplete = true;
         Permanent wolf = harness.addToBattlefieldAndReturn(player1, new ThroatWolf());
         wolf.setAttacking(true);
         wolf.setAttackTarget(player2.getId());

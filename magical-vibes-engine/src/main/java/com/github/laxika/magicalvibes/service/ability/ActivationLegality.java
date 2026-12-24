@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.effect.UntapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -493,8 +494,7 @@ public class ActivationLegality {
                     yield Optional.of(GameText.plain(
                             "This ability can only be activated during the declare attackers step"));
                 }
-                yield refuseUnless(gameQueryService.isPlayerBeingAttackedByDeclaredAttacker(gameData, playerId)
-                                || gameData.playersAttackedThisCombat.contains(playerId),
+                yield refuseUnless(CombatHistory.playerWasAttacked(gameData.turnHistory(), playerId),
                         "This ability can only be activated if you've been attacked this step");
             }
             case ONLY_DURING_COMBAT_AFTER_BLOCKERS_DECLARED -> refuseUnless(

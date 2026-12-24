@@ -259,8 +259,7 @@ class TriggeredAbilityStackServiceTest {
         StackEntry entry = gd.stack.getFirst();
         assertThat(entry.getEffectsToResolve()).containsExactly(deathDmg);
         assertThat(entry.getTargetIds()).isEmpty();
-        assertThat(entry.getTriggeringPermanentSnapshot().getBlockedAttackerIdsThisCombat())
-                .containsExactly(attackerId);
+        assertThat(entry.getTriggeringPermanentSnapshot().getId()).isEqualTo(perm.getId());
     }
 
     @Test

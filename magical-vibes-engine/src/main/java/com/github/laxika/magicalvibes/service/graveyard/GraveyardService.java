@@ -69,7 +69,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import com.github.laxika.magicalvibes.service.battlefield.LegacyDepartureFallback;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
@@ -607,7 +606,6 @@ public class GraveyardService {
             card = gameData.restoreBombardmentCardForZoneChange(card);
             gameData.playerGraveyards.get(ownerId).add(card);
             gameData.markGraveyardEntry(card);
-            updateThisCombatGraveyardTracking(gameData, ownerId, card);
         } finally {
             gameData.rulesEvents.endBatch();
         }
@@ -1158,14 +1156,6 @@ public class GraveyardService {
 
         gameLogService.append(gameData, GameLog.cardThen(perm.getCard(), " regenerates."));
         log.info("Game {} - {} regenerates", gameData.id, perm.getCard().getName());
-    }
-
-    private void updateThisCombatGraveyardTracking(GameData gameData, UUID ownerId, Card card) {
-        if (gameData.currentStep != null && gameData.currentStep.isCombatPhase() && !isToken(gameData, card)) {
-            gameData.cardsPutIntoGraveyardThisCombat
-                    .computeIfAbsent(ownerId, ignored -> ConcurrentHashMap.newKeySet())
-                    .add(card.getId());
-        }
     }
 
     /**

@@ -95,6 +95,7 @@ import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -1342,8 +1343,7 @@ public class CastingPermissionService {
             case BEFORE_BLOCKERS_DECLARED -> gameData.isBeforeFirstCombats(TurnStep.DECLARE_BLOCKERS);
             case DECLARE_ATTACKERS_IF_ATTACKED ->
                     gameData.currentStep == TurnStep.DECLARE_ATTACKERS
-                            && (gameData.playersAttackedThisCombat.contains(playerId)
-                            || gameQueryService.isPlayerBeingAttackedByDeclaredAttacker(gameData, playerId));
+                            && CombatHistory.playerWasAttacked(gameData.turnHistory(), playerId);
             case YOUR_END_STEP ->
                     gameData.currentStep == TurnStep.END_STEP
                             && playerId.equals(gameData.activePlayerId);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.a.AetherstreamLeopard;
 import com.github.laxika.magicalvibes.cards.l.LeaveInTheDust;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -34,6 +35,7 @@ class DaredevilDragsterTest extends BaseCardTest {
     void attackedDragsterGetsVelocityCounterAtEndOfCombat() {
         Permanent dragster = addDragsterReady(player1);
         dragster.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, dragster);
         int handSize = gd.playerHands.get(player1.getId()).size();
 
         leaveEndOfCombat();
@@ -48,6 +50,7 @@ class DaredevilDragsterTest extends BaseCardTest {
         Permanent dragster = addDragsterReady(player1);
         dragster.setCounterCount(CounterType.VELOCITY, 1);
         dragster.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, dragster);
         int handSize = gd.playerHands.get(player1.getId()).size();
 
         leaveEndOfCombat();
@@ -71,6 +74,7 @@ class DaredevilDragsterTest extends BaseCardTest {
     void blockedDragsterGetsCounterDuringOpponentsCombat() {
         Permanent dragster = addDragsterReady(player2);
         dragster.setBlocking(true);
+        CombatHistoryFixtures.creatureBlocked(gd, dragster);
 
         leaveEndOfCombat();
 
@@ -82,6 +86,7 @@ class DaredevilDragsterTest extends BaseCardTest {
     void leavingCombatDoesNotEraseHavingAttacked() {
         Permanent dragster = addDragsterReady(player1);
         dragster.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, dragster);
         dragster.setAttacking(false);
 
         leaveEndOfCombat();
@@ -107,6 +112,7 @@ class DaredevilDragsterTest extends BaseCardTest {
         Permanent dragster = addDragsterReady(player1);
         dragster.setCounterCount(CounterType.VELOCITY, 3);
         dragster.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, dragster);
         int handSize = gd.playerHands.get(player1.getId()).size();
 
         leaveEndOfCombat();
@@ -156,6 +162,7 @@ class DaredevilDragsterTest extends BaseCardTest {
         Permanent dragster = addDragsterReady(player1);
         dragster.setCounterCount(CounterType.VELOCITY, counters);
         dragster.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, dragster);
         int deckSize = gd.playerDecks.get(player1.getId()).size();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);

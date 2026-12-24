@@ -172,7 +172,6 @@ class KaraisTechniqueTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
-        attacker.setBlockedThisCombat(true);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
         target.setBlocking(true);
         target.addBlockingTargetId(attacker.getId());

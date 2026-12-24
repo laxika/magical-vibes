@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
@@ -176,7 +177,8 @@ class HarshJusticeTest extends BaseCardTest {
     void cannotCastWhenOnlyPlaneswalkerWasAttacked() {
         harness.forceActivePlayer(player1);
         Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
-        Permanent attacker = addAttacker(player1, player2);
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        attacker.setAttacking(true);
         attacker.setAttackTarget(jace.getId());
         harness.setHand(player2, List.of(new HarshJustice()));
         harness.addMana(player2, ManaColor.WHITE, 3);
@@ -205,6 +207,7 @@ class HarshJusticeTest extends BaseCardTest {
         Permanent perm = addCreatureReady(attackerController, new GrizzlyBears());
         perm.setAttacking(true);
         perm.setAttackTarget(defender.getId());
+        CombatHistoryFixtures.attackedPlayerWith(gd, attackerController.getId(), defender.getId(), perm);
         return perm;
     }
 }

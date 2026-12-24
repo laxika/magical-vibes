@@ -42,7 +42,7 @@ public class CombatDamageChoiceContinuation implements ListChoiceContinuation<Ch
     public Epilogue apply(GameData gameData, Player player, ChoiceContext context, ListAnswer answer) {
         switch (context) {
             case ChoiceContext.CombatDamageAssignmentModeChoice choice -> {
-                gameData.combatDamageAssignmentModeChoices.put(choice.creatureId(),
+                gameData.combatRecords.assignmentModeChoices.put(choice.creatureId(),
                         ChoiceContext.CombatDamageAssignmentModeChoice.TOUGHNESS.equals(answer.key())
                                 ? CombatDamageAssignmentMode.TOUGHNESS
                                 : CombatDamageAssignmentMode.MANA_VALUE);

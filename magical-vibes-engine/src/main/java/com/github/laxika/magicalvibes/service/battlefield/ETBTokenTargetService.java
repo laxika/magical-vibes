@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -302,8 +303,8 @@ public class ETBTokenTargetService {
                     == MultiTargetConstraint.CONTROLLED_BY_PLAYER_DAMAGED_BY_FIRST_TARGET_THIS_COMBAT
                     && !pending.chosenTargetsSoFar().isEmpty()) {
                 UUID firstTargetId = pending.chosenTargetsSoFar().getFirst();
-                Set<UUID> damagedPlayerIds = gameData.combatDamageToPlayersThisCombat
-                        .getOrDefault(firstTargetId, Set.of());
+                Set<UUID> damagedPlayerIds = CombatHistory.playersDealtCombatDamageBy(
+                        gameData.turnHistory(), firstTargetId);
                 validPermanentTargets.removeIf(id ->
                         !damagedPlayerIds.contains(gameQueryService.findPermanentController(gameData, id)));
             }

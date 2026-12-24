@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -205,8 +206,7 @@ public class GraveyardReturnSupport {
         if (!matchesReturnCardFilter(gameData, entry, effect, targetCard, sourceCardId)
                 || (effect.targetNotPutIntoGraveyardThisCombat()
                 && targetOwnerId != null
-                && gameData.cardsPutIntoGraveyardThisCombat
-                        .getOrDefault(targetOwnerId, Set.of()).contains(targetCardId))) {
+                && CombatHistory.putIntoGraveyard(gameData.turnHistory(), targetOwnerId, targetCardId))) {
             String fizzleLog = entry.getDescription() + " fizzles (target " + filterLabel + " is no longer in a graveyard).";
             gameLogService.append(gameData, GameLog.text(fizzleLog));
             return;

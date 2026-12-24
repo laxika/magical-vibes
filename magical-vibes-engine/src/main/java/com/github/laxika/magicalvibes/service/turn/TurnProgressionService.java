@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.turn;
 
+import com.github.laxika.magicalvibes.model.CombatRecords;
 import com.github.laxika.magicalvibes.model.effect.ControlPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.effect.SkipNextEffect;
@@ -111,9 +112,9 @@ public class TurnProgressionService {
         if (gameData.currentStep == TurnStep.COMBAT_DAMAGE
                 && ((gameData.pendingCombatDamageState != null
                 && gameData.pendingCombatDamageState.awaitingOptionalDamageChoices)
-                || ((gameData.combatDamageFirstestStrikeStepComplete
-                || gameData.combatDamageFirstStrikeStepComplete)
-                && !gameData.combatDamagePhase1Complete))) {
+                || ((gameData.combatRecords.firstestStrikeStepComplete
+                || gameData.combatRecords.firstStrikeStepComplete)
+                && !gameData.combatRecords.regularStepComplete))) {
             handleCombatResult(combatService.resolveCombatDamage(gameData), gameData);
             return;
         }
@@ -178,7 +179,7 @@ public class TurnProgressionService {
                 gameData.clearDeclarationMana();
             }
             if (next == TurnStep.DECLARE_BLOCKERS) {
-                gameData.declareBlockersStepThisCombat = true;
+                gameData.combatRecords.declareBlockersStep = true;
             }
             gameData.currentStep = next;
             if (next == TurnStep.UPKEEP) {
@@ -346,18 +347,7 @@ public class TurnProgressionService {
     }
 
     private void beginCombatPhase(GameData gameData) {
-        gameData.playersAttackedThisCombat.clear();
-        gameData.declareBlockersStepThisCombat = false;
-        gameData.cardsPutIntoGraveyardThisCombat.clear();
-        gameData.declaredAttackerIdsThisCombat.clear();
-        gameData.creaturesThatEnlistedThisCombat.clear();
-        gameData.forEachPermanent((playerId, permanent) -> {
-            permanent.setAttackedThisCombat(false);
-            permanent.setBlockedThisCombat(false);
-        });
-        gameData.combatBlockOpponentIdsThisCombat.clear();
-        gameData.matchingBlockersSeenThisCombat.clear();
-        gameData.combatDamageToPlayersThisCombat.clear();
+        gameData.combatRecords = new CombatRecords();
         stepTriggerService.handleBeginningOfCombatTriggers(gameData);
         logPlayerControlBegun(gameData, Duration.Start.AFFECTED_CONTROLLERS_NEXT_COMBAT);
     }

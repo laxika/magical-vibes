@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.combat.CombatRemoval;
@@ -13,7 +14,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 @Slf4j
@@ -48,8 +48,8 @@ public class CombatRemovalSupport {
     }
 
     private boolean hadAnotherBlockerThisCombat(GameData gameData, UUID attackerId, UUID removedBlockerId) {
-        Set<UUID> blockers = gameData.combatBlockOpponentIdsThisCombat.get(attackerId);
-        return blockers != null && blockers.stream().anyMatch(id -> !id.equals(removedBlockerId));
+        return CombatHistory.opponents(gameData.turnHistory(), attackerId).stream()
+                .anyMatch(id -> !id.equals(removedBlockerId));
     }
 
     private boolean hasOtherBlocker(GameData gameData, UUID attackerId, UUID removedBlockerId) {

@@ -126,7 +126,6 @@ class LeapOfFaithTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
-        attacker.setBlockedThisCombat(true);
         blocker.setBlocking(true);
         blockAttackerAt(blocker, 0);
 

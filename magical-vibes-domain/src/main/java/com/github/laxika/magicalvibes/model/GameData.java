@@ -396,14 +396,6 @@ public class GameData {
     public UUID monarchPlayerId;
     /** The player who currently has the initiative, or {@code null} when no player has it. */
     public UUID initiativePlayerId;
-    /** Permanent IDs declared as attackers in the current combat. */
-    public final Set<UUID> declaredAttackerIdsThisCombat = ConcurrentHashMap.newKeySet();
-    /**
-     * IDs of the attacking creatures that enlisted a creature in the current combat (CR 702.154c): their controller paid
-     * their enlist cost by tapping another creature as they attacked. Read by
-     * {@code PermanentEnlistedCreatureThisCombatPredicate}; cleared with {@link #declaredAttackerIdsThisCombat}.
-     */
-    public final Set<UUID> creaturesThatEnlistedThisCombat = ConcurrentHashMap.newKeySet();
     /** Raging River: each attacking permanent maps to the independent nonflying pile restrictions
      * chosen for it during the current combat. */
     /** Card identities that were made tokens by a continuous effect and are awaiting zone cleanup. */
@@ -732,8 +724,6 @@ public class GameData {
     public final Map<UUID, Integer> commanderTaxByCardId = new ConcurrentHashMap<>();
     /** Number of times each player has cast a commander from the command zone this game. */
     public final Map<UUID, Integer> commanderCastsFromCommandZoneThisGame = new ConcurrentHashMap<>();
-    /** Tracks non-token card IDs put into each player's graveyard during the current combat phase. */
-    public final Map<UUID, Set<UUID>> cardsPutIntoGraveyardThisCombat = new ConcurrentHashMap<>();
     /**
      * When non-null, the card with this ID is currently being put into a graveyard as the discard cost
      * of activating a cycling ability. Read by {@link com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect#exemptWhenCycled()}
@@ -1241,9 +1231,6 @@ public class GameData {
         declarationCostsMana = false;
     }
 
-    /** Whether the current combat phase has had a declare blockers step, which is skipped when nothing attacks (CR 508.8). */
-    public boolean declareBlockersStepThisCombat;
-
     /** Records that the turn has reached combat step {@code step} or, when that combat phase is skipped, passed it. */
     public void reachCombatStep(TurnStep step) {
         furthestCombatStepThisTurn.merge(phasePlayerId(), step,
@@ -1293,7 +1280,7 @@ public class GameData {
      */
     public boolean isCombatAfterBlockersDeclared() {
         return currentStep == TurnStep.DECLARE_BLOCKERS || currentStep == TurnStep.COMBAT_DAMAGE
-                || currentStep == TurnStep.END_OF_COMBAT && declareBlockersStepThisCombat;
+                || currentStep == TurnStep.END_OF_COMBAT && combatRecords.declareBlockersStep;
     }
     public UUID draftId;
     public final Deque<LibraryBottomReorderRequest> pendingLibraryBottomReorders = new ArrayDeque<>();
@@ -2611,11 +2598,7 @@ public class GameData {
     /** Tracks which players were dealt combat damage by a creature with each name this game. */
     public final Map<String, Set<UUID>> combatDamageToPlayersByCreatureNameThisGame =
             new ConcurrentHashMap<>();
-    /** Tracks which players each permanent dealt combat damage to during the current combat. */
-    public final Map<UUID, Set<UUID>> combatDamageToPlayersThisCombat = new ConcurrentHashMap<>();
 
-    /** Players directly attacked during the current combat's attacker declaration. */
-    public final Set<UUID> playersAttackedThisCombat = ConcurrentHashMap.newKeySet();
     public final TargetOpponentsDiscardThenDrawState targetOpponentsDiscardThenDraw =
             new TargetOpponentsDiscardThenDrawState();
     /** Whether the engine is processing an inserted beginning phase's untap step. */
@@ -2771,18 +2754,7 @@ public class GameData {
     /** Owner of each permanent that left the battlefield this turn, a token's included (CR 111.2), by permanent id. */
     public final Map<UUID, UUID> departedPermanentOwnerIds = new ConcurrentHashMap<>();
 
-    /** Tracks, per creature, the creatures it blocked or was blocked by in the current combat.
-     *  Unlike the turn-scoped map above, this is cleared when the next combat begins so last-known
-     *  combat relationships remain precise while end-of-combat triggers resolve. */
-    public final Map<UUID, Set<UUID>> combatBlockOpponentIdsThisCombat = new ConcurrentHashMap<>();
 
-    /**
-     * The "becomes blocked by one or more [quality] creatures" abilities for which a matching creature has blocked the
-     * attacker in the current combat, each as its source's id, the attacker's id and the ability's
-     * {@code TriggeredAbility.limitKey()}: another matching blocker that an effect adds doesn't trigger them again
-     * (CR 509.3e).
-     */
-    public final Set<String> matchingBlockersSeenThisCombat = ConcurrentHashMap.newKeySet();
 
     /** Tracks which Leonin Arbiter permanent IDs each player has paid {2} for this turn. */
     public final Map<UUID, Set<UUID>> paidSearchTaxPermanentIds = new ConcurrentHashMap<>();
@@ -2923,34 +2895,8 @@ public class GameData {
      */
     public Map<UUID, Integer> pendingETBDamageAssignments = Map.of();
 
-    // Combat damage assignment state
-    public final Map<Integer, Map<UUID, Integer>> combatDamagePlayerAssignments = new HashMap<>();
-    /** Damage source, prevention source, recipient, and the allocated prevention amount. */
-    public final Map<UUID, Map<UUID, Map<UUID, Integer>>> combatSharedDamagePreventionAllocations = new HashMap<>();
-    /** The assignment mode each creature's controller chose for the combat damage step being dealt, by creature id. */
-    public final Map<UUID, com.github.laxika.magicalvibes.model.effect.CombatDamageAssignmentMode>
-            combatDamageAssignmentModeChoices = new HashMap<>();
-    public final List<Integer> combatDamagePendingIndices = new ArrayList<>();
-    /** CR 510.1d — the defending player's damage division for creatures blocking 2+ attackers
-     *  (defending-battlefield index → attacker permanent id → damage). */
-    public final Map<Integer, Map<UUID, Integer>> combatDamageBlockerAssignments = new HashMap<>();
-    public final List<Integer> combatDamagePendingBlockerIndices = new ArrayList<>();
-    /** True while damage assignments for the first-strike combat damage step are being collected
-     *  (the regular step uses {@link #combatDamagePhase1Complete} instead). */
-    public boolean combatDamageFirstStrikeAssignmentPhase = false;
-    /** True while damage assignments for the firstest-strike combat damage step are collected. */
-    public boolean combatDamageFirstestStrikeAssignmentPhase = false;
-    public boolean combatDamageFirstestStrikeStepComplete = false;
-    /** Creatures that had firstest strike as this combat's firstest-strike damage step began; they do not
-     *  deal damage again in the regular step, while a creature that gains it later does. */
-    public final Set<UUID> creaturesInFirstestStrikeDamageStepThisCombat = ConcurrentHashMap.newKeySet();
-    /** Creatures that had first strike or double strike as this combat's first-strike damage step began; in the regular
-     *  step only the other creatures and those that currently have double strike assign damage (CR 510.4). */
-    public final Set<UUID> creaturesInFirstStrikeDamageStepThisCombat = ConcurrentHashMap.newKeySet();
-    public boolean combatDamageFirstStrikeStepComplete = false;
-    public boolean combatDamagePhase1Complete = false;
-    /** While combat damage is being assigned: each attacker's battlefield index with those of the creatures blocking it. */
-    public Map<Integer, List<Integer>> combatDamageBlockerMap;
+    /** The progress and guards of the combat phase in progress, new for each one. */
+    public CombatRecords combatRecords = new CombatRecords();
     /** Combat damage assignment waiting on the stack, when a static effect enables that rule. */
     public CombatDamageState pendingCombatDamageState;
     /**
@@ -7295,7 +7241,6 @@ public class GameData {
         zoneObjectAbilityUsesThisTurn.clear();
         playersWhoUsedMaxSpeedFreeUnearthThisTurn.clear();
         replacementsAppliedToDraw.clear();
-        playersAttackedThisCombat.clear();
         untappedLandsAtTurnStart.clear();
         freeCastPermanentUsedThisTurn.clear();
         oncePerTurnExileCastPermissionsUsedThisTurn.clear();
@@ -7316,7 +7261,6 @@ public class GameData {
         additionalCombatReturnActivePlayerId = null;
         additionalBeginningPhaseUntapInProgress = false;
         furthestCombatStepThisTurn.clear();
-        declareBlockersStepThisCombat = false;
         clearDeclarationMana();
         cleanupDiscardPending = false;
         cleanupStepGivesPriority = false;

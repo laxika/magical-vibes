@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -156,7 +157,7 @@ class HollowWarriorTest extends BaseCardTest {
         addCreatureReady(player2, new HollowWarrior());
         Permanent support = addCreatureReady(player2, new PygmyRazorback());
         support.setAttacking(true);
-        gd.declaredAttackerIdsThisCombat.add(support.getId());
+        CombatHistoryFixtures.creatureAttacked(gd, support);
         support.setAttacking(false);
         support.untap();
 

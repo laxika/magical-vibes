@@ -116,7 +116,6 @@ class ShreddersTechniqueTest extends BaseCardTest {
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
-        attacker.setBlockedThisCombat(true);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         target.setBlocking(true);
         target.getBlockingTargetIds().add(attacker.getId());

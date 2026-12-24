@@ -187,7 +187,7 @@ public class BlockTriggers {
      * (CR 509.3c). "Becomes blocked by one or more [quality] creatures" does when one of them matches and none that
      * matches had blocked the attacker before (CR 509.3e), judged on each creature as it began to block (CR 509.3f)
      * and, for an ability that wasn't there then, on the other creatures blocking it now. Adds to {@code seen} the
-     * keys to keep in {@link GameData#matchingBlockersSeenThisCombat} once every ability is judged.
+     * keys to keep in {@code CombatRecords.matchingBlockersSeen} once every ability is judged.
      */
     private boolean becomesBlockedOnce(GameData gameData, UUID watcherId, TriggeredAbility ability,
                                        Permanent attacker, List<Permanent> blockers, boolean newlyBlocked,
@@ -202,7 +202,7 @@ public class BlockTriggers {
         }
         String key = watcherId + ":" + attacker.getId() + ":" + ability.limitKey();
         seen.add(key);
-        return newlyBlocked || !gameData.matchingBlockersSeenThisCombat.contains(key)
+        return newlyBlocked || !gameData.combatRecords.matchingBlockersSeen.contains(key)
                 && gameData.playerBattlefields.values().stream().flatMap(List::stream)
                 .noneMatch(other -> other.isBlocking() && other.getBlockingTargetIds().contains(attacker.getId())
                         && !blockers.contains(other)
@@ -380,7 +380,7 @@ public class BlockTriggers {
         attachedCombat(gameData, attacker, Triggers.becomesBlocked(), null, (attached, ability) ->
                 becomesBlockedOnce(gameData, attached.getId(), ability, attacker, blockers, newlyBlocked, seen),
                 new HashSet<>());
-        gameData.matchingBlockersSeenThisCombat.addAll(seen);
+        gameData.combatRecords.matchingBlockersSeen.addAll(seen);
     }
 
     /**
@@ -627,7 +627,7 @@ public class BlockTriggers {
                 }
             }
         }
-        gameData.matchingBlockersSeenThisCombat.addAll(seen);
+        gameData.combatRecords.matchingBlockersSeen.addAll(seen);
     }
 
     /**

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -172,7 +173,7 @@ class ThijarianWitnessTest extends BaseCardTest {
     private void markAsAttacking(Permanent creature) {
         creature.setAttacking(true);
         creature.setAttackTarget(player1.getId());
-        gd.declaredAttackerIdsThisCombat.add(creature.getId());
+        CombatHistoryFixtures.creatureAttacked(gd, creature);
     }
 
     private void markAsBlocking(Permanent blocker, Permanent attacker) {

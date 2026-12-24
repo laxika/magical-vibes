@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.filter;
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithActivationManaPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithImprintedCardPredicate;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
@@ -2336,7 +2337,7 @@ public class PredicateEvaluationService {
             case PermanentAttackedThisTurnPredicate ignored ->
                     gameData != null && AttackHistory.creatureAttacked(gameData.turnHistory(), permanent.getId());
             case PermanentEnlistedCreatureThisCombatPredicate ignored ->
-                    gameData != null && gameData.creaturesThatEnlistedThisCombat.contains(permanent.getId());
+                    gameData != null && CombatHistory.enlisted(gameData.turnHistory(), permanent.getId());
             case PermanentAttackedOrBlockedThisTurnPredicate ignored ->
                     gameData != null && (AttackHistory.creatureAttacked(gameData.turnHistory(), permanent.getId())
                             || BlockHistory.blocked(gameData.turnHistory(), permanent.getId()));
@@ -3593,9 +3594,7 @@ public class PredicateEvaluationService {
                     gameData != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.by(permanent.getId()));
             case PermanentDealtCombatDamageToPlayerThisCombatPredicate ignored ->
                     gameData != null
-                            && gameData.combatDamageToPlayersThisCombat
-                            .containsKey(permanent.getId())
-                            && !gameData.combatDamageToPlayersThisCombat.get(permanent.getId()).isEmpty();
+                            && !CombatHistory.playersDealtCombatDamageBy(gameData.turnHistory(), permanent.getId()).isEmpty();
             case PermanentDealtCombatDamageToPlayerThisTurnPredicate ignored ->
                     gameData != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.combat()
                             .and(DamageHistory.by(permanent.getId())).and(DamageHistory.toAnyPlayer()));
@@ -4101,8 +4100,7 @@ public class PredicateEvaluationService {
             case PermanentDealtCombatDamageToPlayerThisCombatPredicate ignored -> {
                 GameData gameData = context == null ? null : context.gameData();
                 yield gameData != null
-                        && !gameData.combatDamageToPlayersThisCombat
-                        .getOrDefault(permanent.getId(), java.util.Set.of()).isEmpty();
+                        && !CombatHistory.playersDealtCombatDamageBy(gameData.turnHistory(), permanent.getId()).isEmpty();
             }
             case PermanentDealtCombatDamageToPlayerThisTurnPredicate ignored -> {
                 GameData gameData = context == null ? null : context.gameData();

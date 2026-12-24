@@ -362,7 +362,7 @@ class CombatDamageAssignmentTest {
 
         // The first-strike damage step pauses for the assignment instead of auto-assigning.
         assertThat(gd.interaction.activeInteraction(PendingInteraction.CombatDamageAssignment.class)).isNotNull();
-        assertThat(gd.combatDamageFirstStrikeAssignmentPhase).isTrue();
+        assertThat(gd.combatRecords.firstStrikeAssignmentPhase).isTrue();
 
         harness.handleCombatDamageAssigned(player1, 0, Map.of(
                 blocker.getId(), 2,

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.trigger.SpellTrigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
@@ -1489,8 +1490,7 @@ public class TriggeredAbilityQueueService {
                         continue;
                     }
                     if (returnEffect != null && returnEffect.targetNotPutIntoGraveyardThisCombat()
-                            && gameData.cardsPutIntoGraveyardThisCombat
-                                    .getOrDefault(playerId, Set.of()).contains(graveyardCard.getId())) {
+                            && CombatHistory.putIntoGraveyard(gameData.turnHistory(), playerId, graveyardCard.getId())) {
                         continue;
                     }
                     if (returnEffect != null && returnEffect.targetMilledThisTurn()

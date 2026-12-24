@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CombatRecords;
 import com.github.laxika.magicalvibes.model.PendingKarnRestart;
 import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -191,16 +192,10 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
         gameData.activatedAbilityUsesThisGame.clear();
         gameData.zoneObjectAbilityUsesThisGame.clear();
         gameData.nonPrintedAbilityUseKeys.clear();
-        gameData.combatDamageToPlayersThisCombat.clear();
         gameData.permanentsThatHaveDealtDamage.clear();
         gameData.permanentsThatHaveDealtCombatDamage.clear();
         gameData.damageRecipientsBySource.clear();
-        gameData.combatBlockOpponentIdsThisCombat.clear();
-        gameData.matchingBlockersSeenThisCombat.clear();
-        gameData.combatDamagePlayerAssignments.clear();
-        gameData.combatDamagePendingIndices.clear();
-        gameData.combatDamageBlockerAssignments.clear();
-        gameData.combatDamagePendingBlockerIndices.clear();
+        gameData.combatRecords = new CombatRecords();
         gameData.playersAttemptedDrawFromEmptyLibrary.clear();
 
         gameData.pendingEffectResolutionEntry = null;
@@ -214,10 +209,6 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
         gameData.endTurnRequested = false;
         gameData.discardCausedByOpponent = false;
         gameData.pendingETBDamageAssignments = Map.of();
-        gameData.combatDamageFirstStrikeAssignmentPhase = false;
-        gameData.combatDamageFirstStrikeStepComplete = false;
-        gameData.combatDamagePhase1Complete = false;
-        gameData.combatDamageBlockerMap = null;
 
         for (UUID playerId : gameData.orderedPlayerIds) {
             gameData.playerLifeTotals.put(playerId, 20);

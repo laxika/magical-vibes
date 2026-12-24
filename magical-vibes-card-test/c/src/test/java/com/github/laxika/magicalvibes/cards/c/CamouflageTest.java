@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.t.TwoHeadedGiantOfForiys;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -45,7 +46,7 @@ class CamouflageTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player2, List.of());
 
         assertThat(blocker.isBlocking()).isFalse();
-        assertThat(attacker.isBlockedThisCombat()).isFalse();
+        assertThat(CombatHistory.blocked(gd.turnHistory(), attacker.getId())).isFalse();
     }
 
     @Test

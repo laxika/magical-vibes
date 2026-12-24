@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
@@ -282,7 +283,7 @@ public class CombatCostPaymentService {
                 .filter(permanent -> !permanent.isTapped()
                         && !permanent.isAttacking()
                         && !permanent.isBlocking()
-                        && !gameData.declaredAttackerIdsThisCombat.contains(permanent.getId())
+                        && !CombatHistory.attacked(gameData.turnHistory(), permanent.getId())
                         && !excludedIds.contains(permanent.getId())
                         && predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter))
                 .toList();

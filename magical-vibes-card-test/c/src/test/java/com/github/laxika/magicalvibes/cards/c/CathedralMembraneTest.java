@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.d.Dismember;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LabyrinthOfSkophos;
@@ -36,6 +37,7 @@ class CathedralMembraneTest extends BaseCardTest {
         membranePerm.setSummoningSick(false);
         membranePerm.setBlocking(true);
         membranePerm.addBlockingTargetId(attackerPerm.getId());
+        CombatHistoryFixtures.blocked(gd, membranePerm, player2.getId(), attackerPerm, player1.getId());
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

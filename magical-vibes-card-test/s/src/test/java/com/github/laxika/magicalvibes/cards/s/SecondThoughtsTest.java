@@ -104,7 +104,6 @@ class SecondThoughtsTest extends BaseCardTest {
     void exilesBlockedAttackerAndDrawsExactlyOneCard() {
         Permanent attacker = addAttacker();
         attacker.tap();
-        attacker.setBlockedThisCombat(true);
         harness.setLibrary(player2, List.of(new DwarvenGrunt(), new DwarvenGrunt()));
 
         castSecondThoughts(attacker);

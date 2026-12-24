@@ -13,13 +13,13 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnCombatOpponentAtEndOfCombatEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.combat.CombatService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
-import java.util.Set;
 
 /**
  * Resolves the "At end of combat" trigger carrying {@link PutCounterOnCombatOpponentAtEndOfCombatEffect}:
@@ -58,8 +58,7 @@ public class PutCounterOnCombatOpponentAtEndOfCombatEffectHandler implements Nor
      * regeneration) isn't, so it doesn't receive the counters.
      */
     private List<Permanent> combatOpponents(GameData gameData, StackEntry entry) {
-        return gameData.combatBlockOpponentIdsThisCombat
-                .getOrDefault(entry.getSourcePermanentId(), Set.of()).stream()
+        return CombatHistory.opponents(gameData.turnHistory(), entry.getSourcePermanentId()).stream()
                 .map(opponentId -> gameQueryService.findPermanentById(gameData, opponentId))
                 .filter(opponent -> opponent != null && gameQueryService.isCreature(gameData, opponent)
                         && (opponent.isBlocking() || opponent.isAttacking()))

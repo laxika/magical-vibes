@@ -6866,24 +6866,6 @@ public class GameQueryService {
         return false;
     }
 
-    /**
-     * Returns whether a creature declared as an attacker is attacking {@code playerId}. A creature put
-     * onto the battlefield attacking was never declared as an attacker, so it doesn't count (CR 508.4).
-     */
-    public boolean isPlayerBeingAttackedByDeclaredAttacker(GameData gameData, UUID playerId) {
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(pid);
-            if (bf == null) continue;
-            for (Permanent perm : bf) {
-                if (perm.isAttacking() && perm.isAttackedThisCombat() && !perm.isAttackTargetReselected()
-                        && playerId.equals(perm.getAttackTarget())) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
     // --- Stats calculation ---
 
     /**
@@ -7247,7 +7229,7 @@ public class GameQueryService {
             int toughness = getEffectiveToughness(gameData, creature);
 
             if (hasCompetingCombatDamageAssignmentEffects(gameData, creature)
-                    && gameData.combatDamageAssignmentModeChoices.get(creature.getId())
+                    && gameData.combatRecords.assignmentModeChoices.get(creature.getId())
                     == CombatDamageAssignmentMode.TOUGHNESS) {
                 return Math.max(0, toughness);
             }
@@ -7301,7 +7283,7 @@ public class GameQueryService {
     /**
      * Whether an effect that assigns combat damage equal to mana value and an effect that assigns it equal to
      * toughness both apply to {@code creature} and would give different amounts, so its controller chooses which
-     * applies. Its choice is read from {@link GameData#combatDamageAssignmentModeChoices}.
+     * applies. Its choice is read from {@link com.github.laxika.magicalvibes.model.CombatRecords#assignmentModeChoices}.
      */
     public boolean hasCompetingCombatDamageAssignmentEffects(GameData gameData, Permanent creature) {
         return withQueryScope(gameData, () -> hasGlobalCombatDamageAssignmentEffect(

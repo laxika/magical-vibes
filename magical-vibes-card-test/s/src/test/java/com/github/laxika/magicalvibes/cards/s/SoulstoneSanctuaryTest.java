@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -122,7 +123,7 @@ class SoulstoneSanctuaryTest extends BaseCardTest {
         harness.passBothPriorities();
         declareAttackersAndPrepareBlockers(List.of(0));
 
-        assertThat(gd.declaredAttackerIdsThisCombat).contains(sanctuary.getId());
+        assertThat(CombatHistory.attacked(gd.turnHistory(), sanctuary.getId())).isTrue();
         assertThat(sanctuary.isTapped()).isFalse();
     }
 

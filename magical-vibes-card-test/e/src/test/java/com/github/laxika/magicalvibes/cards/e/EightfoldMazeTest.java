@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.n.NicolBolasPlaneswalker;
 import com.github.laxika.magicalvibes.cards.w.WuInfantry;
 import com.github.laxika.magicalvibes.model.Card;
@@ -57,7 +58,8 @@ class EightfoldMazeTest extends BaseCardTest {
     void cannotCastWhenOnlyPlaneswalkerIsAttacked() {
         harness.forceActivePlayer(player1);
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new NicolBolasPlaneswalker());
-        Permanent attacker = addAttacker(player1, player2, new WuInfantry());
+        Permanent attacker = addCreatureReady(player1, new WuInfantry());
+        attacker.setAttacking(true);
         attacker.setAttackTarget(planeswalker.getId());
         harness.setHand(player2, List.of(new EightfoldMaze()));
         harness.addMana(player2, ManaColor.WHITE, 3);
@@ -147,6 +149,7 @@ class EightfoldMazeTest extends BaseCardTest {
         Permanent perm = addCreatureReady(controller, card);
         perm.setAttacking(true);
         perm.setAttackTarget(defender.getId());
+        CombatHistoryFixtures.attackedPlayerWith(gd, controller.getId(), defender.getId(), perm);
         return perm;
     }
 }

@@ -4770,7 +4770,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * creatures (or with a trample/unblocked overflow target). Fired mid-damage-step by
      * {@code CombatDamageService}; answering feeds back into the damage-resolution loop,
      * which begins a fresh record for the next pending attacker. The answer is validated
-     * against the combat state on {@code GameData} ({@code combatDamagePendingIndices}, the
+     * against the combat phase's {@link CombatRecords} ({@code pendingIndices}, the
      * assignment math), not this record — the record carries exactly the begin-time
      * notification content for the prompt and reconnect replay.
      *

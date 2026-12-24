@@ -3461,7 +3461,7 @@ public class GameTestHarness {
     public void forceStep(TurnStep step) {
         gameData.currentStep = step;
         if (step == TurnStep.DECLARE_BLOCKERS) {
-            gameData.declareBlockersStepThisCombat = true;
+            gameData.combatRecords.declareBlockersStep = true;
         }
     }
 

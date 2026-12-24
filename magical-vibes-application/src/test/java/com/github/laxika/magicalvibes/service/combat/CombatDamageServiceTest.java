@@ -537,7 +537,7 @@ class CombatDamageServiceTest {
             recipientB = UUID.randomUUID();
             allocations = new java.util.HashMap<>();
             allocations.put(recipientA, 1);
-            gameData.combatSharedDamagePreventionAllocations.put(damageSourceId,
+            gameData.combatRecords.sharedPreventionAllocations.put(damageSourceId,
                     new java.util.HashMap<>(Map.of(preventionSourceId, allocations)));
             choice = new com.github.laxika.magicalvibes.model.ChoiceContext.CombatSharedDamagePreventionChoice(
                     preventionSourceId, damageSourceId, player1Id, 1, List.of(recipientA, recipientB),
@@ -714,7 +714,7 @@ class CombatDamageServiceTest {
 
             // First call pauses for the defending player's division of the Giant's 5 damage.
             combatDamageService.resolveCombatDamage(gameData);
-            assertThat(gameData.combatDamagePendingBlockerIndices).containsExactly(1);
+            assertThat(gameData.combatRecords.pendingBlockerIndices).containsExactly(1);
 
             combatDamageService.handleCombatDamageAssigned(gameData, player2, 1,
                     Map.of(attackerA.getId(), 4, attackerC.getId(), 1));
@@ -1229,7 +1229,7 @@ class CombatDamageServiceTest {
                     player2Id, 6
             ));
 
-            assertThat(gameData.combatDamagePlayerAssignments).containsKey(0);
+            assertThat(gameData.combatRecords.playerAssignments).containsKey(0);
         }
     }
 
@@ -1273,7 +1273,7 @@ class CombatDamageServiceTest {
                     gameData, player1, 0, Map.of(blocker1.getId(), power + 1, blocker2.getId(), -1)))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("negative");
-            assertThat(gameData.combatDamagePlayerAssignments).isEmpty();
+            assertThat(gameData.combatRecords.playerAssignments).isEmpty();
         }
 
         @Test
@@ -1348,9 +1348,9 @@ class CombatDamageServiceTest {
             Permanent blocker1 = addBlocker("Elf1", 1, 1, 0);
             Permanent blocker2 = addBlocker("Elf2", 1, 1, 0);
 
-            gameData.combatDamagePhase1Complete = true;
-            gameData.combatDamagePendingIndices.add(0);
-            gameData.combatDamageBlockerMap = Map.of(0, List.of(0, 1));
+            gameData.combatRecords.regularStepComplete = true;
+            gameData.combatRecords.pendingIndices.add(0);
+            gameData.combatRecords.blockerMap = Map.of(0, List.of(0, 1));
 
             return blocker1;
         }

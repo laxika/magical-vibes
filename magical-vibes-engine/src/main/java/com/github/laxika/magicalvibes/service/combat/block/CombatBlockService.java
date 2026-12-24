@@ -60,7 +60,6 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -614,7 +613,7 @@ public class CombatBlockService {
             Permanent attacker = attackerBattlefield.get(assignment.attackerIndex());
             blocker.setBlocking(true);
             blocker.addBlockingTargetId(attacker.getId());
-            recordCombatOpponents(gameData, blocker, attacker);
+            recordCombatOpponents(blocker, attacker);
         }
         gameData.clearDeclarationMana();
 
@@ -727,7 +726,7 @@ public class CombatBlockService {
         for (Permanent blocked : attackers) {
             blocker.addBlockingTargetId(blocked.getId());
             blocked.setBlockedWithoutBlockers(false);
-            recordCombatOpponents(gameData, blocker, blocked);
+            recordCombatOpponents(blocker, blocked);
         }
 
         int stackSizeBeforeTriggers = gameData.stack.size();
@@ -921,7 +920,7 @@ public class CombatBlockService {
                     blocker.addBlockingTargetId(member.getId());
                     member.setBlockedOrWasBlockedSinceLastUpkeep(true);
                     member.setAttackedOrBlockedSinceLastUpkeep(true);
-                    recordCombatOpponents(gameData, blocker, member);
+                    recordCombatOpponents(blocker, member);
                     effectiveAssignments.add(new BlockerAssignment(
                             assignment.blockerIndex(), memberIdx));
                 }
@@ -2640,22 +2639,19 @@ public class CombatBlockService {
      */
 
     /**
-     * Records, for both creatures in a block, that they blocked or were blocked since their controllers' last upkeeps,
-     * and the other creature among their opponents in this combat. Which creatures blocked or were blocked by which,
-     * who controlled them and what they were as the block happened ("blocked or was blocked by a Zombie this turn") are
-     * read from the block's {@code BlockEvent} in the turn history ({@code BlockHistory}).
+     * Records, for both creatures in a block, that they blocked or were blocked since their controllers' last upkeeps.
+     * Which creatures blocked or were blocked by which, who controlled them and what they were as the block happened
+     * ("blocked or was blocked by a Zombie this turn") are read from the block's {@code BlockEvent} in the turn history
+     * ({@code BlockHistory}, {@code CombatHistory}).
      */
-    private void recordCombatOpponents(GameData gameData, Permanent blocker, Permanent attacker) {
-        recordCombatOpponent(gameData, blocker, attacker);
-        recordCombatOpponent(gameData, attacker, blocker);
+    private void recordCombatOpponents(Permanent blocker, Permanent attacker) {
+        recordBlock(blocker);
+        recordBlock(attacker);
     }
 
-    private void recordCombatOpponent(GameData gameData, Permanent creature, Permanent opponent) {
+    private static void recordBlock(Permanent creature) {
         creature.setBlockedOrWasBlockedSinceLastUpkeep(true);
         creature.setAttackedOrBlockedSinceLastUpkeep(true);
-        gameData.combatBlockOpponentIdsThisCombat
-                .computeIfAbsent(creature.getId(), k -> ConcurrentHashMap.newKeySet())
-                .add(opponent.getId());
     }
 
     /** {@code blocker} blocking {@code attacker}, each with its characteristics as the block happens. */

@@ -120,7 +120,7 @@ class AiUtilsTest {
         gameData.currentStep = com.github.laxika.magicalvibes.model.TurnStep.COMBAT_DAMAGE;
         assertThat(AiUtils.combatDamageStillToCome(gameData)).isFalse();
 
-        gameData.combatDamageFirstStrikeStepComplete = true;
+        gameData.combatRecords.firstStrikeStepComplete = true;
         assertThat(AiUtils.combatDamageStillToCome(gameData)).isTrue();
     }
 }

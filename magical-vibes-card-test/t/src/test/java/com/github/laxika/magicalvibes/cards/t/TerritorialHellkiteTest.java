@@ -33,8 +33,8 @@ class TerritorialHellkiteTest extends BaseCardTest {
     @DisplayName("Territorial Hellkite taps when it attacked every opponent during its last combat")
     void tapsWhenNoOpponentIsEligible() {
         Permanent hellkite = addReadyHellkite(player1);
-        hellkite.setAttacking(true);
         hellkite.setAttackTarget(player2.getId());
+        hellkite.setAttacking(true);
         hellkite.rollOverCombatAttackRecord();
         hellkite.clearCombatState();
 
@@ -94,8 +94,8 @@ class TerritorialHellkiteTest extends BaseCardTest {
     @DisplayName("An opponent is eligible again after a controller combat without an attack")
     void opponentEligibleAfterSkippingCombat() {
         Permanent hellkite = addReadyHellkite(player1);
-        hellkite.setAttacking(true);
         hellkite.setAttackTarget(player2.getId());
+        hellkite.setAttacking(true);
         hellkite.rollOverCombatAttackRecord();
         hellkite.clearCombatState();
 

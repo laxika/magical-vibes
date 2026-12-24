@@ -1323,9 +1323,9 @@ watcher *is* the damaged permanent, so "whenever this is dealt damage" is correc
 ### Current-combat combat-damage predicate
 
 `PermanentDealtCombatDamageToPlayerThisCombatPredicate` reads
-`GameData.combatDamageToPlayersThisCombat`. The map is cleared at the beginning of combat and
-records each source permanent's player recipients for the current combat, so it is suitable for
-end-of-combat effects that require a permanent to have dealt combat damage this combat.
+`CombatHistory.playersDealtCombatDamageBy`: the players each source dealt combat damage to since the
+latest combat phase began, so it is suitable for end-of-combat effects that require a permanent to
+have dealt combat damage this combat.
 
 ---
 

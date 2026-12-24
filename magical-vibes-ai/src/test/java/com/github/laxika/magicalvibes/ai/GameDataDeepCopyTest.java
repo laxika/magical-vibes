@@ -2,6 +2,9 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
+import com.github.laxika.magicalvibes.model.rules.AttackEvent;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
@@ -374,13 +377,13 @@ class GameDataDeepCopyTest {
     @Test
     @DisplayName("Deep copy keeps the matching blockers seen this combat independently")
     void deepCopyKeepsMatchingBlockersSeen() {
-        gd.matchingBlockersSeenThisCombat.add("seen");
+        gd.combatRecords.matchingBlockersSeen.add("seen");
 
         GameData copy = gd.simulationCopy();
-        copy.matchingBlockersSeenThisCombat.add("later");
+        copy.combatRecords.matchingBlockersSeen.add("later");
 
-        assertThat(copy.matchingBlockersSeenThisCombat).containsExactlyInAnyOrder("seen", "later");
-        assertThat(gd.matchingBlockersSeenThisCombat).containsExactly("seen");
+        assertThat(copy.combatRecords.matchingBlockersSeen).containsExactlyInAnyOrder("seen", "later");
+        assertThat(gd.combatRecords.matchingBlockersSeen).containsExactly("seen");
     }
 
     @Test
@@ -2095,16 +2098,19 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    void deepCopyPreservesCreaturesThatEnlistedThisCombatIndependently() {
+    @DisplayName("Deep copy knows what happened this combat")
+    void deepCopyKnowsWhatHappenedThisCombat() {
         UUID attackerId = UUID.randomUUID();
-        gd.creaturesThatEnlistedThisCombat.add(attackerId);
+        gd.recordEarlierThisTurn(new AttackEvent(player1.getId(), List.of(attackerId),
+                Map.of(attackerId, player2.getId()), List.of(), Map.of(attackerId, UUID.randomUUID()), Map.of()));
 
         GameData copy = gd.simulationCopy();
 
         // Aradesh, the Founder's intervening "if" reads it again as its ability resolves in the simulated combat.
-        assertThat(copy.creaturesThatEnlistedThisCombat).containsExactly(attackerId);
-        copy.creaturesThatEnlistedThisCombat.add(UUID.randomUUID());
-        assertThat(gd.creaturesThatEnlistedThisCombat).containsExactly(attackerId);
+        assertThat(CombatHistory.enlisted(copy.turnHistory(), attackerId)).isTrue();
+        copy.recordEarlierThisTurn(new TurnEvent.StepEnded(TurnStep.END_OF_COMBAT, player1.getId()));
+        assertThat(CombatHistory.enlisted(copy.turnHistory(), attackerId)).isFalse();
+        assertThat(CombatHistory.enlisted(gd.turnHistory(), attackerId)).isTrue();
     }
 
     @Test
@@ -2617,24 +2623,24 @@ class GameDataDeepCopyTest {
     @DisplayName("Deep copy keeps which creatures took part in the first-strike damage step independently")
     void deepCopyKeepsFirstStrikeStepCreaturesIndependently() {
         UUID creatureId = UUID.randomUUID();
-        gd.creaturesInFirstStrikeDamageStepThisCombat.add(creatureId);
+        gd.combatRecords.creaturesInFirstStrikeStep.add(creatureId);
 
         GameData copy = gd.simulationCopy();
-        assertThat(copy.creaturesInFirstStrikeDamageStepThisCombat).containsExactly(creatureId);
-        copy.creaturesInFirstStrikeDamageStepThisCombat.clear();
+        assertThat(copy.combatRecords.creaturesInFirstStrikeStep).containsExactly(creatureId);
+        copy.combatRecords.creaturesInFirstStrikeStep.clear();
 
-        assertThat(gd.creaturesInFirstStrikeDamageStepThisCombat).containsExactly(creatureId);
+        assertThat(gd.combatRecords.creaturesInFirstStrikeStep).containsExactly(creatureId);
     }
 
     @Test
     @DisplayName("Deep copy keeps how far the turn's combat got and whether it had a declare blockers step")
     void deepCopyKeepsCombatStepProgress() {
         gd.reachCombatStep(TurnStep.DECLARE_BLOCKERS);
-        gd.declareBlockersStepThisCombat = true;
+        gd.combatRecords.declareBlockersStep = true;
 
         GameData copy = gd.simulationCopy();
         assertThat(copy.furthestCombatStepThisTurn).containsValue(TurnStep.DECLARE_BLOCKERS);
-        assertThat(copy.declareBlockersStepThisCombat).isTrue();
+        assertThat(copy.combatRecords.declareBlockersStep).isTrue();
     }
 
     @Test
