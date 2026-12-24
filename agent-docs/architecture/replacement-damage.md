@@ -86,9 +86,14 @@ Owner: `CombatDamageService` (combatants), `DamageSupport` (`turnMaskedSourceFac
 Why: the replacement applies to every damage event the creature is part of.
 
 ### Combat damage is one event per recipient (CR 510.2)
-Each recipient's damage is one `DamageEvent` with a `DamagePortion` per source, run in APNAP order of choosers; a prompt parks the step (`GameData.pendingCombatDamageState`), and `TurnProgressionService.resolveAutoPass` deals its damage once the last choice is answered, before any player gets priority (CR 510.3). Prevention, lifelink and "deals combat damage to a player" abilities use each source's recorded player (`CombatDamageState.combatDamagePlayerRecipients`), not the defending player.
+Each recipient's damage is one `DamageEvent` with a `DamagePortion` per source, run in APNAP order of choosers; a prompt parks the step (`GameData.pendingCombatDamageState`), and `TurnProgressionService.resolveAutoPass` deals its damage once the last choice is answered, before any player gets priority (CR 510.3). Prevention, lifelink and "deals combat damage to a player" abilities use the event's own recipient, not the defending player.
 Owner: `CombatDamageService` (`processCollectedCombatDamage`).
 Why: a step's combat damage is dealt at once; a myriad copy may damage another opponent.
+
+### Combat damage has its results through the same code as noncombat damage (CR 120.3)
+Never give combat damage a result of its own in `CombatDamageService`: it only gathers what its events' replacement and prevention effects left (`CombatDamageState.finishedEvents`), joins what one recipient is dealt, redirected damage included, and hands it to `DamageSupport.dealCombatDamage`. That returns one `DamageDealtEvent` per source and recipient, the only thing the step's triggers, commander damage, monarch and initiative read. `endCombatDamageEvent` then puts the counters, takes the life, gains the lifelink and proliferates; while it waits for a player the step stays parked with `CombatDamageState.damageDealt`, and no state-based action is checked and nothing triggers. A result only combat damage has (toxic) asks `DamageEvent.combat()`.
+Owner: `DamageSupport` (`finishPermanentDamage`, `finishPlayerDamage`, `dealCombatDamage`, `endCombatDamageEvent`), `CombatDamageService` (`finishCombatDamageStep`, `dealStepDamage`).
+Why: a rule about what damage does then holds for both kinds.
 
 ### Which source's damage a limited shield prevents is chosen (CR 615.7)
 When a whole-event prevention prevents only part of several sources' damage, the event stays `undivided` until its chooser divided the prevented amount, one source at a time, before anything else applies.
@@ -207,8 +212,8 @@ Owner: `DamageSupport` (`endOpenDamageEvent`).
 Why: a prevention applies once, and no step sees what another dealt.
 
 ### The counters damage results in are put together, once ordered (CR 120.4c, 616.1)
-The -1/-1 and poison counters of a damage event are held and put as it ends: one player's sources put one placement on each permanent or player, so a replacement applies to all of it once (Vizier of Remedies' ruling), and the affected player orders the replacements where that matters. Noncombat: `GameData.pendingDamageCounters`, put by `endOpenDamageEvent` before the lifelink gains. Combat: `CombatDamageState.counterDamage`, `redirectedPoisonDamage`, infect and toxic, decided once all of the step's damage is known; the parked step goes on with the answer (`AfterPlannedCounters.CombatDamage`), before any state-based action. Combat damage isn't an effect (`CounterCause.COMBAT_DAMAGE`).
-Owner: `DamageSupport` (`holdDamageCounters`, `putDamageCounters`), `CombatDamageService` (`parkForDamageCounterOrder`, `putOrderedDamageCounters`).
+The -1/-1 and poison counters of a damage event are held and put as it ends: one player's sources put one placement on each permanent or player, so a replacement applies to all of it once (Vizier of Remedies' ruling), and the affected player orders the replacements where that matters. Noncombat: `GameData.pendingDamageCounters`, put by `endOpenDamageEvent` before the lifelink gains. Combat: the same list, put by `endCombatDamageEvent` once all of the step's damage is dealt; the parked step goes on with the answer (`AfterPlannedCounters.CombatDamage`), before any state-based action. Combat damage isn't an effect (`CounterCause.COMBAT_DAMAGE`).
+Owner: `DamageSupport` (`holdDamageCounters`, `putDamageCounters`, `endCombatDamageEvent`).
 
 ### Damage several sources deal one recipient at once is one event for it (CR 603.2c, 615.13)
 An effect's several dealers deal through `dealAtOnce`, which gathers their damage and deals it as a simultaneous event's is: one `DamageEvent` per recipient with a `DamagePortion` per source (`DamageEvent.together`), so a shield counter is used once. One sentence that deals damage to two recipients ("2 damage to any target and 3 damage to you") is a `SequenceEffect.simultaneous`, `addSimultaneousSpellEffects` or `addSimultaneousTrigger`, never two effects in a row. A rule about the source stays per source, or `wholeInCombat` when only combat has judged the sources already. Each portion gets its own source's results; the recipient's "is dealt damage" abilities see one `Part.RECIPIENT` event (the total, the summed excess, CR 120.10), each source's abilities its own `Part.SOURCE` event. A handler reads what was dealt after `dealAtOnce` returns.
@@ -216,6 +221,6 @@ Owner: `DamageSupport` (`dealAtOnce`, `dealTogether`, `finishDamage`), `DamageTr
 Why: "whenever this is dealt damage" triggers once (the Boros Reckoner ruling), as in the combat damage step.
 
 ### Lifelink gains life once per source per damage event (CR 702.15b)
-Apply lifelink through `checkSpellLifelink`, never `LifeSupport.applyGainLife` directly.
-Owner: `DamageSupport` (`checkSpellLifelink`), `CombatDamageService` (`processLifelink`).
+Apply lifelink through `checkDamageLinks`, never `LifeSupport.applyGainLife` directly.
+Owner: `DamageSupport` (`checkLifelink`, `flushLifelinkGains`).
 Why: "whenever you gain life" fires once.

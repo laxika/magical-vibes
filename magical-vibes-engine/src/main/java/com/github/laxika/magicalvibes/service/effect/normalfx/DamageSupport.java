@@ -2427,7 +2427,7 @@ public class DamageSupport {
      * prevented and up to that many cards are exiled from their graveyard. Returns the amount
      * prevented (the caller subtracts it); 0 when damage can't be prevented or no such permanent is
      * present. Shared by the noncombat ({@link #dealDamageToPlayer}) and combat
-     * ({@code CombatDamageService.applyPlayerDamage}) paths.
+     * ({@link #runCombatDamageEvent}) paths.
      */
     public int applyImmortalCoilPrevention(GameData gameData, UUID playerId, int damage) {
         return applyImmortalCoilPrevention(gameData, playerId, damage, false);

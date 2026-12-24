@@ -238,8 +238,8 @@ type is wired up; a type with no source listed is declared but not yet emitted.
 | `EXILED` | A permanent was exiled from the battlefield. | The exiling spell/ability, if any | Permanent | — | `PermanentRemovalService.removePermanentToExile` (every public variant) |
 | `RETURNED_TO_HAND` | A permanent was returned to its owner's hand. | The bouncing spell/ability, if any | Permanent | — | `PermanentRemovalService.removePermanentToHand` |
 | `DIED` | A permanent was put into a graveyard from the battlefield other than by destroy or sacrifice (state-based actions: lethal damage, 0 toughness/loyalty, legend rule, orphaned Auras). | none | Permanent | — | `PermanentRemovalService.destroyPermanentByStateBasedAction`, `removePermanentToGraveyard`, `removeOrphanedAuras`, `enforceAttachmentLegality` |
-| `DAMAGE_TO_PERMANENT` | Damage was dealt to a permanent. | The damage source | Permanent | Damage dealt, after prevention and replacement | `DamageSupport.finishPermanentDamage`; combat: `CombatDamageService.recordCombatDamageEvent` |
-| `DAMAGE_TO_PLAYER` | Damage was dealt to a player. | The damage source | Player | Damage dealt, after prevention and replacement | `DamageSupport.finishPlayerDamage`; combat: `CombatDamageService.recordCombatDamageEvent` |
+| `DAMAGE_TO_PERMANENT` | Damage was dealt to a permanent. | The damage source | Permanent | Damage dealt, after prevention and replacement | `DamageSupport.finishPermanentDamage` |
+| `DAMAGE_TO_PLAYER` | Damage was dealt to a player. | The damage source | Player | Damage dealt, after prevention and replacement | `DamageSupport.finishPlayerDamage` |
 | `SPELL_CAST` | A spell was cast (put onto the stack). | The spell | Its first player, first permanent and first spell (`targetCardId`, the spell's stack id) target | — | `SpellEvents.cast` (every cast path reaches it through `SpellCastFinalizer`) |
 | `SPELL_RESOLVED` | A spell (not an ability) resolved. | The spell | — | — | `StackResolutionService`, at the start of each path where the spell resolves |
 | `SPELL_COUNTERED` | A spell (not an ability) was countered. | The countering spell/ability | The countered spell (`targetCardId`, its stack id) | — | `CounterSupport.notifyCounteredSpell`; `MayPenaltyChoiceHandlerService` ("counter unless" answers) via `CounterSupport.emitCounteredCue` |
@@ -254,16 +254,14 @@ applied (`agent-docs/architecture/replacement-damage.md`), and that is where the
 emitted, so redirected, combined (simultaneous) and replayed (journaled) damage all get exactly one
 cue per event with the amount dealt:
 
-- **Noncombat:** `DamageSupport.finishPermanentDamage` / `finishPlayerDamage`. Damage that a
+- `DamageSupport.finishPermanentDamage` / `finishPlayerDamage`, for combat damage too. Damage that a
   replacement turns into something else (the "-1/-1 counters instead" replacement) is not dealt and
   emits no damage cue; infect and wither damage is still damage and does. The source is the explicit
   damage-source permanent if there is one, else the resolving spell, else the card the ability deals
   damage as (`StackEntry.getEffectiveDamageSourceCard`), resolved to its permanent when it is on the
   battlefield or is the entry's source snapshot, so a face-down source stays anonymous.
-- **Combat:** `CombatDamageService.recordCombatDamageEvent`, one cue per `DamagePortion` (one per
-  source and recipient of the step, whose damage is all dealt at once, CR 510.2), redirected combat
-  damage included. The source is the
-  attacking or blocking creature.
+- Damage several sources deal one recipient at once, as in a combat damage step (CR 510.2), has one cue per source,
+  redirected combat damage included. The source of combat damage is the attacking or blocking creature.
 
 Nothing is emitted for 0 damage, so fully prevented damage has no cue.
 

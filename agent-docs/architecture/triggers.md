@@ -364,6 +364,9 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   and `EACH_SOURCE` by splitting per source (noncombat damage several sources dealt at once: on each
   `DamageDealtEvent.Part.SOURCE` event, CR 603.2c). A source or watcher that may have left (a combat-damage dealer, a departed
   ally watcher, an Equipment) is read as it last existed. 0 damage isn't dealt and triggers nothing (CR 120.8).
+- `CombatDamageStepEvent.damage` holds the step's `DamageDealtEvent`s, one per source and recipient; an ability that
+  sees a recipient dealt damage triggers once with their total, one that sees a source deal it once per source
+  (`CombatDamageTriggers.StepDamage`).
 - The combat damage step's abilities trigger as the damage is dealt (CR 603.2, 510.2), before its state-based actions
   (CR 704.3): `CombatDamageTriggers.dealt` judges each ability, filter, "if" and limit while every dealer, watcher,
   attachment and graveyard is as it was. Most of them run inside `TriggeredAbilityStackService.holding`, which keeps
@@ -376,7 +379,7 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   player and, untargeted, non-targeting `targetId`; damage as event value (a choice carries it,
   `AttackTriggerTarget.eventValue`); source and controller; an attachment's dealer as triggering permanent. For "a
   source an opponent controls deals damage to you", "that player" is that opponent. To a creature in combat: the excess
-  ("that excess damage", CR 120.4a), against which the "if" is judged. "This is dealt damage"
+  ("that excess damage", CR 120.10), against which the "if" is judged. "This is dealt damage"
   (`collectDealtDamageAbilities`): damage as event value and X, source as triggering permanent with its controller then,
   the damaged permanent's last-known information with damage keywords as source snapshot. "A creature / permanent you
   control is dealt damage" (`damagedPermanentRecord`): the damaged permanent as triggering permanent. Event conditions

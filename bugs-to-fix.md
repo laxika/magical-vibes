@@ -78,18 +78,3 @@ the answer: hold the counters until that event is done, as GameData.pendingDamag
 starts, as the costs do (ActivationRequest.costCounters).
 
 ---
-
-## 678. Combat damage on the stack stays there after a proliferatelink prompt
-
-**Found:** 2026-12-24, while making combat damage wait for the order of its counter replacements; read in the code, not
-reproduced.
-
-With Stack of Paperwork combat damage is an object on the stack. When it resolves and a source with proliferatelink
-dealt damage, CombatDamageService parks the step for the proliferate prompt, and the resolving stack object is parked
-with it (GameData.pendingEffectResolutionEntry). ProliferateContinuation.goOn then finishes the damage step and ends with
-Epilogue.NONE, which never resumes the parked object, so it probably stays on the stack after it has resolved
-(CR 608.2n says an ability's last step is its removal from the stack). The same happened in PlannedCountersOrderContinuation until its
-CombatDamage case ended through SBA_MAY_THEN_AUTO_PASS when a resolution is parked; likely fix: the same in
-ProliferateContinuation.goOn, with a test.
-
----

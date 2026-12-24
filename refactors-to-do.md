@@ -295,57 +295,6 @@ kind per run, Sagas last. Run only the touched test classes by FQCN. Don't commi
 
 ---
 
-## 87. Combat damage is applied by its own copy of the damage code, which skips several rules
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (damage)
-
-**Problem.** Combat and non-combat damage share the replacement pool (`ReplacementOrderService`), then split.
-`DamageSupport.finishDamage` sends combat events to `CombatDamageService.recordCombatDamageEvent`, which re-implements
-dealing the damage in index-keyed accumulators applied at the end of the step:
-- **Damage to a player, three copies:** `DamageSupport.finishPlayerDamage`; `recordCombatEventToPlayer` +
-  `applyDamageToEachPlayer` + `applyPlayerDamage`; `dealRedirectedCombatDamageToPlayer`.
-- **Damage to a permanent, three copies:** `finishPermanentDamage`; `recordCombatEventToCreature` /
-  `recordCounterCombatDamage` / `applyStepDamageToPermanents`; `applyPlaneswalkerDamage` and
-  `dealRedirectedCombatDamageToPermanent`.
-- **Keywords twice:** lifelink and proliferatelink each have two implementations.
-- **Size:** `CombatDamageState` has 41 fields, including six battlefield-index maps; the combat application code is about
-  600 lines.
-
-**Why it matters.** The copies disagree. The first two are verified in the code, the rest are from reading:
-- **"Can't lose life" ignored in combat.** Combat damage to a player checks only `canPlayerLifeChange`
-  (`CombatDamageService:1847`, `:1852`), never `canPlayerLoseLife`, which adds `PlayersCantLoseLifeThisTurnEffect`. So
-  Everybody Lives doesn't stop combat life loss. Non-combat and redirected combat damage do check it.
-- **Floor and multiplier in opposite orders.** Combat applies the life floor (Worship-style), then the loss multiplier;
-  non-combat multiplies first. With both active, combat can drop a player below the floor.
-- **Redirected combat damage to a player skips the life-loss path.** It sets the life total directly. It fires no
-  `LifeEvent.Lost` and skips `damageDoesNotCauseLifeLoss`, the Lich shield, the Phyrexian Unlife conversion and the
-  life-loss departure.
-- **No counter triggers from combat wither or infect.** The -1/-1 counters fire none (`notifyCountersPlaced`,
-  `fireMinusOneMinusOneCounterPutOnCreatureTriggers`), while non-combat does.
-- **No loyalty loss for creature planeswalkers.** A creature that is also a planeswalker loses no loyalty to combat
-  damage (CR 120.3c); only the non-combat path removes loyalty.
-
-**Proposed direction.** Generalize `finishPlayerDamage` / `finishPermanentDamage` to take a multi-portion `DamageEvent`, and
-have combat finish each recipient's event through them. A small `CombatStepBatch` holds what must wait for the end of the
-step: trigger emission, lifelink and proliferatelink totals, commander, toxic and monarch bookkeeping, and the
-state-based actions. Life loss from damage moves into one `LifeSupport.loseLifeFromDamage`. This also removes the
-index-keyed state that `required-by-multiplayer.md` entry 5 says blocks multi-defender combat. Estimated 500–700 lines
-removed, plus most of `CombatDamageState`.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 87: finish combat damage through the same code as non-combat damage. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and agent-docs/architecture/replacement-damage.md. First write failing tests: under Everybody
-Lives an unblocked attacker's combat damage causes no life loss; a creature with wither dealing combat damage fires a
-"-1/-1 counter put on a creature" trigger; combat damage to a creature planeswalker removes loyalty (CR 120.3c);
-redirected combat damage to a player fires "whenever a player loses life". Then design the multi-portion finish and
-CombatStepBatch, show me, and migrate player damage first, then permanent damage, deleting the combat copies and the
-CombatDamageState fields they used. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 88. Damage prevention shields are about 20 bespoke types across three rule registries
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (damage)
