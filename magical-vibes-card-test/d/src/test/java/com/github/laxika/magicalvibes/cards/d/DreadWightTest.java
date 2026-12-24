@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.a.AttentiveSunscribe;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.g.GlacialWall;
 import com.github.laxika.magicalvibes.cards.j.JohtullWurm;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.s.Solemnity;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -369,4 +371,23 @@ class DreadWightTest extends BaseCardTest {
         assertThat(wall.isTapped()).isFalse();
     }
 
+    @Test
+    @CardUsed({DreadWight.class, AttentiveSunscribe.class})
+    @DisplayName("Tapping the creature at end of combat triggers its becomes-tapped ability")
+    void tappingTriggersBecomesTappedAbility() {
+        Permanent attacker = addCreatureReady(player1, new DreadWight());
+        attacker.setAttacking(true);
+        Permanent sunscribe = addCreatureReady(player2, new AttentiveSunscribe());
+        // Survives the combat damage.
+        sunscribe.setCounterCount(CounterType.PLUS_ZERO_PLUS_TWO, 1);
+
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        leaveEndOfCombat();
+
+        assertThat(sunscribe.isTapped()).isTrue();
+        PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
+        assertThat(scry).isNotNull();
+        assertThat(scry.playerId()).isEqualTo(player2.getId());
+    }
 }

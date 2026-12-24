@@ -29,6 +29,7 @@ public class PutCounterOnCombatOpponentAtEndOfCombatEffectHandler implements Nor
 
     private final GameQueryService gameQueryService;
     private final PermanentCounterSupport permanentCounterSupport;
+    private final TapUntapSupport tapUntapSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -54,7 +55,7 @@ public class PutCounterOnCombatOpponentAtEndOfCombatEffectHandler implements Nor
                 permanentCounterSupport.placeCounterOnPermanent(gameData, entry, combatOpponent,
                         counterEffect.counterType(), counterEffect.amount());
                 if (counterEffect.alsoTap()) {
-                    combatOpponent.tap();
+                    tapUntapSupport.tapPermanent(gameData, combatOpponent, entry.getControllerId());
                 }
                 if (counterEffect.counterType() == CounterType.PARALYZATION) {
                     CombatService.grantParalyzationRemoveAbility(gameData, entry, combatOpponent);
