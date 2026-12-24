@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.c.CentaurCourser;
 import com.github.laxika.magicalvibes.cards.f.FireElemental;
 import com.github.laxika.magicalvibes.cards.g.Geistflame;
+import com.github.laxika.magicalvibes.cards.m.Moonlace;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -111,6 +112,29 @@ class AetherGustTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, blueSpell.getId()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({AetherGust.class, Shock.class, Moonlace.class})
+    @DisplayName("Aether Gust does nothing to a red spell that stopped being red before it resolves")
+    void spellThatStoppedBeingRedIsNoLongerALegalTarget() {
+        Shock shock = new Shock();
+        harness.setHand(player2, List.of(shock));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castInstant(player2, 0, player1.getId());
+        harness.setHand(player1, List.of(new AetherGust(), new Moonlace()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castInstant(player1, 0, shock.getId());
+        harness.castInstant(player1, 0, shock.getId());
+
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertInGraveyard(player1, "Aether Gust");
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard()).isSameAs(shock));
     }
 
     @Test
