@@ -53,7 +53,7 @@ class TelJiladStylusTest extends BaseCardTest {
     void cannotTargetOpponentOwnedPermanentUnderOwnControl() {
         harness.addToBattlefield(player1, new TelJiladStylus());
         Permanent borrowed = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
-        gd.stolenCreatures.put(borrowed.getId(), player2.getId());
+        setOwnerAndController(borrowed, player2, player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, borrowed.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -109,7 +109,7 @@ class TelJiladStylusTest extends BaseCardTest {
     void putsStolenPermanentInItsOwnersLibrary() {
         harness.addToBattlefield(player1, new TelJiladStylus());
         Permanent stolenOrnithopter = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
-        harness.getGameData().stolenCreatures.put(stolenOrnithopter.getId(), player1.getId());
+        setOwnerAndController(stolenOrnithopter, player1, player2);
 
         harness.activateAbility(player1, 0, null, stolenOrnithopter.getId());
         harness.passBothPriorities();

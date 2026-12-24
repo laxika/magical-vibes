@@ -76,7 +76,7 @@ class VoyagesEndTest extends BaseCardTest {
     @DisplayName("Returns a creature controlled by the caster to its owner")
     void returnsStolenCreatureToOwner() {
         var creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.stolenCreatures.put(creature.getId(), player1.getId());
+        setOwnerAndController(creature, player1, player2);
         harness.setHand(player2, List.of(new VoyagesEnd()));
         harness.addMana(player2, ManaColor.BLUE, 2);
 

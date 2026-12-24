@@ -107,7 +107,7 @@ class ThousandWindsTest extends BaseCardTest {
         GrizzlyBears bearsCard = new GrizzlyBears();
         bearsCard.setOwnerId(player2.getId());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, bearsCard);
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
         bears.tap();
         Permanent winds = castFaceDownWinds();
 

@@ -24,7 +24,7 @@ class WipeAwayTest extends BaseCardTest {
         FledglingMawcor card = new FledglingMawcor();
         card.setOwnerId(player1.getId());
         Permanent target = harness.addToBattlefieldAndReturn(player2, card);
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
         harness.setHand(player1, List.of(new WipeAway()));
         harness.addMana(player1, ManaColor.BLUE, 3);
 

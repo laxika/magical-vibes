@@ -87,7 +87,7 @@ class UnexplainedDisappearanceTest extends BaseCardTest {
     @Test
     void returnsStolenCreatureToOwnerAndSurveilsCastersLibrary() {
         UUID targetId = harness.addToBattlefieldAndReturn(player1, new BartizanBats()).getId();
-        gd.stolenCreatures.put(targetId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player2, player1);
         Card topCard = new DimirGuildgate();
         Card secondCard = new BartizanBats();
         Card opponentsTopCard = new BartizanBats();

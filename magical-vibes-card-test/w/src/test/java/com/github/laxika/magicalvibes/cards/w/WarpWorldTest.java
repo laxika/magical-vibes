@@ -87,7 +87,7 @@ class WarpWorldTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
 
         Permanent stolenPermanent = harness.addToBattlefieldAndReturn(player2, new RagingGoblin());
-        gd.stolenCreatures.put(stolenPermanent.getId(), player1.getId());
+        setOwnerAndController(stolenPermanent, player1, player2);
 
         harness.castFromHand(player1, new WarpWorld(), "{5}{R}{R}{R}");
         harness.passBothPriorities();

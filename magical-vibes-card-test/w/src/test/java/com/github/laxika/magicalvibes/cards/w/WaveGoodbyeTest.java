@@ -68,7 +68,7 @@ class WaveGoodbyeTest extends BaseCardTest {
     @DisplayName("Returns a creature to its owner even under another player's control")
     void returnsStolenCreatureToOwner() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.stolenCreatures.put(creature.getId(), player1.getId());
+        setOwnerAndController(creature, player1, player2);
 
         harness.castFromHand(player1, new WaveGoodbye(), "{2}{U}{U}");
         harness.passBothPriorities();

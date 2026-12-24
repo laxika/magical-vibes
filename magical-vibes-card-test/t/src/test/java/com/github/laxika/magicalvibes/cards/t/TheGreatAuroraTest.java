@@ -174,7 +174,7 @@ class TheGreatAuroraTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, forests(5));
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, new HitchclawRecluse());
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
 
         castAurora();
 
@@ -238,7 +238,7 @@ class TheGreatAuroraTest extends BaseCardTest {
         harness.addToBattlefield(player2, new DourPortMage());
         harness.addToBattlefield(player2, new HitchclawRecluse());
         Permanent borrowed = harness.addToBattlefieldAndReturn(player2, new HitchclawRecluse());
-        gd.stolenCreatures.put(borrowed.getId(), player1.getId());
+        setOwnerAndController(borrowed, player1, player2);
         List<Card> spells = new ArrayList<>();
         for (int i = 0; i < 8; i++) {
             spells.add(new HitchclawRecluse());

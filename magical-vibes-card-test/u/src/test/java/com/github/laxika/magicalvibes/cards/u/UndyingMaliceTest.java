@@ -69,7 +69,7 @@ class UndyingMaliceTest extends BaseCardTest {
     void stolenCreatureReturnsToOwner() {
         Permanent target = addCreature(player1);
         Card targetCard = target.getCard();
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
 
         castUndyingMalice(player1, target.getId());
         castRemoval(player2, target.getId());

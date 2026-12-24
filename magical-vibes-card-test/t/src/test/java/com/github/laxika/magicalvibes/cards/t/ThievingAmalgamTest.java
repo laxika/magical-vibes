@@ -41,7 +41,7 @@ class ThievingAmalgamTest extends BaseCardTest {
         Card stolenCard = new GrizzlyBears();
         stolenCard.setOwnerId(player2.getId());
         Permanent stolenCreature = harness.addToBattlefieldAndReturn(player1, stolenCard);
-        gd.stolenCreatures.put(stolenCreature.getId(), player2.getId());
+        setOwnerAndController(stolenCreature, player2, player1);
         harness.setLife(player1, 10);
         harness.setLife(player2, 10);
 

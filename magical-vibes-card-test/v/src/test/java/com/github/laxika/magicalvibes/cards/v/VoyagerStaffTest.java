@@ -53,7 +53,7 @@ class VoyagerStaffTest extends BaseCardTest {
 
         UUID recruitPermanentId = recruit.getId();
         UUID recruitCardId = recruit.getCard().getId();
-        gd.stolenCreatures.put(recruitPermanentId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, recruitPermanentId), player1, player2);
         harness.activateAbility(player1, 0, null, recruitPermanentId);
         harness.passBothPriorities();
 

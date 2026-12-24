@@ -101,7 +101,7 @@ class ThisIsHowItEndsTest extends BaseCardTest {
     @DisplayName("The target's owner, not its controller, faces the choice")
     void ownerRatherThanControllerFacesTheChoice() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.setLibrary(player2, List.of(new Forest()));
         castAt(target);
 
@@ -119,7 +119,7 @@ class ThisIsHowItEndsTest extends BaseCardTest {
     void canShuffleAnOwnedCreatureControlledByOpponent() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent borrowed = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(borrowed.getId(), player2.getId());
+        setOwnerAndController(borrowed, player2, player1);
         Permanent unrelated = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setLibrary(player2, List.of(new Forest()));
         castAt(target);

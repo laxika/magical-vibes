@@ -73,9 +73,7 @@ class TheCauldronOfEternityTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(forest));
         harness.addToBattlefield(player1, new TheCauldronOfEternity());
         Permanent stolenCreature = harness.addToBattlefieldAndReturn(player2, new Gingerbrute());
-        gd.playerBattlefields.get(player2.getId()).remove(stolenCreature);
-        gd.playerBattlefields.get(player1.getId()).add(stolenCreature);
-        gd.stolenCreatures.put(stolenCreature.getId(), player2.getId());
+        setOwnerAndController(stolenCreature, player2, player1);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, stolenCreature));

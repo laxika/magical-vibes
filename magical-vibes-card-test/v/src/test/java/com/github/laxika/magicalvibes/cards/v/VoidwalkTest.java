@@ -153,9 +153,7 @@ class VoidwalkTest extends BaseCardTest {
     @Test
     void stolenCreatureReturnsUnderItsOwnersControl() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ArmoredTransport());
-        gd.playerBattlefields.get(player2.getId()).remove(target);
-        gd.playerBattlefields.get(player1.getId()).add(target);
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.setHand(player1, List.of(new Voidwalk()));
         harness.addMana(player1, ManaColor.BLUE, 4);
 

@@ -107,7 +107,7 @@ class WhiplashTrapTest extends BaseCardTest {
     @DisplayName("Returns a creature to its owner even when an opponent controls it")
     void returnsStolenCreatureToOwner() {
         Permanent stolenCreature = harness.addToBattlefieldAndReturn(player2, new StoneworkPuma());
-        gd.stolenCreatures.put(stolenCreature.getId(), player1.getId());
+        setOwnerAndController(stolenCreature, player1, player2);
         Permanent otherCreature = harness.addToBattlefieldAndReturn(player2, new StoneworkPuma());
         harness.setHand(player1, List.of(new WhiplashTrap()));
         harness.addMana(player1, ManaColor.BLUE, 2);

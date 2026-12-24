@@ -129,7 +129,7 @@ class WiccanRisingMagicianTest extends BaseCardTest {
     void stolenPermanentReturnsToOwnerAfterSourceLeaves() {
         Permanent wiccan = harness.addToBattlefieldAndReturn(player1, new WiccanRisingMagician());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.setHand(player1, List.of(new Spellbook()));
 
         harness.castArtifact(player1, 0);

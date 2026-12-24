@@ -34,7 +34,7 @@ class VensersDiffusionTest extends BaseCardTest {
     @Test
     void returnsStolenTargetToItsOwnersHand() {
         var target = harness.addToBattlefieldAndReturn(player2, new BarrenGlory());
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
         harness.setHand(player1, List.of(new VensersDiffusion()));
         addManaForSpell();
 

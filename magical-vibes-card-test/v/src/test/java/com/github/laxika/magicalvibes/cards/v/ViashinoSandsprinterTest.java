@@ -158,9 +158,7 @@ class ViashinoSandsprinterTest extends BaseCardTest {
     @DisplayName("A stolen Sandsprinter returns to its owner's hand")
     void returnsToOwnerRatherThanController() {
         Permanent sandsprinter = harness.addToBattlefieldAndReturn(player1, new ViashinoSandsprinter());
-        gd.playerBattlefields.get(player1.getId()).remove(sandsprinter);
-        gd.playerBattlefields.get(player2.getId()).add(sandsprinter);
-        gd.stolenCreatures.put(sandsprinter.getId(), player1.getId());
+        setOwnerAndController(sandsprinter, player1, player2);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 

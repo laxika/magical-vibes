@@ -243,7 +243,7 @@ class VenserTheSojournerTest extends BaseCardTest {
     void plusTwoReturnsOwnedPermanentFromOpponentUnderYourControl() {
         addReadyVenser(player1);
         Permanent myr = harness.addToBattlefieldAndReturn(player2, new GoldMyr());
-        gd.stolenCreatures.put(myr.getId(), player1.getId());
+        setOwnerAndController(myr, player1, player2);
 
         harness.activateAbility(player1, 0, 0, null, myr.getId());
         harness.passBothPriorities();
@@ -258,7 +258,7 @@ class VenserTheSojournerTest extends BaseCardTest {
     void plusTwoCannotTargetOpponentOwnedPermanentYouControl() {
         addReadyVenser(player1);
         Permanent myr = harness.addToBattlefieldAndReturn(player1, new GoldMyr());
-        gd.stolenCreatures.put(myr.getId(), player2.getId());
+        setOwnerAndController(myr, player2, player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, myr.getId()))
                 .isInstanceOf(IllegalStateException.class);

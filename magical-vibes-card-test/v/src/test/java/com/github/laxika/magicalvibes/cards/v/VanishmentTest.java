@@ -138,7 +138,7 @@ class VanishmentTest extends BaseCardTest {
         bears.setOwnerId(player1.getId());
         harness.addToBattlefield(player2, bears);
         UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
-        gd.stolenCreatures.put(targetId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player1, player2);
         int controllerDeckSize = gd.playerDecks.get(player2.getId()).size();
 
         harness.setHand(player1, List.of(new Vanishment()));

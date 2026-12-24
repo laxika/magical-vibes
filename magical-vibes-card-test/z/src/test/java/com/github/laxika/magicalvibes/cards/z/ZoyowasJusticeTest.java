@@ -111,7 +111,7 @@ class ZoyowasJusticeTest extends BaseCardTest {
     @Test
     void ownerDiscoversEvenWhenAnotherPlayerControlsTheTarget() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Millstone());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.setLibrary(player1, List.of(new HillGiant()));
         harness.setLibrary(player2, List.of());
         harness.setHand(player1, List.of(new ZoyowasJustice()));

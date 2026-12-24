@@ -94,7 +94,7 @@ class TheEaglesAreComingTest extends BaseCardTest {
     @Test
     void canReturnAnOwnedCreatureControlledByTheOpponent() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new IronHillsStalwart());
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
 
         cast(target);
 
@@ -109,7 +109,7 @@ class TheEaglesAreComingTest extends BaseCardTest {
     @Test
     void cannotReturnAnOpponentOwnedCreatureEvenIfYouControlIt() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new IronHillsStalwart());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.setHand(player1, List.of(new TheEaglesAreComing()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

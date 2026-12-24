@@ -119,8 +119,7 @@ class WordOfUndoingTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new BalduvianBears());
         Permanent aura = new Permanent(new WhiteScarab());
         aura.setAttachedTo(bears.getId());
-        gd.playerBattlefields.get(player2.getId()).add(aura);
-        gd.stolenCreatures.put(aura.getId(), player1.getId());
+        setOwnerAndController(aura, player1, player2);
 
         harness.setHand(player1, List.of(new WordOfUndoing()));
         harness.addMana(player1, ManaColor.BLUE, 1);

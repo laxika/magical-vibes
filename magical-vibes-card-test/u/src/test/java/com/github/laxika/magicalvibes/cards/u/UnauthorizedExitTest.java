@@ -88,7 +88,7 @@ class UnauthorizedExitTest extends BaseCardTest {
     @Test
     void returnsStolenPermanentToOwnerRatherThanController() {
         UUID targetId = harness.addToBattlefieldAndReturn(player1, new GraniteWitness()).getId();
-        gd.stolenCreatures.put(targetId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player2, player1);
         harness.setLibrary(player1, List.of(new Island()));
         harness.setHand(player1, List.of(new UnauthorizedExit()));
         harness.addMana(player1, ManaColor.BLUE, 2);

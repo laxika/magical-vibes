@@ -81,7 +81,7 @@ class TurnToMistTest extends BaseCardTest {
     @Test
     void stolenCreatureReturnsToOwnerAsANewPermanent() {
         var original = harness.addToBattlefieldAndReturn(player1, new DevotedDruid());
-        gd.stolenCreatures.put(original.getId(), player2.getId());
+        setOwnerAndController(original, player2, player1);
         original.tap();
         harness.setHand(player1, java.util.List.of(new TurnToMist()));
         addTurnToMistMana();

@@ -92,9 +92,7 @@ class WormfangMantaTest extends BaseCardTest {
     @DisplayName("A Manta that leaves under the opponent's control gives the opponent the extra turn")
     void leavingUsesControllerRatherThanOwner() {
         Permanent manta = harness.addToBattlefieldAndReturn(player1, new WormfangManta());
-        gd.playerBattlefields.get(player1.getId()).remove(manta);
-        gd.playerBattlefields.get(player2.getId()).add(manta);
-        gd.stolenCreatures.put(manta.getId(), player1.getId());
+        setOwnerAndController(manta, player1, player2);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, manta));

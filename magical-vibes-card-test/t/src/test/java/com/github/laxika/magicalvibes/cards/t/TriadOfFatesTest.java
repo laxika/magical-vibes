@@ -179,7 +179,7 @@ class TriadOfFatesTest extends BaseCardTest {
     void flickerReturnsStolenCreatureToOwner() {
         addReadyTriad(player1);
         Permanent target = addReadyPhilosopher(player1);
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         target.setCounterCount(CounterType.FATE, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 

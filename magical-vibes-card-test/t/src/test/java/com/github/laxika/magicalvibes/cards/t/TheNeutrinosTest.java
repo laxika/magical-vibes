@@ -84,7 +84,7 @@ class TheNeutrinosTest extends BaseCardTest {
         Card ownedCard = new MouserMarkIII();
         ownedCard.setOwnerId(player1.getId());
         Permanent target = harness.addToBattlefieldAndReturn(player2, ownedCard);
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
@@ -115,7 +115,7 @@ class TheNeutrinosTest extends BaseCardTest {
         Card stolenCard = new MouserMarkIII();
         stolenCard.setOwnerId(player2.getId());
         Permanent stolen = addCreatureReady(player1, stolenCard);
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
 
         declareAttackers(List.of(0));
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, stolen.getId()))

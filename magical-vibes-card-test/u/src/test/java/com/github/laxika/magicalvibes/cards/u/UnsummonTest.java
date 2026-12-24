@@ -154,7 +154,7 @@ class UnsummonTest extends BaseCardTest {
     @DisplayName("Returns a stolen creature to its owner's hand")
     void returnsStolenCreatureToOwnersHandUpstreamReview() {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
 
         harness.setHand(player1, List.of(new Unsummon()));
         harness.addMana(player1, ManaColor.BLUE, 1);

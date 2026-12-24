@@ -173,7 +173,7 @@ class VeinfireBorderpostTest extends BaseCardTest {
     @DisplayName("A controlled basic land owned by an opponent returns to its owner's hand")
     void returnsLandToItsOwner() {
         Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
-        gd.stolenCreatures.put(mountain.getId(), player2.getId());
+        setOwnerAndController(mountain, player2, player1);
         harness.setHand(player1, List.of(new VeinfireBorderpost()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 

@@ -103,9 +103,7 @@ class WaterbendersRestorationTest extends BaseCardTest {
     void returnsDifferentOwnersCardsWithOneTrigger() {
         Permanent owned = harness.addToBattlefieldAndReturn(player1, new LoyalFireSage());
         Permanent stolen = harness.addToBattlefieldAndReturn(player2, new LoyalFireSage());
-        gd.playerBattlefields.get(player2.getId()).remove(stolen);
-        gd.playerBattlefields.get(player1.getId()).add(stolen);
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         harness.setHand(player1, List.of(new WaterbendersRestoration()));
         harness.addMana(player1, ManaColor.BLUE, 4);
 

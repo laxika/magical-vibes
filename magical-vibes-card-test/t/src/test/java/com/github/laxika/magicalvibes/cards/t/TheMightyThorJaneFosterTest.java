@@ -131,7 +131,7 @@ class TheMightyThorJaneFosterTest extends BaseCardTest {
         LeoninScimitar card = new LeoninScimitar();
         card.setOwnerId(player2.getId());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, card);
-        gd.stolenCreatures.put(equipment.getId(), player2.getId());
+        setOwnerAndController(equipment, player2, player1);
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 

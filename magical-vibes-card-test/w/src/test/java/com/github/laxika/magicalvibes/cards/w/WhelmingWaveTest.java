@@ -72,7 +72,7 @@ class WhelmingWaveTest extends BaseCardTest {
     @DisplayName("Returns a creature to its owner rather than its current controller")
     void returnsStolenCreatureToOwner() {
         Permanent stolen = addCreatureReady(player2, new NyxbornTriton());
-        gd.stolenCreatures.put(stolen.getId(), player1.getId());
+        setOwnerAndController(stolen, player1, player2);
 
         harness.setHand(player1, List.of(new WhelmingWave()));
         harness.addMana(player1, ManaColor.BLUE, 4);

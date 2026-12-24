@@ -156,7 +156,7 @@ class VincentValentineTest extends BaseCardTest {
         Permanent galian = harness.addToBattlefieldAndReturn(player2, new VincentValentine());
         galian.setCard(galian.getOriginalCard().getBackFaceCard());
         galian.setTransformed(true);
-        gd.stolenCreatures.put(galian.getId(), player1.getId());
+        setOwnerAndController(galian, player1, player2);
         Card originalCard = galian.getOriginalCard();
         galian.setMarkedDamage(gqs.getEffectiveToughness(gd, galian));
         harness.runStateBasedActions();

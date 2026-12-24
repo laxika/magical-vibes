@@ -120,7 +120,7 @@ class ThingInTheIceTest extends BaseCardTest {
         DerangedAssistant stolenCard = new DerangedAssistant();
         stolenCard.setOwnerId(player2.getId());
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, stolenCard);
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         harness.castFromHand(player1, new ThinkTwice(), "{1}{U}");
         resolveAllTriggers();
 

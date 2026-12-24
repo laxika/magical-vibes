@@ -124,7 +124,7 @@ class VacuumeltTest extends BaseCardTest {
     void returnsStolenCreatureToOwner() {
         harness.setHand(player2, List.of());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GhostWarden());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         castVacuumelt(target, List.of());
 
         resolveAllTriggers();

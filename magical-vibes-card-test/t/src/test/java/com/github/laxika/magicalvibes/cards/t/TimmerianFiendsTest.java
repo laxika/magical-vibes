@@ -138,7 +138,7 @@ class TimmerianFiendsTest extends BaseCardTest {
         JovensTools artifactCard = new JovensTools();
         artifactCard.setOwnerId(player2.getId());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, artifactCard);
-        gd.stolenCreatures.put(artifact.getId(), player2.getId());
+        setOwnerAndController(artifact, player2, player1);
         harness.setLibrary(player2, new ArrayList<>(List.of(new JovensTools())));
 
         harness.activateAbility(player1, 0, null, artifact.getId());

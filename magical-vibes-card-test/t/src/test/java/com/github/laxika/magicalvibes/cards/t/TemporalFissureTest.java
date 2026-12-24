@@ -85,7 +85,7 @@ class TemporalFissureTest extends BaseCardTest {
     @DisplayName("Returns a stolen permanent to its owner rather than its controller")
     void returnsStolenPermanentToOwner() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GoblinBrigand());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
 
         castTemporalFissure(target.getId());
         resolveAllTriggers();

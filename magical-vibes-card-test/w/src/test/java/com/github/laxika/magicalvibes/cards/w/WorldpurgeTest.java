@@ -198,7 +198,7 @@ class WorldpurgeTest extends BaseCardTest {
         Card land = new Plains();
         land.setOwnerId(player1.getId());
         var permanent = harness.addToBattlefieldAndReturn(player2, land);
-        gd.stolenCreatures.put(permanent.getId(), player1.getId());
+        setOwnerAndController(permanent, player1, player2);
         harness.setHand(player1, List.of(new Worldpurge()));
         harness.setHand(player2, List.of());
         harness.addMana(player1, ManaColor.WHITE, 8);

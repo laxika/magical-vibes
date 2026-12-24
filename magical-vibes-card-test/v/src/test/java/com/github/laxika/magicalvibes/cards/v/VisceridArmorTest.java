@@ -98,7 +98,7 @@ class VisceridArmorTest extends BaseCardTest {
         auraCard.setOwnerId(player1.getId());
         Permanent armor = harness.addToBattlefieldAndReturn(player2, auraCard);
         armor.setAttachedTo(creature.getId());
-        gd.stolenCreatures.put(armor.getId(), player1.getId());
+        setOwnerAndController(armor, player1, player2);
 
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);

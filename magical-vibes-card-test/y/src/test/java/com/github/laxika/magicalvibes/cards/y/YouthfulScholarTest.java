@@ -54,7 +54,7 @@ class YouthfulScholarTest extends BaseCardTest {
     @DisplayName("A stolen Youthful Scholar draws for its controller rather than its owner")
     void stolenScholarDrawsForController() {
         Permanent scholar = harness.addToBattlefieldAndReturn(player2, new YouthfulScholar());
-        gd.stolenCreatures.put(scholar.getId(), player1.getId());
+        setOwnerAndController(scholar, player1, player2);
         harness.setLibrary(player2, List.of(new YouthfulScholar(), new YouthfulScholar()));
         int ownerHandSize = gd.playerHands.get(player1.getId()).size();
         int controllerHandSize = gd.playerHands.get(player2.getId()).size();

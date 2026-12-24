@@ -108,7 +108,7 @@ class VoidSnareTest extends BaseCardTest {
     @DisplayName("A stolen permanent returns to its owner's hand, not its controller's")
     void returnsStolenPermanentToOwner() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.setHand(player1, List.of(new VoidSnare()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 

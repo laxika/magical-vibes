@@ -116,7 +116,7 @@ class WallOfNetsTest extends BaseCardTest {
     void returnsStolenCreatureToItsOwnerWhenWallLeaves() {
         Permanent attacker = addCreatureReady(player2, new RagingGoblin());
         attacker.setAttacking(true);
-        gd.stolenCreatures.put(attacker.getId(), player1.getId());
+        setOwnerAndController(attacker, player1, player2);
         Permanent wall = addCreatureReady(player1, new WallOfNets());
 
         prepareDeclareBlockers(player2);

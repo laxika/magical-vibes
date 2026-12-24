@@ -108,7 +108,7 @@ class UnexpectedlyAbsentTest extends BaseCardTest {
         GrizzlyBears creature = new GrizzlyBears();
         creature.setOwnerId(player2.getId());
         Permanent target = harness.addToBattlefieldAndReturn(player1, creature);
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         Forest ownersTopCard = new Forest();
         Forest controllersTopCard = new Forest();
         harness.setLibrary(player2, List.of(ownersTopCard));

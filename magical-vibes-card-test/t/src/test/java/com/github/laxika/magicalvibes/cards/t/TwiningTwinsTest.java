@@ -94,7 +94,7 @@ class TwiningTwinsTest extends BaseCardTest {
     @Test
     void stolenCreatureReturnsToItsOwnerRatherThanItsController() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new RootriderFaun());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.setHand(player1, List.of(new TwiningTwins()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

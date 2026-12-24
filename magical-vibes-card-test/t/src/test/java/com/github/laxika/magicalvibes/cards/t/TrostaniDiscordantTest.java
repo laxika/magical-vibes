@@ -49,9 +49,9 @@ class TrostaniDiscordantTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TrostaniDiscordant());
 
         Permanent playerOneCreature = harness.addToBattlefieldAndReturn(player2, new DevkarinDissident());
-        gd.stolenCreatures.put(playerOneCreature.getId(), player1.getId());
+        setOwnerAndController(playerOneCreature, player1, player2);
         Permanent playerTwoCreature = harness.addToBattlefieldAndReturn(player1, new DevkarinDissident());
-        gd.stolenCreatures.put(playerTwoCreature.getId(), player2.getId());
+        setOwnerAndController(playerTwoCreature, player2, player1);
 
         resolveControllerEndStep();
 
@@ -101,7 +101,7 @@ class TrostaniDiscordantTest extends BaseCardTest {
     void endStepTriggerSurvivesSourceLeaving() {
         Permanent trostani = harness.addToBattlefieldAndReturn(player1, new TrostaniDiscordant());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new DevkarinDissident());
-        gd.stolenCreatures.put(creature.getId(), player1.getId());
+        setOwnerAndController(creature, player1, player2);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();

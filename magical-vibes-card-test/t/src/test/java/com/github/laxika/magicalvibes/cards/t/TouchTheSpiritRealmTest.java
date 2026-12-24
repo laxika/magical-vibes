@@ -144,7 +144,7 @@ class TouchTheSpiritRealmTest extends BaseCardTest {
     @DisplayName("Channel returns a stolen artifact to its owner")
     void channelReturnsToOwner() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new NetworkTerminal());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.setHand(player1, List.of(new TouchTheSpiritRealm()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

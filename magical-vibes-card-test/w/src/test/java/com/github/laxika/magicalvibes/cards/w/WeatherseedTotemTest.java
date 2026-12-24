@@ -151,9 +151,7 @@ class WeatherseedTotemTest extends BaseCardTest {
     void stolenAnimatedTotemReturnsToOwner() {
         Permanent totem = addReadyTotem();
         animate();
-        gd.playerBattlefields.get(player1.getId()).remove(totem);
-        gd.playerBattlefields.get(player2.getId()).add(totem);
-        gd.stolenCreatures.put(totem.getId(), player1.getId());
+        setOwnerAndController(totem, player1, player2);
         harness.setHand(player1, List.of(new Disenchant()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);

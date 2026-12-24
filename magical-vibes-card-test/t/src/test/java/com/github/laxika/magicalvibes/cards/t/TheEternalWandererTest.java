@@ -169,7 +169,7 @@ class TheEternalWandererTest extends BaseCardTest {
         Permanent wanderer = addReadyWanderer(player1, 5);
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
 
         harness.activateAbility(player1, 0, 0, null, bears.getId());
         harness.passBothPriorities();

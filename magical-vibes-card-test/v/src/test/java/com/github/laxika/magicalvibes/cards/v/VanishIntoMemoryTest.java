@@ -83,7 +83,7 @@ class VanishIntoMemoryTest extends BaseCardTest {
     @DisplayName("Returns a stolen creature to its owner")
     void returnsStolenCreatureToOwner() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new FrostwebSpider());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
 
         harness.setHand(player1, List.of(
                 new VanishIntoMemory(), new SnowCoveredIsland(), new SnowCoveredIsland(),

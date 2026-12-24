@@ -132,7 +132,7 @@ class VizierOfDefermentTest extends BaseCardTest {
     void stolenCreatureReturnsToItsOwnerAsANewPermanent() {
         Permanent attacker = addCreatureReady(player1, new PouncingCheetah());
         attacker.setAttacking(true);
-        gd.stolenCreatures.put(attacker.getId(), player2.getId());
+        setOwnerAndController(attacker, player2, player1);
 
         castVizierToMayPrompt(player1, attacker.getId());
         harness.handleMayAbilityChosen(player1, true);
