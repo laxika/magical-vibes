@@ -969,7 +969,8 @@ public class CombatAttackService {
             }
         }
 
-        // Training (CR 702.149a): attacking with another creature of greater power puts a +1/+1 counter on it.
+        // Training (CR 702.149a): attacking with another creature of greater power puts a +1/+1 counter on it;
+        // each instance triggers separately (CR 702.149b).
         for (int idx : attackerIndices) {
             Permanent attacker = battlefield.get(idx);
             if (!gameQueryService.hasKeyword(gameData, attacker, Keyword.TRAINING)) {
@@ -983,10 +984,16 @@ public class CombatAttackService {
                     break;
                 }
             }
-            if (hasGreaterPowerAlly && putKeywordAttackAbility(gameData, playerId, attacker, TRAINING_ABILITY,
-                    "'s training", entry -> { })) {
-                gameLogService.append(gameData,
-                        GameLog.builder().card(attacker.getCard()).text("'s training triggers.").build());
+            if (!hasGreaterPowerAlly) {
+                continue;
+            }
+            int trainingInstances = gameQueryService.triggerKeywordInstances(gameData, attacker, Keyword.TRAINING);
+            for (int instance = 0; instance < trainingInstances; instance++) {
+                if (putKeywordAttackAbility(gameData, playerId, attacker, TRAINING_ABILITY, "'s training",
+                        entry -> { })) {
+                    gameLogService.append(gameData,
+                            GameLog.builder().card(attacker.getCard()).text("'s training triggers.").build());
+                }
             }
         }
 
