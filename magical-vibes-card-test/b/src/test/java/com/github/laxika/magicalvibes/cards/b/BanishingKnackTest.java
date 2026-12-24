@@ -134,7 +134,7 @@ class BanishingKnackTest extends BaseCardTest {
         LeeringEmblem emblem = new LeeringEmblem();
         emblem.setOwnerId(player1.getId());
         Permanent bounceTarget = harness.addToBattlefieldAndReturn(player2, emblem);
-        gd.stolenCreatures.put(bounceTarget.getId(), player1.getId());
+        setOwnerAndController(bounceTarget, player1, player2);
 
         harness.activateAbility(player1, 0, null, bounceTarget.getId());
         harness.passBothPriorities();

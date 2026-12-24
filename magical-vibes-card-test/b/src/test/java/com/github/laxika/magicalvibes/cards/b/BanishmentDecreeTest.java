@@ -210,7 +210,7 @@ class BanishmentDecreeTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         Permanent target = harness.addToBattlefieldAndReturn(player2, bears);
         GameData gd = harness.getGameData();
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
         List<Card> controllerLibraryBefore = List.copyOf(gd.playerDecks.get(player2.getId()));
         harness.setHand(player1, List.of(new BanishmentDecree()));
         harness.addMana(player1, ManaColor.WHITE, 5);

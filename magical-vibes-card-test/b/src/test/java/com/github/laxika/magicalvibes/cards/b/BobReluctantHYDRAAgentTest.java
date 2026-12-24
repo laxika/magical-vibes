@@ -48,7 +48,7 @@ class BobReluctantHYDRAAgentTest extends BaseCardTest {
     @Test
     void stolenBobReturnsToOwnerButLifeChangesApplyToTriggerController() {
         Permanent bob = addCreatureReady(player1, new BobReluctantHYDRAAgent());
-        gd.stolenCreatures.put(bob.getId(), player2.getId());
+        setOwnerAndController(bob, player2, player1);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 

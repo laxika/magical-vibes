@@ -87,7 +87,7 @@ class BecomeAnonymousTest extends BaseCardTest {
     void returnsOwnedCreatureFromOpponentsControlToItsOwner() {
         Card targetCard = new GrizzlyBears();
         Permanent target = harness.addToBattlefieldAndReturn(player2, targetCard);
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
         harness.setLibrary(player1, List.of(new Forest(), new Island()));
         castBecomeAnonymous(target);
 

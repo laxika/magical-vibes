@@ -125,7 +125,7 @@ class BiolumeEggTest extends BaseCardTest {
         BiolumeEgg card = new BiolumeEgg();
         card.setOwnerId(player2.getId());
         Permanent egg = harness.addToBattlefieldAndReturn(player1, card);
-        gd.stolenCreatures.put(egg.getId(), player2.getId());
+        setOwnerAndController(egg, player2, player1);
         sacrificeEgg(egg);
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -141,7 +141,7 @@ class BiolumeEggTest extends BaseCardTest {
         BiolumeEgg card = new BiolumeEgg();
         card.setOwnerId(player2.getId());
         Permanent egg = harness.addToBattlefieldAndReturn(player1, card);
-        gd.stolenCreatures.put(egg.getId(), player2.getId());
+        setOwnerAndController(egg, player2, player1);
         sacrificeEgg(egg);
         harness.assertInGraveyard(player2, "Biolume Egg");
 

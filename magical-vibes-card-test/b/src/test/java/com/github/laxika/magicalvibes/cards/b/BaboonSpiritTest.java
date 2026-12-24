@@ -237,9 +237,7 @@ class BaboonSpiritTest extends BaseCardTest {
     void stolenCreatureReturnsToOwnerEvenAfterBaboonLeaves() {
         Permanent baboon = addReadyBaboon(player1);
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
-        gd.playerBattlefields.get(player2.getId()).remove(creature);
-        gd.playerBattlefields.get(player1.getId()).add(creature);
-        gd.stolenCreatures.put(creature.getId(), player2.getId());
+        setOwnerAndController(creature, player2, player1);
         addActivationMana(player1);
         harness.activateAbility(player1, 0, 0, null, creature.getId());
         harness.passBothPriorities();

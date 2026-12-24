@@ -147,7 +147,7 @@ class BantCharmTest extends BaseCardTest {
         @DisplayName("Puts a stolen creature into its owner's library, not its controller's")
         void putsStolenCreatureInOwnersLibrary() {
             var target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-            gd.stolenCreatures.put(target.getId(), player2.getId());
+            setOwnerAndController(target, player2, player1);
             int controllerDeckSize = gd.playerDecks.get(player1.getId()).size();
             int ownerDeckSize = gd.playerDecks.get(player2.getId()).size();
             harness.setHand(player1, List.of(new BantCharm()));

@@ -125,7 +125,7 @@ class BrambleFamiliarTest extends BaseCardTest {
     void stolenFamiliarReturnsToItsOwnerWhileItsControllerPaysTheDiscardCost() {
         BrambleFamiliar card = new BrambleFamiliar();
         Permanent familiar = addCreatureReady(player1, card);
-        gd.stolenCreatures.put(familiar.getId(), player2.getId());
+        setOwnerAndController(familiar, player2, player1);
         Card discarded = new Forest();
         harness.setHand(player1, List.of(discarded));
         harness.addMana(player1, ManaColor.GREEN, 2);

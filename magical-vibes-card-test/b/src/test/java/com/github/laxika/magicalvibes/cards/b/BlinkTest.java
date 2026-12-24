@@ -145,7 +145,7 @@ class BlinkTest extends BaseCardTest {
     @Test
     void stolenCreaturesOwnerReceivesClueAndShuffledCard() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new CybermanPatrol());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         int ownersLibrarySize = gd.playerDecks.get(player2.getId()).size();
         addSagaWithLore(0);
 

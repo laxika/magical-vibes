@@ -127,7 +127,7 @@ class BroodingSaurianTest extends BaseCardTest {
 
     private Permanent addStolenPermanent(Player controller, Player owner) {
         Permanent permanent = harness.addToBattlefieldAndReturn(controller, new Forest());
-        gd.stolenCreatures.put(permanent.getId(), owner.getId());
+        setOwnerAndController(permanent, owner, controller);
         return permanent;
     }
 }

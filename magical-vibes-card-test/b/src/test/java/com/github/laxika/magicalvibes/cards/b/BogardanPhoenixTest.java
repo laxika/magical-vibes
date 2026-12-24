@@ -42,7 +42,7 @@ class BogardanPhoenixTest extends BaseCardTest {
     @DisplayName("Returns under its controller's control when an opponent owns it")
     void stolenPhoenixReturnsUnderItsControllersControl() {
         Permanent phoenix = harness.addToBattlefieldAndReturn(player2, new BogardanPhoenix());
-        gd.stolenCreatures.put(phoenix.getId(), player1.getId());
+        setOwnerAndController(phoenix, player1, player2);
 
         killPhoenix(phoenix);
 

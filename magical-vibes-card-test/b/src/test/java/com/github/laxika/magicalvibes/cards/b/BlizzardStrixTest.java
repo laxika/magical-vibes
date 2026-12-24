@@ -127,7 +127,7 @@ class BlizzardStrixTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SnowCoveredIsland());
         harness.addToBattlefield(player2, new SnowCoveredIsland());
         var targetId = harness.getPermanentId(player2, "Snow-Covered Island");
-        gd.stolenCreatures.put(targetId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player1, player2);
         harness.setHand(player1, List.of(new BlizzardStrix()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);

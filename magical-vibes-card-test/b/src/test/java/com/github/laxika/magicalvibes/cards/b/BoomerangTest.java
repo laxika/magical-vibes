@@ -190,7 +190,7 @@ class BoomerangTest extends BaseCardTest {
     @DisplayName("Returns a controlled permanent to its owner's hand")
     void returnsControlledPermanentToOwnersHand() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.setHand(player1, List.of(new Boomerang()));
         harness.addMana(player1, ManaColor.BLUE, 2);
 
