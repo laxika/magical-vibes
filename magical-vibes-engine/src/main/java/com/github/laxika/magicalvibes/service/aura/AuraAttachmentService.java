@@ -41,6 +41,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.HashSet;
@@ -335,6 +336,7 @@ public class AuraAttachmentService {
 
     private void snapshotDepartingSource(GameData gameData, Permanent permanent, boolean enchantingNothing) {
         for (var entry : gameData.stack) {
+            entry.getLastKnownPermanentCounters().put(permanent.getId(), new EnumMap<>(permanent.getCounters()));
             if (permanent.getId().equals(entry.getSourcePermanentId())) {
                 Permanent snapshot = new Permanent(permanent);
                 if (enchantingNothing) {

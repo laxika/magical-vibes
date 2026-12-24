@@ -256,6 +256,7 @@ class ArcheryTrainingTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new CapashenTemplar());
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         target.setAttacking(true);
+        target.setAttackTarget(player1.getId());
         harness.clearPriorityPassed();
 
         harness.activateAbility(player1, 0, null, target.getId());
