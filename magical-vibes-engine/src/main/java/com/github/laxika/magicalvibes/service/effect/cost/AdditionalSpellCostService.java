@@ -96,7 +96,6 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -206,8 +205,9 @@ public class AdditionalSpellCostService {
     /** Checks {@code cards} pay {@code cost} of {@code card}'s cast with its {@link CostHandler}. */
     private <C extends CostEffect> void validateHandCards(GameData gameData, Player player, Card card, C cost,
                                                           int xValue, List<Card> cards) {
-        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, xValue,
-                CostObjects.handCards(cards));
+        GameActionException.throwIfPresent(
+                costHandlers().handlerFor(cost).check(castContext(gameData, player, card), cost, xValue,
+                CostObjects.handCards(cards)));
     }
 
     /** Returns the spell's optional counter-removal cost reduction, if it has one. */
@@ -1288,7 +1288,8 @@ public class AdditionalSpellCostService {
 
     public void validateLandDropCost(GameData gameData, Player player, Card card) {
         LandDropCost cost = new LandDropCost();
-        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, 0, CostObjects.NONE);
+        GameActionException.throwIfPresent(
+                costHandlers().handlerFor(cost).check(castContext(gameData, player, card), cost, 0, CostObjects.NONE));
     }
 
     /**
@@ -1773,8 +1774,9 @@ public class AdditionalSpellCostService {
         if (cost == null || sacrificePermanentId == null) {
             return;
         }
-        costHandlers().handlerFor(cost).validate(CostContext.spellCast(gameData, player, card), cost,
-                announcedXValue != null ? announcedXValue : 0, CostObjects.permanents(List.of(sacrificePermanentId)));
+        GameActionException.throwIfPresent(
+                costHandlers().handlerFor(cost).check(CostContext.spellCast(gameData, player, card), cost,
+                announcedXValue != null ? announcedXValue : 0, CostObjects.permanents(List.of(sacrificePermanentId))));
     }
 
     /**
@@ -1784,8 +1786,9 @@ public class AdditionalSpellCostService {
      */
     public void validateSpellLifeCost(GameData gameData, Player player, Card card, PayLifeCost cost,
                                       int announcedX) {
-        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, announcedX,
-                CostObjects.NONE);
+        GameActionException.throwIfPresent(
+                costHandlers().handlerFor(cost).check(castContext(gameData, player, card), cost, announcedX,
+                CostObjects.NONE));
     }
 
     /**
@@ -1893,8 +1896,9 @@ public class AdditionalSpellCostService {
     public void validateForageCost(GameData gameData, Player player, Card card,
                                              ForageCost cost, CostSelection selection,
                                              int excludedGraveyardIndex) {
-        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, 0,
-                forageObjects(gameData, player, selection, excludedGraveyardIndex));
+        GameActionException.throwIfPresent(
+                costHandlers().handlerFor(cost).check(castContext(gameData, player, card), cost, 0,
+                forageObjects(gameData, player, selection, excludedGraveyardIndex)));
     }
 
     /** The Food or the graveyard cards a forage {@code selection} names, as cost objects. */
@@ -2053,25 +2057,15 @@ public class AdditionalSpellCostService {
 
     /**
      * Runs the single-sacrifice legality checks without mutating anything
-     * ({@link PermanentSacrificePaymentSupport#chosenForSpell}). Returns the permanent that would be sacrificed. Also
-     * used for kicker sacrifice costs.
+     * ({@link PermanentSacrificePaymentSupport#checkChosenForSpell}). Returns the permanent that would be sacrificed.
+     * Also used for kicker sacrifice costs.
      */
     public Permanent validateSingleSacrificeCost(GameData gameData, Player player, Card sourceCard,
                                                  UUID sacrificePermanentId, String typeDescription,
                                                  Predicate<Permanent> typeCheck) {
-        return PermanentSacrificePaymentSupport.chosenForSpell(gameData, gameQueryService, player, sourceCard,
-                sacrificePermanentId, typeDescription, typeCheck);
-    }
-
-    /**
-     * Validates the common lookup, control, and type checks for a permanent cost
-     * ({@link PermanentSacrificePaymentSupport#chosenPermanentForSpell}).
-     */
-    public Permanent validateSinglePermanentCost(GameData gameData, Player player, Card sourceCard,
-                                                 UUID permanentId, String typeDescription,
-                                                 Predicate<Permanent> typeCheck) {
-        return PermanentSacrificePaymentSupport.chosenPermanentForSpell(gameData, gameQueryService, player,
-                sourceCard, permanentId, typeDescription, typeCheck);
+        GameActionException.throwIfPresent(PermanentSacrificePaymentSupport.checkChosenForSpell(gameData,
+                gameQueryService, player, sourceCard, sacrificePermanentId, typeDescription, typeCheck));
+        return gameQueryService.findPermanentById(gameData, sacrificePermanentId);
     }
 
     /**
@@ -2190,8 +2184,9 @@ public class AdditionalSpellCostService {
      */
     public void validateSacrificeCost(GameData gameData, Player player, Card card, SacrificePermanentCost cost,
                                       List<UUID> sacrificePermanentIds) {
-        costHandlers().handlerFor(cost).validate(CostContext.spellCast(gameData, player, card), cost, 0,
-                CostObjects.permanents(sacrificePermanentIds != null ? sacrificePermanentIds : List.of()));
+        GameActionException.throwIfPresent(
+                costHandlers().handlerFor(cost).check(CostContext.spellCast(gameData, player, card), cost, 0,
+                CostObjects.permanents(sacrificePermanentIds != null ? sacrificePermanentIds : List.of())));
     }
 
     /** Validates an exact-count permanent sacrifice cost using an arbitrary permanent predicate. */
@@ -2258,7 +2253,8 @@ public class AdditionalSpellCostService {
                                                                              Card card, C cost, int xValue,
                                                                              List<UUID> ids) {
         CostObjects objects = CostObjects.permanents(ids);
-        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, xValue, objects);
+        GameActionException.throwIfPresent(
+                costHandlers().handlerFor(cost).check(castContext(gameData, player, card), cost, xValue, objects));
         return objects.permanentIds().stream().map(id -> gameQueryService.findPermanentById(gameData, id)).toList();
     }
 
@@ -2545,7 +2541,8 @@ public class AdditionalSpellCostService {
                                                                                     Card card, C cost,
                                                                                     List<UUID> ids) {
         CostObjects objects = CostObjects.permanents(ids);
-        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, 0, objects);
+        GameActionException.throwIfPresent(
+                costHandlers().handlerFor(cost).check(castContext(gameData, player, card), cost, 0, objects));
         return objects.permanentIds().stream().map(id -> gameQueryService.findPermanentById(gameData, id)).toList();
     }
 
@@ -2556,8 +2553,9 @@ public class AdditionalSpellCostService {
     public Permanent validatePutCounterOnControlledCreatureCost(GameData gameData, Player player, Card card,
                                                                 PutCounterOnControlledCreatureCost cost, UUID creatureId,
                                                                 int xValue) {
-        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, xValue,
-                CostObjects.permanents(creatureId == null ? List.of() : List.of(creatureId)));
+        GameActionException.throwIfPresent(
+                costHandlers().handlerFor(cost).check(castContext(gameData, player, card), cost, xValue,
+                CostObjects.permanents(creatureId == null ? List.of() : List.of(creatureId))));
         return gameQueryService.findPermanentById(gameData, creatureId);
     }
 
@@ -2578,8 +2576,9 @@ public class AdditionalSpellCostService {
             GameData gameData, Player player, Card card, UUID exiledCardId) {
         ExiledCardEntry exiledCard = exiledCardId == null ? null : gameData.findExiledCard(exiledCardId);
         PutOpponentOwnedExiledCardIntoGraveyardCost cost = new PutOpponentOwnedExiledCardIntoGraveyardCost();
-        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, 0,
-                CostObjects.exiledCards(exiledCard == null ? List.of() : List.of(exiledCard.card())));
+        GameActionException.throwIfPresent(
+                costHandlers().handlerFor(cost).check(castContext(gameData, player, card), cost, 0,
+                CostObjects.exiledCards(exiledCard == null ? List.of() : List.of(exiledCard.card()))));
         return exiledCard;
     }
 
@@ -2601,8 +2600,9 @@ public class AdditionalSpellCostService {
                     + " cards from your graveyard to cast " + card.getName());
         }
         List<Card> cards = graveyardCardsAt(gameData, player, indices, -1);
-        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, cards.size(),
-                CostObjects.graveyardCards(cards));
+        GameActionException.throwIfPresent(
+                costHandlers().handlerFor(cost).check(castContext(gameData, player, card), cost, cards.size(),
+                CostObjects.graveyardCards(cards)));
     }
 
     /**
@@ -2643,8 +2643,9 @@ public class AdditionalSpellCostService {
                                             List<Integer> exileGraveyardCardIndices,
                                             int minimumManaValue) {
         List<Integer> indices = exileGraveyardCardIndices == null ? List.of() : exileGraveyardCardIndices;
-        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, minimumManaValue,
-                CostObjects.graveyardCards(graveyardCardsAt(gameData, player, indices, -1)));
+        GameActionException.throwIfPresent(
+                costHandlers().handlerFor(cost).check(castContext(gameData, player, card), cost, minimumManaValue,
+                CostObjects.graveyardCards(graveyardCardsAt(gameData, player, indices, -1))));
     }
 
     public int resolveCollectEvidenceMinimumManaValue(GameData gameData, CollectEvidenceCost cost,
@@ -2692,9 +2693,10 @@ public class AdditionalSpellCostService {
                     + (cost.requiredType() != null ? cost.requiredType().name().toLowerCase() + " " : "")
                     + "cards from your graveyard to cast " + card.getName());
         }
-        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, 0,
+        GameActionException.throwIfPresent(
+                costHandlers().handlerFor(cost).check(castContext(gameData, player, card), cost, 0,
                 CostObjects.graveyardCards(graveyardCardsAt(gameData, player, exileGraveyardCardIndices,
-                        excludedGraveyardIndex)));
+                        excludedGraveyardIndex))));
     }
 
     /**
@@ -2938,8 +2940,9 @@ public class AdditionalSpellCostService {
             GameData gameData, Player player, Card card, ExileCardsFromGraveyardCost cost,
             List<Integer> exileGraveyardCardIndices) {
         List<Integer> indices = exileGraveyardCardIndices != null ? exileGraveyardCardIndices : List.of();
-        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, 0,
-                CostObjects.graveyardCards(graveyardCardsAt(gameData, player, indices, -1)));
+        GameActionException.throwIfPresent(
+                costHandlers().handlerFor(cost).check(castContext(gameData, player, card), cost, 0,
+                CostObjects.graveyardCards(graveyardCardsAt(gameData, player, indices, -1))));
         return List.copyOf(indices);
     }
 

@@ -4,12 +4,14 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -61,25 +63,26 @@ public class CollectEvidenceCostHandler implements CostHandler<CollectEvidenceCo
     }
 
     @Override
-    public void validate(CostContext context, CollectEvidenceCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, CollectEvidenceCost cost, int xValue, CostObjects objects) {
         List<Card> cards = objects.graveyardCards();
         Set<Card> distinct = Collections.newSetFromMap(new IdentityHashMap<>());
         distinct.addAll(cards);
         if (distinct.size() != cards.size()) {
-            throw new IllegalStateException("Duplicate graveyard cards chosen to collect evidence"
-                    + ExileCardsFromGraveyardCostHandler.suffix(context));
+            return Optional.of(GameText.plain("Duplicate graveyard cards chosen to collect evidence"
+                    + ExileCardsFromGraveyardCostHandler.suffix(context)));
         }
         Set<Card> candidates = Collections.newSetFromMap(new IdentityHashMap<>());
         candidates.addAll(candidates(context, cost, xValue).graveyardCards());
         if (!candidates.containsAll(distinct)) {
-            throw new IllegalStateException("Selected card cannot be used to collect evidence"
-                    + ExileCardsFromGraveyardCostHandler.suffix(context));
+            return Optional.of(GameText.plain("Selected card cannot be used to collect evidence"
+                    + ExileCardsFromGraveyardCostHandler.suffix(context)));
         }
         int minimum = minimum(cost, xValue);
         if (total(context.gameData(), cards, cost) < minimum) {
-            throw new IllegalStateException("Must collect evidence " + minimum
-                    + ExileCardsFromGraveyardCostHandler.suffix(context));
+            return Optional.of(GameText.plain("Must collect evidence " + minimum
+                    + ExileCardsFromGraveyardCostHandler.suffix(context)));
         }
+        return Optional.empty();
     }
 
     @Override

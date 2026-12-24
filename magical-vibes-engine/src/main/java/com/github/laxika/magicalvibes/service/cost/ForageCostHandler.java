@@ -3,10 +3,12 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Pays {@link ForageCost}: "exile three cards from your graveyard or sacrifice a Food" (CR 701.61a), the payer choosing
@@ -64,25 +66,32 @@ public class ForageCostHandler implements CostHandler<ForageCost> {
     }
 
     @Override
-    public void validate(CostContext context, ForageCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, ForageCost cost, int xValue, CostObjects objects) {
         boolean food = !objects.permanentIds().isEmpty();
         boolean graveyard = !objects.graveyardCards().isEmpty();
         String spell = context.purpose() == CostPurpose.SPELL_CAST && context.source() != null
                 ? " to cast " + context.source().getName() : "";
         if (food && graveyard) {
-            throw new IllegalStateException("Choose only one way to forage" + spell);
+            return Optional.of(GameText.plain("Choose only one way to forage" + spell));
         }
         if (food) {
-            sacrificeHandler.validate(context, foodSacrifice(cost), 0, objects);
+            Optional<GameText> refusal = sacrificeHandler.check(context, foodSacrifice(cost), 0, objects);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         } else if (graveyard) {
             if (objects.graveyardCards().size() != cost.consumedGraveyardCardCount()) {
-                throw new IllegalStateException("Must exile exactly " + cost.consumedGraveyardCardCount()
-                        + " cards from your graveyard to forage");
+                return Optional.of(GameText.plain("Must exile exactly " + cost.consumedGraveyardCardCount()
+                        + " cards from your graveyard to forage"));
             }
-            graveyardHandler.validate(context, graveyardExile(cost), 0, objects);
+            Optional<GameText> refusal = graveyardHandler.check(context, graveyardExile(cost), 0, objects);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         } else {
-            throw new IllegalStateException("Must forage" + spell);
+            return Optional.of(GameText.plain("Must forage" + spell));
         }
+        return Optional.empty();
     }
 
     @Override

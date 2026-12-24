@@ -2,12 +2,14 @@ package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -60,8 +62,8 @@ public class PutCardsFromGraveyardOnBottomOfLibraryCostHandler
     }
 
     @Override
-    public void validate(CostContext context, PutCardsFromGraveyardOnBottomOfLibraryCost cost, int xValue,
-                         CostObjects objects) {
+    public Optional<GameText> check(CostContext context, PutCardsFromGraveyardOnBottomOfLibraryCost cost, int xValue,
+                                    CostObjects objects) {
         List<Card> cards = objects.graveyardCards();
         Set<Card> distinct = Collections.newSetFromMap(new IdentityHashMap<>());
         distinct.addAll(cards);
@@ -69,11 +71,12 @@ public class PutCardsFromGraveyardOnBottomOfLibraryCostHandler
         candidates.addAll(candidates(context, cost, xValue).graveyardCards());
         String from = cost.fromSingleGraveyard() ? "a single graveyard" : "your graveyard";
         if (cards.size() != cost.count() || distinct.size() != cards.size() || !candidates.containsAll(distinct)) {
-            throw new IllegalStateException("Must choose exactly " + cost.count() + " cards from " + from);
+            return Optional.of(GameText.plain("Must choose exactly " + cost.count() + " cards from " + from));
         }
         if (cards.stream().map(card -> GraveyardCardPaymentSupport.graveyardOwnerOf(context.gameData(), card)).distinct().count() > 1) {
-            throw new IllegalStateException("The cards chosen must come from a single graveyard");
+            return Optional.of(GameText.plain("The cards chosen must come from a single graveyard"));
         }
+        return Optional.empty();
     }
 
     @Override

@@ -6,13 +6,13 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -195,55 +195,60 @@ public abstract class ChosenCountersCostHandler<C extends CostEffect> implements
     }
 
     @Override
-    public void validateNext(CostContext context, C cost, int xValue, List<UUID> chosenSoFar, Permanent chosen) {
+    public Optional<GameText> checkNext(CostContext context, C cost, int xValue, List<UUID> chosenSoFar, Permanent chosen) {
         GameData gameData = context.gameData();
         if (!gameData.playerBattlefields.getOrDefault(context.payerId(), List.of()).contains(chosen)) {
-            throw new IllegalStateException("Must choose a permanent you control");
+            return Optional.of(GameText.plain("Must choose a permanent you control"));
         }
         if (!eligible(context, cost, chosen)) {
-            throw new IllegalStateException("That permanent can't pay this cost");
+            return Optional.of(GameText.plain("That permanent can't pay this cost"));
         }
         if (gameQueryService.cantBeChosen(gameData, chosen)) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, chosen), " can't be chosen"));
+            return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, chosen), " can't be chosen"));
         }
         if (fromOnePermanent(cost) && chosenSoFar.contains(chosen.getId())) {
-            throw new IllegalStateException("Permanent was already chosen for this cost");
+            return Optional.of(GameText.plain("Permanent was already chosen for this cost"));
         }
         if (available(context, cost, chosen, chosenSoFar) < perPick(cost, xValue)) {
-            throw new GameActionException(GameText.builder().text("Not enough " + counterNoun(cost) + "s on ")
+            return Optional.of(GameText.builder().text("Not enough " + counterNoun(cost) + "s on ")
                     .ref(FaceDownVisibility.ref(gameData, chosen)).build());
         }
+        return Optional.empty();
     }
 
     @Override
-    public void validate(CostContext context, C cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, C cost, int xValue, CostObjects objects) {
         int counters = counters(cost, xValue);
         if (counters <= 0) {
             if (counters < 0 || !allowsZero(cost) || !objects.permanentIds().isEmpty()) {
-                throw new IllegalStateException("Must remove at least one " + counterNoun(cost));
+                return Optional.of(GameText.plain("Must remove at least one " + counterNoun(cost)));
             }
-            return;
+            return Optional.empty();
         }
         int expected = fromOnePermanent(cost) ? 1 : counters;
         if (objects.permanentIds().size() != expected) {
-            throw new IllegalStateException("Must remove " + counters + " " + counterNoun(cost)
-                    + (counters == 1 ? "" : "s") + PermanentTapPaymentSupport.forWhat(context));
+            return Optional.of(GameText.plain("Must remove " + counters + " " + counterNoun(cost)
+                    + (counters == 1 ? "" : "s") + PermanentTapPaymentSupport.forWhat(context)));
         }
         List<UUID> chosenSoFar = new ArrayList<>();
         for (UUID id : objects.permanentIds()) {
             Permanent permanent = id == null ? null : gameQueryService.findPermanentById(context.gameData(), id);
             if (permanent == null) {
-                throw new IllegalStateException("Chosen permanent not found on battlefield");
+                return Optional.of(GameText.plain("Chosen permanent not found on battlefield"));
             }
-            validateNext(context, cost, xValue, chosenSoFar, permanent);
+            Optional<GameText> refusal = checkNext(context, cost, xValue, chosenSoFar, permanent);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
             chosenSoFar.add(id);
         }
         for (CounterType kind : objects.counterKinds()) {
             if (kind != null && !allows(cost).test(kind)) {
-                throw new IllegalStateException("This cost can't remove " + CounterPaymentSupport.label(kind)
-                        + " counters");
+                return Optional.of(GameText.plain("This cost can't remove " + CounterPaymentSupport.label(kind)
+                        + " counters"));
             }
         }
+        return Optional.empty();
     }
 
     @Override

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ExertSelfCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -12,6 +13,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Pays {@link ExertSelfCost}: the cost's source permanent ({@link CostContext#sourcePermanentId}) is exerted, so it
@@ -47,10 +49,11 @@ public class ExertSelfCostHandler implements CostHandler<ExertSelfCost> {
     }
 
     @Override
-    public void validate(CostContext context, ExertSelfCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, ExertSelfCost cost, int xValue, CostObjects objects) {
         if (source(context) == null) {
-            throw new IllegalStateException("Only a permanent on the battlefield can be exerted");
+            return Optional.of(GameText.plain("Only a permanent on the battlefield can be exerted"));
         }
+        return Optional.empty();
     }
 
     /** Exerts the source; ignores {@code objects}. */

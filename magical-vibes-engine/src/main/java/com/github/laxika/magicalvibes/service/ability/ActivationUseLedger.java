@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationUseKey;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntSupplier;
@@ -91,19 +93,22 @@ public class ActivationUseLedger {
     }
 
     /**
-     * Refuses activating {@code ability} of the object {@code key} once its restrictions on use are reached (CR
-     * 602.5b): "Activate only once" (more with power-up's extra activations, none for exhaust when a player may
-     * activate exhaust abilities as though they hadn't been), then "Activate only once each turn" and "no more than N
-     * times each turn" (one more for boast with an extra boast activation, a cap recomputed at every activation for a
-     * dynamic one). {@code useIndex} is read only when a restriction needs it.
+     * Why {@code ability} of the object {@code key} can't be activated once its restrictions on use are reached (CR
+     * 602.5b), empty while they aren't: "Activate only once" (more with power-up's extra activations, none for exhaust
+     * when a player may activate exhaust abilities as though they hadn't been), then "Activate only once each turn" and
+     * "no more than N times each turn" (one more for boast with an extra boast activation, a cap recomputed at every
+     * activation for a dynamic one). {@code useIndex} is read only when a restriction needs it.
      *
      * @param copyScopeId the copy whose printed abilities the object has now ({@code Card.getCopyScopeId()}), else
      *                    {@code null}
      * @param capContext  what a dynamic per-turn cap is evaluated with
      */
-    public void validate(GameData gameData, UUID playerId, ActivationUseKey key, UUID copyScopeId,
-                         ActivatedAbility ability, IntSupplier useIndex, AmountContext capContext) {
-        validatePerGame(gameData, playerId, key, copyScopeId, ability, useIndex);
+    public Optional<GameText> check(GameData gameData, UUID playerId, ActivationUseKey key, UUID copyScopeId,
+                                    ActivatedAbility ability, IntSupplier useIndex, AmountContext capContext) {
+        Optional<GameText> refusal = checkPerGame(gameData, playerId, key, copyScopeId, ability, useIndex);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
 
         Integer maxActivationsPerTurn = ability.getMaxActivationsPerTurn();
         if (ability.isBoast() && maxActivationsPerTurn != null
@@ -111,7 +116,7 @@ public class ActivationUseLedger {
             maxActivationsPerTurn++;
         }
         if (maxActivationsPerTurn == null && ability.getMaxActivationsPerTurnAmount() == null) {
-            return;
+            return Optional.empty();
         }
 
         Map<Integer, Integer> perAbilityCounts = turnUses(gameData, key);
@@ -128,25 +133,26 @@ public class ActivationUseLedger {
             int dynamicCap = amountEvaluationService.evaluate(gameData, ability.getMaxActivationsPerTurnAmount(),
                     capContext);
             if (currentCount >= dynamicCap) {
-                throw new IllegalStateException("This ability can be activated no more times each turn than "
+                return Optional.of(GameText.plain("This ability can be activated no more times each turn than "
                         + (ability.getMaxActivationsPerTurnDescription() != null
                                 ? ability.getMaxActivationsPerTurnDescription()
-                                : "the current limit") + " (" + dynamicCap + ")");
+                                : "the current limit") + " (" + dynamicCap + ")"));
             }
         }
 
         if (maxActivationsPerTurn != null && currentCount >= maxActivationsPerTurn) {
             if (maxActivationsPerTurn == 1) {
-                throw new IllegalStateException("This ability can be activated only once each turn");
+                return Optional.of(GameText.plain("This ability can be activated only once each turn"));
             }
-            throw new IllegalStateException("This ability can be activated no more than " + maxActivationsPerTurn
-                    + " times each turn");
+            return Optional.of(GameText.plain("This ability can be activated no more than " + maxActivationsPerTurn
+                    + " times each turn"));
         }
+        return Optional.empty();
     }
 
     /**
      * Counts one activation of {@code ability} of the object {@code key} this turn and this game; {@code copyScopeId} as
-     * for {@link #validate}.
+     * for {@link #check}.
      */
     public void record(GameData gameData, ActivationUseKey key, UUID copyScopeId, ActivatedAbility ability,
                        int useIndex) {
@@ -165,11 +171,11 @@ public class ActivationUseLedger {
         gameCounts.merge(wholeGameIndex(ability, useIndex), 1, Integer::sum);
     }
 
-    private void validatePerGame(GameData gameData, UUID playerId, ActivationUseKey key, UUID copyScopeId,
-                                 ActivatedAbility ability, IntSupplier useIndex) {
+    private Optional<GameText> checkPerGame(GameData gameData, UUID playerId, ActivationUseKey key, UUID copyScopeId,
+                                            ActivatedAbility ability, IntSupplier useIndex) {
         Integer maxActivationsPerGame = ability.getMaxActivationsPerGame();
         if (maxActivationsPerGame == null) {
-            return;
+            return Optional.empty();
         }
 
         if (ability.isPowerUpAbility()) {
@@ -182,7 +188,7 @@ public class ActivationUseLedger {
 
         if (ability.isExhaustAbility()
                 && gameQueryService.canActivateExhaustAbilityAsThoughNotActivated(gameData, playerId)) {
-            return;
+            return Optional.empty();
         }
 
         int index = ability.getAcquisitionId() != null ? 0 : useIndex.getAsInt();
@@ -194,10 +200,11 @@ public class ActivationUseLedger {
                 ? perAbilityCounts.getOrDefault(index, 0)
                 : 0;
         if (currentCount >= maxActivationsPerGame) {
-            throw new IllegalStateException(maxActivationsPerGame == 1
+            return Optional.of(GameText.plain(maxActivationsPerGame == 1
                     ? "This ability can be activated only once"
-                    : "This ability can be activated no more than " + maxActivationsPerGame + " times");
+                    : "This ability can be activated no more than " + maxActivationsPerGame + " times"));
         }
+        return Optional.empty();
     }
 
     private static Map<Integer, Integer> turnUses(GameData gameData, ActivationUseKey key) {

@@ -2,10 +2,12 @@ package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -37,11 +39,12 @@ public class DiscardRandomCardCostHandler implements CostHandler<DiscardRandomCa
     }
 
     @Override
-    public void validate(CostContext context, DiscardRandomCardCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, DiscardRandomCardCost cost, int xValue, CostObjects objects) {
         if (!canPay(context, cost, xValue)) {
-            throw new IllegalStateException("Must discard " + (cost.count() == 1 ? "a card" : cost.count() + " cards")
-                    + " at random" + HandCardCostHandler.suffix(context));
+            return Optional.of(GameText.plain("Must discard " + (cost.count() == 1 ? "a card" : cost.count() + " cards")
+                    + " at random" + HandCardCostHandler.suffix(context)));
         }
+        return Optional.empty();
     }
 
     @Override

@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Pays {@link PayLifeCost}: the payer loses the life it asks for, through the life-payment action with its replacements
@@ -70,7 +71,7 @@ public class PayLifeCostHandler implements CostHandler<PayLifeCost> {
      * doesn't prohibit paying life to activate mana abilities.
      */
     public boolean canPay(CostContext context, PayLifeCost cost, int xValue, boolean manaAbility) {
-        return cannotPayReason(context, cost, xValue, manaAbility) == null;
+        return check(context, cost, xValue, manaAbility).isEmpty();
     }
 
     @Override
@@ -79,16 +80,40 @@ public class PayLifeCostHandler implements CostHandler<PayLifeCost> {
     }
 
     @Override
-    public void validate(CostContext context, PayLifeCost cost, int xValue, CostObjects objects) {
-        validate(context, cost, xValue, false);
+    public Optional<GameText> check(CostContext context, PayLifeCost cost, int xValue, CostObjects objects) {
+        return check(context, cost, xValue, false);
     }
 
-    /** {@link #validate(CostContext, PayLifeCost, int, CostObjects)} for a mana ability's cost when {@code manaAbility}. */
-    public void validate(CostContext context, PayLifeCost cost, int xValue, boolean manaAbility) {
-        String reason = cannotPayReason(context, cost, xValue, manaAbility);
-        if (reason != null) {
-            throw new IllegalStateException(reason);
+    /** {@link #check(CostContext, PayLifeCost, int, CostObjects)} for a mana ability's cost when {@code manaAbility}. */
+    public Optional<GameText> check(CostContext context, PayLifeCost cost, int xValue, boolean manaAbility) {
+        GameData gameData = context.gameData();
+        if (amountEvaluationService != null
+                && amountEvaluationService.isUnpayableCost(gameData, cost.amount(), context.payerId())) {
+            return Optional.of(GameText.plain("This life payment can't be paid"));
         }
+        int amount = amount(context, cost, xValue);
+        if (amount < 0) {
+            return Optional.of(GameText.plain("X cannot be negative"));
+        }
+        if (amount == 0) {
+            return Optional.empty();
+        }
+        boolean allowed = switch (context.purpose()) {
+            case SPELL_CAST -> gameQueryService.canPayLifeForCosts(gameData, context.payerId());
+            case ACTIVATION -> gameQueryService.canPayLifeForCosts(gameData, manaAbility)
+                    && gameQueryService.canPlayerLoseLife(gameData, context.payerId());
+            case RESOLUTION -> gameQueryService.canPlayerLoseLife(gameData, context.payerId());
+        };
+        if (!allowed) {
+            return Optional.of(GameText.plain(context.purpose() == CostPurpose.SPELL_CAST && context.source() != null
+                    ? "Players can't pay life to cast " + context.source().getName()
+                    : "Players can't pay life to activate abilities"));
+        }
+        int life = gameData.getLife(context.payerId());
+        if (life < amount) {
+            return Optional.of(GameText.plain("Not enough life to pay " + amount + " life (have " + life + ")"));
+        }
+        return Optional.empty();
     }
 
     @Override
@@ -107,37 +132,6 @@ public class PayLifeCostHandler implements CostHandler<PayLifeCost> {
             context.entry().recordStep(StepKind.PAY_LIFE, StepOutcome.ofAmounts(Map.of(context.payerId(), amount)));
         }
         return PaidCost.NOTHING;
-    }
-
-    private String cannotPayReason(CostContext context, PayLifeCost cost, int xValue, boolean manaAbility) {
-        GameData gameData = context.gameData();
-        if (amountEvaluationService != null
-                && amountEvaluationService.isUnpayableCost(gameData, cost.amount(), context.payerId())) {
-            return "This life payment can't be paid";
-        }
-        int amount = amount(context, cost, xValue);
-        if (amount < 0) {
-            return "X cannot be negative";
-        }
-        if (amount == 0) {
-            return null;
-        }
-        boolean allowed = switch (context.purpose()) {
-            case SPELL_CAST -> gameQueryService.canPayLifeForCosts(gameData, context.payerId());
-            case ACTIVATION -> gameQueryService.canPayLifeForCosts(gameData, manaAbility)
-                    && gameQueryService.canPlayerLoseLife(gameData, context.payerId());
-            case RESOLUTION -> gameQueryService.canPlayerLoseLife(gameData, context.payerId());
-        };
-        if (!allowed) {
-            return context.purpose() == CostPurpose.SPELL_CAST && context.source() != null
-                    ? "Players can't pay life to cast " + context.source().getName()
-                    : "Players can't pay life to activate abilities";
-        }
-        int life = gameData.getLife(context.payerId());
-        if (life < amount) {
-            return "Not enough life to pay " + amount + " life (have " + life + ")";
-        }
-        return null;
     }
 
     private Permanent sourcePermanent(CostContext context) {

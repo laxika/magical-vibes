@@ -2,11 +2,13 @@ package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Pays {@link MillControllerCost} ("mill N cards"): the payer mills that many cards as one mill, with its replacements
@@ -39,10 +41,11 @@ public class MillControllerCostHandler implements CostHandler<MillControllerCost
     }
 
     @Override
-    public void validate(CostContext context, MillControllerCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, MillControllerCost cost, int xValue, CostObjects objects) {
         if (!canPay(context, cost, xValue)) {
-            throw new IllegalStateException("Not enough cards in library to mill (need " + cost.count() + ")");
+            return Optional.of(GameText.plain("Not enough cards in library to mill (need " + cost.count() + ")"));
         }
+        return Optional.empty();
     }
 
     @Override

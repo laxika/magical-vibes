@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ExileArtifactsWithTotalManaValueCost;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.springframework.context.annotation.Lazy;
@@ -13,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -85,19 +87,19 @@ public class ExileArtifactsWithTotalManaValueCostHandler implements CostHandler<
     }
 
     @Override
-    public void validate(CostContext context, ExileArtifactsWithTotalManaValueCost cost, int xValue,
-                         CostObjects objects) {
+    public Optional<GameText> check(CostContext context, ExileArtifactsWithTotalManaValueCost cost, int xValue,
+                                    CostObjects objects) {
         List<UUID> permanentIds = objects.permanentIds();
         if (permanentIds.isEmpty()) {
-            throw new IllegalStateException("At least one artifact must be selected");
+            return Optional.of(GameText.plain("At least one artifact must be selected"));
         }
         if (permanentIds.size() < cost.minimumCount()
                 || (!cost.allowsAdditionalArtifacts() && permanentIds.size() > cost.minimumCount())) {
-            throw new IllegalStateException("Must select exactly " + cost.minimumCount()
-                    + " artifacts for this cost");
+            return Optional.of(GameText.plain("Must select exactly " + cost.minimumCount()
+                    + " artifacts for this cost"));
         }
         if (new HashSet<>(permanentIds).size() != permanentIds.size()) {
-            throw new IllegalStateException("Duplicate permanent IDs in selection");
+            return Optional.of(GameText.plain("Duplicate permanent IDs in selection"));
         }
         GameData gameData = context.gameData();
         FilterContext filterContext = FilterContext.of(gameData).withSourcePermanentId(context.sourcePermanentId());
@@ -109,9 +111,10 @@ public class ExileArtifactsWithTotalManaValueCostHandler implements CostHandler<
                     || !gameQueryService.isArtifact(gameData, chosen)
                     || (cost.filter() != null
                     && !predicateEvaluationService.matchesPermanentPredicate(chosen, cost.filter(), filterContext))) {
-                throw new IllegalStateException("A selected permanent is no longer another artifact you control");
+                return Optional.of(GameText.plain("A selected permanent is no longer another artifact you control"));
             }
         }
+        return Optional.empty();
     }
 
     /** Exiles the artifacts together as one event (CR 603.2c); their total mana value is the X. */

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -15,6 +14,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -80,48 +80,50 @@ public class PutCounterOnControlledCreatureCostHandler
     }
 
     @Override
-    public void validate(CostContext context, PutCounterOnControlledCreatureCost cost, int xValue,
-                         CostObjects objects) {
+    public Optional<GameText> check(CostContext context, PutCounterOnControlledCreatureCost cost, int xValue,
+                                    CostObjects objects) {
         if (xValue < 0) {
-            throw new IllegalStateException("X can't be negative");
+            return Optional.of(GameText.plain("X can't be negative"));
         }
         if (objects.permanentIds().size() != 1) {
-            throw new IllegalStateException("Must put the counters on a creature you control"
-                    + PermanentTapPaymentSupport.forWhat(context));
+            return Optional.of(GameText.plain("Must put the counters on a creature you control"
+                    + PermanentTapPaymentSupport.forWhat(context)));
         }
         GameData gameData = context.gameData();
         UUID creatureId = objects.permanentIds().getFirst();
         Permanent creature = creatureId == null ? null : gameQueryService.findPermanentById(gameData, creatureId);
         if (creature == null) {
-            throw new IllegalStateException("Counter target not found on battlefield");
+            return Optional.of(GameText.plain("Counter target not found on battlefield"));
         }
         if (!context.payerId().equals(gameQueryService.findPermanentController(gameData, creatureId))) {
-            throw new IllegalStateException("Can only put a counter on a creature you control");
+            return Optional.of(GameText.plain("Can only put a counter on a creature you control"));
         }
-        check(context, cost, xValue, creature);
+        return checkCreature(context, cost, xValue, creature);
     }
 
-    private void check(CostContext context, PutCounterOnControlledCreatureCost cost, int xValue, Permanent chosen) {
+    private Optional<GameText> checkCreature(CostContext context, PutCounterOnControlledCreatureCost cost, int xValue,
+                                             Permanent chosen) {
         GameData gameData = context.gameData();
         if (!gameQueryService.isCreature(gameData, chosen)) {
-            throw new IllegalStateException("Counter target must be a creature");
+            return Optional.of(GameText.plain("Counter target must be a creature"));
         }
         if (amount(context, cost, xValue) > 0 && !support.canGet(gameData, chosen, cost.counterType())) {
-            throw new IllegalStateException("The chosen creature can't have "
-                    + CounterPaymentSupport.label(cost.counterType()) + " counters put on it");
+            return Optional.of(GameText.plain("The chosen creature can't have "
+                    + CounterPaymentSupport.label(cost.counterType()) + " counters put on it"));
         }
         if (gameQueryService.cantBeChosen(gameData, chosen)) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, chosen), " can't be chosen"));
+            return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, chosen), " can't be chosen"));
         }
+        return Optional.empty();
     }
 
     @Override
-    public void validateNext(CostContext context, PutCounterOnControlledCreatureCost cost, int xValue,
-                             List<UUID> chosenSoFar, Permanent chosen) {
+    public Optional<GameText> checkNext(CostContext context, PutCounterOnControlledCreatureCost cost, int xValue,
+                                        List<UUID> chosenSoFar, Permanent chosen) {
         if (!context.gameData().playerBattlefields.getOrDefault(context.payerId(), List.of()).contains(chosen)) {
-            throw new IllegalStateException("Can only put a counter on a creature you control");
+            return Optional.of(GameText.plain("Can only put a counter on a creature you control"));
         }
-        check(context, cost, xValue, chosen);
+        return checkCreature(context, cost, xValue, chosen);
     }
 
     @Override

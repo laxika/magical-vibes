@@ -2,12 +2,14 @@ package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ExileSourceEquipmentCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -55,10 +57,11 @@ public class ExileSourceEquipmentCostHandler implements CostHandler<ExileSourceE
 
     /** Checks that the one permanent named, the granting Equipment, is on the battlefield. */
     @Override
-    public void validate(CostContext context, ExileSourceEquipmentCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, ExileSourceEquipmentCost cost, int xValue, CostObjects objects) {
         if (equipment(context, objects) == null) {
-            throw new IllegalStateException("The granting Equipment is not on the battlefield");
+            return Optional.of(GameText.plain("The granting Equipment is not on the battlefield"));
         }
+        return Optional.empty();
     }
 
     @Override

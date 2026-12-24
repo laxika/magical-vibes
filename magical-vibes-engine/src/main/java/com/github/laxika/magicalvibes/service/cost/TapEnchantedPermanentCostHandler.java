@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Pays {@link TapEnchantedPermanentCost}: an Aura's ability taps the permanent the Aura enchants (Earthlore), whoever
@@ -60,7 +61,7 @@ public class TapEnchantedPermanentCostHandler implements CostHandler<TapEnchante
      * @throws GameActionException naming the Aura that enchants nothing or the permanent already tapped
      */
     @Override
-    public void validate(CostContext context, TapEnchantedPermanentCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, TapEnchantedPermanentCost cost, int xValue, CostObjects objects) {
         GameData gameData = context.gameData();
         Permanent enchanted = enchanted(context);
         if (enchanted == null) {
@@ -71,9 +72,10 @@ public class TapEnchantedPermanentCostHandler implements CostHandler<TapEnchante
                     " is not attached to a permanent"));
         }
         if (enchanted.isTapped()) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, enchanted),
+            return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, enchanted),
                     " is already tapped"));
         }
+        return Optional.empty();
     }
 
     @Override

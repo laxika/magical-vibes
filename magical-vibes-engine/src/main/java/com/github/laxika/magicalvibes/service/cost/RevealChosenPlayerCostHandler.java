@@ -5,11 +5,13 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.effect.RevealChosenPlayerCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -37,7 +39,7 @@ public class RevealChosenPlayerCostHandler implements CostHandler<RevealChosenPl
 
     @Override
     public boolean canPay(CostContext context, RevealChosenPlayerCost cost, int xValue) {
-        return cannotPayReason(context) == null;
+        return check(context, cost, xValue, CostObjects.NONE).isEmpty();
     }
 
     @Override
@@ -46,11 +48,15 @@ public class RevealChosenPlayerCostHandler implements CostHandler<RevealChosenPl
     }
 
     @Override
-    public void validate(CostContext context, RevealChosenPlayerCost cost, int xValue, CostObjects objects) {
-        String reason = cannotPayReason(context);
-        if (reason != null) {
-            throw new IllegalStateException(reason);
+    public Optional<GameText> check(CostContext context, RevealChosenPlayerCost cost, int xValue, CostObjects objects) {
+        ScopedChoices choices = choices(context);
+        if (choices.players().isEmpty()) {
+            return Optional.of(GameText.plain("No player was chosen as this permanent entered"));
         }
+        if (choices.playerChooser() != null && !choices.playerChooser().equals(context.payerId())) {
+            return Optional.of(GameText.plain("You didn't choose a player as this permanent entered"));
+        }
+        return Optional.empty();
     }
 
     @Override
@@ -65,16 +71,6 @@ public class RevealChosenPlayerCostHandler implements CostHandler<RevealChosenPl
         return PaidCost.NOTHING;
     }
 
-    private String cannotPayReason(CostContext context) {
-        ScopedChoices choices = choices(context);
-        if (choices.players().isEmpty()) {
-            return "No player was chosen as this permanent entered";
-        }
-        if (choices.playerChooser() != null && !choices.playerChooser().equals(context.payerId())) {
-            return "You didn't choose a player as this permanent entered";
-        }
-        return null;
-    }
 
     /** What the linked abilities of the cost's ability chose on its source. */
     private ScopedChoices choices(CostContext context) {

@@ -4,12 +4,14 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentFromSourceCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -69,20 +71,23 @@ public class UnattachEquipmentFromSourceCostHandler
     }
 
     @Override
-    public void validate(CostContext context, UnattachEquipmentFromSourceCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, UnattachEquipmentFromSourceCost cost, int xValue,
+                                    CostObjects objects) {
         if (objects.permanentIds().size() != 1
                 || !candidates(context, cost, xValue).permanentIds().contains(objects.permanentIds().getFirst())) {
-            throw new IllegalStateException("Choose an Equipment attached to the source");
+            return Optional.of(GameText.plain("Choose an Equipment attached to the source"));
         }
+        return Optional.empty();
     }
 
     @Override
-    public void validateNext(CostContext context, UnattachEquipmentFromSourceCost cost, int xValue,
-                             List<UUID> chosenSoFar, Permanent chosen) {
+    public Optional<GameText> checkNext(CostContext context, UnattachEquipmentFromSourceCost cost, int xValue,
+                                        List<UUID> chosenSoFar, Permanent chosen) {
         if (chosenSoFar.contains(chosen.getId())
                 || !candidates(context, cost, xValue).permanentIds().contains(chosen.getId())) {
-            throw new IllegalStateException("Choose an Equipment attached to the source");
+            return Optional.of(GameText.plain("Choose an Equipment attached to the source"));
         }
+        return Optional.empty();
     }
 
     @Override

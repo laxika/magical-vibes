@@ -3,12 +3,14 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.TapGrantingEquipmentCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -59,16 +61,17 @@ public class TapGrantingEquipmentCostHandler implements CostHandler<TapGrantingE
      * @throws IllegalStateException naming what is wrong
      */
     @Override
-    public void validate(CostContext context, TapGrantingEquipmentCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, TapGrantingEquipmentCost cost, int xValue, CostObjects objects) {
         GameData gameData = context.gameData();
         Permanent equipment = objects.permanentIds().size() != 1 ? null
                 : gameQueryService.findPermanentById(gameData, objects.permanentIds().getFirst());
         if (equipment == null) {
-            throw new IllegalStateException("The granting Equipment is not on the battlefield");
+            return Optional.of(GameText.plain("The granting Equipment is not on the battlefield"));
         }
         if (equipment.isTapped()) {
-            throw new IllegalStateException("The granting Equipment is already tapped");
+            return Optional.of(GameText.plain("The granting Equipment is already tapped"));
         }
+        return Optional.empty();
     }
 
     @Override

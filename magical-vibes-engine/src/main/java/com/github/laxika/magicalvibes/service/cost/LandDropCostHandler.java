@@ -3,10 +3,13 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.effect.LandDropCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+
+import java.util.Optional;
 
 /**
  * Pays {@link LandDropCost} ("pay {D}"): the payer uses up one of the lands they could still play this turn. Only the
@@ -42,12 +45,13 @@ public class LandDropCostHandler implements CostHandler<LandDropCost> {
     }
 
     @Override
-    public void validate(CostContext context, LandDropCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, LandDropCost cost, int xValue, CostObjects objects) {
         if (!canPay(context, cost, xValue)) {
-            throw new IllegalStateException(context.purpose() == CostPurpose.SPELL_CAST && context.source() != null
+            return Optional.of(GameText.plain(context.purpose() == CostPurpose.SPELL_CAST && context.source() != null
                     ? "No land drop available to cast " + context.source().getName()
-                    : "No land drop available");
+                    : "No land drop available"));
         }
+        return Optional.empty();
     }
 
     @Override

@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -26,6 +25,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -153,48 +153,46 @@ public class PermanentMovePaymentSupport {
     }
 
     /**
-     * The permanents {@code permanentIds} named to pay a cost, checked before anything is paid (CR 601.2h): each named
-     * once, on the battlefield, under the payer's control unless {@code anyController}, allowed to be chosen, and
-     * accepted by {@code fits} ({@code mismatch} says why not).
-     *
-     * @throws IllegalStateException naming what is wrong
+     * Why the permanents {@code permanentIds} named to pay a cost can't, asked before anything is paid (CR 601.2h),
+     * empty when they can: each is named once, on the battlefield, under the payer's control unless
+     * {@code anyController}, allowed to be chosen, and accepted by {@code fits} ({@code mismatch} says why not).
      */
-    public List<Permanent> chosen(CostContext context, List<UUID> permanentIds, boolean anyController,
-                                  Predicate<Permanent> fits, String mismatch) {
+    public Optional<GameText> check(CostContext context, List<UUID> permanentIds, boolean anyController,
+                                               Predicate<Permanent> fits, String mismatch) {
         if (new LinkedHashSet<>(permanentIds).size() != permanentIds.size()) {
-            throw new IllegalStateException("Duplicate permanents chosen" + PermanentTapPaymentSupport.forWhat(context));
+            return Optional.of(GameText.plain("Duplicate permanents chosen" + PermanentTapPaymentSupport.forWhat(context)));
         }
-        List<Permanent> chosen = new ArrayList<>();
         for (UUID permanentId : permanentIds) {
-            chosen.add(checkOne(context, permanentId, anyController, fits, mismatch));
+            Optional<GameText> refusal = checkOne(context, permanentId, anyController, fits, mismatch);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         }
-        return chosen;
+        return Optional.empty();
     }
 
     /**
-     * The permanent {@code permanentId} named to pay a cost, checked as {@link #chosen} checks each.
-     *
-     * @throws IllegalStateException naming what is wrong
+     * Why the one permanent {@code permanentId} can't be chosen to pay a cost, as {@link #check} asks of each.
      */
-    public Permanent checkOne(CostContext context, UUID permanentId, boolean anyController,
-                              Predicate<Permanent> fits, String mismatch) {
+    public Optional<GameText> checkOne(CostContext context, UUID permanentId, boolean anyController,
+                                            Predicate<Permanent> fits, String mismatch) {
         GameData gameData = context.gameData();
         Permanent permanent = permanentId == null ? null : gameQueryService.findPermanentById(gameData, permanentId);
         if (permanent == null) {
-            throw new IllegalStateException("Chosen permanent not found on battlefield");
+            return Optional.of(GameText.plain("Chosen permanent not found on battlefield"));
         }
         if (!anyController && !context.payerId().equals(
                 gameQueryService.findPermanentController(gameData, permanentId))) {
-            throw new IllegalStateException("Can only choose permanents you control"
-                    + PermanentTapPaymentSupport.forWhat(context));
+            return Optional.of(GameText.plain("Can only choose permanents you control"
+                    + PermanentTapPaymentSupport.forWhat(context)));
         }
         if (gameQueryService.cantBeChosen(gameData, permanent)) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, permanent), " can't be chosen"));
+            return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, permanent), " can't be chosen"));
         }
         if (!fits.test(permanent)) {
-            throw new IllegalStateException(mismatch);
+            return Optional.of(GameText.plain(mismatch));
         }
-        return permanent;
+        return Optional.empty();
     }
 
     /** The permanents {@code permanentIds} names that are on the battlefield, in that order. */

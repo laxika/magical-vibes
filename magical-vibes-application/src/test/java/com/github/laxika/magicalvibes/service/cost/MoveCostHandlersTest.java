@@ -19,6 +19,8 @@ import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentFromSourceCo
 import com.github.laxika.magicalvibes.model.effect.UnattachSourceEquipmentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -32,7 +34,6 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The cost handlers that move permanents off the battlefield or unattach Equipment, and their shared
@@ -59,7 +60,7 @@ class MoveCostHandlersTest extends BaseCardTest {
         AtomicReference<PaidCost> paid = new AtomicReference<>();
         harness.inMutationScope(() -> {
             CostObjects objects = CostObjects.permanents(permanentIds);
-            handler(cost).validate(context, cost, xValue, objects);
+            GameActionException.throwIfPresent(handler(cost).check(context, cost, xValue, objects));
             paid.set(handler(cost).pay(context, cost, xValue, objects));
         });
         return paid.get();
@@ -122,12 +123,12 @@ class MoveCostHandlersTest extends BaseCardTest {
             Card spell = new GrizzlyBears();
             CostContext cast = CostContext.spellCast(gd, player1, spell);
 
-            assertThatThrownBy(() -> handler(twoCreatures).validate(cast, twoCreatures, 0,
-                    CostObjects.permanents(List.of(bears.getId(), forest.getId()))))
-                    .hasMessageContaining("does not match the return cost");
-            assertThatThrownBy(() -> handler(twoCreatures).validate(cast, twoCreatures, 0,
-                    CostObjects.permanents(List.of(bears.getId()))))
-                    .hasMessageContaining("Must return exactly 2 permanents");
+            assertThat(handler(twoCreatures).check(cast, twoCreatures, 0,
+                    CostObjects.permanents(List.of(bears.getId(), forest.getId()))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("does not match the return cost"));
+            assertThat(handler(twoCreatures).check(cast, twoCreatures, 0,
+                    CostObjects.permanents(List.of(bears.getId()))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Must return exactly 2 permanents"));
         }
 
         @Test
@@ -283,9 +284,9 @@ class MoveCostHandlersTest extends BaseCardTest {
             pay(cost, activation(creature), 0, List.of(equipment.getId()));
 
             assertThat(equipment.isAttached()).isFalse();
-            assertThatThrownBy(() -> handler(cost).validate(activation(creature), cost, 0,
-                    CostObjects.permanents(List.of(equipment.getId()))))
-                    .hasMessage("The granting Equipment is not attached");
+            assertThat(handler(cost).check(activation(creature), cost, 0,
+                    CostObjects.permanents(List.of(equipment.getId()))).map(GameText::renderPublic))
+                    .contains("The granting Equipment is not attached");
         }
 
         @Test
@@ -299,9 +300,9 @@ class MoveCostHandlersTest extends BaseCardTest {
             pay(cost, activation(creature), 0, List.of(equipment.getId()));
 
             assertThat(gd.getPlayerExiledCards(player1.getId())).contains(equipment.getCard());
-            assertThatThrownBy(() -> handler(cost).validate(activation(creature), cost, 0,
-                    CostObjects.permanents(List.of(equipment.getId()))))
-                    .hasMessage("The granting Equipment is not on the battlefield");
+            assertThat(handler(cost).check(activation(creature), cost, 0,
+                    CostObjects.permanents(List.of(equipment.getId()))).map(GameText::renderPublic))
+                    .contains("The granting Equipment is not on the battlefield");
         }
     }
 }

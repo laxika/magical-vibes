@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -24,6 +23,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -129,66 +129,62 @@ public class PermanentTapPaymentSupport {
     }
 
     /**
-     * The permanents {@code permanentIds} named to pay a tap cost, checked before anything is paid (CR 601.2h): each
-     * named once, on the battlefield under the payer's control, untapped, able to become tapped, not the source when
-     * {@code excludeSource}, accepted by {@code fits} ({@code mismatch} says why not) and allowed to be chosen.
-     *
-     * @throws IllegalStateException naming what is wrong
+     * Why the permanents {@code permanentIds} named to pay a tap cost can't, asked before anything is paid (CR 601.2h),
+     * empty when they can: each is named once, on the battlefield under the payer's control, untapped, able to become
+     * tapped, not the source when {@code excludeSource}, accepted by {@code fits} ({@code mismatch} says why not) and
+     * allowed to be chosen.
      */
-    public List<Permanent> chosen(CostContext context, List<UUID> permanentIds, Predicate<Permanent> fits,
-                                  boolean excludeSource, String mismatch) {
-        GameData gameData = context.gameData();
+    public Optional<GameText> check(CostContext context, List<UUID> permanentIds, Predicate<Permanent> fits,
+                                               boolean excludeSource, String mismatch) {
         Set<UUID> seen = new HashSet<>();
-        List<Permanent> chosen = new ArrayList<>();
         for (UUID id : permanentIds) {
             if (!seen.add(id)) {
-                throw new IllegalStateException("Duplicate permanents chosen to tap" + forWhat(context));
+                return Optional.of(GameText.plain("Duplicate permanents chosen to tap" + forWhat(context)));
             }
-            chosen.add(checkOne(context, gameData, id, fits, excludeSource, mismatch));
+            Optional<GameText> refusal = checkOne(context, id, fits, excludeSource, mismatch);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         }
-        return chosen;
+        return Optional.empty();
     }
 
-    /** Checks the one permanent {@code permanentId} as {@link #chosen} checks each. */
-    public Permanent checkOne(CostContext context, UUID permanentId, Predicate<Permanent> fits,
-                              boolean excludeSource, String mismatch) {
-        return checkOne(context, context.gameData(), permanentId, fits, excludeSource, mismatch);
-    }
-
-    private Permanent checkOne(CostContext context, GameData gameData, UUID id, Predicate<Permanent> fits,
-                               boolean excludeSource, String mismatch) {
+    /** Why the one permanent {@code id} can't be tapped for the cost, as {@link #check} asks of each. */
+    public Optional<GameText> checkOne(CostContext context, UUID id, Predicate<Permanent> fits, boolean excludeSource,
+                                       String mismatch) {
+        GameData gameData = context.gameData();
         Permanent permanent = id == null ? null : gameQueryService.findPermanentById(gameData, id);
         if (permanent == null) {
-            throw new IllegalStateException("Permanent to tap not found on battlefield");
+            return Optional.of(GameText.plain("Permanent to tap not found on battlefield"));
         }
         if (!context.payerId().equals(gameQueryService.findPermanentController(gameData, id))) {
-            throw new IllegalStateException(context.purpose() == CostPurpose.SPELL_CAST
+            return Optional.of(GameText.plain(context.purpose() == CostPurpose.SPELL_CAST
                     ? "Can only tap permanents you control" + forWhat(context)
-                    : "Must choose a permanent you control");
+                    : "Must choose a permanent you control"));
         }
         if (permanent.isTapped()) {
-            throw new IllegalStateException(context.purpose() == CostPurpose.SPELL_CAST
+            return Optional.of(GameText.plain(context.purpose() == CostPurpose.SPELL_CAST
                     ? "Cannot tap an already tapped permanent" + forWhat(context)
-                    : "Permanent is already tapped");
+                    : "Permanent is already tapped"));
         }
         if (permanent.isTapRestrictedUnlessAttacking()) {
             if (context.purpose() == CostPurpose.SPELL_CAST && context.source() != null) {
-                throw new GameActionException(GameText.builder().text("Cannot tap ")
+                return Optional.of(GameText.builder().text("Cannot tap ")
                         .ref(FaceDownVisibility.ref(gameData, permanent))
                         .text(" for " + context.source().getName() + " unless it is attacking").build());
             }
-            throw new IllegalStateException("Permanent can't become tapped unless it is attacking");
+            return Optional.of(GameText.plain("Permanent can't become tapped unless it is attacking"));
         }
         if (excludeSource && id.equals(context.sourcePermanentId())) {
-            throw new IllegalStateException("Cannot tap the source permanent for this cost");
+            return Optional.of(GameText.plain("Cannot tap the source permanent for this cost"));
         }
         if (!fits.test(permanent)) {
-            throw new IllegalStateException(mismatch);
+            return Optional.of(GameText.plain(mismatch));
         }
         if (gameQueryService.cantBeChosen(gameData, permanent)) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, permanent), " can't be chosen"));
+            return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, permanent), " can't be chosen"));
         }
-        return permanent;
+        return Optional.empty();
     }
 
     /** The permanents {@code permanentIds} still on the battlefield, in order. */

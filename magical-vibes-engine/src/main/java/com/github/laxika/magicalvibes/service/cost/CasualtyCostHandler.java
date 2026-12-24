@@ -3,12 +3,14 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CasualtyCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -49,23 +51,23 @@ public class CasualtyCostHandler implements CostHandler<CasualtyCost> {
 
     /**
      * Checks the creature a spell names for its casualty, if any, with the messages a caster reads
-     * ({@link PermanentSacrificePaymentSupport#chosenForSpell}).
+     * ({@link PermanentSacrificePaymentSupport#checkChosenForSpell}).
      */
     @Override
-    public void validate(CostContext context, CasualtyCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, CasualtyCost cost, int xValue, CostObjects objects) {
         List<UUID> ids = objects.permanentIds();
         if (ids.isEmpty()) {
-            return;
+            return Optional.empty();
         }
         if (ids.size() > 1) {
-            throw new IllegalStateException("Casualty sacrifices one creature");
+            return Optional.of(GameText.plain("Casualty sacrifices one creature"));
         }
         GameData gameData = context.gameData();
         String spell = context.source() == null ? "this spell" : context.source().getName();
         if (!gameQueryService.canSacrificeCreaturesForCosts(gameData)) {
-            throw new IllegalStateException("Players can't sacrifice creatures to cast " + spell);
+            return Optional.of(GameText.plain("Players can't sacrifice creatures to cast " + spell));
         }
-        PermanentSacrificePaymentSupport.chosenForSpell(gameData, gameQueryService, context.payer(),
+        return PermanentSacrificePaymentSupport.checkChosenForSpell(gameData, gameQueryService, context.payer(),
                 context.source(), ids.getFirst(), description(cost, xValue),
                 permanent -> qualifies(gameData, cost, xValue, permanent));
     }

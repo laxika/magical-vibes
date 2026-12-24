@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.stereotype.Component;
 
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -82,42 +84,43 @@ public class ExileCardsFromGraveyardCostHandler implements CostHandler<ExileCard
     }
 
     @Override
-    public void validate(CostContext context, ExileCardsFromGraveyardCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, ExileCardsFromGraveyardCost cost, int xValue, CostObjects objects) {
         if (cost.allForm()) {
-            return;
+            return Optional.empty();
         }
         List<Card> cards = objects.graveyardCards();
         Set<Card> distinct = identitySet(cards);
         if (distinct.size() != cards.size()) {
-            throw new IllegalStateException("Duplicate graveyard cards chosen to exile" + suffix(context));
+            return Optional.of(GameText.plain("Duplicate graveyard cards chosen to exile" + suffix(context)));
         }
         switch (cost.form()) {
             case EXACTLY -> {
                 if (cards.size() != cost.count()) {
-                    throw new IllegalStateException(mustExile(context, cost, "exactly " + cost.count()));
+                    return Optional.of(GameText.plain(mustExile(context, cost, "exactly " + cost.count())));
                 }
             }
             case X -> {
                 if (cards.size() != xValue || (cost.requireAtLeastOne() && cards.isEmpty())) {
-                    throw new IllegalStateException(mustExile(context, cost,
-                            cost.requireAtLeastOne() && xValue < 1 ? "one or more" : "exactly " + xValue));
+                    return Optional.of(GameText.plain(mustExile(context, cost,
+                            cost.requireAtLeastOne() && xValue < 1 ? "one or more" : "exactly " + xValue)));
                 }
             }
             case ANY_NUMBER -> {
                 if (cards.size() > cost.maxCards()) {
-                    throw new IllegalStateException("Cannot exile more than " + cost.maxCards()
-                            + " card(s) from your graveyard" + suffix(context));
+                    return Optional.of(GameText.plain("Cannot exile more than " + cost.maxCards()
+                            + " card(s) from your graveyard" + suffix(context)));
                 }
             }
             default -> throw new IllegalStateException("Unexpected form " + cost.form());
         }
         if (!identitySet(candidates(context, cost, xValue).graveyardCards()).containsAll(distinct)) {
-            throw new IllegalStateException(mustExile(context, cost, ""));
+            return Optional.of(GameText.plain(mustExile(context, cost, "")));
         }
         if (cost.fromSingleGraveyard() && cards.stream()
                 .map(card -> GraveyardCardPaymentSupport.graveyardOwnerOf(context.gameData(), card)).distinct().count() > 1) {
-            throw new IllegalStateException("The cards chosen to exile must come from a single graveyard");
+            return Optional.of(GameText.plain("The cards chosen to exile must come from a single graveyard"));
         }
+        return Optional.empty();
     }
 
     @Override

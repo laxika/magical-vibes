@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnOpponentCreatureCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -62,16 +64,17 @@ public class PutCounterOnOpponentCreatureCostHandler implements CostHandler<PutC
     }
 
     @Override
-    public void validate(CostContext context, PutCounterOnOpponentCreatureCost cost, int xValue,
-                         CostObjects objects) {
+    public Optional<GameText> check(CostContext context, PutCounterOnOpponentCreatureCost cost, int xValue,
+                                    CostObjects objects) {
         List<UUID> ids = objects.permanentIds();
         if (ids.isEmpty() || (ids.size() != 1 && ids.size() != cost.count())) {
-            throw new IllegalStateException("Must choose a creature an opponent controls for each counter");
+            return Optional.of(GameText.plain("Must choose a creature an opponent controls for each counter"));
         }
         List<UUID> candidates = candidates(context, cost, xValue).permanentIds();
         if (!candidates.containsAll(ids)) {
-            throw new IllegalStateException("Must choose a creature an opponent controls that can get the counter");
+            return Optional.of(GameText.plain("Must choose a creature an opponent controls that can get the counter"));
         }
+        return Optional.empty();
     }
 
     @Override

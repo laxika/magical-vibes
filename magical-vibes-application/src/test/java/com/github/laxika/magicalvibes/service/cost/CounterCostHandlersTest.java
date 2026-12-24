@@ -18,6 +18,8 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPe
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveOneOrMoreCountersFromControlledPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -59,7 +61,7 @@ class CounterCostHandlersTest extends BaseCardTest {
     private <C extends CostEffect> PaidCost pay(C cost, CostContext context, int xValue, CostObjects objects) {
         AtomicReference<PaidCost> paid = new AtomicReference<>();
         harness.inMutationScope(() -> {
-            handler(cost).validate(context, cost, xValue, objects);
+            GameActionException.throwIfPresent(handler(cost).check(context, cost, xValue, objects));
             paid.set(handler(cost).pay(context, cost, xValue, objects));
         });
         return paid.get();
@@ -104,10 +106,9 @@ class CounterCostHandlersTest extends BaseCardTest {
             Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
             Permanent keepers = harness.addToBattlefieldAndReturn(player1, new MelirasKeepers());
 
-            assertThatThrownBy(() -> handler(minusCounter).validate(activation(forest), minusCounter, 0,
-                    CostObjects.permanents(List.of(keepers.getId()))))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't have -1/-1 counters put on it");
+            assertThat(handler(minusCounter).check(activation(forest), minusCounter, 0,
+                    CostObjects.permanents(List.of(keepers.getId()))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("can't have -1/-1 counters put on it"));
         }
 
         @Test
@@ -136,9 +137,8 @@ class CounterCostHandlersTest extends BaseCardTest {
             PutCounterOnSourceCost cost = new PutCounterOnSourceCost(CounterType.MINUS_ONE_MINUS_ONE, 1);
 
             assertThat(handler(cost).canPay(activation(keepers), cost, 0)).isFalse();
-            assertThatThrownBy(() -> handler(cost).validate(activation(keepers), cost, 0, CostObjects.NONE))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("an't be put on this permanent");
+            assertThat(handler(cost).check(activation(keepers), cost, 0, CostObjects.NONE).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("an't be put on this permanent"));
         }
 
         @Test
@@ -309,9 +309,8 @@ class CounterCostHandlersTest extends BaseCardTest {
             RemoveCounterFromSourceCost three = new RemoveCounterFromSourceCost(3, CounterType.CHARGE);
 
             assertThat(handler(three).canPay(activation(bears), three, 0)).isFalse();
-            assertThatThrownBy(() -> handler(three).validate(activation(bears), three, 0, CostObjects.NONE))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Not enough counters to remove (need 3, have 2)");
+            assertThat(handler(three).check(activation(bears), three, 0, CostObjects.NONE).map(GameText::renderPublic))
+                    .contains("Not enough counters to remove (need 3, have 2)");
         }
 
         @Test

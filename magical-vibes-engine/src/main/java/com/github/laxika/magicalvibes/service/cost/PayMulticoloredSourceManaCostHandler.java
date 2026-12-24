@@ -3,7 +3,10 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.effect.PayMulticoloredSourceManaCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import org.springframework.stereotype.Component;
+
+import java.util.Optional;
 
 /**
  * Pays {@link PayMulticoloredSourceManaCost}, the playtest {Z}: one mana in its payer's pool that a source able to
@@ -30,10 +33,12 @@ public class PayMulticoloredSourceManaCostHandler implements CostHandler<PayMult
     }
 
     @Override
-    public void validate(CostContext context, PayMulticoloredSourceManaCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, PayMulticoloredSourceManaCost cost, int xValue,
+                                    CostObjects objects) {
         if (!canPay(context, cost, xValue)) {
-            throw new IllegalStateException("One mana must come from a source that could produce two or more colors");
+            return Optional.of(GameText.plain("One mana must come from a source that could produce two or more colors"));
         }
+        return Optional.empty();
     }
 
     @Override

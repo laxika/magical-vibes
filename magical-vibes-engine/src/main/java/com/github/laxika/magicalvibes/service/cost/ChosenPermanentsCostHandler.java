@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -30,11 +32,9 @@ public interface ChosenPermanentsCostHandler<C extends CostEffect> extends CostH
     }
 
     /**
-     * Checks that {@code chosen} may be chosen next once {@code chosenSoFar} are.
-     *
-     * @throws IllegalStateException naming what is wrong
+     * Why {@code chosen} can't be chosen next once {@code chosenSoFar} are, empty when it can.
      */
-    void validateNext(CostContext context, C cost, int xValue, List<UUID> chosenSoFar, Permanent chosen);
+    Optional<GameText> checkNext(CostContext context, C cost, int xValue, List<UUID> chosenSoFar, Permanent chosen);
 
     /** How much of {@link #count} choosing {@code chosen} pays: one permanent, unless the cost counts otherwise. */
     default int weight(CostContext context, C cost, Permanent chosen) {

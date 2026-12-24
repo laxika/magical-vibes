@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import org.springframework.context.annotation.Lazy;
@@ -11,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Pays {@link ExileTopCardOfLibraryCost}: the payer exiles the top N cards of their library together, one batch of
@@ -45,15 +48,16 @@ public class ExileTopCardOfLibraryCostHandler implements CostHandler<ExileTopCar
     }
 
     @Override
-    public void validate(CostContext context, ExileTopCardOfLibraryCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, ExileTopCardOfLibraryCost cost, int xValue, CostObjects objects) {
         if (!canPay(context, cost, xValue)) {
-            throw new IllegalStateException("Not enough cards in library to exile (need " + cost.count() + ")");
+            return Optional.of(GameText.plain("Not enough cards in library to exile (need " + cost.count() + ")"));
         }
+        return Optional.empty();
     }
 
     @Override
     public PaidCost pay(CostContext context, ExileTopCardOfLibraryCost cost, int xValue, CostObjects objects) {
-        validate(context, cost, xValue, objects);
+        GameActionException.throwIfPresent(check(context, cost, xValue, objects));
         GameData gameData = context.gameData();
         List<Card> deck = gameData.playerDecks.get(context.payerId());
         List<Card> exiled = new ArrayList<>(deck.subList(0, cost.count()));

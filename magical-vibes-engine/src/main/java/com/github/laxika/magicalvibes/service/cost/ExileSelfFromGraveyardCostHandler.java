@@ -2,9 +2,11 @@ package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Pays {@link ExileSelfFromGraveyardCost}: the card whose ability is activated from its owner's graveyard exiles itself
@@ -37,10 +39,11 @@ public class ExileSelfFromGraveyardCostHandler implements CostHandler<ExileSelfF
     }
 
     @Override
-    public void validate(CostContext context, ExileSelfFromGraveyardCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, ExileSelfFromGraveyardCost cost, int xValue, CostObjects objects) {
         if (!canPay(context, cost, xValue)) {
-            throw new IllegalStateException("The card is no longer in a graveyard to exile");
+            return Optional.of(GameText.plain("The card is no longer in a graveyard to exile"));
         }
+        return Optional.empty();
     }
 
     @Override

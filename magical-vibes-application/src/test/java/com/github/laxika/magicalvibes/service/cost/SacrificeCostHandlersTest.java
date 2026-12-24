@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -37,7 +38,6 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The sacrifice cost handlers and their shared {@link PermanentSacrificePaymentSupport}: which permanents they offer,
@@ -117,10 +117,9 @@ class SacrificeCostHandlersTest extends BaseCardTest {
             SacrificeSourceEquipmentCost cost = new SacrificeSourceEquipmentCost();
 
             assertThat(handler(cost).candidates(activation(bears), cost, 0).permanentIds()).isEmpty();
-            assertThatThrownBy(() -> handler(cost).validate(activation(bears), cost, 0,
-                    CostObjects.permanents(List.of(equipment.getId()))))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("You cannot sacrifice an Equipment you do not control");
+            assertThat(handler(cost).check(activation(bears), cost, 0,
+                    CostObjects.permanents(List.of(equipment.getId()))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("You cannot sacrifice an Equipment you do not control"));
         }
     }
 
@@ -184,9 +183,9 @@ class SacrificeCostHandlersTest extends BaseCardTest {
             SacrificePermanentCost cost = SacrificePermanentCost.creature();
             CostContext context = CostContext.spellCast(gd, player1, new GrizzlyBears());
 
-            assertThatThrownBy(() -> handler(cost).validate(context, cost, 0,
-                    CostObjects.permanents(List.of(forest.getId()))))
-                    .hasMessageContaining("Sacrifice target must be");
+            assertThat(handler(cost).check(context, cost, 0,
+                    CostObjects.permanents(List.of(forest.getId()))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Sacrifice target must be"));
         }
 
         @Test
@@ -253,9 +252,9 @@ class SacrificeCostHandlersTest extends BaseCardTest {
 
             assertThat(handler(cost).candidates(activation(giant), cost, 0).permanentIds())
                     .containsExactly(giant.getId());
-            assertThatThrownBy(() -> handler(cost).validate(activation(giant), cost, 0,
-                    CostObjects.permanents(List.of(bears.getId()))))
-                    .hasMessageContaining("Only this permanent");
+            assertThat(handler(cost).check(activation(giant), cost, 0,
+                    CostObjects.permanents(List.of(bears.getId()))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Only this permanent"));
             assertThat(handler(cost).canPay(CostContext.activation(gd, player2, giant.getCard(), giant.getId()),
                     cost, 0)).isFalse();
 
@@ -315,9 +314,9 @@ class SacrificeCostHandlersTest extends BaseCardTest {
             assertThat(handler(cost).canPay(context, cost, 0)).isTrue();
             assertThat(handler(new SacrificeCreaturesWithTotalPowerCost(6)).canPay(context,
                     new SacrificeCreaturesWithTotalPowerCost(6), 0)).isFalse();
-            assertThatThrownBy(() -> handler(cost).validate(context, cost, 0,
-                    CostObjects.permanents(List.of(giant.getId()))))
-                    .hasMessageContaining("total power below 4");
+            assertThat(handler(cost).check(context, cost, 0,
+                    CostObjects.permanents(List.of(giant.getId()))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("total power below 4"));
 
             pay(cost, context, 0, CostObjects.permanents(List.of(bears.getId(), giant.getId())));
 

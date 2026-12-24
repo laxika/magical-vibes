@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.RemoveOneOrMoreCountersFromSourceCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
@@ -26,14 +28,14 @@ public class RemoveOneOrMoreCountersFromSourceCostHandler
     }
 
     @Override
-    public void validate(CostContext context, RemoveOneOrMoreCountersFromSourceCost cost, int xValue,
-                         CostObjects objects) {
+    public Optional<GameText> check(CostContext context, RemoveOneOrMoreCountersFromSourceCost cost, int xValue,
+                                    CostObjects objects) {
         Permanent source = support.source(context, objects);
         int available = source == null ? 0 : support.removableCount(context.gameData(), source, allows(cost));
         if (source != null && (xValue < 1 || xValue > available)) {
-            throw new IllegalStateException("Must remove between one and " + available + " counters");
+            return Optional.of(GameText.plain("Must remove between one and " + available + " counters"));
         }
-        super.validate(context, cost, xValue, objects);
+        return super.check(context, cost, xValue, objects);
     }
 
     @Override

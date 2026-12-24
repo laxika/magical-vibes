@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.effect.RevealHandCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+
+import java.util.Optional;
 
 /** Pays {@link RevealHandCost}: its payer reveals their whole hand to every player, an empty one too. */
 @Component
@@ -31,7 +34,8 @@ public class RevealHandCostHandler implements CostHandler<RevealHandCost> {
     }
 
     @Override
-    public void validate(CostContext context, RevealHandCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, RevealHandCost cost, int xValue, CostObjects objects) {
+        return Optional.empty();
     }
 
     @Override

@@ -2,9 +2,11 @@ package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -50,24 +52,25 @@ public class ReturnPermanentToHandCostHandler implements ChosenPermanentsCostHan
     }
 
     @Override
-    public void validate(CostContext context, ReturnPermanentToHandCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, ReturnPermanentToHandCost cost, int xValue, CostObjects objects) {
         List<UUID> ids = objects.permanentIds();
         if (!cost.anyNumber() && ids.size() != count(context, cost, xValue)) {
-            throw new IllegalStateException(ids.isEmpty()
+            return Optional.of(GameText.plain(ids.isEmpty()
                     ? "Must return a permanent you control" + PermanentTapPaymentSupport.forWhat(context)
-                    : "Must return exactly " + cost.count() + " permanents" + PermanentTapPaymentSupport.forWhat(context));
+                    : "Must return exactly " + cost.count() + " permanents" + PermanentTapPaymentSupport.forWhat(context)));
         }
-        support.chosen(context, ids, cost.anyController(), fits(context, cost),
+        return support.check(context, ids, cost.anyController(), fits(context, cost),
                 "Return target does not match the return cost" + ofWhat(context));
     }
 
     @Override
-    public void validateNext(CostContext context, ReturnPermanentToHandCost cost, int xValue, List<UUID> chosenSoFar,
-                             Permanent chosen) {
+    public Optional<GameText> checkNext(CostContext context, ReturnPermanentToHandCost cost, int xValue,
+                                        List<UUID> chosenSoFar,
+                                        Permanent chosen) {
         if (chosenSoFar.contains(chosen.getId())) {
-            throw new IllegalStateException("Permanent was already chosen for this cost");
+            return Optional.of(GameText.plain("Permanent was already chosen for this cost"));
         }
-        support.checkOne(context, chosen.getId(), cost.anyController(), fits(context, cost),
+        return support.checkOne(context, chosen.getId(), cost.anyController(), fits(context, cost),
                 "Must return a matching permanent");
     }
 

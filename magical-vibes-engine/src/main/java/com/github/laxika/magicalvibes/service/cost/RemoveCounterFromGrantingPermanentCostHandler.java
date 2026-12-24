@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromGrantingPermanentCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
@@ -25,19 +27,19 @@ public class RemoveCounterFromGrantingPermanentCostHandler
         return RemoveCounterFromGrantingPermanentCost.class;
     }
 
-    /** The granting permanent is named by the activation, so only {@link #validate} judges it. */
+    /** The granting permanent is named by the activation, so only {@link #check} judges it. */
     @Override
     public boolean canPay(CostContext context, RemoveCounterFromGrantingPermanentCost cost, int xValue) {
         return true;
     }
 
     @Override
-    public void validate(CostContext context, RemoveCounterFromGrantingPermanentCost cost, int xValue,
-                         CostObjects objects) {
+    public Optional<GameText> check(CostContext context, RemoveCounterFromGrantingPermanentCost cost, int xValue,
+                                    CostObjects objects) {
         if (objects.permanentIds().isEmpty()) {
-            throw new IllegalStateException(missingSourceMessage());
+            return Optional.of(GameText.plain(missingSourceMessage()));
         }
-        super.validate(context, cost, xValue, objects);
+        return super.check(context, cost, xValue, objects);
     }
 
     @Override

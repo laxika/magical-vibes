@@ -2,11 +2,13 @@ package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -53,22 +55,22 @@ public class ExilePermanentCostHandler implements ChosenPermanentsCostHandler<Ex
     }
 
     @Override
-    public void validate(CostContext context, ExilePermanentCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, ExilePermanentCost cost, int xValue, CostObjects objects) {
         if (objects.permanentIds().size() != 1) {
-            throw new IllegalStateException("Must exile " + cost.description()
-                    + PermanentTapPaymentSupport.forWhat(context));
+            return Optional.of(GameText.plain("Must exile " + cost.description()
+                    + PermanentTapPaymentSupport.forWhat(context)));
         }
-        support.chosen(context, objects.permanentIds(), false, fits(context, cost),
+        return support.check(context, objects.permanentIds(), false, fits(context, cost),
                 "Must exile a permanent matching: " + cost.description());
     }
 
     @Override
-    public void validateNext(CostContext context, ExilePermanentCost cost, int xValue, List<UUID> chosenSoFar,
-                             Permanent chosen) {
+    public Optional<GameText> checkNext(CostContext context, ExilePermanentCost cost, int xValue, List<UUID> chosenSoFar,
+                                        Permanent chosen) {
         if (chosenSoFar.contains(chosen.getId())) {
-            throw new IllegalStateException("Permanent was already chosen for this cost");
+            return Optional.of(GameText.plain("Permanent was already chosen for this cost"));
         }
-        support.checkOne(context, chosen.getId(), false, fits(context, cost),
+        return support.checkOne(context, chosen.getId(), false, fits(context, cost),
                 "Must exile a permanent matching: " + cost.description());
     }
 

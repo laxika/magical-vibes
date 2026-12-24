@@ -4,10 +4,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.HandCardCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -65,28 +67,29 @@ public abstract class HandCardCostHandler<C extends HandCardCost> implements Cos
     }
 
     @Override
-    public void validate(CostContext context, C cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, C cost, int xValue, CostObjects objects) {
         List<Card> cards = objects.handCards();
         int required = cost.requiredCount(xValue);
         if (cost.exactCount() && cards.size() != required) {
-            throw new IllegalStateException(mustPayMessage(context, cost, required));
+            return Optional.of(GameText.plain(mustPayMessage(context, cost, required)));
         }
         Set<Card> distinct = Collections.newSetFromMap(new IdentityHashMap<>());
         distinct.addAll(cards);
         if (distinct.size() != cards.size()) {
-            throw new IllegalStateException("Duplicate cards chosen to " + cost.payVerb()
-                    + suffix(context));
+            return Optional.of(GameText.plain("Duplicate cards chosen to " + cost.payVerb()
+                    + suffix(context)));
         }
         Set<Card> candidates = Collections.newSetFromMap(new IdentityHashMap<>());
         candidates.addAll(eligible(context, cost, xValue));
         if (!candidates.containsAll(cards) || (discards(cost) && !cards.isEmpty() && !support.canDiscard(context))) {
-            throw new IllegalStateException(mustPayMessage(context, cost, cost.exactCount() ? required : 1));
+            return Optional.of(GameText.plain(mustPayMessage(context, cost, cost.exactCount() ? required : 1)));
         }
         if (cost.sameName() && cards.size() > 1
                 && !CardNames.oneNameGroup(cards.size(), List.of(), cards.stream().map(CardNames::of).toList())) {
-            throw new IllegalStateException("The cards chosen to " + cost.payVerb() + " must share a name"
-                    + suffix(context));
+            return Optional.of(GameText.plain("The cards chosen to " + cost.payVerb() + " must share a name"
+                    + suffix(context)));
         }
+        return Optional.empty();
     }
 
     @Override

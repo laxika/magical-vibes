@@ -4,11 +4,13 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.rules.CrewEvent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -54,23 +56,24 @@ public class TapMultiplePermanentsCostHandler implements ChosenPermanentsCostHan
     }
 
     @Override
-    public void validate(CostContext context, TapMultiplePermanentsCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, TapMultiplePermanentsCost cost, int xValue, CostObjects objects) {
         int required = count(context, cost, xValue);
         if (objects.permanentIds().size() != required) {
-            throw new IllegalStateException("Must tap " + required + " permanents"
-                    + PermanentTapPaymentSupport.forWhat(context));
+            return Optional.of(GameText.plain("Must tap " + required + " permanents"
+                    + PermanentTapPaymentSupport.forWhat(context)));
         }
-        support.chosen(context, objects.permanentIds(), fits(context, cost), cost.excludeSource(),
+        return support.check(context, objects.permanentIds(), fits(context, cost), cost.excludeSource(),
                 "Permanent does not match the tap cost" + ofWhat(context));
     }
 
     @Override
-    public void validateNext(CostContext context, TapMultiplePermanentsCost cost, int xValue, List<UUID> chosenSoFar,
-                             Permanent chosen) {
+    public Optional<GameText> checkNext(CostContext context, TapMultiplePermanentsCost cost, int xValue,
+                                        List<UUID> chosenSoFar,
+                                        Permanent chosen) {
         if (chosenSoFar.contains(chosen.getId())) {
-            throw new IllegalStateException("Permanent was already chosen for this cost");
+            return Optional.of(GameText.plain("Permanent was already chosen for this cost"));
         }
-        support.checkOne(context, chosen.getId(), fits(context, cost), cost.excludeSource(),
+        return support.checkOne(context, chosen.getId(), fits(context, cost), cost.excludeSource(),
                 "Permanent does not match the required predicate");
     }
 

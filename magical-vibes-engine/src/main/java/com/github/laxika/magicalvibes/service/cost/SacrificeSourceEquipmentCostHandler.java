@@ -2,12 +2,14 @@ package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSourceEquipmentCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -60,18 +62,20 @@ public class SacrificeSourceEquipmentCostHandler implements CostHandler<Sacrific
      * may be sacrificed for costs.
      */
     @Override
-    public void validate(CostContext context, SacrificeSourceEquipmentCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, SacrificeSourceEquipmentCost cost, int xValue,
+                                    CostObjects objects) {
         Permanent equipment = equipment(context, objects);
         if (equipment == null) {
-            throw new IllegalStateException("The granting Equipment is not on the battlefield");
+            return Optional.of(GameText.plain("The granting Equipment is not on the battlefield"));
         }
         if (!context.payerId().equals(gameQueryService.findPermanentController(context.gameData(),
                 equipment.getId()))) {
-            throw new IllegalStateException("You cannot sacrifice an Equipment you do not control");
+            return Optional.of(GameText.plain("You cannot sacrifice an Equipment you do not control"));
         }
         if (!gameQueryService.canSacrificePermanentForCosts(context.gameData(), equipment)) {
-            throw new IllegalStateException("Players can't sacrifice this Equipment to activate abilities");
+            return Optional.of(GameText.plain("Players can't sacrifice this Equipment to activate abilities"));
         }
+        return Optional.empty();
     }
 
     @Override

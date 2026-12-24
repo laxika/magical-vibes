@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
@@ -39,8 +41,9 @@ public class TapAnyNumberOfPermanentsCostHandler implements CostHandler<TapAnyNu
     }
 
     @Override
-    public void validate(CostContext context, TapAnyNumberOfPermanentsCost cost, int xValue, CostObjects objects) {
-        support.chosen(context, objects.permanentIds(), fits(context, cost), false,
+    public Optional<GameText> check(CostContext context, TapAnyNumberOfPermanentsCost cost, int xValue,
+                                    CostObjects objects) {
+        return support.check(context, objects.permanentIds(), fits(context, cost), false,
                 "Permanent does not match the tap cost" + (context.source() == null ? ""
                         : " of " + context.source().getName()));
     }

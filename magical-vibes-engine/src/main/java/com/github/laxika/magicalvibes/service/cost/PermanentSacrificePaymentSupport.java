@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -28,6 +27,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -114,53 +114,38 @@ public class PermanentSacrificePaymentSupport {
     }
 
     /**
-     * The permanent {@code permanentId} a spell names to sacrifice for one of its costs, checked before anything is
-     * paid (CR 601.2h): on the battlefield under the caster's control, of the kind {@code typeCheck} accepts
-     * ({@code description} names it), allowed to be sacrificed to cast it and allowed to be chosen.
-     *
-     * @throws IllegalStateException naming what is wrong
+     * Why the permanent {@code permanentId} a spell names can't be sacrificed for one of its costs, asked before
+     * anything is paid (CR 601.2h), empty when it can: on the battlefield under the caster's control, of the kind
+     * {@code typeCheck} accepts ({@code description} names it), allowed to be sacrificed to cast it and allowed to be
+     * chosen.
      */
-    public static Permanent chosenForSpell(GameData gameData, GameQueryService gameQueryService, Player player,
-                                           Card spell, UUID permanentId, String description,
-                                           Predicate<Permanent> typeCheck) {
-        Permanent toSacrifice = chosenPermanentForSpell(gameData, gameQueryService, player, spell, permanentId,
-                description, typeCheck);
+    public static Optional<GameText> checkChosenForSpell(GameData gameData, GameQueryService gameQueryService, Player player,
+                                                              Card spell, UUID permanentId, String description,
+                                                              Predicate<Permanent> typeCheck) {
+        if (permanentId == null) {
+            return Optional.of(GameText.plain("Must sacrifice " + description + " to cast " + spell.getName()));
+        }
+        Permanent toSacrifice = gameQueryService.findPermanentById(gameData, permanentId);
+        if (toSacrifice == null) {
+            return Optional.of(GameText.plain("Sacrifice target not found on battlefield"));
+        }
+        if (!player.getId().equals(gameQueryService.findPermanentController(gameData, permanentId))) {
+            return Optional.of(GameText.plain("Can only sacrifice permanents you control"));
+        }
+        if (!typeCheck.test(toSacrifice)) {
+            return Optional.of(GameText.plain("Sacrifice target must be " + description));
+        }
         if (!gameQueryService.canSacrificePermanentForCosts(gameData, toSacrifice)) {
             if (gameQueryService.isCreature(gameData, toSacrifice)
                     && !gameQueryService.canSacrificeCreaturesForCosts(gameData)) {
-                throw new IllegalStateException("Players can't sacrifice creatures to cast " + spell.getName());
+                return Optional.of(GameText.plain("Players can't sacrifice creatures to cast " + spell.getName()));
             }
-            throw new IllegalStateException("Players can't sacrifice nonland permanents to cast " + spell.getName());
+            return Optional.of(GameText.plain("Players can't sacrifice nonland permanents to cast " + spell.getName()));
         }
         if (gameQueryService.cantBeChosen(gameData, toSacrifice)) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, toSacrifice), " can't be chosen"));
+            return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, toSacrifice), " can't be chosen"));
         }
-        return toSacrifice;
-    }
-
-    /**
-     * The permanent {@code permanentId} a spell names for a cost that uses a permanent it controls (to sacrifice, tap,
-     * exile or return): on the battlefield under the caster's control and of the kind {@code typeCheck} accepts.
-     *
-     * @throws IllegalStateException naming what is wrong
-     */
-    public static Permanent chosenPermanentForSpell(GameData gameData, GameQueryService gameQueryService,
-                                                    Player player, Card spell, UUID permanentId, String description,
-                                                    Predicate<Permanent> typeCheck) {
-        if (permanentId == null) {
-            throw new IllegalStateException("Must sacrifice " + description + " to cast " + spell.getName());
-        }
-        Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-        if (permanent == null) {
-            throw new IllegalStateException("Sacrifice target not found on battlefield");
-        }
-        if (!player.getId().equals(gameQueryService.findPermanentController(gameData, permanentId))) {
-            throw new IllegalStateException("Can only sacrifice permanents you control");
-        }
-        if (!typeCheck.test(permanent)) {
-            throw new IllegalStateException("Sacrifice target must be " + description);
-        }
-        return permanent;
+        return Optional.empty();
     }
 
     /** {@code permanent} as it is now, for the payment to remember once it is gone (CR 608.2h). */

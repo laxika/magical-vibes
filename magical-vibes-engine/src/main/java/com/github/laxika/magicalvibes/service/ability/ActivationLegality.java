@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -38,15 +37,15 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
 
 /**
  * Whether a player may activate an activated ability, asked the same way whatever zone the ability is activated from
  * (CR 602.2, 602.5): who may activate it, the prohibitions on activating it, its timing and the conditions it is
- * activated under (CR 602.5d), and the restrictions on its use (CR 602.5b). Each prohibition exists once, as a refusal
- * ({@link GameText}, or {@code null} when the check passes) for a caller that only asks, and as a {@code validate}
- * that throws the refusal as a {@link GameActionException}.
+ * activated under (CR 602.5d), and the restrictions on its use (CR 602.5b). Each check returns why the ability can't be
+ * activated, empty when it passes.
  *
  * <p>Some checks only a permanent meets, and an ability of a card that isn't on the battlefield never does (CR 109.2):
  * a lock on the abilities of the permanents it matches (Cursed Totem, an Aura's lock, detain), the tap and untap
@@ -68,76 +67,94 @@ public class ActivationLegality {
     private final CastingCostService castingCostService;
 
     /**
-     * Refuses activating {@code ability} of the resolved {@code source} at {@code abilityIndex} among its abilities
-     * for {@code playerId} with the announced {@code xValue}: who may activate it (CR 602.2), the prohibitions on
-     * activating it (CR 602.5), its timing and conditions (CR 602.5d), the restrictions on its use (CR 602.5b) and,
-     * for a permanent, the checks only a permanent meets. A special action listed among a permanent's abilities is
-     * not an activated ability (CR 116.2): only who may take it, its timing and its limits are asked.
+     * Why {@code playerId} can't activate {@code ability} of the resolved {@code source} at {@code abilityIndex} among
+     * its abilities, empty when they can, with the announced {@code xValue}: who may activate it (CR 602.2), the
+     * prohibitions on activating it (CR 602.5), its timing and conditions (CR 602.5d), the restrictions on its use (CR
+     * 602.5b) and, for a permanent, the checks only a permanent meets. A special action listed among a permanent's
+     * abilities is not an activated ability (CR 116.2): only who may take it, its timing and its limits are asked.
      */
-    public void validate(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
-                         ActivatedAbility ability, int abilityIndex, int xValue) {
-        throwIfRefused(activatorRefusal(gameData, playerId, source, ability));
+    public Optional<GameText> check(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
+                                    ActivatedAbility ability, int abilityIndex, int xValue) {
+        Optional<GameText> refusal = checkActivator(gameData, playerId, source, ability);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
         if (ability.isSpecialAction()) {
-            validateTiming(gameData, playerId, source, ability);
-            validateLimits(gameData, playerId, source, ability, abilityIndex);
-            return;
+            refusal = checkTiming(gameData, playerId, source, ability);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
+            return checkLimits(gameData, playerId, source, ability, abilityIndex);
         }
-        throwIfRefused(zoneLockRefusal(gameData, source, ability));
-        throwIfRefused(prohibitionRefusal(gameData, playerId, source, ability));
-        validateTiming(gameData, playerId, source, ability);
-        validateLimits(gameData, playerId, source, ability, abilityIndex);
+        refusal = checkZoneLock(gameData, source, ability);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        refusal = checkProhibitions(gameData, playerId, source, ability);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        refusal = checkTiming(gameData, playerId, source, ability);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        refusal = checkLimits(gameData, playerId, source, ability, abilityIndex);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
         if (source.permanent() != null) {
-            validatePermanentAbility(gameData, playerId, source, ability, xValue);
+            return checkPermanentAbility(gameData, playerId, source, ability, xValue);
         }
+        return Optional.empty();
     }
 
     /**
-     * The refusal of activating {@code ability} of the resolved {@code source} for {@code playerId} by who may
-     * activate it and the prohibitions on activating it, or {@code null} when it may be activated; its timing, the
+     * Why {@code playerId} can't activate {@code ability} of the resolved {@code source}, asked only of who may
+     * activate it and the prohibitions on activating it; empty when it may be activated; its timing, the
      * restrictions on its use and its costs aren't asked. Only who may take it is asked of a special action.
      */
-    public GameText refusal(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
+    public Optional<GameText> checkAllowed(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
                             ActivatedAbility ability) {
-        GameText refusal = activatorRefusal(gameData, playerId, source, ability);
-        if (refusal != null || ability.isSpecialAction()) {
+        Optional<GameText> refusal = checkActivator(gameData, playerId, source, ability);
+        if (refusal.isPresent() || ability.isSpecialAction()) {
             return refusal;
         }
-        refusal = zoneLockRefusal(gameData, source, ability);
-        return refusal != null ? refusal : prohibitionRefusal(gameData, playerId, source, ability);
+        return checkZoneLock(gameData, source, ability)
+                .or(() -> checkProhibitions(gameData, playerId, source, ability));
     }
 
     /**
      * A lock on the abilities of every card in a zone, which a card's abilities there meet whoever activates them
      * (CR 602.5): Ashes of the Abhorrent on graveyard abilities, and "players can't cycle cards" on cycling abilities
-     * of cards in hands. {@code null} when none applies to {@code ability} of {@code source}.
+     * of cards in hands. Empty when none applies to {@code ability} of {@code source}.
      */
-    private GameText zoneLockRefusal(GameData gameData, ActivationSources.ResolvedSource source,
+    private Optional<GameText> checkZoneLock(GameData gameData, ActivationSources.ResolvedSource source,
                                      ActivatedAbility ability) {
         if (source.zone() == Zone.GRAVEYARD && !gameQueryService.canPlayersActivateGraveyardAbilities(gameData)) {
-            return GameText.plain("Abilities of cards in graveyards can't be activated");
+            return Optional.of(GameText.plain("Abilities of cards in graveyards can't be activated"));
         }
         if (source.zone() == Zone.HAND && ability.isCyclingAbility()
                 && !gameQueryService.canPlayersCycleCards(gameData)) {
-            return GameText.plain("Players can't cycle cards");
+            return Optional.of(GameText.plain("Players can't cycle cards"));
         }
-        return null;
+        return Optional.empty();
     }
 
     /**
      * Who may activate {@code ability} of {@code source} (CR 602.2): its controller (or its owner, when it has no
      * controller) unless the ability says any player may, narrowed by the ability to the enchanted permanent's
-     * controller, the source's owner, the player who granted it, or the controller's opponents. {@code null} when
+     * controller, the source's owner, the player who granted it, or the controller's opponents. Empty when
      * {@code playerId} may.
      */
-    private GameText activatorRefusal(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
+    private Optional<GameText> checkActivator(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
                                       ActivatedAbility ability) {
         if (!playerId.equals(source.controllerId()) && !ability.isActivatableByAnyPlayer()
                 && !mayTapForeignLandForMana(gameData, playerId, source, ability)) {
-            return GameText.plain("You cannot activate that ability");
+            return Optional.of(GameText.plain("You cannot activate that ability"));
         }
         String violation = ability.activatorRestrictionViolation(playerId, source.controllerId(), source.ownerId(),
                 enchantedPermanentControllerOf(gameData, source.permanent()));
-        return violation != null ? GameText.plain(violation) : null;
+        return Optional.ofNullable(violation).map(GameText::plain);
     }
 
     /**
@@ -203,49 +220,39 @@ public class ActivationLegality {
      * or on the abilities of permanents of some types (City of Solitude, Grand Abolisher), Pithing Needle naming the
      * source (an emblem has no name), for a permanent the locks on the permanents they match (an Aura's lock, detain, Cursed Totem; they don't
      * reach a card that isn't a permanent, CR 109.2), and a lock on abilities that aren't mana abilities (Abeyance,
-     * split second). {@code null} when none applies.
+     * split second). Empty when none applies.
      */
-    public GameText prohibitionRefusal(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
+    public Optional<GameText> checkProhibitions(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
                                        ActivatedAbility ability) {
         Permanent permanent = source.permanent();
         boolean manaAbility = AbilityActivationService.isManaAbility(ability);
         if (gameData.hasFloatingEffectOnPlayer(playerId, SenTripletsUpkeepEffect.class)) {
-            return GameText.plain("You can't activate abilities this turn");
+            return Optional.of(GameText.plain("You can't activate abilities this turn"));
         }
         if (gameData.powerUpAbilitiesCantBeActivatedThisTurn() && ability.isPowerUpAbility()) {
-            return GameText.plain("Power-up abilities can't be activated this turn");
+            return Optional.of(GameText.plain("Power-up abilities can't be activated this turn"));
         }
-        GameText refusal = abilityLockRefusal(gameData, playerId, permanent);
+        Optional<GameText> refusal = checkAbilityLock(gameData, playerId, permanent);
         // An emblem has no name (CR 114.3), so no name lock reaches it.
-        if (refusal == null && !(source.source() instanceof ActivationSource.OfEmblem)) {
-            refusal = permanent != null
-                    ? nameLockRefusal(gameData, permanent.getCard().getName(),
-                    chosenName -> gameQueryService.permanentHasName(gameData, permanent, chosenName), manaAbility)
-                    : nameLockRefusal(gameData, source.card(), manaAbility);
+        if (refusal.isEmpty() && !(source.source() instanceof ActivationSource.OfEmblem)) {
+            refusal = permanent != null ? checkNameLock(gameData, permanent, manaAbility)
+                    : checkNameLock(gameData, source.card(), manaAbility);
         }
-        if (refusal == null && permanent != null) {
-            refusal = permanentLockRefusal(gameData, permanent, manaAbility);
+        if (refusal.isEmpty() && permanent != null) {
+            refusal = checkPermanentLock(gameData, permanent, manaAbility);
         }
-        if (refusal == null) {
-            refusal = nonManaAbilityLockRefusal(gameData, playerId, ability);
-        }
-        return refusal;
+        return refusal.isPresent() ? refusal : checkNonManaAbilityLock(gameData, playerId, ability);
     }
 
     /**
      * Sen Triplets, City of Solitude, Grand Abolisher: a player locked out of activating any ability, mana abilities
-     * included, whatever the ability's source (CR 602.5). {@code null} when {@code playerId} isn't.
+     * included, whatever the ability's source (CR 602.5). Empty when {@code playerId} isn't.
      */
-    public GameText mayActivateAbilitiesRefusal(GameData gameData, UUID playerId) {
+    public Optional<GameText> checkMayActivateAbilities(GameData gameData, UUID playerId) {
         if (gameData.hasFloatingEffectOnPlayer(playerId, SenTripletsUpkeepEffect.class)) {
-            return GameText.plain("You can't activate abilities this turn");
+            return Optional.of(GameText.plain("You can't activate abilities this turn"));
         }
-        return abilityLockRefusal(gameData, playerId, null);
-    }
-
-    /** Throws the {@link #mayActivateAbilitiesRefusal} of {@code playerId}, if any. */
-    public void validateMayActivateAbilities(GameData gameData, UUID playerId) {
-        throwIfRefused(mayActivateAbilitiesRefusal(gameData, playerId));
+        return checkAbilityLock(gameData, playerId, null);
     }
 
     /**
@@ -253,14 +260,9 @@ public class ActivationLegality {
      * {@code permanent}'s card types, mana abilities included (CR 602.5). {@code permanent} is the source permanent, or
      * {@code null} for an ability of a card in another zone or of a spell.
      */
-    public GameText abilityLockRefusal(GameData gameData, UUID playerId, Permanent permanent) {
+    public Optional<GameText> checkAbilityLock(GameData gameData, UUID playerId, Permanent permanent) {
         String refusal = gameQueryService.abilityLockRefusal(gameData, playerId, permanent);
-        return refusal != null ? GameText.plain(refusal) : null;
-    }
-
-    /** Throws the {@link #abilityLockRefusal} of {@code permanent}'s abilities, if any. */
-    public void validateNotBlockedByAbilityLock(GameData gameData, UUID playerId, Permanent permanent) {
-        throwIfRefused(abilityLockRefusal(gameData, playerId, permanent));
+        return Optional.ofNullable(refusal).map(GameText::plain);
     }
 
     /**
@@ -268,27 +270,27 @@ public class ActivationLegality {
      * aren't mana abilities (CR 602.5), loyalty abilities included unless the lock excepts them. {@code ability} is the
      * activated ability being played, or {@code null} for activations that are never mana or loyalty abilities.
      */
-    public GameText nonManaAbilityLockRefusal(GameData gameData, UUID playerId, ActivatedAbility ability) {
+    public Optional<GameText> checkNonManaAbilityLock(GameData gameData, UUID playerId, ActivatedAbility ability) {
         if (ability != null && AbilityActivationService.isManaAbility(ability)) {
-            return null;
+            return Optional.empty();
         }
         if (gameData.stack.stream().anyMatch(entry -> gameQueryService.hasSplitSecond(gameData, entry))) {
-            return GameText.plain("You can't activate abilities that aren't mana abilities while a spell with split "
-                    + "second is on the stack");
+            return Optional.of(GameText.plain("You can't activate abilities that aren't mana abilities while a spell with split "
+                    + "second is on the stack"));
         }
         String refusal = gameQueryService.nonManaAbilityLockRefusal(gameData, playerId,
                 ability != null && ability.getLoyaltyCost() != null);
-        return refusal != null ? GameText.plain(refusal) : null;
+        return Optional.ofNullable(refusal).map(GameText::plain);
     }
 
-    /** Throws when Pithing Needle names {@code permanent} (a mana ability only when the lock reaches mana abilities). */
-    public void validateNotBlockedByNameLock(GameData gameData, Permanent permanent, boolean manaAbility) {
-        throwIfRefused(nameLockRefusal(gameData, permanent.getCard().getName(),
-                chosenName -> gameQueryService.permanentHasName(gameData, permanent, chosenName), manaAbility));
+    /** Pithing Needle naming {@code permanent} ({@code manaAbility}: a lock that spares mana abilities is no lock). */
+    public Optional<GameText> checkNameLock(GameData gameData, Permanent permanent, boolean manaAbility) {
+        return checkNameLock(gameData, permanent.getCard().getName(),
+                chosenName -> gameQueryService.permanentHasName(gameData, permanent, chosenName), manaAbility);
     }
 
-    private GameText nameLockRefusal(GameData gameData, Card card, boolean manaAbility) {
-        return nameLockRefusal(gameData, card.getName(),
+    private Optional<GameText> checkNameLock(GameData gameData, Card card, boolean manaAbility) {
+        return checkNameLock(gameData, card.getName(),
                 chosenName -> gameQueryService.cardHasChosenName(gameData, card, chosenName), manaAbility);
     }
 
@@ -296,7 +298,7 @@ public class ActivationLegality {
      * Pithing Needle: a source with the chosen name, which a split card has in either half's name (CR 709.4a); it
      * reaches cards in every zone, not only permanents.
      */
-    private GameText nameLockRefusal(GameData gameData, String cardName, Predicate<String> hasName,
+    private Optional<GameText> checkNameLock(GameData gameData, String cardName, Predicate<String> hasName,
                                      boolean manaAbility) {
         for (UUID pid : gameData.playerIds) {
             for (Permanent p : gameData.playerBattlefields.getOrDefault(pid, List.of())) {
@@ -308,30 +310,30 @@ public class ActivationLegality {
                         .findFirst().orElse(null);
                 if (lockEffect == null) continue;
                 if (manaAbility && !lockEffect.blocksManaAbilities()) continue;
-                return GameText.builder()
+                return Optional.of(GameText.builder()
                         .text("Activated abilities of " + cardName + " can't be activated (")
-                        .ref(FaceDownVisibility.ref(gameData, p)).text(")").build();
+                        .ref(FaceDownVisibility.ref(gameData, p)).text(")").build());
             }
         }
-        return null;
+        return Optional.empty();
     }
 
     /**
      * The locks on the abilities of the permanents they match, which only a permanent meets (CR 109.2): an Aura's
      * lock on its enchanted permanent, detain and Edifice of Authority's lock on one permanent (mana abilities
-     * included), and Cursed Totem-style locks on the permanents a predicate matches. {@code null} when none applies.
+     * included), and Cursed Totem-style locks on the permanents a predicate matches. Empty when none applies.
      */
-    public GameText permanentLockRefusal(GameData gameData, Permanent permanent, boolean manaAbility) {
+    public Optional<GameText> checkPermanentLock(GameData gameData, Permanent permanent, boolean manaAbility) {
         if (gameQueryService.hasAuraWithEffect(gameData, permanent,
                 effect -> effect instanceof EnchantedPermanentAbilityLockEffect lock
                         && (lock.blocksManaAbilities() || !manaAbility))) {
-            return GameText.builder().text("Activated abilities of ")
+            return Optional.of(GameText.builder().text("Activated abilities of ")
                     .ref(FaceDownVisibility.ref(gameData, permanent))
-                    .text(" can't be activated (enchanted permanent lock)").build();
+                    .text(" can't be activated (enchanted permanent lock)").build());
         }
         if (gameQueryService.isLockedFromActivatingAbilities(gameData, permanent.getId())) {
-            return GameText.builder().text("Activated abilities of ")
-                    .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated (detained)").build();
+            return Optional.of(GameText.builder().text("Activated abilities of ")
+                    .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated (detained)").build());
         }
         for (GameQueryService.ActiveStaticEffect<ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect> active
                 : gameQueryService.activeStaticEffects(gameData,
@@ -346,46 +348,44 @@ public class ActivationLegality {
                     .withSourceControllerId(active.controllerId())
                     .withSourcePermanentId(lockSource.getId());
             if (predicateEvaluationService.matchesPermanentPredicate(permanent, lock.predicate(), filterContext)) {
-                return GameText.builder().text("Activated abilities of ")
+                return Optional.of(GameText.builder().text("Activated abilities of ")
                         .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated (")
-                        .ref(FaceDownVisibility.ref(gameData, lockSource)).text(")").build();
+                        .ref(FaceDownVisibility.ref(gameData, lockSource)).text(")").build());
             }
         }
-        return null;
-    }
-
-    /** Throws the {@link #permanentLockRefusal} of {@code permanent}'s abilities, if any. */
-    public void validateNotBlockedByPermanentLock(GameData gameData, Permanent permanent, boolean manaAbility) {
-        throwIfRefused(permanentLockRefusal(gameData, permanent, manaAbility));
+        return Optional.empty();
     }
 
     /**
-     * Refuses activating {@code ability} of {@code source} at a time or in a game state its restrictions don't allow
-     * (CR 602.5d): its timing ("Activate only as a sorcery", unless an effect lets the player ignore those words;
+     * Why {@code ability} of {@code source} can't be activated at a time or in a game state its restrictions don't
+     * allow (CR 602.5d): its timing ("Activate only as a sorcery", unless an effect lets the player ignore those words;
      * "only during your upkeep", "only during combat", ...), its conditions (metalcraft, raid, a number of permanents,
      * graveyard cards or cards in hand, a compound condition). A restriction on the source itself ("only if this
      * creature is attacking", "power 4 or greater", "three or more brick counters on it") is met only by a permanent.
      */
-    private void validateTiming(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
-                                ActivatedAbility ability) {
+    private Optional<GameText> checkTiming(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
+                                           ActivatedAbility ability) {
         Permanent permanent = source.permanent();
         ActivationTimingRestriction timing = ability.getTimingRestriction();
         if (timing != null) {
-            validateTimingRestriction(gameData, playerId, permanent, ability, timing);
+            Optional<GameText> refusal = checkTimingRestriction(gameData, playerId, permanent, ability, timing);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         }
         if (ability.getRequiredControlledSubtype() != null) {
             int count = gameQueryService.countControlledSubtypePermanents(gameData, playerId,
                     ability.getRequiredControlledSubtype());
             if (count < ability.getRequiredControlledSubtypeCount()) {
-                throw new IllegalStateException("Activate only if you control "
+                return Optional.of(GameText.plain("Activate only if you control "
                         + ability.getRequiredControlledSubtypeCount() + " or more "
-                        + ability.getRequiredControlledSubtype().name() + "s");
+                        + ability.getRequiredControlledSubtype().name() + "s"));
             }
         }
         if (ability.getRequiredSourceCounterType() != null
                 && (permanent == null ? 0 : permanent.getCounterCount(ability.getRequiredSourceCounterType()))
                 < ability.getRequiredSourceCounterCount()) {
-            throw new GameActionException(GameText.builder()
+            return Optional.of(GameText.builder()
                     .text("Activate only if there are " + ability.getRequiredSourceCounterCount()
                             + " or more " + ability.getRequiredSourceCounterType().name().toLowerCase()
                             + " counters on ")
@@ -396,9 +396,9 @@ public class ActivationLegality {
             int count = gameQueryService.countControlledPermanentsMatching(
                     gameData, playerId, ability.getRequiredControlledPermanentPredicate());
             if (count < ability.getRequiredControlledPermanentCount()) {
-                throw new IllegalStateException("Activate only if you control "
+                return Optional.of(GameText.plain("Activate only if you control "
                         + ability.getRequiredControlledPermanentCount() + " or more "
-                        + ability.getRequiredControlledPermanentDescription());
+                        + ability.getRequiredControlledPermanentDescription()));
             }
         }
         if (ability.getRequiredGraveyardCardPredicate() != null) {
@@ -410,8 +410,8 @@ public class ActivationLegality {
                 }
             }
             if (count < ability.getRequiredGraveyardCardCount()) {
-                throw new IllegalStateException("Activate only if there are " + ability.getRequiredGraveyardCardCount()
-                        + " or more " + ability.getRequiredGraveyardCardDescription());
+                return Optional.of(GameText.plain("Activate only if there are " + ability.getRequiredGraveyardCardCount()
+                        + " or more " + ability.getRequiredGraveyardCardDescription()));
             }
         }
         if (ability.getActivationCondition() != null) {
@@ -420,124 +420,141 @@ public class ActivationLegality {
                     : ConditionContext.forCard(source.card(), playerId);
             if (!conditionEvaluationService.isMet(gameData, ability.getActivationCondition(), context)) {
                 String message = ability.getActivationConditionDescription();
-                throw new IllegalStateException(message != null ? message : "Activation condition not met");
+                return Optional.of(GameText.plain(message != null ? message : "Activation condition not met"));
             }
         }
-        validateHandSize(gameData, playerId, ability);
+        return checkHandSize(gameData, playerId, ability);
     }
 
-    private void validateTimingRestriction(GameData gameData, UUID playerId, Permanent permanent,
-                                           ActivatedAbility ability, ActivationTimingRestriction timing) {
+    private Optional<GameText> checkTimingRestriction(GameData gameData, UUID playerId, Permanent permanent,
+                                                      ActivatedAbility ability, ActivationTimingRestriction timing) {
         boolean yourTurn = playerId.equals(gameData.activePlayerId);
         TurnStep step = gameData.currentStep;
-        switch (timing) {
-            case INSTANT_SPEED -> require(!gameData.interaction.isAwaitingInput()
+        return switch (timing) {
+            case INSTANT_SPEED -> refuseUnless(!gameData.interaction.isAwaitingInput()
                             && playerId.equals(gameQueryService.getPriorityPlayerId(gameData)),
                     "This ability can only be activated as an instant with priority");
-            case COVEN -> require(gameQueryService.isCovenMet(gameData, playerId),
+            case COVEN -> refuseUnless(gameQueryService.isCovenMet(gameData, playerId),
                     "Coven — activate only if you control three or more creatures with different powers");
-            case METALCRAFT -> require(gameQueryService.isMetalcraftMet(gameData, playerId),
+            case METALCRAFT -> refuseUnless(gameQueryService.isMetalcraftMet(gameData, playerId),
                     "Metalcraft — activate only if you control three or more artifacts");
-            case MORBID -> require(gameQueryService.isMorbidMet(gameData),
+            case MORBID -> refuseUnless(gameQueryService.isMorbidMet(gameData),
                     "Morbid — activate only if a creature died this turn");
-            case CAST_NONCREATURE_SPELL_THIS_TURN -> require(
+            case CAST_NONCREATURE_SPELL_THIS_TURN -> refuseUnless(
                     gameQueryService.playerCastNoncreatureSpellThisTurn(gameData, playerId),
                     "Activate only if you've cast a noncreature spell this turn");
-            case OPPONENT_CONTROLS_FLYING_CREATURE -> require(
+            case OPPONENT_CONTROLS_FLYING_CREATURE -> refuseUnless(
                     gameQueryService.anyOpponentControlsFlyingCreature(gameData, playerId),
                     "Activate only if an opponent controls a creature with flying");
-            case OPPONENT_CONTROLS_MORE_LANDS -> require(
+            case OPPONENT_CONTROLS_MORE_LANDS -> refuseUnless(
                     gameQueryService.anyOpponentControlsMoreLands(gameData, playerId),
                     "Activate only if an opponent controls more lands than you");
-            case OPPONENT_CONTROLS_AT_LEAST_TWO_MORE_LANDS -> require(
+            case OPPONENT_CONTROLS_AT_LEAST_TWO_MORE_LANDS -> refuseUnless(
                     gameQueryService.anyOpponentControlsAtLeastTwoMoreLands(gameData, playerId),
                     "Activate only if an opponent controls at least two more lands than you");
-            case ONLY_WHILE_ATTACKING -> require(permanent != null && permanent.isAttacking(),
+            case ONLY_WHILE_ATTACKING -> refuseUnless(permanent != null && permanent.isAttacking(),
                     "Activate only if this creature is attacking");
-            case ONLY_WHILE_ATTACKING_OR_BLOCKING -> require(
+            case ONLY_WHILE_ATTACKING_OR_BLOCKING -> refuseUnless(
                     permanent != null && (permanent.isAttacking() || permanent.isBlocking()),
                     "Activate only if this creature is attacking or blocking");
-            case ONLY_DURING_OPPONENTS_TURN -> require(!yourTurn,
+            case ONLY_DURING_OPPONENTS_TURN -> refuseUnless(!yourTurn,
                     "This ability can only be activated during an opponent's turn");
             case ONLY_DURING_OPPONENTS_TURN_BEFORE_COMBAT -> {
-                require(!yourTurn, "This ability can only be activated during an opponent's turn");
-                require(step.isBeforeCombat(), "This ability can only be activated before combat");
+                if (yourTurn) {
+                    yield Optional.of(GameText.plain(
+                            "This ability can only be activated during an opponent's turn"));
+                }
+                yield refuseUnless(step.isBeforeCombat(),
+                        "This ability can only be activated before combat");
             }
             case ONLY_BEFORE_ATTACKERS_DECLARED -> {
-                require(yourTurn,
-                        "This ability can only be activated during your turn, before attackers are declared");
-                require(gameData.isBeforeFirstCombats(TurnStep.DECLARE_ATTACKERS),
+                if (!yourTurn) {
+                    yield Optional.of(GameText.plain(
+                            "This ability can only be activated during your turn, before attackers are declared"));
+                }
+                yield refuseUnless(gameData.isBeforeFirstCombats(TurnStep.DECLARE_ATTACKERS),
                         "This ability can only be activated before attackers are declared");
             }
-            case BEFORE_ATTACKERS_DECLARED -> require(
+            case BEFORE_ATTACKERS_DECLARED -> refuseUnless(
                     gameData.isBeforeFirstCombats(TurnStep.DECLARE_ATTACKERS),
                     "This ability can only be activated before attackers are declared");
-            case BEFORE_BLOCKERS_DECLARED -> require(
+            case BEFORE_BLOCKERS_DECLARED -> refuseUnless(
                     gameData.isBeforeFirstCombats(TurnStep.DECLARE_BLOCKERS),
                     "This ability can only be activated before blockers are declared");
-            case BEFORE_COMBAT_DAMAGE -> require(
+            case BEFORE_COMBAT_DAMAGE -> refuseUnless(
                     gameData.isBeforeFirstCombats(TurnStep.COMBAT_DAMAGE),
                     "This ability can only be activated before the combat damage step");
-            case ONLY_DURING_COMBAT -> require(step.isCombatPhase(),
+            case ONLY_DURING_COMBAT -> refuseUnless(step.isCombatPhase(),
                     "This ability can only be activated during combat");
-            case ONLY_DURING_END_OF_COMBAT -> require(step == TurnStep.END_OF_COMBAT,
+            case ONLY_DURING_END_OF_COMBAT -> refuseUnless(step == TurnStep.END_OF_COMBAT,
                     "This ability can only be activated during the end of combat step");
-            case ONLY_BEFORE_END_OF_COMBAT -> require(step.isBeforeEndOfCombat(),
+            case ONLY_BEFORE_END_OF_COMBAT -> refuseUnless(step.isBeforeEndOfCombat(),
                     "This ability can only be activated before the end of combat step");
             case ONLY_DURING_DECLARE_ATTACKERS_IF_ATTACKED -> {
-                require(step == TurnStep.DECLARE_ATTACKERS,
-                        "This ability can only be activated during the declare attackers step");
-                require(gameQueryService.isPlayerBeingAttackedByDeclaredAttacker(gameData, playerId)
+                if (step != TurnStep.DECLARE_ATTACKERS) {
+                    yield Optional.of(GameText.plain(
+                            "This ability can only be activated during the declare attackers step"));
+                }
+                yield refuseUnless(gameQueryService.isPlayerBeingAttackedByDeclaredAttacker(gameData, playerId)
                                 || gameData.playersAttackedThisCombat.contains(playerId),
                         "This ability can only be activated if you've been attacked this step");
             }
-            case ONLY_DURING_COMBAT_AFTER_BLOCKERS_DECLARED -> require(
+            case ONLY_DURING_COMBAT_AFTER_BLOCKERS_DECLARED -> refuseUnless(
                     gameData.isCombatAfterBlockersDeclared(),
                     "This ability can only be activated during combat after declare blockers");
-            case ONLY_DURING_DECLARE_BLOCKERS -> require(step == TurnStep.DECLARE_BLOCKERS,
+            case ONLY_DURING_DECLARE_BLOCKERS -> refuseUnless(step == TurnStep.DECLARE_BLOCKERS,
                     "This ability can only be activated during the declare blockers step");
             case ONLY_DURING_DECLARE_BLOCKERS_IF_BLOCKED -> {
-                require(step == TurnStep.DECLARE_BLOCKERS,
-                        "This ability can only be activated during the declare blockers step");
-                require(permanent != null && gameQueryService.isBlockedByAnyCreature(gameData, permanent),
+                if (step != TurnStep.DECLARE_BLOCKERS) {
+                    yield Optional.of(GameText.plain(
+                            "This ability can only be activated during the declare blockers step"));
+                }
+                yield refuseUnless(permanent != null && gameQueryService.isBlockedByAnyCreature(gameData, permanent),
                         "This ability can only be activated if a creature is blocking this creature");
             }
-            case ONLY_WHILE_CREATURE -> require(permanent != null && gameQueryService.isCreature(gameData, permanent),
+            case ONLY_WHILE_CREATURE -> refuseUnless(permanent != null && gameQueryService.isCreature(gameData, permanent),
                     "This ability can only be activated while this permanent is a creature");
             case ONLY_WHILE_ANIMATED_BY_ITS_OWN_ABILITY -> {
-                require(permanent != null && gameQueryService.isCreature(gameData, permanent),
-                        "This ability can only be activated while this permanent is a creature");
-                require(isAnimatedByItsOwnAbility(gameData, permanent),
+                if (permanent == null || !gameQueryService.isCreature(gameData, permanent)) {
+                    yield Optional.of(GameText.plain(
+                            "This ability can only be activated while this permanent is a creature"));
+                }
+                yield refuseUnless(isAnimatedByItsOwnAbility(gameData, permanent),
                         "This ability can only be activated while this permanent is a creature because of its own "
                                 + "ability");
             }
-            case ONLY_DURING_YOUR_TURN -> require(yourTurn, "This ability can only be activated during your turn");
-            case ONLY_DURING_YOUR_TURN_BEFORE_END_STEP -> require(yourTurn && step.isBeforeEndStep(),
+            case ONLY_DURING_YOUR_TURN -> refuseUnless(yourTurn, "This ability can only be activated during your turn");
+            case ONLY_DURING_YOUR_TURN_BEFORE_END_STEP -> refuseUnless(yourTurn && step.isBeforeEndStep(),
                     "This ability can only be activated during your turn before the end step");
-            case ONLY_DURING_YOUR_UPKEEP -> require(yourTurn && step == TurnStep.UPKEEP,
+            case ONLY_DURING_YOUR_UPKEEP -> refuseUnless(yourTurn && step == TurnStep.UPKEEP,
                     "This ability can only be activated during your upkeep");
-            case ONLY_DURING_ANY_UPKEEP -> require(step == TurnStep.UPKEEP,
+            case ONLY_DURING_ANY_UPKEEP -> refuseUnless(step == TurnStep.UPKEEP,
                     "This ability can only be activated during an upkeep step");
-            case ONLY_DURING_YOUR_DRAW_STEP -> require(yourTurn && step == TurnStep.DRAW,
+            case ONLY_DURING_YOUR_DRAW_STEP -> refuseUnless(yourTurn && step == TurnStep.DRAW,
                     "This ability can only be activated during your draw step");
-            case ONLY_DURING_OPPONENTS_UPKEEP -> require(step == TurnStep.UPKEEP && !yourTurn,
+            case ONLY_DURING_OPPONENTS_UPKEEP -> refuseUnless(step == TurnStep.UPKEEP && !yourTurn,
                     "This ability can only be activated during an opponent's upkeep");
-            case POWER_4_OR_GREATER -> require(
+            case POWER_4_OR_GREATER -> refuseUnless(
                     permanent != null && gameQueryService.getEffectivePower(gameData, permanent) >= 4,
                     "Activate only if this creature's power is 4 or greater");
-            case RAID -> require(AttackHistory.attacked(gameData.turnHistory(), playerId),
+            case RAID -> refuseUnless(AttackHistory.attacked(gameData.turnHistory(), playerId),
                     "Raid — activate only if you attacked this turn");
             case SORCERY_SPEED -> {
                 if (gameQueryService.canActivateAbilityAtInstantSpeed(gameData, playerId, ability)) {
-                    return;
+                    yield Optional.empty();
                 }
-                require(yourTurn, "This ability can only be activated at sorcery speed");
-                require(step == TurnStep.PRECOMBAT_MAIN || step == TurnStep.POSTCOMBAT_MAIN,
-                        "This ability can only be activated at sorcery speed during your main phase");
-                require(gameData.stack.isEmpty(),
+                if (!yourTurn) {
+                    yield Optional.of(GameText.plain(
+                            "This ability can only be activated at sorcery speed"));
+                }
+                if (step != TurnStep.PRECOMBAT_MAIN && step != TurnStep.POSTCOMBAT_MAIN) {
+                    yield Optional.of(GameText.plain(
+                            "This ability can only be activated at sorcery speed during your main phase"));
+                }
+                yield refuseUnless(gameData.stack.isEmpty(),
                         "This ability can only be activated at sorcery speed when the stack is empty");
             }
-        }
+        };
     }
 
     /** Whether {@code permanent} is a creature because of a base power and toughness its own ability set. */
@@ -554,40 +571,41 @@ public class ActivationLegality {
      * The cards in hand an ability asks for: a minimum (Resonating Lute's "seven or more cards in your hand") and a
      * maximum (Dread Wanderer's "one or fewer cards in hand").
      */
-    private static void validateHandSize(GameData gameData, UUID playerId, ActivatedAbility ability) {
+    private static Optional<GameText> checkHandSize(GameData gameData, UUID playerId, ActivatedAbility ability) {
         if (ability.getMinCardsInHandToActivate() <= 0 && ability.getMaxCardsInHandToActivate() == null) {
-            return;
+            return Optional.empty();
         }
         int handSize = gameData.playerHands.getOrDefault(playerId, List.of()).size();
         if (ability.getMinCardsInHandToActivate() > 0 && handSize < ability.getMinCardsInHandToActivate()) {
-            throw new IllegalStateException("Activate only if you have " + ability.getMinCardsInHandToActivate()
-                    + " or more cards in your hand");
+            return Optional.of(GameText.plain("Activate only if you have " + ability.getMinCardsInHandToActivate()
+                    + " or more cards in your hand"));
         }
         if (ability.getMaxCardsInHandToActivate() != null && handSize > ability.getMaxCardsInHandToActivate()) {
-            throw new IllegalStateException("Activate only if you have " + ability.getMaxCardsInHandToActivate()
-                    + " or fewer cards in your hand");
+            return Optional.of(GameText.plain("Activate only if you have " + ability.getMaxCardsInHandToActivate()
+                    + " or fewer cards in your hand"));
         }
+        return Optional.empty();
     }
 
     /**
-     * Refuses an ability the permanent lost, and activating {@code ability} of {@code source} once a restriction on
+     * Why an ability the permanent lost can't be activated, nor {@code ability} of {@code source} once a restriction on
      * its use is reached (CR 602.5b), counted under the object it is activated from
      * ({@link ActivationSources.ResolvedSource#useKey()}): a permanent, or a card in its zone in its current stay there
      * (CR 400.7).
      */
-    private void validateLimits(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
-                                ActivatedAbility ability, int abilityIndex) {
+    private Optional<GameText> checkLimits(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
+                                           ActivatedAbility ability, int abilityIndex) {
         Permanent permanent = source.permanent();
         if (permanent != null && gameData.hasLostActivatedAbility(permanent.getId(), ability)) {
-            throw new IllegalStateException("This permanent has lost that ability");
+            return Optional.of(GameText.plain("This permanent has lost that ability"));
         }
         if (!ActivationUseLedger.isLimited(ability)) {
-            return;
+            return Optional.empty();
         }
         AmountContext capContext = permanent != null
                 ? new AmountContext(playerId, permanent, null, 0, 0)
                 : new AmountContext(playerId, null, null, 0, 0, false, null, List.of(), source.card());
-        activationUseLedger.validate(gameData, playerId, source.useKey(), copyScopeId(source), ability,
+        return activationUseLedger.check(gameData, playerId, source.useKey(), copyScopeId(source), ability,
                 () -> useIndex(gameData, source, ability, abilityIndex), capContext);
     }
 
@@ -638,51 +656,59 @@ public class ActivationLegality {
      * this creature has another activated ability", and a {Q} ability's (not tapped, can't become untapped, summoning
      * sickness, CR 302.6).
      */
-    private void validatePermanentAbility(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
-                                          ActivatedAbility ability, int xValue) {
+    private Optional<GameText> checkPermanentAbility(GameData gameData, UUID playerId,
+                                                     ActivationSources.ResolvedSource source,
+                                                     ActivatedAbility ability, int xValue) {
         Permanent permanent = source.permanent();
         if (ability.getLoyaltyCost() != null) {
             if (ability.isSparkAbility()) {
-                validateSparkCost(gameData, playerId, ability);
+                Optional<GameText> refusal = checkSparkCost(gameData, playerId, ability);
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
             } else {
                 if (gameQueryService.isPlaneswalkerLoyaltyAbilityLocked(gameData, permanent)) {
-                    throw new IllegalStateException("Loyalty abilities of planeswalkers can't be activated");
+                    return Optional.of(GameText.plain("Loyalty abilities of planeswalkers can't be activated"));
                 }
-                loyaltyCostChange(gameData, playerId, permanent, ability, xValue);
+                Optional<GameText> refusal = checkLoyaltyCost(gameData, playerId, permanent, ability, xValue);
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
             }
         }
         if (ability.isRequiresTap()) {
             if (gameQueryService.isLockedFromActivatingTapAbilities(gameData, permanent)) {
-                throw new GameActionException(GameText.builder().text("Tap abilities of ")
+                return Optional.of(GameText.builder().text("Tap abilities of ")
                         .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated").build());
             }
             if (permanent.isTapped() && !canUntapSourceToPayTapCost(gameData, permanent, ability)) {
-                throw new IllegalStateException("Permanent is already tapped");
+                return Optional.of(GameText.plain("Permanent is already tapped"));
             }
             if (permanent.isTapRestrictedUnlessAttacking()) {
-                throw new IllegalStateException("Permanent can't become tapped unless it is attacking");
+                return Optional.of(GameText.plain("Permanent can't become tapped unless it is attacking"));
             }
             if (gameQueryService.isSummoningSickForTapCost(gameData, permanent, playerId)) {
-                throw new IllegalStateException("Creature has summoning sickness");
+                return Optional.of(GameText.plain("Creature has summoning sickness"));
             }
         }
         // Abilities that only function from another zone (cycling, channel, ...) are still activated abilities the
         // permanent has while it is on the battlefield.
         if (ability.isRequiresAnotherActivatedAbility()
                 && source.abilities().size() + otherZoneActivatedAbilityCount(gameData, permanent) < 2) {
-            throw new IllegalStateException("Activate only if this creature has another activated ability");
+            return Optional.of(GameText.plain("Activate only if this creature has another activated ability"));
         }
         if (ability.isRequiresUntap()) {
             if (!permanent.isTapped()) {
-                throw new IllegalStateException("Permanent is not tapped");
+                return Optional.of(GameText.plain("Permanent is not tapped"));
             }
             if (gameQueryService.cantBecomeUntapped(gameData, permanent)) {
-                throw new IllegalStateException("Permanent can't become untapped");
+                return Optional.of(GameText.plain("Permanent can't become untapped"));
             }
             if (gameQueryService.isSummoningSickForTapCost(gameData, permanent, playerId)) {
-                throw new IllegalStateException("Creature has summoning sickness");
+                return Optional.of(GameText.plain("Creature has summoning sickness"));
             }
         }
+        return Optional.empty();
     }
 
     /**
@@ -709,27 +735,27 @@ public class ActivationLegality {
     }
 
     /**
-     * Checks a loyalty ability's activation rules without paying anything (CR 606.3: a main phase of the player's
-     * turn with the stack empty unless an effect lets them activate it any time they could cast an instant, and once
-     * each turn per permanent unless an effect allows more) and that the permanent has the loyalty (or, for an ability
-     * paid with toughness, the toughness) a negative cost removes, and returns the loyalty change the activation
-     * applies: the printed cost, or -X for a variable cost, plus the increases effects make.
+     * Why a loyalty ability can't be activated by its own rules, empty when it can (CR 606.3: a main phase of the
+     * player's turn with the stack empty unless an effect lets them activate it any time they could cast an instant,
+     * and once each turn per permanent unless an effect allows more) or because the permanent hasn't the loyalty (or,
+     * for an ability paid with toughness, the toughness) a negative cost removes.
      */
-    public int loyaltyCostChange(GameData gameData, UUID playerId, Permanent permanent, ActivatedAbility ability,
-                                 int xValue) {
+    private Optional<GameText> checkLoyaltyCost(GameData gameData, UUID playerId, Permanent permanent,
+                                                ActivatedAbility ability,
+                                            int xValue) {
         if (gameData.hasFloatingEffectOnPlayer(playerId,
                 OpponentsCantActivatePlaneswalkerLoyaltyAbilitiesThisTurnEffect.class)) {
-            throw new IllegalStateException("You can't activate planeswalkers' loyalty abilities this turn");
+            return Optional.of(GameText.plain("You can't activate planeswalkers' loyalty abilities this turn"));
         }
         if (!gameQueryService.allowsInstantSpeedLoyaltyActivation(gameData, permanent)) {
             if (!playerId.equals(gameData.activePlayerId)) {
-                throw new IllegalStateException("Loyalty abilities can only be activated on your turn");
+                return Optional.of(GameText.plain("Loyalty abilities can only be activated on your turn"));
             }
             if (gameData.currentStep != TurnStep.PRECOMBAT_MAIN && gameData.currentStep != TurnStep.POSTCOMBAT_MAIN) {
-                throw new IllegalStateException("Loyalty abilities can only be activated during a main phase");
+                return Optional.of(GameText.plain("Loyalty abilities can only be activated during a main phase"));
             }
             if (!gameData.stack.isEmpty()) {
-                throw new IllegalStateException("Loyalty abilities can only be activated when the stack is empty");
+                return Optional.of(GameText.plain("Loyalty abilities can only be activated when the stack is empty"));
             }
         }
         // Once per turn (twice with AllowExtraLoyaltyActivationEffect, e.g. Oath of Teferi, or floated on the player
@@ -741,66 +767,64 @@ public class ActivationLegality {
                 + gameData.floatingEffectsOnPlayer(playerId,
                 GrantExtraLoyaltyActivationToPlaneswalkersEffect.class).size();
         if (permanent.getLoyaltyActivationsThisTurn() >= maxActivations) {
-            throw new IllegalStateException("Only one loyalty ability per planeswalker per turn");
+            return Optional.of(GameText.plain("Only one loyalty ability per planeswalker per turn"));
         }
 
-        int loyaltyCost;
-        if (ability.isVariableLoyaltyCost()) {
-            if (xValue < 0) {
-                throw new IllegalStateException("X value cannot be negative");
-            }
-            loyaltyCost = -xValue;
-        } else {
-            loyaltyCost = ability.getLoyaltyCost();
+        if (ability.isVariableLoyaltyCost() && xValue < 0) {
+            return Optional.of(GameText.plain("X value cannot be negative"));
         }
-        loyaltyCost += castingCostService.getLoyaltyAbilityCostIncrease(gameData, playerId, permanent, ability);
+        int loyaltyCost = loyaltyCostChange(gameData, playerId, permanent, ability, xValue);
         if (loyaltyCost < 0) {
             int available = ability.isToughnessAsLoyalty()
                     ? gameQueryService.getEffectiveToughness(gameData, permanent)
                     : permanent.getCounterCount(CounterType.LOYALTY);
             if (available < Math.abs(loyaltyCost)) {
-                throw new IllegalStateException(ability.isToughnessAsLoyalty()
+                return Optional.of(GameText.plain(ability.isToughnessAsLoyalty()
                         ? "Not enough toughness"
-                        : "Not enough loyalty counters");
+                        : "Not enough loyalty counters"));
             }
         }
-        return loyaltyCost;
+        return Optional.empty();
     }
 
     /**
-     * Checks a spark ability's activation rules: one spark ability each turn, as a sorcery, and the spark counters a
-     * negative cost removes; a positive cost can't be paid by a player who can't get counters (Suncleanser's ruling).
+     * The loyalty change activating {@code ability} of {@code permanent} applies: the printed cost, or -X for a
+     * variable cost, plus the increases effects make.
      */
-    public void validateSparkCost(GameData gameData, UUID playerId, ActivatedAbility ability) {
+    public int loyaltyCostChange(GameData gameData, UUID playerId, Permanent permanent, ActivatedAbility ability,
+                                 int xValue) {
+        return (ability.isVariableLoyaltyCost() ? -xValue : ability.getLoyaltyCost())
+                + castingCostService.getLoyaltyAbilityCostIncrease(gameData, playerId, permanent, ability);
+    }
+
+    /**
+     * Why a spark ability can't be activated by its own rules, empty when it can: one spark ability each turn, as a
+     * sorcery, and the spark counters a negative cost removes; a positive cost can't be paid by a player who can't get
+     * counters (Suncleanser's ruling).
+     */
+    private Optional<GameText> checkSparkCost(GameData gameData, UUID playerId, ActivatedAbility ability) {
         if (ActivationHistory.activatedBy(gameData.turnHistory(), playerId,
                 ActivationHistory.ability(ActivatedAbility::isSparkAbility))) {
-            throw new IllegalStateException("Only one spark ability may be activated per turn");
+            return Optional.of(GameText.plain("Only one spark ability may be activated per turn"));
         }
         if (!playerId.equals(gameData.activePlayerId)
                 || (gameData.currentStep != TurnStep.PRECOMBAT_MAIN
                 && gameData.currentStep != TurnStep.POSTCOMBAT_MAIN)
                 || !gameData.stack.isEmpty()) {
-            throw new IllegalStateException("Spark abilities can only be activated as a sorcery");
+            return Optional.of(GameText.plain("Spark abilities can only be activated as a sorcery"));
         }
         int sparkCost = ability.getLoyaltyCost();
         int sparkCounters = gameData.playerSparkCounters.getOrDefault(playerId, 0);
         if (sparkCost < 0 && sparkCounters < Math.abs(sparkCost)) {
-            throw new IllegalStateException("Not enough spark counters");
+            return Optional.of(GameText.plain("Not enough spark counters"));
         }
         if (sparkCost > 0 && gameQueryService.playerCantGetCounters(gameData, playerId)) {
-            throw new IllegalStateException("You can't get counters");
+            return Optional.of(GameText.plain("You can't get counters"));
         }
+        return Optional.empty();
     }
 
-    private static void require(boolean met, String refusal) {
-        if (!met) {
-            throw new IllegalStateException(refusal);
-        }
-    }
-
-    private static void throwIfRefused(GameText refusal) {
-        if (refusal != null) {
-            throw new GameActionException(refusal);
-        }
+    private static Optional<GameText> refuseUnless(boolean met, String refusal) {
+        return met ? Optional.empty() : Optional.of(GameText.plain(refusal));
     }
 }

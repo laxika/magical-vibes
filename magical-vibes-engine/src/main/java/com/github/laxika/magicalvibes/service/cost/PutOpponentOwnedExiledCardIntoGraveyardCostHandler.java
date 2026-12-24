@@ -4,10 +4,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Pays {@link PutOpponentOwnedExiledCardIntoGraveyardCost}: one exiled card an opponent of the payer owns, chosen by
@@ -48,13 +50,14 @@ public class PutOpponentOwnedExiledCardIntoGraveyardCostHandler
     }
 
     @Override
-    public void validate(CostContext context, PutOpponentOwnedExiledCardIntoGraveyardCost cost, int xValue,
-                         CostObjects objects) {
+    public Optional<GameText> check(CostContext context, PutOpponentOwnedExiledCardIntoGraveyardCost cost, int xValue,
+                                    CostObjects objects) {
         List<Card> cards = objects.exiledCards();
         if (cards.size() != 1 || !candidates(context, cost, xValue).exiledCards().contains(cards.getFirst())) {
-            throw new IllegalStateException("Must put a card an opponent owns from exile into its owner's graveyard"
-                    + ExileCardsFromGraveyardCostHandler.suffix(context));
+            return Optional.of(GameText.plain("Must put a card an opponent owns from exile into its owner's graveyard"
+                    + ExileCardsFromGraveyardCostHandler.suffix(context)));
         }
+        return Optional.empty();
     }
 
     @Override

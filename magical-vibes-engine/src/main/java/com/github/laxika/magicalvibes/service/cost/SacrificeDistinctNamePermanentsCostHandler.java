@@ -3,12 +3,14 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.SacrificeDistinctNamePermanentsCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -48,16 +50,17 @@ public class SacrificeDistinctNamePermanentsCostHandler
     }
 
     @Override
-    public void validate(CostContext context, SacrificeDistinctNamePermanentsCost cost, int xValue,
-                         CostObjects objects) {
+    public Optional<GameText> check(CostContext context, SacrificeDistinctNamePermanentsCost cost, int xValue,
+                                    CostObjects objects) {
         List<UUID> ids = objects.permanentIds();
         List<UUID> candidates = candidates(context, cost, xValue).permanentIds();
         if (!candidates.containsAll(ids) || !CardNames.allDifferent(namesOf(context, ids))) {
-            throw new IllegalStateException("Must sacrifice artifact tokens with different names");
+            return Optional.of(GameText.plain("Must sacrifice artifact tokens with different names"));
         }
         if (ids.size() != cost.count()) {
-            throw new IllegalStateException("Must select exactly " + cost.count() + " permanents");
+            return Optional.of(GameText.plain("Must select exactly " + cost.count() + " permanents"));
         }
+        return Optional.empty();
     }
 
     @Override
@@ -95,11 +98,12 @@ public class SacrificeDistinctNamePermanentsCostHandler
     }
 
     @Override
-    public void validateNext(CostContext context, SacrificeDistinctNamePermanentsCost cost, int xValue,
-                             List<UUID> chosenSoFar, Permanent chosen) {
+    public Optional<GameText> checkNext(CostContext context, SacrificeDistinctNamePermanentsCost cost, int xValue,
+                                        List<UUID> chosenSoFar, Permanent chosen) {
         if (!choosableNext(context, cost, xValue, chosenSoFar).contains(chosen.getId())) {
-            throw new IllegalStateException("Must sacrifice artifact tokens with different names");
+            return Optional.of(GameText.plain("Must sacrifice artifact tokens with different names"));
         }
+        return Optional.empty();
     }
 
     /** Forced only when the permanents left to choose all have different names. */

@@ -111,25 +111,29 @@ public class ActivationTargets {
     }
 
     /**
-     * Checks the announcement of an ability whose only target is chosen by an opponent (Nova Pentacle, Echo Chamber):
-     * the activating player names no target of their own, and the ability can't be activated unless a legal target
-     * exists for the opponent to choose (CR 601.2c via 602.2b). Returns the legal targets.
-     *
-     * @throws IllegalStateException when the announcement is illegal
+     * The legal targets among which an opponent chooses the only target of {@code ability}, one that says an opponent
+     * chooses it (Nova Pentacle, Echo Chamber).
      */
-    public ValidTargetsResponse validateOpponentChosenSoleTarget(GameData gameData, UUID playerId,
-                                                                 Permanent permanent, ActivatedAbility ability,
-                                                                 int permanentIndex, Integer xValue, UUID targetId,
-                                                                 List<UUID> targetIds) {
+    public ValidTargetsResponse opponentChosenSoleTargets(GameData gameData, UUID playerId, Permanent permanent,
+                                                          ActivatedAbility ability, int permanentIndex, int xValue) {
+        return validTargetService.computeValidTargetsForAbility(gameData, permanent.getCard(), ability, playerId,
+                permanentIndex, List.of(), xValue);
+    }
+
+    /**
+     * Why the activation of an ability whose only target is chosen by an opponent can't be announced: its activating
+     * player named a target of their own, or none of {@code validTargets} is there for the opponent to choose (CR
+     * 601.2c via 602.2b). Empty when it can.
+     */
+    public static Optional<GameText> checkOpponentChosenSoleTarget(UUID targetId, List<UUID> targetIds,
+                                                                   ValidTargetsResponse validTargets) {
         if (targetId != null || (targetIds != null && !targetIds.isEmpty())) {
-            throw new IllegalStateException("The target is chosen by an opponent");
+            return Optional.of(GameText.plain("The target is chosen by an opponent"));
         }
-        ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForAbility(
-                gameData, permanent.getCard(), ability, playerId, permanentIndex, List.of(), xValue);
         if (validTargets.validPermanentIds().isEmpty() && validTargets.validPlayerIds().isEmpty()) {
-            throw new IllegalStateException("No legal target");
+            return Optional.of(GameText.plain("No legal target"));
         }
-        return validTargets;
+        return Optional.empty();
     }
 
     /**
@@ -148,8 +152,9 @@ public class ActivationTargets {
             if (!ability.isControllerChoosesOpponentForTarget()) {
                 throw new IllegalStateException("The target chooser must be selected by the ability's controller");
             }
-            ValidTargetsResponse validTargets = validateOpponentChosenSoleTarget(
-                    gameData, playerId, permanent, ability, permanentIndex, xValue, targetId, targetIds);
+            ValidTargetsResponse validTargets = opponentChosenSoleTargets(gameData, playerId, permanent, ability,
+                    permanentIndex, xValue);
+            GameActionException.throwIfPresent(checkOpponentChosenSoleTarget(targetId, targetIds, validTargets));
             UUID choosingPlayerId = firstOpponent(gameData, playerId, "No opponent can choose the target");
             gameData.interaction.setPermanentChoiceContext(
                     new PermanentChoiceContext.ActivatedAbilitySoleOpponentTarget(

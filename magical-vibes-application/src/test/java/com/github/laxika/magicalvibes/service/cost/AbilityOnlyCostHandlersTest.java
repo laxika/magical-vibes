@@ -24,6 +24,8 @@ import com.github.laxika.magicalvibes.model.effect.ExileArtifactsWithTotalManaVa
 import com.github.laxika.magicalvibes.model.effect.ExileInstantOrSorcerySpellCost;
 import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCost;
 import com.github.laxika.magicalvibes.model.effect.RevealXCardsFromHandCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -36,7 +38,6 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The handlers of costs only an activated ability has: exert, a spell exiled from the stack, cards revealed from hand,
@@ -58,7 +59,7 @@ class AbilityOnlyCostHandlersTest extends BaseCardTest {
     private <C extends CostEffect> PaidCost pay(C cost, CostContext context, int xValue, CostObjects objects) {
         AtomicReference<PaidCost> paid = new AtomicReference<>();
         harness.inMutationScope(() -> {
-            handler(cost).validate(context, cost, xValue, objects);
+            GameActionException.throwIfPresent(handler(cost).check(context, cost, xValue, objects));
             paid.set(handler(cost).pay(context, cost, xValue, objects));
         });
         return paid.get();
@@ -136,10 +137,9 @@ class AbilityOnlyCostHandlersTest extends BaseCardTest {
 
             assertThat(handler(new ExileInstantOrSorcerySpellCost())
                     .canPay(activation(bears), new ExileInstantOrSorcerySpellCost(), 0)).isFalse();
-            assertThatThrownBy(() -> handler(new ExileInstantOrSorcerySpellCost()).validate(activation(bears),
-                    new ExileInstantOrSorcerySpellCost(), 0, CostObjects.stackCards(List.of(shock))))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("no longer on the stack");
+            assertThat(handler(new ExileInstantOrSorcerySpellCost()).check(activation(bears),
+                    new ExileInstantOrSorcerySpellCost(), 0, CostObjects.stackCards(List.of(shock))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("no longer on the stack"));
         }
     }
 
@@ -157,10 +157,9 @@ class AbilityOnlyCostHandlersTest extends BaseCardTest {
             RevealXCardsFromHandCost cost = new RevealXCardsFromHandCost(new CardColorPredicate(CardColor.GREEN));
 
             assertThat(handler(cost).canPay(activation(bears), cost, 3)).isFalse();
-            assertThatThrownBy(() -> handler(cost).validate(activation(bears), cost, 2,
-                    CostObjects.handCards(List.of(elves))))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Must select exactly 2 cards to reveal");
+            assertThat(handler(cost).check(activation(bears), cost, 2,
+                    CostObjects.handCards(List.of(elves))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Must select exactly 2 cards to reveal"));
 
             pay(cost, activation(bears), 2, CostObjects.handCards(List.of(elves, growth)));
 
@@ -178,10 +177,9 @@ class AbilityOnlyCostHandlersTest extends BaseCardTest {
             harness.setHand(player1, List.of(elves, shock, growth));
             RevealTwoCardsSharingColorCost cost = new RevealTwoCardsSharingColorCost();
 
-            assertThatThrownBy(() -> handler(cost).validate(activation(bears), cost, 0,
-                    CostObjects.handCards(List.of(elves, shock))))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("share a color");
+            assertThat(handler(cost).check(activation(bears), cost, 0,
+                    CostObjects.handCards(List.of(elves, shock))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("share a color"));
 
             pay(cost, activation(bears), 0, CostObjects.handCards(List.of(elves, growth)));
 
@@ -217,10 +215,9 @@ class AbilityOnlyCostHandlersTest extends BaseCardTest {
             Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
             ExileArtifactsWithTotalManaValueCost cost = new ExileArtifactsWithTotalManaValueCost();
 
-            assertThatThrownBy(() -> handler(cost).validate(activation(ornithopter), cost, 0,
-                    CostObjects.permanents(List.of(bears.getId()))))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("no longer another artifact you control");
+            assertThat(handler(cost).check(activation(ornithopter), cost, 0,
+                    CostObjects.permanents(List.of(bears.getId()))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("no longer another artifact you control"));
         }
     }
 

@@ -3,11 +3,13 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -45,14 +47,15 @@ public class SacrificeSelfCostHandler implements CostHandler<SacrificeSelfCost> 
     }
 
     @Override
-    public void validate(CostContext context, SacrificeSelfCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, SacrificeSelfCost cost, int xValue, CostObjects objects) {
         Permanent source = source(context);
         if (source == null) {
-            throw new IllegalStateException("This permanent can't be sacrificed");
+            return Optional.of(GameText.plain("This permanent can't be sacrificed"));
         }
         if (!objects.permanentIds().isEmpty() && !objects.permanentIds().equals(List.of(source.getId()))) {
-            throw new IllegalStateException("Only this permanent pays its sacrifice cost");
+            return Optional.of(GameText.plain("Only this permanent pays its sacrifice cost"));
         }
+        return Optional.empty();
     }
 
     /** Sacrifices the source; ignores {@code objects}. */

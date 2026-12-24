@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesWithTotalPowerCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -53,14 +55,14 @@ public class SacrificeCreaturesWithTotalPowerCostHandler implements CostHandler<
     }
 
     @Override
-    public void validate(CostContext context, SacrificeCreaturesWithTotalPowerCost cost, int xValue,
-                         CostObjects objects) {
+    public Optional<GameText> check(CostContext context, SacrificeCreaturesWithTotalPowerCost cost, int xValue,
+                                    CostObjects objects) {
         List<UUID> ids = objects.permanentIds();
         if (new HashSet<>(ids).size() != ids.size()) {
-            throw new IllegalStateException("A permanent was chosen twice");
+            return Optional.of(GameText.plain("A permanent was chosen twice"));
         }
         if (!candidates(context, cost, xValue).permanentIds().containsAll(ids)) {
-            throw new IllegalStateException("A selected creature can't be sacrificed for this cost");
+            return Optional.of(GameText.plain("A selected creature can't be sacrificed for this cost"));
         }
         GameData gameData = context.gameData();
         int total = ids.stream()
@@ -68,8 +70,9 @@ public class SacrificeCreaturesWithTotalPowerCostHandler implements CostHandler<
                 .mapToInt(permanent -> gameQueryService.getEffectivePower(gameData, permanent))
                 .sum();
         if (total < cost.totalPower()) {
-            throw new IllegalStateException("Selected creatures have total power below " + cost.totalPower());
+            return Optional.of(GameText.plain("Selected creatures have total power below " + cost.totalPower()));
         }
+        return Optional.empty();
     }
 
     @Override

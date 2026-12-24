@@ -5,11 +5,14 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+
+import java.util.Optional;
 
 /**
  * Pays {@link PayEnergyCost}: the payer gives up that many energy counters (CR 107.14), and the payment is logged. The
@@ -50,7 +53,7 @@ public class PayEnergyCostHandler implements CostHandler<PayEnergyCost> {
 
     @Override
     public boolean canPay(CostContext context, PayEnergyCost cost, int xValue) {
-        return cannotPayReason(context, cost, xValue) == null;
+        return check(context, cost, xValue, CostObjects.NONE).isEmpty();
     }
 
     @Override
@@ -59,11 +62,16 @@ public class PayEnergyCostHandler implements CostHandler<PayEnergyCost> {
     }
 
     @Override
-    public void validate(CostContext context, PayEnergyCost cost, int xValue, CostObjects objects) {
-        String reason = cannotPayReason(context, cost, xValue);
-        if (reason != null) {
-            throw new IllegalStateException(reason);
+    public Optional<GameText> check(CostContext context, PayEnergyCost cost, int xValue, CostObjects objects) {
+        int amount = amount(context, cost, xValue);
+        if (amount < 0) {
+            return Optional.of(GameText.plain("Not enough energy to pay (need " + amount + ")"));
         }
+        int have = context.gameData().playerEnergyCounters.getOrDefault(context.payerId(), 0);
+        if (have < amount) {
+            return Optional.of(GameText.plain("Not enough energy to pay (need " + amount + ", have " + have + ")"));
+        }
+        return Optional.empty();
     }
 
     @Override
@@ -81,17 +89,6 @@ public class PayEnergyCostHandler implements CostHandler<PayEnergyCost> {
         return PaidCost.NOTHING;
     }
 
-    private String cannotPayReason(CostContext context, PayEnergyCost cost, int xValue) {
-        int amount = amount(context, cost, xValue);
-        if (amount < 0) {
-            return "Not enough energy to pay (need " + amount + ")";
-        }
-        int have = context.gameData().playerEnergyCounters.getOrDefault(context.payerId(), 0);
-        if (have < amount) {
-            return "Not enough energy to pay (need " + amount + ", have " + have + ")";
-        }
-        return null;
-    }
 
     private Permanent sourcePermanent(CostContext context) {
         return context.sourcePermanentId() == null ? null

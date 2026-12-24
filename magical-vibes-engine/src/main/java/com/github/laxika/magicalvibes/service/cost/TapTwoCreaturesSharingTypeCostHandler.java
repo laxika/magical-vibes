@@ -3,11 +3,13 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.TapTwoCreaturesSharingTypeCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -79,29 +81,45 @@ public class TapTwoCreaturesSharingTypeCostHandler
     }
 
     @Override
-    public void validateNext(CostContext context, TapTwoCreaturesSharingTypeCost cost, int xValue,
-                             List<UUID> chosenSoFar, Permanent chosen) {
+    public Optional<GameText> checkNext(CostContext context, TapTwoCreaturesSharingTypeCost cost, int xValue,
+                                        List<UUID> chosenSoFar, Permanent chosen) {
         if (chosenSoFar.contains(chosen.getId())) {
-            throw new IllegalStateException("Creature was already chosen for this cost");
+            return Optional.of(GameText.plain("Creature was already chosen for this cost"));
         }
-        support.checkOne(context, chosen.getId(),
+        Optional<GameText> refusal = support.checkOne(context, chosen.getId(),
                 permanent -> gameQueryService.isCreature(context.gameData(), permanent), false,
                 "Must tap a creature");
-        if (!choosableNext(context, cost, xValue, chosenSoFar).contains(chosen.getId())) {
-            throw new IllegalStateException("The two creatures must share a creature type");
+        if (refusal.isPresent()) {
+            return refusal;
         }
+        if (!choosableNext(context, cost, xValue, chosenSoFar).contains(chosen.getId())) {
+            return Optional.of(GameText.plain("The two creatures must share a creature type"));
+        }
+        return Optional.empty();
     }
 
     @Override
-    public void validate(CostContext context, TapTwoCreaturesSharingTypeCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, TapTwoCreaturesSharingTypeCost cost, int xValue,
+                                    CostObjects objects) {
         List<UUID> ids = objects.permanentIds();
         if (ids.size() != 2) {
-            throw new IllegalStateException("Must tap two creatures that share a creature type");
+            return Optional.of(GameText.plain("Must tap two creatures that share a creature type"));
         }
-        Permanent first = support.checkOne(context, ids.getFirst(), permanent -> true, false, "");
-        validateNext(context, cost, xValue, List.of(), first);
-        Permanent second = support.checkOne(context, ids.getLast(), permanent -> true, false, "");
-        validateNext(context, cost, xValue, List.of(first.getId()), second);
+        Optional<GameText> refusal = support.checkOne(context, ids.getFirst(), permanent -> true, false, "");
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        Permanent first = gameQueryService.findPermanentById(context.gameData(), ids.getFirst());
+        refusal = checkNext(context, cost, xValue, List.of(), first);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        refusal = support.checkOne(context, ids.getLast(), permanent -> true, false, "");
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        Permanent second = gameQueryService.findPermanentById(context.gameData(), ids.getLast());
+        return checkNext(context, cost, xValue, List.of(first.getId()), second);
     }
 
     @Override

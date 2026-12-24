@@ -5,10 +5,12 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -30,17 +32,17 @@ public class TeamworkCostHandler extends PowerBasedTapCostHandler<TeamworkCost> 
 
     /** As every power-based tap cost, naming teamwork when a spell names a creature its caster doesn't control. */
     @Override
-    public void validate(CostContext context, TeamworkCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, TeamworkCost cost, int xValue, CostObjects objects) {
         if (context.purpose() == CostPurpose.SPELL_CAST) {
             for (UUID id : objects.permanentIds()) {
                 UUID controller = gameQueryService.findPermanentController(context.gameData(), id);
                 if (controller != null && !controller.equals(context.payerId())) {
-                    throw new IllegalStateException("Can only tap creatures you control for teamwork on "
-                            + context.source().getName());
+                    return Optional.of(GameText.plain("Can only tap creatures you control for teamwork on "
+                            + context.source().getName()));
                 }
             }
         }
-        super.validate(context, cost, xValue, objects);
+        return super.check(context, cost, xValue, objects);
     }
 
     @Override

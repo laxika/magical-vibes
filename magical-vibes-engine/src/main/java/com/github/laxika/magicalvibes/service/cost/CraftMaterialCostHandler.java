@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CraftMaterialCost;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.ability.ActivationSources;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
@@ -30,6 +31,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -138,13 +140,13 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
     }
 
     @Override
-    public void validate(CostContext context, CraftMaterialCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, CraftMaterialCost cost, int xValue, CostObjects objects) {
         GameData gameData = context.gameData();
         int count = objects.permanentIds().size() + objects.graveyardCards().size();
         if (count < cost.minimumCount() || (!cost.allowsAdditionalMaterials() && count > cost.minimumCount())
                 || new HashSet<>(objects.permanentIds()).size() != objects.permanentIds().size()
                 || new HashSet<>(objects.graveyardCards()).size() != objects.graveyardCards().size()) {
-            throw new IllegalStateException("Not enough distinct craft materials selected");
+            return Optional.of(GameText.plain("Not enough distinct craft materials selected"));
         }
         List<Card> materials = new ArrayList<>();
         List<Set<CardSubtype>> subtypes = new ArrayList<>();
@@ -154,14 +156,14 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
             if (permanent == null || permanentId.equals(context.sourcePermanentId())
                     || !context.payerId().equals(gameQueryService.findPermanentController(gameData, permanentId))
                     || !matches(gameData, permanent, cost)) {
-                throw new IllegalStateException("Selected card is not a legal craft material");
+                return Optional.of(GameText.plain("Selected card is not a legal craft material"));
             }
             materials.add(permanent.getCard());
             subtypes.add(subtypesOf(gameData, permanent, cost));
         }
         for (Card card : objects.graveyardCards()) {
             if (!graveyard.contains(card) || !matches(gameData, card, cost)) {
-                throw new IllegalStateException("Selected card is not a legal craft material");
+                return Optional.of(GameText.plain("Selected card is not a legal craft material"));
             }
             materials.add(card);
             subtypes.add(subtypesOf(gameData, card, cost));
@@ -169,8 +171,9 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
         if (!canAssignSubtypes(subtypes, cost.requiredSubtypes(), 0, new boolean[subtypes.size()])
                 || cost.requiresSharedCardType()
                 && !canSatisfySharedCardType(gameData, materials, context.payerId())) {
-            throw new IllegalStateException(cannotPayMessage(cost));
+            return Optional.of(GameText.plain(cannotPayMessage(cost)));
         }
+        return Optional.empty();
     }
 
     /**

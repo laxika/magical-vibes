@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
@@ -58,27 +60,28 @@ public abstract class SourceCountersCostHandler<C extends CostEffect> implements
     }
 
     @Override
-    public void validate(CostContext context, C cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, C cost, int xValue, CostObjects objects) {
         Permanent source = support.source(context, objects);
         if (source == null) {
-            throw new IllegalStateException(missingSourceMessage());
+            return Optional.of(GameText.plain(missingSourceMessage()));
         }
         GameData gameData = context.gameData();
         int counters = counters(gameData, cost, xValue, source);
         int available = support.removableCount(gameData, source, allows(cost));
         if (counters < 0 || (counters == 0 && !allowsZero(cost))) {
-            throw new IllegalStateException("Must remove between one and " + available + " counters");
+            return Optional.of(GameText.plain("Must remove between one and " + available + " counters"));
         }
         if (available < counters) {
-            throw new IllegalStateException("Not enough counters to remove (need " + counters + ", have "
-                    + available + ")");
+            return Optional.of(GameText.plain("Not enough counters to remove (need " + counters + ", have "
+                    + available + ")"));
         }
         for (CounterType kind : objects.counterKinds()) {
             if (kind != null && !allows(cost).test(kind)) {
-                throw new IllegalStateException("This cost can't remove " + CounterPaymentSupport.label(kind)
-                        + " counters");
+                return Optional.of(GameText.plain("This cost can't remove " + CounterPaymentSupport.label(kind)
+                        + " counters"));
             }
         }
+        return Optional.empty();
     }
 
     @Override

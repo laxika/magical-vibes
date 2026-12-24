@@ -386,7 +386,7 @@ public class GameActionAvailabilityService {
                     source = activationSources.ofPermanent(gameData, perm);
                 }
                 // Who may activate it and the prohibitions on it, as an activation asks them (CR 602.2, 602.5).
-                if (activationLegality.refusal(gameData, playerId, source, ability) != null) {
+                if (activationLegality.checkAllowed(gameData, playerId, source, ability).isPresent()) {
                     continue;
                 }
                 if (castingCostService.paysZeroRatherThanAbilityCost(gameData, playerId, ability)) {

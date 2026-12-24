@@ -6,12 +6,14 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.ExileInstantOrSorcerySpellCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SpellDeparture;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Pays {@link ExileInstantOrSorcerySpellCost}: one spell its payer controls on the stack (an instant or sorcery
@@ -47,12 +49,14 @@ public class ExileInstantOrSorcerySpellCostHandler implements CostHandler<ExileI
     }
 
     @Override
-    public void validate(CostContext context, ExileInstantOrSorcerySpellCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, ExileInstantOrSorcerySpellCost cost, int xValue,
+                                    CostObjects objects) {
         if (objects.stackCards().size() != 1 || spellOf(context, cost, objects.stackCards().getFirst()) == null) {
-            throw new IllegalStateException(cost.anySpell()
+            return Optional.of(GameText.plain(cost.anySpell()
                     ? "Selected spell is no longer on the stack"
-                    : "Selected instant or sorcery spell is no longer on the stack");
+                    : "Selected instant or sorcery spell is no longer on the stack"));
         }
+        return Optional.empty();
     }
 
     @Override

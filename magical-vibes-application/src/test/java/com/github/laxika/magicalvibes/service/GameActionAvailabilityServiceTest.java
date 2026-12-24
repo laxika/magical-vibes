@@ -1404,9 +1404,9 @@ class GameActionAvailabilityServiceTest {
                             .withActivatableByAnyPlayer().withActivatableOnlyByOpponents());
             gd.playerBattlefields.get(player1Id).add(ransom);
             gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 1);
-            when(activationLegality.refusal(same(gd), eq(player1Id), any(), any()))
-                    .thenReturn(com.github.laxika.magicalvibes.model.text.GameText.plain(
-                            "Only your opponents may activate this ability"));
+            when(activationLegality.checkAllowed(same(gd), eq(player1Id), any(), any()))
+                    .thenReturn(java.util.Optional.of(com.github.laxika.magicalvibes.model.text.GameText.plain(
+                            "Only your opponents may activate this ability")));
 
             assertThat(svc.getPotentialPayableAbilityIndices(gd, player1Id)).isEmpty();
         }

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -62,14 +64,16 @@ public class RevealTwoCardsSharingColorCostHandler implements CostHandler<Reveal
     }
 
     @Override
-    public void validate(CostContext context, RevealTwoCardsSharingColorCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, RevealTwoCardsSharingColorCost cost, int xValue,
+                                    CostObjects objects) {
         List<Card> chosen = objects.handCards();
         if (chosen.size() != 2 || chosen.get(0) == chosen.get(1)) {
-            throw new IllegalStateException("Must reveal exactly two cards that share a color");
+            return Optional.of(GameText.plain("Must reveal exactly two cards that share a color"));
         }
         if (pairs(context).stream().noneMatch(pair -> pair.containsAll(chosen))) {
-            throw new IllegalStateException("Must reveal two cards that share a color");
+            return Optional.of(GameText.plain("Must reveal two cards that share a color"));
         }
+        return Optional.empty();
     }
 
     @Override

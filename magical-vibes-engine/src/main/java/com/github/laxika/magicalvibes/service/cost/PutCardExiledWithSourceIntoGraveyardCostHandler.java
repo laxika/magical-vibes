@@ -4,10 +4,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoGraveyardCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Pays {@link PutCardExiledWithSourceIntoGraveyardCost}: one card exiled with the ability's source permanent (and
@@ -52,17 +54,18 @@ public class PutCardExiledWithSourceIntoGraveyardCostHandler
     }
 
     @Override
-    public void validate(CostContext context, PutCardExiledWithSourceIntoGraveyardCost cost, int xValue,
-                         CostObjects objects) {
+    public Optional<GameText> check(CostContext context, PutCardExiledWithSourceIntoGraveyardCost cost, int xValue,
+                                    CostObjects objects) {
         List<Card> cards = objects.exiledCards();
         if (cards.size() != 1) {
-            throw new IllegalStateException("Choose a card exiled with this permanent");
+            return Optional.of(GameText.plain("Choose a card exiled with this permanent"));
         }
         if (!candidates(context, cost, xValue).exiledCards().contains(cards.getFirst())) {
-            throw new IllegalStateException(cost.filter() == null
+            return Optional.of(GameText.plain(cost.filter() == null
                     ? "Card was not exiled with this permanent"
-                    : "Exiled card does not match the cost restriction");
+                    : "Exiled card does not match the cost restriction"));
         }
+        return Optional.empty();
     }
 
     @Override

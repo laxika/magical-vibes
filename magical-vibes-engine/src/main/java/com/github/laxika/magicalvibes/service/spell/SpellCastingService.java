@@ -476,8 +476,8 @@ public class SpellCastingService {
                 new CasualtyCost(0, true));
         for (int i = 0; i < casualtyCreatureIds.size(); i++) {
             int requiredPower = casualtyValues.get(i);
-            handler.validate(context, new CasualtyCost(0, true), requiredPower,
-                    CostObjects.permanents(List.of(casualtyCreatureIds.get(i))));
+            GameActionException.throwIfPresent(handler.check(context, new CasualtyCost(0, true), requiredPower,
+                    CostObjects.permanents(List.of(casualtyCreatureIds.get(i)))));
         }
         sacrificeIdsForSpellCost(gameData, player, card, casualtyCreatureIds);
     }
@@ -494,7 +494,7 @@ public class SpellCastingService {
         CostHandler<PutCounterOnControlledCreatureCost> handler = costHandlerRegistry.handlerFor(cost);
         CostContext context = CostContext.spellCast(gameData, player, card);
         CostObjects creature = CostObjects.permanents(creatureId == null ? List.of() : List.of(creatureId));
-        handler.validate(context, cost, announcedX, creature);
+        GameActionException.throwIfPresent(handler.check(context, cost, announcedX, creature));
         handler.pay(context, cost, announcedX, creature);
     }
 
@@ -7163,7 +7163,8 @@ public class SpellCastingService {
         if (costs.landDropCost()) {
             LandDropCost landDrop = new LandDropCost();
             CostContext context = CostContext.spellCast(gameData, player, card);
-            costHandlerRegistry.handlerFor(landDrop).validate(context, landDrop, 0, CostObjects.NONE);
+            GameActionException.throwIfPresent(
+                    costHandlerRegistry.handlerFor(landDrop).check(context, landDrop, 0, CostObjects.NONE));
             costHandlerRegistry.handlerFor(landDrop).pay(context, landDrop, 0, CostObjects.NONE);
         }
         if (costs.payLifeCost() != null) {
@@ -7307,7 +7308,7 @@ public class SpellCastingService {
         CostHandler<C> handler = costHandlerRegistry.handlerFor(cost);
         CostContext context = CostContext.spellCast(gameData, player, card);
         CostObjects objects = CostObjects.permanents(permanentIds);
-        handler.validate(context, cost, 0, objects);
+        GameActionException.throwIfPresent(handler.check(context, cost, 0, objects));
         return handler.pay(context, cost, 0, objects);
     }
 
@@ -8413,7 +8414,7 @@ public class SpellCastingService {
     /** Pays {@code cost} through its handler with {@code objects}, which the handler checks first. */
     private <C extends CostEffect> PaidCost payCost(CostContext context, C cost, int xValue, CostObjects objects) {
         CostHandler<C> handler = costHandlerRegistry.handlerFor(cost);
-        handler.validate(context, cost, xValue, objects);
+        GameActionException.throwIfPresent(handler.check(context, cost, xValue, objects));
         return handler.pay(context, cost, xValue, objects);
     }
 
@@ -8445,7 +8446,7 @@ public class SpellCastingService {
         CostContext context = CostContext.spellCast(gameData, player, card);
         TapMultiplePermanentsCost tap = new TapMultiplePermanentsCost(required, cost.consumedPermanentFilter());
         CostObjects objects = CostObjects.permanents(tapPermanentIds);
-        costHandlerRegistry.handlerFor(tap).validate(context, tap, 0, objects);
+        GameActionException.throwIfPresent(costHandlerRegistry.handlerFor(tap).check(context, tap, 0, objects));
         tapForCastingCost(gameData, player, card,
                 permanentTapPaymentSupport.permanents(gameData, objects.permanentIds()), " to escalate ");
     }
@@ -9072,7 +9073,7 @@ public class SpellCastingService {
         }
         CostContext context = CostContext.spellCast(gameData, player, card);
         CostObjects objects = additionalSpellCostService.forageObjects(gameData, player, selection, -1);
-        costHandlerRegistry.handlerFor(cost).validate(context, cost, 0, objects);
+        GameActionException.throwIfPresent(costHandlerRegistry.handlerFor(cost).check(context, cost, 0, objects));
         costHandlerRegistry.handlerFor(cost).pay(context, cost, 0, objects);
     }
 
@@ -14306,7 +14307,7 @@ public class SpellCastingService {
 
     private void payBuybackLifeCost(GameData gameData, Player player, Card card, PayLifeCost cost) {
         CostContext context = CostContext.spellCast(gameData, player, card);
-        costHandlerRegistry.handlerFor(cost).validate(context, cost, 0, CostObjects.NONE);
+        GameActionException.throwIfPresent(costHandlerRegistry.handlerFor(cost).check(context, cost, 0, CostObjects.NONE));
         costHandlerRegistry.handlerFor(cost).pay(context, cost, 0, CostObjects.NONE);
     }
 

@@ -3,11 +3,13 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Pays {@link PutCounterOnSourceCost}: put the counters on the cost's source permanent (Devoted Druid's "put a -1/-1
@@ -42,17 +44,18 @@ public class PutCounterOnSourceCostHandler implements CostHandler<PutCounterOnSo
     }
 
     @Override
-    public void validate(CostContext context, PutCounterOnSourceCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, PutCounterOnSourceCost cost, int xValue, CostObjects objects) {
         Permanent source = support.source(context, objects);
         if (source == null) {
-            throw new IllegalStateException("The source is no longer on the battlefield");
+            return Optional.of(GameText.plain("The source is no longer on the battlefield"));
         }
         if (gameQueryService.cantHaveCounters(context.gameData(), source)) {
-            throw new IllegalStateException("Counters can't be put on this permanent");
+            return Optional.of(GameText.plain("Counters can't be put on this permanent"));
         }
         if (!support.canGet(context.gameData(), source, cost.counterType())) {
-            throw new IllegalStateException("Required counters can't be put on this permanent");
+            return Optional.of(GameText.plain("Required counters can't be put on this permanent"));
         }
+        return Optional.empty();
     }
 
     @Override

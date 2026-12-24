@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -13,6 +14,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -78,31 +80,31 @@ public class SacrificePermanentCostHandler implements SacrificeCostHandler<Sacri
     }
 
     @Override
-    public void validate(CostContext context, SacrificePermanentCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, SacrificePermanentCost cost, int xValue, CostObjects objects) {
         if (context.purpose() == CostPurpose.SPELL_CAST) {
-            validateForSpell(context, cost, objects.permanentIds());
-            return;
+            return checkForSpell(context, cost, objects.permanentIds());
         }
         requirePayableForm(context, cost);
         if (cost.allForm()) {
             if (!canPay(context, cost, xValue)) {
-                throw new IllegalStateException(cannotPayMessage(context, cost, xValue));
+                return Optional.of(GameText.plain(cannotPayMessage(context, cost, xValue)));
             }
-            return;
+            return Optional.empty();
         }
         List<UUID> ids = objects.permanentIds();
         if (new HashSet<>(ids).size() != ids.size()) {
-            throw new IllegalStateException("Duplicate permanent IDs in selection");
+            return Optional.of(GameText.plain("Duplicate permanent IDs in selection"));
         }
         int required = count(context, cost, xValue);
         if (cost.anyNumberForm() ? ids.size() > cost.count() : ids.size() != required) {
-            throw new IllegalStateException(cost.anyNumberForm()
+            return Optional.of(GameText.plain(cost.anyNumberForm()
                     ? "Too many permanents selected for the sacrifice cost"
-                    : "Must select exactly " + required + " permanents");
+                    : "Must select exactly " + required + " permanents"));
         }
         if (!candidates(context, cost, xValue).permanentIds().containsAll(ids)) {
-            throw new IllegalStateException("A selected permanent can't be sacrificed for this cost");
+            return Optional.of(GameText.plain("A selected permanent can't be sacrificed for this cost"));
         }
+        return Optional.empty();
     }
 
     @Override
@@ -174,19 +176,20 @@ public class SacrificePermanentCostHandler implements SacrificeCostHandler<Sacri
     }
 
     @Override
-    public void validateNext(CostContext context, SacrificePermanentCost cost, int xValue, List<UUID> chosenSoFar,
-                             Permanent chosen) {
+    public Optional<GameText> checkNext(CostContext context, SacrificePermanentCost cost, int xValue, List<UUID> chosenSoFar,
+                                        Permanent chosen) {
         if (cost.filter() != null && !support.matches(context, chosen, cost.filter())) {
-            throw new IllegalStateException(!cost.exactCount() ? "Permanent does not match the required predicate"
+            return Optional.of(GameText.plain(!cost.exactCount() ? "Permanent does not match the required predicate"
                     : cost.multiple() || cost.description() == null ? "Must sacrifice a matching permanent"
-                    : "Must sacrifice a permanent matching: " + cost.description());
+                    : "Must sacrifice a permanent matching: " + cost.description()));
         }
         if (cost.excludeSource() && chosen.getId().equals(context.sourcePermanentId())) {
-            throw new IllegalStateException("Cannot sacrifice this permanent to its own ability");
+            return Optional.of(GameText.plain("Cannot sacrifice this permanent to its own ability"));
         }
         if (!choosableNext(context, cost, xValue, chosenSoFar).contains(chosen.getId())) {
-            throw new IllegalStateException("This permanent cannot be sacrificed as a cost");
+            return Optional.of(GameText.plain("This permanent cannot be sacrificed as a cost"));
         }
+        return Optional.empty();
     }
 
     /** All of them are chosen unasked, as the all form has no choice. */
@@ -225,66 +228,75 @@ public class SacrificePermanentCostHandler implements SacrificeCostHandler<Sacri
     /**
      * Checks the permanents a spell names for {@code cost} before anything is paid (CR 601.2h), with the messages a
      * caster reads: the count the cost takes, no permanent twice, and each one a permanent of the cost's kind the
-     * caster could sacrifice to cast the spell ({@link PermanentSacrificePaymentSupport#chosenForSpell}).
+     * caster could sacrifice to cast the spell ({@link PermanentSacrificePaymentSupport#checkChosenForSpell}).
      */
-    private void validateForSpell(CostContext context, SacrificePermanentCost cost, List<UUID> ids) {
+    private Optional<GameText> checkForSpell(CostContext context, SacrificePermanentCost cost, List<UUID> ids) {
         String spell = context.source().getName();
         switch (cost.form()) {
             case X -> throw new IllegalStateException(
                     "Sacrificing an announced X permanents is an activated ability's cost only");
             case ALL -> {
                 if (!canPay(context, cost, 0)) {
-                    throw new IllegalStateException("A permanent " + spell
-                            + " would sacrifice can't be sacrificed to cast it");
+                    return Optional.of(GameText.plain("A permanent " + spell
+                            + " would sacrifice can't be sacrificed to cast it"));
                 }
-                return;
+                return Optional.empty();
             }
             case EXACTLY -> {
                 if (cost.count() == 1) {
                     if (cost.optional() && ids.isEmpty()) {
-                        return;
+                        return Optional.empty();
                     }
-                    chosenForSpell(context, cost, ids.isEmpty() ? null : ids.getFirst(), cost.description());
-                    return;
+                    return checkChosenForSpell(context, cost, ids.isEmpty() ? null : ids.getFirst(), cost.description());
                 }
                 if (ids.size() != cost.count()) {
-                    throw new IllegalStateException("Must sacrifice " + cost.count() + " permanents to cast " + spell);
+                    return Optional.of(GameText.plain("Must sacrifice " + cost.count() + " permanents to cast " + spell));
                 }
                 if (new HashSet<>(ids).size() != ids.size()) {
-                    throw new IllegalStateException("Duplicate sacrifice targets for " + spell);
+                    return Optional.of(GameText.plain("Duplicate sacrifice targets for " + spell));
                 }
             }
             case HALF_ROUNDED_UP -> {
                 int required = cost.halfOf(allMatching(context, cost).size());
                 if (ids.size() != required) {
-                    throw new IllegalStateException("Must sacrifice " + required + " permanents to cast " + spell);
+                    return Optional.of(GameText.plain("Must sacrifice " + required + " permanents to cast " + spell));
                 }
                 if (new HashSet<>(ids).size() != ids.size()) {
-                    throw new IllegalStateException("Duplicate sacrifice targets for " + spell);
+                    return Optional.of(GameText.plain("Duplicate sacrifice targets for " + spell));
                 }
             }
             case ANY_NUMBER -> {
                 if (ids.size() > cost.count()) {
-                    throw new IllegalStateException("Too many permanents chosen to sacrifice for " + spell);
+                    return Optional.of(GameText.plain("Too many permanents chosen to sacrifice for " + spell));
                 }
                 if (new HashSet<>(ids).size() != ids.size()) {
-                    throw new IllegalStateException("Duplicate permanents chosen to sacrifice for " + spell);
+                    return Optional.of(GameText.plain("Duplicate permanents chosen to sacrifice for " + spell));
                 }
             }
         }
         for (UUID id : ids) {
-            chosenForSpell(context, cost, id, "a matching permanent");
+            Optional<GameText> refusal = checkChosenForSpell(context, cost, id, "a matching permanent");
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         }
+        return Optional.empty();
     }
 
-    private void chosenForSpell(CostContext context, SacrificePermanentCost cost, UUID id, String description) {
+    private Optional<GameText> checkChosenForSpell(CostContext context, SacrificePermanentCost cost, UUID id,
+                                                   String description) {
         GameData gameData = context.gameData();
-        Permanent permanent = PermanentSacrificePaymentSupport.chosenForSpell(gameData, gameQueryService,
+        Optional<GameText> refusal = PermanentSacrificePaymentSupport.checkChosenForSpell(gameData, gameQueryService,
                 context.payer(), context.source(), id, description,
                 p -> cost.filter() == null || support.matches(context, p, cost.filter()));
-        if (gameQueryService.isCreature(gameData, permanent) && !gameQueryService.canSacrificeCreaturesForCosts(gameData)) {
-            throw new IllegalStateException("Players can't sacrifice creatures to cast " + context.source().getName());
+        if (refusal.isPresent()) {
+            return refusal;
         }
+        if (gameQueryService.isCreature(gameData, gameQueryService.findPermanentById(gameData, id))
+                && !gameQueryService.canSacrificeCreaturesForCosts(gameData)) {
+            return Optional.of(GameText.plain("Players can't sacrifice creatures to cast " + context.source().getName()));
+        }
+        return Optional.empty();
     }
 
     /** Every permanent the payer controls matching the cost's filter, whether or not it could be sacrificed. */

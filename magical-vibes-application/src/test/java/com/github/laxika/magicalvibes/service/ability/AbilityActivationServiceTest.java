@@ -276,7 +276,7 @@ class AbilityActivationServiceTest {
     }
 
     @Nested
-    @DisplayName("validateManaCostFor — a card's ability judged against a given pool")
+    @DisplayName("checkManaCostFor — a card's ability judged against a given pool")
     class SourceCardManaAgainstAPool {
 
         private ActivatedAbility costing(String manaCost) {
@@ -291,12 +291,12 @@ class AbilityActivationServiceTest {
             when(gameQueryService.canPayLifeForCosts(gameData, false)).thenReturn(true);
 
             gameData.playerLifeTotals.put(player1Id, 2);
-            assertThatCode(() -> service.validateManaCostFor(gameData, player1Id, paidFor, costing("{B/P}"),
-                    "{B/P}", 0, 0, new ManaPool())).doesNotThrowAnyException();
+            assertThat(service.checkManaCostFor(gameData, player1Id, paidFor, costing("{B/P}"),
+                    "{B/P}", 0, 0, new ManaPool())).isEmpty();
 
             gameData.playerLifeTotals.put(player1Id, 1);
-            assertThatThrownBy(() -> service.validateManaCostFor(gameData, player1Id, paidFor, costing("{B/P}"),
-                    "{B/P}", 0, 0, new ManaPool())).isInstanceOf(IllegalStateException.class);
+            assertThat(service.checkManaCostFor(gameData, player1Id, paidFor, costing("{B/P}"),
+                    "{B/P}", 0, 0, new ManaPool())).isPresent();
         }
 
         @Test
@@ -307,10 +307,10 @@ class AbilityActivationServiceTest {
             hypothetical.add(ManaColor.GREEN, 1);
             hypothetical.add(ManaColor.COLORLESS, 2);
 
-            assertThatCode(() -> service.validateManaCostFor(gameData, player1Id,
+            assertThat(service.checkManaCostFor(gameData, player1Id,
                     new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED),
                     costing("{1}{G}"), "{1}{G}", 0, 1,
-                    hypothetical)).doesNotThrowAnyException();
+                    hypothetical)).isEmpty();
             assertThat(hypothetical.getTotal()).isEqualTo(3);
             assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isZero();
         }
@@ -323,13 +323,11 @@ class AbilityActivationServiceTest {
             new com.github.laxika.magicalvibes.model.effect.ManaRestriction.ArtifactSpellsOrAbilities()
                     .applyTo(pool, ManaColor.COLORLESS, 1);
 
-            assertThatCode(() -> service.validateManaCostFor(gameData, player1Id,
+            assertThat(service.checkManaCostFor(gameData, player1Id,
                     new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED),
-                    costing("{1}"), "{1}", 0, 0, pool))
-                    .doesNotThrowAnyException();
-            assertThatThrownBy(() -> service.validateManaCostFor(gameData, player1Id,
-                    new ManaPaidFor.SpecialAction(), costing("{1}"), "{1}", 0, 0, pool))
-                    .isInstanceOf(IllegalStateException.class);
+                    costing("{1}"), "{1}", 0, 0, pool)).isEmpty();
+            assertThat(service.checkManaCostFor(gameData, player1Id,
+                    new ManaPaidFor.SpecialAction(), costing("{1}"), "{1}", 0, 0, pool)).isPresent();
         }
 
         @Test
@@ -340,12 +338,11 @@ class AbilityActivationServiceTest {
             ManaPool hypothetical = new ManaPool();
             hypothetical.add(ManaColor.GREEN, 2);
 
-            assertThatThrownBy(() -> service.validateManaCostFor(gameData, player1Id,
+            assertThat(service.checkManaCostFor(gameData, player1Id,
                     new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED),
                     costing("{1}{G}"), "{1}{G}", 0, 1,
-                    hypothetical))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Not enough mana");
+                    hypothetical).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Not enough mana"));
         }
     }
 
@@ -361,10 +358,9 @@ class AbilityActivationServiceTest {
                     false, null, List.of(new ExileSourceEquipmentCost()), "Exile the granting Equipment")
                     .withGrantSource(UUID.randomUUID());
 
-            assertThatThrownBy(() -> service.validateActivationLegality(
-                    gameData, player1Id, creature, ability, 0, 0, new ManaPool(), 0))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("granting Equipment");
+            assertThat(service.checkActivationLegality(
+                    gameData, player1Id, creature, ability, 0, 0, new ManaPool(), 0).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("granting Equipment"));
         }
     }
 
@@ -1912,6 +1908,28 @@ class AbilityActivationServiceTest {
     @Nested
     @DisplayName("canActivateAbility")
     class CanActivateAbility {
+
+        @Test
+        @DisplayName("Returns false for an ability the permanent doesn't have")
+        void falseForMissingAbility() {
+            Permanent perm = addReadyPermanent(player1Id, createArtifactWithTapAbility("Lux Cannon"));
+            when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
+
+            assertThat(service.canActivateAbility(gameData, player1Id, perm, 7, new ManaPool())).isFalse();
+            assertThat(service.canActivateAbility(gameData, player1Id, perm, -1, new ManaPool())).isFalse();
+        }
+
+        @Test
+        @DisplayName("A defect inside a legality check surfaces instead of reading as an ability that can't be activated")
+        void defectInACheckSurfaces() {
+            Permanent perm = addReadyPermanent(player1Id, createArtifactWithTapAbility("Lux Cannon"));
+            when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
+            when(gameQueryService.isLockedFromActivatingTapAbilities(gameData, perm))
+                    .thenThrow(new IllegalStateException("broken check"));
+
+            assertThatThrownBy(() -> service.canActivateAbility(gameData, player1Id, perm, 0, new ManaPool()))
+                    .hasMessage("broken check");
+        }
 
         @Test
         @DisplayName("Returns true for a legal activation")

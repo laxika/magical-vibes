@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.rules.CrewEvent;
 import com.github.laxika.magicalvibes.model.rules.RulesEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -64,7 +65,7 @@ class TapCostHandlersTest extends BaseCardTest {
         AtomicReference<PaidCost> paid = new AtomicReference<>();
         harness.inMutationScope(() -> {
             CostObjects objects = CostObjects.permanents(permanentIds);
-            handler(cost).validate(context, cost, xValue, objects);
+            GameActionException.throwIfPresent(handler(cost).check(context, cost, xValue, objects));
             paid.set(handler(cost).pay(context, cost, xValue, objects));
         });
         return paid.get();

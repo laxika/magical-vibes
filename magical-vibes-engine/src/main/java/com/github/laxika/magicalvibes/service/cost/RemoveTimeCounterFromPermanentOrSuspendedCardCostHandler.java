@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.RemoveTimeCounterFromPermanentOrSuspendedCardCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveTimeCounterFromExiledCardEffectHandler;
 import org.springframework.context.annotation.Lazy;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -70,11 +72,11 @@ public class RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler
     }
 
     @Override
-    public void validate(CostContext context, RemoveTimeCounterFromPermanentOrSuspendedCardCost cost, int xValue,
-                         CostObjects objects) {
+    public Optional<GameText> check(CostContext context, RemoveTimeCounterFromPermanentOrSuspendedCardCost cost, int xValue,
+                                    CostObjects objects) {
         if (objects.permanentIds().size() + objects.exiledCards().size() != 1) {
-            throw new IllegalStateException(
-                    "Must choose a permanent you control or a suspended card you own to remove a time counter from");
+            return Optional.of(GameText.plain(
+                    "Must choose a permanent you control or a suspended card you own to remove a time counter from"));
         }
         CostObjects candidates = candidates(context, cost, xValue);
         boolean valid = objects.permanentIds().isEmpty()
@@ -82,8 +84,9 @@ public class RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler
                 .equals(objects.exiledCards().getFirst().getId()))
                 : candidates.permanentIds().contains(objects.permanentIds().getFirst());
         if (!valid) {
-            throw new IllegalStateException("Chosen card no longer has a time counter to remove");
+            return Optional.of(GameText.plain("Chosen card no longer has a time counter to remove"));
         }
+        return Optional.empty();
     }
 
     @Override

@@ -5,10 +5,13 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.effect.RevealSourceChosenSubtypeCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+
+import java.util.Optional;
 
 /**
  * Pays {@link RevealSourceChosenSubtypeCost}: its payer reveals the creature type its source's linked ability had them
@@ -37,7 +40,7 @@ public class RevealSourceChosenSubtypeCostHandler implements CostHandler<RevealS
 
     @Override
     public boolean canPay(CostContext context, RevealSourceChosenSubtypeCost cost, int xValue) {
-        return cannotPayReason(context) == null;
+        return check(context, cost, xValue, CostObjects.NONE).isEmpty();
     }
 
     @Override
@@ -46,11 +49,14 @@ public class RevealSourceChosenSubtypeCostHandler implements CostHandler<RevealS
     }
 
     @Override
-    public void validate(CostContext context, RevealSourceChosenSubtypeCost cost, int xValue, CostObjects objects) {
-        String reason = cannotPayReason(context);
-        if (reason != null) {
-            throw new IllegalStateException(reason);
+    public Optional<GameText> check(CostContext context, RevealSourceChosenSubtypeCost cost, int xValue,
+                                    CostObjects objects) {
+        ScopedChoices choices = choices(context, source(context));
+        if (choices.subtype() == null) {
+            return Optional.of(GameText.plain(NO_TYPE_CHOSEN));
         }
+        return context.payerId().equals(choices.subtypeChooser()) ? Optional.empty()
+                : Optional.of(GameText.plain("You didn't choose this creature type"));
     }
 
     @Override
@@ -65,13 +71,6 @@ public class RevealSourceChosenSubtypeCostHandler implements CostHandler<RevealS
         return PaidCost.NOTHING;
     }
 
-    private String cannotPayReason(CostContext context) {
-        ScopedChoices choices = choices(context, source(context));
-        if (choices.subtype() == null) {
-            return NO_TYPE_CHOSEN;
-        }
-        return context.payerId().equals(choices.subtypeChooser()) ? null : "You didn't choose this creature type";
-    }
 
     private Permanent source(CostContext context) {
         return context.sourcePermanentId() == null ? null

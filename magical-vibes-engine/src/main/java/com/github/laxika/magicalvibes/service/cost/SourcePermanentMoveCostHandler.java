@@ -2,9 +2,11 @@ package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -46,14 +48,15 @@ public abstract class SourcePermanentMoveCostHandler<C extends CostEffect> imple
     }
 
     @Override
-    public void validate(CostContext context, C cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, C cost, int xValue, CostObjects objects) {
         Permanent source = source(context);
         if (source == null) {
-            throw new IllegalStateException("This permanent is no longer on the battlefield");
+            return Optional.of(GameText.plain("This permanent is no longer on the battlefield"));
         }
         if (!objects.permanentIds().isEmpty() && !objects.permanentIds().equals(List.of(source.getId()))) {
-            throw new IllegalStateException("Only this permanent pays its own cost");
+            return Optional.of(GameText.plain("Only this permanent pays its own cost"));
         }
+        return Optional.empty();
     }
 
     /** Moves the source; ignores {@code objects}. */

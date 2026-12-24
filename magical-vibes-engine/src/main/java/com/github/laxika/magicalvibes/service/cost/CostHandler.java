@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 
 import java.util.List;
+import java.util.Optional;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 
 /**
  * Pays one type of cost, the same way whatever it is paid for: a spell's additional cost, an activated ability's cost
@@ -36,12 +38,10 @@ public interface CostHandler<C extends CostEffect> {
     CostObjects candidates(CostContext context, C cost, int xValue);
 
     /**
-     * Checks that {@code objects} pay {@code cost} in full, before anything is paid (CR 601.2h): each object is a
-     * candidate, and there are as many as the cost takes.
-     *
-     * @throws IllegalStateException naming what is wrong with the choice
+     * Why {@code objects} don't pay {@code cost} in full, asked before anything is paid (CR 601.2h); empty when each
+     * object is a candidate and there are as many as the cost takes.
      */
-    void validate(CostContext context, C cost, int xValue, CostObjects objects);
+    Optional<GameText> check(CostContext context, C cost, int xValue, CostObjects objects);
 
     /**
      * The counters paying {@code cost} with {@code objects} puts on permanents, before any replacement applies, so an
@@ -53,7 +53,7 @@ public interface CostHandler<C extends CostEffect> {
     }
 
     /**
-     * Pays {@code cost} with {@code objects}, which {@link #validate} accepted, and logs the payment. A cost that
+     * Pays {@code cost} with {@code objects}, which {@link #check} accepted, and logs the payment. A cost that
      * chooses its objects itself (at random, or all of them) ignores {@code objects}.
      */
     PaidCost pay(CostContext context, C cost, int xValue, CostObjects objects);

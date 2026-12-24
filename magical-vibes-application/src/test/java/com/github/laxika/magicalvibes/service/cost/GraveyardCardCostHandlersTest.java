@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottom
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -34,7 +35,6 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The graveyard-card cost handlers and their shared {@link GraveyardCardPaymentSupport}: which cards they offer, what
@@ -101,10 +101,12 @@ class GraveyardCardCostHandlersTest extends BaseCardTest {
             ExileCardsFromGraveyardCost cost = ExileCardsFromGraveyardCost.one(CardType.CREATURE);
             CostContext context = CostContext.activation(gd, player1, new GrizzlyBears(), null);
 
-            assertThatThrownBy(() -> handler(cost).validate(context, cost, 0, CostObjects.graveyardCards(
-                    List.of(forest)))).hasMessageContaining("Must exile creature cards");
-            assertThatThrownBy(() -> handler(cost).validate(context, cost, 0, CostObjects.graveyardCards(
-                    List.of(bears, forest)))).hasMessageContaining("exactly 1");
+            assertThat(handler(cost).check(context, cost, 0, CostObjects.graveyardCards(
+                    List.of(forest))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Must exile creature cards"));
+            assertThat(handler(cost).check(context, cost, 0, CostObjects.graveyardCards(
+                    List.of(bears, forest))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("exactly 1"));
         }
 
         @Test
@@ -193,8 +195,9 @@ class GraveyardCardCostHandlersTest extends BaseCardTest {
             ExileCardsFromGraveyardCost cost = ExileCardsFromGraveyardCost.fromSingleGraveyard(2, null);
             CostContext context = CostContext.activation(gd, player1, new GrizzlyBears(), null);
 
-            assertThatThrownBy(() -> handler(cost).validate(context, cost, 0, CostObjects.graveyardCards(
-                    List.of(ownForest, theirForest)))).hasMessageContaining("single graveyard");
+            assertThat(handler(cost).check(context, cost, 0, CostObjects.graveyardCards(
+                    List.of(ownForest, theirForest))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("single graveyard"));
         }
     }
 
@@ -220,8 +223,9 @@ class GraveyardCardCostHandlersTest extends BaseCardTest {
             CollectEvidenceCost cost = new CollectEvidenceCost(4);
             CostContext context = CostContext.activation(gd, player1, new GrizzlyBears(), null);
 
-            assertThatThrownBy(() -> handler(cost).validate(context, cost, 4,
-                    CostObjects.graveyardCards(List.of(bears)))).hasMessageContaining("Must collect evidence 4");
+            assertThat(handler(cost).check(context, cost, 4,
+                    CostObjects.graveyardCards(List.of(bears))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Must collect evidence 4"));
         }
 
         @Test
@@ -382,8 +386,8 @@ class GraveyardCardCostHandlersTest extends BaseCardTest {
             CostContext context = CostContext.activation(gd, player1, source.getCard(), source.getId());
 
             assertThat(handler(cost).candidates(context, cost, 0).exiledCards()).containsExactly(linked);
-            assertThatThrownBy(() -> handler(cost).validate(context, cost, 0,
-                    CostObjects.exiledCards(List.of(unlinked)))).isInstanceOf(IllegalStateException.class);
+            assertThat(handler(cost).check(context, cost, 0,
+                    CostObjects.exiledCards(List.of(unlinked)))).isPresent();
 
             pay(cost, context, 0, CostObjects.exiledCards(List.of(linked)));
 

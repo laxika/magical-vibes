@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.effect.RevealXCardsFromHandCost;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Pays {@link RevealXCardsFromHandCost}: exactly X cards of its payer's hand that match the cost's filter are revealed
@@ -60,14 +62,15 @@ public class RevealXCardsFromHandCostHandler implements CostHandler<RevealXCards
     }
 
     @Override
-    public void validate(CostContext context, RevealXCardsFromHandCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, RevealXCardsFromHandCost cost, int xValue, CostObjects objects) {
         List<Card> chosen = objects.handCards();
         if (chosen.size() != xValue || new HashSet<>(chosen).size() != chosen.size()) {
-            throw new IllegalStateException("Must select exactly " + xValue + " cards to reveal");
+            return Optional.of(GameText.plain("Must select exactly " + xValue + " cards to reveal"));
         }
         if (!candidates(context, cost, xValue).handCards().containsAll(chosen)) {
-            throw new IllegalStateException("Selected card is not a valid hand reveal cost");
+            return Optional.of(GameText.plain("Selected card is not a valid hand reveal cost"));
         }
+        return Optional.empty();
     }
 
     @Override

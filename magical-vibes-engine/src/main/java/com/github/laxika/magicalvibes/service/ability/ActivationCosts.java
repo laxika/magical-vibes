@@ -92,6 +92,7 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPe
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveOneOrMoreCountersFromControlledPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.cost.ForageCostHandler;
 import com.github.laxika.magicalvibes.service.cost.RevealTwoCardsSharingColorCostHandler;
 import com.github.laxika.magicalvibes.service.cost.ChosenCountersCostHandler;
@@ -102,6 +103,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -184,22 +186,27 @@ public class ActivationCosts {
     }
 
     /**
-     * Refuses an activation of {@code ability} one of whose {@code costs} can't be paid with the X {@code xValue},
-     * whatever objects would be chosen for it, before any of them is chosen (CR 601.2h via 602.2b, 118.3). Every route
-     * asks this, a permanent's activation and the AI's dry run of one too: {@code context} names the permanent whose
-     * ability it is, or none for an ability of a card in another zone. Waterbend, which no {@link CostHandler} pays,
-     * is checked by the permanent's route itself.
+     * Why {@code ability} can't be activated because one of its {@code costs} can't be paid with the X {@code xValue},
+     * whatever objects would be chosen for it, asked before any of them is chosen (CR 601.2h via 602.2b, 118.3); empty
+     * when each can be. Every route asks this, a permanent's activation and the AI's dry run of one too:
+     * {@code context} names the permanent whose ability it is, or none for an ability of a card in another zone.
+     * Waterbend, which no {@link CostHandler} pays, is checked by the permanent's route itself.
      */
-    void requirePayable(CostContext context, ActivatedAbility ability, List<CostEffect> costs, int xValue) {
+    Optional<GameText> checkPayable(CostContext context, ActivatedAbility ability, List<CostEffect> costs,
+                                    int xValue) {
         // A special action isn't an ability, so a rule against paying life for abilities that aren't mana abilities
         // (Karn's Sylex) doesn't stop its life payment.
         boolean manaAbility = AbilityActivationService.isManaAbility(ability) || ability.isSpecialAction();
         context = context.withAbility(ability);
         for (CostEffect cost : costs) {
             if (!paidOutsideHandlers(cost) && costHandlerRegistry.find(cost).isPresent()) {
-                requirePayable(context, ability, cost, xValue, manaAbility);
+                Optional<GameText> refusal = checkPayable(context, ability, cost, xValue, manaAbility);
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
             }
         }
+        return Optional.empty();
     }
 
     /**
@@ -209,13 +216,13 @@ public class ActivationCosts {
     public OptionalInt greatestPayableX(CostContext context, ActivatedAbility ability) {
         List<CostEffect> costs = costsOf(ability);
         int unpayable = 1 << 20;
-        if (canPayAll(context, ability, costs, unpayable)) {
+        if (checkPayable(context, ability, costs, unpayable).isEmpty()) {
             return OptionalInt.empty();
         }
         int payable = 0;
         while (unpayable - payable > 1) {
             int middle = (payable + unpayable) / 2;
-            if (canPayAll(context, ability, costs, middle)) {
+            if (checkPayable(context, ability, costs, middle).isEmpty()) {
                 payable = middle;
             } else {
                 unpayable = middle;
@@ -224,141 +231,126 @@ public class ActivationCosts {
         return OptionalInt.of(payable);
     }
 
-    private boolean canPayAll(CostContext context, ActivatedAbility ability, List<CostEffect> costs, int xValue) {
-        try {
-            requirePayable(context, ability, costs, xValue);
-            return true;
-        } catch (IllegalStateException cannotPay) {
-            return false;
-        }
-    }
-
     @SuppressWarnings("unchecked")
-    private <C extends CostEffect> void requirePayable(CostContext context, ActivatedAbility ability, C cost,
-                                                       int xValue, boolean manaAbility) {
+    private <C extends CostEffect> Optional<GameText> checkPayable(CostContext context, ActivatedAbility ability,
+                                                                   C cost, int xValue, boolean manaAbility) {
         CostHandler<C> handler = costHandlerRegistry.handlerFor(cost);
         GameData gameData = context.gameData();
-        switch (cost) {
-            case ExileCardsFromGraveyardCost exile when exile.anyNumberForm() || exile.allForm() -> {
-            }
+        return switch (cost) {
+            case ExileCardsFromGraveyardCost exile when exile.anyNumberForm() || exile.allForm() -> Optional.empty();
             case ExileCardsFromGraveyardCost exile when exile.oneFromYourGraveyard() -> {
-                if (handler.candidates(context, cost, xValue).graveyardCards().isEmpty()) {
-                    throw new IllegalStateException("No " + AbilityActivationService.graveyardExileFilterLabel(
-                            exile.requiredType(), exile.predicate()) + "card in graveyard to exile");
-                }
+                yield refuseUnless(!handler.candidates(context, cost, xValue).graveyardCards().isEmpty(), "No "
+                        + AbilityActivationService.graveyardExileFilterLabel(exile.requiredType(), exile.predicate())
+                        + "card in graveyard to exile");
             }
-            case ExileCardsFromGraveyardCost exile when exile.fromSingleGraveyard() -> {
-                if (!handler.canPay(context, cost, xValue)) {
-                    throw new IllegalStateException("Not enough matching cards in a single graveyard to exile");
-                }
-            }
+            case ExileCardsFromGraveyardCost exile when exile.fromSingleGraveyard() -> refuseUnlessCanPay(handler,
+                    context, cost, xValue, "Not enough matching cards in a single graveyard to exile");
             case ExileCardsFromGraveyardCost exile -> {
                 int needed = exile.xForm() ? xValue : exile.count();
-                if (handler.candidates(context, cost, xValue).graveyardCards().size() < needed) {
-                    throw new IllegalStateException("Not enough matching "
-                            + AbilityActivationService.graveyardExileFilterLabel(exile.requiredType(),
-                            exile.xForm() ? null : exile.predicate())
-                            + "cards in graveyard to exile (need " + needed + ")");
-                }
+                yield refuseUnless(handler.candidates(context, cost, xValue).graveyardCards().size() >= needed,
+                        "Not enough matching "
+                                + AbilityActivationService.graveyardExileFilterLabel(exile.requiredType(),
+                                exile.xForm() ? null : exile.predicate())
+                                + "cards in graveyard to exile (need " + needed + ")");
             }
             case HandCardCost hand -> {
-                if (handler.candidates(context, cost, xValue).handCards().size() < hand.requiredCount(xValue)) {
-                    String label = hand.label() != null ? hand.label() + " " : "";
-                    throw new IllegalStateException("Must " + hand.payVerb() + " a " + label
-                            + "card to activate ability");
-                }
+                String label = hand.label() != null ? hand.label() + " " : "";
+                yield refuseUnless(
+                        handler.candidates(context, cost, xValue).handCards().size() >= hand.requiredCount(xValue),
+                        "Must " + hand.payVerb() + " a " + label + "card to activate ability");
             }
             // Karn's Sylex prohibits paying life for an ability that isn't a mana ability only.
-            case PayLifeCost life -> lifeCostHandler().validate(context, life, xValue, manaAbility);
+            case PayLifeCost life -> lifeCostHandler().check(context, life, xValue, manaAbility);
             case SacrificeSelfCost ignored -> {
                 Permanent source = sourcePermanent(context);
                 if (source != null && !gameQueryService.canSacrificePermanentForCosts(gameData, source)) {
-                    throw new IllegalStateException("Players can't sacrifice this permanent to activate abilities");
+                    yield Optional.of(GameText.plain(
+                            "Players can't sacrifice this permanent to activate abilities"));
                 }
-                handler.validate(context, cost, xValue, CostObjects.NONE);
+                yield handler.check(context, cost, xValue, CostObjects.NONE);
             }
-            case ForageCost ignored -> requireCanPay(handler, context, cost, xValue,
+            case ForageCost ignored -> refuseUnlessCanPay(handler, context, cost, xValue,
                     "Cannot forage without a Food or three graveyard cards");
-            case RemoveTimeCounterFromPermanentOrSuspendedCardCost ignored -> requireCanPay(handler, context, cost,
+            case RemoveTimeCounterFromPermanentOrSuspendedCardCost ignored -> refuseUnlessCanPay(handler, context, cost,
                     xValue, "No permanent you control or suspended card you own has a time counter to remove");
-            case ExileTopCardOfGraveyardCost ignored -> requireCanPay(handler, context, cost, xValue,
+            case ExileTopCardOfGraveyardCost ignored -> refuseUnlessCanPay(handler, context, cost, xValue,
                     "No card in graveyard to exile");
-            case PutCardExiledWithSourceIntoGraveyardCost ignored -> requireCanPay(handler, context, cost, xValue,
+            case PutCardExiledWithSourceIntoGraveyardCost ignored -> refuseUnlessCanPay(handler, context, cost, xValue,
                     "No card is exiled with this permanent");
-            case PutOpponentOwnedExiledCardIntoGraveyardCost ignored -> requireCanPay(handler, context, cost, xValue,
+            case PutOpponentOwnedExiledCardIntoGraveyardCost ignored -> refuseUnlessCanPay(handler, context, cost, xValue,
                     "No card an opponent owns is in exile");
-            case PutCardsFromGraveyardOnBottomOfLibraryCost bottom -> requireCanPay(handler, context, cost, xValue,
+            case PutCardsFromGraveyardOnBottomOfLibraryCost bottom -> refuseUnlessCanPay(handler, context, cost, xValue,
                     "Not enough cards in graveyard to pay the library cost (need " + bottom.count() + ")");
-            case CollectEvidenceCost evidence -> requireCanPay(handler, context, cost, evidence.minimumManaValue(),
+            case CollectEvidenceCost evidence -> refuseUnlessCanPay(handler, context, cost, evidence.minimumManaValue(),
                     "Not enough value in graveyard to pay the evidence cost (need " + evidence.minimumManaValue()
                             + ")");
             case DiscardRandomCardCost random -> {
                 if (gameData.playerHands.getOrDefault(context.payerId(), List.of()).size() < random.count()) {
-                    throw new IllegalStateException("Must have " + random.count()
-                            + " cards to discard at random to activate ability");
+                    yield Optional.of(GameText.plain("Must have " + random.count()
+                            + " cards to discard at random to activate ability"));
                 }
-                handler.validate(context, cost, xValue, CostObjects.NONE);
+                yield handler.check(context, cost, xValue, CostObjects.NONE);
             }
-            case RemoveXCountersFromSourceCost all when all.all() -> {
-            }
+            case RemoveXCountersFromSourceCost all when all.all() -> Optional.empty();
             case RemoveCounterFromSourceCost ignored ->
-                    handler.validate(context, cost, xValue, ownObjects(context, cost, ability));
+                    handler.check(context, cost, xValue, ownObjects(context, cost, ability));
             case RemoveCounterFromGrantingPermanentCost ignored ->
-                    handler.validate(context, cost, xValue, ownObjects(context, cost, ability));
+                    handler.check(context, cost, xValue, ownObjects(context, cost, ability));
             case RemoveXCountersFromSourceCost ignored ->
-                    handler.validate(context, cost, xValue, ownObjects(context, cost, ability));
+                    handler.check(context, cost, xValue, ownObjects(context, cost, ability));
             case RemoveOneOrMoreCountersFromSourceCost ignored ->
-                    handler.validate(context, cost, xValue, ownObjects(context, cost, ability));
-            case ExileSourceEquipmentCost ignored -> handler.validate(context, cost, 0, ownObjects(context, cost, ability));
+                    handler.check(context, cost, xValue, ownObjects(context, cost, ability));
+            case ExileSourceEquipmentCost ignored -> handler.check(context, cost, 0, ownObjects(context, cost, ability));
             case UnattachSourceEquipmentCost ignored ->
-                    handler.validate(context, cost, 0, ownObjects(context, cost, ability));
-            case TapGrantingEquipmentCost ignored -> handler.validate(context, cost, 0, ownObjects(context, cost, ability));
+                    handler.check(context, cost, 0, ownObjects(context, cost, ability));
+            case TapGrantingEquipmentCost ignored -> handler.check(context, cost, 0, ownObjects(context, cost, ability));
             case SacrificeSourceEquipmentCost ignored ->
-                    handler.validate(context, cost, 0, ownObjects(context, cost, ability));
-            case TapEnchantedPermanentCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
-            case MillControllerCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
-            case ExileTopCardOfLibraryCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
-            case PutCounterOnSourceCost ignored -> handler.validate(context, cost, 0, CostObjects.NONE);
-            case ExileArtifactsWithTotalManaValueCost artifacts -> requireCanPay(handler, context, cost, xValue,
+                    handler.check(context, cost, 0, ownObjects(context, cost, ability));
+            case TapEnchantedPermanentCost ignored -> handler.check(context, cost, xValue, CostObjects.NONE);
+            case MillControllerCost ignored -> handler.check(context, cost, xValue, CostObjects.NONE);
+            case ExileTopCardOfLibraryCost ignored -> handler.check(context, cost, xValue, CostObjects.NONE);
+            case PutCounterOnSourceCost ignored -> handler.check(context, cost, 0, CostObjects.NONE);
+            case ExileArtifactsWithTotalManaValueCost artifacts -> refuseUnlessCanPay(handler, context, cost, xValue,
                     "Must control at least " + artifacts.minimumCount() + " other artifacts to exile as a cost");
-            case CraftMaterialCost craft -> requireCanPay(handler, context, cost, xValue,
+            case CraftMaterialCost craft -> refuseUnlessCanPay(handler, context, cost, xValue,
                     ((CraftMaterialCostHandler) handler).cannotPayMessage(craft));
-            case ExileInstantOrSorcerySpellCost spell -> requireCanPay(handler, context, cost, xValue,
+            case ExileInstantOrSorcerySpellCost spell -> refuseUnlessCanPay(handler, context, cost, xValue,
                     spell.anySpell() ? "No spell you control to exile from the stack"
                             : "No instant or sorcery spell you control to exile from the stack");
-            case RevealTwoCardsSharingColorCost ignored -> requireCanPay(handler, context, cost, xValue,
+            case RevealTwoCardsSharingColorCost ignored -> refuseUnlessCanPay(handler, context, cost, xValue,
                     "Must reveal two cards that share a color to activate ability");
-            case RevealXCardsFromHandCost reveal -> requireCanPay(handler, context, cost, xValue,
+            case RevealXCardsFromHandCost reveal -> refuseUnlessCanPay(handler, context, cost, xValue,
                     ((RevealXCardsFromHandCostHandler) handler).cannotPayMessage(context, reveal, xValue));
-            case RevealChosenPlayerCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
-            case RevealSourceChosenSubtypeCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
+            case RevealChosenPlayerCost ignored -> handler.check(context, cost, xValue, CostObjects.NONE);
+            case RevealSourceChosenSubtypeCost ignored -> handler.check(context, cost, xValue, CostObjects.NONE);
             case SacrificePermanentCost sacrifice when sacrifice.halfForm() -> throw new IllegalStateException(
                     "Sacrificing half the matching permanents is a spell's additional cost only");
             default -> {
                 if (handler instanceof ChosenPermanentsCostHandler<?> chosen) {
                     if (cost instanceof SacrificePermanentCost sacrifice && sacrifice.sacrificesChosenCreature()
                             && !gameQueryService.canSacrificeCreaturesForCosts(gameData)) {
-                        throw new IllegalStateException("Players can't sacrifice creatures to activate abilities");
+                        yield Optional.of(GameText.plain(
+                                "Players can't sacrifice creatures to activate abilities"));
                     }
                     ChosenPermanentsCostHandler<C> permanents = (ChosenPermanentsCostHandler<C>) chosen;
                     CostContext judged = context.withSourceTapsToo(untapsAlongsideTap(cost, ability));
-                    if (!permanents.canPay(judged, cost, xValue)) {
-                        throw new IllegalStateException(permanents.cannotPayMessage(judged, cost, xValue));
-                    }
-                } else if (!handler.canPay(context, cost, xValue)) {
-                    handler.validate(context, cost, xValue, CostObjects.NONE);
-                    throw new IllegalStateException("That activation cost can't be paid");
+                    yield permanents.canPay(judged, cost, xValue) ? Optional.empty()
+                            : Optional.of(GameText.plain(permanents.cannotPayMessage(judged, cost, xValue)));
                 }
+                yield handler.canPay(context, cost, xValue) ? Optional.empty()
+                        : handler.check(context, cost, xValue, CostObjects.NONE)
+                        .or(() -> Optional.of(GameText.plain("That activation cost can't be paid")));
             }
-        }
+        };
     }
 
-    /** Refuses {@code cost} with {@code message} unless its handler could pay it with the X {@code xValue}. */
-    private static <C extends CostEffect> void requireCanPay(CostHandler<C> handler, CostContext context, C cost,
-                                                             int xValue, String message) {
-        if (!handler.canPay(context, cost, xValue)) {
-            throw new IllegalStateException(message);
-        }
+    private static <C extends CostEffect> Optional<GameText> refuseUnlessCanPay(
+            CostHandler<C> handler, CostContext context, C cost, int xValue, String message) {
+        return refuseUnless(handler.canPay(context, cost, xValue), message);
+    }
+
+    private static Optional<GameText> refuseUnless(boolean payable, String message) {
+        return payable ? Optional.empty() : Optional.of(GameText.plain(message));
     }
 
     /**
@@ -577,7 +569,7 @@ public class ActivationCosts {
                 if (exile.requireAtLeastOne() && named.graveyardCards().isEmpty()) {
                     throw new IllegalStateException("Must exile at least one card from your graveyard");
                 }
-                handler.validate(context, cost, named.graveyardCards().size(), named);
+                GameActionException.throwIfPresent(handler.check(context, cost, named.graveyardCards().size(), named));
                 yield named;
             }
             case ExileCardsFromGraveyardCost exile when exile.fromSingleGraveyard() -> {
@@ -1129,7 +1121,7 @@ public class ActivationCosts {
                                                          C cost, CostKey key, int xValue, List<UUID> chosen,
                                                          List<CounterType> kinds, Permanent permanent,
                                                          ActivationRequest request, CounterKinds counterKinds) {
-        handler.validateNext(context, cost, xValue, chosen, permanent);
+        GameActionException.throwIfPresent(handler.checkNext(context, cost, xValue, chosen, permanent));
         if (handler instanceof ChosenCountersCostHandler<C> counters) {
             List<CounterType> options = counterKindOptions(handler, context, cost, xValue, chosen, kinds, permanent);
             if (options.isEmpty()) {
@@ -1262,7 +1254,7 @@ public class ActivationCosts {
     }
 
     private <C extends CostEffect> void validate(CostContext context, C cost, int xValue, CostObjects objects) {
-        costHandlerRegistry.handlerFor(cost).validate(context, cost, xValue, objects);
+        GameActionException.throwIfPresent(costHandlerRegistry.handlerFor(cost).check(context, cost, xValue, objects));
     }
 
     /**

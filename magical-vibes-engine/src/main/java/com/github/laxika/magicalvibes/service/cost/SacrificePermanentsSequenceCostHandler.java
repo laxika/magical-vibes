@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsSequenceCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -12,6 +13,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -53,19 +55,21 @@ public class SacrificePermanentsSequenceCostHandler implements SacrificeCostHand
     }
 
     @Override
-    public void validate(CostContext context, SacrificePermanentsSequenceCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, SacrificePermanentsSequenceCost cost, int xValue,
+                                    CostObjects objects) {
         List<UUID> ids = objects.permanentIds();
         if (ids.size() != cost.filters().size() || new HashSet<>(ids).size() != ids.size()) {
-            throw new IllegalStateException("Must select exactly " + cost.filters().size() + " permanents");
+            return Optional.of(GameText.plain("Must select exactly " + cost.filters().size() + " permanents"));
         }
         for (int slot = 0; slot < ids.size(); slot++) {
             Permanent permanent = gameQueryService.findPermanentById(context.gameData(), ids.get(slot));
             if (permanent == null || !available(context, List.of()).contains(permanent)
                     || !matches(context, permanent, cost.filters().get(slot))) {
-                throw new IllegalStateException("Must sacrifice a permanent matching: "
-                        + cost.descriptions().get(slot));
+                return Optional.of(GameText.plain("Must sacrifice a permanent matching: "
+                        + cost.descriptions().get(slot)));
             }
         }
+        return Optional.empty();
     }
 
     @Override
@@ -101,15 +105,16 @@ public class SacrificePermanentsSequenceCostHandler implements SacrificeCostHand
     }
 
     @Override
-    public void validateNext(CostContext context, SacrificePermanentsSequenceCost cost, int xValue,
-                             List<UUID> chosenSoFar, Permanent chosen) {
+    public Optional<GameText> checkNext(CostContext context, SacrificePermanentsSequenceCost cost, int xValue,
+                                        List<UUID> chosenSoFar, Permanent chosen) {
         int slot = chosenSoFar.size();
         if (slot >= cost.filters().size()) {
-            throw new IllegalStateException("No sacrifice slots remaining");
+            return Optional.of(GameText.plain("No sacrifice slots remaining"));
         }
         if (!choosableNext(context, cost, xValue, chosenSoFar).contains(chosen.getId())) {
-            throw new IllegalStateException("Must sacrifice a permanent matching: " + cost.descriptions().get(slot));
+            return Optional.of(GameText.plain("Must sacrifice a permanent matching: " + cost.descriptions().get(slot)));
         }
+        return Optional.empty();
     }
 
     /**

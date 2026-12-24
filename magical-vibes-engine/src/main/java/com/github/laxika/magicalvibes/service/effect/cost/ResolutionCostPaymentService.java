@@ -99,6 +99,7 @@ import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.ability.ActivationSources;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -1274,13 +1275,12 @@ public class ResolutionCostPaymentService {
         handler.pay(context, toHand, 0, objects);
     }
 
-    /** Checks that {@code objects} pay {@code toHand}: the cost's number of permanents the payer could return. */
+    /** Refuses {@code objects} unless they pay {@code toHand}: the cost's number of permanents the payer could return. */
     private void validateReturn(CostContext context, ReturnPermanentToHandCost toHand, CostObjects objects) {
-        try {
-            costHandlers().handlerFor(toHand).validate(context, toHand, 0, objects);
-        } catch (IllegalStateException e) {
-            throw new IllegalStateException("That permanent can't be returned for this cost: " + e.getMessage(), e);
-        }
+        costHandlers().handlerFor(toHand).check(context, toHand, 0, objects).ifPresent(refusal -> {
+            throw new GameActionException(GameText.builder().text("That permanent can't be returned for this cost: ")
+                    .append(refusal).build());
+        });
     }
 
     /**
@@ -1299,7 +1299,7 @@ public class ResolutionCostPaymentService {
                 .contains(permanentId)) {
             throw new IllegalStateException("That permanent can't be tapped for this cost");
         }
-        handler.validateNext(costContext, tap, 0, context.chosenSoFar(), chosen);
+        GameActionException.throwIfPresent(handler.checkNext(costContext, tap, 0, context.chosenSoFar(), chosen));
         List<UUID> chosenSoFar = new ArrayList<>(context.chosenSoFar());
         chosenSoFar.add(permanentId);
         int remaining = context.remaining() - 1;
@@ -1324,13 +1324,17 @@ public class ResolutionCostPaymentService {
             throw new IllegalStateException("A permanent was chosen twice");
         }
         switch (context.cost()) {
-            case SacrificePermanentCost sacrifice -> costHandlers().handlerFor(sacrifice).validate(
-                    sacrificeContext(gameData, playerId, context.sourceCard(), gameData.pendingEffectResolutionEntry),
-                    sacrifice, 0, CostObjects.permanents(permanentIds));
+            case SacrificePermanentCost sacrifice -> GameActionException.throwIfPresent(
+                    costHandlers().handlerFor(sacrifice).check(
+                            sacrificeContext(gameData, playerId, context.sourceCard(),
+                                    gameData.pendingEffectResolutionEntry),
+                            sacrifice, 0, CostObjects.permanents(permanentIds)));
             // Not a partial payment: the selection reaches the total or it isn't one (CR 118.3).
-            case SacrificeCreaturesWithTotalPowerCost power -> costHandlers().handlerFor(power).validate(
-                    sacrificeContext(gameData, playerId, context.sourceCard(), gameData.pendingEffectResolutionEntry),
-                    power, 0, CostObjects.permanents(permanentIds));
+            case SacrificeCreaturesWithTotalPowerCost power -> GameActionException.throwIfPresent(
+                    costHandlers().handlerFor(power).check(
+                            sacrificeContext(gameData, playerId, context.sourceCard(),
+                                    gameData.pendingEffectResolutionEntry),
+                            power, 0, CostObjects.permanents(permanentIds)));
             case ReturnPermanentToHandCost toHand -> validateReturn(sacrificeContext(gameData, playerId,
                     context.sourceCard(), gameData.pendingEffectResolutionEntry), toHand,
                     CostObjects.permanents(permanentIds));

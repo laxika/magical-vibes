@@ -4,10 +4,12 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.PowerBasedTapCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -63,40 +65,49 @@ public abstract class PowerBasedTapCostHandler<C extends PowerBasedTapCost> impl
     }
 
     @Override
-    public void validateNext(CostContext context, C cost, int xValue, List<UUID> chosenSoFar, Permanent chosen) {
+    public Optional<GameText> checkNext(CostContext context, C cost, int xValue, List<UUID> chosenSoFar, Permanent chosen) {
         if (chosenSoFar.contains(chosen.getId())) {
-            throw new IllegalStateException("Creature was already chosen for this cost");
+            return Optional.of(GameText.plain("Creature was already chosen for this cost"));
         }
-        check(context, cost, chosen.getId());
+        return checkCreature(context, cost, chosen.getId());
     }
 
-    private Permanent check(CostContext context, C cost, UUID id) {
+    private Optional<GameText> checkCreature(CostContext context, C cost, UUID id) {
         GameData gameData = context.gameData();
-        Permanent creature = support.checkOne(context, id, permanent -> gameQueryService.isCreature(gameData,
-                permanent), true, "Permanent is not a creature");
-        if (!mayTap(context, cost, creature)) {
-            throw new IllegalStateException("Creature can't " + cost.paymentNoun() + " Vehicles");
+        Optional<GameText> refusal =
+                support.checkOne(context, id, permanent -> gameQueryService.isCreature(gameData, permanent), true,
+                "Permanent is not a creature");
+        if (refusal.isPresent()) {
+            return refusal;
         }
-        return creature;
+        if (!mayTap(context, cost, gameQueryService.findPermanentById(gameData, id))) {
+            return Optional.of(GameText.plain("Creature can't " + cost.paymentNoun() + " Vehicles"));
+        }
+        return Optional.empty();
     }
 
     /** Checks that {@code objects} name distinct creatures that may pay, with total power the cost's or more. */
     @Override
-    public void validate(CostContext context, C cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, C cost, int xValue, CostObjects objects) {
         List<UUID> ids = objects.permanentIds();
         if (ids.stream().distinct().count() != ids.size()) {
-            throw new IllegalStateException("Duplicate creatures chosen to " + cost.paymentNoun()
-                    + PermanentTapPaymentSupport.forWhat(context));
+            return Optional.of(GameText.plain("Duplicate creatures chosen to " + cost.paymentNoun()
+                    + PermanentTapPaymentSupport.forWhat(context)));
         }
         int total = 0;
         for (UUID id : ids) {
-            total += power(context, cost, check(context, cost, id));
+            Optional<GameText> refusal = checkCreature(context, cost, id);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
+            total += power(context, cost, gameQueryService.findPermanentById(context.gameData(), id));
         }
         if (total < cost.requiredPower()) {
-            throw new IllegalStateException("The creatures tapped to " + cost.paymentNoun()
+            return Optional.of(GameText.plain("The creatures tapped to " + cost.paymentNoun()
                     + " must have total power at least " + cost.requiredPower()
-                    + PermanentTapPaymentSupport.forWhat(context));
+                    + PermanentTapPaymentSupport.forWhat(context)));
         }
+        return Optional.empty();
     }
 
     @Override

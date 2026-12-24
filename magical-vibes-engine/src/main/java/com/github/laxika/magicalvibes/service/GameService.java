@@ -381,12 +381,12 @@ public class GameService {
 
     /**
      * Sen Triplets / City of Solitude: a player locked out can't activate any ability, including mana
-     * and sacrifice abilities ({@link ActivationLegality#validateMayActivateAbilities}). The battlefield route
+     * and sacrifice abilities ({@link ActivationLegality#checkMayActivateAbilities}). The battlefield route
      * and {@link AbilityActivationPipeline} ask it themselves; this guards the entry points (mana taps,
      * sacrifice, graveyard/hand abilities) that don't go through either.
      */
     private void requireCanActivateAbilities(GameData gameData, Player player) {
-        activationLegality.validateMayActivateAbilities(gameData, player.getId());
+        GameActionException.throwIfPresent(activationLegality.checkMayActivateAbilities(gameData, player.getId()));
     }
 
     /**

@@ -3,9 +3,11 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfGraveyardCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Pays {@link ExileTopCardOfGraveyardCost}: the payer's topmost graveyard card (of the required type, the cards above
@@ -39,10 +41,11 @@ public class ExileTopCardOfGraveyardCostHandler implements CostHandler<ExileTopC
     }
 
     @Override
-    public void validate(CostContext context, ExileTopCardOfGraveyardCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, ExileTopCardOfGraveyardCost cost, int xValue, CostObjects objects) {
         if (top(context, cost) == null) {
-            throw new IllegalStateException("No card in graveyard to exile");
+            return Optional.of(GameText.plain("No card in graveyard to exile"));
         }
+        return Optional.empty();
     }
 
     @Override

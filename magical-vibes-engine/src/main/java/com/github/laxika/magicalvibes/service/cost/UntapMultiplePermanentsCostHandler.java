@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.UntapMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -85,54 +87,60 @@ public class UntapMultiplePermanentsCostHandler implements ChosenPermanentsCostH
     }
 
     @Override
-    public void validateNext(CostContext context, UntapMultiplePermanentsCost cost, int xValue, List<UUID> chosenSoFar,
-                             Permanent chosen) {
+    public Optional<GameText> checkNext(CostContext context, UntapMultiplePermanentsCost cost, int xValue,
+                                        List<UUID> chosenSoFar,
+                                        Permanent chosen) {
         GameData gameData = context.gameData();
         if (cost.opponentControlled() && !battlefields(context, cost).contains(chosen)) {
-            throw new IllegalStateException("Must choose a permanent an opponent controls");
+            return Optional.of(GameText.plain("Must choose a permanent an opponent controls"));
         }
         if (!cost.opponentControlled() && !gameData.playerBattlefields.getOrDefault(context.payerId(), List.of())
                 .contains(chosen)) {
-            throw new IllegalStateException("Must choose a permanent you control");
+            return Optional.of(GameText.plain("Must choose a permanent you control"));
         }
         if (chosenSoFar.contains(chosen.getId())) {
-            throw new IllegalStateException("Permanent was already chosen for this cost");
+            return Optional.of(GameText.plain("Permanent was already chosen for this cost"));
         }
         if (!chosen.isTapped() && !sourcePendingTap(context, cost, chosen)) {
-            throw new IllegalStateException("Permanent is not tapped");
+            return Optional.of(GameText.plain("Permanent is not tapped"));
         }
         if (gameQueryService.cantBecomeUntapped(gameData, chosen)) {
-            throw new IllegalStateException("Permanent can't become untapped");
+            return Optional.of(GameText.plain("Permanent can't become untapped"));
         }
         if (gameQueryService.cantBeChosen(gameData, chosen)) {
-            throw new IllegalStateException("That permanent can't be chosen");
+            return Optional.of(GameText.plain("That permanent can't be chosen"));
         }
         if (cost.excludeSource() && chosen.getId().equals(context.sourcePermanentId())) {
-            throw new IllegalStateException("Cannot untap the source permanent for this cost");
+            return Optional.of(GameText.plain("Cannot untap the source permanent for this cost"));
         }
         if (!predicateEvaluationService.matchesPermanentPredicate(gameData, chosen, cost.filter())) {
-            throw new IllegalStateException("Permanent does not match the required predicate");
+            return Optional.of(GameText.plain("Permanent does not match the required predicate"));
         }
         if (mustUntapSource(context, cost, chosenSoFar) && !chosen.getId().equals(context.sourcePermanentId())) {
-            throw new IllegalStateException("The source must be untapped to pay its {T} cost");
+            return Optional.of(GameText.plain("The source must be untapped to pay its {T} cost"));
         }
+        return Optional.empty();
     }
 
     @Override
-    public void validate(CostContext context, UntapMultiplePermanentsCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, UntapMultiplePermanentsCost cost, int xValue, CostObjects objects) {
         List<UUID> ids = objects.permanentIds();
         if (ids.size() != cost.count()) {
-            throw new IllegalStateException("Must untap " + cost.count() + " permanents");
+            return Optional.of(GameText.plain("Must untap " + cost.count() + " permanents"));
         }
         List<UUID> chosenSoFar = new ArrayList<>();
         for (UUID id : ids) {
             Permanent chosen = gameQueryService.findPermanentById(context.gameData(), id);
             if (chosen == null) {
-                throw new IllegalStateException("Permanent to untap not found on battlefield");
+                return Optional.of(GameText.plain("Permanent to untap not found on battlefield"));
             }
-            validateNext(context, cost, xValue, chosenSoFar, chosen);
+            Optional<GameText> refusal = checkNext(context, cost, xValue, chosenSoFar, chosen);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
             chosenSoFar.add(id);
         }
+        return Optional.empty();
     }
 
     /**

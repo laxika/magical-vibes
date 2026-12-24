@@ -2,12 +2,14 @@ package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.UnattachSourceEquipmentCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -56,11 +58,12 @@ public class UnattachSourceEquipmentCostHandler implements CostHandler<UnattachS
 
     /** Checks that the one permanent named, the Equipment to unattach, is on the battlefield and attached. */
     @Override
-    public void validate(CostContext context, UnattachSourceEquipmentCost cost, int xValue, CostObjects objects) {
+    public Optional<GameText> check(CostContext context, UnattachSourceEquipmentCost cost, int xValue, CostObjects objects) {
         Permanent equipment = equipment(context, objects);
         if (equipment == null || !equipment.isAttached()) {
-            throw new IllegalStateException("The granting Equipment is not attached");
+            return Optional.of(GameText.plain("The granting Equipment is not attached"));
         }
+        return Optional.empty();
     }
 
     @Override

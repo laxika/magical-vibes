@@ -3,10 +3,12 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
@@ -55,8 +57,8 @@ public class TapCreaturesForManaCostHandler implements CostHandler<TapCreaturesF
     }
 
     @Override
-    public void validate(CostContext context, TapCreaturesForManaCost cost, int xValue, CostObjects objects) {
-        support.chosen(context, objects.permanentIds(), creature(context), false,
+    public Optional<GameText> check(CostContext context, TapCreaturesForManaCost cost, int xValue, CostObjects objects) {
+        return support.check(context, objects.permanentIds(), creature(context), false,
                 "You may select only creatures you control");
     }
 

@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOnTopOfLibraryCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -31,7 +32,6 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The hand-card cost handlers and their shared {@link HandCardPaymentSupport}: which cards they offer, what they accept,
@@ -160,9 +160,8 @@ class HandCardCostHandlersTest extends BaseCardTest {
             DiscardRandomCardCost cost = new DiscardRandomCardCost(2);
 
             assertThat(handler(cost).canPay(activation(), cost, 0)).isFalse();
-            assertThatThrownBy(() -> handler(cost).validate(activation(), cost, 0, CostObjects.NONE))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Must discard 2 cards at random");
+            assertThat(handler(cost).check(activation(), cost, 0, CostObjects.NONE).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Must discard 2 cards at random"));
         }
 
         @Test
@@ -205,10 +204,9 @@ class HandCardCostHandlersTest extends BaseCardTest {
 
             assertThat(handler(cost).candidates(activation(), cost, 0).handCards()).containsExactly(first, second);
             assertThat(handler(cost).canPay(activation(), cost, 0)).isTrue();
-            assertThatThrownBy(() -> handler(cost).validate(activation(), cost, 0,
-                    CostObjects.handCards(List.of(first, gd.playerHands.get(player1.getId()).get(1)))))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("must share a name");
+            assertThat(handler(cost).check(activation(), cost, 0,
+                    CostObjects.handCards(List.of(first, gd.playerHands.get(player1.getId()).get(1)))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("must share a name"));
         }
 
         @Test
@@ -222,13 +220,13 @@ class HandCardCostHandlersTest extends BaseCardTest {
             DiscardCardTypeCost two = new DiscardCardTypeCost(null, null, 2);
             DiscardCardTypeCost land = new DiscardCardTypeCost(new CardTypePredicate(CardType.LAND), "land");
 
-            assertThatThrownBy(() -> handler(two).validate(cast, two, 0, CostObjects.handCards(List.of(forest))))
-                    .hasMessage("Must discard 2 cards to cast Cathartic Reunion");
-            assertThatThrownBy(() -> handler(land).validate(cast, land, 0, CostObjects.handCards(List.of(bears))))
-                    .hasMessage("Must discard a land card to cast Cathartic Reunion");
-            assertThatThrownBy(() -> handler(two).validate(cast, two, 0, CostObjects.handCards(List.of(forest, forest))))
-                    .hasMessageContaining("Duplicate");
-            handler(two).validate(cast, two, 0, CostObjects.handCards(List.of(forest, bears)));
+            assertThat(handler(two).check(cast, two, 0, CostObjects.handCards(List.of(forest))).map(GameText::renderPublic))
+                    .contains("Must discard 2 cards to cast Cathartic Reunion");
+            assertThat(handler(land).check(cast, land, 0, CostObjects.handCards(List.of(bears))).map(GameText::renderPublic))
+                    .contains("Must discard a land card to cast Cathartic Reunion");
+            assertThat(handler(two).check(cast, two, 0, CostObjects.handCards(List.of(forest, forest))).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Duplicate"));
+            assertThat(handler(two).check(cast, two, 0, CostObjects.handCards(List.of(forest, bears)))).isEmpty();
         }
 
         @Test
@@ -311,7 +309,7 @@ class HandCardCostHandlersTest extends BaseCardTest {
             CostContext cast = CostContext.spellCast(gd, player1, new CatharticReunion());
 
             assertThat(handler(cost).canPay(cast, cost, 0)).isTrue();
-            handler(cost).validate(cast, cost, 0, CostObjects.NONE);
+            assertThat(handler(cost).check(cast, cost, 0, CostObjects.NONE)).isEmpty();
         }
 
         @Test

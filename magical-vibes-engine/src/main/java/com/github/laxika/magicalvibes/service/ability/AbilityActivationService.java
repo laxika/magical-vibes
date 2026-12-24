@@ -132,6 +132,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -376,7 +377,7 @@ public class AbilityActivationService {
                 || gameData.losesAllAbilitiesByEffect(permanent)) {
             throw new IllegalStateException("Permanent has lost its abilities");
         }
-        activationLegality.validateNotBlockedByNameLock(gameData, permanent, true);
+        GameActionException.throwIfPresent(activationLegality.checkNameLock(gameData, permanent, true));
     }
 
     /**
@@ -391,8 +392,8 @@ public class AbilityActivationService {
             throw new GameActionException(GameText.builder().text("Tap abilities of ")
                     .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated").build());
         }
-        activationLegality.validateNotBlockedByPermanentLock(gameData, permanent, true);
-        activationLegality.validateNotBlockedByAbilityLock(gameData, playerId, permanent);
+        GameActionException.throwIfPresent(activationLegality.checkPermanentLock(gameData, permanent, true));
+        GameActionException.throwIfPresent(activationLegality.checkAbilityLock(gameData, playerId, permanent));
     }
 
     /**
@@ -582,9 +583,9 @@ public class AbilityActivationService {
         CostContext context = activationCostContext(gameData, playerId, permanent.getCard(), permanent.getId());
         int total = 0;
         for (PayLifeCost lifeCost : lifeCosts) {
-            handler.validate(context, lifeCost, 0, true);
+            GameActionException.throwIfPresent(handler.check(context, lifeCost, 0, true));
             total += Math.max(0, handler.amount(context, lifeCost, 0));
-            handler.validate(context, new PayLifeCost(total), 0, true);
+            GameActionException.throwIfPresent(handler.check(context, new PayLifeCost(total), 0, true));
         }
         for (PayLifeCost lifeCost : lifeCosts) {
             handler.pay(context, lifeCost, 0, CostObjects.NONE);
@@ -1576,7 +1577,7 @@ public class AbilityActivationService {
 
     /**
      * {@link #askPhyrexianLife(GameData, UUID, PhyrexianLife, ActivationRequest, GameText.ObjectRef)} for
-     * {@code ability} of {@code card}, a card outside the battlefield, whose mana cost {@link #validateManaCostFor}
+     * {@code ability} of {@code card}, a card outside the battlefield, whose mana cost {@link #checkManaCostFor}
      * accepted and whose other costs are {@code costs}.
      */
     boolean askPhyrexianLifeFor(GameData gameData, UUID playerId, ManaPaidFor paidFor, String abilityCost,
@@ -1726,8 +1727,9 @@ public class AbilityActivationService {
                     new ManaPaidFor.SpecialAction());
             // Its timing ("Motivate only as a sorcery"), activation limit and who may take it are checked before
             // anything is paid, as for a special action with other costs.
-            validateActivationLegality(gameData, playerId, permanent, ability, effectiveIndex, effectiveXValue,
-                    specialActionPool, 0);
+            GameActionException.throwIfPresent(
+                    checkActivationLegality(gameData, playerId, permanent, ability, effectiveIndex, effectiveXValue,
+                    specialActionPool, 0));
             Predicate<ManaCost> payable =
                     settled -> settled.canPayForSpecialAction(specialActionPool, specialActionContext);
             PhyrexianLife phyrexianLife = phyrexianLife(gameData, playerId, cost, true, 0, payable);
@@ -1823,9 +1825,10 @@ public class AbilityActivationService {
         // All state-based legality checks, shared with the AI's dry-run query. Nothing is mutated
         // until every check (including targeting below) has passed, so an illegal activation
         // rewinds cleanly with no cost paid (CR 602.2b/601.2c).
-        validateActivationLegality(gameData, playerId, permanent, ability, effectiveIndex, effectiveXValue,
+        GameActionException.throwIfPresent(
+                checkActivationLegality(gameData, playerId, permanent, ability, effectiveIndex, effectiveXValue,
                 gameData.playerManaPools.get(playerId), additionalGenericCost,
-                tapCreaturesForManaCost == null ? null : creatureManaPaymentIds);
+                tapCreaturesForManaCost == null ? null : creatureManaPaymentIds));
 
         if (ability.getOpponentChosenTargetIndex() >= 0 && !opponentTargetAlreadyChosen) {
             activationTargets.askOpponentForTarget(gameData, playerId, permanent, ability, permanentIndex,
@@ -1845,7 +1848,8 @@ public class AbilityActivationService {
         List<ActivationCosts.KeyedCost> costs = new ArrayList<>(ActivationCosts.keyed(ActivationCosts.costsOf(ability)));
         costs.addAll(imposedCosts);
         ActivationCosts.requireListedPayments(request, costs);
-        activationCosts.requirePayable(costContext, ability, ActivationCosts.costsOf(imposedCosts), permanentCostX);
+        GameActionException.throwIfPresent(
+                activationCosts.checkPayable(costContext, ability, ActivationCosts.costsOf(imposedCosts), permanentCostX));
 
         // The variable X of a remove-X-counters cost is announced before targets are checked
         // (CR 601.2b announces X, CR 601.2c announces targets), so this prompt has to run ahead of
@@ -1993,7 +1997,7 @@ public class AbilityActivationService {
         // Validate X for Prototype Portal-style abilities here rather than in the shared legality
         // check alone: when the same ability's exile cost just imprinted a card (re-entry after the
         // graveyard choice), the imprint only exists at this point.
-        validateImprintedCopyXValue(gameData, permanent, abilityEffects, effectiveXValue);
+        GameActionException.throwIfPresent(checkImprintedCopyXValue(gameData, permanent, abilityEffects, effectiveXValue));
 
         // A Phyrexian life payment is asked about only while the activation has changed nothing yet (a target chosen
         // at random is logged), so that making it again doesn't choose anew.
@@ -2127,7 +2131,7 @@ public class AbilityActivationService {
     /** Checks {@code objects} against {@code cost} and pays it through its handler. */
     private <C extends CostEffect> PaidCost payCost(CostContext context, C cost, int xValue, CostObjects objects) {
         CostHandler<C> handler = costHandlerRegistry.handlerFor(cost);
-        handler.validate(context, cost, xValue, objects);
+        GameActionException.throwIfPresent(handler.check(context, cost, xValue, objects));
         return handler.pay(context, cost, xValue, objects);
     }
 
@@ -2335,26 +2339,28 @@ public class AbilityActivationService {
     public boolean canActivateAbility(GameData gameData, UUID playerId, Permanent permanent,
                                       int abilityIndex, ManaPool manaPool, UUID targetId,
                                       List<UUID> targetIds) {
-        try {
-            ActivatedAbility ability = resolveAbility(gameData, permanent, abilityIndex);
-            int dryRunXValue = Math.max(0, ability.getMinimumXValue());
-            boolean usesCreatureManaPayment = ability.getEffects().stream()
-                    .anyMatch(TapCreaturesForManaCost.class::isInstance);
-            List<UUID> abilityTargetIds = usesCreatureManaPayment ? List.of() : targetIds;
-            int additionalGenericCost = getActivatedAbilityAdditionalGenericCost(
-                    gameData, playerId, permanent, ability, targetId, abilityTargetIds, dryRunXValue);
-            validateActivationLegality(
-                    gameData, playerId, permanent, ability, abilityIndex, dryRunXValue, manaPool,
-                    additionalGenericCost, usesCreatureManaPayment ? targetIds : null);
-            if (ability.isSoleTargetChosenByOpponent()) {
-                int permanentIndex = gameData.playerBattlefields.getOrDefault(playerId, List.of()).indexOf(permanent);
-                activationTargets.validateOpponentChosenSoleTarget(gameData, playerId, permanent, ability,
-                        permanentIndex, dryRunXValue, targetId, abilityTargetIds);
-            }
-            return true;
-        } catch (IllegalStateException | IllegalArgumentException e) {
+        List<ActivatedAbility> abilities = getEffectiveActivatedAbilities(gameData, permanent);
+        if (abilityIndex < 0 || abilityIndex >= abilities.size()) {
             return false;
         }
+        ActivatedAbility ability = abilities.get(abilityIndex);
+        int dryRunXValue = Math.max(0, ability.getMinimumXValue());
+        boolean usesCreatureManaPayment = ability.getEffects().stream()
+                .anyMatch(TapCreaturesForManaCost.class::isInstance);
+        List<UUID> abilityTargetIds = usesCreatureManaPayment ? List.of() : targetIds;
+        int additionalGenericCost = getActivatedAbilityAdditionalGenericCost(
+                gameData, playerId, permanent, ability, targetId, abilityTargetIds, dryRunXValue);
+        if (checkActivationLegality(gameData, playerId, permanent, ability, abilityIndex, dryRunXValue, manaPool,
+                additionalGenericCost, usesCreatureManaPayment ? targetIds : null).isPresent()) {
+            return false;
+        }
+        if (!ability.isSoleTargetChosenByOpponent()) {
+            return true;
+        }
+        int permanentIndex = gameData.playerBattlefields.getOrDefault(playerId, List.of()).indexOf(permanent);
+        return ActivationTargets.checkOpponentChosenSoleTarget(targetId, abilityTargetIds,
+                activationTargets.opponentChosenSoleTargets(gameData, playerId, permanent, ability, permanentIndex,
+                        dryRunXValue)).isEmpty();
     }
 
     /**
@@ -2434,8 +2440,8 @@ public class AbilityActivationService {
     }
 
     /**
-     * Runs every state-based (target-independent) legality check for activating {@code ability},
-     * throwing {@link IllegalStateException} on the first violated rule and mutating nothing.
+     * Why {@code playerId} can't activate {@code ability}, the first rule violated of every state-based
+     * (target-independent) legality check, empty when they can. Changes nothing.
      * This is the single source of truth for activation legality: {@code activateAbilityInternalImpl}
      * calls it before paying any cost, and AI players query it via {@link #canActivateAbility}.
      * Spell-target and target legality are validated separately where the chosen targets are known.
@@ -2443,33 +2449,33 @@ public class AbilityActivationService {
      * @param manaPool              pool to check mana affordability against (may be hypothetical)
      * @param additionalGenericCost extra generic mana required, e.g. targeting tax; 0 when unknown
      */
-    public void validateActivationLegality(GameData gameData, UUID playerId, Permanent permanent,
-                                           ActivatedAbility ability, int abilityIndex, int xValue,
-                                           ManaPool manaPool, int additionalGenericCost) {
-        validateActivationLegality(gameData, playerId, permanent, ability, abilityIndex, xValue,
+    public Optional<GameText> checkActivationLegality(GameData gameData, UUID playerId, Permanent permanent,
+                                                      ActivatedAbility ability, int abilityIndex, int xValue,
+                                                      ManaPool manaPool, int additionalGenericCost) {
+        return checkActivationLegality(gameData, playerId, permanent, ability, abilityIndex, xValue,
                 manaPool, additionalGenericCost, null);
     }
 
-    private void validateActivationLegality(GameData gameData, UUID playerId, Permanent permanent,
-                                            ActivatedAbility ability, int abilityIndex, int xValue,
-                                            ManaPool manaPool, int additionalGenericCost,
-                                            List<UUID> selectedCreatureManaPaymentIds) {
+    private Optional<GameText> checkActivationLegality(GameData gameData, UUID playerId, Permanent permanent,
+                                                       ActivatedAbility ability, int abilityIndex, int xValue,
+                                                       ManaPool manaPool, int additionalGenericCost,
+                                                       List<UUID> selectedCreatureManaPaymentIds) {
         List<CardEffect> abilityEffects = ability.getEffects();
 
         if (abilityEffects.stream().anyMatch(effect -> effect instanceof UnattachEquipmentEffect unattach
                 && unattach.equipmentId() == null)
                 && !permanent.isAttached()) {
-            throw new IllegalStateException("This ability can only be activated while attached");
+            return Optional.of(GameText.plain("This ability can only be activated while attached"));
         }
 
         if (xValue < ability.getMinimumXValue()) {
-            throw new IllegalStateException("X must be at least " + ability.getMinimumXValue());
+            return Optional.of(GameText.plain("X must be at least " + ability.getMinimumXValue()));
         }
         if (ability.getMaximumXValue() != null) {
             int maximumX = amountEvaluationService.evaluate(
                     gameData, ability.getMaximumXValue(), new AmountContext(playerId, permanent, null, xValue, 0));
             if (xValue > maximumX) {
-                throw new IllegalStateException("X can't be greater than " + maximumX);
+                return Optional.of(GameText.plain("X can't be greater than " + maximumX));
             }
         }
         if (ability.isModalModesMustBeUnused()) {
@@ -2477,12 +2483,16 @@ public class AbilityActivationService {
             int modeIndex = modal.decodeModeIndices(xValue).getFirst();
             String modeLabel = modal.options().get(modeIndex).label();
             if (permanent.getChosenModeLabels().contains(modeLabel)) {
-                throw new IllegalStateException("That mode has already been chosen");
+                return Optional.of(GameText.plain("That mode has already been chosen"));
             }
         }
         // Who may activate it, its prohibitions, timing and limits, and the checks only a permanent meets.
-        activationLegality.validate(gameData, playerId, activationSources.ofPermanent(gameData, permanent), ability,
+        Optional<GameText> refusal =
+                activationLegality.check(gameData, playerId, activationSources.ofPermanent(gameData, permanent), ability,
                 abilityIndex, xValue);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
 
         if (ability.isSpecialAction()) {
             ManaCost specialActionCost = ability.getManaCost() == null
@@ -2495,36 +2505,47 @@ public class AbilityActivationService {
                     new ManaPaidFor.SpecialAction());
             if (specialActionCost != null && phyrexianLife(gameData, playerId, specialActionCost, true, 0,
                     settled -> settled.canPayForSpecialAction(specialActionPool, specialActionContext)) == null) {
-                throw new IllegalStateException("Not enough mana to pay for this special action");
+                return Optional.of(GameText.plain("Not enough mana to pay for this special action"));
             }
-            activationCosts.requirePayable(activationCostContext(gameData, playerId, permanent.getCard(),
+            return activationCosts.checkPayable(activationCostContext(gameData, playerId, permanent.getCard(),
                     permanent.getId()), ability, ActivationCosts.costsOf(ability), xValue);
-            return;
         }
 
         // Every cost a handler pays, as the activation of an ability of a card in any other zone asks it.
         boolean manaAbility = isManaAbility(ability, abilityEffects);
-        activationCosts.requirePayable(activationCostContext(gameData, playerId, permanent.getCard(),
+        refusal = activationCosts.checkPayable(activationCostContext(gameData, playerId, permanent.getCard(),
                 permanent.getId()), ability, ActivationCosts.costsOf(ability), xValue);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
 
         String abilityCost = effectiveAbilityManaCost(gameData, permanent, ability);
         if (paysZeroRatherThanManaCost(gameData, playerId, ability, abilityCost, xValue)) {
             abilityCost = null;
         }
         if (ability.isManaCostOfEnchantedPermanent() && abilityCost == null) {
-            throw new IllegalStateException("The enchanted permanent has no mana cost");
+            return Optional.of(GameText.plain("The enchanted permanent has no mana cost"));
         }
-        int creatureManaPaymentCount = validateCreatureManaPayment(
-                gameData, playerId, permanent, ability, abilityCost, xValue,
-                additionalGenericCost, selectedCreatureManaPaymentIds);
+        refusal =
+                checkCreatureManaPayment(gameData, playerId, permanent, ability, abilityCost, xValue, additionalGenericCost,
+                selectedCreatureManaPaymentIds);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        int creatureManaPaymentCount = selectedCreatureManaPaymentIds != null ? selectedCreatureManaPaymentIds.size()
+                : mostCreaturesPayingMana(gameData, playerId, permanent, ability, abilityCost, xValue,
+                additionalGenericCost);
         ManaCost effectiveManaCost = abilityCost == null
                 ? null : effectiveAbilityManaCostForPayment(gameData, permanent, ability);
         effectiveManaCost = applyActivatedAbilityManaCostReductions(
                 gameData, playerId, permanent, ability, null, xValue, effectiveManaCost);
         effectiveManaCost = applySourceChosenColorRestriction(permanent, ability, effectiveManaCost);
-        activationCosts.requirePayable(activationCostContext(gameData, playerId, permanent.getCard(),
+        refusal = activationCosts.checkPayable(activationCostContext(gameData, playerId, permanent.getCard(),
                 permanent.getId()), ability, ActivationCosts.costsOf(imposedCosts(gameData, permanent, ability,
                 abilityCost, effectiveManaCost)), xValue);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
 
         WaterbendCost waterbendCost = abilityEffects.stream()
                 .filter(WaterbendCost.class::isInstance)
@@ -2533,15 +2554,15 @@ public class AbilityActivationService {
                 .orElse(null);
         if (waterbendCost != null && minimumWaterbendTaps(
                 gameData, playerId, permanent, ability, waterbendCost.effectiveAmount(xValue)) < 0) {
-            throw new IllegalStateException("Not enough mana or untapped artifacts and creatures to pay waterbend cost");
+            return Optional.of(GameText.plain("Not enough mana or untapped artifacts and creatures to pay waterbend cost"));
         }
 
         // Mana affordability (CR 602.2b — checked before entering interactive cost choices)
         if (abilityEffects.stream().anyMatch(PayMulticoloredSourceManaCost.class::isInstance)) {
             if (manaPool == null || manaPool.getSourceManaTotal(ManaSourceTrait.MULTICOLORED) < 1
                     || manaPool.getTotalAllMana() < 2) {
-                throw new IllegalStateException(
-                        "One mana must come from a source that could produce two or more colors");
+                return Optional.of(GameText.plain(
+                        "One mana must come from a source that could produce two or more colors"));
             }
         }
         if (abilityCost != null) {
@@ -2560,44 +2581,46 @@ public class AbilityActivationService {
                 // The cost without its Phyrexian symbols is payable, so it is life that can't pay them.
                 if (phyrexianLife(gameData, playerId, preCheck, gameQueryService.canPayLifeForCosts(gameData,
                         manaAbility), 0, payable) == null && payable.test(preCheck)) {
-                    throw new IllegalStateException(!gameQueryService.canPayLifeForCosts(gameData, manaAbility)
+                    return Optional.of(GameText.plain(!gameQueryService.canPayLifeForCosts(gameData, manaAbility)
                             || !gameQueryService.canPlayerLoseLife(gameData, playerId)
-                            ? "Players can't pay life to activate abilities" : "Not enough life to activate ability");
+                            ? "Players can't pay life to activate abilities" : "Not enough life to activate ability"));
                 }
             }
             int checkedX = preCheck.hasX() ? xValue : 0;
             if (preCheck.hasX() && ability.getXColorRestrictions() != null) {
                 if (!preCheck.canPay(affordabilityPool, spendContext, xValue, ability.getXColorRestrictions(),
                         effectiveAdditionalGenericCost)) {
-                    throw new IllegalStateException("Not enough mana to activate ability");
+                    return Optional.of(GameText.plain("Not enough mana to activate ability"));
                 }
             } else {
                 if (!preCheck.canPay(affordabilityPool, spendContext, checkedX, effectiveAdditionalGenericCost)) {
-                    throw new IllegalStateException("Not enough mana to activate ability");
+                    return Optional.of(GameText.plain("Not enough mana to activate ability"));
                 }
             }
         } else if (additionalGenericCost - creatureManaPaymentCount > 0) {
             // No base mana cost but targeting tax applies — validate player can pay the tax
             if (!new ManaCost("{" + (additionalGenericCost - creatureManaPaymentCount) + "}")
                     .canPay(manaPool, activationContext(gameData, playerId, manaPool, permanent, ability), 0)) {
-                throw new IllegalStateException("Not enough mana to activate ability");
+                return Optional.of(GameText.plain("Not enough mana to activate ability"));
             }
         }
 
         // Imprinted-copy X requirement — unless this same ability's exile cost sets the imprint
-        // during payment, in which case the check runs after that cost (validateImprintedCopyXValue)
+        // during payment, in which case the check runs after that cost (checkImprintedCopyXValue)
         if (abilityEffects.stream().noneMatch(effect -> effect instanceof ExileCardsFromGraveyardCost exile
                 && exile.oneFromYourGraveyard() && exile.imprintOnSource())) {
-            validateImprintedCopyXValue(gameData, permanent, abilityEffects, xValue);
+            return checkImprintedCopyXValue(gameData, permanent, abilityEffects, xValue);
         }
+        return Optional.empty();
     }
 
     /**
-     * Validates X for imprinted-card X-cost abilities (Prototype Portal, Elite Arcanist). Per ruling: "You may not activate the
-     * second ability if no card has been exiled with Prototype Portal." X is defined by the exiled
-     * card's mana value (not chosen freely), so no imprint = can't activate.
+     * Why X can't be {@code effectiveXValue} for an imprinted-card X-cost ability, empty when it can (Prototype Portal,
+     * Elite Arcanist). Per ruling: "You may not activate the second ability if no card has been exiled with Prototype
+     * Portal." X is defined by the exiled card's mana value (not chosen freely), so no imprint = can't activate.
      */
-    private void validateImprintedCopyXValue(GameData gameData, Permanent permanent, List<CardEffect> abilityEffects, int effectiveXValue) {
+    private Optional<GameText> checkImprintedCopyXValue(GameData gameData, Permanent permanent,
+                                                        List<CardEffect> abilityEffects, int effectiveXValue) {
         ImprintedCardXCostEffect imprintedCopyEffect = abilityEffects.stream()
                 .filter(ImprintedCardXCostEffect.class::isInstance)
                 .map(ImprintedCardXCostEffect.class::cast)
@@ -2606,7 +2629,7 @@ public class AbilityActivationService {
         if (imprintedCopyEffect != null) {
             Card imprintedCard = gameData.getImprintedCard(permanent.getCard());
             if (imprintedCard == null || gameData.findExiledCard(imprintedCard.getId()) == null) {
-                throw new GameActionException(GameText.builder().text("No card has been exiled with ")
+                return Optional.of(GameText.builder().text("No card has been exiled with ")
                         .ref(FaceDownVisibility.ref(gameData, permanent)).build());
             }
             List<Card> exiledWithSource = gameData.getCardsExiledWith(permanent.getId(), permanent.getCard());
@@ -2614,9 +2637,10 @@ public class AbilityActivationService {
                     ? exiledWithSource.stream().mapToInt(gameData::manaValueOf).sum()
                     : gameData.manaValueOf(imprintedCard);
             if (effectiveXValue != requiredX) {
-                throw new IllegalStateException("X must equal the mana value of the imprinted card (" + requiredX + ")");
+                return Optional.of(GameText.plain("X must equal the mana value of the imprinted card (" + requiredX + ")"));
             }
         }
+        return Optional.empty();
     }
 
     private int effectiveAbilityIndex(Integer abilityIndex) {
@@ -2722,7 +2746,6 @@ public class AbilityActivationService {
     }
 
     private void paySparkCost(GameData gameData, UUID playerId, ActivatedAbility ability) {
-        activationLegality.validateSparkCost(gameData, playerId, ability);
         int sparkCost = ability.getLoyaltyCost();
         // A positive cost puts spark counters, so counter-placement replacements apply, as to a loyalty cost.
         int change = sparkCost > 0
@@ -2804,8 +2827,9 @@ public class AbilityActivationService {
             throw new IllegalStateException("Too many permanents chosen for the waterbend cost");
         }
         GameData gameData = context.gameData();
-        permanentTapPaymentSupport.chosen(context, permanentIds, permanent -> paysForWaterbend(gameData, permanent),
-                ability.isRequiresTap(), "Waterbend can tap only artifacts or creatures");
+        GameActionException.throwIfPresent(permanentTapPaymentSupport.check(context, permanentIds,
+                permanent -> paysForWaterbend(gameData, permanent), ability.isRequiresTap(),
+                "Waterbend can tap only artifacts or creatures"));
         if (!canPayWaterbendMana(gameData, context.payerId(), source, ability, amount - permanentIds.size())) {
             throw new IllegalStateException("Not enough mana to pay the remaining waterbend cost");
         }
@@ -2851,50 +2875,57 @@ public class AbilityActivationService {
         }
     }
 
-    private int validateCreatureManaPayment(GameData gameData, UUID playerId, Permanent source,
-                                            ActivatedAbility ability, String abilityCost, int xValue,
-                                            int additionalGenericCost,
-                                            List<UUID> selectedCreatureManaPaymentIds) {
-        boolean usesCreatureManaPayment = ability.getEffects().stream()
-                .anyMatch(TapCreaturesForManaCost.class::isInstance);
-        if (!usesCreatureManaPayment) {
+    /**
+     * The most creatures {@code playerId} could tap for mana of {@code ability}'s cost ({@link
+     * TapCreaturesForManaCost}), 0 when it has no such cost.
+     */
+    private int mostCreaturesPayingMana(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability,
+                                        String abilityCost, int xValue, int additionalGenericCost) {
+        if (ability.getEffects().stream().noneMatch(TapCreaturesForManaCost.class::isInstance)) {
             return 0;
         }
-
-        int totalManaCost = additionalGenericCost;
-        if (abilityCost != null) {
-            ManaCost manaCost = new ManaCost(abilityCost);
-            totalManaCost += manaCost.getManaValue();
-            totalManaCost += xValue * manaCost.getXSymbolCount();
-        }
-        int maximumCreatureCount = Math.max(0, totalManaCost);
-        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
-        List<Permanent> eligibleCreatures = battlefield.stream()
+        int eligibleCreatures = (int) gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .filter(creature -> !creature.isTapped())
                 .filter(creature -> !creature.isTapRestrictedUnlessAttacking())
                 .filter(creature -> !ability.isRequiresTap() || !creature.getId().equals(source.getId()))
                 .filter(creature -> gameQueryService.isCreature(gameData, creature))
-                .toList();
+                .count();
+        return Math.min(manaCreaturesMayPay(abilityCost, xValue, additionalGenericCost), eligibleCreatures);
+    }
 
-        if (selectedCreatureManaPaymentIds == null) {
-            return Math.min(maximumCreatureCount, eligibleCreatures.size());
+    /** The total mana of an ability's cost, each of which one tapped creature may pay. */
+    private static int manaCreaturesMayPay(String abilityCost, int xValue, int additionalGenericCost) {
+        int totalManaCost = additionalGenericCost;
+        if (abilityCost != null) {
+            ManaCost manaCost = new ManaCost(abilityCost);
+            totalManaCost += manaCost.getManaValue() + xValue * manaCost.getXSymbolCount();
         }
-        if (selectedCreatureManaPaymentIds.size() > maximumCreatureCount) {
-            throw new IllegalStateException("Too many creatures selected to pay the ability's mana cost");
-        }
-        if (ability.isRequiresTap() && selectedCreatureManaPaymentIds.contains(source.getId())) {
-            throw new IllegalStateException("The source cannot pay both tap costs");
-        }
+        return Math.max(0, totalManaCost);
+    }
+
+    /** Why the creatures named to pay mana of {@code ability}'s cost can't, empty when they can or none are named. */
+    private Optional<GameText> checkCreatureManaPayment(GameData gameData, UUID playerId, Permanent source,
+                                                        ActivatedAbility ability, String abilityCost, int xValue,
+                                                        int additionalGenericCost,
+                                                        List<UUID> selectedCreatureManaPaymentIds) {
         TapCreaturesForManaCost cost = ability.getEffects().stream()
                 .filter(TapCreaturesForManaCost.class::isInstance)
                 .map(TapCreaturesForManaCost.class::cast)
                 .findFirst()
-                .orElseThrow();
-        costHandlerRegistry.handlerFor(cost).validate(
+                .orElse(null);
+        if (cost == null || selectedCreatureManaPaymentIds == null) {
+            return Optional.empty();
+        }
+        if (selectedCreatureManaPaymentIds.size() > manaCreaturesMayPay(abilityCost, xValue, additionalGenericCost)) {
+            return Optional.of(GameText.plain("Too many creatures selected to pay the ability's mana cost"));
+        }
+        if (ability.isRequiresTap() && selectedCreatureManaPaymentIds.contains(source.getId())) {
+            return Optional.of(GameText.plain("The source cannot pay both tap costs"));
+        }
+        return costHandlerRegistry.handlerFor(cost).check(
                 CostContext.activation(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)),
                         source.getCard(), source.getId()),
                 cost, xValue, CostObjects.permanents(selectedCreatureManaPaymentIds));
-        return selectedCreatureManaPaymentIds.size();
     }
 
     /** Activating {@code ability} of {@code permanent}. */
@@ -2911,34 +2942,35 @@ public class AbilityActivationService {
     }
 
     /**
-     * Refuses, before anything is paid, an ability or special action {@code paidFor} whose mana cost
+     * Why, asked before anything is paid, an ability or special action {@code paidFor} can't be: its mana cost
      * {@code abilityCost}, with the X {@code effectiveXValue} and {@code additionalCost} more generic mana, the player
      * couldn't pay from their pool as it is now ({@link #payManaCostFor} pays it); Phyrexian mana counts as
      * paid with life where the pool can't pay it and the player can pay that life.
      */
-    void validateManaCostFor(GameData gameData, UUID playerId, ManaPaidFor paidFor, ActivatedAbility ability,
-                             String abilityCost, int effectiveXValue, int additionalCost) {
-        validateManaCostFor(gameData, playerId, paidFor, ability, abilityCost, effectiveXValue, additionalCost,
+    Optional<GameText> checkManaCostFor(GameData gameData, UUID playerId, ManaPaidFor paidFor, ActivatedAbility ability,
+                                        String abilityCost, int effectiveXValue, int additionalCost) {
+        return checkManaCostFor(gameData, playerId, paidFor, ability, abilityCost, effectiveXValue, additionalCost,
                 gameData.playerManaPools.get(playerId));
     }
 
     /**
-     * As {@link #validateManaCostFor(GameData, UUID, ManaPaidFor, ActivatedAbility, String, int, int)}, judged
+     * As {@link #checkManaCostFor(GameData, UUID, ManaPaidFor, ActivatedAbility, String, int, int)}, judged
      * against a copy of {@code manaPool}, which may be hypothetical; the pool itself is left as it is.
      */
-    void validateManaCostFor(GameData gameData, UUID playerId, ManaPaidFor paidFor, ActivatedAbility ability,
-                             String abilityCost, int effectiveXValue, int additionalCost, ManaPool manaPool) {
+    Optional<GameText> checkManaCostFor(GameData gameData, UUID playerId, ManaPaidFor paidFor, ActivatedAbility ability,
+                                        String abilityCost, int effectiveXValue, int additionalCost, ManaPool manaPool) {
         ManaCost cost = costToPay(gameData, playerId, abilityCost);
         ManaPool pool = new ManaPool(manaPool);
         ManaSpendContext context = manaSpendRules.contextFor(gameData, playerId, pool, paidFor);
         if (cost.hasX() && effectiveXValue < 0) {
-            throw new IllegalStateException("X value cannot be negative");
+            return Optional.of(GameText.plain("X value cannot be negative"));
         }
         int xValue = cost.hasX() ? effectiveXValue : 0;
         if (phyrexianLife(gameData, playerId, cost, mayPayLife(gameData, paidFor, ability), 0,
                 settled -> settled.canPay(pool, context, xValue, additionalCost)) == null) {
-            throw new IllegalStateException("Not enough mana to activate ability");
+            return Optional.of(GameText.plain("Not enough mana to activate ability"));
         }
+        return Optional.empty();
     }
 
     /** {@code playerId}'s payment from their pool for {@code paidFor}. */

@@ -159,14 +159,14 @@ public class AbilityActivationPipeline {
         if (resolved == null || abilityIndex < 0 || abilityIndex >= resolved.abilities().size()) {
             return true;
         }
-        return activationLegality.refusal(gameData, playerId, resolved, resolved.ability(abilityIndex)) != null;
+        return activationLegality.checkAllowed(gameData, playerId, resolved, resolved.ability(abilityIndex)).isPresent();
     }
 
     /**
      * Whether {@code playerId} could activate the ability at {@code abilityIndex} of {@code source}, a card in a
      * graveyard, in exile or in the command zone, right now: a dry run of {@link #activate}'s checks that pays nothing
      * and changes nothing. It asks who may activate it, the prohibitions, timing and conditions, and the restrictions
-     * on its use ({@link ActivationLegality#validate}, CR 602.2, 602.5), whether a legal choice of targets exists
+     * on its use ({@link ActivationLegality#check}, CR 602.2, 602.5), whether a legal choice of targets exists
      * ({@link ActivationTargets#cardTargetsExist}, CR 601.2c via 602.2b), whether every cost other than mana could be
      * paid ({@link ActivationCosts}, CR 601.2h), and whether {@code pool} covers the total mana cost with its taxes and
      * reductions (CR 601.2f). X is its smallest legal value. A source that is no longer there, or has no such ability,
@@ -187,29 +187,26 @@ public class AbilityActivationPipeline {
             return false;
         }
         Player player = new Player(playerId, gameData.playerIdToName.get(playerId));
-        try {
-            ActivatedAbility listed = resolved.ability(abilityIndex);
-            int xValue = Math.max(0, listed.getMinimumXValue());
-            activationLegality.validate(gameData, playerId, resolved, listed, abilityIndex, xValue);
-            ActivatedAbility ability = asActivated(gameData, resolved, listed, xValue);
-            if (!activationTargets.cardTargetsExist(gameData, playerId, source, resolved.card(), ability, xValue)) {
-                return false;
-            }
-            boolean zeroRatherThanCost = paysZeroRatherThanCost(gameData, playerId, ability, xValue);
-            List<CostEffect> costs = zeroRatherThanCost ? List.of() : ActivationCosts.costsOf(ability);
-            CostContext costContext = CostContext.activation(gameData, player, resolved.card(), null)
-                    .withAbility(ability);
-            activationCosts.requirePayable(costContext, ability, costs, xValue);
-            String manaCost = zeroRatherThanCost ? null : ability.getManaCost();
-            int costChange = totalCostChange(gameData, playerId, resolved, ability, manaCost, xValue);
-            if (manaCost != null || costChange > 0) {
-                abilityActivationService.validateManaCostFor(gameData, playerId, activating(resolved.card()), ability,
-                        manaCost != null ? manaCost : "{0}", xValue, costChange, pool != null ? pool : new ManaPool());
-            }
-            return true;
-        } catch (IllegalStateException | IllegalArgumentException e) {
+        ActivatedAbility listed = resolved.ability(abilityIndex);
+        int xValue = Math.max(0, listed.getMinimumXValue());
+        if (activationLegality.check(gameData, playerId, resolved, listed, abilityIndex, xValue).isPresent()) {
             return false;
         }
+        ActivatedAbility ability = asActivated(gameData, resolved, listed, xValue);
+        if (!activationTargets.cardTargetsExist(gameData, playerId, source, resolved.card(), ability, xValue)) {
+            return false;
+        }
+        boolean zeroRatherThanCost = paysZeroRatherThanCost(gameData, playerId, ability, xValue);
+        List<CostEffect> costs = zeroRatherThanCost ? List.of() : ActivationCosts.costsOf(ability);
+        CostContext costContext = CostContext.activation(gameData, player, resolved.card(), null).withAbility(ability);
+        if (activationCosts.checkPayable(costContext, ability, costs, xValue).isPresent()) {
+            return false;
+        }
+        String manaCost = zeroRatherThanCost ? null : ability.getManaCost();
+        int costChange = totalCostChange(gameData, playerId, resolved, ability, manaCost, xValue);
+        return manaCost == null && costChange <= 0
+                || abilityActivationService.checkManaCostFor(gameData, playerId, activating(resolved.card()), ability,
+                manaCost != null ? manaCost : "{0}", xValue, costChange, pool != null ? pool : new ManaPool()).isEmpty();
     }
 
     private void activateFromZone(GameData gameData, Player player, ActivationRequest request) {
@@ -222,7 +219,8 @@ public class AbilityActivationPipeline {
             handAbilitySteps.takeSpecialAction(gameData, player, source.card(), listed, request);
             return;
         }
-        activationLegality.validate(gameData, playerId, source, listed, abilityIndex, request.x());
+        GameActionException.throwIfPresent(
+                activationLegality.check(gameData, playerId, source, listed, abilityIndex, request.x()));
         ActivatedAbility ability = asActivated(gameData, source, listed, request.x());
         if (activatedFromCardZone(source)) {
             GameActionException.throwIfPresent(
@@ -240,13 +238,14 @@ public class AbilityActivationPipeline {
             ActivationCosts.requireListedPayments(request, keyedCosts);
         }
         CostContext costContext = CostContext.activation(gameData, player, source.card(), null).withAbility(ability);
-        activationCosts.requirePayable(costContext, ability, costs, request.x());
+        GameActionException.throwIfPresent(activationCosts.checkPayable(costContext, ability, costs, request.x()));
         String manaCost = zeroRatherThanCost ? null : ability.getManaCost();
         int costChange = totalCostChange(gameData, playerId, source, ability, manaCost, request.x());
         boolean paysMana = manaCost != null || costChange > 0;
         if (paysMana) {
-            abilityActivationService.validateManaCostFor(gameData, playerId, activating(source.card()), ability,
-                    manaCost != null ? manaCost : "{0}", request.x(), costChange);
+            GameActionException.throwIfPresent(
+                    abilityActivationService.checkManaCostFor(gameData, playerId, activating(source.card()), ability,
+                    manaCost != null ? manaCost : "{0}", request.x(), costChange));
         }
         List<CostObjects> costObjects = activationCosts.chooseObjects(costContext, keyedCosts, request, request.x());
         if (costObjects == null) {

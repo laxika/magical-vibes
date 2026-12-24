@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.service.CardRevealService;
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
@@ -99,8 +100,9 @@ public class HandAbilitySteps {
         }
         if (ability.getManaCost() != null) {
             ManaPaidFor paidFor = new ManaPaidFor.SpecialAction();
-            abilityActivationService.validateManaCostFor(gameData, playerId, paidFor, ability, ability.getManaCost(),
-                    xValue, 0);
+            GameActionException.throwIfPresent(
+                    abilityActivationService.checkManaCostFor(gameData, playerId, paidFor, ability, ability.getManaCost(),
+                    xValue, 0));
             if (abilityActivationService.askPhyrexianLifeFor(gameData, playerId, paidFor, ability.getManaCost(),
                     xValue, 0, ability, card, List.of(), request)) {
                 return;

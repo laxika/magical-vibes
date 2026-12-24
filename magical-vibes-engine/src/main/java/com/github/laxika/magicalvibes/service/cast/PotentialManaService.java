@@ -1154,7 +1154,7 @@ public class PotentialManaService {
      * activation gate is honoured everywhere at once.
      *
      * <p>Legality is not re-derived here: it is asked of
-     * {@code AbilityActivationService.validateActivationLegality}, the same check the engine runs
+     * {@code AbilityActivationService.checkActivationLegality}, the same check the engine runs
      * before paying any cost. A hand-maintained copy of those rules is what let the AI count mana
      * it could never produce — it knew about timing restrictions and source counters but not about
      * mill/pay-life/sacrifice costs, activation limits, "activate only if" conditions, Sen Triplets
