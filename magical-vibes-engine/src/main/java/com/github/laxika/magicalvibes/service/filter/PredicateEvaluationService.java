@@ -1097,6 +1097,10 @@ public class PredicateEvaluationService {
                         && gameQueryService.hasSpellCastingAbilityGrant(gameData, cardOwnerId, card, Keyword.CONVOKE)) {
                     granted = true;
                 }
+                if (p.keyword() == Keyword.MADNESS && gameData != null && cardOwnerId != null
+                        && gameQueryService.findGrantedMadnessCost(gameData, cardOwnerId, card).isPresent()) {
+                    granted = true;
+                }
                 if (p.keyword() == Keyword.FLASH && gameData != null && cardOwnerId != null
                         && card.getFlashCastCondition() != null && card.getCardText() != null
                         && card.getCardText().contains("has flash")) {

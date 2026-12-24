@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.condition.TriggeringCardMatches;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -25,8 +27,10 @@ public class AnjeFalkenrath extends Card {
                 "{T}, Discard a card: Draw a card."
         ));
 
-        addTrigger(Triggers.youDiscardCard()
-                .withFilter(new CardKeywordPredicate(Keyword.MADNESS)),
-                new UntapPermanentsEffect(Subjects.source()));
+        // "If it has madness" is checked again as the ability resolves (CR 603.4).
+        CardKeywordPredicate hasMadness = new CardKeywordPredicate(Keyword.MADNESS);
+        addTrigger(Triggers.youDiscardCard().withFilter(hasMadness),
+                new ConditionalEffect(new TriggeringCardMatches(hasMadness),
+                        new UntapPermanentsEffect(Subjects.source())));
     }
 }

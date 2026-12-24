@@ -178,4 +178,21 @@ class AnjeFalkenrathTest extends BaseCardTest {
             declineMadnessIfOffered();
         }
     }
+
+    @Test
+    @DisplayName("Anje stays tapped when the discarded card no longer has madness as the ability resolves")
+    void discardedCardLosesGrantedMadnessBeforeResolution() {
+        Permanent anje = addReadyAnje();
+        Permanent gorger = harness.addToBattlefieldAndReturn(player1, new FalkenrathGorger());
+        harness.setHand(player1, List.of(new FalkenrathGorger()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+        gd.playerBattlefields.get(player1.getId()).remove(gorger);
+        declineMadnessIfOffered();
+        resolveStack();
+
+        assertThat(anje.isTapped()).isTrue();
+    }
 }

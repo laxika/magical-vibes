@@ -7,34 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 320. A discarded card with madness granted by Falkenrath Gorger isn't seen as having madness, so Anje Falkenrath doesn't untap
-
-**Found:** 2026-12-22, card review of SLD 1874 (Anje Falkenrath).
-
-Anje Falkenrath (SLD 1874, C19 37) says "Whenever you discard a card, if it has madness, untap Anje Falkenrath."
-Falkenrath Gorger says "Each Vampire creature card you own that isn't on the battlefield has madness. The madness cost
-is equal to its mana cost." A Vampire creature card its owner discards while controlling Gorger therefore has madness,
-both in hand and in the exile zone the discard puts it into, and Anje must untap.
-
-The engine exiles the card for madness, but Anje's ability never triggers. The card's trigger is filtered with
-CardKeywordPredicate(Keyword.MADNESS), which LibraryTriggers.discardedCardMatches evaluates through
-PredicateEvaluationService.matchesCardPredicate. The CardKeywordPredicate branch there checks the card's own keywords,
-the perpetual keyword maps, and special cases for granted convoke and flash. It has no case for madness. Gorger's grant
-is a GrantMadnessEqualToManaCostEffect that only GameQueryService.findGrantedMadnessCost reads, and the only caller of
-that method is GraveyardService.discardCardFor.
-
-The likely fix is to have the CardKeywordPredicate branch treat Keyword.MADNESS as granted when
-GameQueryService.findGrantedMadnessCost finds a grant for the card and its owner, as it already does for convoke. Anje's
-"if it has madness" is also an intervening "if" clause (CR 603.4), checked again as the ability resolves, while the
-trigger filter is judged only when the card is discarded. With printed madness this makes no difference, but once
-granted madness is recognized, the ability should do nothing if Gorger has left the battlefield before it resolves,
-because Gorger's rulings say the card then no longer has madness. The fix should therefore also add that second check.
-
-The failing test is AnjeFalkenrathTest, "Discarding a Vampire card given madness by Falkenrath Gorger untaps Anje
-Falkenrath". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 322. Annie Joins Up doesn't double the dies ability of a legendary creature that leaves the battlefield at the same time as it
 
 **Found:** 2026-12-22, card review of OTJ 191 (Annie Joins Up).
