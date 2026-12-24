@@ -619,7 +619,7 @@ export interface DelayedTriggerPayment {
   manaCost: string;
 }
 
-export interface CommanderView { format: DeckFormat; commandZones: Record<string, Card[]>; commanders: Record<string, string[]>; tax: Record<string, number>; damageReceived: Record<string, Record<string, number>>; playableCardIds: string[]; revealableMissionIds: string[]; }
+export interface CommanderView { format: DeckFormat; commandZones: Record<string, Card[]>; commanders: Record<string, string[]>; commanderNames?: Record<string, string>; tax: Record<string, number>; damageReceived: Record<string, Record<string, number>>; playableCardIds: string[]; revealableMissionIds: string[]; }
 export interface Game {
   commander?: CommanderView;
   planechase?: PlanechaseView | null;
@@ -678,7 +678,7 @@ export type DeckFormat = 'CASUAL' | 'STANDARD' | 'PIONEER' | 'MODERN' | 'LEGACY'
 export const DECK_FORMATS: DeckFormat[] = ['CASUAL', 'STANDARD', 'PIONEER', 'MODERN', 'LEGACY', 'VINTAGE', 'PAUPER', 'COMMANDER'];
 export interface DeckValidation { errors: string[]; legalityUpdatedAt?: string | null; }
 export interface SavedDeckEntry { setCode: string; collectorNumber: string; count: number; }
-export interface SavedDeck { id?: string; name: string; format: DeckFormat; entries: SavedDeckEntry[]; sideboard: SavedDeckEntry[]; commander?: SavedDeckEntry | null; }
+export interface SavedDeck { id?: string; name: string; format: DeckFormat; entries: SavedDeckEntry[]; sideboard: SavedDeckEntry[]; commanders: SavedDeckEntry[]; }
 export interface DeckInfo {
   format?: DeckFormat;
   validation?: DeckValidation;

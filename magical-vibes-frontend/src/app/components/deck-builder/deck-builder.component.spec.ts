@@ -16,28 +16,49 @@ describe('Commander deck builder', () => {
   }
   const card = { setCode: 'TST', collectorNumber: '1', name: 'Commander', implemented: true,
     typeLine: 'Legendary Creature' } as BrowseCardInfo;
+  const partner = { ...card, setCode: 'OTH', collectorNumber: '2', name: 'Partner' } as BrowseCardInfo;
+
+  it('takes a second commander from the main deck, but no third, and returns either one', () => {
+    const { component, sent } = builder();
+    component.changeFormat('COMMANDER');
+    component.deckEntries.set([{ cardInfo: card, count: 1 }, { cardInfo: partner, count: 2 }]);
+    component.selectCommander(0, new Event('click'));
+    component.selectCommander(0, new Event('click'));
+    expect(component.commanders()).toEqual([card, partner]);
+    expect(component.deckCardCount()).toBe(1);
+    component.selectCommander(0, new Event('click'));
+    expect(component.commanders()).toEqual([card, partner]);
+    expect(component.deckCardCount()).toBe(1);
+    component.validateDeck();
+    expect(sent[0].deck.commanders).toEqual([{ setCode: 'TST', collectorNumber: '1', count: 1 },
+      { setCode: 'OTH', collectorNumber: '2', count: 1 }]);
+    component.clearCommander(0);
+    expect(component.commanders()).toEqual([partner]);
+    expect(component.deckEntries().map(entry => [entry.cardInfo.name, entry.count])).toEqual([['Partner', 1], ['Commander', 1]]);
+    component.ngOnDestroy();
+  });
 
   it('moves one copy from the main deck into the commander slot', () => {
     const { component } = builder();
     component.changeFormat('COMMANDER');
     component.deckEntries.set([{ cardInfo: card, count: 2 }]);
     component.selectCommander(0, new Event('click'));
-    expect(component.commander()).toEqual(card);
+    expect(component.commanders()).toEqual([card]);
     expect(component.deckCardCount()).toBe(1);
-    component.clearCommander();
-    expect(component.commander()).toBeNull();
+    component.clearCommander(0);
+    expect(component.commanders()).toEqual([]);
     expect(component.deckCardCount()).toBe(2);
     component.ngOnDestroy();
   });
 
   it('saves an invalid draft with format, commander and sideboard intact', () => {
     const { component, sent } = builder();
-    component.deckName.set('Draft'); component.changeFormat('COMMANDER'); component.commander.set(card);
+    component.deckName.set('Draft'); component.changeFormat('COMMANDER'); component.commanders.set([card]);
     component.sideboard.set([{ cardInfo: card, count: 1 }]);
     component.validation.set({ errors: ['Incorrect deck size'], legalityUpdatedAt: null });
     component.saveDeck();
     expect(sent[0]).toMatchObject({ type: MessageType.SAVE_DECK, name: 'Draft', format: 'COMMANDER',
-      entries: [], commander: { setCode: 'TST', collectorNumber: '1', count: 1 },
+      entries: [], commanders: [{ setCode: 'TST', collectorNumber: '1', count: 1 }],
       sideboard: [{ setCode: 'TST', collectorNumber: '1', count: 1 }] });
     component.ngOnDestroy();
   });
@@ -45,12 +66,15 @@ describe('Commander deck builder', () => {
   it('hydrates a saved deck before allowing an update of its id', () => {
     const { component, messages, sent } = builder();
     messages.next({ type: MessageType.LOAD_DECK_RESPONSE, deck: { id: 'custom-1', name: 'Saved',
-      format: 'COMMANDER', entries: [], sideboard: [], commander: { setCode: 'TST', collectorNumber: '1', count: 1 } } });
+      format: 'COMMANDER', entries: [], sideboard: [], commanders: [{ setCode: 'TST', collectorNumber: '1', count: 1 },
+        { setCode: 'OTH', collectorNumber: '2', count: 1 }] } });
     messages.next({ type: MessageType.CARD_LIST_RESPONSE, setCode: 'UNRELATED', cards: [] });
     expect(component.editingId()).toBeUndefined();
     messages.next({ type: MessageType.CARD_LIST_RESPONSE, setCode: 'TST', cards: [card] });
+    expect(component.editingId()).toBeUndefined();
+    messages.next({ type: MessageType.CARD_LIST_RESPONSE, setCode: 'OTH', cards: [partner] });
     expect(component.editingId()).toBe('custom-1');
-    expect(component.commander()?.name).toBe('Commander');
+    expect(component.commanders().map(commander => commander.name)).toEqual(['Commander', 'Partner']);
     component.saveDeck();
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.SAVE_DECK, id: 'custom-1' });
     component.ngOnDestroy();

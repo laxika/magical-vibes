@@ -32,12 +32,14 @@
         @if (result.legalityUpdatedAt) { <small>Legality data: {{ result.legalityUpdatedAt | date:'medium' }}</small> }
       </div>
     }
-    @if (format() === 'COMMANDER' || commander()) {
-      <h2>Commander: {{ deckCardCount() + (commander() ? 1 : 0) }}/100 cards</h2>
-      @if (commander(); as card) {
+    @if (format() === 'COMMANDER' || commanders().length) {
+      <h2>Commander: {{ deckCardCount() + commanders().length }}/100 cards</h2>
+      @for (card of commanders(); track $index) {
         <div class="commander-preview"><app-card-display [card]="toCard(card)" [preview]="true" /></div>
-        <button (click)="clearCommander()">Return commander to main deck</button>
-      } @else { <p>Choose a commander from your main deck below. One commander per deck is supported.</p> }
+        <button (click)="clearCommander($index)">Return {{ card.name }} to main deck</button>
+      }
+      @if (!commanders().length) { <p>Choose a commander from your main deck below.</p> }
+      @if (commanders().length === 1) { <p>You can choose a second commander if a partner ability allows the pair.</p> }
     }
     <h2>Sideboard: {{ sideboardCount() }} cards</h2>
     @for (entry of sideboard(); track entry.cardInfo.setCode + entry.cardInfo.collectorNumber) {
@@ -188,8 +190,8 @@
             @if (entry.cardInfo.backFace) {
               <button class="flip-face-btn" (click)="toggleFlip(entry.cardInfo, $event)" title="Switch face">&#10561;</button>
             }
-            @if (format() === 'COMMANDER') {
-              <button class="choose-commander" (click)="selectCommander($index, $event)">Set commander</button>
+            @if (format() === 'COMMANDER' && commanders().length < maxCommanders) {
+              <button class="choose-commander" (click)="selectCommander($index, $event)">{{ commanders().length ? 'Set second commander' : 'Set commander' }}</button>
             }
             @if (entry.count > 1) {
               <div class="deck-count-badge">{{ entry.count }}x</div>

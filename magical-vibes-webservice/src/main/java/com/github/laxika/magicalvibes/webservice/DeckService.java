@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.service.DeckValidationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
 import java.util.*;
 
@@ -31,7 +32,7 @@ public class DeckService implements CustomDeckSource {
         deck.setName(request.name().trim());
         deck.setDeckJson(objectMapper.writeValueAsString(request.entries()));
         deck.setSideboardJson(objectMapper.writeValueAsString(request.sideboard()));
-        deck.setCommanderJson(request.commander() == null ? null : objectMapper.writeValueAsString(request.commander()));
+        deck.setCommanderJson(request.commanders().isEmpty() ? null : objectMapper.writeValueAsString(request.commanders()));
         deck.setFormat(request.format());
         deckRepository.save(deck);
         return SaveDeckResponse.success(new DeckInfo(PREFIX + deck.getId(), deck.getName(), deck.getFormat(), validation));
@@ -42,10 +43,9 @@ public class DeckService implements CustomDeckSource {
     }
 
     private DeckDefinition resolve(SaveDeckRequest request) {
-        if (request.commander() != null && request.commander().count() != 1)
-            throw new IllegalArgumentException("Select exactly one commander");
-        List<Card> commanders = request.commander() == null ? List.of() : build(List.of(request.commander()));
-        return new DeckDefinition(build(request.entries()), build(request.sideboard()), commanders.isEmpty() ? null : commanders.getFirst());
+        if (request.commanders().stream().anyMatch(commander -> commander.count() != 1))
+            throw new IllegalArgumentException("Each commander must be exactly one card");
+        return new DeckDefinition(build(request.entries()), build(request.sideboard()), build(request.commanders()));
     }
 
     private List<Card> build(List<SaveDeckRequest.DeckEntryInfo> entries) {
@@ -78,7 +78,13 @@ public class DeckService implements CustomDeckSource {
         return new SaveDeckRequest(deck.getName(), Arrays.asList(objectMapper.readValue(deck.getDeckJson(), SaveDeckRequest.DeckEntryInfo[].class)),
                 PREFIX + deck.getId(), deck.getFormat(), deck.getSideboardJson() == null ? List.of() :
                 Arrays.asList(objectMapper.readValue(deck.getSideboardJson(), SaveDeckRequest.DeckEntryInfo[].class)),
-                deck.getCommanderJson() == null ? null : objectMapper.readValue(deck.getCommanderJson(), SaveDeckRequest.DeckEntryInfo.class));
+                commanders(deck));
+    }
+    /** The deck's stored commanders; a deck saved before it could have two holds its one commander as a bare object. */
+    private List<SaveDeckRequest.DeckEntryInfo> commanders(Deck deck) {
+        if (deck.getCommanderJson() == null) return List.of();
+        return Arrays.asList(objectMapper.readerFor(SaveDeckRequest.DeckEntryInfo[].class)
+                .with(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY).readValue(deck.getCommanderJson()));
     }
     @Transactional(readOnly = true)
     public SaveDeckRequest load(UUID user, String id) { return definition(owned(user, id)); }

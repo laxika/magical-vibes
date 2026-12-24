@@ -30,7 +30,9 @@ export class DeckBuilderComponent implements OnInit, OnDestroy {
   readonly formats = DECK_FORMATS;
   format = signal<DeckFormat>('CASUAL');
   sideboard = signal<DeckEntry[]>([]);
-  commander = signal<BrowseCardInfo | null>(null);
+  /** The cards designated as the deck's commander, in no main deck entry: two when a partner ability allows it. */
+  commanders = signal<BrowseCardInfo[]>([]);
+  readonly maxCommanders = 2;
   addTo = signal<'main' | 'sideboard'>('main');
   validation = signal<DeckValidation | null>(null);
   error = signal('');
@@ -168,7 +170,7 @@ export class DeckBuilderComponent implements OnInit, OnDestroy {
         } else if (message.type === MessageType.LOAD_DECK_RESPONSE) {
           this.pendingDeck = (message as unknown as { deck: SavedDeck }).deck;
           const deck = this.pendingDeck;
-          this.pendingSets = [...new Set([...deck.entries, ...deck.sideboard, ...(deck.commander ? [deck.commander] : [])].map(entry => entry.setCode))];
+          this.pendingSets = [...new Set([...deck.entries, ...deck.sideboard, ...deck.commanders].map(entry => entry.setCode))];
           this.loadNextDeckSet();
         } else if (message.type === MessageType.ERROR) {
           this.saving.set(false);
@@ -282,7 +284,7 @@ export class DeckBuilderComponent implements OnInit, OnDestroy {
     return { id: this.editingId(), name: this.deckName().trim(), format: this.format(),
       entries: this.deckEntries().map(e => this.entry(e.cardInfo, e.count)),
       sideboard: this.sideboard().map(e => this.entry(e.cardInfo, e.count)),
-      commander: this.commander() ? this.entry(this.commander()!) : null };
+      commanders: this.commanders().map(card => this.entry(card)) };
   }
   validateDeck() {
     this.error.set('');
@@ -294,18 +296,18 @@ export class DeckBuilderComponent implements OnInit, OnDestroy {
   }
   selectCommander(index: number, event: Event) {
     event.stopPropagation();
+    if (this.commanders().length >= this.maxCommanders) return;
     const card = this.deckEntries()[index].cardInfo;
-    this.clearCommander();
     this.removeCardFromDeck(index);
-    this.commander.set(card);
+    this.commanders.update(commanders => [...commanders, card]);
   }
-  clearCommander() {
-    const card = this.commander();
+  clearCommander(index: number) {
+    const card = this.commanders()[index];
     if (card) {
       const existing = this.deckEntries().find(entry => entry.cardInfo.setCode === card.setCode && entry.cardInfo.collectorNumber === card.collectorNumber);
       this.deckEntries.set(existing ? this.deckEntries().map(entry => entry === existing ? { ...entry, count: entry.count + 1 } : entry)
         : [...this.deckEntries(), { cardInfo: card, count: 1 }]);
-      this.commander.set(null);
+      this.commanders.update(commanders => commanders.filter((_, i) => i !== index));
       this.validation.set(null);
     }
   }
@@ -315,7 +317,7 @@ export class DeckBuilderComponent implements OnInit, OnDestroy {
   }
   newDeck() {
     this.editingId.set(undefined); this.deckName.set(''); this.deckEntries.set([]);
-    this.sideboard.set([]); this.commander.set(null); this.validation.set(null); this.error.set('');
+    this.sideboard.set([]); this.commanders.set([]); this.validation.set(null); this.error.set('');
   }
   loadDeck(id: string) {
     if (!id) return;
@@ -338,8 +340,8 @@ export class DeckBuilderComponent implements OnInit, OnDestroy {
     try {
       const main = deck.entries.map(lookup);
       const sideboard = deck.sideboard.map(lookup);
-      const commander = deck.commander ? lookup(deck.commander).cardInfo : null;
-      this.deckEntries.set(main); this.sideboard.set(sideboard); this.commander.set(commander);
+      const commanders = deck.commanders.map(entry => lookup(entry).cardInfo);
+      this.deckEntries.set(main); this.sideboard.set(sideboard); this.commanders.set(commanders);
       this.format.set(deck.format); this.deckName.set(deck.name); this.editingId.set(deck.id);
       this.validation.set(null);
     } catch (error) { this.error.set(String(error)); }

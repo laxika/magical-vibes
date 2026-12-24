@@ -14,7 +14,7 @@
             }
             @for (sourcePlayer of game()!.playerIds; track sourcePlayer) {
               @for (cardId of command.commanders[sourcePlayer] || []; track cardId) {
-                <small>{{ game()!.playerNames[game()!.playerIds.indexOf(sourcePlayer)] }} commander damage: {{ commanderDamage(playerId, cardId) }}/21</small>
+                <small>{{ game()!.playerNames[game()!.playerIds.indexOf(sourcePlayer)] }} {{ commanderLabel(cardId) }} damage: {{ commanderDamage(playerId, cardId) }}/21</small>
               }
             }
           </div>

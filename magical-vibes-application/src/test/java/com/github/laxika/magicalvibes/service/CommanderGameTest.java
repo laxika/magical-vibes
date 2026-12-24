@@ -121,8 +121,8 @@ class CommanderGameTest extends BaseCardTest {
         Card second = new Card(); second.setName("Second commander"); second.setType(CardType.CREATURE);
         List<Card> firstDeck = new ArrayList<>(), secondDeck = new ArrayList<>();
         for (int i = 0; i < 99; i++) { firstDeck.add(new Card()); secondDeck.add(new Card()); }
-        game.acceptedDecks.put(creator.getId(), new DeckDefinition(firstDeck, List.of(), first));
-        setup.joinGame(game, joiner, "10e-white-theme-deck", new DeckDefinition(secondDeck, List.of(), second));
+        game.acceptedDecks.put(creator.getId(), new DeckDefinition(firstDeck, List.of(), List.of(first)));
+        setup.joinGame(game, joiner, "10e-white-theme-deck", new DeckDefinition(secondDeck, List.of(), List.of(second)));
         for (Player player : List.of(creator, joiner)) {
             assertThat(game.getLife(player.getId())).isEqualTo(40);
             assertThat(game.playerHands.get(player.getId())).hasSize(7);
@@ -206,5 +206,105 @@ class CommanderGameTest extends BaseCardTest {
         assertThat(gd.isCommanderOf(player1.getId(), melded)).isTrue();
         assertThat(gd.isCommanderOf(player2.getId(), melded)).isFalse();
         assertThat(gd.isCommander(other)).isFalse();
+    }
+
+    /** A second commander of player 1 beside {@link #commander()}, costing {2}. */
+    private Card secondCommander() {
+        Card card = new Card(); card.setName("Second Commander"); card.setType(CardType.CREATURE);
+        card.setSupertypes(Set.of(CardSupertype.LEGENDARY)); card.setManaCost("{2}"); card.setPower(3); card.setToughness(3);
+        card.setOwnerId(player1.getId()); card.freeze();
+        gd.addCommander(player1.getId(), card);
+        gd.playerCommandZones.get(player1.getId()).add(card);
+        return card;
+    }
+
+    @Test
+    @DisplayName("Either of two commanders can be cast, and each has its own commander tax")
+    void castsEitherOfTwoCommandersWithSeparateTax() {
+        Card first = commander(); Card second = secondCommander();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        cast(second);
+        assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(second.getId());
+        assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(first);
+        assertThat(gd.commanderTaxByCardId).containsEntry(first.getId(), 0).containsEntry(second.getId(), 2);
+
+        gd.stack.clear(); gd.priorityPassedBy.clear();
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        cast(first);
+        assertThat(gd.playerCommandZones.get(player1.getId())).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.commanderTaxByCardId).containsEntry(first.getId(), 2).containsEntry(second.getId(), 2);
+    }
+
+    @Test
+    @DisplayName("A second commander that can't be paid for stays in the command zone beside the first")
+    void failedCastKeepsBothCommanders() {
+        Card first = commander(); Card second = secondCommander();
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        assertThatThrownBy(() -> cast(second)).isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerCommandZones.get(player1.getId())).containsExactlyInAnyOrder(first, second);
+        assertThat(gd.commanderTaxByCardId.get(second.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("Combat damage from two commanders is counted for each separately toward 21")
+    void commanderDamageIsCountedPerCommander() {
+        Card first = commander(); Card second = secondCommander();
+        gd.playerLifeTotals.put(player2.getId(), 100);
+        gd.commanderDamageReceived.put(player2.getId(), new HashMap<>(Map.of(first.getId(), 20, second.getId(), 20)));
+        harness.runStateBasedActions();
+        assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
+        gd.commanderDamageReceived.get(player2.getId()).put(second.getId(), 21);
+        harness.runStateBasedActions();
+        assertThat(gd.winnerPlayerId).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @DisplayName("Two commanders in the graveyard are each offered to return to the command zone")
+    void bothCommandersMayReturnToTheCommandZone() {
+        Card first = commander(); Card second = secondCommander();
+        gd.playerCommandZones.get(player1.getId()).clear();
+        gd.playerGraveyards.get(player1.getId()).add(first);
+        gd.playerGraveyards.get(player1.getId()).add(second);
+        harness.runStateBasedActions(); harness.handleMayAbilityChosen(player1, true);
+        harness.runStateBasedActions(); harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.playerCommandZones.get(player1.getId())).containsExactlyInAnyOrder(first, second);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The state sent to a player names the commanders the decks started with")
+    void viewNamesTheDecksCommanders() {
+        Card first = commander(); Card second = secondCommander();
+        gd.acceptedDecks.put(player1.getId(), new DeckDefinition(List.of(), List.of(), List.of(first, second)));
+        var view = harness.publishedGameState(player2).commander();
+        assertThat(view.commanders().get(player1.getId())).containsExactly(first.getId(), second.getId());
+        assertThat(view.commanderNames()).containsOnly(Map.entry(first.getId(), "Test Commander"),
+                Map.entry(second.getId(), "Second Commander"));
+    }
+
+    @Test
+    @DisplayName("Two commanders both start in the command zone and count toward the 100-card starting deck")
+    void setupPutsBothCommandersIntoTheCommandZone() {
+        var setup = harness.getGameSetupService();
+        Player creator = new Player(UUID.randomUUID(), "Partners creator");
+        GameData game = setup.createGame("Partners setup", creator, "10e-white-theme-deck", false);
+        game.format = DeckFormat.COMMANDER;
+        Card first = new Card(); first.setName("First commander"); first.setType(CardType.CREATURE);
+        Card second = new Card(); second.setName("Second commander"); second.setType(CardType.CREATURE);
+        List<Card> main = new ArrayList<>();
+        for (int i = 0; i < 98; i++) main.add(new Card());
+        game.acceptedDecks.put(creator.getId(), new DeckDefinition(main, List.of(), List.of(first, second)));
+        setup.joinGame(game, new Player(UUID.randomUUID(), "Partners joiner"), "10e-white-theme-deck",
+                new DeckDefinition(new ArrayList<>(List.of(new Card(), new Card(), new Card(), new Card(), new Card(), new Card(),
+                        new Card())), List.of(), List.of()));
+        assertThat(game.playerCommandZones.get(creator.getId())).containsExactly(first, second);
+        assertThat(game.playerCommanders.get(creator.getId())).containsExactly(first, second);
+        assertThat(game.commanderTaxByCardId).containsEntry(first.getId(), 0).containsEntry(second.getId(), 0);
+        assertThat(game.playerDecks.get(creator.getId())).hasSize(91);
+        assertThat(game.startingDeckSizes.get(creator.getId())).isEqualTo(100);
+        assertThat(game.startingDeckCardIds.get(creator.getId())).hasSize(100).contains(first.getId(), second.getId());
+        assertThat(first.getOwnerId()).isEqualTo(creator.getId());
+        harness.getGameRegistry().remove(game.id);
     }
 }

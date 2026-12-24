@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.service.DeckValidationService;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.TimberlandGuide;
 import com.github.laxika.magicalvibes.cards.t.ToothyImaginaryFriend;
@@ -167,5 +168,11 @@ class PirImaginativeRascalTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(pir.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Pir and Toothy, each naming the other, can be a deck's two commanders")
+    void canBeCommanderWithToothy() {
+        assertThat(new DeckValidationService(null).canBeCommandersTogether(new PirImaginativeRascal(), new ToothyImaginaryFriend())).isTrue();
     }
 }

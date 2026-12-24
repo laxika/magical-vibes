@@ -197,7 +197,7 @@ public class GameSetupService {
             var definition = gameData.acceptedDecks.get(playerId);
             List<Card> deck = definition == null ? resolveDeck(deckId, gameData.randomSetCode) : new ArrayList<>(definition.mainDeck());
             List<Card> sideboard = definition == null ? resolveSideboard(deckId) : new ArrayList<>(definition.sideboard());
-            Card commander = definition == null ? null : definition.commander();
+            List<Card> commanders = definition == null ? List.of() : definition.commanders();
             if (java.util.stream.Stream.concat(deck.stream(), sideboard.stream())
                     .anyMatch(card -> card.getType() != null && card.getType().isPlanar())) {
                 throw new IllegalArgumentException("Planar cards belong in the planar deck");
@@ -215,7 +215,7 @@ public class GameSetupService {
             Set<UUID> startingDeckCardIds = ConcurrentHashMap.newKeySet();
             deck.forEach(card -> startingDeckCardIds.add(card.getId()));
             commandZoneCards.forEach(card -> startingDeckCardIds.add(card.getId()));
-            if (commander != null) startingDeckCardIds.add(commander.getId());
+            commanders.forEach(card -> startingDeckCardIds.add(card.getId()));
             gameData.startingDeckCardIds.put(playerId, startingDeckCardIds);
 
             // Stamp card ownership: each card is owned by the player whose deck it started in.
@@ -236,7 +236,7 @@ public class GameSetupService {
             }
 
             Collections.shuffle(deck, random);
-            gameData.startingDeckSizes.put(playerId, deck.size());
+            gameData.startingDeckSizes.put(playerId, deck.size() + commanders.size());
             gameData.playerSideboards.put(playerId, sideboard);
             gameData.mulliganCounts.put(playerId, 0);
             gameData.playerBattlefields.put(playerId, gameData.newBattlefieldList());
@@ -245,12 +245,11 @@ public class GameSetupService {
             gameData.playerCommanders.put(playerId, new ArrayList<>());
             gameData.playerManaPools.put(playerId, new ManaPool());
             gameData.playerLifeTotals.put(playerId, gameData.startingLife());
-            if (commander != null) {
+            for (Card commander : commanders) {
                 commander.setOwnerId(playerId);
                 commander.freeze();
-                gameData.makeCommander(playerId, commander);
+                gameData.addCommander(playerId, commander);
                 gameData.playerCommandZones.get(playerId).add(commander);
-                gameData.startingDeckSizes.put(playerId, deck.size() + 1);
             }
 
             List<Card> hand = drawOpeningHand(gameData, playerId, deck);
@@ -351,7 +350,7 @@ public class GameSetupService {
     public com.github.laxika.magicalvibes.model.DeckDefinition validatedDeck(String deckId, com.github.laxika.magicalvibes.model.DeckFormat format) {
         CustomDeckSource source = customDeckSourceProvider.getIfAvailable();
         var definition = source != null && source.isCustomDeck(deckId) ? source.buildDefinition(deckId)
-                : new com.github.laxika.magicalvibes.model.DeckDefinition(resolveDeck(deckId, null), resolveSideboard(deckId), null);
+                : new com.github.laxika.magicalvibes.model.DeckDefinition(resolveDeck(deckId, null), resolveSideboard(deckId), List.of());
         if (deckValidationService != null) deckValidationService.validate(definition, format).requireValid();
         return definition;
     }

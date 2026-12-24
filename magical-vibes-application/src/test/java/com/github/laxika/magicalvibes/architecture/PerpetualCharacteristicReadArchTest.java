@@ -85,6 +85,7 @@ class PerpetualCharacteristicReadArchTest {
             "PlayerInputService#cards", // catalog cards outside the game
             "PlayerInputService#nonbasicCardNamesOfferedTo", // catalog cards outside the game
             "PlayerInputService#nonbasicLandCardNamesOfferedTo", // catalog cards outside the game
+            "DeckValidationService#canBeCommandersTogether", // deck building, outside any game
             "DeckValidationService#copyLimit", // deck building, outside any game
             "DeckValidationService#eligibleCommander", // deck building, outside any game
             "DraftService#generateBoosterPack", // drafting, outside any game

@@ -8507,7 +8507,7 @@ public class GameData {
      * The cards a hand cast or land play by {@code playerId} takes its card from: a library during a cast from its top
      * ({@link #castSource}, the top card at index 0), the card cast during a cast from exile, from a graveyard, from
      * outside the game or of a spellmorph permanent ({@link #castSourceSlot}),
-     * the player's command zone during a commander cast, another
+     * the commander cast from the player's command zone, at index 0, during a commander cast, another
      * player's hand during a foreign-hand play, otherwise the player's own hand. The hand
      * cast and land-play paths read the card through this and never through {@link #playerHands}, so one cast path
      * serves every source zone. Costs are still paid from the caster's own pool and hand.
@@ -8523,10 +8523,42 @@ public class GameData {
                 && playerId.equals(castSourcePlayerId)) {
             return castSourceSlot;
         }
-        if (playerId.equals(commandCastPlayerId)) return playerCommandZones.get(playerId);
+        if (playerId.equals(commandCastPlayerId)) return new CommanderCastSlot(playerCommandZones.get(playerId), commandCastCardId);
         if (playerId.equals(foreignHandPlayPlayerId)) return playerHands.get(foreignHandOwnerId);
         return playerHands.get(playerId);
     }
+
+    /**
+     * The card {@code cardId} of a command zone as the one card a commander cast reads: the zone may hold other cards,
+     * such as a second commander. A card put in or taken out is put into or taken out of the zone itself.
+     */
+    private static final class CommanderCastSlot extends java.util.AbstractList<Card> {
+        private final List<Card> commandZone;
+        private final UUID cardId;
+
+        private CommanderCastSlot(List<Card> commandZone, UUID cardId) {
+            this.commandZone = commandZone;
+            this.cardId = cardId;
+        }
+
+        private int zoneIndex() {
+            for (int i = 0; i < commandZone.size(); i++) {
+                if (commandZone.get(i).getId().equals(cardId)) return i;
+            }
+            return -1;
+        }
+
+        private int zoneIndex(int index) {
+            return java.util.Objects.checkIndex(index, size()) + zoneIndex();
+        }
+
+        @Override public int size() { return zoneIndex() < 0 ? 0 : 1; }
+        @Override public Card get(int index) { return commandZone.get(zoneIndex(index)); }
+        @Override public Card set(int index, Card card) { return commandZone.set(zoneIndex(index), card); }
+        @Override public Card remove(int index) { modCount++; return commandZone.remove(zoneIndex(index)); }
+        @Override public void add(int index, Card card) { modCount++; commandZone.add(card); }
+    }
+
     public boolean isForeignHandPlay(UUID playerId) { return playerId.equals(foreignHandPlayPlayerId); }
     public Zone castingSourceZone(UUID playerId) {
         if (castSource != null && playerId.equals(castSourcePlayerId)) return castSource.zone();

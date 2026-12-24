@@ -65,7 +65,7 @@ class AngelTest extends BaseCardTest {
         DeckDefinition deck = new DeckDefinition(List.of(
                 new Angel(), new Angel(), new Angel(), new Angel(),
                 new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()),
-                List.of(), null);
+                List.of(), List.of());
         DeckValidationService validationService = new DeckValidationService(null);
 
         assertThat(validationService.validate(deck, DeckFormat.CASUAL).errors())

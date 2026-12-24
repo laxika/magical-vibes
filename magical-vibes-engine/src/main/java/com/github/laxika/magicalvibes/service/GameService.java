@@ -1345,7 +1345,7 @@ public class GameService {
         act(gameData, player, PRIORITY_DECISION, actor -> {
             if (gameData.commandCastCardId != null) throw new IllegalStateException("Already casting a commander");
             List<Card> zone = gameData.playerCommandZones.getOrDefault(actor.getId(), List.of());
-            if (zone.size() != 1 || !zone.getFirst().getId().equals(cardId) || !gameData.isCommander(cardId))
+            if (zone.stream().noneMatch(card -> card.getId().equals(cardId)) || !gameData.isCommander(cardId))
                 throw new IllegalArgumentException("Commander is not in your command zone");
             gameData.commandCastPlayerId = actor.getId();
             gameData.commandCastCardId = cardId;

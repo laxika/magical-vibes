@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.service.DeckValidationService;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
@@ -18,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ThrasiosTritonHero.class, Forest.class, GrizzlyBears.class})
+@CardUsed({ThrasiosTritonHero.class, Forest.class, GrizzlyBears.class, TanaTheBloodsower.class})
 class ThrasiosTritonHeroTest extends BaseCardTest {
 
     @Test
@@ -184,5 +185,11 @@ class ThrasiosTritonHeroTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return thrasios;
+    }
+
+    @Test
+    @DisplayName("Thrasios and another legendary creature with partner can be a deck's two commanders")
+    void partnersWithAnotherPartner() {
+        assertThat(new DeckValidationService(null).canBeCommandersTogether(new ThrasiosTritonHero(), new TanaTheBloodsower())).isTrue();
     }
 }

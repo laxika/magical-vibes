@@ -31,4 +31,31 @@ class CommanderSimulationTest {
         assertThat(game.playerHands.get(player.getId())).isEmpty();
         assertThat(game.commandCastCardId).isNull();
     }
+
+    @Test
+    @DisplayName("The simulator casts either of two commanders from the command zone")
+    void simulatorCastsTheSecondOfTwoCommanders() {
+        GameTestHarness harness = new GameTestHarness(); harness.skipMulligan();
+        Player player = harness.getPlayer1(); GameData game = harness.getGameData();
+        harness.setHand(player, List.of()); harness.forceActivePlayer(player); harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        game.priorityPassedBy.clear(); game.stack.clear(); game.format = DeckFormat.COMMANDER;
+        List<Card> commanders = new ArrayList<>();
+        for (String name : List.of("First", "Second")) {
+            Card commander = new Card(); commander.setName(name); commander.setType(CardType.CREATURE);
+            commander.setPower(2); commander.setToughness(2); commander.setManaCost("{1}"); commander.setOwnerId(player.getId()); commander.freeze();
+            game.addCommander(player.getId(), commander); commanders.add(commander);
+        }
+        game.playerCommandZones.put(player.getId(), new ArrayList<>(commanders));
+        harness.addMana(player, ManaColor.COLORLESS, 1);
+        GameSimulator simulator = HeadlessSimulationContext.getSimulator();
+        List<SimulationAction.BeginCast> casts = simulator.getLegalActions(game, player.getId()).stream()
+                .filter(action -> action instanceof SimulationAction.BeginCast begin && begin.commandCardId() != null)
+                .map(SimulationAction.BeginCast.class::cast).toList();
+        assertThat(casts).extracting(SimulationAction.BeginCast::commandCardId)
+                .containsExactlyInAnyOrder(commanders.get(0).getId(), commanders.get(1).getId());
+        simulator.applyAction(game, player.getId(), casts.stream()
+                .filter(cast -> cast.commandCardId().equals(commanders.get(1).getId())).findFirst().orElseThrow());
+        assertThat(game.playerCommandZones.get(player.getId())).containsExactly(commanders.get(0));
+        assertThat(game.commanderTaxByCardId).containsEntry(commanders.get(0).getId(), 0).containsEntry(commanders.get(1).getId(), 2);
+    }
 }

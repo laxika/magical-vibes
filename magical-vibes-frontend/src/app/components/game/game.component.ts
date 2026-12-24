@@ -716,6 +716,10 @@ export class GameComponent implements OnInit, OnDestroy {
   playCommander(card: Card): void {
     if (card.id && this.hasPriority && this.game()?.commander?.playableCardIds.includes(card.id)) this.choice.casting.castFromCommandZone(card);
   }
+  /** The commander's name, telling a player's two commanders apart; one designated during the game has none here. */
+  commanderLabel(cardId: string): string {
+    return this.game()?.commander?.commanderNames?.[cardId] ?? 'commander';
+  }
   commanderDamage(playerId: string, cardId: string | undefined): number {
     return cardId ? (this.game()?.commander?.damageReceived[playerId]?.[cardId] ?? 0) : 0;
   }

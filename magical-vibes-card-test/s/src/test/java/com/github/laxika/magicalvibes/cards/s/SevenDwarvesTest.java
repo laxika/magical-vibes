@@ -107,7 +107,7 @@ class SevenDwarvesTest extends BaseCardTest {
         List<Card> cards = IntStream.range(0, 7).mapToObj(i -> (Card) new SevenDwarves()).toList();
         DeckValidationService validator = new DeckValidationService(mock(DeckLegalityRegistry.class));
 
-        assertThat(validator.validate(new DeckDefinition(cards, List.of(), null), DeckFormat.CASUAL).valid())
+        assertThat(validator.validate(new DeckDefinition(cards, List.of(), List.of()), DeckFormat.CASUAL).valid())
                 .isTrue();
     }
 
@@ -116,7 +116,7 @@ class SevenDwarvesTest extends BaseCardTest {
         List<Card> cards = IntStream.range(0, 8).mapToObj(i -> (Card) new SevenDwarves()).toList();
         DeckValidationService validator = new DeckValidationService(mock(DeckLegalityRegistry.class));
 
-        assertThat(validator.validate(new DeckDefinition(cards, List.of(), null), DeckFormat.CASUAL).errors())
+        assertThat(validator.validate(new DeckDefinition(cards, List.of(), List.of()), DeckFormat.CASUAL).errors())
                 .containsExactly("Seven Dwarves: maximum 7 copies across the deck and sideboard.");
     }
 
@@ -125,7 +125,7 @@ class SevenDwarvesTest extends BaseCardTest {
         List<Card> cards = IntStream.range(0, 7).mapToObj(i -> (Card) new SevenDwarves()).toList();
         DeckValidationService validator = new DeckValidationService(mock(DeckLegalityRegistry.class));
 
-        assertThat(validator.validate(new DeckDefinition(cards, List.of(new SevenDwarves()), null),
+        assertThat(validator.validate(new DeckDefinition(cards, List.of(new SevenDwarves()), List.of()),
                 DeckFormat.CASUAL).errors())
                 .containsExactly("Seven Dwarves: maximum 7 copies across the deck and sideboard.");
     }

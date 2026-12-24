@@ -1,5 +1,13 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import java.util.Collections;
+import java.util.ArrayList;
+import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.model.DeckFormat;
+import com.github.laxika.magicalvibes.model.DeckDefinition;
+import com.github.laxika.magicalvibes.carddata.LegalitySnapshot;
+import com.github.laxika.magicalvibes.carddata.DeckLegalityRegistry;
+import com.github.laxika.magicalvibes.service.DeckValidationService;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
@@ -17,8 +25,11 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
-@CardUsed({MothersYamazaki.class, MothriderSamurai.class, GrizzlyBears.class, Forest.class, TurnToFrog.class})
+@CardUsed({MothersYamazaki.class, MothriderSamurai.class, GrizzlyBears.class, Forest.class, TurnToFrog.class, Plains.class})
 class MothersYamazakiTest extends BaseCardTest {
 
     @Test
@@ -177,5 +188,23 @@ class MothersYamazakiTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(decoy);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Two Mothers Yamazaki can be a deck's two commanders, and a Commander deck can hold no third")
+    void twoCopiesCanBeTheDecksCommanders() {
+        DeckLegalityRegistry legalities = mock(DeckLegalityRegistry.class);
+        when(legalities.status(any(), any())).thenReturn("legal");
+        when(legalities.snapshot(any())).thenReturn(LegalitySnapshot.empty());
+        DeckValidationService validator = new DeckValidationService(legalities);
+        List<Card> commanders = List.of(new MothersYamazaki(), new MothersYamazaki());
+
+        assertThat(validator.validate(new DeckDefinition(Collections.nCopies(98, new Plains()), List.of(), commanders),
+                DeckFormat.COMMANDER).errors()).isEmpty();
+
+        List<Card> withAThird = new ArrayList<>(Collections.nCopies(97, new Plains()));
+        withAThird.add(new MothersYamazaki());
+        assertThat(validator.validate(new DeckDefinition(withAThird, List.of(), commanders), DeckFormat.COMMANDER).errors())
+                .containsExactly("Mothers Yamazaki: maximum 2 copies across the deck and sideboard.");
     }
 }

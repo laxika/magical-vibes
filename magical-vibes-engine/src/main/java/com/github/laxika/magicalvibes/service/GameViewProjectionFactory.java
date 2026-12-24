@@ -1630,9 +1630,14 @@ public class GameViewProjectionFactory {
                         : cardViewFactory.create(card))
                 .toList()));
         game.playerCommanders.forEach((id, cards) -> commanders.put(id, cards.stream().map(Card::getId).toList()));
+        // Named only for the commanders put face up into the command zone as the game began (CR 903.6): a card designated
+        // later may be face down.
+        Map<UUID, String> commanderNames = new java.util.LinkedHashMap<>();
+        game.acceptedDecks.values().forEach(deck ->
+                deck.commanders().forEach(card -> commanderNames.put(card.getId(), card.getName())));
         Map<UUID, Map<UUID, Integer>> damage = new java.util.LinkedHashMap<>();
         game.commanderDamageReceived.forEach((id, amounts) -> damage.put(id, Map.copyOf(amounts)));
-        return new com.github.laxika.magicalvibes.networking.model.CommanderView(game.format, zones, commanders,
+        return new com.github.laxika.magicalvibes.networking.model.CommanderView(game.format, zones, commanders, commanderNames,
                 Map.copyOf(game.commanderTaxByCardId), damage,
                 actingPlayerId == null ? List.of()
                         : actionAvailabilityService.getPlayableCommanders(game, actingPlayerId).stream().map(Card::getId).toList(),

@@ -197,7 +197,7 @@ class PersistentPetitionersTest extends BaseCardTest {
         }
 
         assertThat(new DeckValidationService(null)
-                .validate(new DeckDefinition(cards, List.of(), null), DeckFormat.CASUAL).valid()).isTrue();
+                .validate(new DeckDefinition(cards, List.of(), List.of()), DeckFormat.CASUAL).valid()).isTrue();
     }
 
     private Permanent addReadyPetitioners() {

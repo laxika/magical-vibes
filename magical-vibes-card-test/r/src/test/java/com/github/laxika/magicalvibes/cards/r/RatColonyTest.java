@@ -147,7 +147,7 @@ class RatColonyTest extends BaseCardTest {
                 .<Card>mapToObj(i -> new RatColony())
                 .toList();
 
-        assertThat(validator.validate(new DeckDefinition(colonies, List.of(), null), DeckFormat.CASUAL)
+        assertThat(validator.validate(new DeckDefinition(colonies, List.of(), List.of()), DeckFormat.CASUAL)
                 .valid()).isTrue();
     }
 }

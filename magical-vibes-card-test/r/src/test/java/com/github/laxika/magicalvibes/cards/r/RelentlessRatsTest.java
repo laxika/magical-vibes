@@ -101,7 +101,7 @@ class RelentlessRatsTest extends BaseCardTest {
                 .mapToObj(i -> (Card) new RelentlessRats())
                 .toList();
         DeckDefinition deck = new DeckDefinition(rats,
-                List.of(new RelentlessRats(), new RelentlessRats()), null);
+                List.of(new RelentlessRats(), new RelentlessRats()), List.of());
 
         assertThat(new DeckValidationService(null).validate(deck, DeckFormat.CASUAL).valid()).isTrue();
     }

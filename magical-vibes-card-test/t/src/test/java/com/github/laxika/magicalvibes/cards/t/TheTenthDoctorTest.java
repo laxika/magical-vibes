@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.d.DonnaNoble;
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.service.DeckValidationService;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -16,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TheTenthDoctor.class, Forest.class, SolRing.class, TimeBeetle.class})
+@CardUsed({TheTenthDoctor.class, Forest.class, SolRing.class, TimeBeetle.class, DonnaNoble.class})
 class TheTenthDoctorTest extends BaseCardTest {
 
     @Test
@@ -225,5 +228,11 @@ class TheTenthDoctorTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("The Tenth Doctor and a legendary creature with Doctor's companion can be a deck's two commanders")
+    void canBeCommanderWithACompanion() {
+        assertThat(new DeckValidationService(null).canBeCommandersTogether(new TheTenthDoctor(), new DonnaNoble())).isTrue();
     }
 }

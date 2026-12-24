@@ -84,7 +84,7 @@ class CantQuiteRecallTest extends BaseCardTest {
         DeckDefinition deck = new DeckDefinition(List.of(
                 new CantQuiteRecall(), new CantQuiteRecall(), new CantQuiteRecall(),
                 new ColossalDreadmaw(), new ColossalDreadmaw(), new ColossalDreadmaw(), new ColossalDreadmaw()),
-                List.of(), null);
+                List.of(), List.of());
         DeckValidationService validationService = new DeckValidationService(null);
 
         assertThat(validationService.validate(deck, DeckFormat.CASUAL).valid()).isFalse();
