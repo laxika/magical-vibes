@@ -37,13 +37,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Family-level regression spec for the damage-prevention machinery, pinned BEFORE collapsing the
- * shield-creating {@code Prevent*Effect} records onto a parameterized spec record. These tests fix
- * the cross-cutting <em>consumption</em> semantics of the shield state slots
- * ({@code DamagePreventionService}) that no single card test pins: consumption ordering across
- * shield kinds, non-consumption when a stronger prevention already applies, combat/noncombat
- * windows, one-decrement-per-event color prevention, and the damage-can't-be-prevented bypass.
- * Per-card creation semantics stay pinned by the ~54 user-card tests.
+ * How used-up preventions behave together, which no single card's test pins: the order they are used in, what doesn't
+ * use one up, combat and noncombat windows, and damage that can't be prevented.
  */
 class DamagePreventionSpecTest extends BaseCardTest {
 

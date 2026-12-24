@@ -16,7 +16,8 @@ public class ProtectiveSphere extends Card {
 
     public ProtectiveSphere() {
         addActivatedAbility(new ActivatedAbility(false, "{1}",
-                List.of(new PayLifeCost(1), new SequenceEffect(ChooseDamageSourceEffect.matching(new PermanentSharesColorWithActivationManaPredicate(), "sharing a color").andPrevent(PreventDamageEffect.toYou()))),
+                List.of(new PayLifeCost(1), new SequenceEffect(ChooseDamageSourceEffect.matching(new PermanentSharesColorWithActivationManaPredicate(), "sharing a color")
+                        .andPrevent(PreventDamageEffect.toYou()))),
                 "{1}, Pay 1 life: Prevent all damage that would be dealt to you this turn by a source of your choice that shares a color with the mana spent on this activation cost."));
     }
 }

@@ -179,7 +179,7 @@ class PhytohydraTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, phytohydra.getId());
-        chooseReplacement("Put +1/+1 counters on it instead");
+        chooseReplacement("Put that many counters on it instead");
 
         assertThat(phytohydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(Prevention.next(gd, phytohydra.getId())).isEqualTo(1);

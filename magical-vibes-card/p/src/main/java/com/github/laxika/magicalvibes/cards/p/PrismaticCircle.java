@@ -21,7 +21,8 @@ public class PrismaticCircle extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{1}",
-                ChooseDamageSourceEffect.matching(new PermanentHasSourceChosenColorPredicate(), "chosen color").andPrevent(PreventDamageEffect.toYou().onlyNextTime()),
+                ChooseDamageSourceEffect.matching(new PermanentHasSourceChosenColorPredicate(), "chosen color")
+                        .andPrevent(PreventDamageEffect.toYou().onlyNextTime()),
                 "The next time a source of your choice of the chosen color would deal damage to you this turn, prevent that damage."
         ));
     }

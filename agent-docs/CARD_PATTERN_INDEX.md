@@ -51,7 +51,7 @@
 | graveyard spell that perpetually boosts each creature card by the current permanent-card count, then returns one creature card | `m/MycoidResurrection.java` + `PerpetuallyBoostCreatureCardsInGraveyardEffect` + `ReturnCardFromGraveyardEffect` |
 | spell that returns a targeted graveyard card to hand and perpetually boosts it if it is a creature card | `g/GiantRegrowth.java` + `ReturnCardFromGraveyardEffect` + `PerpetuallyBoostCardEffect.toCards(Subjects.cardsThisWay(StepKind.RETURN, creature), p, t)` |
 | target creature exile with an exiled-card upkeep trigger that perpetually boosts it and may return it | `t/TawnosEndures.java` + `ExileTargetPermanentEffect` + `PerpetuallyGrantTriggeredAbilityToTargetCreatureEffect(Triggers.upkeep(ActivePlayer.YOU) from exile, ConditionalEffect(SourceCardInExile, SequenceEffect(PerpetuallyBoostCardEffect.toCards(sourceObjectCard(), 1, 1), MayEffect(ReturnSourceCardFromExileToBattlefieldEffect, \"Return it to the battlefield?\"))))` |
-| combat damage from a creature prevents and shuffles the damaged creature | `w/WeepingAngel.java` + `PreventCombatDamageBySelfToCreaturesAndShuffleEffect` |
+| combat damage from a creature prevents and shuffles the damaged creature | `w/WeepingAngel.java` + `PreventDamageEffect` + `PreventionRider.forEachRecipient(shuffle)` |
 | artifact creature death → may exile it, then highest-life opponent faces a villainous choice | `t/TheMasterGallifreysEnd.java`: `MayEffect(SequenceEffect.of(ExileCardsEffect.cards(triggeringCards()), ConditionalEffect(exiled(), SequenceEffect.of(ChoosePlayerEffect(matching(eachOpponent(), PlayerLifeExactlyPredicate(HighestOpponentLifeTotal))), TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(playersThisWay(CHOOSE), LoseLifeEffect(4, facingPlayer()) / CreateTokenCopyOfCardEffect.of(cardsThisWay(EXILE), …))))))` |
 | activated ability offers a suspended hand spell for its suspend cost | `t/TheFaceOfBoe.java` + `MayCastSpellWithSuspendCostFromHandEffect` |
 | turn-scoped shuffle replacement for creatures entering from exile or cast from exile | `d/DontBlink.java` + `ShuffleCreaturesEnteringFromExileEffect` |
@@ -523,7 +523,7 @@ This index has been split into smaller files for faster lookup. Each file is und
 | lord, anthem, static boost | CARD_PATTERNS_PERMANENTS_STATIC.md |
 | commander-only anthem, opponent attacks with two creatures | CARD_PATTERNS_PERMANENTS_STATIC.md and CARD_PATTERNS_CREATURES_TRIGGERED.md |
 | damage prevention into counters | CARD_PATTERNS_PERMANENTS_STATIC.md |
-| damage prevention into tokens | `i/Inkshield.java` — `PreventAllCombatDamageToControllerAndCreateTokensEffect(CreateTokenEffect token)` |
+| damage prevention into tokens | `i/Inkshield.java` — `PreventDamageEffect.toYou().combatOnly().andThen(token)` |
 | aura, enchant creature, pacifism | CARD_PATTERNS_PERMANENTS_STATIC.md |
 | curse, enchant player | CARD_PATTERNS_PERMANENTS_STATIC.md |
 | metalcraft, morbid, conditional | CARD_PATTERNS_PERMANENTS_STATIC.md |
@@ -603,7 +603,7 @@ Shahrazad (ARN 10): `StartSubgameEffect` followed by the existing fractional lif
 | Modal ETB that perpetually grants an activated ability to an Equipment card in hand or a target Equipment permanent | `k/KembasOutfitter.java` + `KembasOutfitterTest.java` | Covers both modes, perpetual identity tracking, and Equipment targeting |
 | Kicked bounce that conjures a castable duplicate into hand | `VesuvanMistTest.java` | Covers nontoken/nonland targeting, last-known-information copying, persistent token-card handling, and card-local any-color mana permission |
 | Kicked ETB returns your graveyard card and conjures an opponent-graveyard duplicate | `NantukoSlicerTest.java` | Covers independently targeted graveyard groups, kicked-only opponent targeting, and perpetual any-color casting permission on the conjured card |
-| ETB conjures two named Equipment and attaches them to the entering creature; equipped damage prevention sacrifices one attached Equipment per event | `o/OutfittedJouster.java` + `AttachSourceEquipmentToTargetCreatureEffect(createdThisResolution(), source())` + `PreventDamageAndSacrificeAttachedEquipmentEffect` |
+| ETB conjures two named Equipment and attaches them to the entering creature; equipped damage prevention sacrifices one attached Equipment per event | `o/OutfittedJouster.java` + `AttachSourceEquipmentToTargetCreatureEffect(createdThisResolution(), source())` + `PreventDamageEffect` + reflexive `SacrificePermanentsEffect` |
 | Multi-target independent may exile followed by survivor-count search | `d/DisorientingChoiceTest.java` | Covers per-controller keep/exile choices, no-search when all targets leave, tapped land search, and artifact/enchantment opponent targeting |
 | each creature you control explores, then explores again | `STATIC DoubleExploreReplacementEffect()`; `ExploreEffectHandler` expands each controlled creature's explore into two replacement-exempt explores |
 | Exile each player's top card and let the spell controller play them through their next turn | `l/LidlessGaze.java` + `ExileTopCardMayPlayThisTurnEffect(false).fromLibraryOf(eachPlayer()).withAnyManaType().until(Duration.UNTIL_END_OF_YOUR_NEXT_TURN)` |

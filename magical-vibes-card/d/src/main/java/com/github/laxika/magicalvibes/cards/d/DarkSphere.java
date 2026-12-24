@@ -18,7 +18,8 @@ public class DarkSphere extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new SacrificeSelfCost(), new SequenceEffect(ChooseDamageSourceEffect.any().andPrevent(PreventDamageEffect.toYou().preventing(new PreventedAmount.HalfRoundedDown()).onlyNextTime()))),
+                List.of(new SacrificeSelfCost(), new SequenceEffect(ChooseDamageSourceEffect.any()
+                        .andPrevent(PreventDamageEffect.toYou().preventing(new PreventedAmount.HalfRoundedDown()).onlyNextTime()))),
                 "{T}, Sacrifice this artifact: The next time a source of your choice would deal damage to you this turn, prevent half that damage, rounded down."
         ));
     }

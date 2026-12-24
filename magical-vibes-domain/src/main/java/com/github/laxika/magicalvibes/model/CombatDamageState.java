@@ -56,6 +56,4 @@ public class CombatDamageState {
     public final Map<UUID, Permanent> pendingDralnuReplacementTargets = new LinkedHashMap<>();
     /** The damage each of {@link #pendingDralnuReplacementTargets} would have been dealt. */
     public final Map<UUID, Integer> pendingDralnuReplacementDamage = new LinkedHashMap<>();
-    /** Creatures a prevention effect shuffles into their owners' libraries once the step's damage is dealt. */
-    public final Map<UUID, Permanent> permanentsToShuffleAfterDamage = new LinkedHashMap<>();
 }

@@ -100,7 +100,7 @@ public class PreventionRiders {
                 rider.effects(), rider.targetId(), pending.sourcePermanentId());
         entry.setEventValue(pending.prevented());
         entry.setTriggeringPermanentId(pending.triggeringPermanentId());
-        entry.setTriggeringPlayerId(pending.sourceControllerId());
+        entry.setTriggeringPlayerId(pending.triggeringPlayerId());
         // A player the effect's damage or life loss takes to 0 life loses with everyone else the damage event does.
         boolean deferred = gameData.deferPlayerLossCheck;
         gameData.deferPlayerLossCheck = true;

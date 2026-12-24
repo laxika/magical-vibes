@@ -372,7 +372,7 @@ class AuriokReplicaTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validPermanentIds()).contains(emblemId);
-        assertThat(harness.getConn1().getSentMessages()).anyMatch(message -> message.contains("Choose")
+        assertThat(harness.getConn1().getSentMessages()).anyMatch(message -> message.contains("choose a source")
                 && message.contains("\"id\":\"" + emblemId + "\""));
         harness.handlePermanentChosen(player1, emblemId);
 

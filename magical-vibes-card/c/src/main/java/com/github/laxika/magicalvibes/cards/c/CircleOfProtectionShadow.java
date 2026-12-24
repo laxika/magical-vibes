@@ -19,7 +19,7 @@ public class CircleOfProtectionShadow extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{1}",
-                ChooseDamageSourceEffect.matching(new PermanentAllOfPredicate(List.of( new PermanentIsCreaturePredicate(), new PermanentHasKeywordPredicate(Keyword.SHADOW))), "creature with shadow")
+                ChooseDamageSourceEffect.matching(new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(), new PermanentHasKeywordPredicate(Keyword.SHADOW))), "creature with shadow")
                         .andPrevent(PreventDamageEffect.toYou().onlyNextTime()),
                 "The next time a creature of your choice with shadow would deal damage to you this turn, prevent that damage."
         ));

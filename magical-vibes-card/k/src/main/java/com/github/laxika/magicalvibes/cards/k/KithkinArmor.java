@@ -27,7 +27,8 @@ public class KithkinArmor extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 null,
-                List.of(new SacrificeSelfCost(), new SequenceEffect(ChooseDamageSourceEffect.any().andPrevent(PreventDamageEffect.to(Subjects.attachedCreature()).onlyNextTime()))),
+                List.of(new SacrificeSelfCost(), new SequenceEffect(ChooseDamageSourceEffect.any()
+                        .andPrevent(PreventDamageEffect.to(Subjects.attachedCreature()).onlyNextTime()))),
                 "Sacrifice this Aura: The next time a source of your choice would deal damage to enchanted creature this turn, prevent that damage."));
     }
 }

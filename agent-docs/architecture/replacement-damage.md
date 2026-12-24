@@ -111,13 +111,13 @@ Owner: `DamageEvent` (`withPrevented`), `PreventionDivisionSource`.
 Why: it decides lifelink, deathtouch and each source's damage triggers.
 
 ### A prevention that also does something else applies to unpreventable damage (CR 615.12)
-"Prevent that damage and [put that many counters]" acts on all the damage and prevents only the preventable part: give its rule the `WHOLE_INCLUDING_UNPREVENTABLE` scope (a creature step: `PermanentDamagePreventions.STEPS_INCLUDING_UNPREVENTABLE`) and read `DamageEvent.preventableAmount()`. "For each 1 damage prevented this way" is a plain prevention.
-Owner: `DamageCandidateSource` (`wholeView`), `DamagePreventionService` (`buildCreatureDamageSteps`).
+"Prevent that damage and [put that many counters]" acts on all the damage and prevents only the preventable part: give its rider `countingUnpreventable()`. "For each 1 damage prevented this way" is a plain prevention.
+Owner: `PreventionRider` (`evenIfNotPrevented`), `DamagePreventionRules`, `DamageCandidateSource` (`wholeView`).
 Why: one combat event can mix both kinds of damage.
 
 ### A "next time that source would deal damage" shield prevents one instance (CR 615.8)
-Each `SourceNextDamageToAnyTargetShield` is an option of its own. All damage a source deals in one damage event or combat damage step is one instance, so a used shield keeps applying until that ends (`GameData.nextDamageShieldsUsedInOpenEvent`). What a prevention does for the damage it prevented (life gain, tokens, damage back) is recorded with `preventedWith` and done once for the event's total (CR 615.5), never per recipient.
-Owner: `DamagePreventionService` (`nextDamageShields`, `preventedWith`), `DamageSupport` (`applyPreventionRiders`).
+Each `onlyNextTime()` prevention is an option of its own. All damage a source deals in one damage event or combat damage step is one instance, so a used one keeps applying until that ends. What a prevention does for the damage it prevented is its `PreventionRider`, done once for the event (CR 615.5), per recipient or per source only when the text says so.
+Owner: `DamagePreventionRules`, `PreventionRiders`.
 Why: Awe Strike's life gain is one event, whatever the creature damaged.
 
 ### Redirected damage runs through the new recipient's pool (CR 614.9)

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.effect.ToxicEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.PreventionRiders;
-import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.model.AskedLifeLossDeparture;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
@@ -23,7 +22,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.service.outcome.LossOutcome;
 import com.github.laxika.magicalvibes.service.outcome.LossReason;
@@ -38,8 +36,6 @@ import com.github.laxika.magicalvibes.model.replacement.PendingSimultaneousDamag
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToControllerAndExileFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToControllerAndMillEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageToControllerCounterReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CrumblingSanctuaryDamageReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DralnuDamageReplacementEffect;
@@ -85,16 +81,11 @@ import java.util.stream.Collectors;
 @Component
 @RequiredArgsConstructor
 public class DamageSupport {
-    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
-    private InteractionHandlerRegistry interactionHandlerRegistry;
-    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.state.StateTriggerService stateTriggerService;
 
     private final GraveyardService graveyardService;
     private final DamagePreventionService damagePreventionService;
     private final GameOutcomeService gameOutcomeService;
     private final GameQueryService gameQueryService;
-    private final PredicateEvaluationService predicateEvaluationService;
     private final GameLogService gameLogService;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -2319,80 +2310,6 @@ public class DamageSupport {
         if (sourcePermanent == null) return List.of();
 
         return damageTriggers.selfDealsDamageAbilities(gameData, sourceCard, sourcePermanent);
-    }
-
-    /**
-     * Immortal Coil: "If damage would be dealt to you, prevent that damage. Exile a card from your
-     * graveyard for each 1 damage prevented this way." If {@code playerId} controls a permanent with
-     * {@link PreventAllDamageToControllerAndExileFromGraveyardEffect}, all of the {@code damage} is
-     * prevented and up to that many cards are exiled from their graveyard. Returns the amount
-     * prevented (the caller subtracts it); 0 when damage can't be prevented or no such permanent is
-     * present. Shared by the noncombat ({@link #dealDamageToPlayer}) and combat
-     * ({@link #runCombatDamageEvent}) paths.
-     */
-    public int applyImmortalCoilPrevention(GameData gameData, UUID playerId, int damage) {
-        return applyImmortalCoilPrevention(gameData, playerId, damage, false);
-    }
-
-    public int applyImmortalCoilPrevention(GameData gameData, UUID playerId, int damage,
-                                           boolean combatDamage) {
-        if (!gameQueryService.isDamagePreventable(gameData, combatDamage)) return 0;
-        if (damage <= 0) return 0;
-
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return 0;
-
-        boolean hasEffect = battlefield.stream().anyMatch(p -> gameQueryService.hasActiveStaticEffect(
-                gameData, p, PreventAllDamageToControllerAndExileFromGraveyardEffect.class));
-        if (!hasEffect) return 0;
-
-        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        // The controller chooses which cards are exiled. The choice is skipped when it cannot matter:
-        // every card goes, there is already a choice waiting, or all the cards share one name.
-        if (graveyard != null && graveyard.size() > damage
-                && !gameData.interaction.isAwaitingInput()
-                && graveyard.stream().map(Card::getName).distinct().count() > 1) {
-            gameData.graveyardTargetOperation.resolutionTimeExileOwnGraveyardResume = true;
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiGraveyardChoice(
-                    playerId, new ArrayList<>(graveyard), damage,
-                    "Choose " + damage + " card" + (damage != 1 ? "s" : "")
-                            + " from your graveyard to exile for the prevented damage.", damage));
-            return damage;
-        }
-        graveyardService.exileCardsFromGraveyard(gameData, playerId, damage);
-        // CR 603.8: a state trigger (Immortal Coil's "no cards in your graveyard") triggers as soon as the
-        // state is true, even in the middle of a spell's resolution.
-        stateTriggerService.checkStateTriggers(gameData);
-        return damage;
-    }
-
-    /**
-     * Angel of Suffering: mills twice the damage that would be dealt to its controller and
-     * prevents the preventable portion. If the damage cannot be prevented, it still mills twice
-     * that many cards.
-     */
-    public int applyAngelOfSufferingReplacement(GameData gameData, UUID playerId, int damage,
-                                                int preventableDamage, boolean combat) {
-        if (damage <= 0) return 0;
-
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return 0;
-
-        long sources = battlefield.stream().filter(p ->
-                gameQueryService.hasActiveStaticEffect(gameData, p,
-                        PreventAllDamageToControllerAndMillEffect.class)).count();
-        if (sources == 0) return 0;
-
-        int prevented = gameQueryService.isDamagePreventable(gameData, combat)
-                ? Math.min(damage, Math.max(0, preventableDamage)) : 0;
-        graveyardService.resolveMillPlayer(gameData, playerId, damage * 2);
-        int remainingDamage = damage - prevented;
-        if (remainingDamage > 0) {
-            for (int i = 1; i < sources; i++) {
-                graveyardService.resolveMillPlayer(gameData, playerId, remainingDamage * 2);
-            }
-        }
-        return prevented;
     }
 
     /**

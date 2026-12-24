@@ -241,52 +241,6 @@ kind per run, Sagas last. Run only the touched test classes by FQCN. Don't commi
 
 ---
 
-## 88. Damage prevention shields are about 20 bespoke types across three rule registries
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (damage)
-
-**Problem.**
-- **Service size.** `DamagePreventionService` is 3,478 lines with 33 public `has*` / `is*` and 56 public `apply*`
-  methods, many of them overload ladders.
-- **Shield types.** There are 20 `*Shield` record types, several named after cards (`ComeuppanceDamagePreventionShield`,
-  `JudgmentOfAlexander…`, `EyeForAnEyeShield`, `ChannelHarmShield`). `PreventionScope` has 48 values, each checked by
-  hand.
-- **Card-named methods.** 15 in `DamagePreventionService` and 8 in `DamageSupport`.
-- **Three registries with two interfaces.** `PlayerDamagePreventions` (37 families), `PermanentDamagePreventions` (29) and
-  `DamagePreventionService.buildCreatureDamageSteps` (about 41 steps).
-- **Families written twice.** Eight families exist in both the player and permanent registries; five more in both the
-  player rules and the creature steps.
-
-**Why it matters.** Each shield's "has" check and "apply" code are separate predicates, and the player and permanent
-copies drift. For example, `GlobalPreventionShield` and `AllCombatDamagePrevented` are `.whole()` on the player side but
-not in the creature steps; whether that gives a wrong result hasn't been checked. Every new prevention wording becomes a
-new record, scope value and pair of methods.
-
-**Proposed direction.** One `PreventionShield` data record with:
-- a recipient matcher (player or permanent)
-- a source matcher (reusing predicates)
-- a combat / noncombat scope
-- an amount mode (all, N remaining, half, all but N)
-- a duration and uses
-- riders as `CardEffect` lists ("gain that much life", "deals that much damage", draw, counters)
-
-One candidate source emits one CR 616.1 option per shield instance for any recipient, so "has" and "apply" share one
-`matches()`. Card-named shields become data. Estimated 1,500–2,000 lines removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 88: make damage prevention shields data. Read AGENTS.md, agent-docs/ARCHITECTURE.md and
-agent-docs/architecture/replacement-damage.md. Tabulate every shield record, PreventionScope value, PlayerDamagePreventions /
-PermanentDamagePreventions family and creature damage step: recipient, source filter, scope, amount mode, duration, rider,
-and where the player and permanent versions differ (check the .whole() difference for GlobalPreventionShield and
-AllCombatDamagePrevented with a test). Propose the PreventionShield record and the single candidate source, and show me.
-Migrate families in batches, deleting their records, scopes and methods. Run only the touched test classes by FQCN. Don't
-commit.
-```
-
----
-
 ## 89. Block requirements are checked by six local validators before the exact search
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (combat)
@@ -805,6 +759,14 @@ abilities" rule is read as if a spell asked.
 
 **Proposed direction.** Pass `legalTargets` the kind of source (`TargetabilityService.activatedAbility` for abilities) and
 let the boost and counter branches take their best creature from `bestTargetValue`.
+
+---
+
+## 111. One "redirect the next damage" effect instead of a shield record per wording
+
+**Found:** 2026-12-24, after the preventions became one effect.
+
+`SourceDamageRedirectShield` (Harm's Way, Shining Shoal), `SourceKeyedRedirectShield` (Aegis of Honor, Harsh Judgment), `PlayerNextDamageRedirectShield`, `CreatureDamageRedirectShield` and `SourcePermanentAndControllerNextDamageRedirectShield` each have their own pool rule and their own recipient and source checks. `DamageMatch` + `DamageMatcher` already judge which damage is meant for every prevention; a floating `RedirectDamageEffect(DamageMatch, PreventedAmount, destination)` could reuse both and the float's duration.
 
 ---
 

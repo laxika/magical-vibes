@@ -7,10 +7,10 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.DamageRemovesCountersInsteadEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageAndRemovePlusOnePlusOneCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -28,7 +28,7 @@ public class VuzzleSpaceship extends Card {
                 new GrantKeywordEffect(Keyword.FLYING, Subjects.source())));
 
         // If it would be dealt damage, remove that many +1/+1 counters instead.
-        addStaticEffect(PreventDamageAndRemovePlusOnePlusOneCountersEffect.replacingDamageWithCounterRemoval());
+        addStaticEffect(new DamageRemovesCountersInsteadEffect(CounterType.PLUS_ONE_PLUS_ONE));
 
         // Lasers [3] → Whenever Vuzzle Spaceship attacks, it deals 1 damage to any target.
         addTrigger(Triggers.attacks(), TriggerOptions.DEFAULT.withEventCondition(

@@ -40,14 +40,11 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource
     private volatile List<Rule<PermanentDamageContext>> rules;
 
     /** Steps about the source of the damage; every other step is about all the damage the permanent is dealt. */
-    private static final Set<String> PER_SOURCE_STEPS = Set.of("CombatDamageToPlusOneCounter",
-            "ControllerAndCreaturesPerSource",
-            "ControlledCreaturesReduction", "ChosenSourceControlledPermanentRedirectShield");
+    private static final Set<String> PER_SOURCE_STEPS = Set.of("ControllerAndCreaturesPerSource",
+            "ControlledCreaturesReduction");
 
     /** Preventions whose other instructions also apply to the damage that can't be prevented (CR 615.12). */
-    private static final Set<String> STEPS_INCLUDING_UNPREVENTABLE = Set.of("PreventToPlusOneCounters",
-            "PreventToMinusOneCounters", "ThatManyCounters", "ShieldCounter",
-            "PreventAndRemovePlusOneCounters", "SelfDamageControlChange");
+    private static final Set<String> STEPS_INCLUDING_UNPREVENTABLE = Set.of("ShieldCounter");
 
     PermanentDamagePreventions(GameQueryService gameQueryService, GameLogService gameLogService,
                                DamagePreventionService prevention, DamagePreventions preventions, PreventionRiders riders,
@@ -88,45 +85,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource
                             - damageSupport.getObject().applyDralnuReplacement(ctx.gameData(), ctx.target(), ctx.amount()));
                 }).whole());
         all.add(nextDamageDoubledRule(this, damageMatcher));
-        all.add(effect("PreventAndSourceControllerDraws", PREVENTION,
-                ctx -> !ctx.targetProtectedFromPrevention()
-                        && prevention.hasSwansSourceControllerDraw(ctx.gameData(), ctx.target(), ctx.combat()),
-                ctx -> GameText.plain("Prevent the damage; the source's controller draws that many cards"),
-                ctx -> {
-                    prevention.applySwansSourceControllerDraw(ctx.gameData(), ctx.target(), ctx.amount(),
-                            ctx.sourceControllerId(), ctx.combat());
-                    logPrevented(ctx, null);
-                    return prevented(ctx);
-                }));
-        all.add(effect("PreventCombatDamageAndExile", PREVENTION,
-                ctx -> ctx.combat()
-                        && prevention.hasPreventCombatDamageToSelfAndExile(ctx.gameData(), ctx.target()),
-                ctx -> named("", ctx.ref(ctx.target()), ": prevent the combat damage and exile that many cards"),
-                ctx -> {
-                    if (!prevention.applyPreventCombatDamageToSelfAndExile(ctx.gameData(), ctx.target(), ctx.amount())
-                            || ctx.targetProtectedFromPrevention()) {
-                        return ctx.event();
-                    }
-                    logPrevented(ctx, null);
-                    return prevented(ctx);
-                }).wholeIncludingUnpreventable());
         all.addAll(new DamagePreventionRules<>(this, this, preventions, riders).rules("it"));
-        all.add(effect("PreventCombatDamageAndShuffle", PREVENTION,
-                ctx -> ctx.combat() && ctx.damageSource() != null
-                        && gameQueryService.shufflesTargetIntoOwnersLibraryAfterCombatDamagePrevention(
-                        ctx.gameData(), ctx.damageSource(), ctx.target()),
-                ctx -> named("Prevent the damage and shuffle ", ctx.ref(ctx.target()), " into its owner's library"),
-                ctx -> {
-                    combatDamageService.getObject().queueShuffleAfterCombatDamage(ctx.gameData(), ctx.target());
-                    boolean preventable = !ctx.targetProtectedFromPrevention()
-                            && gameQueryService.isDamagePreventable(ctx.gameData(), true)
-                            && !gameQueryService.damageCantBePreventedFromSource(
-                            ctx.gameData(), ctx.damageSource(), true);
-                    return preventable ? prevented(ctx) : ctx.event();
-                }));
-        all.add(preventAll("NamedPlanePrevented", "Prevent damage from the named plane",
-                ctx -> !ctx.combat() && gameQueryService.isDamageFromNamedPlanePreventedForControlledPermanent(
-                        ctx.gameData(), ctx.entry(), ctx.targetControllerId())));
         for (CreatureDamageStep step : prevention.creatureDamageSteps()) {
             all.add(stepRule(step));
         }

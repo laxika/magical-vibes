@@ -246,7 +246,7 @@ class CombatDamageServiceTest {
         lenient().when(gameQueryService.findDamageSourceController(any(), any(StackEntry.class), any()))
                 .thenAnswer(inv -> inv.<StackEntry>getArgument(1).getControllerId());
         return new com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport(graveyardService,
-                damagePreventionService, gameOutcomeService, gameQueryService, predicateEvaluationService,
+                damagePreventionService, gameOutcomeService, gameQueryService,
                 gameLogService, lifeSupport, permanentCounterSupport, provider(null),
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport.class),
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.replacement.ReplacementOrderService.class),

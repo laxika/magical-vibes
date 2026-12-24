@@ -3,10 +3,12 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToControllerAndExileFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromYourGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -22,7 +24,8 @@ public class ImmortalCoil extends Card {
 
         // "If damage would be dealt to you, prevent that damage. Exile a card from your graveyard
         //  for each 1 damage prevented this way."
-        addStaticEffect(new PreventAllDamageToControllerAndExileFromGraveyardEffect());
+        addStaticEffect(PreventDamageEffect.toYou().andThen(
+                new ExileCardsFromYourGraveyardEffect(new EventValue())));
 
         // "When there are no cards in your graveyard, you lose the game." — state-triggered (CR 603.8).
         addTrigger(Triggers.state((gameData, sourcePermanent, controllerId) -> {

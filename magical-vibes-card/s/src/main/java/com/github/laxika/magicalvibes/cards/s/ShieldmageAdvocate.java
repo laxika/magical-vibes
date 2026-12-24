@@ -44,7 +44,8 @@ public class ShieldmageAdvocate extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(returnCard, new SequenceEffect(ChooseDamageSourceEffect.any().andPrevent(PreventDamageEffect.to(Subjects.target(), Subjects.targetPlayer())))),
+                List.of(returnCard, new SequenceEffect(ChooseDamageSourceEffect.any()
+                        .andPrevent(PreventDamageEffect.to(Subjects.target(), Subjects.targetPlayer())))),
                 "{T}: Return target card from an opponent's graveyard to their hand. Prevent all damage that would be dealt to any target this turn by a source of your choice.",
                 anyTarget,
                 null,

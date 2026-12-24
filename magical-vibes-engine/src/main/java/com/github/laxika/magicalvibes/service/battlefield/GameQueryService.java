@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfOwnCr
 import com.github.laxika.magicalvibes.model.effect.GatherSpecimensEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerSpellsCantBeCounteredByColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerSpellsCantBeCounteredThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageFromNamedPlanesToControlledPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
@@ -173,7 +172,6 @@ import com.github.laxika.magicalvibes.model.effect.CounterReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CountersCantBePlacedEffect;
 import com.github.laxika.magicalvibes.model.effect.CreatureEnteringDontCauseTriggersEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewAndSaddlePowerModifierEffect;
-import com.github.laxika.magicalvibes.model.effect.DamagePreventionBySelfEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageToOpponentsAndTheirPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleEquippedCreatureCombatDamageEffect;
@@ -13411,20 +13409,6 @@ public class GameQueryService {
         }
     }
 
-    /** Returns whether a named face-up plane's damage is prevented to a player's permanents for the game. */
-    public boolean isDamageFromNamedPlanePreventedForControlledPermanent(
-            GameData gameData, StackEntry entry, UUID recipientControllerId) {
-        if (!isDamagePreventable(gameData) || entry == null || recipientControllerId == null
-                || entry.getSourcePlanarObject() == null) {
-            return false;
-        }
-        String planeName = entry.getSourcePlanarObject().getCard().getName();
-        return gameData.floatingEffectsOnPlayer(recipientControllerId,
-                        PreventDamageFromNamedPlanesToControlledPermanentsEffect.class).stream()
-                .anyMatch(prevention -> planeName.equals(
-                        ((PreventDamageFromNamedPlanesToControlledPermanentsEffect) prevention.effect()).planeName()));
-    }
-
     /** Returns whether a permanent's own static slot currently carries the requested effect. */
     public boolean hasActiveStaticEffect(GameData gameData, Permanent source,
                                          Class<? extends CardEffect> effectType) {
@@ -13548,29 +13532,6 @@ public class GameQueryService {
     /** Returns the current land-play allowance, including conditional static permissions. */
     public int getMaxLandsThisTurn(GameData gameData, UUID playerId) {
         return landPlayPermissionService.getMaxLandsThisTurn(gameData, playerId);
-    }
-
-    /**
-     * Returns whether the source's combat-damage prevention also shuffles the damaged creature away.
-     * The shuffle is an additional effect of the prevention effect, so it still happens when the damage
-     * can't be prevented (CR 615.12); callers decide separately whether the damage is actually prevented.
-     */
-    public boolean shufflesTargetIntoOwnersLibraryAfterCombatDamagePrevention(
-            GameData gameData, Permanent source, Permanent target) {
-        if (source == null || target == null
-                || !isCreature(gameData, source) || !isCreature(gameData, target)) {
-            return false;
-        }
-        UUID controllerId = findPermanentController(gameData, source.getId());
-        if (controllerId == null) return false;
-        return source.getCard().getStaticEffects().stream()
-                .map(effect -> staticEffectConditionResolver.resolve(gameData, source, controllerId, effect))
-                .filter(DamagePreventionBySelfEffect.class::isInstance)
-                .map(DamagePreventionBySelfEffect.class::cast)
-                .anyMatch(effect -> effect.combatOnly()
-                        && effect.shuffleTargetIntoOwnersLibrary()
-                        && (effect.targetFilter() == null
-                        || predicateEvaluationService.matchesPermanentPredicate(gameData, target, effect.targetFilter())));
     }
 
     /**

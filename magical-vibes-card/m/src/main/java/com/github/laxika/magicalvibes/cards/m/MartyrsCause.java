@@ -20,7 +20,8 @@ public class MartyrsCause extends Card {
                 null,
                 List.of(
                         SacrificePermanentCost.creature(),
-                        new SequenceEffect(ChooseDamageSourceEffect.any().andPrevent(PreventDamageEffect.to(Subjects.target(), Subjects.targetPlayer()).onlyNextTime()))
+                        new SequenceEffect(ChooseDamageSourceEffect.any()
+                                .andPrevent(PreventDamageEffect.to(Subjects.target(), Subjects.targetPlayer()).onlyNextTime()))
                 ),
                 "Sacrifice a creature: The next time a source of your choice would deal damage to any target this turn, prevent that damage."
         ));

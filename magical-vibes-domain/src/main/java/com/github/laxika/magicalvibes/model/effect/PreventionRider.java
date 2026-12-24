@@ -10,7 +10,8 @@ import java.util.UUID;
 /**
  * What a prevention effect does besides preventing damage, once for all the damage it prevented at once (CR 615.5).
  * The effects are resolved as the prevention's own: their event value is that damage, {@code triggering()} is the
- * permanent {@code each} names, {@code triggeringPlayer()} the controller of the source of the damage, and
+ * permanent {@code each} names, {@code triggeringPlayer()} the player who controls the source of the damage or, for each
+ * recipient, the one it would be dealt to or whose permanent it would be dealt to, and
  * {@code target()} the target the spell or ability chose for them.
  *
  * @param effects            what happens, in order
@@ -33,7 +34,7 @@ public record PreventionRider(List<CardEffect> effects, Each each, Timing timing
         EVENT,
         /** The damage prevented for each source; {@code triggering()} is the source, if it is a permanent. */
         SOURCE,
-        /** The damage prevented for each recipient; {@code triggering()} is the permanent it would be dealt to. */
+        /** The damage prevented for each recipient; {@code triggering()} is the permanent, if it is one. */
         RECIPIENT
     }
 
@@ -56,7 +57,7 @@ public record PreventionRider(List<CardEffect> effects, Each each, Timing timing
         return new PreventionRider(List.of(effects), Each.EVENT, Timing.IMMEDIATELY, false, false, null, null, null);
     }
 
-    /** {@code effects} for each permanent the damage would have been dealt to, named by {@code triggering()}. */
+    /** {@code effects} for each permanent ({@code triggering()}) or player the damage would have been dealt to. */
     public static PreventionRider forEachRecipient(CardEffect... effects) {
         return new PreventionRider(List.of(effects), Each.RECIPIENT, Timing.IMMEDIATELY, false, false, null, null, null);
     }

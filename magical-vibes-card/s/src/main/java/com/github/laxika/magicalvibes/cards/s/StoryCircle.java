@@ -17,6 +17,7 @@ public class StoryCircle extends Card {
 
     public StoryCircle() {
         addStaticEffect(new ChooseColorOnEnterEffect());
-        addActivatedAbility(new ActivatedAbility(false, "{W}", ChooseDamageSourceEffect.matching(new PermanentHasSourceChosenColorPredicate(), "chosen color").andPrevent(PreventDamageEffect.toYou().onlyNextTime()), "{W}: The next time a source of the chosen color would deal damage to you this turn, prevent that damage."));
+        addActivatedAbility(new ActivatedAbility(false, "{W}", ChooseDamageSourceEffect.matching(new PermanentHasSourceChosenColorPredicate(), "chosen color")
+                .andPrevent(PreventDamageEffect.toYou().onlyNextTime()), "{W}: The next time a source of the chosen color would deal damage to you this turn, prevent that damage."));
     }
 }

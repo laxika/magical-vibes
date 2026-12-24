@@ -5,8 +5,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageFromNamedPlanesToControlledPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentNamedPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -20,6 +23,7 @@ public class MountKeralia extends Card {
         addTrigger(Triggers.planeswalkAwayFromThis(),
                 DealDamageEffect.toEachCreatureAndPlaneswalker(new CountersOnSource(CounterType.PRESSURE)));
         addTrigger(Triggers.chaosEnsues(),
-                new PreventDamageFromNamedPlanesToControlledPermanentsEffect("Mount Keralia"));
+                PreventDamageEffect.to(Subjects.permanentsYouControl())
+                        .from(new PermanentNamedPredicate("Mount Keralia")).lasting(Duration.PERMANENT));
     }
 }

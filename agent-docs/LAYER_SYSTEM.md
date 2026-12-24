@@ -581,7 +581,7 @@ Unleashed) and Illusionist's Gambit's must-attack and can't-attack-you are such 
 used up as it applies (`GameData.applySkipNext`; two skip the next two, CR 614.10a). A shield with an amount ("prevent the next 3
 damage", CR 615.7) carries the amount left; using part of it replaces it with a reduced copy (`replaceFloatingEffect`,
 same place and timestamp), and a used-up or "next time" shield ends. A permanent's shields are such effects on it
-(`onPermanent`): "prevent the next N damage" (`DamagePreventionShield`), each regeneration shield (`RegenerationShield`
+(`onPermanent`): "prevent the next N damage" (`PreventDamageEffect`), each regeneration shield (`RegenerationShield`
 with its rider, CR 701.19a), "destroy it instead of the next damage" and "remove all damage instead of the next
 destruction" (the resolving effect itself), and they apply to that object only (CR 400.7). When several apply to one
 event the affected player, or the affected permanent's controller, chooses one at a time (CR 616.1): each shield and

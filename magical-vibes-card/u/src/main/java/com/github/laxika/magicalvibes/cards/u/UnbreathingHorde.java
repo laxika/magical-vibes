@@ -9,7 +9,10 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageAndRemovePlusOnePlusOneCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventionRider;
+import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
@@ -31,6 +34,7 @@ public class UnbreathingHorde extends Card {
 
         // If damage would be dealt to Unbreathing Horde, prevent that damage and
         // remove a +1/+1 counter from it.
-        addStaticEffect(new PreventDamageAndRemovePlusOnePlusOneCountersEffect(true));
+        addStaticEffect(PreventDamageEffect.to(Subjects.source()).andThen(PreventionRider.of(
+                RemoveCountersEffect.fromSelf(CounterType.PLUS_ONE_PLUS_ONE, 1)).countingUnpreventable()));
     }
 }

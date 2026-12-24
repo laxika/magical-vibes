@@ -23,7 +23,8 @@ public class MournersShield extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}",
-                ChooseDamageSourceEffect.matching(new PermanentSharesColorWithImprintedCardPredicate(), "sharing a color").andPrevent(PreventDamageEffect.toEveryone()),
+                ChooseDamageSourceEffect.matching(new PermanentSharesColorWithImprintedCardPredicate(), "sharing a color")
+                        .andPrevent(PreventDamageEffect.toEveryone()),
                 "Prevent all damage that would be dealt this turn by a source of your choice that shares a color with the exiled card."
         ));
     }

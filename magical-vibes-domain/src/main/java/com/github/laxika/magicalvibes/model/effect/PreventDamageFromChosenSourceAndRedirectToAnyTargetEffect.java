@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * instead": one {@code SourceDamageRedirectShield} per source, sized N, whose redirected damage the source still deals
  * to the spell's target. The source is the one a {@link ChooseDamageSourceEffect} before it chose
  * ({@code thisWay(CHOOSE)}). Harm's Way, Shining Shoal. A prevention that has its own spell deal the prevented amount
- * (Refraction Trap) is {@link PreventNextDamageAndRedirectEffect} instead.
+ * (Refraction Trap) is a {@link PreventDamageEffect} instead.
  *
  * @param amount               the most damage it redirects, evaluated as it resolves
  * @param source               whose damage is redirected

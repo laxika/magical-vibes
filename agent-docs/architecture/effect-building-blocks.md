@@ -859,16 +859,21 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   "each of them fights a different one of those" is `EachFightsADifferentOneEffect(fighters, opponents)` (the controller pairs
   them, every fight at once through `FightSupport.fightTogether`: Ezuri's Predation).
 - `PreventDamageEffect` (static, or of a spell or ability: `to(...)`, `toYou()`, `toYouAnd(...)`, `toEveryone()`, `fromSpells()`,
-  `fromInstantAndSorcerySpells()`, `fromSourcesOfChosenColor()`, `dealtBy(filter)`, `preventing(amount)`, `preventingNext(amount)`, `onlyNextTime()`, `andThen(rider)`); `PreventNextDamageByTargetCreatureEffect`,
-  `PreventDamageAndAddPlusCountersEffect` (CR 615.12), `DamageCantBePreventedEffect` (`GameQueryService.isDamagePreventable`).
+  `fromInstantAndSorcerySpells()`, `fromSourcesOfChosenColor()`, `from(filter)`, `by(sources)`, `dealtBy(sources)`, `byChosenSource()`
+  after `ChooseDamageSourceEffect`, `preventing(amount)`, `preventingNext(amount)` for each recipient, `preventingNextInTotal(amount)`,
+  `onlyNextTime()`, `lasting(duration)`). "If damage is prevented this way" is `andThen(...)`: effects read `EventValue` (the amount), or a
+  `PreventionRider` (`of` once for the event, `forEachRecipient` / `forEachSource` with `Subjects.triggering()` / `triggeringPlayer()`,
+  `countingUnpreventable()` for "prevent that damage and", CR 615.12, `atNextEndStep()`, `ifFrom(filter)`, `mayDo(...)`). "Instead" is no
+  prevention: `DamagePutsCountersInsteadEffect`, `DamageRemovesCountersInsteadEffect`. Doubling: `DoubleNextDamageEffect`. Off:
+  `DamageCantBePreventedEffect` (`GameQueryService.isDamagePreventable`).
 - Redirects: `RedirectYourDamageToTargetCreatureThisTurnEffect.to(destination, RedirectedDamage)`, `RedirectNextDamageEffect.allThisTurn`,
   `RedirectNextDamageFromChosenSourceToSelfEffect` (one `SourceKeyedRedirectShield` per source, CR 614.9; recipients `.dealtTo(players)` or
   `.dealtToPermanent(permanent)`; `.nextSpell(filter)` keys the shield by a spell quality instead of a source: Aegis of Honor;
   a static ability holds one as `SourceKeyedRedirectShield.ofSpellDamageToYou(filter)`, "if [a spell] would deal damage to you,
   it deals that damage to its controller instead", in force while the permanent has it, CR 604.2: Harsh Judgment),
   `RedirectPlayerDamageToSelfEffect`. "A source of your choice" is `ChooseDamageSourceEffect` then the verb reading
-  `thisWay(CHOOSE)`: these redirects, `PreventNextDamageByTargetCreatureEffect`, `PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect`,
-  `PreventNextDamageAndRedirectEffect` (its `damageSource`), `EyeForAnEyeEffect`.
+  `thisWay(CHOOSE)`: these redirects, `DoubleNextDamageEffect`, `PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect`,
+  `PreventDamageEffect` (`byChosenSource()`, or `andPrevent(...)` on the choice), `EyeForAnEyeEffect`.
 - Multipliers and plus-N: `DoubleDamageFromCreaturesEffect.fromSourcesYouControl` / `.onlyDoubling(DamageScope)`,
   `DoubleDamageToOpponentsAndTheirPermanentsEffect`, `DoubleControllerDamageEffect`, `BoostControllerDamageThisTurnEffect`,
   `AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect`, read by `GameQueryService.getAdditionalDamageBonuses` (one option per

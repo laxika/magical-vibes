@@ -5,8 +5,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventionRider;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToControllerAndPutCounterOnSelfEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -18,7 +20,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class NineLives extends Card {
 
     public NineLives() {
-        addStaticEffect(new PreventDamageToControllerAndPutCounterOnSelfEffect(CounterType.INCARNATION));
+        addStaticEffect(PreventDamageEffect.toYou().andThen(PreventionRider.forEachSource(
+                PutCountersEffect.onSelf(CounterType.INCARNATION)).countingUnpreventable()));
         addTrigger(Triggers.state((gameData, sourcePermanent, controllerId) ->
                         sourcePermanent.getCounterCount(CounterType.INCARNATION) >= 9),
                 new ExileTargetPermanentEffect(Subjects.source()));

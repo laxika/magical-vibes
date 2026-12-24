@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import java.util.Objects;
 
 /**
- * How much of the damage it applies to an effect prevents. {@link All} and {@link Next} are about all the damage a
- * recipient is dealt at once; every other form is about one source's damage ("if a source would deal damage to you,
+ * How much of the damage it applies to an effect prevents. {@link All}, {@link Next} and {@link OfTheWhole} are about all the
+ * damage a recipient is dealt at once; every other form is about one source's damage ("if a source would deal damage to you,
  * prevent N of that damage"), so combat damage of several sources is judged source by source (CR 615.10).
  */
 public sealed interface PreventedAmount {
@@ -40,6 +40,14 @@ public sealed interface PreventedAmount {
     record Of(DynamicAmount amount) implements PreventedAmount {
 
         public Of {
+            Objects.requireNonNull(amount, "amount");
+        }
+    }
+
+    /** "For each 1 damage that would be dealt ..., prevent that 1 damage", up to {@code amount} of all dealt at once. */
+    record OfTheWhole(DynamicAmount amount) implements PreventedAmount {
+
+        public OfTheWhole {
             Objects.requireNonNull(amount, "amount");
         }
     }

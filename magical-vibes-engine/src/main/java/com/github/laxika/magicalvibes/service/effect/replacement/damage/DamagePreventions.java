@@ -1,16 +1,19 @@
 package com.github.laxika.magicalvibes.service.effect.replacement.damage;
 
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingPreventionRider;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
@@ -91,7 +94,9 @@ public class DamagePreventions {
     /** Whether it doesn't matter which object {@code effect} is of, only who controls it. */
     private static boolean isTheControllers(CardEffect effect) {
         return effect instanceof GainLifeEffect || effect instanceof MillEffect || effect instanceof CreateTokenEffect
-                || effect instanceof DrawCardEffect;
+                || effect instanceof DrawCardEffect
+                || effect instanceof PutCountersEffect counters
+                && counters.subject() instanceof PermanentSubject.Triggering;
     }
 
     /** Whether two preventions do the same for what they prevent, but for which of two like objects does it. */
@@ -177,16 +182,23 @@ public class DamagePreventions {
     PendingPreventionRider rider(GameData gameData, Applicable prevention, DamageMatcher.Damage damage, int amount) {
         PreventionRider rider = prevention.effect().rider();
         Permanent source = damage.explicitSource();
-        UUID triggeringPermanentId = rider.each() == PreventionRider.Each.RECIPIENT
-                ? damage.permanent() == null ? null : damage.permanent().getId()
-                : source != null ? source.getId() : damage.entry() == null ? null : damage.entry().getSourcePermanentId();
+        UUID triggeringPermanentId;
+        UUID triggeringPlayerId;
+        if (rider.each() == PreventionRider.Each.RECIPIENT) {
+            triggeringPermanentId = damage.permanent() == null ? null : damage.permanent().getId();
+            triggeringPlayerId = damage.permanent() == null ? damage.playerId() : damage.permanentControllerId();
+        } else {
+            triggeringPermanentId = source != null ? source.getId()
+                    : damage.entry() == null ? null : damage.entry().getSourcePermanentId();
+            triggeringPlayerId = damage.sourceControllerId();
+        }
         boolean counts = rider.sources() == null
                 || damageMatcher.isFrom(gameData, prevention.holder(), rider.sources(), damage);
         return new PendingPreventionRider(
                 prevention.floating() != null ? prevention.floating().id() : prevention.instance(),
                 rider.card() != null ? rider : rider.inForceAs(prevention.holder().card(), null), counts ? amount : 0,
                 prevention.controllerId(), prevention.holder().permanentId(), triggeringPermanentId,
-                damage.sourceControllerId());
+                triggeringPlayerId);
     }
 
     private int prevented(GameData gameData, InForce inForce, int amount) {
@@ -198,13 +210,18 @@ public class DamagePreventions {
             case PreventedAmount.All ignored -> amount;
             case PreventedAmount.NextTime next -> prevented(gameData, inForce, next.ofIt(), amount);
             case PreventedAmount.Next ignored -> inForce.effect().left();
-            case PreventedAmount.Of of -> amountEvaluationService.evaluate(gameData, of.amount(),
-                    AmountContext.forStaticEffect(inForce.holder().permanent(), inForce.holder().controllerId()));
+            case PreventedAmount.Of of -> evaluate(gameData, inForce, of.amount());
+            case PreventedAmount.OfTheWhole of -> evaluate(gameData, inForce, of.amount());
             case PreventedAmount.AllBut allBut -> amount - allBut.left();
             case PreventedAmount.HalfRoundedUp ignored -> amount - amount / 2;
             case PreventedAmount.HalfRoundedDown ignored -> amount / 2;
             case PreventedAmount.AllOfAtMost atMost -> amount <= atMost.limit() ? amount : 0;
         };
+    }
+
+    private int evaluate(GameData gameData, InForce inForce, DynamicAmount amount) {
+        return amountEvaluationService.evaluate(gameData, amount,
+                AmountContext.forStaticEffect(inForce.holder().permanent(), inForce.holder().controllerId()));
     }
 
     private List<InForce> inForce(GameData gameData) {

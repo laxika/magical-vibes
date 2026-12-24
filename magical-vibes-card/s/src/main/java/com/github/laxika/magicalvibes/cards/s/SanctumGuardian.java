@@ -24,7 +24,8 @@ public class SanctumGuardian extends Card {
                 null,
                 List.of(
                         new SacrificeSelfCost(),
-                        new SequenceEffect(ChooseDamageSourceEffect.any().andPrevent(PreventDamageEffect.to(Subjects.target(), Subjects.targetPlayer()).onlyNextTime()))
+                        new SequenceEffect(ChooseDamageSourceEffect.any()
+                                .andPrevent(PreventDamageEffect.to(Subjects.target(), Subjects.targetPlayer()).onlyNextTime()))
                 ),
                 "Sacrifice this creature: The next time a source of your choice would deal damage to any target this turn, prevent that damage."
         ));

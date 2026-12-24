@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.service;
 
-import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.DamagePutsCountersInsteadEffect;
+import com.github.laxika.magicalvibes.model.effect.DamageRemovesCountersInsteadEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectAllCreatureDamageToControllerEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.model.CreatureDamageRedirectShield;
@@ -16,8 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetCreatureInsteadO
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PlayerCounterType;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PlayerNextDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
@@ -27,54 +25,22 @@ import com.github.laxika.magicalvibes.model.TurnDamageRedirectToCreatureShield;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageHealingEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesDamageReductionEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageAndAddPlusCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageAndRemovePlusOnePlusOneCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToOtherCreaturesAndAddPlusCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventCombatDamageToSelfAndAddPlusOneCounterEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageToControllerPerClericEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAttachedToSourcePermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.effect.PreventXDamagePerSourceToControllerAndCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToSelfAndSourceControllerDrawsEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToSelfAndDealThatMuchDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageAndSacrificeAttachedEquipmentEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventCombatDamageToSelfAndExileFromLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventCombatDamageToPlayerAndDrawHalfEffect;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.ControllerOpponentDamageMillReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventSpellDamageToOpponentAndCreateTokensEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToSelfAndOpponentGainsControlEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectPlayerDamageToSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectAllDamageToEnchantedCreatureControllerEffect;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
-import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.DamagePreventionReplacementSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import org.springframework.beans.factory.ObjectProvider;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -86,7 +52,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Predicate;
 import com.github.laxika.magicalvibes.model.CounterType;
 
 @Slf4j
@@ -97,46 +62,26 @@ public class DamagePreventionService {
     private com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
 
     private final GameQueryService gameQueryService;
-    private final ObjectProvider<LayerSystemService> layerSystemServiceProvider;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final LifeSupport lifeSupport;
-    private final DrawService drawService;
     private final AmountEvaluationService amountEvaluationService;
     private final DamagePreventionReplacementSupport damagePreventionReplacementSupport;
-    private final ObjectProvider<PermanentControlSupport> permanentControlSupportProvider;
-    private final ObjectProvider<CreatureControlService> creatureControlServiceProvider;
-    private final ObjectProvider<PlayerInputService> playerInputServiceProvider;
     private final ObjectProvider<DestructionSupport> destructionSupportProvider;
     private final GameLogService gameLogService;
-    private final ObjectProvider<TriggeredAbilityStackService> triggeredAbilityStackServiceProvider;
     private final ObjectProvider<PermanentCounterSupport> permanentCounterSupportProvider;
 
     public DamagePreventionService(GameQueryService gameQueryService,
-                                   ObjectProvider<LayerSystemService> layerSystemServiceProvider,
                                    PredicateEvaluationService predicateEvaluationService,
-                                   LifeSupport lifeSupport, DrawService drawService,
                                    AmountEvaluationService amountEvaluationService,
                                    DamagePreventionReplacementSupport damagePreventionReplacementSupport,
-                                   ObjectProvider<PermanentControlSupport> permanentControlSupportProvider,
-                                   ObjectProvider<CreatureControlService> creatureControlServiceProvider,
-                                   ObjectProvider<PlayerInputService> playerInputServiceProvider,
                                    ObjectProvider<DestructionSupport> destructionSupportProvider,
                                    GameLogService gameLogService,
-                                   ObjectProvider<TriggeredAbilityStackService> triggeredAbilityStackServiceProvider,
                                    ObjectProvider<PermanentCounterSupport> permanentCounterSupportProvider) {
         this.gameQueryService = gameQueryService;
-        this.layerSystemServiceProvider = layerSystemServiceProvider;
         this.predicateEvaluationService = predicateEvaluationService;
-        this.lifeSupport = lifeSupport;
-        this.drawService = drawService;
         this.amountEvaluationService = amountEvaluationService;
         this.damagePreventionReplacementSupport = damagePreventionReplacementSupport;
-        this.permanentControlSupportProvider = permanentControlSupportProvider;
-        this.creatureControlServiceProvider = creatureControlServiceProvider;
-        this.playerInputServiceProvider = playerInputServiceProvider;
         this.destructionSupportProvider = destructionSupportProvider;
         this.gameLogService = gameLogService;
-        this.triggeredAbilityStackServiceProvider = triggeredAbilityStackServiceProvider;
         this.permanentCounterSupportProvider = permanentCounterSupportProvider;
     }
 
@@ -154,82 +99,6 @@ public class DamagePreventionService {
         destructionSupportProvider.getObject().tryDestroyAndLog(
                 gameData, permanent, "a damage replacement effect");
         return true;
-    }
-
-    /**
-     * Swans of Bryn Argoll: "If a source would deal damage to this creature, prevent that damage.
-     * The source's controller draws cards equal to the damage prevented this way." Returns {@code true}
-     * when the damage is fully prevented (the caller must then deal no damage to {@code target}).
-     * When {@code sourceControllerId} is non-null, that player draws one card per point of prevented
-     * damage. Prevention (and therefore the draw) only applies while damage is currently preventable.
-     */
-    public boolean applySwansSourceControllerDraw(GameData gameData, Permanent target, int damage, UUID sourceControllerId) {
-        return applySwansSourceControllerDraw(gameData, target, damage, sourceControllerId, false);
-    }
-
-    public boolean applySwansSourceControllerDraw(GameData gameData, Permanent target, int damage,
-                                                   UUID sourceControllerId, boolean combatDamage) {
-        if (!gameQueryService.isDamagePreventable(gameData, combatDamage)) return false;
-        if (damage <= 0) return false;
-        if (!gameQueryService.hasActiveStaticEffect(gameData, target,
-                PreventDamageToSelfAndSourceControllerDrawsEffect.class)) return false;
-        if (sourceControllerId != null) {
-            for (int i = 0; i < damage; i++) {
-                drawService.resolveDrawCard(gameData, sourceControllerId);
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Sokrates, Athenian Teacher: prevents combat damage to a player from the affected creature and
-     * makes the creature's controller and that player each draw half the damage, rounded down.
-     */
-    public boolean applySokraticDialogue(GameData gameData, Permanent source, int damage,
-                                         UUID sourceControllerId, UUID playerId) {
-        if (damage <= 0) return false;
-        if (!gameQueryService.hasActiveStaticEffectIncludingGranted(
-                gameData, source, PreventCombatDamageToPlayerAndDrawHalfEffect.class)) return false;
-
-        int cards = damage / 2;
-        if (sourceControllerId != null) {
-            for (int i = 0; i < cards; i++) {
-                drawService.resolveDrawCard(gameData, sourceControllerId);
-            }
-        }
-        if (playerId != null) {
-            for (int i = 0; i < cards; i++) {
-                drawService.resolveDrawCard(gameData, playerId);
-            }
-        }
-        // The draws happen either way; the damage is only prevented when damage prevention is allowed.
-        return gameQueryService.isDamagePreventable(gameData, true);
-    }
-
-    /**
-     * Gloom Surgeon: "If combat damage would be dealt to this creature, prevent that damage and exile
-     * that many cards from the top of your library." Returns {@code true} when the damage is fully
-     * prevented (the caller must then deal no damage to {@code target}). Only call this from the combat
-     * damage path — noncombat damage is unaffected. Exiling stops early on an empty library, and it
-     * happens even when the damage can't be prevented (per the card's ruling), in which case this
-     * returns {@code false}.
-     */
-    public boolean applyPreventCombatDamageToSelfAndExile(GameData gameData, Permanent target, int damage) {
-        if (damage <= 0) return false;
-        if (!gameQueryService.hasActiveStaticEffect(gameData, target,
-                PreventCombatDamageToSelfAndExileFromLibraryEffect.class)) return false;
-        UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        List<Card> deck = controllerId == null ? null : gameData.playerDecks.get(controllerId);
-        if (deck != null) {
-            int exiled = 0;
-            while (exiled < damage && !deck.isEmpty()) {
-                gameData.addToExile(controllerId, deck.removeFirst());
-                exiled++;
-            }
-            log.info("Game {} - {} exiles {} card(s) from library top for combat damage to {}",
-                    gameData.id, gameData.playerIdToName.get(controllerId), exiled, target.getCard().getName());
-        }
-        return gameQueryService.isDamagePreventable(gameData, true);
     }
 
     /** Heals all damage previously marked on a permanent when a positive damage event reaches it. */
@@ -295,75 +164,11 @@ public class DamagePreventionService {
         return gameQueryService.findPermanentController(gameData, permanent.getId());
     }
 
-    /**
-     * The steps for {@link PreventDamageAndAddPlusCountersEffect}s of one counter type, the creature's own or an
-     * attached Equipment's, one per kind: each puts that many counters on the creature and stops the damage. A
-     * replacement ("instead") applies to damage that can't be prevented too; "prevent that damage and put that many"
-     * still puts the counters for damage that can't be prevented but deals it (CR 615.12); "for each 1 damage prevented
-     * this way" doesn't apply to it.
-     */
-    private List<CreatureDamageStep> damageToCountersSteps(String counters, String text, CounterType counterType) {
-        return List.of(
-                step("DamageTo" + counters, "Put " + text + " counters on it instead",
-                        ReplacementOption.Kind.REPLACEMENT, false,
-                        (gd, c, damage) -> damage > 0 && turnsDamageToCounters(gd, c.permanent(), counterType,
-                                PreventDamageAndAddPlusCountersEffect.Kind.REPLACE),
-                        (gd, c, damage) -> {
-                            putCountersForDamage(gd, c.permanent(), counterType, damage);
-                            return 0;
-                        }),
-                step("PreventTo" + counters, "Prevent the damage and put that many " + text + " counters on it",
-                        ReplacementOption.Kind.PREVENTION, false,
-                        (gd, c, damage) -> damage > 0 && turnsDamageToCounters(gd, c.permanent(), counterType,
-                                PreventDamageAndAddPlusCountersEffect.Kind.PREVENT_AND_PUT),
-                        (gd, c, damage) -> {
-                            putCountersForDamage(gd, c.permanent(), counterType, damage);
-                            return preventable(gd, c) ? 0 : damage;
-                        }),
-                step("PreventedTo" + counters, "Prevent the damage and put a " + text
-                                + " counter on it for each 1 prevented",
-                        ReplacementOption.Kind.PREVENTION, false,
-                        (gd, c, damage) -> damage > 0 && preventable(gd, c)
-                                && turnsDamageToCounters(gd, c.permanent(), counterType,
-                                PreventDamageAndAddPlusCountersEffect.Kind.PREVENT_PUT_PER_PREVENTED),
-                        (gd, c, damage) -> {
-                            putCountersForDamage(gd, c.permanent(), counterType, damage);
-                            return 0;
-                        }));
-    }
-
-    private void putCountersForDamage(GameData gameData, Permanent permanent, CounterType counterType, int damage) {
-        if (counterType == CounterType.PLUS_ONE_PLUS_ONE) {
-            putPlusOneCountersFor(gameData, permanent, damage);
-        } else {
-            putMinusOneCountersForDamage(gameData, permanent, damage);
-        }
-    }
-
-    /** Whether {@code permanent} or an attachment turns damage to it into {@code counterType} counters this way. */
-    private boolean turnsDamageToCounters(GameData gameData, Permanent permanent, CounterType counterType,
-                                          PreventDamageAndAddPlusCountersEffect.Kind kind) {
-        Predicate<CardEffect> matches = effect -> effect instanceof PreventDamageAndAddPlusCountersEffect counters
-                && counters.counterType() == counterType && counters.kind() == kind;
-        return !permanent.isFaceDown() && !gameQueryService.hasLostPrintedAbilities(gameData, permanent)
-                && permanent.getCard().getStaticEffects().stream().anyMatch(matches)
-                || gameQueryService.hasAuraWithEffect(gameData, permanent, matches);
-    }
-
-    private void putMinusOneCountersForDamage(GameData gameData, Permanent permanent, int damage) {
-        if (gameQueryService.cantHaveCounters(gameData, permanent)
-                || gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent)) {
-            return;
-        }
-        UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-        int counters = gameQueryService.replaceCounters(gameData, permanent, CounterType.MINUS_ONE_MINUS_ONE, damage,
-                controllerId);
-        if (counters > 0) {
-            permanent.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE,
-                    permanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE) + counters);
-            permanentCounterSupportProvider.getObject().announceCountersPut(gameData, permanent,
-                    Map.of(CounterType.MINUS_ONE_MINUS_ONE, counters), controllerId);
-        }
+    /** The static ability of this type the damaged permanent has, or {@code null}. */
+    private <T extends CardEffect> T replacingEffect(GameData gameData, CreatureDamageStep.Context context,
+                                                     Class<T> type) {
+        return gameQueryService.getActiveStaticEffects(gameData, context.permanent()).stream()
+                .filter(type::isInstance).map(type::cast).findFirst().orElse(null);
     }
 
     private List<CreatureDamageStep> buildCreatureDamageSteps() {
@@ -381,12 +186,21 @@ public class DamagePreventionService {
                 (gd, c, damage) -> damage > 0 && gameQueryService.isCreature(gd, c.permanent())
                         && applyControlledCreaturesDamageReduction(gd, c.permanent(), damage) < damage,
                 (gd, c, damage) -> applyControlledCreaturesDamageReduction(gd, c.permanent(), damage)));
-        steps.addAll(damageToCountersSteps("PlusOneCounters", "+1/+1", CounterType.PLUS_ONE_PLUS_ONE));
-        steps.addAll(damageToCountersSteps("MinusOneCounters", "-1/-1", CounterType.MINUS_ONE_MINUS_ONE));
-        steps.add(step("CombatDamageToPlusOneCounter", "Put a +1/+1 counter on it instead", replacement, false,
-                (gd, c, damage) -> damage > 0 && c.combatDamage()
-                        && hasActiveCombatDamageToSelfAndAddPlusOneCounterEffect(gd, c.permanent(), c.damageSource()),
-                (gd, c, damage) -> applyCombatDamageToSelfAndAddPlusOneCounter(gd, c.permanent(), c.damageSource(), damage)));
+        steps.add(step("DamagePutsCounters", "Put that many counters on it instead", replacement, false,
+                (gd, c, damage) -> damage > 0 && replacingEffect(gd, c, DamagePutsCountersInsteadEffect.class) != null,
+                (gd, c, damage) -> {
+                    permanentCounterSupportProvider.getObject().placeCounterOnPermanentForPlayer(gd, null, c.permanent(),
+                            replacingEffect(gd, c, DamagePutsCountersInsteadEffect.class).counterType(), damage,
+                            controllerOf(gd, c.permanent()));
+                    return 0;
+                }));
+        steps.add(step("DamageRemovesCounters", "Remove that many counters from it instead", replacement, false,
+                (gd, c, damage) -> damage > 0 && replacingEffect(gd, c, DamageRemovesCountersInsteadEffect.class) != null,
+                (gd, c, damage) -> {
+                    permanentCounterSupportProvider.getObject().removeCounterFromPermanent(gd, c.permanent(),
+                            replacingEffect(gd, c, DamageRemovesCountersInsteadEffect.class).counterType(), damage);
+                    return 0;
+                }));
         steps.add(step("ShieldCounter", "Remove a shield counter to prevent the damage", prevention, false,
                 (gd, c, damage) -> damage > 0 && c.permanent().getCounterCount(CounterType.SHIELD) > 0,
                 (gd, c, damage) -> {
@@ -402,21 +216,6 @@ public class DamagePreventionService {
                         .applyDamageToPermanentByRemovingCountersOrSacrificing(gd, c.permanent(), damage) ? 0 : damage,
                 (gd, c, damage) -> damagePreventionReplacementSupport.sacrificesForDamage(
                         gd, c.permanent(), damage) ? DepartureIntent.sacrifice(c.permanent().getId()) : null));
-        steps.add(step("RemovePlusOneCounters", "Remove +1/+1 counters from it instead", replacement, false,
-                (gd, c, damage) -> removesPlusOneCountersForDamage(gd, c.permanent(), damage, false),
-                this::removePlusOneCountersForDamage));
-        steps.add(step("PreventAndRemovePlusOneCounters", "Prevent the damage and remove +1/+1 counters from it",
-                prevention, false,
-                (gd, c, damage) -> removesPlusOneCountersForDamage(gd, c.permanent(), damage, true),
-                this::removePlusOneCountersForDamage));
-        steps.add(step("SelfDamageControlChange", "Prevent the damage and have an opponent gain control of it",
-                prevention, false,
-                (gd, c, damage) -> damage > 0 && hasControlChangeOnPrevention(gd, c.permanent()),
-                (gd, c, damage) -> {
-                    boolean preventable = preventable(gd, c);
-                    makeOpponentGainControl(gd, c.permanent());
-                    return preventable ? 0 : damage;
-                }));
         steps.add(step("ControllerAndCreaturesPerSource", "Prevent some of the damage from this source", prevention,
                 true,
                 (gd, c, damage) -> preventable(gd, c) && gameQueryService.isCreature(gd, c.permanent())
@@ -424,135 +223,10 @@ public class DamagePreventionService {
                         damage, c.combatDamage(), c.damageSource(), c.permanent()) > 0,
                 (gd, c, damage) -> damage - controllerAndCreaturesPerSourcePrevention(gd,
                         controllerOf(gd, c.permanent()), damage, c.combatDamage(), c.damageSource(), c.permanent())));
-        steps.add(step("SacrificeEquipment", "Sacrifice an attached Equipment to prevent the damage", prevention, false,
-                (gd, c, damage) -> preventable(gd, c) && gameQueryService.hasActiveStaticEffect(
-                        gd, c.permanent(), PreventDamageAndSacrificeAttachedEquipmentEffect.class)
-                        && hasAttachedEquipment(gd, c.permanent()),
-                (gd, c, damage) -> preventDamageAndSacrificeAttachedEquipment(gd, c.permanent()) ? 0 : damage));
-        steps.add(step("PreventAndDealThatMuch", "Prevent the damage and have it deal that much", prevention, false,
-                (gd, c, damage) -> preventable(gd, c) && gameQueryService.hasActiveStaticEffect(
-                        gd, c.permanent(), PreventDamageToSelfAndDealThatMuchDamageEffect.class),
-                (gd, c, damage) -> {
-                    queuePhyrexianVindicatorTrigger(gd, c.permanent(), damage);
-                    return 0;
-                }));
         steps.add(preventAll("Hope", "Hope: prevent damage to the attacking creature",
                 (gd, c, damage) -> preventable(gd, c) && c.permanent().isAttacking()
                         && gameQueryService.hasKeyword(gd, c.permanent(), Keyword.HOPE)));
-        steps.add(step("OtherCreatureToCounters", "Prevent the damage and put +1/+1 counters on it", prevention, false,
-                (gd, c, damage) -> preventable(gd, c)
-                        && hasOtherCreatureDamagePreventionSource(gd, c.permanent(), c.combatDamage(), false),
-                (gd, c, damage) -> {
-                    putPlusOneCountersFor(gd, c.permanent(), damage);
-                    return 0;
-                }));
-        steps.add(step("ThatManyCounters", "Prevent the damage and put that many +1/+1 counters on it", prevention, false,
-                (gd, c, damage) -> damage > 0
-                        && hasOtherCreatureDamagePreventionSource(gd, c.permanent(), c.combatDamage(), true),
-                (gd, c, damage) -> {
-                    putPlusOneCountersFor(gd, c.permanent(), damage);
-                    return preventable(gd, c) ? 0 : damage;
-                }));
         return List.copyOf(steps);
-    }
-
-    private PreventDamageAndRemovePlusOnePlusOneCountersEffect preventRemovePlusOneCountersEffect(
-            GameData gameData, Permanent permanent) {
-        return gameQueryService.getActiveStaticEffects(gameData, permanent).stream()
-                .filter(PreventDamageAndRemovePlusOnePlusOneCountersEffect.class::isInstance)
-                .map(PreventDamageAndRemovePlusOnePlusOneCountersEffect.class::cast)
-                .findFirst().orElse(null);
-    }
-
-    /** Whether {@code permanent} loses +1/+1 counters for damage to it, preventing that damage or replacing it. */
-    private boolean removesPlusOneCountersForDamage(GameData gameData, Permanent permanent, int damage,
-                                                    boolean preventing) {
-        var effect = preventRemovePlusOneCountersEffect(gameData, permanent);
-        boolean hasCounter = permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) > 0;
-        return damage > 0 && effect != null && effect.preventsDamage() == preventing
-                && (!effect.requiresCounter() || hasCounter)
-                && (!effect.preventOnlyIfCounterAvailable() || hasCounter);
-    }
-
-    /**
-     * Protean Hydra / Unbreathing Horde / Rock Hydra / Ugin's Conjurant / Magma Pummeler: removes
-     * +1/+1 counters for the damage. Counters are removed whether or not damage can be prevented;
-     * the prevention itself only happens when it can. A replacement without prevention (Vuzzle
-     * Spaceship) replaces the damage outright, so none of it is dealt.
-     */
-    private int removePlusOneCountersForDamage(GameData gameData, CreatureDamageStep.Context context, int damage) {
-        Permanent permanent = context.permanent();
-        var effect = preventRemovePlusOneCountersEffect(gameData, permanent);
-        int countersToRemove = effect.removeOneOnly()
-                ? Math.min(1, permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
-                : Math.min(damage, permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE));
-        if (countersToRemove > 0) {
-            permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                    permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) - countersToRemove);
-            gameData.reportCountersRemoved(permanent);
-            if (effect.dealsPreventedDamage()) {
-                queuePreventedDamageTrigger(gameData, permanent, countersToRemove, false);
-            }
-            if (effect.givesEachPlayerRadCounters()) {
-                giveEachPlayerRadCounters(gameData, permanent, countersToRemove);
-            }
-        }
-        int amount = effect.preventOnlyIfCounterAvailable() ? countersToRemove : damage;
-        boolean preventable = preventable(gameData, context);
-        CreateTokenEffect tokenTemplate = effect.tokenTemplate();
-        if (tokenTemplate != null) {
-            UUID controllerId = controllerOf(gameData, permanent);
-            if (controllerId != null) {
-                permanentControlSupportProvider.getObject().applyCreateToken(
-                        gameData, controllerId, tokenTemplate.withAmount(amount), permanent.getCard().getSetCode());
-            }
-        }
-        if (!effect.preventsDamage()) {
-            return 0;
-        }
-        return preventable ? damage - amount : damage;
-    }
-
-    private void putPlusOneCountersFor(GameData gameData, Permanent permanent, int damage) {
-        if (gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent)) return;
-        int counters = gameQueryService.doublePlusOnePlusOneCounters(gameData, permanent, damage);
-        if (counters > 0) {
-            permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                    permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + counters);
-            recordPlusOnePlusOneCounterPlacedOnControlledPermanent(gameData, permanent, counters);
-        }
-    }
-
-    private boolean hasAttachedEquipment(GameData gameData, Permanent creature) {
-        return gameData.anyPermanentMatches(permanent -> creature.getId().equals(permanent.getAttachedTo())
-                && gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.EQUIPMENT));
-    }
-
-    /**
-     * Outfitted Jouster: "When damage is prevented this way, sacrifice an Equipment attached to Outfitted
-     * Jouster." The prevention, a replacement effect of Jouster's static ability, makes a delayed triggered ability
-     * whose source is Jouster and whose controller is Jouster's controller (CR 603.7f); it goes on the stack through
-     * the stack door after the prevention, and its controller chooses which attached Equipment is sacrificed as it
-     * resolves.
-     */
-    private boolean preventDamageAndSacrificeAttachedEquipment(GameData gameData, Permanent creature) {
-        if (!hasAttachedEquipment(gameData, creature)) return false;
-        UUID controllerId = gameQueryService.findPermanentController(gameData, creature.getId());
-        if (controllerId == null) return false;
-
-        var attachedEquipment = new PermanentAllOfPredicate(List.of(
-                new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT),
-                new PermanentAttachedToSourcePermanentPredicate(),
-                new PermanentControlledBySourceControllerPredicate()));
-        StackEntry trigger = TriggeredAbilityStackService.madeAbility(creature.getCard(), controllerId,
-                FaceDownVisibility.ref(gameData, creature).renderPublic() + "'s triggered ability",
-                List.of(new SacrificePermanentsEffect(1, attachedEquipment, Subjects.you())),
-                (UUID) null, creature.getId());
-        trigger.setNonTargeting(true);
-        trigger.setSourcePermanentSnapshot(new Permanent(creature));
-        triggeredAbilityStackServiceProvider.getObject().putDelayed(gameData, trigger);
-        gameLogService.append(gameData, GameLog.cardThen(creature.getCard(), "'s ability triggers."));
-        return true;
     }
 
     public boolean consumeShieldCounter(GameData gameData, Permanent permanent) {
@@ -565,39 +239,6 @@ public class DamagePreventionService {
         gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " loses a shield counter."));
         log.info("Game {} - {} loses a shield counter", gameData.id, permanent.getCard().getName());
         return true;
-    }
-
-    private boolean hasControlChangeOnPrevention(GameData gameData, Permanent permanent) {
-        return gameQueryService.getActiveStaticEffects(gameData, permanent).stream()
-                .anyMatch(PreventDamageToSelfAndOpponentGainsControlEffect.class::isInstance)
-                || gameQueryService.getGrantedEffects(gameData, permanent).stream()
-                .anyMatch(PreventDamageToSelfAndOpponentGainsControlEffect.class::isInstance);
-    }
-
-    private void makeOpponentGainControl(GameData gameData, Permanent permanent) {
-        UUID currentControllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-        if (currentControllerId == null) return;
-
-        List<UUID> opponents = gameData.orderedPlayerIds.stream()
-                .filter(playerId -> !playerId.equals(currentControllerId))
-                .toList();
-        if (opponents.isEmpty()) return;
-
-        if (opponents.size() == 1) {
-            creatureControlServiceProvider.getObject().applyControlEffect(
-                    gameData, opponents.getFirst(), permanent,
-                    new GainControlOfTargetEffect(Duration.PERMANENT),
-                    Duration.PERMANENT, null, FaceDownVisibility.ref(gameData, permanent).renderPublic());
-            return;
-        }
-
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.ChooseOpponentGainsControlOfSource(
-                        permanent.getId(), FaceDownVisibility.ref(gameData, permanent).renderPublic()));
-        playerInputServiceProvider.getObject().beginAnyTargetChoice(
-                gameData, currentControllerId, List.of(), opponents,
-                GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
-                        .text(" — choose an opponent.").build());
     }
 
     /**
@@ -619,70 +260,6 @@ public class DamagePreventionService {
             if (totalReduction >= damage) return 0;
         }
         return (int) (damage - totalReduction);
-    }
-
-    /** Applies Ironscale Hydra's one-counter-per-creature combat damage replacement. */
-    public int applyCombatDamageToSelfAndAddPlusOneCounter(GameData gameData, Permanent permanent,
-                                                            Permanent damageSource, int damage) {
-        if (damage <= 0 || !hasActiveCombatDamageToSelfAndAddPlusOneCounterEffect(
-                gameData, permanent, damageSource)) {
-            return damage;
-        }
-
-        if (!gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent)) {
-            int counters = gameQueryService.doublePlusOnePlusOneCounters(gameData, permanent, 1);
-            if (counters > 0) {
-                permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                        permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + counters);
-                recordPlusOnePlusOneCounterPlacedOnControlledPermanent(gameData, permanent, counters);
-            }
-        }
-
-        if (gameQueryService.isDamagePreventable(gameData, true)
-                && !gameData.damageCantBePreventedOrRedirected(permanent.getId())
-                && !gameQueryService.damageCantBePreventedFromSource(gameData, damageSource, true)) {
-            return 0;
-        }
-        return damage;
-    }
-
-    private boolean hasActiveCombatDamageToSelfAndAddPlusOneCounterEffect(
-            GameData gameData, Permanent permanent, Permanent damageSource) {
-        return permanent != null
-                && damageSource != null
-                && gameQueryService.isCreature(gameData, permanent)
-                && gameQueryService.isCreature(gameData, damageSource)
-                && gameQueryService.hasActiveStaticEffectIncludingGranted(
-                gameData, permanent, PreventCombatDamageToSelfAndAddPlusOneCounterEffect.class);
-    }
-
-    private void queuePhyrexianVindicatorTrigger(GameData gameData, Permanent permanent, int preventedDamage) {
-        queuePreventedDamageTrigger(gameData, permanent, preventedDamage, true);
-    }
-
-    private void queuePreventedDamageTrigger(GameData gameData, Permanent permanent, int damageAmount,
-                                             boolean excludeSource) {
-        UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-        if (controllerId == null || damageAmount <= 0) return;
-
-        var targetFilter = excludeSource
-                ? new AnyTargetPredicateTargetFilter(
-                new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate()),
-                new PlayerRelationPredicate(PlayerRelation.ANY),
-                "another target")
-                : null;
-        // A delayed triggered ability of the permanent whose static ability prevented the damage (CR 603.7f): its
-        // target is chosen as it goes on the stack (CR 603.3d), "that much" is the damage prevented.
-        StackEntry trigger = TriggeredAbilityStackService.madeAbility(permanent.getCard(), controllerId,
-                FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability",
-                List.of(DealDamageEffect.toAnyTarget(new EventValue())), (UUID) null, permanent.getId());
-        trigger.setEventValue(damageAmount);
-        trigger.setSourcePermanentSnapshot(new Permanent(permanent));
-        if (targetFilter != null) {
-            trigger.setTargetFilter(targetFilter);
-        }
-        triggeredAbilityStackServiceProvider.getObject().putDelayed(gameData, trigger);
-        gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), "'s ability triggers."));
     }
 
     /**
@@ -742,38 +319,6 @@ public class DamagePreventionService {
             }
         }
         return Math.min(damage, reduction);
-    }
-
-    /**
-     * Whether a +1/+1-counter prevention source applies to {@code creature}: one that puts that many counters whether
-     * or not the damage can be prevented when {@code countersForUnpreventable}, otherwise one that puts them for each 1
-     * damage prevented.
-     */
-    private boolean hasOtherCreatureDamagePreventionSource(GameData gameData, Permanent creature,
-                                                            boolean isCombatDamage,
-                                                            boolean countersForUnpreventable) {
-        UUID controllerId = gameQueryService.findPermanentController(gameData, creature.getId());
-        if (controllerId == null) return false;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) return false;
-        return battlefield.stream()
-                .anyMatch(source -> gameQueryService.getActiveStaticEffects(gameData, source).stream()
-                        .filter(PreventDamageToOtherCreaturesAndAddPlusCountersEffect.class::isInstance)
-                        .map(PreventDamageToOtherCreaturesAndAddPlusCountersEffect.class::cast)
-                        .anyMatch(effect -> (!isCombatDamage || !effect.noncombatOnly())
-                                && effect.countersForUnpreventableDamage() == countersForUnpreventable
-                                && (effect.sourceOnly()
-                                ? source.getId().equals(creature.getId())
-                                : effect.includeSource() || !source.getId().equals(creature.getId()))));
-    }
-
-    /** Bloatfly Swarm: its controller gives each player the rad counters, in turn order. */
-    private void giveEachPlayerRadCounters(GameData gameData, Permanent source, int amount) {
-        UUID controllerId = controllerOf(gameData, source);
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            lifeSupport.givePlayerCounters(gameData, playerId, PlayerCounterType.RAD, amount,
-                    GameText.of(FaceDownVisibility.ref(gameData, source)), controllerId);
-        }
     }
 
     /**
@@ -1451,79 +996,6 @@ public class DamagePreventionService {
         return false;
     }
 
-    /**
-     * Hostility-style prevention: if the damage source is a spell controlled by a player who controls a
-     * permanent with {@link PreventSpellDamageToOpponentAndCreateTokensEffect}, and the damaged player is
-     * an opponent of that controller, all of that damage is prevented. Returns the matching effect (whose
-     * token blueprint the caller uses to create one token per 1 damage prevented), or {@code null} when it
-     * doesn't apply (damage can't be prevented, the source isn't a spell, or no such permanent is present).
-     */
-    public PreventSpellDamageToOpponentAndCreateTokensEffect findSpellDamageToOpponentPrevention(
-            GameData gameData, StackEntry entry, UUID playerId, int damage) {
-        if (!gameQueryService.isDamagePreventable(gameData)) return null;
-        if (damage <= 0 || entry == null) return null;
-
-        // Only damage dealt by a spell qualifies (not abilities or combat).
-        StackEntryType type = entry.getEntryType();
-        if (type == StackEntryType.TRIGGERED_ABILITY || type == StackEntryType.ACTIVATED_ABILITY) return null;
-
-        // The damaged player must be an opponent of the spell's controller.
-        UUID spellControllerId = entry.getControllerId();
-        if (spellControllerId == null || spellControllerId.equals(playerId)) return null;
-
-        List<Permanent> battlefield = gameData.playerBattlefields.get(spellControllerId);
-        if (battlefield == null) return null;
-
-        return battlefield.stream()
-                .flatMap(p -> gameQueryService.getActiveStaticEffects(gameData, p, spellControllerId).stream())
-                .filter(e -> e instanceof PreventSpellDamageToOpponentAndCreateTokensEffect)
-                .map(e -> (PreventSpellDamageToOpponentAndCreateTokensEffect) e)
-                .findFirst().orElse(null);
-    }
-
-    /** Returns whether a source controlled by the given player must replace damage to an opponent with milling. */
-    public boolean hasControllerOpponentDamageMillReplacement(GameData gameData, UUID sourceControllerId,
-                                                               UUID targetPlayerId, int damage) {
-        return damage > 0 && !controllerOpponentDamageMillSources(
-                gameData, sourceControllerId, targetPlayerId).isEmpty();
-    }
-
-    /**
-     * The permanents controlled by {@code sourceControllerId} whose static effect mills the opponent
-     * {@code targetPlayerId} instead of dealing damage to them. Each one is a separate prevention effect.
-     */
-    public List<Permanent> controllerOpponentDamageMillSources(GameData gameData, UUID sourceControllerId,
-                                                               UUID targetPlayerId) {
-        if (sourceControllerId == null
-                || targetPlayerId == null
-                || sourceControllerId.equals(targetPlayerId)) {
-            return List.of();
-        }
-
-        List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
-        if (battlefield == null) return List.of();
-
-        return battlefield.stream()
-                .filter(permanent -> !permanent.isFaceDown()
-                        && !gameData.losesAllAbilitiesByEffect(permanent))
-                .filter(permanent -> gameQueryService.hasActiveStaticEffect(
-                        gameData, permanent, ControllerOpponentDamageMillReplacementEffect.class))
-                .toList();
-    }
-
-    /**
-     * Emits the placement of the {@code count} +1/+1 counters a damage replacement just put on {@code permanent}, by its
-     * controller, as any counter placement's ({@link PermanentCounterSupport#announceCountersPut}).
-     */
-    private void recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-            GameData gameData, Permanent permanent, int count) {
-        UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-        if (controllerId != null && count > 0) {
-            permanentCounterSupportProvider.getObject().announceCountersPut(gameData, permanent,
-                    Map.of(CounterType.PLUS_ONE_PLUS_ONE, count), controllerId);
-        }
-    }
-
     /** Fixed per-source prevention covering a player and their creatures, for damage to the player. */
     public int applyControllerAndCreaturesFixedPerSourceDamagePrevention(GameData gameData, UUID playerId,
                                                                           int damage) {
@@ -1735,34 +1207,12 @@ public class DamagePreventionService {
                 gameQueryService.findPermanentById(gameData, shield.redirectTargetId()))));
     }
 
-    /** Whether Swans of Bryn Argoll would prevent damage dealt to {@code target}. */
-    public boolean hasSwansSourceControllerDraw(GameData gameData, Permanent target, boolean combatDamage) {
-        return gameQueryService.isDamagePreventable(gameData, combatDamage)
-                && gameQueryService.hasActiveStaticEffect(gameData, target,
-                PreventDamageToSelfAndSourceControllerDrawsEffect.class);
-    }
-
     /** Fixed per-source prevention covering a player and their creatures, for damage from {@code damageSource}. */
     public int applyControllerAndCreaturesFixedPerSourceDamagePrevention(GameData gameData, UUID playerId,
                                                                           int damage, boolean combatDamage,
                                                                           Permanent damageSource) {
         return applyControllerAndCreaturesFixedPerSourceDamagePrevention(
                 gameData, playerId, damage, combatDamage, damageSource, null);
-    }
-
-    /**
-     * Whether Gloom Surgeon's ability applies to combat damage dealt to {@code target}; it applies even
-     * when the damage can't be prevented, since the library exile still happens.
-     */
-    public boolean hasPreventCombatDamageToSelfAndExile(GameData gameData, Permanent target) {
-        return gameQueryService.hasActiveStaticEffect(gameData, target,
-                PreventCombatDamageToSelfAndExileFromLibraryEffect.class);
-    }
-
-    /** Whether Sokrates' dialogue replaces combat damage {@code source} would deal to a player. */
-    public boolean hasSokraticDialogue(GameData gameData, Permanent source) {
-        return source != null && gameQueryService.hasActiveStaticEffectIncludingGranted(
-                gameData, source, PreventCombatDamageToPlayerAndDrawHalfEffect.class);
     }
 
     /**

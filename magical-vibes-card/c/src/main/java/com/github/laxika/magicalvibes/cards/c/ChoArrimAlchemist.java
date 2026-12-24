@@ -21,7 +21,8 @@ public class ChoArrimAlchemist extends Card {
                 "{1}{W}{W}",
                 List.of(
                         new DiscardCardTypeCost(null, null),
-                        new SequenceEffect(ChooseDamageSourceEffect.any().andPrevent(PreventDamageEffect.toYou().onlyNextTime().andThen(new GainLifeEffect(new EventValue()))))
+                        new SequenceEffect(ChooseDamageSourceEffect.any()
+                                .andPrevent(PreventDamageEffect.toYou().onlyNextTime().andThen(new GainLifeEffect(new EventValue()))))
                 ),
                 "{1}{W}{W}, {T}, Discard a card: The next time a source of your choice would deal damage to you this turn, prevent that damage. You gain life equal to the damage prevented this way."
         ));

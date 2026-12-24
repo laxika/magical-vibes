@@ -547,9 +547,6 @@ public class CombatDamageService {
             }
         }
         applyPendingDralnuReplacements(gameData, state);
-        permanentRemovalService.shufflePermanentsIntoOwnersLibraries(gameData,
-                List.copyOf(state.permanentsToShuffleAfterDamage.values()));
-        state.permanentsToShuffleAfterDamage.clear();
     }
 
     /** The damage the step dealt to players, one event for each source and player. */
@@ -1825,16 +1822,6 @@ public class CombatDamageService {
             return;
         }
         queueDralnuReplacement(state, target, damage);
-    }
-
-    /** A creature a prevention effect shuffles away leaves once the step's damage is dealt. */
-    public void queueShuffleAfterCombatDamage(GameData gameData, Permanent target) {
-        CombatDamageState state = activeCombatDamageState(gameData);
-        if (state == null) {
-            permanentRemovalService.shufflePermanentIntoOwnerLibrary(gameData, target);
-            return;
-        }
-        state.permanentsToShuffleAfterDamage.put(target.getId(), target);
     }
 
     /** Whether an effect like Undead Alchemist's replaces {@code source}'s combat damage to a player with milling. */

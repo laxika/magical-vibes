@@ -144,7 +144,8 @@ class DamagePreventionRules<C extends DamageCandidateSource.DamageContext> {
         PreventionRider rider = found.effect().rider();
         PreventedAmount amount = found.effect().amount();
         return found.effect().damage().coversAnySource()
-                && (amount instanceof PreventedAmount.All || amount instanceof PreventedAmount.Next)
+                && (amount instanceof PreventedAmount.All || amount instanceof PreventedAmount.Next
+                || amount instanceof PreventedAmount.OfTheWhole)
                 && (rider == null || rider.each() != PreventionRider.Each.SOURCE && rider.sources() == null);
     }
 
@@ -187,7 +188,8 @@ class DamagePreventionRules<C extends DamageCandidateSource.DamageContext> {
             case PreventedAmount.Next ignored -> "Prevent the next " + found.effect().left() + " damage";
             case PreventedAmount.NextTime next -> next.ofIt() instanceof PreventedAmount.All
                     ? "Prevent the damage this one time" : "Prevent " + found.prevented() + " of the damage this one time";
-            default -> "Prevent the damage";
+            case PreventedAmount.All ignored -> "Prevent the damage";
+            default -> "Prevent " + found.prevented() + " of the damage";
         };
         return sourcedLabel(what + more, found);
     }

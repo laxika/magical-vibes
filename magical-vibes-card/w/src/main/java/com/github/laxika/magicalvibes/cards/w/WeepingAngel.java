@@ -3,10 +3,14 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.PreventCombatDamageBySelfToCreaturesAndShuffleEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventionRider;
 import com.github.laxika.magicalvibes.model.effect.RemoveCardTypeFromTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ShuffleTargetPermanentIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "WHO", collectorNumber = "168")
@@ -24,6 +28,8 @@ public class WeepingAngel extends Card {
 
         // If Weeping Angel would deal combat damage to a creature, prevent that damage and shuffle
         // that creature into its owner's library.
-        addStaticEffect(new PreventCombatDamageBySelfToCreaturesAndShuffleEffect());
+        addStaticEffect(PreventDamageEffect.to(Subjects.allCreatures())
+                .from(new PermanentIsSourcePermanentPredicate()).combatOnly().andThen(PreventionRider.forEachRecipient(
+                        ShuffleTargetPermanentIntoLibraryEffect.of(Subjects.triggering())).countingUnpreventable()));
     }
 }

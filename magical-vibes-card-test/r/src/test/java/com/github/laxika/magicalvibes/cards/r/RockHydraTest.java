@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -240,8 +241,8 @@ class RockHydraTest extends BaseCardTest {
     void redShieldDoesNotPreventLaterDamage() {
         Permanent hydra = addCreatureReady(player1, new RockHydra());
         hydra.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        addCreatureReady(player2, new ProdigalSorcerer());
-        addCreatureReady(player2, new ProdigalSorcerer());
+        Permanent first = addCreatureReady(player2, new ProdigalSorcerer());
+        Permanent second = addCreatureReady(player2, new ProdigalSorcerer());
         harness.setHand(player1, List.of(new GiantGrowth()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castAndResolveInstant(player1, 0, hydra.getId());
@@ -294,6 +295,23 @@ class RockHydraTest extends BaseCardTest {
 
         assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
         harness.assertOnBattlefield(player1, "Rock Hydra");
+    }
+
+    @Test
+    @DisplayName("Damage from two blockers at once removes a counter for each damage")
+    void damageFromTwoBlockersRemovesACounterEach() {
+        Permanent hydra = addCreatureReady(player1, new RockHydra());
+        hydra.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
+        Permanent first = addCreatureReady(player2, new ProdigalSorcerer());
+        Permanent second = addCreatureReady(player2, new ProdigalSorcerer());
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
+        resolveCombat();
+        harness.handleCombatDamageAssigned(player1, 0, Map.of(first.getId(), 2, second.getId(), 1));
+
+        assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(hydra.getMarkedDamage()).isZero();
     }
 
     @Test

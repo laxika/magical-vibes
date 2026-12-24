@@ -185,3 +185,21 @@ begins in the turn. A skipped step is proceeded past as though it didn't exist (
 `UpcomingPhases.inAddedStep()`, so when the ordinary upkeep was skipped (Eon Hub, gone by combat) and an additional one follows (Obeka, Splitter of Seconds;
 Sphinx of the Second Sun), Paradox Haze doesn't trigger in it. Likely fix: the condition is true when this turn's history has no earlier
 `StepEvent(UPKEEP)` of that player; fits entry 90 (per-turn facts from the `TurnHistory`), like `endStepsThisTurn`.
+
+---
+
+## 689. "Prevent the next N damage" shared by several recipients is used in the engine's order, not as the player divides it
+
+**Found:** 2026-12-24, while the prevention shields became `PreventDamageEffect` data (Divine Deflection, Refraction Trap).
+
+CR 615.7: when two or more sources would damage what a "prevent the next N" shield protects at the same time, the protected player (or the permanent's controller) chooses which damage it prevents. For one recipient the engine asks (`PreventionDivisionSource`). A shield for "you and/or permanents you control" (`PreventedAmount.Next` with `inTotal`) is one budget for several recipients, and when one combat step or one spell damages several of them, it is used up in the order the engine deals the damage, without asking.
+
+Likely fix: let `PreventionDivisionSource` offer the parts of the whole damage event (all recipients the shield covers) and keep each part's share, as it does for one recipient's sources today; the combat step and `DamageSupport.dealAtOnce` both have to ask before the first recipient's damage is dealt.
+
+---
+
+## 690. A creature that "assigns no combat damage" also has its combat damage prevented
+
+**Found:** 2026-12-24, while reading the combat damage prevention paths (`ExileCardsFromGraveyardEffectHandler`).
+
+An effect that says a creature assigns no combat damage is no prevention. The handler marks the creature both as assigning none and as having its combat damage prevented. Assigning none already covers it; the prevention only matters if something were to undo or read the prevention. Likely fix: drop the prevention half, with a test on the card using it.
