@@ -5052,6 +5052,7 @@ public abstract class AiDecisionEngine {
         // temporarily with a restore).
         Card evalCard = card.createRuntimeCopy();
         evalCard.setCastTimeTargetFilter(filter);
+        Predicate<Permanent> validTargets = targetSelector.validPermanentTargets(gameData, evalCard, aiPlayer.getId());
         UUID opponentId = AiUtils.getOpponentId(gameData, aiPlayer.getId());
         for (UUID playerId : new UUID[]{opponentId, aiPlayer.getId()}) {
             if (playerId == null) continue;
@@ -5059,7 +5060,7 @@ public abstract class AiDecisionEngine {
                 if (!card.isAllowSharedTargets() && alreadyChosen.contains(p.getId())) {
                     continue;
                 }
-                if (targetSelector.isValidPermanentTarget(gameData, evalCard, p, aiPlayer.getId())) {
+                if (validTargets.test(p)) {
                     targets.add(p.getId());
                     if (targets.size() == targetLimit) {
                         return targets;

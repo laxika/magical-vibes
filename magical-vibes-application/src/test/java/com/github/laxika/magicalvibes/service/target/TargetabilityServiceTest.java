@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.target;
 
 import com.github.laxika.magicalvibes.cards.a.ArtifactWard;
 import com.github.laxika.magicalvibes.cards.c.CanopyCover;
+import com.github.laxika.magicalvibes.cards.d.Darkpact;
 import com.github.laxika.magicalvibes.cards.g.GaeasRevenge;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -10,7 +11,10 @@ import com.github.laxika.magicalvibes.cards.k.KarplusanStrider;
 import com.github.laxika.magicalvibes.cards.k.KayaBaneOfTheDead;
 import com.github.laxika.magicalvibes.cards.n.NivMizzetGuildpact;
 import com.github.laxika.magicalvibes.cards.p.PeaceTalks;
+import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
+import com.github.laxika.magicalvibes.cards.r.RollingTemblor;
 import com.github.laxika.magicalvibes.cards.r.RunedHalo;
+import com.github.laxika.magicalvibes.cards.r.RunicRepetition;
 import com.github.laxika.magicalvibes.cards.s.ShannaSisaysLegacy;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.v.VeilOfSummer;
@@ -29,6 +33,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -43,9 +48,9 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ArtifactWard.class, CanopyCover.class, GaeasRevenge.class, GrizzlyBears.class, HillGiant.class,
-        IcyManipulator.class, KarplusanStrider.class, KayaBaneOfTheDead.class, NivMizzetGuildpact.class, PeaceTalks.class,
-        RunedHalo.class, ShannaSisaysLegacy.class, Shock.class, VeilOfSummer.class, VoiceOfLaw.class, VoiceOfTruth.class,
+@CardUsed({ArtifactWard.class, CanopyCover.class, Darkpact.class, GaeasRevenge.class, GrizzlyBears.class, HillGiant.class,
+        IcyManipulator.class, KarplusanStrider.class, KayaBaneOfTheDead.class, NivMizzetGuildpact.class, PeaceTalks.class, ProdigalSorcerer.class, RollingTemblor.class,
+        RunedHalo.class, RunicRepetition.class, ShannaSisaysLegacy.class, Shock.class, VeilOfSummer.class, VoiceOfLaw.class, VoiceOfTruth.class,
         WallOfShadows.class})
 @DisplayName("Targetability")
 class TargetabilityServiceTest extends BaseCardTest {
@@ -316,6 +321,103 @@ class TargetabilityServiceTest extends BaseCardTest {
             assertThat(reason(bears, trigger(giant, null))).isNull();
             assertThat(harness.getTargetLegalityService().isLegalNewTarget(gd,
                     abilityOf(giant, null, player2.getId()), 0, bears.getId())).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("The targets offered to players and the AI")
+    class OfferedTargets {
+
+        private final ValidTargetService lists = GameTestEngineContext.get().getBean(ValidTargetService.class);
+
+        private ValidTargetsResponse offered(Card card) {
+            return lists.computeValidTargetsForAbility(gd, card, card.getActivatedAbilities().getFirst(), player1.getId(), 0);
+        }
+
+        @Test
+        @DisplayName("A player with protection from the source is offered to neither an ability nor a spell")
+        void playerWithProtection() {
+            Permanent halo = harness.addToBattlefieldAndReturn(player2, new RunedHalo());
+            Permanent sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
+            assertThat(offered(sorcerer.getCard()).validPlayerIds()).contains(player2.getId());
+
+            halo.setChosenName("Prodigal Sorcerer");
+            assertThat(offered(sorcerer.getCard()).validPlayerIds()).containsExactly(player1.getId());
+
+            halo.setChosenName("Shock");
+            assertThat(lists.computeValidTargetsForSpell(gd, new Shock(), player1.getId(), List.of()).validPlayerIds())
+                    .containsExactly(player1.getId());
+        }
+
+        @Test
+        @DisplayName("An ability of a card that isn't a permanent is offered no permanent with protection from the card")
+        void sourceThatIsNoPermanent() {
+            Permanent proRed = addCreatureReady(player2, new VoiceOfLaw());
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            Card card = new ProdigalSorcerer();
+            assertThat(offered(card).validPermanentIds()).containsExactlyInAnyOrder(proRed.getId(), bears.getId());
+
+            card.setColor(CardColor.RED);
+            card.setColors(List.of(CardColor.RED));
+            assertThat(offered(card).validPermanentIds()).containsExactly(bears.getId());
+        }
+
+        @Test
+        @DisplayName("Peace Talks doesn't take the new targets of a triggered ability away")
+        void peaceTalks() {
+            Permanent sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            harness.castFromHand(player1, new PeaceTalks(), "{1}{W}");
+            harness.passBothPriorities();
+
+            assertThat(offered(sorcerer.getCard()).allTargetIds()).isEmpty();
+            ValidTargetsResponse newTargets = lists.computeNewTargetsForAbility(gd,
+                    abilityOf(new HillGiant(), null, player2.getId()), null, player1.getId());
+            assertThat(newTargets.validPermanentIds()).contains(bears.getId());
+            assertThat(newTargets.validPlayerIds()).contains(player2.getId());
+        }
+    }
+
+    @Nested
+    @DisplayName("Castability of a spell that targets a card in exile")
+    class ExileTargets {
+
+        private boolean castable(Card spell) {
+            harness.setHand(player1, List.of(spell));
+            harness.addMana(player1, ManaColor.BLUE, 3);
+            harness.addMana(player1, ManaColor.BLACK, 3);
+            return harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId()).contains(0);
+        }
+
+        @Test
+        @DisplayName("One that needs a target can't be cast without one (CR 601.2c)")
+        void needsATarget() {
+            assertThat(castable(new RunicRepetition())).isFalse();
+            harness.setExile(player1, List.of(new GrizzlyBears()));
+            assertThat(castable(new RunicRepetition())).isFalse();
+            harness.setExile(player1, List.of(new RollingTemblor()));
+            assertThat(castable(new RunicRepetition())).isTrue();
+        }
+
+        @Test
+        @DisplayName("One with up to one target can be cast without any")
+        void upToOneTarget() {
+            Card spell = new RunicRepetition();
+            Card upToOne = new Card();
+            upToOne.setName("Up to One");
+            upToOne.setType(CardType.SORCERY);
+            upToOne.setManaCost("{2}{U}");
+            upToOne.target(0, 1).addSpellEffect(spell.getSpellEffects().getFirst());
+
+            assertThat(castable(upToOne)).isTrue();
+        }
+
+        @Test
+        @DisplayName("One that targets a card in the ante can be cast once there is one")
+        void cardInTheAnte() {
+            assertThat(castable(new Darkpact())).isFalse();
+            gd.addToAnte(player1.getId(), new GrizzlyBears());
+            assertThat(castable(new Darkpact())).isTrue();
         }
     }
 }

@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -188,10 +187,6 @@ import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTarget
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.OwnedPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
@@ -1076,7 +1071,7 @@ public class TargetLegalityService {
                 : null;
         // "Up to one target X and up to one target Y": each target is checked against the distinct
         // slot it fills, which need not be its list position.
-        TargetSource source = abilitySource(gameData, ability, abilityEffects, sourceCard, playerId);
+        TargetSource source = targetabilityService.activatedAbility(gameData, sourceCard, playerId, ability, abilityEffects);
         boolean allSlotsOptional = hasAllOptionalTargetSlots(ability, xValue);
         List<Integer> optionalSlots = allSlotsOptional
                 ? targetGroupAssignmentService.assignOptionalSlots(gameData, perPositionFilters, targetIds,
@@ -1171,14 +1166,6 @@ public class TargetLegalityService {
         validateFlagbearerTargetChoiceForMultiAbility(gameData, source, ability, targetIds, sourceCard, xValue);
     }
 
-    /** What an activated ability of {@code sourceCard} targets with, of the card's own permanent while it has one. */
-    private TargetSource abilitySource(GameData gameData, ActivatedAbility ability, List<CardEffect> abilityEffects,
-                                       Card sourceCard, UUID playerId) {
-        List<TargetFilter> filters = !ability.getMultiTargetFilters().isEmpty() ? ability.getMultiTargetFilters()
-                : ability.getTargetFilter() == null ? List.of() : List.of(ability.getTargetFilter());
-        return targetabilityService.activatedAbility(gameData, sourceCard, null, playerId, abilityEffects, filters);
-    }
-
     private void requireTargetable(GameData gameData, Permanent target, TargetSource source) {
         targetabilityService.reason(gameData, target, source)
                 .ifPresent(reason -> { throw new GameActionException(reason); });
@@ -1265,7 +1252,7 @@ public class TargetLegalityService {
                                                   Zone targetZone,
                                                   Card sourceCard,
                                                   int xValue) {
-        validateAbilityTargeting(gameData, abilitySource(gameData, ability, abilityEffects, sourceCard, playerId),
+        validateAbilityTargeting(gameData, targetabilityService.activatedAbility(gameData, sourceCard, playerId, ability, abilityEffects),
                 ability, targetId, targetZone, sourceCard, xValue, hasCostDerivedManaValueTarget(abilityEffects));
     }
 
@@ -1277,7 +1264,7 @@ public class TargetLegalityService {
                                                                      Zone targetZone,
                                                                      Card sourceCard,
                                                                      int xValue) {
-        validateAbilityTargeting(gameData, abilitySource(gameData, ability, abilityEffects, sourceCard, playerId),
+        validateAbilityTargeting(gameData, targetabilityService.activatedAbility(gameData, sourceCard, playerId, ability, abilityEffects),
                 ability, targetId, targetZone, sourceCard, xValue, false);
     }
 
@@ -5190,110 +5177,6 @@ public class TargetLegalityService {
                         .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.SPELL));
             }
             consumed += Math.max(declaredSize, 0);
-        }
-        return false;
-    }
-
-    Set<CardColor> effectiveSourceColors(GameData gameData, Card sourceCard) {
-        if (sourceCard == null) {
-            return Set.of();
-        }
-        UUID sourcePermanentId = findSourcePermanentIdByCardId(gameData, sourceCard.getId());
-        if (sourcePermanentId != null) {
-            Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, sourcePermanentId);
-            if (sourcePermanent != null) {
-                return Set.copyOf(gameQueryService.getEffectiveColors(gameData, sourcePermanent));
-            }
-        }
-        return gameQueryService.getEffectiveCardColors(gameData, sourceCard);
-    }
-
-    /**
-     * Whether effects such as Detection Tower let {@code sourcePlayerId} target the opponent's permanent as
-     * though it didn't have hexproof. "Hexproof from [quality]" is a hexproof ability, so it is lifted too
-     * (CR 702.11d, 702.11e).
-     */
-    public boolean opponentHexproofLifted(GameData gameData, Permanent target, UUID sourcePlayerId) {
-        return gameQueryService.opponentHexproofLifted(gameData, target, sourcePlayerId);
-    }
-
-    public boolean sourceCanTargetOnlyWalls(Card sourceCard, List<CardEffect> sourceEffects,
-                                            TargetFilter targetFilter) {
-        return sourceCanTargetOnlyWalls(sourceCard, sourceEffects, targetFilter, List.of());
-    }
-
-    public boolean sourceCanTargetOnlyWalls(Card sourceCard, List<CardEffect> sourceEffects,
-                                            TargetFilter targetFilter, List<TargetFilter> targetFilters) {
-        ChooseOneEffect modal = sourceEffects == null ? null : sourceEffects.stream()
-                .filter(ChooseOneEffect::isCastersModal)
-                .map(ChooseOneEffect.class::cast)
-                .findFirst().orElse(null);
-        if (modal == null && sourceCard != null) {
-            modal = sourceCard.getSpellEffects().stream()
-                    .filter(ChooseOneEffect::isCastersModal)
-                    .map(ChooseOneEffect.class::cast)
-                    .findFirst().orElse(null);
-        }
-        if (modal != null) {
-            return modal.options().stream().allMatch(this::modeCanTargetOnlyWalls);
-        }
-
-        List<TargetFilter> allTargetFilters = targetFilters != null && !targetFilters.isEmpty()
-                ? targetFilters
-                : sourceCard == null ? List.of() : sourceCard.getMultiTargetFilters();
-        if (!allTargetFilters.isEmpty()) {
-            return allTargetFilters.stream().allMatch(this::targetFilterCanTargetOnlyWalls);
-        }
-        if (targetFilter != null) {
-            return targetFilterCanTargetOnlyWalls(targetFilter);
-        }
-        if (sourceEffects == null || EffectResolution.allowsPlayerTargets(sourceEffects)) {
-            return false;
-        }
-        return EffectResolution.declaredPermanentRestriction(sourceEffects)
-                .map(this::permanentPredicateAllowsOnlyWalls)
-                .orElse(false);
-    }
-
-    private boolean modeCanTargetOnlyWalls(ChooseOneEffect.ChooseOneOption mode) {
-        if (mode.targetFilters() != null && !mode.targetFilters().isEmpty()) {
-            return mode.targetFilters().stream().allMatch(this::targetFilterCanTargetOnlyWalls);
-        }
-        if (mode.targetFilter() != null) {
-            return targetFilterCanTargetOnlyWalls(mode.targetFilter());
-        }
-        if (EffectResolution.allowsPlayerTargets(mode.effects())) {
-            return false;
-        }
-        return EffectResolution.declaredPermanentRestriction(mode.effects())
-                .map(this::permanentPredicateAllowsOnlyWalls)
-                .orElse(false);
-    }
-
-    private boolean targetFilterCanTargetOnlyWalls(TargetFilter targetFilter) {
-        if (targetFilter instanceof PermanentPredicateTargetFilter filter) {
-            return permanentPredicateAllowsOnlyWalls(filter.predicate());
-        }
-        if (targetFilter instanceof ControlledPermanentPredicateTargetFilter filter) {
-            return permanentPredicateAllowsOnlyWalls(filter.predicate());
-        }
-        return false;
-    }
-
-    private boolean permanentPredicateAllowsOnlyWalls(PermanentPredicate predicate) {
-        if (predicate instanceof PermanentHasSubtypePredicate subtype) {
-            return subtype.subtype() == CardSubtype.WALL;
-        }
-        if (predicate instanceof PermanentHasAnySubtypePredicate subtypes) {
-            return subtypes.subtypes().size() == 1 && subtypes.subtypes().contains(CardSubtype.WALL);
-        }
-        if (predicate instanceof PermanentAllOfPredicate allOf) {
-            return !allOf.predicates().isEmpty()
-                    && allOf.predicates().stream().anyMatch(this::permanentPredicateAllowsOnlyWalls);
-        }
-        if (predicate instanceof PermanentAnyOfPredicate anyOf) {
-            return !anyOf.predicates().isEmpty()
-                    && anyOf.predicates().stream().allMatch(this::permanentPredicateAllowsOnlyWalls);
         }
         return false;
     }

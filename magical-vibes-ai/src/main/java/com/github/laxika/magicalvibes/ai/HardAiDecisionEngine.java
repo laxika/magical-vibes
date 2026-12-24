@@ -951,12 +951,12 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
     /**
      * Checks whether a removal spell's effects can remove a specific creature.
      * Whether the AI may target the creature is the engine's answer
-     * ({@link SpellEvaluator#canTargetWithRemoval}: hexproof, shroud, protection, "can't be
+     * ({@link SpellEvaluator#removalTargets}: hexproof, shroud, protection, "can't be
      * chosen", the spell's target filter); the effects then account for indestructible and
      * damage vs toughness.
      */
     private boolean canEffectRemoveCreature(GameData gameData, Card spell, Permanent creature) {
-        if (!spellEvaluator.canTargetWithRemoval(gameData, spell, creature, aiPlayer.getId())) return false;
+        if (!spellEvaluator.removalTargets(gameData, spell, aiPlayer.getId()).test(creature)) return false;
 
         for (CardEffect effect : spell.getCastingCostsAndSpellEffects()) {
             if (canSingleEffectRemoveCreature(gameData, spell, effect, creature)) return true;

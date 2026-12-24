@@ -39,6 +39,8 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
+import com.github.laxika.magicalvibes.service.target.TargetSource;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggerIndex;
@@ -127,6 +129,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Estimates the board evaluation delta from casting a specific card.
@@ -139,6 +142,7 @@ public class SpellEvaluator {
     private final AmountEvaluationService amountEvaluationService;
     private final BoardEvaluator boardEvaluator;
     private final ManaSpendRules manaSpendRules;
+    private final TargetabilityService targetabilityService;
     private final ValidTargetService validTargetService;
     private final TriggerIndex triggerIndex;
 
@@ -163,6 +167,7 @@ public class SpellEvaluator {
         this.gameQueryService = gameQueryService;
         this.boardEvaluator = boardEvaluator;
         this.manaSpendRules = manaSpendRules;
+        this.targetabilityService = new TargetabilityService(gameQueryService);
         this.validTargetService = validTargetService;
         this.triggerIndex = new TriggerIndex(gameQueryService, new GrantedTriggeredAbilitySupport(gameQueryService),
                 predicateEvaluationService);
@@ -1846,7 +1851,7 @@ public class SpellEvaluator {
      * exile (1.1x) edges destroy (1.0x) because it dodges regeneration/death triggers, while
      * bounce (0.6x) is temporary. These are the exact factors the former per-type branches used.
      * <p>
-     * Only creatures the engine lets the AI target count ({@link #canTargetWithRemoval}), each less what its ward
+     * Only creatures the engine lets the AI target count ({@link #removalTargets}), each less what its ward
      * costs the AI ({@link #wardCost}).
      * When the opponent has no legal target but the AI does, a mandatory-target removal would be
      * forced onto the AI's own board, so the least valuable own legal creature is scored as a
@@ -1862,7 +1867,7 @@ public class SpellEvaluator {
 
         List<Permanent> legalOppTargets = oppBattlefield.stream()
                 .filter(p -> gameQueryService.isCreature(gameData, p))
-                .filter(p -> canTargetWithRemoval(gameData, card, p, aiPlayerId))
+                .filter(removalTargets(gameData, card, aiPlayerId))
                 .toList();
         if (!legalOppTargets.isEmpty()) {
             double best = legalOppTargets.stream()
@@ -1879,7 +1884,7 @@ public class SpellEvaluator {
         List<Permanent> aiBattlefield = gameData.playerBattlefields.getOrDefault(aiPlayerId, List.of());
         double forcedOwnLoss = aiBattlefield.stream()
                 .filter(p -> gameQueryService.isCreature(gameData, p))
-                .filter(p -> canTargetWithRemoval(gameData, card, p, aiPlayerId))
+                .filter(removalTargets(gameData, card, aiPlayerId))
                 .mapToDouble(p -> boardEvaluator.creatureThreatScore(gameData, p, aiPlayerId, opponentId))
                 .min()
                 .orElse(0);
@@ -1887,22 +1892,25 @@ public class SpellEvaluator {
     }
 
     /**
-     * Whether {@code controllerId} could choose {@code target} for {@code source}'s removal, answered by the engine's
-     * own targeting rules (shroud, hexproof and what lifts it, protection, "can't be chosen", the source's target
-     * filter, and the rest the cast and the UI check). An instant or sorcery is checked as the spell that targets; any
-     * other card removes through its own enters trigger, so it is checked as that triggered ability. {@code source} is
-     * null on the activated-ability path, which doesn't know its source, so only the target's own protection from
-     * being chosen by the controller (shroud, hexproof, "can't be chosen") applies.
+     * The permanents {@code controllerId} could choose for {@code source}'s removal, answered by the engine's own
+     * targeting rules (shroud, hexproof and what lifts it, protection, "can't be chosen", the source's target filter, and
+     * the rest the cast and the UI check). An instant or sorcery is checked as the spell that targets; any other card
+     * removes through its own enters trigger, so it is checked as that triggered ability. {@code source} is null on the
+     * activated-ability path, which doesn't know its source: then only what stops an ability whatever its source counts.
      */
-    public boolean canTargetWithRemoval(GameData gameData, Card source, Permanent target, UUID controllerId) {
+    public Predicate<Permanent> removalTargets(GameData gameData, Card source, UUID controllerId) {
         if (source == null) {
-            return !validTargetService.isBlockedByHexproofOrGrantedEffect(gameData, target, controllerId);
+            TargetSource ability = targetabilityService.activatedAbility(gameData, null, null, controllerId, List.of(),
+                    List.of());
+            return target -> targetabilityService.reason(gameData, target, ability).isEmpty();
         }
         if (source.hasType(CardType.INSTANT) || source.hasType(CardType.SORCERY)) {
-            return validTargetService.canPermanentBeTargetedBySpell(gameData, target, source, controllerId);
+            TargetSource spell = targetabilityService.spell(gameData, source, controllerId);
+            return target -> validTargetService.canPermanentBeTargetedBySpell(gameData, target, spell);
         }
-        return validTargetService.isValidTriggeredAbilityPermanentTarget(gameData, source,
-                source.getOwnEntryEffects(), source.getTargetFilter(), target, controllerId);
+        TargetSource trigger = targetabilityService.triggeredAbility(gameData, source, (UUID) null, controllerId,
+                source.getOwnEntryEffects(), source.getTargetFilter());
+        return target -> validTargetService.isValidTriggeredAbilityPermanentTarget(gameData, trigger, target);
     }
 
     /**

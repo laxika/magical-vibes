@@ -310,10 +310,9 @@ public class TriggeredAbilityQueueService {
             // A player filter of the ability ("target opponent previously dealt damage by it") judges the players.
             if (abilityTargetFilter instanceof com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter
                     || abilityTargetFilter instanceof com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter) {
-                List<UUID> legalPlayers = validTargetService.filterValidPlayerTargetsChosenBy(gameData,
+                List<UUID> legalPlayers = validTargetService.playersMatchingFilter(gameData,
                         abilityTargetFilter, candidateTargets.stream().filter(gameData.playerIds::contains).toList(),
-                        choosingPlayerId, pending.controllerId(), pending.sourcePermanentId(),
-                        pending.triggeringPlayerId());
+                        choosingPlayerId, pending.sourcePermanentId(), pending.triggeringPlayerId());
                 candidateTargets.removeIf(id -> gameData.playerIds.contains(id) && !legalPlayers.contains(id));
             }
             candidateTargets.addAll(result.validGraveyardCardIds());

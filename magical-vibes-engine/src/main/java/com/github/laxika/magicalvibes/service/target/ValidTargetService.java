@@ -8,14 +8,12 @@ import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristics
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
@@ -52,6 +50,7 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.OwnedPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.filter.PlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
@@ -308,6 +307,7 @@ public class ValidTargetService {
                     card.getMinTargets(), card.getMaxTargets(), "Select a stack target for " + card.getName());
         }
 
+        TargetSource source = targetabilityService.spell(gameData, card, controllerId);
         if (allowedTargets.contains(TargetType.PERMANENT)) {
             // Determine per-position filter for multi-target spells; a chosen mode's
             // filter override plays the same role for modal spells.
@@ -315,12 +315,11 @@ public class ValidTargetService {
                     ? targetFilters.get(positionIndex)
                     : modeFilter;
 
-            if (!gameQueryService.isPeaceTalksActive(gameData)) {
             List<CardEffect> effectiveSpellEffects = spellEffects;
             gameData.forEachPermanent((playerId, perm) -> {
                 if (excludeIds.contains(perm.getId())) return;
-                if (isValidPermanentTarget(gameData, card, perm, controllerId, isMultiTarget, positionFilter,
-                        effectiveSpellEffects, xValue, kicked)) {
+                if (isValidPermanentTarget(gameData, source, perm, isMultiTarget, positionFilter, effectiveSpellEffects,
+                        xValue, kicked)) {
                     validPermanentIds.add(perm.getId());
                 }
             });
@@ -337,8 +336,8 @@ public class ValidTargetService {
                     List<UUID> trial = new ArrayList<>(selected);
                     trial.add(perm.getId());
                     if (card.getTargetGroups().stream().anyMatch(group ->
-                            isValidPermanentTarget(gameData, card, perm, controllerId, true,
-                                    group.getFilter(), groupSpellEffects, xValue, kicked))
+                            isValidPermanentTarget(gameData, source, perm, true, group.getFilter(),
+                                    groupSpellEffects, xValue, kicked))
                             && targetLegalityService.fitsOptionalPermanentTargetGroups(
                             gameData, card, controllerId, trial)) {
                         validPermanentIds.add(perm.getId());
@@ -484,7 +483,6 @@ public class ValidTargetService {
                 validPermanentIds.removeIf(id ->
                         selectedControllers.contains(gameQueryService.findPermanentController(gameData, id)));
             }
-            }
         }
 
         if (allowedTargets.contains(TargetType.PLAYER)) {
@@ -501,14 +499,13 @@ public class ValidTargetService {
                         : card.doesPositionAllowPlayerTargets(positionIndex, Boolean.TRUE.equals(kicked));
             }
 
-            if (positionAllowsPlayers && !gameQueryService.isPeaceTalksActive(gameData)) {
+            if (positionAllowsPlayers) {
                 for (UUID playerId : gameData.playerIds) {
                     if (excludeIds.contains(playerId)) continue;
                     TargetFilter playerFilter = isMultiTarget && positionIndex < targetFilters.size()
                             ? targetFilters.get(positionIndex)
                             : modeFilter != null ? modeFilter : card.getTargetFilter(Boolean.TRUE.equals(kicked));
-                    if (isValidPlayerTarget(gameData, playerFilter,
-                            playerId, controllerId, null, card)) {
+                    if (isValidPlayerTarget(gameData, source, playerFilter, playerId, controllerId, null, null)) {
                         validPlayerIds.add(playerId);
                     }
                 }
@@ -815,8 +812,10 @@ public class ValidTargetService {
                 }
             }
         }
-        return computeValidTargetsForAbility(gameData, sourceCard, targeting, controllerId, permanentIndex, List.of(),
-                entry.getXValue());
+        TargetSource source = targetabilityService.of(gameData, entry, targeting.getTargetFilter())
+                .withEffects(targetingEffects(targeting, entry.getXValue()));
+        return computeValidTargetsForAbility(gameData, source, sourceCard, targeting, controllerId, permanentIndex,
+                List.of(), entry.getXValue());
     }
 
     /**
@@ -827,7 +826,25 @@ public class ValidTargetService {
      * among its targets takes no more of them than that amount, each getting at least one (CR 601.2d).
      */
     public ValidTargetsResponse computeValidTargetsForAbility(GameData gameData, Card sourceCard, ActivatedAbility ability, UUID controllerId, int permanentIndex, List<UUID> alreadySelectedIds, Integer xValue) {
-        ValidTargetsResponse valid = enumerateTargetsForAbility(gameData, sourceCard, ability, controllerId,
+        TargetSource source = targetabilityService.activatedAbility(gameData, sourceCard, controllerId, ability,
+                targetingEffects(ability, xValue));
+        return computeValidTargetsForAbility(gameData, source, sourceCard, ability, controllerId, permanentIndex,
+                alreadySelectedIds, xValue);
+    }
+
+    /** The effects that declare the targets of {@code ability}: those of its mode when {@code xValue} chooses one. */
+    private static List<CardEffect> targetingEffects(ActivatedAbility ability, Integer xValue) {
+        return ability.isModalChoiceAtActivation() && xValue != null
+                ? EffectResolution.resolveEffects(ability.getEffects(), null,
+                ability.modalEffectAtActivation().decodeModeIndices(xValue).getFirst())
+                : ability.getEffects();
+    }
+
+    private ValidTargetsResponse computeValidTargetsForAbility(GameData gameData, TargetSource source, Card sourceCard,
+                                                               ActivatedAbility ability, UUID controllerId,
+                                                               int permanentIndex, List<UUID> alreadySelectedIds,
+                                                               Integer xValue) {
+        ValidTargetsResponse valid = enumerateTargetsForAbility(gameData, source, sourceCard, ability, controllerId,
                 permanentIndex, alreadySelectedIds, xValue);
         AbilityDivision division = AbilityDivision.of(ability.getEffects());
         return division == null ? valid
@@ -857,15 +874,14 @@ public class ValidTargetService {
         return new ValidTargetsResponse(permanentIds, playerIds, minTargets, maxTargets, "Select targets for " + sourceCard.getName() + " ability");
     }
 
-    private ValidTargetsResponse enumerateTargetsForAbility(GameData gameData, Card sourceCard, ActivatedAbility ability, UUID controllerId, int permanentIndex, List<UUID> alreadySelectedIds, Integer xValue) {
+    private ValidTargetsResponse enumerateTargetsForAbility(GameData gameData, TargetSource source, Card sourceCard,
+                                                            ActivatedAbility ability, UUID controllerId,
+                                                            int permanentIndex, List<UUID> alreadySelectedIds,
+                                                            Integer xValue) {
         List<UUID> validPermanentIds = new ArrayList<>();
         List<UUID> validPlayerIds = new ArrayList<>();
         List<UUID> validGraveyardCardIds = new ArrayList<>();
-        List<CardEffect> targetingEffects = ability.getEffects();
-        if (ability.isModalChoiceAtActivation() && xValue != null) {
-            targetingEffects = EffectResolution.resolveEffects(
-                    targetingEffects, null, ability.modalEffectAtActivation().decodeModeIndices(xValue).getFirst());
-        }
+        List<CardEffect> targetingEffects = source.effects();
         // A mode chosen at activation takes the place of X, so such an ability's restrictions have none to read.
         Integer targetXValue = ability.isModalChoiceAtActivation() ? null : xValue;
         Set<UUID> excludeIds = alreadySelectedIds != null && !alreadySelectedIds.isEmpty()
@@ -882,14 +898,14 @@ public class ValidTargetService {
         }
 
         if (EffectResolution.needsSpellTarget(targetingEffects)) {
-            Permanent source = abilitySourcePermanentId == null ? null
+            Permanent sourcePermanent = abilitySourcePermanentId == null ? null
                     : gameQueryService.findPermanentById(gameData, abilitySourcePermanentId);
             TargetFilter stackFilter =
                     TargetLegalityService.stackTargetFilter(ability.getTargetFilter(), targetingEffects);
             List<UUID> stackIds = gameData.stack.stream().map(com.github.laxika.magicalvibes.model.StackEntry::getTargetableId)
                     .filter(id -> !excludeIds.contains(id))
                     .filter(id -> targetLegalityService.checkSpellTargetOnStack(gameData, id,
-                            stackFilter, controllerId, source, xValue, null, ability.getGainLink()).isEmpty()).toList();
+                            stackFilter, controllerId, sourcePermanent, xValue, null, ability.getGainLink()).isEmpty()).toList();
             return new ValidTargetsResponse(stackIds, List.of(), List.of(), List.of(),
                     ability.getMinTargets(), ability.getMaxTargets(), "Select a stack target for " + sourceCard.getName());
         }
@@ -932,18 +948,16 @@ public class ValidTargetService {
 
             if (positionFilter instanceof PlayerPredicateTargetFilter) {
                 // Player-targeting position: add valid players
-                if (!gameQueryService.isPeaceTalksActive(gameData)) {
                 boolean opponentSelectionOnly = ability.getOpponentChosenTargetIndex() == 1 && positionIndex == 0;
                 for (UUID playerId : gameData.playerIds) {
                     if (excludeIds.contains(playerId)) continue;
                     if (opponentSelectionOnly
-                            ? matchesPlayerPredicateFilter(gameData, positionFilter, playerId, controllerId,
-                            abilitySourcePermanentId, ability.getGainLink())
-                            : isValidPlayerTarget(gameData, positionFilter, playerId, controllerId,
-                            abilitySourcePermanentId, sourceCard, controllerId, null, ability.getGainLink())) {
+                            ? matchesPlayerFilter(gameData, positionFilter, playerId, controllerId,
+                            abilitySourcePermanentId, null, ability.getGainLink())
+                            : isValidPlayerTarget(gameData, source, positionFilter, playerId, controllerId,
+                            abilitySourcePermanentId, ability.getGainLink())) {
                         validPlayerIds.add(playerId);
                     }
-                }
                 }
             } else if (positionFilter instanceof GraveyardCardPredicateTargetFilter graveyardFilter) {
                 validGraveyardCardIds.addAll(computeValidGraveyardTargetsForFilter(
@@ -955,23 +969,19 @@ public class ValidTargetService {
                 // "Target player or planeswalker" position (Chandra, Pyromaster +1): players
                 // matching the filter's player predicate alongside permanents matching its
                 // permanent predicate.
-                if (!gameQueryService.isPeaceTalksActive(gameData)) {
                 for (UUID playerId : gameData.playerIds) {
                     if (excludeIds.contains(playerId)) continue;
-                    if (isValidPlayerTarget(gameData, anyFilter, playerId, controllerId,
-                            abilitySourcePermanentId, sourceCard, controllerId, null, ability.getGainLink())) {
+                    if (isValidPlayerTarget(gameData, source, anyFilter, playerId, controllerId,
+                            abilitySourcePermanentId, ability.getGainLink())) {
                         validPlayerIds.add(playerId);
                     }
                 }
-                }
-                if (!gameQueryService.isPeaceTalksActive(gameData)) {
                 gameData.forEachPermanent((playerId, perm) -> {
                     if (excludeIds.contains(perm.getId())) return;
-                    if (isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, positionFilter, targetXValue)) {
+                    if (isValidAbilityPermanentTarget(gameData, source, ability, perm, positionFilter, targetXValue)) {
                         validPermanentIds.add(perm.getId());
                     }
                 });
-                }
             } else {
                 // An unfiltered position is restricted by what the ability's own effects declare —
                 // "each of up to N targets" (Chandra, the Firebrand −6) declares "any target"
@@ -994,17 +1004,15 @@ public class ValidTargetService {
                             validGraveyardCardIds);
                 }
                 if (unfiltered && (effectAllowsPlayerTargets
-                        || filterAllowsPlayerTargets && !effectsDeclareTarget)
-                        && !gameQueryService.isPeaceTalksActive(gameData)) {
+                        || filterAllowsPlayerTargets && !effectsDeclareTarget)) {
                     for (UUID playerId : gameData.playerIds) {
                         if (excludeIds.contains(playerId)) continue;
-                        if (isValidPlayerTarget(gameData, ability.getTargetFilter(), playerId, controllerId,
-                                abilitySourcePermanentId, sourceCard, controllerId, null, ability.getGainLink())) {
+                        if (isValidPlayerTarget(gameData, source, ability.getTargetFilter(), playerId, controllerId,
+                                abilitySourcePermanentId, ability.getGainLink())) {
                             validPlayerIds.add(playerId);
                         }
                     }
                 }
-                if (!gameQueryService.isPeaceTalksActive(gameData)) {
                 gameData.forEachPermanent((playerId, perm) -> {
                     if (excludeIds.contains(perm.getId())) return;
                     if (declared != null && !targetPredicateEvaluationService.matchesPermanent(
@@ -1013,11 +1021,10 @@ public class ValidTargetService {
                                     .withGainLink(ability.getGainLink()))) {
                         return;
                     }
-                    if (isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, positionFilter, targetXValue)) {
+                    if (isValidAbilityPermanentTarget(gameData, source, ability, perm, positionFilter, targetXValue)) {
                         validPermanentIds.add(perm.getId());
                     }
                 });
-                }
             }
 
             // All-optional slots ("up to one target artifact, up to one target creature, and up to one
@@ -1027,20 +1034,17 @@ public class ValidTargetService {
                     TargetGroupAssignmentService::isPermanentGroupFilter)) {
                 List<UUID> selected = alreadySelectedIds != null ? alreadySelectedIds : List.of();
                 validPermanentIds.clear();
-                if (!gameQueryService.isPeaceTalksActive(gameData)) {
-                    gameData.forEachPermanent((playerId, perm) -> {
-                        if (excludeIds.contains(perm.getId())) return;
-                        List<UUID> trial = new ArrayList<>(selected);
-                        trial.add(perm.getId());
-                        if (ability.getMultiTargetFilters().stream().anyMatch(slotFilter ->
-                                isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId,
-                                        slotFilter, targetXValue))
-                                && targetLegalityService.fitsOptionalTargetSlots(
-                                gameData, ability, sourceCard, controllerId, trial)) {
-                            validPermanentIds.add(perm.getId());
-                        }
-                    });
-                }
+                gameData.forEachPermanent((playerId, perm) -> {
+                    if (excludeIds.contains(perm.getId())) return;
+                    List<UUID> trial = new ArrayList<>(selected);
+                    trial.add(perm.getId());
+                    if (ability.getMultiTargetFilters().stream().anyMatch(slotFilter ->
+                            isValidAbilityPermanentTarget(gameData, source, ability, perm, slotFilter, targetXValue))
+                            && targetLegalityService.fitsOptionalTargetSlots(
+                            gameData, ability, sourceCard, controllerId, trial)) {
+                        validPermanentIds.add(perm.getId());
+                    }
+                });
             }
 
             // Cross-target restriction (Chandra, Pyromaster +1): later positions may only choose
@@ -1180,16 +1184,16 @@ public class ValidTargetService {
         if (targetsPermanent) {
             gameData.forEachPermanent((playerId, perm) -> {
                 if ((!targetsBlockingThis || isCreatureBlocking(gameData, perm, sourcePermanentId))
-                        && isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, null, targetXValue)) {
+                        && isValidAbilityPermanentTarget(gameData, source, ability, perm, null, targetXValue)) {
                     validPermanentIds.add(perm.getId());
                 }
             });
         }
 
-        if (targetsPlayer && !gameQueryService.isPeaceTalksActive(gameData)) {
+        if (targetsPlayer) {
             for (UUID playerId : gameData.playerIds) {
-                if (isValidPlayerTarget(gameData, ability.getTargetFilter(), playerId, controllerId,
-                        abilitySourcePermanentId, sourceCard, controllerId, null, ability.getGainLink())) {
+                if (isValidPlayerTarget(gameData, source, ability.getTargetFilter(), playerId, controllerId,
+                        abilitySourcePermanentId, ability.getGainLink())) {
                     validPlayerIds.add(playerId);
                 }
             }
@@ -1419,14 +1423,14 @@ public class ValidTargetService {
     }
 
     /**
-     * Full permanent-target validation for a spell — the same logic used by
-     * {@link #computeValidTargetsForSpell} (and therefore the frontend UI).
-     * Includes protection/hexproof/shroud, the spell's TargetFilter, and the
-     * "any target = creature/planeswalker/player" restriction.
+     * Full permanent-target validation for {@code spell}, a spell being cast — the same logic used by
+     * {@link #computeValidTargetsForSpell} (and therefore the frontend UI): whether it may target the permanent at all
+     * ({@link TargetabilityService}), the spell's TargetFilter, and the "any target = creature/planeswalker/player"
+     * restriction.
      */
-    public boolean isValidSpellPermanentTarget(GameData gameData, Card card, Permanent perm, UUID controllerId) {
-        boolean isMultiTarget = card.getMaxTargets() > 1;
-        return isValidPermanentTarget(gameData, card, perm, controllerId, isMultiTarget, null);
+    public boolean isValidSpellPermanentTarget(GameData gameData, TargetSource spell, Permanent perm) {
+        return isValidPermanentTarget(gameData, spell, perm, spell.card().getMaxTargets() > 1, null,
+                spell.card().getCastingCostsAndSpellEffects(), null, null);
     }
 
     /**
@@ -1434,105 +1438,49 @@ public class ValidTargetService {
      * Uses the given positionFilter instead of the card's global targetFilter, so each
      * target group's filter is checked independently.
      */
-    public boolean isValidMultiTargetPermanent(GameData gameData, Card card, Permanent perm, UUID controllerId, TargetFilter positionFilter) {
-        return isValidPermanentTarget(gameData, card, perm, controllerId, true, positionFilter);
+    public boolean isValidMultiTargetPermanent(GameData gameData, TargetSource spell, Permanent perm,
+                                               TargetFilter positionFilter) {
+        return isValidPermanentTarget(gameData, spell, perm, true, positionFilter,
+                spell.card().getCastingCostsAndSpellEffects(), null, null);
     }
 
-    /**
-     * Checks whether a permanent can legally be targeted by a spell cast by the given controller.
-     * Evaluates shroud, hexproof, CantBeTargetOfSpellsOrAbilities, protection from color,
-     * protection from card types, cant-be-targeted-by-spell-color, and the spell's TargetFilter.
-     */
-    public boolean canPermanentBeTargetedBySpell(GameData gameData, Permanent perm, Card spellCard, UUID castingPlayerId) {
-        return canPermanentBeTargetedBySpell(gameData, perm, spellCard, castingPlayerId, null);
+    /** As {@link #isValidMultiTargetPermanent}, for a player. */
+    public boolean isValidMultiTargetPlayer(GameData gameData, TargetSource spell, UUID playerId,
+                                            TargetFilter positionFilter) {
+        return isValidPlayerTarget(gameData, spell, positionFilter, playerId, spell.controllerId(), null, null);
     }
 
-    /** As above, evaluating an X-dependent target filter at {@code xValue} ({@code null} means X = 0). */
-    public boolean canPermanentBeTargetedBySpell(GameData gameData, Permanent perm, Card spellCard,
-                                                 UUID castingPlayerId, Integer xValue) {
-        return canPermanentBeTargetedBySpell(gameData, perm, spellCard, castingPlayerId, xValue, null, false);
+    /** Whether {@code spell} may target the permanent and its card's TargetFilter accepts it. */
+    public boolean canPermanentBeTargetedBySpell(GameData gameData, Permanent perm, TargetSource spell) {
+        return targetabilityService.reason(gameData, perm, spell).isEmpty()
+                && passesSpellFilter(gameData, spell, perm, spell.card().getTargetFilter(false), null, null, false);
     }
 
-    private boolean canPermanentBeTargetedBySpell(GameData gameData, Permanent perm, Card spellCard,
-                                                  UUID castingPlayerId, Integer xValue, Boolean kicked) {
-        return canPermanentBeTargetedBySpell(gameData, perm, spellCard, castingPlayerId, xValue, kicked, false);
-    }
-
-    private boolean canPermanentBeTargetedBySpell(GameData gameData, Permanent perm, Card spellCard,
-                                                  UUID castingPlayerId, Integer xValue, Boolean kicked,
-                                                  boolean teamworkCostPaid) {
-        // Structural targeting rules (protection, can't-be-targeted, shroud, hexproof, hexproof-from-color)
-        // are owned by the shared spell-target core; enumeration adds only the card's TargetFilter.
-        if (!canPermanentBeTargetedBySpellCore(gameData, perm, spellCard, castingPlayerId)) {
-            return false;
-        }
-
-        // Card's TargetFilter
-        if (!passesTargetFilter(gameData, targetFilterForKickedCast(spellCard.getTargetFilter(
-                        Boolean.TRUE.equals(kicked)), kicked,
-                        teamworkCostPaid),
-                perm, spellCard.getId(), castingPlayerId, xValue)) {
-            return false;
-        }
-
-        return true;
-    }
-
-    private boolean isValidPermanentTarget(GameData gameData, Card card, Permanent perm, UUID controllerId,
-                                            boolean isMultiTarget, TargetFilter positionFilter) {
-        return isValidPermanentTarget(gameData, card, perm, controllerId, isMultiTarget, positionFilter,
-                card.getCastingCostsAndSpellEffects());
-    }
-
-    private boolean isValidPermanentTarget(GameData gameData, Card card, Permanent perm, UUID controllerId,
-                                            boolean isMultiTarget, TargetFilter positionFilter,
-                                            List<CardEffect> spellEffects) {
-        return isValidPermanentTarget(gameData, card, perm, controllerId, isMultiTarget, positionFilter,
-                spellEffects, null);
-    }
-
-    private boolean isValidPermanentTarget(GameData gameData, Card card, Permanent perm, UUID controllerId,
-                                            boolean isMultiTarget, TargetFilter positionFilter,
-                                            List<CardEffect> spellEffects, Integer xValue) {
-        return isValidPermanentTarget(gameData, card, perm, controllerId, isMultiTarget, positionFilter,
-                spellEffects, xValue, null);
-    }
-
-    private boolean isValidPermanentTarget(GameData gameData, Card card, Permanent perm, UUID controllerId,
-                                            boolean isMultiTarget, TargetFilter positionFilter,
-                                            List<CardEffect> spellEffects, Integer xValue, Boolean kicked) {
-        if (hasTeamworkCost(card) && hasAvailableTeamworkPayment(gameData, card, controllerId)) {
-            return isValidPermanentTarget(gameData, card, perm, controllerId, isMultiTarget, positionFilter,
+    private boolean isValidPermanentTarget(GameData gameData, TargetSource spell, Permanent perm,
+                                           boolean isMultiTarget, TargetFilter positionFilter,
+                                           List<CardEffect> spellEffects, Integer xValue, Boolean kicked) {
+        if (hasTeamworkCost(spell.card())
+                && hasAvailableTeamworkPayment(gameData, spell.card(), spell.controllerId())) {
+            return isValidPermanentTarget(gameData, spell, perm, isMultiTarget, positionFilter,
                     spellEffects, xValue, kicked, false)
-                    || isValidPermanentTarget(gameData, card, perm, controllerId, isMultiTarget, positionFilter,
+                    || isValidPermanentTarget(gameData, spell, perm, isMultiTarget, positionFilter,
                     spellEffects, xValue, kicked, true);
         }
-        return isValidPermanentTarget(gameData, card, perm, controllerId, isMultiTarget, positionFilter,
+        return isValidPermanentTarget(gameData, spell, perm, isMultiTarget, positionFilter,
                 spellEffects, xValue, kicked, false);
     }
 
-    private boolean isValidPermanentTarget(GameData gameData, Card card, Permanent perm, UUID controllerId,
-                                            boolean isMultiTarget, TargetFilter positionFilter,
-                                            List<CardEffect> spellEffects, Integer xValue, Boolean kicked,
-                                            boolean teamworkCostPaid) {
-        // For multi-target spells with per-position filters, use protection/hexproof checks
-        // but skip the global targetFilter from canPermanentBeTargetedBySpell, since the
-        // per-position filter below handles type restriction for each target group.
-        if (positionFilter != null) {
-            if (!canPermanentBeTargetedBySpellCore(gameData, perm, card, controllerId)) {
-                return false;
-            }
-        } else {
-            if (!canPermanentBeTargetedBySpell(gameData, perm, card, controllerId, xValue, kicked,
-                    teamworkCostPaid)) {
-                return false;
-            }
-        }
-
-        // Per-position filter for multi-target spells
-        if (!passesTargetFilter(gameData, targetFilterForKickedCast(positionFilter, kicked,
-                        teamworkCostPaid),
-                perm, card.getId(), controllerId, xValue)) {
+    private boolean isValidPermanentTarget(GameData gameData, TargetSource spell, Permanent perm,
+                                           boolean isMultiTarget, TargetFilter positionFilter,
+                                           List<CardEffect> spellEffects, Integer xValue, Boolean kicked,
+                                           boolean teamworkCostPaid) {
+        Card card = spell.card();
+        UUID controllerId = spell.controllerId();
+        TargetFilter cardFilter = card.getTargetFilter(Boolean.TRUE.equals(kicked));
+        // A position's filter takes the place of the card's own, each target group having its own type restriction.
+        if (targetabilityService.reason(gameData, perm, spell).isPresent()
+                || !passesSpellFilter(gameData, spell, perm, positionFilter != null ? positionFilter : cardFilter,
+                xValue, kicked, teamworkCostPaid)) {
             return false;
         }
 
@@ -1540,7 +1488,7 @@ public class ValidTargetService {
         // target" (CR 115.4: a creature, player, planeswalker or battle — battles are not modelled
         // yet) is one such declaration, evaluated layer-aware through the shared predicate
         // hierarchy (CR 613.1d).
-        if (card.getTargetFilter(Boolean.TRUE.equals(kicked)) == null && positionFilter == null) {
+        if (cardFilter == null && positionFilter == null) {
             PermanentPredicate declared =
                     EffectResolution.declaredPermanentRestriction(spellEffects).orElse(null);
             if (declared != null) {
@@ -1571,78 +1519,21 @@ public class ValidTargetService {
         return true;
     }
 
-    /**
-     * Core targeting checks (protection, hexproof, shroud) without the global TargetFilter check.
-     * Used by multi-target spells where per-position filters handle type restriction.
-     */
-    private boolean canPermanentBeTargetedBySpellCore(GameData gameData, Permanent perm, Card spellCard, UUID castingPlayerId) {
-        return targetabilityService.reason(gameData, perm,
-                targetabilityService.spell(gameData, spellCard, castingPlayerId)).isEmpty();
+    private boolean passesSpellFilter(GameData gameData, TargetSource spell, Permanent perm, TargetFilter filter,
+                                      Integer xValue, Boolean kicked, boolean teamworkCostPaid) {
+        return passesTargetFilter(gameData, targetFilterForKickedCast(filter, kicked, teamworkCostPaid), perm,
+                spell.card().getId(), spell.controllerId(), xValue, null);
     }
 
     /**
-     * Filters a list of candidate players down to those legal under the given target filter.
-     * Used by the upkeep player-target pipeline so that "target opponent" triggers
-     * (e.g. Nath of the Gilt-Leaf) do not offer the controller as a valid target.
-     * A {@code null} filter leaves the candidates unrestricted (e.g. Bloodgift Demon's "target player").
+     * Those of {@code candidates}, players an ability may target, that its {@code targetFilter} accepts, read from the
+     * side of {@code chooserId}, who chooses its targets. {@code triggeringPlayerId} is the player its trigger event was
+     * about, which "another target player" ({@code PlayerOtherThanTriggeringPlayerPredicate}) excludes.
      */
-    public List<UUID> filterValidPlayerTargets(GameData gameData, TargetFilter targetFilter, List<UUID> candidates, UUID controllerId) {
-        return filterValidPlayerTargets(gameData, targetFilter, candidates, controllerId, null);
-    }
-
-    public List<UUID> filterValidPlayerTargets(GameData gameData, TargetFilter targetFilter,
-                                               List<UUID> candidates, UUID controllerId,
-                                               UUID sourcePermanentId) {
-        return filterValidPlayerTargets(gameData, targetFilter, candidates, controllerId, sourcePermanentId, null);
-    }
-
-    /**
-     * Event-aware variant for a triggered ability's target choice: {@code triggeringPlayerId} is the player its event
-     * was about, which a filter's "another target player" ({@code PlayerOtherThanTriggeringPlayerPredicate}) excludes.
-     */
-    public List<UUID> filterValidPlayerTargets(GameData gameData, TargetFilter targetFilter,
-                                               List<UUID> candidates, UUID controllerId,
-                                               UUID sourcePermanentId, UUID triggeringPlayerId) {
-        List<UUID> result = new ArrayList<>();
-        for (UUID playerId : candidates) {
-            if (isValidPlayerTarget(gameData, targetFilter, playerId, controllerId, sourcePermanentId, null,
-                    controllerId, triggeringPlayerId)) {
-                result.add(playerId);
-            }
-        }
-        return result;
-    }
-
-    /**
-     * Filters player candidates for a choice made by {@code chooserId} on behalf of an ability controlled
-     * by {@code abilityControllerId}. Player predicates are read from the chooser's side, while hexproof
-     * is read from the ability's controller, since only abilities an opponent controls are blocked by it
-     * (CR 702.11b).
-     */
-    public List<UUID> filterValidPlayerTargetsChosenBy(GameData gameData, TargetFilter targetFilter,
-                                                       List<UUID> candidates, UUID chooserId,
-                                                       UUID abilityControllerId, UUID sourcePermanentId) {
-        return filterValidPlayerTargetsChosenBy(gameData, targetFilter, candidates, chooserId, abilityControllerId,
-                sourcePermanentId, null);
-    }
-
-    /**
-     * {@link #filterValidPlayerTargetsChosenBy(GameData, TargetFilter, List, UUID, UUID, UUID)} with
-     * {@code triggeringPlayerId}, the player the trigger event was about, which "another target player" ({@code
-     * PlayerOtherThanTriggeringPlayerPredicate}) excludes.
-     */
-    public List<UUID> filterValidPlayerTargetsChosenBy(GameData gameData, TargetFilter targetFilter,
-                                                       List<UUID> candidates, UUID chooserId,
-                                                       UUID abilityControllerId, UUID sourcePermanentId,
-                                                       UUID triggeringPlayerId) {
-        List<UUID> result = new ArrayList<>();
-        for (UUID playerId : candidates) {
-            if (isValidPlayerTarget(gameData, targetFilter, playerId, chooserId, sourcePermanentId, null,
-                    abilityControllerId, triggeringPlayerId)) {
-                result.add(playerId);
-            }
-        }
-        return result;
+    public List<UUID> playersMatchingFilter(GameData gameData, TargetFilter targetFilter, List<UUID> candidates,
+                                            UUID chooserId, UUID sourcePermanentId, UUID triggeringPlayerId) {
+        return candidates.stream().filter(playerId -> matchesPlayerFilter(gameData, targetFilter, playerId, chooserId,
+                sourcePermanentId, triggeringPlayerId, null)).toList();
     }
 
     private boolean isAnotherPermanentOfAuraHostType(GameData gameData, Permanent aura, Permanent candidate) {
@@ -1671,97 +1562,32 @@ public class ValidTargetService {
                 : gameQueryService.findGraveyardOwnerById(gameData, firstTargetId);
     }
 
-    private boolean isValidPlayerTarget(GameData gameData, TargetFilter targetFilter, UUID playerId, UUID controllerId) {
-        return isValidPlayerTarget(gameData, targetFilter, playerId, controllerId, null);
+    /**
+     * Whether {@code source} may target the player and its filter accepts them. {@code sourcePermanentId} is the permanent
+     * an ability comes from, needed by source-relative player predicates ("dealt damage by this creature this turn"), and
+     * {@code gainLink} the link of an ability the source gained ({@code null}: one of its own or a spell), whose player
+     * filter reads "the chosen player" chosen for that ability's linked abilities (CR 607.5a).
+     */
+    private boolean isValidPlayerTarget(GameData gameData, TargetSource source, TargetFilter targetFilter, UUID playerId,
+                                        UUID controllerId, UUID sourcePermanentId, String gainLink) {
+        return (targetFilter == null || targetFilterAllowsPlayer(targetFilter))
+                && targetabilityService.playerReason(gameData, playerId, source).isEmpty()
+                && matchesPlayerFilter(gameData, targetFilter, playerId, controllerId, sourcePermanentId, null, gainLink);
     }
 
     /**
-     * Source-aware variant. {@code sourcePermanentId} is the permanent an activated ability comes
-     * from, needed by source-relative player predicates ("dealt damage by this creature this turn").
+     * Whether the filter accepts the player, without asking whether they may be targeted: enough for the opponent an
+     * ability has choose its target (Preacher), since that opponent is picked, not targeted (CR 115.1).
      */
-    private boolean isValidPlayerTarget(GameData gameData, TargetFilter targetFilter, UUID playerId, UUID controllerId,
-                                        UUID sourcePermanentId) {
-        return isValidPlayerTarget(gameData, targetFilter, playerId, controllerId, sourcePermanentId, null);
-    }
-
-    private boolean isValidPlayerTarget(GameData gameData, TargetFilter targetFilter, UUID playerId, UUID controllerId,
-                                        UUID sourcePermanentId, Card sourceCard) {
-        return isValidPlayerTarget(gameData, targetFilter, playerId, controllerId, sourcePermanentId, sourceCard,
-                controllerId);
-    }
-
-    private boolean isValidPlayerTarget(GameData gameData, TargetFilter targetFilter, UUID playerId, UUID controllerId,
-                                        UUID sourcePermanentId, Card sourceCard, UUID abilityControllerId) {
-        return isValidPlayerTarget(gameData, targetFilter, playerId, controllerId, sourcePermanentId, sourceCard,
-                abilityControllerId, null);
-    }
-
-    private boolean isValidPlayerTarget(GameData gameData, TargetFilter targetFilter, UUID playerId, UUID controllerId,
-                                        UUID sourcePermanentId, Card sourceCard, UUID abilityControllerId,
-                                        UUID triggeringPlayerId) {
-        return isValidPlayerTarget(gameData, targetFilter, playerId, controllerId, sourcePermanentId, sourceCard,
-                abilityControllerId, triggeringPlayerId, null);
-    }
-
-    /**
-     * As above, for an ability the source gained through {@code gainLink} ({@code null}: one of its own or a spell),
-     * whose player filter reads "the chosen player" chosen for that ability's linked abilities (CR 607.5a).
-     */
-    private boolean isValidPlayerTarget(GameData gameData, TargetFilter targetFilter, UUID playerId, UUID controllerId,
-                                        UUID sourcePermanentId, Card sourceCard, UUID abilityControllerId,
-                                        UUID triggeringPlayerId, String gainLink) {
-        if (targetFilter != null && !targetFilterAllowsPlayer(targetFilter)) {
-            return false;
-        }
-
-        // Player shroud
-        if (gameQueryService.playerHasShroud(gameData, playerId)) {
-            return false;
-        }
-
-        // Player hexproof (only blocks opponents of the ability's controller)
-        if (!abilityControllerId.equals(playerId)
-                && gameQueryService.playerHasHexproof(gameData, playerId)
-                && !gameQueryService.ignoresOpponentPlayerHexproof(gameData, abilityControllerId)) {
-            return false;
-        }
-
-        // Each of a multicolored source's colors counts: a red and black source is a black source.
-        if (!abilityControllerId.equals(playerId)
-                && targetLegalityService.effectiveSourceColors(gameData, sourceCard).stream()
-                .anyMatch(color -> gameQueryService.playerHasHexproofFromColor(gameData, playerId, color))) {
-            return false;
-        }
-
-        // PlayerPredicateTargetFilter (e.g. "target opponent")
-        if (targetFilter instanceof PlayerPredicateTargetFilter playerFilter
-                && !targetLegalityService.matchesPlayerPredicate(
-                        gameData, controllerId, playerId, playerFilter.predicate(), sourcePermanentId,
-                        triggeringPlayerId, gainLink)) {
-            return false;
-        }
-
-        // Any-target restriction: the player side is checked against the player predicate.
-        if (targetFilter instanceof AnyTargetPredicateTargetFilter anyFilter
-                && !targetLegalityService.matchesPlayerPredicate(
-                        gameData, controllerId, playerId, anyFilter.playerPredicate(), sourcePermanentId,
-                        triggeringPlayerId, gainLink)) {
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
-     * Player-predicate check without shroud or hexproof, for the opponent selection of an ability
-     * whose only real target is the creature that opponent then chooses (Preacher): the opponent
-     * is picked, not targeted, so their protection from targeting does not apply (CR 115.1).
-     */
-    private boolean matchesPlayerPredicateFilter(GameData gameData, TargetFilter targetFilter, UUID playerId,
-                                                 UUID controllerId, UUID sourcePermanentId, String gainLink) {
-        return !(targetFilter instanceof PlayerPredicateTargetFilter playerFilter)
-                || targetLegalityService.matchesPlayerPredicate(
-                gameData, controllerId, playerId, playerFilter.predicate(), sourcePermanentId, null, gainLink);
+    private boolean matchesPlayerFilter(GameData gameData, TargetFilter targetFilter, UUID playerId, UUID controllerId,
+                                        UUID sourcePermanentId, UUID triggeringPlayerId, String gainLink) {
+        PlayerPredicate predicate = switch (targetFilter) {
+            case PlayerPredicateTargetFilter playerFilter -> playerFilter.predicate();
+            case AnyTargetPredicateTargetFilter anyFilter -> anyFilter.playerPredicate();
+            case null, default -> null;
+        };
+        return predicate == null || targetLegalityService.matchesPlayerPredicate(gameData, controllerId, playerId,
+                predicate, sourcePermanentId, triggeringPlayerId, gainLink);
     }
 
     private boolean targetFilterAllowsPlayer(TargetFilter targetFilter) {
@@ -1776,13 +1602,11 @@ public class ValidTargetService {
                 || targetFilter instanceof PermanentPredicateTargetFilter;
     }
 
-    /** Uses the same targeting restrictions for a triggered ability's optional target choice. */
-    public boolean isValidTriggeredAbilityPermanentTarget(GameData gameData, Card sourceCard,
-                                                            List<CardEffect> effects, TargetFilter filter,
-                                                            Permanent target, UUID controllerId) {
-        ActivatedAbility targeting = new ActivatedAbility(false, null, effects, "", filter);
-        return isValidAbilityPermanentTarget(gameData, sourceCard, targeting, target, controllerId,
-                filter, null);
+    /** Whether {@code source}, a triggered ability with at most one target filter, could target the permanent. */
+    public boolean isValidTriggeredAbilityPermanentTarget(GameData gameData, TargetSource source, Permanent target) {
+        TargetFilter filter = source.filters().isEmpty() ? null : source.filters().getFirst();
+        return isValidAbilityPermanentTarget(gameData, source,
+                new ActivatedAbility(false, null, source.effects(), "", filter), target, null, null);
     }
 
     /** The permanent of {@code sourceCard} at {@code permanentIndex} of a battlefield, or {@code null}. */
@@ -1802,91 +1626,14 @@ public class ValidTargetService {
                 && attackerId != null && blocker.getBlockingTargetIds().contains(attackerId);
     }
 
-    private boolean isValidAbilityPermanentTarget(GameData gameData, Card sourceCard, ActivatedAbility ability,
-                                                   Permanent perm, UUID controllerId,
-                                                   TargetFilter positionFilter, Integer xValue) {
-        if (gameQueryService.isPeaceTalksActive(gameData)) {
-            return false;
-        }
-
-        if (isBlockedByHexproofOrGrantedEffect(gameData, perm, controllerId)) {
-            return false;
-        }
-
-        if (gameQueryService.isLandTargetRestricted(gameData, perm, controllerId)) {
-            return false;
-        }
-
-        // Can't be the target of opponents' abilities (e.g. Shanna, Sisay's Legacy)
-        if (gameQueryService.cantBeTargetOfOpponentAbilities(gameData, perm)) {
-            UUID targetController = gameQueryService.findPermanentController(gameData, perm.getId());
-            if (targetController != null && !targetController.equals(controllerId)) {
-                return false;
-            }
-        }
-
-        if (gameQueryService.cantBeTargetedByAbilityFromCardType(
-                gameData, perm, sourceCard, null, controllerId)) {
-            return false;
-        }
-
-        // Hexproof from color (blocks opponent's abilities of the specified color)
-        Set<CardColor> effectiveSourceColors = targetLegalityService.effectiveSourceColors(gameData, sourceCard);
-        if (gameQueryService.hasHexproofFromColorCount(gameData, perm, effectiveSourceColors.size())
-                && !targetLegalityService.opponentHexproofLifted(gameData, perm, controllerId)) {
-            UUID targetController = gameQueryService.findPermanentController(gameData, perm.getId());
-            if (targetController != null && !targetController.equals(controllerId)) {
-                return false;
-            }
-        }
-        if (effectiveSourceColors.stream()
-                .anyMatch(color -> isBlockedByHexproofFromColor(gameData, perm, color, controllerId))) {
-            return false;
-        }
-
-        // Can't be targeted by non-color sources (e.g. Gaea's Revenge)
-        if (gameQueryService.cantBeTargetedByNonColorSources(gameData, perm, sourceCard, controllerId)) {
-            return false;
-        }
-
-        if (gameQueryService.cantBeTargetedByWallOnlySources(gameData, perm)
-                && targetLegalityService.sourceCanTargetOnlyWalls(
-                sourceCard, ability.getEffects(), ability.getTargetFilter(), ability.getMultiTargetFilters())) {
-            return false;
-        }
-
-        // TargetFilter from ability
-        if (!passesTargetFilter(gameData, ability.getTargetFilter(), perm, sourceCard.getId(), controllerId, xValue,
-                ability.getGainLink())) {
-            return false;
-        }
-
-        // Protection stops every target of an ability from a source with the quality, a beneficial one
-        // included (CR 702.16b), the same check activation runs.
-        UUID sourcePermanentId = targetLegalityService.findSourcePermanentIdByCardId(
-                gameData, sourceCard.getId());
-        Permanent sourcePermanent = sourcePermanentId == null
-                ? null : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-        if (sourcePermanent != null
-                && gameQueryService.hasProtectionFromSource(gameData, perm, sourcePermanent)) {
-            return false;
-        }
-        if (gameQueryService.hasProtectionFromOpponents(gameData, perm, controllerId)) {
-            return false;
-        }
-        if (effectiveSourceColors.stream()
-                .anyMatch(color -> gameQueryService.hasProtectionFrom(gameData, perm, color))) {
-            return false;
-        }
-        if (gameQueryService.hasProtectionFromSourceCardTypes(gameData, perm, sourceCard)) {
-            return false;
-        }
-        if (gameQueryService.hasProtectionFromSourceSubtypes(gameData, perm, sourceCard)) {
-            return false;
-        }
-
-        // Per-position filter for multi-target abilities
-        if (!passesTargetFilter(gameData, positionFilter, perm, sourceCard.getId(), controllerId, xValue,
+    private boolean isValidAbilityPermanentTarget(GameData gameData, TargetSource source, ActivatedAbility ability,
+                                                  Permanent perm, TargetFilter positionFilter, Integer xValue) {
+        Card sourceCard = source.card();
+        UUID controllerId = source.controllerId();
+        if (targetabilityService.reason(gameData, perm, source).isPresent()
+                || !passesTargetFilter(gameData, ability.getTargetFilter(), perm, sourceCard.getId(), controllerId, xValue,
+                ability.getGainLink())
+                || !passesTargetFilter(gameData, positionFilter, perm, sourceCard.getId(), controllerId, xValue,
                 ability.getGainLink())) {
             return false;
         }
@@ -1902,8 +1649,7 @@ public class ValidTargetService {
                 && targetValidationService.checkEffectTargets(ability.getEffects(),
                         new TargetValidationContext(gameData, perm.getId(), null, sourceCard,
                                 xValue != null ? xValue : 0, controllerId, null, false,
-                                targetLegalityService.findSourcePermanentIdByCardId(
-                                        gameData, sourceCard.getId()), null)
+                                source.permanent() == null ? null : source.permanent().getId(), null)
                                 .withGainLink(ability.getGainLink())).isPresent()) {
             return false;
         }
@@ -1954,10 +1700,11 @@ public class ValidTargetService {
                 spellEffects, card.getOwnEntryEffects(),
                 card.isAuraThatRequiresAttachment(), card.isEnchantPlayer());
         boolean isMultiTarget = card.getMaxTargets() > 1;
+        TargetSource source = targetabilityService.spell(gameData, card, controllerId);
         boolean hasValidPermanentTargetSet = card.getMultiTargetConstraint()
                 == MultiTargetConstraint.BLOCKED_BY_FIRST_TARGET
                 ? hasValidBlockedByFirstTargetSet(gameData, card, controllerId, maxXValue, kicked)
-                : anyAnnounceableXHasPermanentTarget(gameData, card, controllerId, isMultiTarget, maxXValue,
+                : anyAnnounceableXHasPermanentTarget(gameData, source, isMultiTarget, maxXValue,
                         requiredTargetEffects, kicked);
 
         if (allowedTargets.contains(TargetType.PERMANENT)
@@ -1976,8 +1723,8 @@ public class ValidTargetService {
 
             if (anyPositionAllowsPlayers) {
                 for (UUID playerId : gameData.playerIds) {
-                    if (isValidPlayerTarget(gameData, card.getTargetFilter(Boolean.TRUE.equals(kicked)),
-                            playerId, controllerId, null, card)) {
+                    if (isValidPlayerTarget(gameData, source, card.getTargetFilter(Boolean.TRUE.equals(kicked)), playerId,
+                            controllerId, null, null)) {
                         return true;
                     }
                 }
@@ -1991,31 +1738,14 @@ public class ValidTargetService {
                     null, maxXValue, kicked).isEmpty())) return true;
         }
 
-        if (allowedTargets.contains(TargetType.GRAVEYARD)) {
+        if (allowedTargets.contains(TargetType.GRAVEYARD) || allowedTargets.contains(TargetType.EXILE)) {
             for (int x = maxXValue == null ? 0 : maxXValue; x >= 0; x--) {
-                Integer xValue = maxXValue == null ? null : x;
                 ValidTargetsResponse validTargets = computeValidTargetsForSpell(
-                        gameData, card, controllerId, List.of(), xValue, kicked);
-                if (!validTargets.validGraveyardCardIds().isEmpty()) {
-                    return true;
-                }
-                if (allowedTargets.contains(TargetType.EXILE)
-                        && !validTargets.validExiledCardIds().isEmpty()) {
+                        gameData, card, controllerId, List.of(), maxXValue == null ? null : x, kicked);
+                if (!validTargets.validGraveyardCardIds().isEmpty() || !validTargets.validExiledCardIds().isEmpty()) {
                     return true;
                 }
             }
-        } else if (allowedTargets.contains(TargetType.EXILE)) {
-            ValidTargetsResponse validTargets = computeValidTargetsForSpell(
-                    gameData, card, controllerId, List.of(), maxXValue, kicked);
-            if (!validTargets.validExiledCardIds().isEmpty()) {
-                return true;
-            }
-            return true;
-        }
-
-        if (allowedTargets.contains(TargetType.EXILE)) {
-            return !computeValidExiledTargetsForSpell(gameData, card, spellEffects, controllerId,
-                    Set.of(), 0).isEmpty();
         }
 
         return false;
@@ -2037,15 +1767,15 @@ public class ValidTargetService {
      * affordable, however much more mana is available. {@code maxXValue} is null for spells with no
      * {@code {X}}, which are checked once at the filter's default X = 0.
      */
-    private boolean anyAnnounceableXHasPermanentTarget(GameData gameData, Card card, UUID controllerId,
+    private boolean anyAnnounceableXHasPermanentTarget(GameData gameData, TargetSource source,
                                                        boolean isMultiTarget, Integer maxXValue,
                                                        List<CardEffect> spellEffects, Boolean kicked) {
         for (int x = maxXValue == null ? 0 : maxXValue; x >= 0; x--) {
             Integer xValue = maxXValue == null ? null : x;
             for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
                 for (Permanent perm : battlefield) {
-                    if (isValidPermanentTarget(gameData, card, perm, controllerId, isMultiTarget, null,
-                            spellEffects, xValue, kicked)) {
+                    if (isValidPermanentTarget(gameData, source, perm, isMultiTarget, null, spellEffects, xValue,
+                            kicked)) {
                         return true;
                     }
                 }
@@ -2508,97 +2238,15 @@ public class ValidTargetService {
     }
 
     /**
-     * Checks shroud, "can't be chosen" (a target is chosen, CR 601.2c), hexproof, and granted
-     * "can't be the target of" restrictions (TargetingRestrictionEffect) on a permanent. Returns true if the permanent is blocked from being targeted by the
-     * given controller.
-     */
-    public boolean isBlockedByHexproofOrGrantedEffect(GameData gameData, Permanent perm, UUID controllerId) {
-        if (gameQueryService.cantBeAffectedByOwnEffects(gameData, perm, controllerId)) {
-            return true;
-        }
-
-        // Shroud (Autumn Willow can hand out a per-player exemption for the turn)
-        if (gameQueryService.hasKeyword(gameData, perm, Keyword.SHROUD)
-                && !gameData.mayTargetIgnoringShroud(perm.getId(), controllerId)) {
-            return true;
-        }
-
-        if (gameQueryService.cantBeChosen(gameData, perm)) {
-            return true;
-        }
-
-        // Glaring Spotlight: opponents' hexproof creatures are targetable as though they had none.
-        boolean hexproofLifted = targetLegalityService.opponentHexproofLifted(gameData, perm, controllerId);
-
-        // Hexproof (only blocks if target is opponent's)
-        if (!hexproofLifted && gameQueryService.hasKeyword(gameData, perm, Keyword.HEXPROOF)) {
-            UUID targetController = gameQueryService.findPermanentController(gameData, perm.getId());
-            if (targetController != null && !targetController.equals(controllerId)) {
-                return true;
-            }
-        }
-
-        // A granted "can't be the target of spells or abilities your opponents control" (Vines of Vastwood)
-        if (gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(gameData, perm, controllerId)) {
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * Checks "hexproof from [color]" on a permanent.
-     * Returns true if the permanent has hexproof from the source's color and is controlled by an opponent.
-     */
-    private boolean isBlockedByHexproofFromColor(GameData gameData, Permanent perm, CardColor sourceColor, UUID controllerId) {
-        if (sourceColor == null) {
-            return false;
-        }
-        if (gameQueryService.cantBeTargetedByColorSources(gameData, perm, sourceColor)) {
-            return true;
-        }
-        if (gameQueryService.hasHexproofFromColor(gameData, perm, sourceColor)
-                && !targetLegalityService.opponentHexproofLifted(gameData, perm, controllerId)) {
-            UUID targetController = gameQueryService.findPermanentController(gameData, perm.getId());
-            if (targetController != null && !targetController.equals(controllerId)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Validates a target filter against a permanent. Returns true if the filter is null or the permanent passes.
-     */
-    private boolean passesTargetFilter(GameData gameData, TargetFilter filter, Permanent perm, UUID sourceCardId, UUID controllerId) {
-        return passesTargetFilter(gameData, filter, perm, sourceCardId, controllerId, null);
-    }
-
-    /**
-     * As above, evaluating an X-dependent filter (Killing Glare's "creature with power X or less") at
-     * {@code xValue}. {@code null} leaves the context's default of X = 0.
-     */
-    private boolean passesTargetFilter(GameData gameData, TargetFilter filter, Permanent perm, UUID sourceCardId,
-                                       UUID controllerId, Integer xValue) {
-        return passesTargetFilter(gameData, filter, perm, sourceCardId, controllerId, xValue, null);
-    }
-
-    /**
-     * As above, for an ability the source gained through {@code gainLink} ({@code null}: one of its own or a spell),
-     * whose filter reads the choices made for that ability's linked abilities (CR 607.5a).
+     * Whether the filter accepts the permanent; a {@code null} one accepts any. An X-dependent filter (Killing Glare's
+     * "creature with power X or less") reads {@code xValue}, 0 for {@code null}, and a filter of an ability the source
+     * gained through {@code gainLink} ({@code null}: one of its own or a spell) the choices made for that ability's linked
+     * abilities (CR 607.5a).
      */
     private boolean passesTargetFilter(GameData gameData, TargetFilter filter, Permanent perm, UUID sourceCardId,
                                        UUID controllerId, Integer xValue, String gainLink) {
-        if (filter == null) {
-            return true;
-        }
-        try {
-            predicateEvaluationService.validateTargetFilter(filter, perm,
-                    targetFilterContext(gameData, sourceCardId, controllerId, xValue).withGainLink(gainLink));
-            return true;
-        } catch (IllegalStateException e) {
-            return false;
-        }
+        return filter == null || predicateEvaluationService.checkTargetFilter(filter, perm,
+                targetFilterContext(gameData, sourceCardId, controllerId, xValue).withGainLink(gainLink)).isEmpty();
     }
 
     private TargetFilter targetFilterForKickedCast(TargetFilter targetFilter, Boolean kicked,

@@ -62,6 +62,7 @@ import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.target.TargetSource;
 import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 
@@ -77,6 +78,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * Shared target selection logic for AI spell casting.
@@ -110,6 +113,7 @@ class AiTargetSelector {
     private final PredicateEvaluationService predicateEvaluationService;
     private final TargetValidationService targetValidationService;
     private final TargetLegalityService targetLegalityService;
+    private final TargetabilityService targetabilityService;
     private final ValidTargetService validTargetService;
     private final AmountEvaluationService amountEvaluationService;
     private final TargetPolarityClassifier polarityClassifier;
@@ -127,8 +131,9 @@ class AiTargetSelector {
         this.predicateEvaluationService = new PredicateEvaluationService(gameQueryService);
         this.targetValidationService = targetValidationService;
         this.targetLegalityService = targetLegalityService;
+        this.targetabilityService = new TargetabilityService(gameQueryService);
         this.validTargetService = new ValidTargetService(gameQueryService, predicateEvaluationService,
-                targetLegalityService, new TargetabilityService(gameQueryService), targetValidationService,
+                targetLegalityService, targetabilityService, targetValidationService,
                 new TargetPredicateEvaluationService(predicateEvaluationService, targetLegalityService));
         this.amountEvaluationService = new AmountEvaluationService(predicateEvaluationService, gameQueryService);
         this.polarityClassifier = new TargetPolarityClassifier(amountEvaluationService);
@@ -177,12 +182,7 @@ class AiTargetSelector {
                     && legalTargets.validPlayerIds().contains(aiPlayerId)) {
                 return aiPlayerId;
             }
-            if (opponentId != null
-                    && !gameQueryService.playerHasShroud(gameData, opponentId)
-                    && !gameQueryService.playerHasHexproof(gameData, opponentId)) {
-                return opponentId;
-            }
-            return null;
+            return legalTargets.validPlayerIds().contains(opponentId) ? opponentId : null;
         }
 
         // Handle graveyard targeting (e.g. Unburial Rites, Gruesome Encore)
@@ -208,7 +208,8 @@ class AiTargetSelector {
             return chooseRemovalTarget(gameData, card, aiPlayerId, opponentId);
         }
         if (polarity == TargetPolarity.HARMFUL_DAMAGE) {
-            return chooseHarmfulPermanentTarget(gameData, card, aiPlayerId, opponentId, allowedTargets);
+            return chooseHarmfulPermanentTarget(gameData, card, aiPlayerId, opponentId,
+                    legalTargets.validPlayerIds().contains(opponentId));
         }
 
         // Controller-beneficial land auras (mana ramp like Wild Growth / Fertile Ground) help
@@ -237,7 +238,7 @@ class AiTargetSelector {
             if (ownBattlefield != null) {
                 UUID target = ownBattlefield.stream()
                         .filter(p -> gameQueryService.isCreature(gameData, p))
-                        .filter(p -> isValidPermanentTarget(gameData, card, p, aiPlayerId))
+                        .filter(validPermanentTargets(gameData, card, aiPlayerId))
                         .max(Comparator.comparingInt(p -> gameQueryService.getEffectiveToughness(gameData, p)))
                         .map(Permanent::getId)
                         .orElse(null);
@@ -253,7 +254,7 @@ class AiTargetSelector {
                         .toList();
                 UUID target = oppBattlefield.stream()
                         .filter(p -> gameQueryService.isCreature(gameData, p))
-                        .filter(p -> isValidPermanentTarget(gameData, card, p, aiPlayerId))
+                        .filter(validPermanentTargets(gameData, card, aiPlayerId))
                         .filter(p -> auraEffectClasses.stream().noneMatch(ec -> gameQueryService.hasAuraWithEffect(gameData, p, ec)))
                         .max(Comparator.comparingDouble(p -> threatScore(gameData, p, opponentId, aiPlayerId)))
                         .map(Permanent::getId)
@@ -267,7 +268,8 @@ class AiTargetSelector {
         // forced attacks, control steal) aims at the opponent's board; see the polarity
         // routing comment above.
         if (polarity == TargetPolarity.HARMFUL) {
-            return chooseHarmfulPermanentTarget(gameData, card, aiPlayerId, opponentId, allowedTargets);
+            return chooseHarmfulPermanentTarget(gameData, card, aiPlayerId, opponentId,
+                    legalTargets.validPlayerIds().contains(opponentId));
         }
 
         // Beneficial non-aura spells (Fit of Rage, Giant Growth, …) — own board by default.
@@ -277,7 +279,7 @@ class AiTargetSelector {
             List<Permanent> enableKill = sizeGatedRemovalPump.findEnabledOpponentCreatures(
                     gameData, card, aiPlayerId, opponentId);
             UUID killSetupTarget = enableKill.stream()
-                    .filter(p -> isValidPermanentTarget(gameData, card, p, aiPlayerId))
+                    .filter(validPermanentTargets(gameData, card, aiPlayerId))
                     .max(Comparator.comparingDouble(p -> threatScore(gameData, p, opponentId, aiPlayerId)))
                     .map(Permanent::getId)
                     .orElse(null);
@@ -285,7 +287,7 @@ class AiTargetSelector {
                 return killSetupTarget;
             }
             return gameData.playerBattlefields.getOrDefault(aiPlayerId, List.of()).stream()
-                    .filter(p -> isValidPermanentTarget(gameData, card, p, aiPlayerId))
+                    .filter(validPermanentTargets(gameData, card, aiPlayerId))
                     .max(Comparator.comparingInt(p -> {
                         if (!gameQueryService.isCreature(gameData, p)) {
                             return 0;
@@ -300,8 +302,9 @@ class AiTargetSelector {
         // General fallback: find any valid target using target filter + effect validators
         // Search own battlefield first (for beneficial ETB effects like Awakener Druid)
         List<Permanent> ownBattlefield = gameData.playerBattlefields.getOrDefault(aiPlayerId, List.of());
+        Predicate<Permanent> validTargets = validPermanentTargets(gameData, card, aiPlayerId);
         for (Permanent p : ownBattlefield) {
-            if (isValidPermanentTarget(gameData, card, p, aiPlayerId)) {
+            if (validTargets.test(p)) {
                 return p.getId();
             }
         }
@@ -311,7 +314,7 @@ class AiTargetSelector {
         // to come first in the battlefield list.
         List<Permanent> oppBattlefield = gameData.playerBattlefields.getOrDefault(opponentId, List.of());
         UUID oppTarget = oppBattlefield.stream()
-                .filter(p -> isValidPermanentTarget(gameData, card, p, aiPlayerId))
+                .filter(validPermanentTargets(gameData, card, aiPlayerId))
                 .max(Comparator.comparingDouble(p -> generalTargetPriority(gameData, p, opponentId, aiPlayerId)))
                 .map(Permanent::getId)
                 .orElse(null);
@@ -396,7 +399,7 @@ class AiTargetSelector {
      */
     private UUID chooseOwnLandAuraTarget(GameData gameData, Card card, UUID aiPlayerId) {
         return gameData.playerBattlefields.getOrDefault(aiPlayerId, List.of()).stream()
-                .filter(p -> isValidPermanentTarget(gameData, card, p, aiPlayerId))
+                .filter(validPermanentTargets(gameData, card, aiPlayerId))
                 .max(Comparator.comparing((Permanent p) -> !p.isTapped()))
                 .map(Permanent::getId)
                 .orElse(null);
@@ -811,7 +814,7 @@ class AiTargetSelector {
                 while (chosen.size() < effectiveMaxTargets) {
                     unavailable.addAll(chosen);
                     UUID player = pickPlayerTargetForGroup(
-                            gameData, aiPlayerId, opponentId, st.getFilter(), groupEffects,
+                            gameData, card, aiPlayerId, opponentId, st.getFilter(), groupEffects,
                             unavailable, false, chosen.size() >= effectiveMinTargets);
                     if (player == null) {
                         break;
@@ -828,7 +831,7 @@ class AiTargetSelector {
                         st, effectiveMaxTargets, alreadyChosen, groupEffects);
                 if (chosen.size() < effectiveMinTargets && wantsPlayer) {
                     UUID player = pickPlayerTargetForGroup(
-                            gameData, aiPlayerId, opponentId, st.getFilter(), groupEffects,
+                            gameData, card, aiPlayerId, opponentId, st.getFilter(), groupEffects,
                             alreadyChosen, card.isAllowSharedTargets(), false);
                     if (player != null
                             && !chosen.contains(player) && chosen.size() < effectiveMaxTargets) {
@@ -965,25 +968,24 @@ class AiTargetSelector {
      * its minimum: a beneficial group then takes no opponent ("any number of target players each gain 6 life" targets
      * the AI alone).
      */
-    private UUID pickPlayerTargetForGroup(GameData gameData, UUID aiPlayerId, UUID opponentId,
+    private UUID pickPlayerTargetForGroup(GameData gameData, Card card, UUID aiPlayerId, UUID opponentId,
                                           TargetFilter groupFilter, List<CardEffect> effects,
                                           Set<UUID> alreadyChosen, boolean allowSharedTargets, boolean minimumMet) {
         boolean isBeneficial = effects.stream().anyMatch(AiTargetSelector::benefitsItsTargetPlayer);
 
+        TargetSource spell = targetabilityService.spell(gameData, card, aiPlayerId);
         UUID preferred = isBeneficial ? aiPlayerId : opponentId;
         UUID fallback = isBeneficial ? opponentId : aiPlayerId;
 
         if (isAvailablePlayerTarget(preferred, alreadyChosen, allowSharedTargets)
-                && isLegalPlayerTargetForGroup(gameData, aiPlayerId, preferred, groupFilter)
-                && (isBeneficial || !gameQueryService.playerHasHexproof(gameData, preferred))) {
+                && validTargetService.isValidMultiTargetPlayer(gameData, spell, preferred, groupFilter)) {
             return preferred;
         }
         if (isBeneficial && minimumMet) {
             return null;
         }
         if (isAvailablePlayerTarget(fallback, alreadyChosen, allowSharedTargets)
-                && isLegalPlayerTargetForGroup(gameData, aiPlayerId, fallback, groupFilter)
-                && (!isBeneficial || !gameQueryService.playerHasHexproof(gameData, fallback))) {
+                && validTargetService.isValidMultiTargetPlayer(gameData, spell, fallback, groupFilter)) {
             return fallback;
         }
         return null;
@@ -1002,23 +1004,6 @@ class AiTargetSelector {
     private boolean isAvailablePlayerTarget(UUID playerId, Set<UUID> alreadyChosen,
                                             boolean allowSharedTargets) {
         return playerId != null && (allowSharedTargets || !alreadyChosen.contains(playerId));
-    }
-
-    private boolean isLegalPlayerTargetForGroup(GameData gameData, UUID aiPlayerId, UUID playerId,
-                                                TargetFilter groupFilter) {
-        if (playerId == null || gameQueryService.isPeaceTalksActive(gameData)
-                || gameQueryService.playerHasShroud(gameData, playerId)) {
-            return false;
-        }
-        if (groupFilter instanceof PlayerPredicateTargetFilter playerFilter) {
-            return targetLegalityService.matchesPlayerPredicate(
-                    gameData, aiPlayerId, playerId, playerFilter.predicate());
-        }
-        if (groupFilter instanceof AnyTargetPredicateTargetFilter anyFilter) {
-            return targetLegalityService.matchesPlayerPredicate(
-                    gameData, aiPlayerId, playerId, anyFilter.playerPredicate());
-        }
-        return groupFilter == null;
     }
 
     /**
@@ -1081,10 +1066,11 @@ class AiTargetSelector {
             return;
         }
         UUID boardOpponent = boardOwner.equals(aiPlayerId) ? opponentId : aiPlayerId;
+        TargetSource spell = targetabilityService.spell(gameData, card, aiPlayerId);
         List<Permanent> candidates = gameData.playerBattlefields.getOrDefault(boardOwner, List.of()).stream()
                 .filter(p -> (card.isAllowSharedTargets() || !alreadyChosen.contains(p.getId()))
                         && !chosen.contains(p.getId()))
-                .filter(p -> validTargetService.isValidMultiTargetPermanent(gameData, card, p, aiPlayerId, groupFilter))
+                .filter(p -> validTargetService.isValidMultiTargetPermanent(gameData, spell, p, groupFilter))
                 .sorted(Comparator.comparingDouble(
                         (Permanent p) -> generalTargetPriority(gameData, p, boardOwner, boardOpponent)).reversed())
                 .toList();
@@ -1216,9 +1202,20 @@ class AiTargetSelector {
     }
 
     boolean isValidPermanentTarget(GameData gameData, Card card, Permanent target, UUID aiPlayerId) {
+        return validPermanentTargets(gameData, card, aiPlayerId).test(target);
+    }
+
+    /** The permanents {@code card} could be cast targeting, as a test for a sweep over many of them. */
+    Predicate<Permanent> validPermanentTargets(GameData gameData, Card card, UUID aiPlayerId) {
+        TargetSource spell = targetabilityService.spell(gameData, card, aiPlayerId);
+        return target -> isValidPermanentTarget(gameData, spell, target);
+    }
+
+    private boolean isValidPermanentTarget(GameData gameData, TargetSource spell, Permanent target) {
+        Card card = spell.card();
         // Use the same full validation as the frontend UI (protection, hexproof, shroud,
         // target filter, and "any target" creature/planeswalker restriction)
-        if (!validTargetService.isValidSpellPermanentTarget(gameData, card, target, aiPlayerId)) {
+        if (!validTargetService.isValidSpellPermanentTarget(gameData, spell, target)) {
             return false;
         }
         // Run the same @ValidatesTarget validators that spell casting uses
@@ -1312,20 +1309,17 @@ class AiTargetSelector {
      * board is empty) falls onto the AI's own board, giving up the least valuable permanent.
      */
     private UUID chooseHarmfulPermanentTarget(GameData gameData, Card card, UUID aiPlayerId, UUID opponentId,
-                                              Set<TargetType> allowedTargets) {
+                                              boolean canTargetOpponent) {
         List<Permanent> oppBattlefield = gameData.playerBattlefields.getOrDefault(opponentId, List.of());
         UUID oppTarget = oppBattlefield.stream()
-                .filter(p -> isValidPermanentTarget(gameData, card, p, aiPlayerId))
+                .filter(validPermanentTargets(gameData, card, aiPlayerId))
                 .max(Comparator.comparingDouble(p -> generalTargetPriority(gameData, p, opponentId, aiPlayerId)))
                 .map(Permanent::getId)
                 .orElse(null);
         if (oppTarget != null) {
             return oppTarget;
         }
-        if (allowedTargets.contains(TargetType.PLAYER)
-                && opponentId != null
-                && !gameQueryService.playerHasShroud(gameData, opponentId)
-                && !gameQueryService.playerHasHexproof(gameData, opponentId)) {
+        if (canTargetOpponent) {
             return opponentId;
         }
         List<Permanent> ownBattlefield = gameData.playerBattlefields.getOrDefault(aiPlayerId, List.of());
@@ -1353,6 +1347,7 @@ class AiTargetSelector {
     List<Permanent> findValidPermanentTargetsForManaValueX(GameData gameData, Card card,
                                                             UUID aiPlayerId, int maxAffordableX) {
         UUID opponentId = AiUtils.getOpponentId(gameData, aiPlayerId);
+        Predicate<Permanent> validTargets = validPermanentTargets(gameData, card, aiPlayerId);
         List<Permanent> result = new ArrayList<>();
         boolean allowsZeroManaValue = AiUtils.hasManaValueAtMostXTarget(card);
         // Search opponent's battlefield first (more likely target for steal effects)
@@ -1362,7 +1357,7 @@ class AiTargetSelector {
                 int mv = gameQueryService.getPermanentManaValue(gameData, p);
                 if ((allowsZeroManaValue || mv >= 1)
                         && mv <= maxAffordableX
-                        && isValidPermanentTarget(gameData, card, p, aiPlayerId)) {
+                        && validTargets.test(p)) {
                     result.add(p);
                 }
             }
@@ -1507,9 +1502,10 @@ class AiTargetSelector {
         UUID ownerId = effect.counterType() == CounterType.MINUS_ONE_MINUS_ONE
                 ? AiUtils.getOpponentId(gameData, aiPlayerId)
                 : aiPlayerId;
+        Predicate<Permanent> validTargets = validPermanentTargets(gameData, card, aiPlayerId);
         Permanent best = null;
         for (Permanent p : gameData.playerBattlefields.getOrDefault(ownerId, List.of())) {
-            if (!gameQueryService.isCreature(gameData, p) || !isValidPermanentTarget(gameData, card, p, aiPlayerId)) {
+            if (!gameQueryService.isCreature(gameData, p) || !validTargets.test(p)) {
                 continue;
             }
             if (best == null || gameQueryService.getEffectivePower(gameData, p)
@@ -1564,12 +1560,10 @@ class AiTargetSelector {
         UUID opponentId = AiUtils.getOpponentId(gameData, aiPlayerId);
 
         // Find valid creature targets on opponent's battlefield
-        List<Permanent> validTargets = new ArrayList<>();
-        for (Permanent p : gameData.playerBattlefields.getOrDefault(opponentId, List.of())) {
-            if (gameQueryService.isCreature(gameData, p) && isValidPermanentTarget(gameData, card, p, aiPlayerId)) {
-                validTargets.add(p);
-            }
-        }
+        List<Permanent> validTargets = gameData.playerBattlefields.getOrDefault(opponentId, List.of()).stream()
+                .filter(p -> gameQueryService.isCreature(gameData, p))
+                .filter(validPermanentTargets(gameData, card, aiPlayerId))
+                .collect(Collectors.toCollection(ArrayList::new));
 
         if (validTargets.isEmpty() && !canTargetPlayers) {
             return null;
@@ -1642,7 +1636,7 @@ class AiTargetSelector {
     private UUID findRemovalCandidate(GameData gameData, Card card, List<Permanent> battlefield,
                                       UUID aiPlayerId, boolean pickLeastValuable) {
         List<Permanent> candidates = battlefield.stream()
-                .filter(p -> isValidPermanentTarget(gameData, card, p, aiPlayerId))
+                .filter(validPermanentTargets(gameData, card, aiPlayerId))
                 .toList();
 
         if (candidates.isEmpty()) {

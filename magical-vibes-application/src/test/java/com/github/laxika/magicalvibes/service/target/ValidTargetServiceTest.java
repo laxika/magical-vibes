@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
@@ -87,7 +86,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -102,8 +100,9 @@ class ValidTargetServiceTest {
         Permanent target = new Permanent(new Card());
         when(gameQueryService.hasKeyword(gameData, target, Keyword.SHROUD)).thenReturn(true);
 
-        assertThat(validTargetService.isValidTriggeredAbilityPermanentTarget(gameData, source,
-                List.of(DealDamageEffect.toTargetCreature(1)), null, target, player1Id)).isFalse();
+        assertThat(validTargetService.isValidTriggeredAbilityPermanentTarget(gameData,
+                targetabilityService.triggeredAbility(gameData, source, (UUID) null, player1Id,
+                        List.of(DealDamageEffect.toTargetCreature(1)), null), target)).isFalse();
     }
 
     @Test
@@ -114,8 +113,9 @@ class ValidTargetServiceTest {
         when(gameQueryService.hasKeyword(gameData, target, Keyword.HEXPROOF)).thenReturn(true);
         when(gameQueryService.findPermanentController(gameData, target.getId())).thenReturn(player2Id);
 
-        assertThat(validTargetService.isValidTriggeredAbilityPermanentTarget(gameData, source,
-                List.of(DealDamageEffect.toTargetCreature(1)), null, target, player1Id)).isFalse();
+        assertThat(validTargetService.isValidTriggeredAbilityPermanentTarget(gameData,
+                targetabilityService.triggeredAbility(gameData, source, (UUID) null, player1Id,
+                        List.of(DealDamageEffect.toTargetCreature(1)), null), target)).isFalse();
     }
 
     @Mock private GameQueryService gameQueryService;
@@ -123,6 +123,7 @@ class ValidTargetServiceTest {
     @Mock private TargetValidationService targetValidationService;
     @Mock private AmountEvaluationService amountEvaluationService;
 
+    private TargetabilityService targetabilityService;
     private ValidTargetService validTargetService;
 
     private GameData gameData;
@@ -150,16 +151,17 @@ class ValidTargetServiceTest {
         // shared structural spell-target core (protection/hexproof/shroud) is exercised through the same mocks
         // this test already stubs. The per-effect @ValidatesTarget validators are mocked to a no-op so the
         // structural + "any target" enumeration behaviour under test is isolated from validator coverage.
+        targetabilityService = new TargetabilityService(gameQueryService);
         TargetLegalityService targetLegalityService = new TargetLegalityService(
                 gameQueryService, predicateEvaluationService, targetValidationService,
                 amountEvaluationService, new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),
-                new TargetabilityService(gameQueryService));
+                targetabilityService);
         // The "any target" narrowing evaluates TargetPredicates.anyTarget() for real, so it gets a
         // real PredicateEvaluationService over the same mocked GameQueryService the rest of the
         // structural core uses — the mocked one would reject every candidate.
         validTargetService = new ValidTargetService(
                 gameQueryService, predicateEvaluationService, targetLegalityService,
-                new TargetabilityService(gameQueryService), targetValidationService,
+                targetabilityService, targetValidationService,
                 new TargetPredicateEvaluationService(
                         new PredicateEvaluationService(gameQueryService), targetLegalityService));
         lenient().when(targetValidationService.checkEffectTargets(any(), any())).thenReturn(Optional.empty());
@@ -262,7 +264,8 @@ class ValidTargetServiceTest {
             Card creatureCard = createCreatureCard();
             Permanent perm = new Permanent(creatureCard);
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
+            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
+                    targetabilityService.spell(gameData, spell, player1Id));
 
             assertThat(result).isTrue();
         }
@@ -277,7 +280,8 @@ class ValidTargetServiceTest {
 
             when(gameQueryService.hasKeyword(gameData, perm, Keyword.SHROUD)).thenReturn(true);
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
+            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
+                    targetabilityService.spell(gameData, spell, player1Id));
 
             assertThat(result).isFalse();
         }
@@ -294,7 +298,8 @@ class ValidTargetServiceTest {
             when(gameQueryService.hasKeyword(gameData, perm, Keyword.HEXPROOF)).thenReturn(true);
             when(gameQueryService.findPermanentController(gameData, perm.getId())).thenReturn(player2Id);
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
+            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
+                    targetabilityService.spell(gameData, spell, player1Id));
 
             assertThat(result).isFalse();
         }
@@ -313,7 +318,8 @@ class ValidTargetServiceTest {
             lenient().when(gameQueryService.hasKeyword(gameData, perm, Keyword.HEXPROOF)).thenReturn(true);
             when(gameQueryService.findPermanentController(gameData, perm.getId())).thenReturn(player1Id);
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
+            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
+                    targetabilityService.spell(gameData, spell, player1Id));
 
             assertThat(result).isTrue();
         }
@@ -329,10 +335,11 @@ class ValidTargetServiceTest {
             Card creatureCard = createCreatureCard();
             Permanent perm = new Permanent(creatureCard);
 
-            doThrow(new IllegalStateException("invalid target"))
-                    .when(predicateEvaluationService).validateTargetFilter(eq(filter), eq(perm), any(FilterContext.class));
+            when(predicateEvaluationService.checkTargetFilter(eq(filter), eq(perm), any(FilterContext.class)))
+                    .thenReturn(Optional.of("invalid target"));
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
+            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
+                    targetabilityService.spell(gameData, spell, player1Id));
 
             assertThat(result).isFalse();
         }
@@ -348,9 +355,10 @@ class ValidTargetServiceTest {
             Card creatureCard = createCreatureCard();
             Permanent perm = new Permanent(creatureCard);
 
-            // validateTargetFilter does nothing (no throw) → accepted
+            // checkTargetFilter gives no reason → accepted
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
+            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
+                    targetabilityService.spell(gameData, spell, player1Id));
 
             assertThat(result).isTrue();
         }
@@ -759,8 +767,8 @@ class ValidTargetServiceTest {
             Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
             Permanent enchantment = addEnchantmentToBattlefield(player2Id);
 
-            lenient().doThrow(new IllegalStateException("not a creature"))
-                    .when(predicateEvaluationService).validateTargetFilter(eq(mode0Filter), eq(enchantment), any(FilterContext.class));
+            lenient().when(predicateEvaluationService.checkTargetFilter(eq(mode0Filter), eq(enchantment), any(FilterContext.class)))
+                    .thenReturn(Optional.of("not a creature"));
 
             ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
                     gameData, spell, player1Id, List.of(), 0);
@@ -776,9 +784,9 @@ class ValidTargetServiceTest {
                             List.of(new DestroyTargetPermanentEffect()), List.of(mode0Filter)))));
             Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
             Permanent enchantment = addEnchantmentToBattlefield(player2Id);
-            lenient().doThrow(new IllegalStateException("not a creature"))
-                    .when(predicateEvaluationService).validateTargetFilter(
-                            eq(mode0Filter), eq(enchantment), any(FilterContext.class));
+            lenient().when(predicateEvaluationService.checkTargetFilter(
+                            eq(mode0Filter), eq(enchantment), any(FilterContext.class)))
+                    .thenReturn(Optional.of("not a creature"));
 
             ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
                     gameData, spell, player1Id, List.of(), 0);
@@ -795,8 +803,8 @@ class ValidTargetServiceTest {
             Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
             Permanent enchantment = addEnchantmentToBattlefield(player2Id);
 
-            lenient().doThrow(new IllegalStateException("not an enchantment"))
-                    .when(predicateEvaluationService).validateTargetFilter(eq(mode1Filter), eq(creature), any(FilterContext.class));
+            lenient().when(predicateEvaluationService.checkTargetFilter(eq(mode1Filter), eq(creature), any(FilterContext.class)))
+                    .thenReturn(Optional.of("not an enchantment"));
 
             ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
                     gameData, spell, player1Id, List.of(), 1);
@@ -963,9 +971,9 @@ class ValidTargetServiceTest {
                     new PermanentPredicateTargetFilter(new PermanentPowerAtMostXPredicate(),
                             "Target must be a creature with power X or less"));
             Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
-            lenient().doThrow(new IllegalStateException("power too high")).when(predicateEvaluationService)
-                    .validateTargetFilter(any(), eq(creature), argThat(context -> context == null
-                            || !Integer.valueOf(2).equals(context.xValue())));
+            lenient().when(predicateEvaluationService.checkTargetFilter(any(), eq(creature), argThat(context -> context == null
+                            || !Integer.valueOf(2).equals(context.xValue()))))
+                    .thenReturn(Optional.of("power too high"));
 
             assertThat(validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0,
                     List.of(), 2).allTargetIds()).containsExactly(creature.getId());
@@ -1118,153 +1126,6 @@ class ValidTargetServiceTest {
             when(gameQueryService.hasKeyword(gameData, creature, Keyword.SHROUD)).thenReturn(false);
             when(gameQueryService.hasKeyword(gameData, creature, Keyword.HEXPROOF)).thenReturn(true);
             when(gameQueryService.findPermanentController(gameData, creature.getId())).thenReturn(player2Id);
-
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
-
-            assertThat(response.validPermanentIds()).doesNotContain(creature.getId());
-        }
-
-        @Test
-        @DisplayName("allows targeting own hexproof permanent with ability")
-        void allowsOwnHexproofPermanent() {
-            Card sourceCard = createCreatureCard();
-            sourceCard.setColor(CardColor.RED);
-            ActivatedAbility ability = new ActivatedAbility(true, "{R}",
-                    List.of(DealDamageEffect.toTargetCreature(2)), "Deal 2 damage to target creature");
-
-            Permanent ownCreature = addPermanentToBattlefield(player1Id, createCreatureCard());
-
-            when(gameQueryService.hasKeyword(gameData, ownCreature, Keyword.SHROUD)).thenReturn(false);
-            when(gameQueryService.hasKeyword(gameData, ownCreature, Keyword.HEXPROOF)).thenReturn(true);
-            when(gameQueryService.findPermanentController(gameData, ownCreature.getId())).thenReturn(player1Id);
-
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
-
-            assertThat(response.validPermanentIds()).contains(ownCreature.getId());
-        }
-
-        @Test
-        @DisplayName("excludes opponent's permanent with granted hexproof")
-        void excludesGrantedHexproofPermanent() {
-            Card sourceCard = createCreatureCard();
-            sourceCard.setColor(CardColor.RED);
-            ActivatedAbility ability = new ActivatedAbility(true, "{R}",
-                    List.of(DealDamageEffect.toTargetCreature(2)), "Deal 2 damage to target creature");
-
-            Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
-
-            when(gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(
-                    gameData, creature, player1Id)).thenReturn(true);
-
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
-
-            assertThat(response.validPermanentIds()).doesNotContain(creature.getId());
-        }
-
-        @Test
-        @DisplayName("excludes permanent with protection from source color for damage abilities")
-        void excludesProtectionFromColor_forDamageAbility() {
-            Card sourceCard = createCreatureCard();
-            sourceCard.setColor(CardColor.RED);
-            ActivatedAbility ability = new ActivatedAbility(true, "{R}",
-                    List.of(DealDamageEffect.toTargetCreature(2)), "Deal 2 damage to target creature");
-
-            Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
-
-            when(gameQueryService.hasProtectionFrom(gameData, creature, CardColor.RED)).thenReturn(true);
-
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
-
-            assertThat(response.validPermanentIds()).doesNotContain(creature.getId());
-        }
-
-        @Test
-        @DisplayName("excludes permanent with protection from source card types for damage abilities")
-        void excludesProtectionFromCardType_forDamageAbility() {
-            Card sourceCard = createCreatureCard();
-            sourceCard.setColor(CardColor.RED);
-            ActivatedAbility ability = new ActivatedAbility(true, "{R}",
-                    List.of(DealDamageEffect.toTargetCreature(2)), "Deal 2 damage to target creature");
-
-            Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
-
-            when(gameQueryService.hasProtectionFromSourceCardTypes(gameData, creature, sourceCard)).thenReturn(true);
-
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
-
-            assertThat(response.validPermanentIds()).doesNotContain(creature.getId());
-        }
-
-        @Test
-        @DisplayName("excludes permanent with protection from source subtypes for damage abilities")
-        void excludesProtectionFromSubtypes_forDamageAbility() {
-            Card sourceCard = createCreatureCard();
-            sourceCard.setColor(CardColor.RED);
-            ActivatedAbility ability = new ActivatedAbility(true, "{R}",
-                    List.of(DealDamageEffect.toTargetCreature(2)), "Deal 2 damage to target creature");
-
-            Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
-
-            when(gameQueryService.hasProtectionFromSourceSubtypes(gameData, creature, sourceCard)).thenReturn(true);
-
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
-
-            assertThat(response.validPermanentIds()).doesNotContain(creature.getId());
-        }
-
-        @Test
-        @DisplayName("excludes permanent with protection from source color for a benign ability too (CR 702.16b)")
-        void excludesProtectionFromColor_forBenignAbility() {
-            Card sourceCard = createCreatureCard();
-            sourceCard.setColor(CardColor.WHITE);
-            ActivatedAbility ability = new ActivatedAbility(true, "{W}",
-                    List.of(BoostEffect.target(1, 1)), "Target creature gets +1/+1 until end of turn");
-
-            Permanent creature = addPermanentToBattlefield(player1Id, createCreatureCard());
-
-            when(gameQueryService.hasProtectionFrom(gameData, creature, CardColor.WHITE)).thenReturn(true);
-
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
-
-            assertThat(response.validPermanentIds()).doesNotContain(creature.getId());
-        }
-
-        @Test
-        @DisplayName("excludes permanent with protection from source card types for a benign ability too (CR 702.16b)")
-        void excludesProtectionFromCardType_forBenignAbility() {
-            Card sourceCard = createCreatureCard();
-            sourceCard.setColor(CardColor.WHITE);
-            ActivatedAbility ability = new ActivatedAbility(true, "{W}",
-                    List.of(BoostEffect.target(1, 1)), "Target creature gets +1/+1 until end of turn");
-
-            Permanent creature = addPermanentToBattlefield(player1Id, createCreatureCard());
-
-            when(gameQueryService.hasProtectionFromSourceCardTypes(gameData, creature, sourceCard)).thenReturn(true);
-
-            ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
-                    gameData, sourceCard, ability, player1Id, 0);
-
-            assertThat(response.validPermanentIds()).doesNotContain(creature.getId());
-        }
-
-        @Test
-        @DisplayName("excludes permanent that can't be targeted by non-color sources")
-        void excludesCantBeTargetedByNonColor() {
-            Card sourceCard = createCreatureCard();
-            sourceCard.setColor(CardColor.RED);
-            ActivatedAbility ability = new ActivatedAbility(true, "{R}",
-                    List.of(DealDamageEffect.toTargetCreature(2)), "Deal 2 damage to target creature");
-
-            Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
-
-            when(gameQueryService.cantBeTargetedByNonColorSources(gameData, creature, sourceCard, player1Id)).thenReturn(true);
 
             ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
                     gameData, sourceCard, ability, player1Id, 0);
@@ -1943,7 +1804,8 @@ class ValidTargetServiceTest {
             lenient().when(gameQueryService.hasKeyword(gameData, perm, Keyword.HEXPROOF)).thenReturn(true);
             when(gameQueryService.findPermanentController(gameData, perm.getId())).thenReturn(null);
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
+            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
+                    targetabilityService.spell(gameData, spell, player1Id));
 
             // null controller → hexproof check skipped → true
             assertThat(result).isTrue();
@@ -1957,7 +1819,8 @@ class ValidTargetServiceTest {
             Card creatureCard = createCreatureCard();
             Permanent perm = new Permanent(creatureCard);
 
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
+            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
+                    targetabilityService.spell(gameData, spell, player1Id));
 
             assertThat(result).isTrue();
         }

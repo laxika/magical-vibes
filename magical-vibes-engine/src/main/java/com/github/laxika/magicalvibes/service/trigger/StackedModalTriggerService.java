@@ -25,7 +25,8 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.target.ValidTargetService;
+import com.github.laxika.magicalvibes.service.target.TargetSource;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -64,7 +65,7 @@ public class StackedModalTriggerService {
     private final PlayerInputService playerInputService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final ConditionEvaluationService conditionEvaluationService;
-    private final ValidTargetService validTargetService;
+    private final TargetabilityService targetabilityService;
     private final PredicateEvaluationService predicateEvaluationService;
 
     public StackedModalTriggerService(TriggerTargetCollector triggerTargetCollector,
@@ -73,7 +74,7 @@ public class StackedModalTriggerService {
                                       @Lazy PlayerInputService playerInputService,
                                       @Lazy InteractionHandlerRegistry interactionHandlerRegistry,
                                       @Lazy ConditionEvaluationService conditionEvaluationService,
-                                      @Lazy ValidTargetService validTargetService,
+                                      @Lazy TargetabilityService targetabilityService,
                                       @Lazy PredicateEvaluationService predicateEvaluationService) {
         this.triggerTargetCollector = triggerTargetCollector;
         this.gameQueryService = gameQueryService;
@@ -81,7 +82,7 @@ public class StackedModalTriggerService {
         this.playerInputService = playerInputService;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
         this.conditionEvaluationService = conditionEvaluationService;
-        this.validTargetService = validTargetService;
+        this.targetabilityService = targetabilityService;
         this.predicateEvaluationService = predicateEvaluationService;
     }
 
@@ -343,13 +344,14 @@ public class StackedModalTriggerService {
         if (mode.targetFilter() == null) {
             return List.of();
         }
+        TargetSource source = targetabilityService.spell(gameData, entry.getCard(), entry.getControllerId(),
+                mode.effects(), mode.targetFilter());
         List<UUID> candidates = gameData.playerBattlefields
                 .getOrDefault(entry.getModeChooserId(), List.of()).stream()
                 .filter(Objects::nonNull)
                 .filter(permanent -> predicateEvaluationService.matchesFilters(gameData, permanent,
                         Set.of(mode.targetFilter())))
-                .filter(permanent -> validTargetService.canPermanentBeTargetedBySpell(
-                        gameData, permanent, entry.getCard(), entry.getControllerId()))
+                .filter(permanent -> targetabilityService.reason(gameData, permanent, source).isEmpty())
                 .map(Permanent::getId)
                 .toList();
         return candidates.size() < mode.minTargets() ? null : candidates;

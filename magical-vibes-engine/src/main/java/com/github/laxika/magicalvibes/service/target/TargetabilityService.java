@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -76,6 +77,14 @@ public class TargetabilityService {
                                          List<CardEffect> effects, List<TargetFilter> filters) {
         return ability(gameData, TargetSource.Kind.ACTIVATED_ABILITY, card, sourcePermanentId, null, controllerId,
                 effects, filters);
+    }
+
+    /** {@code ability} of the object {@code card} is, for {@code effects} (a chosen mode's), with the filters it declares. */
+    public TargetSource activatedAbility(GameData gameData, Card card, UUID controllerId, ActivatedAbility ability,
+                                         List<CardEffect> effects) {
+        return activatedAbility(gameData, card, null, controllerId, effects,
+                ability.getMultiTargetFilters().isEmpty() ? asList(ability.getTargetFilter())
+                        : ability.getMultiTargetFilters());
     }
 
     /** As {@link #activatedAbility}, for a triggered ability with one target filter, or {@code null}. */
