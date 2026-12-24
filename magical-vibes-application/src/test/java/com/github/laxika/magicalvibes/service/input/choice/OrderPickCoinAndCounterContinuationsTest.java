@@ -472,9 +472,8 @@ class OrderPickCoinAndCounterContinuationsTest {
             replacementOrderService = mock(ReplacementOrderService.class);
             lifeSupport = mock(LifeSupport.class);
             continuation = new ReplacementEffectOrderContinuation(damageSupport, replacementOrderService,
-                    mock(LandManaReplacementService.class), mock(ChosenManaContinuation.class),
-                    mock(ManaColorChoiceContinuation.class), lifeSupport, mock(GraveyardService.class),
-                    mock(TokenCopySupport.class), mock(PermanentControlSupport.class),
+                    mock(LandManaReplacementService.class), mock(ManaColorChoiceContinuation.class), lifeSupport,
+                    mock(GraveyardService.class), mock(TokenCopySupport.class), mock(PermanentControlSupport.class),
                     mock(ManaChoiceSupport.class), drawService);
         }
 

@@ -72,7 +72,7 @@ public class AddOneOfEachManaTypeProducedByLandEffectHandler implements NormalEf
         StackEntry rest = takeRemainingEffects(entry);
         ChoiceContext context = rest == null
                 ? ChoiceContext.ManaColorChoice.builder()
-                        .playerId(recipientId).amount(1).fixedColorOptions(choices).build()
+                        .playerId(recipientId).amount(1).build()
                 : new ChoiceContext.FixedManaColorThenEffectsChoice(recipientId, choices, 1, rest);
         AnyColorManaChoiceSupport.beginTriggeredManaChoice(interactionHandlerRegistry, gameData,
                 new PendingInteraction.ColorChoice(recipientId, null, null, context,

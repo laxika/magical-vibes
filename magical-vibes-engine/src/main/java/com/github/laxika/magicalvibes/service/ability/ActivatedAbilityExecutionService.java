@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfTypeLandsCouldProduceEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -24,7 +25,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaProduction;
 import com.github.laxika.magicalvibes.model.ManaUnit;
@@ -133,6 +133,7 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -681,6 +682,12 @@ public class ActivatedAbilityExecutionService {
                 gameData.pendingManaAbilityTriggers.addAll(deferredTapTriggers);
                 gameData.pendingManaAbilityTriggers.addAll(deferredCostTriggers);
             }
+            if (!revertable) {
+                // A mana ability with side effects (pain-land damage, pool doubling, extra costs)
+                // can't be undone — and undoing earlier activations after it could interact with
+                // its result (e.g. doubled mana), so bar the whole window.
+                gameData.revertableManaActivations.clear();
+            }
             if (manaTypeChoicePending) {
                 List<StackEntry> deferred = new ArrayList<>(gameData.pendingManaAbilityTriggers.subList(
                         pendingTriggersBefore, gameData.pendingManaAbilityTriggers.size()));
@@ -694,11 +701,6 @@ public class ActivatedAbilityExecutionService {
                 AbilityActivationService.recordRevertableManaActivation(
                         gameData, playerId, permanent.getId(), poolBefore, creatureManaBefore, deferred,
                         irreversibleTriggersBefore);
-            } else {
-                // A mana ability with side effects (pain-land damage, pool doubling, extra costs)
-                // can't be undone — and undoing earlier activations after it could interact with
-                // its result (e.g. doubled mana), so bar the whole window.
-                gameData.revertableManaActivations.clear();
             }
             return;
         }
@@ -771,19 +773,38 @@ public class ActivatedAbilityExecutionService {
      * The spending restriction every mana-producing effect of the ability puts on its mana, or
      * {@code null} when its mana is unrestricted or its effects disagree.
      */
-    private static ManaRestriction sharedManaRestriction(List<CardEffect> effects) {
+    private static ManaRestriction sharedManaRestriction(List<CardEffect> effects, ScopedChoices choices) {
         ManaRestriction shared = null;
         for (CardEffect effect : effects) {
             if (!(effect instanceof ManaProducingEffect)) {
                 continue;
             }
-            if (!(effect instanceof AwardRestrictedManaEffect restricted)
-                    || (shared != null && !shared.equals(restricted.restriction()))) {
+            ManaRestriction restriction = switch (effect) {
+                case AwardRestrictedManaEffect restricted -> restricted.restriction();
+                case AwardRestrictedManaOfColorsEffect restricted -> restricted.restriction();
+                case AwardAnyColorManaEffect anyColor -> AnyColorManaChoiceSupport.restriction(anyColor, choices);
+                default -> null;
+            };
+            if (restriction == null || shared != null && !shared.equals(restriction)) {
                 return null;
             }
-            shared = restricted.restriction();
+            shared = restriction;
         }
         return shared;
+    }
+
+    /** Every rider the ability puts on its mana, which a replacement of that mana keeps on all of it (CR 106.6a). */
+    private static Set<ManaRider> manaRiders(List<CardEffect> effects) {
+        Set<ManaRider> riders = new HashSet<>();
+        for (CardEffect effect : effects) {
+            switch (effect) {
+                case ManaCopyRiderEffect copyRider -> riders.add(new ManaRider.Copy(copyRider.rider()));
+                case AwardHasteGrantingManaEffect rider -> riders.add(rider.manaRider());
+                case AwardAnyColorManaEffect anyColor -> riders.addAll(AnyColorManaChoiceSupport.riders(anyColor));
+                default -> { }
+            }
+        }
+        return riders;
     }
 
     /**
@@ -792,34 +813,13 @@ public class ActivatedAbilityExecutionService {
      * (CR 106.6a); mana already in the pool keeps what it had.
      */
     private static ManaProduction copyRiderProduction(List<CardEffect> effects) {
-        Set<ManaRider> riders = new java.util.HashSet<>();
-        manaCopyRiders(effects).forEach(rider -> riders.add(new ManaRider.Copy(rider)));
-        return ManaProduction.withRiders(riders);
-    }
-
-    /** The copy riders a mana ability puts on its mana (Sunken Palace, Pyromancer's Goggles). */
-    private static Set<ManaCopyRider> manaCopyRiders(List<CardEffect> effects) {
-        Set<ManaCopyRider> riders = EnumSet.noneOf(ManaCopyRider.class);
+        Set<ManaRider> riders = new HashSet<>();
         for (CardEffect effect : effects) {
             if (effect instanceof ManaCopyRiderEffect copyRider) {
-                riders.add(copyRider.rider());
+                riders.add(new ManaRider.Copy(copyRider.rider()));
             }
         }
-        return riders;
-    }
-
-    /**
-     * The "if that mana is spent on ..." riders a mana ability puts on its mana (Boseiju, Who Shelters All, Hall of the
-     * Bandit Lord), which a land-mana replacement keeps on the mana it makes (CR 106.6a).
-     */
-    private static List<AwardHasteGrantingManaEffect> manaSpendRiders(List<CardEffect> effects) {
-        List<AwardHasteGrantingManaEffect> riders = new ArrayList<>();
-        for (CardEffect effect : effects) {
-            if (effect instanceof AwardHasteGrantingManaEffect rider) {
-                riders.add(rider);
-            }
-        }
-        return riders;
+        return ManaProduction.withRiders(riders);
     }
 
     private List<CardEffect> snapshotEffects(GameData gameData, List<CardEffect> abilityEffects,
@@ -980,18 +980,15 @@ public class ActivatedAbilityExecutionService {
 
         boolean landManaReplaced = false;
         if (gameQueryService.isLand(gameData, permanent)) {
-            boolean creatureSpellOnlyMana = snapshotEffects.stream().anyMatch(effect ->
-                    effect instanceof AwardAnyColorManaEffect anyColor
-                            && anyColor.restriction() == ManaSpendRestriction.CREATURE_SPELL_ONLY
-                            && !anyColor.anyColorCombination());
-            ChoiceContext.ManaColorChoice productionContext = ChoiceContext.ManaColorChoice.builder()
-                    .playerId(playerId).provenance(sourceProvenance).creatureSpellOnly(creatureSpellOnlyMana).build();
+            ScopedChoices choices = permanent.choicesFor(gainLink);
+            ChoiceContext.ManaColorChoice production = ChoiceContext.ManaColorChoice.builder()
+                    .playerId(playerId).provenance(sourceProvenance)
+                    .restriction(sharedManaRestriction(snapshotEffects, choices))
+                    .riders(manaRiders(snapshotEffects)).build();
             LandManaReplacementService.Resolution resolution = landManaReplacementService.produce(gameData, playerId,
                     permanent, baseManaColors(snapshotEffects),
-                    calculateTotalManaProduction(gameData, playerId, permanent, snapshotEffects, xValue),
-                    productionContext,
-                    false, sharedManaRestriction(snapshotEffects), manaCopyRiders(snapshotEffects),
-                    manaSpendRiders(snapshotEffects));
+                    calculateTotalManaProduction(gameData, playerId, permanent, snapshotEffects, xValue, gainLink),
+                    production);
             landManaReplaced = !(resolution instanceof LandManaReplacementService.Resolution.Unchanged);
             if (resolution instanceof LandManaReplacementService.Resolution.Produced produced
                     && produced.event().colors().size() == 1) {
@@ -1121,18 +1118,17 @@ public class ActivatedAbilityExecutionService {
                         empower.uncounterable(), empower.additionalPlusOneCounters());
             } else if (effect instanceof AwardRestrictedManaOfColorsEffect restrictedOfColors) {
                 int picks = amountEvaluationService.evaluate(gameData, restrictedOfColors.amount(),
-                        AmountContext.forManaAbility(permanent, playerId, xValue)) * manaMultiplier;
+                        AmountContext.forManaAbility(permanent, playerId, xValue));
                 if (picks > 0 && restrictedOfColors.colors().size() == 1) {
                     ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, playerId,
                             restrictedOfColors.colors().getFirst());
                     restrictedOfColors.restriction().applyTo(gameData.playerManaPools.get(playerId), manaColor,
-                            picks, sourceProvenance);
+                            picks * manaMultiplier, sourceProvenance);
                 } else if (picks > 0) {
-                    ChoiceContext.RestrictedManaColorChoice choiceContext =
-                            new ChoiceContext.RestrictedManaColorChoice(
-                                    playerId, picks, sourceProvenance,
-                                    restrictedOfColors.colors(), restrictedOfColors.restriction(),
-                                    restrictedOfColors.sameColor());
+                    ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice.builder()
+                            .playerId(playerId).amount(picks).manaMultiplier(manaMultiplier)
+                            .oneAtATime(!restrictedOfColors.sameColor()).restriction(restrictedOfColors.restriction())
+                            .provenance(sourceProvenance).sourcePermanentId(permanent.getId()).build();
                     List<String> colors = restrictedOfColors.colors().stream().map(Enum::name).toList();
                     interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                             playerId, null, null, choiceContext, colors,
@@ -1161,9 +1157,9 @@ public class ActivatedAbilityExecutionService {
                     // Each of the `picks` mana is chosen individually from the fixed color list; the
                     // color-choice handler re-prompts per pick (filter lands: "{R}{R}, {R}{G}, or {G}{G}").
                     ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice.builder()
-                            .playerId(playerId).amount(picks).fixedColorOptions(ofColors.colors())
+                            .playerId(playerId).amount(picks).manaMultiplier(manaMultiplier).oneAtATime(true)
                             .provenance(sourceProvenance).sourcePermanentId(permanent.getId())
-                            .manaPerPick(manaMultiplier).grantsRiot(ofColors.grantsRiot()).build();
+                            .riders(ofColors.grantsRiot() ? Set.of(new ManaRider.Riot()) : Set.of()).build();
                     List<String> colors = ofColors.colors().stream().map(Enum::name).toList();
                     interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                             playerId, null, null, choiceContext, colors, "Choose a color of mana to add."));
@@ -1375,7 +1371,8 @@ public class ActivatedAbilityExecutionService {
         };
     }
 
-    private int calculateTotalManaProduction(GameData gameData, UUID playerId, Permanent permanent, List<CardEffect> effects, int xValue) {
+    private int calculateTotalManaProduction(GameData gameData, UUID playerId, Permanent permanent,
+                                             List<CardEffect> effects, int xValue, String gainLink) {
         int total = 0;
         for (CardEffect effect : effects) {
             if (effect instanceof AwardManaEffect award) {
@@ -1387,7 +1384,8 @@ public class ActivatedAbilityExecutionService {
                 // Mana of a colour read off objects that have none is of an undefined type: none is made (CR 106.5).
                 List<ManaColor> objectColors = AnyColorManaChoiceSupport.objectColors(
                         gameQueryService, gameData, playerId, anyColor, permanent);
-                total += objectColors != null && objectColors.isEmpty() ? 0
+                total += objectColors != null && objectColors.isEmpty()
+                        || !AnyColorManaChoiceSupport.typeChosenIfRead(anyColor, permanent.choicesFor(gainLink)) ? 0
                         : amountEvaluationService.evaluate(gameData, anyColor.amount(),
                                 AmountContext.forManaAbility(permanent, playerId, xValue));
             } else if (effect instanceof AwardRestrictedManaOfColorsEffect restrictedOfColors) {

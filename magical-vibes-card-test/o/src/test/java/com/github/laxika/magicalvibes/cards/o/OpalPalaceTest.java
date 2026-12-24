@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.k.KozilekTheGreatDistortion;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -52,6 +51,7 @@ class OpalPalaceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With a one-color commander the mana is of that color, without asking")
     void producesManaInCommandersColorIdentity() {
         prepareCommander();
         harness.addToBattlefield(player1, new OpalPalace());
@@ -59,12 +59,7 @@ class OpalPalaceTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
 
-        PendingInteraction.ColorChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        assertThat(choice.options()).containsExactly("GREEN");
-
-        harness.handleListChoice(player1, ManaColor.GREEN.name());
-
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
     }
 
@@ -76,7 +71,6 @@ class OpalPalaceTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, 1, null, null);
-        harness.handleListChoice(player1, ManaColor.GREEN.name());
 
         harness.addMana(player1, ManaColor.COLORLESS, 7);
         gs.castCommander(gd, player1, commander.getId(),
@@ -171,7 +165,6 @@ class OpalPalaceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OpalPalace());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 1, 1, null, null);
-        harness.handleListChoice(player1, ManaColor.GREEN.name());
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
         gs.castCommander(gd, player1, commander.getId(),
@@ -216,7 +209,6 @@ class OpalPalaceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OpalPalace());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, 1, null, null);
-        harness.handleListChoice(player1, ManaColor.GREEN.name());
     }
 
     private GoreclawTerrorOfQalSisma prepareCommander() {

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AwardTwoDifferentColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -32,10 +33,12 @@ public class AwardTwoDifferentColorManaEffectHandler implements NormalEffectHand
         AwardTwoDifferentColorManaEffect manaEffect = (AwardTwoDifferentColorManaEffect) effect;
         Permanent source = entry.getSourcePermanentId() != null
                 ? gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) : null;
-        ChoiceContext.DifferentColorManaChoice context = new ChoiceContext.DifferentColorManaChoice(
-                entry.getControllerId(), manaEffect.amount(), manaEffect.restriction(), null,
-                manaAbilityManaSupport.provenanceOf(gameData,
-                        source != null ? source : entry.getSourcePermanentSnapshot()));
+        ChoiceContext.ManaColorChoice context = ChoiceContext.ManaColorChoice.builder()
+                .playerId(entry.getControllerId())
+                .amount(2).manaMultiplier(manaEffect.amount()).oneAtATime(true).differentColors(true)
+                .restriction(new ManaRestriction.CreatureOrEnchantmentSpells())
+                .provenance(manaAbilityManaSupport.provenanceOf(gameData,
+                        source != null ? source : entry.getSourcePermanentSnapshot())).build();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 entry.getControllerId(), null, null, context,
                 ManaColor.COLORS.stream().map(Enum::name).toList(),

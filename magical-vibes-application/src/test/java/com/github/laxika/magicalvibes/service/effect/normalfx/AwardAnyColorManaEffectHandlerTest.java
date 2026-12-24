@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -48,7 +47,7 @@ class AwardAnyColorManaEffectHandlerTest extends AbstractPlayerInteractionHandle
         ChoiceContext.ManaColorChoice choice =
                 (ChoiceContext.ManaColorChoice) captor.getValue().context();
         assertThat(choice.amount()).isEqualTo(2);
-        assertThat(choice.fixedColorOptions()).containsExactlyElementsOf(ManaColor.COLORS);
+        assertThat(choice.oneAtATime()).isTrue();
     }
 
     @Test
@@ -64,10 +63,10 @@ class AwardAnyColorManaEffectHandlerTest extends AbstractPlayerInteractionHandle
         ArgumentCaptor<PendingInteraction.ColorChoice> captor =
                 ArgumentCaptor.forClass(PendingInteraction.ColorChoice.class);
         verify(interactionHandlerRegistry).begin(eq(gd), captor.capture());
-        ChoiceContext.SubtypeSpellOrAbilityManaChoice choice =
-                (ChoiceContext.SubtypeSpellOrAbilityManaChoice) captor.getValue().context();
+        ChoiceContext.ManaColorChoice choice =
+                (ChoiceContext.ManaColorChoice) captor.getValue().context();
         assertThat(choice.amount()).isEqualTo(3);
-        assertThat(choice.eachManaChosen()).isFalse();
+        assertThat(choice.oneAtATime()).isFalse();
         assertThat(choice.restriction()).isEqualTo(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ELF));
     }
 
@@ -86,7 +85,7 @@ class AwardAnyColorManaEffectHandlerTest extends AbstractPlayerInteractionHandle
         ChoiceContext.ManaColorChoice choice =
                 (ChoiceContext.ManaColorChoice) captor.getValue().context();
         assertThat(choice.differentColors()).isTrue();
-        assertThat(choice.fixedColorOptions()).containsExactlyElementsOf(ManaColor.COLORS);
+        assertThat(choice.oneAtATime()).isTrue();
     }
 
     @Test
@@ -105,7 +104,7 @@ class AwardAnyColorManaEffectHandlerTest extends AbstractPlayerInteractionHandle
         verify(interactionHandlerRegistry).begin(eq(gd), captor.capture());
         ChoiceContext.ManaColorChoice choice =
                 (ChoiceContext.ManaColorChoice) captor.getValue().context();
-        assertThat(choice.recipientPlayerId()).isNull();
+        assertThat(choice.recipientPlayerId()).isEqualTo(player1Id);
     }
 
     @Test

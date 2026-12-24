@@ -3,14 +3,10 @@ package com.github.laxika.magicalvibes.service.effect.replacement.mana;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaCopyRider;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.AwardHasteGrantingManaEffect;
-import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementOrderService;
@@ -18,7 +14,6 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.EnumSet;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -71,60 +66,18 @@ public class LandManaReplacementService {
      * {@code baseAmount} mana of {@code baseColors} for {@code playerId}, then adds the result to
      * that player's pool.
      *
-     * @param production the plain mana-color choice describing the source's mana tags
+     * @param production the mana-color choice describing the mana the ability makes: its restriction (Sunken Citadel's
+     *                   "spend this mana only to activate abilities of land sources") and riders (Sunken Palace's copy
+     *                   rider, "that spell can't be countered") go on all the mana the replacements make, also when it
+     *                   lands only after a prompt, the order of the replacements or the color of the mana (CR 106.6a)
      */
     public Resolution produce(GameData gameData, UUID playerId, Permanent land, Set<ManaColor> baseColors,
                               int baseAmount, ChoiceContext.ManaColorChoice production) {
-        return produce(gameData, playerId, land, baseColors, baseAmount, production, false);
-    }
-
-    /**
-     * {@link #produce(GameData, UUID, Permanent, Set, int, ChoiceContext.ManaColorChoice)}; with
-     * {@code spellOnly} the mana can be spent only to cast spells (a land tapped through Piracy).
-     */
-    public Resolution produce(GameData gameData, UUID playerId, Permanent land, Set<ManaColor> baseColors,
-                              int baseAmount, ChoiceContext.ManaColorChoice production, boolean spellOnly) {
-        return produce(gameData, playerId, land, baseColors, baseAmount, production, spellOnly, null);
-    }
-
-    /**
-     * {@link #produce(GameData, UUID, Permanent, Set, int, ChoiceContext.ManaColorChoice, boolean)}
-     * for a mana ability whose mana carries {@code restriction} (Sunken Citadel's "spend this mana
-     * only to activate abilities of land sources"); the replaced mana keeps it (CR 106.6a).
-     */
-    public Resolution produce(GameData gameData, UUID playerId, Permanent land, Set<ManaColor> baseColors,
-                              int baseAmount, ChoiceContext.ManaColorChoice production, boolean spellOnly,
-                              ManaRestriction restriction) {
-        return produce(gameData, playerId, land, baseColors, baseAmount, production, spellOnly, restriction, Set.of());
-    }
-
-    /**
-     * {@link #produce(GameData, UUID, Permanent, Set, int, ChoiceContext.ManaColorChoice, boolean, ManaRestriction)}
-     * for a mana ability whose mana carries {@code copyRiders} (Sunken Palace): every unit the replacements make
-     * carries them as it is added, also when it lands only after a prompt (the order of the replacements, or the
-     * color of the mana) (CR 106.6a).
-     */
-    public Resolution produce(GameData gameData, UUID playerId, Permanent land, Set<ManaColor> baseColors,
-                              int baseAmount, ChoiceContext.ManaColorChoice production, boolean spellOnly,
-                              ManaRestriction restriction, Set<ManaCopyRider> copyRiders) {
-        return produce(gameData, playerId, land, baseColors, baseAmount, production, spellOnly, restriction,
-                copyRiders, List.of());
-    }
-
-    /**
-     * {@link #produce(GameData, UUID, Permanent, Set, int, ChoiceContext.ManaColorChoice, boolean, ManaRestriction, Set)}
-     * for a mana ability whose mana carries {@code spendRiders} (Boseiju, Who Shelters All's "that spell can't be
-     * countered"). The riders go on all the mana the replacements produce, whatever its type (CR 106.6a).
-     */
-    public Resolution produce(GameData gameData, UUID playerId, Permanent land, Set<ManaColor> baseColors,
-                              int baseAmount, ChoiceContext.ManaColorChoice production, boolean spellOnly,
-                              ManaRestriction restriction, Set<ManaCopyRider> copyRiders,
-                              List<AwardHasteGrantingManaEffect> spendRiders) {
         if (baseAmount <= 0) {
             return new Resolution.Unchanged();
         }
-        LandManaEvent event = new LandManaEvent(playerId, land.getId(), baseColors, baseAmount, production, Set.of(),
-                spellOnly, restriction, copyRiders, spendRiders);
+        LandManaEvent event = new LandManaEvent(playerId, land.getId(), baseColors, baseAmount, production,
+                Set.of());
         return switch (replacementOrderService.run(gameData, event)) {
             case ReplacementOrderService.Outcome.Prompted<LandManaEvent> ignored -> new Resolution.Prompted();
             case ReplacementOrderService.Outcome.Suspended<LandManaEvent> ignored ->
@@ -158,7 +111,7 @@ public class LandManaReplacementService {
     public Preview preview(GameData gameData, UUID playerId, Permanent land, Set<ManaColor> baseColors,
                            int baseAmount) {
         LandManaEvent event = new LandManaEvent(playerId, land.getId(), baseColors, Math.max(1, baseAmount),
-                ChoiceContext.ManaColorChoice.builder().playerId(playerId).build(), Set.of(), false);
+                ChoiceContext.ManaColorChoice.builder().playerId(playerId).build(), Set.of());
         Set<LandManaEvent> outcomes = replacementOrderService.possibleOutcomes(gameData, event);
         Set<ManaColor> colors = EnumSet.noneOf(ManaColor.class);
         int amount = 0;
@@ -190,7 +143,7 @@ public class LandManaReplacementService {
             return null;
         }
         LandManaEvent event = new LandManaEvent(playerId, land.getId(), baseColors, baseAmount,
-                ChoiceContext.ManaColorChoice.builder().playerId(playerId).build(), Set.of(), false);
+                ChoiceContext.ManaColorChoice.builder().playerId(playerId).build(), Set.of());
         Set<LandManaEvent> outcomes = replacementOrderService.possibleOutcomes(gameData, event);
         Set<ManaColor> colors = EnumSet.noneOf(ManaColor.class);
         int amount = baseAmount;
@@ -208,8 +161,8 @@ public class LandManaReplacementService {
 
     /**
      * Finishes an event whose last replacement was chosen through a prompt. Returns the single
-     * color the caller adds, with the event's {@link LandManaEvent#manaProduction()} on it, or {@code null} after
-     * asking the player to choose among several colors, whose choice carries the event's riders.
+     * color the caller adds as {@link #finalProduction} describes, or {@code null} after asking the player to choose
+     * among several colors.
      */
     public ManaColor finishAfterChoice(GameData gameData, LandManaEvent event) {
         if (event.colors().size() == 1) {
@@ -220,16 +173,15 @@ public class LandManaReplacementService {
     }
 
     /**
-     * What the mana {@code event}'s land adds records about the land that produced it (CR 106.3): what
+     * The mana {@code event} ends as, of one color yet to be named: its production in the final amount, recording what
      * {@link ManaAbilityManaSupport#provenanceOf} says of the land, or what the tap noted of it once it has left the
-     * battlefield.
+     * battlefield (CR 106.3).
      */
-    public ManaProvenance provenanceOf(GameData gameData, LandManaEvent event) {
+    public ChoiceContext.ManaColorChoice finalProduction(GameData gameData, LandManaEvent event) {
         ManaProvenance land = manaAbilityManaSupport.provenanceOf(gameData, event.permanentId());
-        if (land != null) {
-            return land;
-        }
-        return event.production().provenance();
+        return event.production().toBuilder()
+                .amount(event.amount()).replacementsApplied(true)
+                .provenance(land != null ? land : event.production().provenance()).build();
     }
 
     private void addOrAskForColor(GameData gameData, LandManaEvent event) {
@@ -237,51 +189,18 @@ public class LandManaReplacementService {
             askForColor(gameData, event);
             return;
         }
-        ChoiceContext.ManaColorChoice production = event.production();
-        ManaColor color = event.colors().iterator().next();
-        int amount = event.amount();
-        ManaPool pool = gameData.playerManaPools.get(event.playerId());
-        ManaProvenance provenance = provenanceOf(gameData, event);
-        pool.producing(event.manaProduction(), () -> {
-            if (event.restriction() != null) {
-                event.restriction().applyTo(pool, color, amount, provenance);
-            } else if (production.creatureSpellOnly()) {
-                new ManaRestriction.CreatureSpells().applyTo(pool, color, amount, provenance);
-            } else {
-                pool.add(color, amount, provenance);
-            }
-        });
+        ChoiceContext.ManaColorChoice mana = finalProduction(gameData, event);
+        mana.addTo(gameData.playerManaPools.get(event.playerId()), event.colors().iterator().next(),
+                mana.amount(), mana.provenance());
     }
 
     private void askForColor(GameData gameData, LandManaEvent event) {
-        List<String> colors = event.colors().stream().sorted().map(Enum::name).toList();
-        if (event.restriction() != null) {
-            ChoiceContext.RestrictedManaColorChoice restricted = new ChoiceContext.RestrictedManaColorChoice(
-                    event.playerId(), event.amount(), provenanceOf(gameData, event),
-                    event.colors().stream().sorted().toList(), event.restriction(), true)
-                    .withReplacementsApplied().withRiders(event.riders());
-            PendingInteraction.ColorChoice choice = new PendingInteraction.ColorChoice(
-                    event.playerId(), null, null, restricted, colors,
-                    "Choose a color of mana to add (" + event.restriction().description() + ").");
-            if (gameData.interaction.isAwaitingInput()) {
-                gameData.queueInteraction(choice);
-            } else {
-                interactionHandlerRegistry.begin(gameData, choice);
-            }
-            return;
-        }
-        ChoiceContext context;
-        if (event.spellOnly()) {
-            context = new ChoiceContext.SpellOnlyManaColorChoice(event.playerId(),
-                    provenanceOf(gameData, event), event.amount(), false)
-                    .withReplacementsApplied().withRiders(event.riders());
-        } else {
-            context = event.production().toBuilder()
-                    .amount(event.amount()).replacementsApplied(true).riders(event.riders()).build();
-        }
+        ChoiceContext.ManaColorChoice mana = finalProduction(gameData, event);
         PendingInteraction.ColorChoice choice = new PendingInteraction.ColorChoice(
-                event.playerId(), null, null, context, colors,
-                event.spellOnly() ? "Choose a color of mana to add (spells only)." : "Choose a color of mana to add.");
+                event.playerId(), null, null, mana,
+                event.colors().stream().sorted().map(Enum::name).toList(),
+                mana.restriction() == null ? "Choose a color of mana to add."
+                        : "Choose a color of mana to add (" + mana.restriction().description() + ").");
         if (gameData.interaction.isAwaitingInput()) {
             gameData.queueInteraction(choice);
         } else {

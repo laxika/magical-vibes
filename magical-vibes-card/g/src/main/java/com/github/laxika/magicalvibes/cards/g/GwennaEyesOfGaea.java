@@ -24,7 +24,7 @@ public class GwennaEyesOfGaea extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new AwardAnyColorManaEffect(2, ManaSpendRestriction.CREATURE_SPELLS_OR_ABILITIES)),
+                List.of(new AwardAnyColorManaEffect(2, ManaSpendRestriction.CREATURE_SPELLS_OR_ABILITIES, true)),
                 "{T}: Add two mana in any combination of colors. Spend this mana only to cast creature spells or activate abilities of creature sources."
         ));
 

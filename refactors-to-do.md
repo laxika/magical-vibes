@@ -567,51 +567,6 @@ shows the difference. Show me before changing behaviour. Run only the touched te
 
 ---
 
-## 107. Leftovers of the choice continuation migration
-
-**Status:** open · **Found:** 2026-12-22, refactors entry 80 (stages c3–e3)
-
-**Problem.**
-- Dead code: `MultiPermanentChoiceContext.SacrificeSelfToDestroy` has no begin site (only its own replay builds it);
-  `DestructionSupport.returnPlayerMatchingPermanents`, the only begin of `ForcedReturnToHand`, has no caller, and its
-  "return N" has no exact-count `selectionCount`.
-- `ProtectionColorChoice` with ARTIFACT or COLORLESS chosen and a non-empty `playerIds` throws a null pointer (no card
-  does both today).
-- `ReplacementOrderService.answer` can still throw after the clear if the chosen replacement stopped applying between
-  prompt and answer.
-- `InteractionState.permanentChoiceContext` (the pre-seed slot begin sites copy into `PermanentChoice.context`) can
-  outlive one interaction; continuations read only `PermanentChoice.context()`, but the slot still exists.
-- `MultiPermanentChoice` records hold `StackEntry`s that `InteractionState.deepCopy` shares with the real game in AI
-  simulation copies (only five records are deep-copied).
-- The 23 mana-colour records `ChosenManaContinuation` serves differ only in restriction and rider; they could be one
-  `RestrictedManaColorChoice` with parameters.
-- `InputHandlerEpilogueRatchetTest` doesn't scan the three effect helpers that call `invalidateAllPlayerViews`.
-- `ZndrsplatsJudgmentSelection` implements `PermanentChoiceContext` but is never a permanent choice.
-- Venture's continuation has no case for the Undercity; check whether a player can be asked to choose it there.
-- `CastAnnouncer`'s TARGETS step casts an effect-cast spell with no targets only for card target groups and (since the
-  Razor Demon fix) `ReturnTargetCardsFromGraveyardToBattlefieldEffect`. Other "up to N" graveyard effects
-  (`ReturnCardFromGraveyardEffect.upTo`, `TargetedGraveyardCardsEffect`) with nothing to target still throw "The spell
-  has no legal target" there; one predicate shared with `MayCastHandlerService.choosesUpToZeroGraveyardTargets` should
-  cover them all.
-
-**Why it matters.** Dead records and slots invite new code to use them; the deep-copy sharing lets a simulation change
-the real game's stack entries.
-
-**Proposed direction.** Delete the dead record and helper (or give `ForcedReturnToHand` its count), fix the null pointer
-and the race with tests, drop the pre-seed slot by passing the context at every begin, deep-copy the stack entries,
-fold the mana records, widen the ratchet, move `ZndrsplatsJudgmentSelection` out of the sealed hierarchy, and settle the
-Undercity question.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 107: clean up the choice continuation leftovers. Read AGENTS.md and
-agent-docs/architecture/resolution.md. Take the bullets one at a time, smallest first; each behaviour change gets a
-failing test first. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 108. One Hard AI search iteration costs about 0.5 s of CPU, against the 18-28 ms its Javadoc assumes
 
 **Found:** 2026-12-24, while measuring the simulation copy (entry 92)

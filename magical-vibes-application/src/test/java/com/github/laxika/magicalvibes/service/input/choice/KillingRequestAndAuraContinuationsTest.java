@@ -271,7 +271,11 @@ class KillingRequestAndAuraContinuationsTest {
                     ArgumentCaptor.forClass(PendingInteraction.ColorChoice.class);
             verify(interactionHandlerRegistry).begin(eq(gameData), asked.capture());
             assertThat(asked.getValue().playerId()).isEqualTo(bob.getId());
-            assertThat(asked.getValue().context()).isInstanceOf(ChoiceContext.ChosenPlayerManaColorChoice.class);
+            assertThat(asked.getValue().context()).isInstanceOfSatisfying(ChoiceContext.ManaColorChoice.class,
+                    choice -> {
+                        assertThat(choice.recipientPlayerId()).isEqualTo(bob.getId());
+                        assertThat(choice.abilityControllerId()).isEqualTo(alice.getId());
+                    });
             assertThat(ending).isEqualTo(Epilogue.NONE);
         }
     }

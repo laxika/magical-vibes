@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.effect.ReplaceColoredManaWithWhiteUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import java.util.Set;
+import com.github.laxika.magicalvibes.model.ManaUnit;
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -54,35 +60,6 @@ class ManaChoiceContinuationsTest extends BaseCardTest {
     class RefusedColors {
 
         @Test
-        @DisplayName("A fixed-combination mana colour choice refuses a listed colour outside its combination")
-        void fixedCombinationRefusesAColorOutsideIt() {
-            PendingInteraction active = begin(ChoiceContext.ManaColorChoice.builder().playerId(player1.getId())
-                    .amount(1).fixedColorOptions(List.of(ManaColor.RED, ManaColor.GREEN)).build(),
-                    List.of("RED", "GREEN", "BLUE"));
-
-            assertRefusedAndStillAwaited(active, "BLUE");
-        }
-
-        @Test
-        @DisplayName("A \"different colors\" pick refuses a colour an earlier pick already took")
-        void differentColorsRefusesARepeatedColor() {
-            PendingInteraction active = begin(ChoiceContext.ManaColorChoice.builder().playerId(player1.getId())
-                    .amount(1).fixedColorOptions(List.of(ManaColor.RED)).differentColors(true).build(),
-                    List.of("RED", "GREEN"));
-
-            assertRefusedAndStillAwaited(active, "GREEN");
-        }
-
-        @Test
-        @DisplayName("Commander-identity mana refuses a colour outside the commander's colours")
-        void commanderIdentityRefusesAColorOutsideTheIdentity() {
-            PendingInteraction active = begin(new ChoiceContext.CommanderIdentityManaColorChoice(player1.getId(), 1,
-                    List.of(ManaColor.WHITE), ManaProvenance.NONE), List.of("WHITE", "BLACK"));
-
-            assertRefusedAndStillAwaited(active, "BLACK");
-        }
-
-        @Test
         @DisplayName("An enchanted land's mana cost refuses a colour its next symbol doesn't allow")
         void enchantedManaCostRefusesAColorTheSymbolDoesNotAllow() {
             PendingInteraction active = begin(new ChoiceContext.EnchantedManaCostChoice(player1.getId(),
@@ -90,15 +67,6 @@ class ManaChoiceContinuationsTest extends BaseCardTest {
                     List.of("RED", "BLUE"));
 
             assertRefusedAndStillAwaited(active, "BLUE");
-        }
-
-        @Test
-        @DisplayName("A persistent mana distribution refuses a colour it doesn't distribute")
-        void persistentDistributionRefusesAnUndistributedColor() {
-            PendingInteraction active = begin(new ChoiceContext.PersistentManaDistributionChoice(player1.getId(), 2,
-                    List.of(ManaColor.GREEN)), List.of("GREEN", "WHITE"));
-
-            assertRefusedAndStillAwaited(active, "WHITE");
         }
 
         @Test
@@ -130,7 +98,9 @@ class ManaChoiceContinuationsTest extends BaseCardTest {
         @Test
         @DisplayName("Two different colours of creature-or-enchantment mana are asked one after the other")
         void differentColorManaAsksForTheSecondColor() {
-            begin(new ChoiceContext.DifferentColorManaChoice(player1.getId(), 1, null, null), List.of("RED", "GREEN"));
+            begin(ChoiceContext.ManaColorChoice.builder().playerId(player1.getId()).amount(2)
+                    .oneAtATime(true).differentColors(true).manaMultiplier(2)
+                    .restriction(new ManaRestriction.CreatureOrEnchantmentSpells()).build(), List.of("RED", "GREEN"));
 
             harness.handleListChoice(player1, "RED");
 
@@ -141,30 +111,31 @@ class ManaChoiceContinuationsTest extends BaseCardTest {
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
             for (ManaColor color : List.of(ManaColor.RED, ManaColor.GREEN)) {
                 assertThat(pool().getRestrictedMana(ManaRestriction.CreatureOrEnchantmentSpells.class::isInstance,
-                        color)).isEqualTo(1);
+                        color)).isEqualTo(2);
             }
         }
 
         @Test
         @DisplayName("A persistent mana distribution asks for each mana until every one is assigned")
         void persistentDistributionAsksUntilEveryManaIsAssigned() {
-            begin(new ChoiceContext.PersistentManaDistributionChoice(player1.getId(), 2,
-                    List.of(ManaColor.GREEN, ManaColor.WHITE)), List.of("GREEN", "WHITE"));
+            begin(ChoiceContext.ManaColorChoice.builder().playerId(player1.getId()).amount(2)
+                    .oneAtATime(true).expiry(ManaExpiry.END_OF_TURN).build(), List.of("GREEN", "WHITE"));
 
             harness.handleListChoice(player1, "GREEN");
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                    .isInstanceOf(ChoiceContext.PersistentManaDistributionChoice.class);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).keys())
+                    .containsExactly("GREEN", "WHITE");
             harness.handleListChoice(player1, "WHITE");
 
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
-            assertThat(pool().get(ManaColor.GREEN)).isEqualTo(1);
-            assertThat(pool().get(ManaColor.WHITE)).isEqualTo(1);
+            assertThat(pool().getUnits()).containsOnlyKeys(new ManaUnit(ManaColor.GREEN, ManaExpiry.END_OF_TURN),
+                    new ManaUnit(ManaColor.WHITE, ManaExpiry.END_OF_TURN));
         }
 
         @Test
         @DisplayName("Creature-counter mana is added with its rider")
         void creatureCounterManaIsAddedWithItsRider() {
-            begin(new ChoiceContext.CreatureCounterManaColorChoice(player1.getId(), ManaProvenance.NONE, 2),
+            begin(ChoiceContext.ManaColorChoice.builder().playerId(player1.getId()).amount(2)
+                    .riders(Set.of(new ManaRider.AdditionalCounter(ManaRider.CounterSpells.CREATURE))).build(),
                     List.of("WHITE", "BLUE", "BLACK", "RED", "GREEN"));
 
             harness.handleListChoice(player1, "BLACK");
@@ -186,6 +157,20 @@ class ManaChoiceContinuationsTest extends BaseCardTest {
 
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
             assertThat(pool().get(ManaColor.RED)).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("Mana another player's ability adds follows that ability's controller, into the recipient's pool")
+        void manaOfAnotherPlayersAbilityFollowsItsController() {
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("False Dawn", null, player2.getId(),
+                    new ReplaceColoredManaWithWhiteUntilEndOfTurnEffect(), null, Duration.UNTIL_END_OF_TURN));
+            begin(ChoiceContext.ManaColorChoice.builder().playerId(player1.getId()).amount(1)
+                    .abilityControllerId(player2.getId()).build(), List.of("RED", "GREEN"));
+
+            harness.handleListChoice(player1, "RED");
+
+            assertThat(pool().get(ManaColor.WHITE)).isEqualTo(1);
+            assertThat(pool().get(ManaColor.RED)).isZero();
         }
     }
 }

@@ -33,7 +33,6 @@ class FLiAndKLiJoyousTest extends BaseCardTest {
         addReadySource();
 
         harness.activateAbility(player1, 0, null, null);
-        harness.handleListChoice(player1, "RED");
 
         assertThat(gd.playerManaPools.get(player1.getId())
                 .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(ALLOWED_SUBTYPES::contains), ManaColor.RED)).isEqualTo(2);
@@ -77,7 +76,6 @@ class FLiAndKLiJoyousTest extends BaseCardTest {
     void restrictedManaCannotCastOtherSpell() {
         addReadySource();
         harness.activateAbility(player1, 0, null, null);
-        harness.handleListChoice(player1, "RED");
         harness.setHand(player1, List.of(createSpell("Elf spell", CardType.CREATURE, CardSubtype.ELF)));
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
@@ -90,12 +88,12 @@ class FLiAndKLiJoyousTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Haste lets its mana ability be activated the turn it enters")
     void hasteAllowsManaAbilityOnTurnItEnters() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new FLiAndKLiJoyous());
         source.setSummoningSick(true);
 
         harness.activateAbility(player1, 0, null, null);
-        harness.handleListChoice(player1, "RED");
 
         assertThat(source.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
@@ -166,7 +164,6 @@ class FLiAndKLiJoyousTest extends BaseCardTest {
     private void addRestrictedMana() {
         addReadySource();
         harness.activateAbility(player1, 0, null, null);
-        harness.handleListChoice(player1, "RED");
     }
 
     private static Card createSpell(String name, CardType type, CardSubtype subtype) {

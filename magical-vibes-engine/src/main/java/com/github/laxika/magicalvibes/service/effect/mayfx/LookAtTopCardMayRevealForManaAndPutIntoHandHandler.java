@@ -84,7 +84,7 @@ public class LookAtTopCardMayRevealForManaAndPutIntoHandHandler implements MayEf
         }
 
         ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice.builder()
-                .playerId(controllerId).amount(3).fixedColorOptions(effect.colors())
+                .playerId(controllerId).amount(3).oneAtATime(true)
                 .provenance(provenance).build();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 controllerId,

@@ -25,6 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -82,9 +83,9 @@ public class AwardManaOfColorsEffectHandler implements NormalEffectHandlerBean {
         }
 
         ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice.builder()
-                .playerId(controllerId).amount(picks).fixedColorOptions(e.colors())
+                .playerId(controllerId).amount(picks).oneAtATime(true)
                 .provenance(provenance)
-                .grantsRiot(e.grantsRiot()).build();
+                .riders(e.grantsRiot() ? Set.of(new ManaRider.Riot()) : Set.of()).build();
         List<String> colors = e.colors().stream().map(Enum::name).toList();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 controllerId, null, null, choiceContext, colors, "Choose a color of mana to add."));

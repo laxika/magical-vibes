@@ -263,22 +263,25 @@ class DampingSphereTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Land tapped for 2+ spend-restricted mana produces {C} instead")
+    @DisplayName("Land tapped for 2+ spend-restricted mana produces {C} with the same restriction instead")
     void multiManaLandWithSpendRestrictionProducesColorlessInstead() {
         harness.addToBattlefield(player1, new DampingSphere());
         harness.addToBattlefield(player1, new ResonatingLute());
         harness.addToBattlefield(player1, new Island());
 
         // Resonating Lute grants the Island "{T}: Add two mana of any one color. Spend this mana only
-        // to cast instant and sorcery spells." Two mana from a land is still two mana (CR 106.6 — the
-        // spend restriction doesn't change the type), so Damping Sphere replaces it with one {C}.
+        // to cast instant and sorcery spells." Damping Sphere replaces the two mana with one {C}, which
+        // the restriction still applies to: the ability restricts the mana it produces (CR 106.6). That is our reading;
+        // CR 106.6a says it only of replacements that make more mana, and no ruling covers one that changes it.
         harness.activateAbility(player1, 2, 0, null, null);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(1);
+        ManaRestriction instantOrSorcery = new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY));
+        assertThat(pool.get(ManaColor.COLORLESS)).isZero();
+        assertThat(pool.getRestrictedMana(instantOrSorcery::equals, ManaColor.COLORLESS)).isEqualTo(1);
         for (ManaColor color : ManaColor.COLORS) {
-            assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, color)).isZero();
+            assertThat(pool.getRestrictedMana(instantOrSorcery::equals, color)).isZero();
         }
     }
 

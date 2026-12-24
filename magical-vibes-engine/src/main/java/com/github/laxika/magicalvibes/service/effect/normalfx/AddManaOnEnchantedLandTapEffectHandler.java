@@ -92,7 +92,7 @@ public class AddManaOnEnchantedLandTapEffectHandler implements NormalEffectHandl
                 return;
             }
             ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice.builder()
-                    .playerId(recipientId).amount(amount).fixedColorOptions(ofColors.colors())
+                    .playerId(recipientId).amount(amount).oneAtATime(true)
                     .provenance(provenance).build();
             List<String> colors = ofColors.colors().stream().map(Enum::name).toList();
             AnyColorManaChoiceSupport.beginTriggeredManaChoice(interactionHandlerRegistry, gameData,

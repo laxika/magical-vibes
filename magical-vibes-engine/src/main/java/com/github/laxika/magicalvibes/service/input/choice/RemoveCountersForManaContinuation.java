@@ -97,8 +97,8 @@ public class RemoveCountersForManaContinuation
                         player.getUsername(), removed, ctx.counterType(), mana, color);
             } else {
                 ChoiceContext.ManaColorChoice colorChoice = ChoiceContext.ManaColorChoice.builder()
-                        .playerId(ctx.playerId()).amount(removed).manaPerPick(ctx.manaMultiplier())
-                        .fixedColorOptions(ctx.colors())
+                        .playerId(ctx.playerId()).amount(removed).manaMultiplier(ctx.manaMultiplier())
+                        .oneAtATime(true)
                         .provenance(manaAbilityManaSupport.provenanceOf(gameData, perm)).build();
                 List<String> colors = ctx.colors().stream().map(Enum::name).toList();
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(

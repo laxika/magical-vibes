@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.m.ManaReflection;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.h.HellsparkElemental;
@@ -21,12 +22,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Smokebraider.class, HellsparkElemental.class, FlamekinBrawler.class, AmoeboidChangeling.class})
+@CardUsed({Smokebraider.class, HellsparkElemental.class, FlamekinBrawler.class, AmoeboidChangeling.class, ManaReflection.class})
 class SmokebraiderTest extends BaseCardTest {
 
     private static Card createCreature(String name, String manaCost, CardColor color, CardSubtype... subtypes) {
@@ -245,5 +245,23 @@ class SmokebraiderTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(PermanentGrants.powerBoostOf(gd, brawler)).isZero();
+    }
+
+    @Test
+    @DisplayName("Doubled mana is of the color chosen for it: two choices for the two mana, each added twice")
+    void doubledManaIsOfTheChosenColor() {
+        addCreatureReady(player1, new Smokebraider());
+        harness.addToBattlefield(player1, new ManaReflection());
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, "RED");
+        harness.handleListChoice(player1, "BLUE");
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        for (ManaColor color : List.of(ManaColor.RED, ManaColor.BLUE)) {
+            assertThat(pool.getRestrictedMana(ManaRestriction.SubtypeSpellsOrAbilities.class::isInstance, color))
+                    .isEqualTo(2);
+        }
     }
 }

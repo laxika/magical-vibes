@@ -24,7 +24,7 @@ public class InterdimensionalWebWatch extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new AwardAnyColorManaEffect(2, ManaSpendRestriction.EXILED_SPELL_ONLY)),
+                List.of(new AwardAnyColorManaEffect(2, ManaSpendRestriction.EXILED_SPELL_ONLY, true)),
                 "{T}: Add two mana in any combination of colors. Spend this mana only to cast spells from exile."
         ));
     }

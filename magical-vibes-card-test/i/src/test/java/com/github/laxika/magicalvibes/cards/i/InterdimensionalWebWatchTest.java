@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.f.FalseDawn;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.d.Divination;
@@ -20,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({InterdimensionalWebWatch.class, Divination.class, Forest.class})
+@CardUsed({InterdimensionalWebWatch.class, Divination.class, Forest.class, FalseDawn.class})
 class InterdimensionalWebWatchTest extends BaseCardTest {
 
     @Test
@@ -197,5 +198,22 @@ class InterdimensionalWebWatchTest extends BaseCardTest {
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("False Dawn makes its exile-only mana white")
+    void falseDawnMakesTheManaWhite() {
+        harness.addToBattlefield(player1, new InterdimensionalWebWatch());
+        harness.setHand(player1, List.of(new FalseDawn()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleListChoice(player1, "BLUE");
+        harness.handleListChoice(player1, "RED");
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.getTotalAllMana()).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ExiledSpells.class::isInstance, ManaColor.WHITE)).isEqualTo(2);
     }
 }

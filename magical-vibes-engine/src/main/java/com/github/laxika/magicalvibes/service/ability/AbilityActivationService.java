@@ -590,12 +590,8 @@ public class AbilityActivationService {
     }
 
     /**
-     * True when the mana activation just performed stopped to ask this player which colour of
-     * ordinary mana to add, so its mana is still owed and the pool diff would measure nothing.
-     *
-     * <p>Restricted variants (flashback-only, creature-spells-only, subtype, fixed-colour menus) are
-     * excluded: they pay into buckets {@link #recordRevertableManaActivation} does not read, so a
-     * revert would untap the source without draining what it produced.
+     * True when the mana activation just performed stopped to ask this player which colour of mana to add, so its mana
+     * is still owed and the pool diff would measure nothing.
      */
     static boolean isAwaitingOwnManaColorChoice(GameData gameData, UUID playerId) {
         PendingInteraction.PermanentChoice playerChoice =
@@ -611,36 +607,10 @@ public class AbilityActivationService {
         if (choice == null || !playerId.equals(choice.playerId())) {
             return false;
         }
-        if (choice.context() instanceof ChoiceContext.DevotionManaColorChoice) {
-            return true;
-        }
-        if (choice.context() instanceof ChoiceContext.CommanderCounterManaColorChoice) {
-            return true;
-        }
-        if (choice.context() instanceof ChoiceContext.TreasureManaColorChoice) {
-            return true;
-        }
-        if (choice.context() instanceof ChoiceContext.RestrictedManaColorChoice) {
-            return true;
-        }
-        if (choice.context() instanceof ChoiceContext.CommanderManaColorChoice) {
-            return true;
-        }
-        if (choice.context() instanceof ChoiceContext.ReplacementEffectOrder order
-                && order.event() instanceof LandManaEvent) {
-            return true;
-        }
-        if (!(choice.context() instanceof ChoiceContext.ManaColorChoice manaChoice)) {
-            return false;
-        }
-        return manaChoice.restrictedToCreatureSubtype() == null
-                && !manaChoice.flashbackOnly()
-                && !manaChoice.instantSorceryOnly()
-                && !manaChoice.creatureSpellOnly()
-                && !manaChoice.creatureSpellOrAbilityOnly()
-                && !manaChoice.abilityOnly()
-                && !manaChoice.artifactSpellOrAbilityOnly()
-                && manaChoice.fixedColorOptions() == null;
+        return choice.context() instanceof ChoiceContext.ManaColorChoice
+                || choice.context() instanceof ChoiceContext.DevotionManaColorChoice
+                || choice.context() instanceof ChoiceContext.ReplacementEffectOrder order
+                && order.event() instanceof LandManaEvent;
     }
 
     /** Per-color snapshot of the plain pool, for computing what a mana activation added. */
@@ -839,15 +809,13 @@ public class AbilityActivationService {
                         ManaProduction.restrictedTo(new ManaRestriction.Spells()),
                         () -> activateAbilityInternalImpl(gameData, player, land, requestFor(land, abilityIndex).build()));
                 if (gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice pending
-                        && pending.context() instanceof ChoiceContext.ManaColorChoice colorChoice) {
+                        && pending.context() instanceof ChoiceContext.ManaColorChoice colorChoice
+                        && colorChoice.restriction() == null) {
                     gameData.interaction.clearAwaitingInput();
-                    // One color for all of the land's mana, as its own choice was; the tap triggers waiting on the
-                    // type it produced resolve once it is chosen (CR 106.12a).
+                    // The tap triggers waiting on the type it produced resolve once it is chosen (CR 106.12a).
                     interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                             pending.playerId(), pending.permanentId(), pending.etbTargetId(),
-                            new ChoiceContext.SpellOnlyManaColorChoice(colorChoice.playerId(),
-                                    colorChoice.provenance(), colorChoice.amount() * colorChoice.manaPerPick(), false)
-                                    .withRiders(colorChoice.riders()),
+                            colorChoice.toBuilder().restriction(new ManaRestriction.Spells()).build(),
                             pending.keys(), "Choose a color of mana to add (spells only)."));
                 }
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
@@ -882,14 +850,15 @@ public class AbilityActivationService {
                     playerId, permanent,
                     baseLandManaColors(overriddenManaColors, Set.of()),
                     1,
-                    ChoiceContext.ManaColorChoice.builder().playerId(playerId).provenance(landProvenance).build(),
-                    true);
+                    ChoiceContext.ManaColorChoice.builder().playerId(playerId)
+                            .restriction(new ManaRestriction.Spells()).provenance(landProvenance).build());
             if (landManaReplacement instanceof LandManaReplacementService.Resolution.Unchanged) {
                 int manaMultiplier = gameQueryService.manaProductionMultiplier(gameData, playerId, permanent);
                 if (overriddenManaColors.size() > 1) {
                     interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                             playerId, null, null,
-                            new ChoiceContext.SpellOnlyManaColorChoice(playerId, landProvenance, manaMultiplier, false),
+                            ChoiceContext.ManaColorChoice.builder().playerId(playerId).amount(manaMultiplier)
+                                    .restriction(new ManaRestriction.Spells()).provenance(landProvenance).build(),
                             overriddenManaColors.stream().map(Enum::name).toList(),
                             "Choose a color of mana to add (spells only)."));
                 } else {

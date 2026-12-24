@@ -34,9 +34,9 @@ class ManaColorChoiceProvenanceTest extends BaseCardTest {
     @DisplayName("A restricted colour choice adds every pick with its source's traits and its riders")
     void restrictedChoiceAddsEveryPickWithItsProvenanceAndRiders() {
         ManaRider copyRider = new ManaRider.Copy(ManaCopyRider.INSTANT_OR_SORCERY_SPELL);
-        beginColorChoice(new ChoiceContext.RestrictedManaColorChoice(player1.getId(), 2, SNOW_ARTIFACT,
-                        List.of(ManaColor.RED, ManaColor.GREEN), new ManaRestriction.LegendarySpells())
-                        .withRiders(Set.of(copyRider)),
+        beginColorChoice(ChoiceContext.ManaColorChoice.builder().playerId(player1.getId()).amount(2)
+                        .oneAtATime(true).provenance(SNOW_ARTIFACT)
+                        .restriction(new ManaRestriction.LegendarySpells()).riders(Set.of(copyRider)).build(),
                 List.of("RED", "GREEN"));
 
         harness.handleListChoice(player1, "RED");
@@ -54,7 +54,8 @@ class ManaColorChoiceProvenanceTest extends BaseCardTest {
     @Test
     @DisplayName("Commander-counter mana is added with its source's traits")
     void commanderCounterChoiceAddsManaWithItsProvenance() {
-        beginColorChoice(new ChoiceContext.CommanderCounterManaColorChoice(player1.getId(), 1, null, SNOW_ARTIFACT),
+        beginColorChoice(ChoiceContext.ManaColorChoice.builder().playerId(player1.getId()).amount(1)
+                        .provenance(SNOW_ARTIFACT).riders(Set.of(new ManaRider.CommanderCounters())).build(),
                 List.of("BLUE"));
 
         harness.handleListChoice(player1, "BLUE");
@@ -68,7 +69,8 @@ class ManaColorChoiceProvenanceTest extends BaseCardTest {
     @Test
     @DisplayName("A spells-only colour choice refuses colorless, which it didn't offer, and stays awaited")
     void spellOnlyChoiceRefusesAnUnofferedColorless() {
-        beginColorChoice(new ChoiceContext.SpellOnlyManaColorChoice(player1.getId(), SNOW_ARTIFACT, 1, false),
+        beginColorChoice(ChoiceContext.ManaColorChoice.builder().playerId(player1.getId()).amount(1)
+                        .provenance(SNOW_ARTIFACT).restriction(new ManaRestriction.Spells()).build(),
                 List.of("WHITE", "BLUE", "BLACK", "RED", "GREEN"));
         PendingInteraction active = gd.interaction.activeInteraction();
 

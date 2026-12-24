@@ -180,8 +180,8 @@ class ActivatedAbilityExecutionServiceTest {
 
         verify(interactionHandlerRegistry).begin(eq(gameData), argThat(interaction ->
                 interaction instanceof com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice choice
-                        && choice.context() instanceof com.github.laxika.magicalvibes.model.ChoiceContext.RestrictedManaColorChoice context
-                        && context.sameColor() && context.amount() == 2));
+                        && choice.context() instanceof com.github.laxika.magicalvibes.model.ChoiceContext.ManaColorChoice context
+                        && !context.oneAtATime() && context.amount() == 2));
         assertThat(gameData.stack).isEmpty();
     }
 

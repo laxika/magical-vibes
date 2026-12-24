@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.i.InfernalDarkness;
 import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
@@ -24,7 +25,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CavernOfSouls.class, GrizzlyBears.class, Cancel.class, WanderingWolf.class, AbundantGrowth.class})
+@CardUsed({CavernOfSouls.class, GrizzlyBears.class, Cancel.class, WanderingWolf.class, AbundantGrowth.class, InfernalDarkness.class})
 class CavernOfSoulsTest extends BaseCardTest {
 
     private Permanent addCavern(CardSubtype chosenSubtype) {
@@ -209,5 +210,20 @@ class CavernOfSoulsTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Wandering Wolf");
         harness.assertNotOnBattlefield(player1, "Wandering Wolf");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Mana a replacement makes black keeps the restriction and the can't-be-countered rider")
+    void replacedManaKeepsItsRestrictionAndRider() {
+        addCavern(CardSubtype.MERFOLK);
+        harness.addToBattlefield(player1, new InfernalDarkness());
+
+        harness.activateAbility(player1, 0, 1, null, null);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).getUnits()).containsOnlyKeys(
+                new ManaUnit(ManaColor.BLACK, new ManaRestriction.SubtypeCreatureSpells(CardSubtype.MERFOLK),
+                        Set.of(new ManaRider.CantBeCountered(false)),
+                        ManaProvenance.NONE, ManaExpiry.STEP));
     }
 }

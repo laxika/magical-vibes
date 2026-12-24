@@ -70,7 +70,7 @@ public class ManaChoiceNarrowingService {
             return;
         }
 
-        List<String> disabled = disabledColors(gameData, playerId, choice.keys(), manaChoice.amount(), intent);
+        List<String> disabled = disabledColors(gameData, playerId, choice.keys(), manaChoice.manaOfOnePick(), intent);
         if (disabled.isEmpty()) {
             return;
         }
@@ -149,17 +149,12 @@ public class ManaChoiceNarrowingService {
 
     /**
      * True when the produced mana can pay for anything. Mana that is spendable only on some spells
-     * (flashback, creature spells, a subtype's abilities, a fixed colour menu) needs the restriction
-     * applied before "would this cast still be payable" means anything, so those prompts are left alone.
+     * (flashback, creature spells, a subtype's abilities) needs the restriction
+     * applied before "would this cast still be payable" means anything, and mana of several
+     * colours needs the later picks, so those prompts are left alone.
      */
     private boolean isUnrestricted(ChoiceContext.ManaColorChoice manaChoice) {
-        return manaChoice.restrictedToCreatureSubtype() == null
-                && !manaChoice.flashbackOnly()
-                && !manaChoice.instantSorceryOnly()
-                && !manaChoice.creatureSpellOnly()
-                && !manaChoice.creatureSpellOrAbilityOnly()
-                && !manaChoice.artifactSpellOrAbilityOnly()
-                && manaChoice.fixedColorOptions() == null;
+        return manaChoice.restriction() == null && !manaChoice.oneAtATime();
     }
 
     private ManaColor parseColor(String option) {

@@ -41,10 +41,9 @@ public class ManaRecipientChoiceContinuation
     public Epilogue apply(GameData gameData, Player player, PermanentChoiceContext.ManaAbilityAddToChosenPlayer context,
                           UUID chosenPlayerId) {
         if (context.anyColor()) {
-            ChoiceContext.ChosenPlayerManaColorChoice colorChoice =
-                    new ChoiceContext.ChosenPlayerManaColorChoice(
-                            chosenPlayerId, context.controllerId(), chosenPlayerId,
-                            context.provenance(), context.amount());
+            ChoiceContext.ManaColorChoice colorChoice = ChoiceContext.ManaColorChoice.builder()
+                    .playerId(chosenPlayerId).abilityControllerId(context.controllerId())
+                    .amount(context.amount()).provenance(context.provenance()).build();
             interactionHandlerRegistry.getObject().begin(gameData, new PendingInteraction.ColorChoice(
                     chosenPlayerId, null, null, colorChoice,
                     ManaColor.COLORS.stream().map(Enum::name).toList(),

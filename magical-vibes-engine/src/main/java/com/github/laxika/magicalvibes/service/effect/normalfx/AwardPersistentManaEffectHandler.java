@@ -4,12 +4,14 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AwardPersistentManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -21,7 +23,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -67,7 +68,7 @@ public class AwardPersistentManaEffectHandler implements NormalEffectHandlerBean
             case CONTROLLER -> entry.getControllerId();
         };
         if (e.colors().size() > 1) {
-            beginColorChoice(gameData, e, recipientId, amount);
+            beginColorChoice(gameData, e, entry.getControllerId(), recipientId, amount);
             return;
         }
         ManaPool pool = gameData.playerManaPools.get(recipientId);
@@ -81,21 +82,17 @@ public class AwardPersistentManaEffectHandler implements NormalEffectHandlerBean
                 gameData.id, playerName, amount, color);
     }
 
-    private void beginColorChoice(GameData gameData, AwardPersistentManaEffect e, UUID recipientId, int amount) {
-        List<String> options = e.colors().stream().map(Enum::name).toList();
-        if (e.restriction() == ManaSpendRestriction.SPELL_ONLY) {
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(recipientId, null, null,
-                    new ChoiceContext.PersistentSpellOnlyManaColorChoice(recipientId, amount,
-                            e.eachChosenSeparately()),
-                    options, "Choose a color of mana to add (spells only)."));
-        } else if (e.eachChosenSeparately()) {
-            interactionHandlerRegistry.begin(gameData,
-                    new ChoiceContext.PersistentManaDistributionChoice(recipientId, amount, e.colors()).prompt());
-        } else {
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(recipientId, null, null,
-                    new ChoiceContext.PersistentManaColorChoice(recipientId, amount),
-                    options, "Choose a color of mana to add."));
-        }
+    private void beginColorChoice(GameData gameData, AwardPersistentManaEffect e, UUID controllerId, UUID recipientId,
+                                  int amount) {
+        boolean spellsOnly = e.restriction() == ManaSpendRestriction.SPELL_ONLY;
+        ChoiceContext.ManaColorChoice choice = ChoiceContext.ManaColorChoice.builder()
+                .playerId(recipientId).abilityControllerId(controllerId).amount(amount)
+                .oneAtATime(e.eachChosenSeparately())
+                .restriction(spellsOnly ? new ManaRestriction.Spells() : null)
+                .expiry(ManaExpiry.END_OF_TURN).build();
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(recipientId, null, null, choice,
+                e.colors().stream().map(Enum::name).toList(),
+                spellsOnly ? "Choose a color of mana to add (spells only)." : "Choose a color of mana to add."));
         log.info("Game {} - Awaiting {} to choose the colors of {} persistent mana among {}",
                 gameData.id, gameData.playerIdToName.get(recipientId), amount, e.colors());
     }

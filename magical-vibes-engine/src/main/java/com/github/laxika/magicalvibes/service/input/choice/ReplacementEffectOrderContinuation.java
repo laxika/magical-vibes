@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.service.input.choice;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
-import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
@@ -44,7 +42,6 @@ public class ReplacementEffectOrderContinuation
     private final DamageSupport damageSupport;
     private final ReplacementOrderService replacementOrderService;
     private final LandManaReplacementService landManaReplacementService;
-    private final ChosenManaContinuation chosenManaContinuation;
     private final ManaColorChoiceContinuation manaColorChoiceContinuation;
     private final LifeSupport lifeSupport;
     private final GraveyardService graveyardService;
@@ -126,22 +123,8 @@ public class ReplacementEffectOrderContinuation
         if (color == null) {
             return Epilogue.PUBLISH_STATE;
         }
-        if (mana.restriction() != null) {
-            ManaPool pool = gameData.playerManaPools.get(mana.playerId());
-            ManaProvenance provenance = landManaReplacementService.provenanceOf(gameData, mana);
-            pool.producing(mana.manaProduction(),
-                    () -> mana.restriction().applyTo(pool, color, mana.amount(), provenance));
-            return Epilogue.MAY_THEN_AUTO_PASS;
-        }
-        if (mana.spellOnly()) {
-            return chosenManaContinuation.addSpellOnlyMana(gameData, player, color.name(),
-                    new ChoiceContext.SpellOnlyManaColorChoice(mana.playerId(),
-                            landManaReplacementService.provenanceOf(gameData, mana), mana.amount(),
-                            false).withReplacementsApplied().withRiders(mana.riders()));
-        }
-        ChoiceContext.ManaColorChoice production = mana.production().toBuilder()
-                .amount(mana.amount()).replacementsApplied(true).riders(mana.riders()).build();
-        manaColorChoiceContinuation.checkChosenColor(gameData, production, color.name());
-        return manaColorChoiceContinuation.addChosenMana(gameData, player, production, color.name());
+        manaColorChoiceContinuation.addChosenMana(gameData, player,
+                landManaReplacementService.finalProduction(gameData, mana), color);
+        return Epilogue.MAY_THEN_AUTO_PASS;
     }
 }

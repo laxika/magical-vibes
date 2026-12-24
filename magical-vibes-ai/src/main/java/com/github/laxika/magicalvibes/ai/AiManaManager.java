@@ -486,8 +486,7 @@ public class AiManaManager {
             PendingInteraction.ColorChoice choice =
                     gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
             if (choice == null || !playerId.equals(choice.playerId()) || choice.keys().isEmpty()
-                    || !(choice.context() instanceof ChoiceContext.ManaColorChoice
-                    || choice.context() instanceof ChoiceContext.TreasureManaColorChoice)) {
+                    || !(choice.context() instanceof ChoiceContext.ManaColorChoice)) {
                 return;
             }
             String key = wanted.entrySet().stream()

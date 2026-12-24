@@ -73,7 +73,7 @@ class InputCompletionServiceTest {
         ReflectionTestUtils.setField(service, "interactionHandlerRegistry", registry);
         var choice = new PendingInteraction.ColorChoice(playerId, null, null,
                 com.github.laxika.magicalvibes.model.ChoiceContext.ManaColorChoice.builder()
-                        .playerId(playerId).amount(1).fixedColorOptions(List.of(com.github.laxika.magicalvibes.model.ManaColor.BLUE)).build(),
+                        .playerId(playerId).amount(1).oneAtATime(true).build(),
                 List.of("BLUE"), "Choose a color of mana");
         gameData.pendingInteractions.add(choice);
 
@@ -90,14 +90,14 @@ class InputCompletionServiceTest {
         ReflectionTestUtils.setField(service, "interactionHandlerRegistry", registry);
         var outer = new PendingInteraction.ColorChoice(playerId, null, null,
                 com.github.laxika.magicalvibes.model.ChoiceContext.ManaColorChoice.builder()
-                        .playerId(playerId).amount(1).fixedColorOptions(List.of(com.github.laxika.magicalvibes.model.ManaColor.BLUE)).build(),
+                        .playerId(playerId).amount(1).oneAtATime(true).build(),
                 List.of("BLUE"), "Outer prompt");
         gameData.interaction.beginInteraction(outer);
         UUID outerDecision = gameData.interaction.activeDecisionId();
         gameData.interaction.openNestedPromptWindow();
         gameData.interaction.beginInteraction(new PendingInteraction.ColorChoice(playerId, null, null,
                 com.github.laxika.magicalvibes.model.ChoiceContext.ManaColorChoice.builder()
-                        .playerId(playerId).amount(1).fixedColorOptions(List.of(com.github.laxika.magicalvibes.model.ManaColor.RED)).build(),
+                        .playerId(playerId).amount(1).oneAtATime(true).build(),
                 List.of("RED"), "Nested prompt"));
         gameData.interaction.closeNestedPromptWindow();
         gameData.interaction.clearAwaitingInput();

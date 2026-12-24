@@ -20,7 +20,7 @@ public class AltarOfTheLost extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new AwardAnyColorManaEffect(2, ManaSpendRestriction.FLASHBACK_ONLY)),
+                List.of(new AwardAnyColorManaEffect(2, ManaSpendRestriction.FLASHBACK_ONLY, true)),
                 "{T}: Add two mana in any combination of colors. Spend this mana only to cast spells with flashback from a graveyard."
         ));
     }
