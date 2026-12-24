@@ -14995,8 +14995,12 @@ public class GameQueryService {
         return finalChapter;
     }
 
+    /**
+     * Whether {@code permanent} doesn't have the abilities its card prints: an effect took them away, or it is face
+     * down and so has no text of its card at all (CR 708.2).
+     */
     public boolean hasLostPrintedAbilities(GameData gameData, Permanent permanent) {
-        if (gameData.losesAllAbilitiesByEffect(permanent)) {
+        if (permanent.isFaceDown() || gameData.losesAllAbilitiesByEffect(permanent)) {
             return true;
         }
         CharacteristicState activeState = LayerSystemService.activeStateFor(permanent.getId());

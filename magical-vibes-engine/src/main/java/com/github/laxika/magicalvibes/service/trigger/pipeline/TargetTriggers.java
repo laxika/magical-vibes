@@ -709,6 +709,12 @@ public class TargetTriggers {
     }
 
 
+    private boolean losesGrantedAbilities(GameData gameData, Permanent source) {
+        GameQueryService.StaticBonus bonus = gameQueryService.computeStaticBonus(gameData, source);
+        return bonus.losesAllAbilities() || bonus.losesAllNonManaAbilities()
+                || gameData.losesAllAbilitiesByEffect(source);
+    }
+
     private void collectBecomesTargetOfSpellOrAbilityTriggers(
             GameData gameData, Permanent source, UUID controllerId, StackEntry triggeringEntry) {
         // Every targeting of a permanent counts toward "for the first time each turn", including targetings
@@ -722,8 +728,9 @@ public class TargetTriggers {
         // Makeshift Mannequin: while a permanent has a mannequin counter, it has "When this creature
         // becomes the target of a spell or ability, sacrifice it." The grant comes from the resolving
         // spell (CR 611.2b), so it is tracked on the permanent rather than read from the counter alone.
+        // Being face down doesn't take it away; only an effect that removes abilities does.
         if (source.isMannequinGrantActive() && source.getCounterCount(CounterType.MANNEQUIN) > 0
-                && !gameQueryService.hasLostPrintedAbilities(gameData, source)) {
+                && !losesGrantedAbilities(gameData, source)) {
             abilities.add(MANNEQUIN_ABILITY);
         }
         // The permanent that became the target: the enchanted or equipped creature for an attachment's ability ("that
