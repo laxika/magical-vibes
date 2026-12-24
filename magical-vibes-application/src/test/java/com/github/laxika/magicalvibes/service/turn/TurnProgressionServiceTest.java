@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.turn;
 
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
@@ -367,6 +369,29 @@ class TurnProgressionServiceTest {
             assertThat(gd.currentStep).isEqualTo(TurnStep.END_OF_COMBAT);
             verify(combatService, never()).clearCombatState(gd);
             verify(combatService, never()).handleDeclareBlockersStep(any());
+        }
+
+        @Test
+        @DisplayName("A combat phase that has begun can no longer be skipped, so its end of combat step comes and ends it (CR 614.10)")
+        void combatThatHasBegunIsNotSkipped() {
+            PhaseFixtures.begin(gd, StepTrigger.Moment.BEGINNING_OF_COMBAT);
+            UUID attackerId = UUID.randomUUID();
+            CombatHistoryFixtures.attackedWithIds(gd, player1Id, attackerId);
+            gd.currentStep = TurnStep.DECLARE_ATTACKERS;
+            when(combatService.getAttackingCreatureIndices(gd, player1Id)).thenReturn(List.of());
+            FloatingCombatRules.skipThisTurn(gd, player1Id, SkipStepOrPhaseKind.COMBAT_PHASE);
+
+            turnProgressionService.advanceStep(gd);
+
+            assertThat(gd.currentStep).isEqualTo(TurnStep.END_OF_COMBAT);
+            verify(stepTriggerService).handleEndOfCombatTriggers(gd);
+            assertThat(CombatHistory.attacked(gd.turnHistory(), attackerId)).isTrue();
+
+            turnProgressionService.advanceStep(gd);
+
+            assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
+            verify(combatService).clearCombatState(gd);
+            assertThat(CombatHistory.attacked(gd.turnHistory(), attackerId)).isFalse();
         }
 
         @Test

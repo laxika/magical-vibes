@@ -1,11 +1,16 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -82,5 +87,24 @@ class DoOverTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(first, second);
         assertThat(gd.exiledCards).anyMatch(entry -> entry.card() == first);
         assertThat(gd.exiledCards).anyMatch(entry -> entry.card() == second);
+    }
+
+    @Test
+    @DisplayName("A turn restarted during combat knows nothing of that combat")
+    void restartingDuringCombatForgetsTheCombat() {
+        Permanent bear = addCreatureReady(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new DoOver()));
+        gd.currentStep = TurnStep.UNTAP;
+        gd.captureTurnStartSnapshot();
+        PhaseFixtures.begin(gd, StepTrigger.Moment.BEGINNING_OF_COMBAT);
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
+        assertThat(CombatHistory.attacked(gd.turnHistory(), bear.getId())).isTrue();
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveInstant(player1, 0);
+
+        assertThat(CombatHistory.attacked(gd.turnHistory(), bear.getId())).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bear.getId())).isFalse();
     }
 }

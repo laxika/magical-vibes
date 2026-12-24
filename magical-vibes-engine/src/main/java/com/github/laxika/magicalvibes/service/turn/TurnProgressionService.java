@@ -415,7 +415,8 @@ public class TurnProgressionService {
     /**
      * The step the turn goes on with when {@code next} would begin: {@code next} itself, or what follows the steps and
      * phases that are skipped. To skip one is to proceed past it as though it didn't exist (CR 500.11), so whatever
-     * comes after it in the turn, added phases included, comes next.
+     * comes after it in the turn, added phases included, comes next. A combat phase that has begun is no longer
+     * skipped (CR 614.10): it ends as any other does.
      */
     private TurnStep skipStepsAndPhases(GameData gameData, TurnStep next) {
         while (next != null) {
@@ -427,13 +428,10 @@ public class TurnProgressionService {
                     || skips(gameData, SkipStepOrPhaseKind.DRAW_STEP))) {
                 logSkippedPhase(gameData, "draw");
                 next = enterNextStep(gameData, TurnStep.DRAW);
-            } else if (next == TurnStep.BEGINNING_OF_COMBAT && consumeQueuedCombatPhaseSkip(gameData)
-                    || (next == TurnStep.BEGINNING_OF_COMBAT || next == TurnStep.END_OF_COMBAT)
-                    && skips(gameData, SkipStepOrPhaseKind.COMBAT_PHASE)) {
+            } else if (next == TurnStep.BEGINNING_OF_COMBAT && (consumeQueuedCombatPhaseSkip(gameData)
+                    || skips(gameData, SkipStepOrPhaseKind.COMBAT_PHASE))) {
                 gameData.reachCombatStep(TurnStep.END_OF_COMBAT);
-                if (next == TurnStep.BEGINNING_OF_COMBAT) {
-                    gameData.skipNextCombatPhase();
-                }
+                gameData.skipNextCombatPhase();
                 logSkippedPhase(gameData, "combat phase");
                 next = enterNextPhase(gameData, TurnStep.END_OF_COMBAT);
             } else if ((next == TurnStep.PRECOMBAT_MAIN || next == TurnStep.POSTCOMBAT_MAIN)

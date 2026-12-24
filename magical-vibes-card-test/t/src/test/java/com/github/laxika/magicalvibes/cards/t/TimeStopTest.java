@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.cards.b.Boltfire;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
@@ -26,6 +28,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.stream.IntStream;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -318,6 +321,25 @@ class TimeStopTest extends BaseCardTest {
 
         // Combat state is cleared — creature should no longer be attacking
         assertThat(attackingBears.isAttacking()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Ending the turn ends the combat: nothing attacked this combat while the cleanup discard is chosen")
+    void endsTheCombat() {
+        Permanent attacker = addCreatureReady(player1, new ScatheZombies());
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
+        harness.setHand(player1, IntStream.range(0, 8).<Card>mapToObj(i -> new ScatheZombies()).toList());
+        harness.setHand(player2, List.of(new TimeStop()));
+        harness.addMana(player2, ManaColor.BLUE, 6);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0);
+        assertThat(CombatHistory.attacked(gd.turnHistory(), attacker.getId())).isTrue();
+
+        harness.passBothPriorities();
+
+        assertThat(gd.currentStep).isEqualTo(TurnStep.CLEANUP);
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(CombatHistory.attacked(gd.turnHistory(), attacker.getId())).isFalse();
     }
 
     // ===== End-of-turn modifiers =====

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.rules.CombatHistory;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.cards.c.CautiousSurvivor;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IllusionistsGambit;
@@ -39,6 +41,9 @@ class MandateOfPeaceTest extends BaseCardTest {
 
         assertThat(attacker.isAttacking()).isFalse();
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
+        // It attacked this turn, but the combat it attacked in is over.
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), attacker.getId())).isTrue();
+        assertThat(CombatHistory.attacked(gd.turnHistory(), attacker.getId())).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(silencedPlayers()).containsOnly(player2.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getName)
