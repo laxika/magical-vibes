@@ -449,13 +449,17 @@ public class BattlefieldPlacementService {
 
     /**
      * Keeps a permanent with the player it entered under when that isn't its owner. The owner is the one a caller
-     * recorded before the entry, else the card's, else a token's creator (CR 111.2).
+     * recorded before the entry, else the card's, else a token's creator (CR 111.2), else the player whose graveyard it
+     * entered from (CR 400.3).
      */
     private static void keepUnderNonOwnersControl(GameData gameData, Permanent permanent, UUID controllerId,
                                                   UUID creatorId) {
         UUID ownerId = gameData.stolenCreatures.get(permanent.getId());
         if (ownerId == null) {
             ownerId = permanent.getCard().isToken() ? creatorId : gameData.ownerOf(permanent.getOriginalCard());
+        }
+        if (ownerId == null) {
+            ownerId = permanent.getEnteredFromGraveyardOwnerId();
         }
         gameData.keepUnderNonOwnersControl(permanent.getId(), controllerId, ownerId);
     }
