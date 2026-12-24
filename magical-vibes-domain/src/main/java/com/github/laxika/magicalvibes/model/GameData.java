@@ -7970,19 +7970,84 @@ public class GameData {
 
     /** Whether a card waits outside every zone for a player to choose where it goes; nothing else happens until then. */
     public boolean hasHeldMoves() {
-        return !heldMoves.isEmpty() || !pendingCommanderZoneMoves.isEmpty();
+        return !heldMoves.isEmpty();
     }
 
-    public final List<CommanderZoneMove> pendingCommanderZoneMoves = new ArrayList<>();
-    public UUID completingCommanderZoneMove;
-    public boolean deferCommanderZoneMove(Card card, Zone destination, int index) {
-        if (!isCommander(card.getId()) || card.getId().equals(completingCommanderZoneMove)) return false;
-        UUID owner = playerCommanders.entrySet().stream().filter(entry -> entry.getValue().stream()
-                .anyMatch(commander -> commander.getId().equals(card.getId()))).map(Map.Entry::getKey).findFirst().orElse(card.getOwnerId());
-        if (pendingCommanderZoneMoves.stream().noneMatch(move -> move.card().getId().equals(card.getId())))
-            pendingCommanderZoneMoves.add(new CommanderZoneMove(owner, card, destination, index, false));
+    /** The commander whose owner has settled where it goes, while it is put there ({@link #settledCommanderMove}). */
+    private UUID settledCommanderId;
+
+    /** Runs {@code move}, which puts the card {@code cardId} into a hand or library, without asking its owner again. */
+    public void settledCommanderMove(UUID cardId, Runnable move) {
+        UUID previous = settledCommanderId;
+        settledCommanderId = cardId;
+        try {
+            move.run();
+        } finally {
+            settledCommanderId = previous;
+        }
+    }
+
+    /**
+     * CR 903.9b: a commander that would be put into {@code destination}, a hand or library, waits for its owner, who
+     * may put it into the command zone instead. This is where every such move passes, whatever moves the card. The kept
+     * hand and the command zone are offered before the library.
+     *
+     * @param index how many cards would be above it in the library
+     * @return whether it waits
+     */
+    private boolean holdCommander(Card card, Zone destination, int index) {
+        if (!isCommander(card.getId()) || card.getId().equals(settledCommanderId)) {
+            return false;
+        }
+        if (heldMoves.stream().anyMatch(held -> held.card().getId().equals(card.getId()))) {
+            return true;
+        }
+        UUID owner = playerCommanders.entrySet().stream()
+                .filter(entry -> entry.getValue().stream()
+                        .anyMatch(commander -> commander.getId().equals(card.getId())))
+                .map(Map.Entry::getKey).findFirst().orElse(card.getOwnerId());
+        boolean toHand = destination == Zone.HAND;
+        Destination unreplaced = toHand ? Destination.hand()
+                : index >= playerDecks.get(owner).size() ? Destination.libraryBottom() : Destination.libraryFromTop(index);
+        MoveOutcome stays = new MoveOutcome(toHand ? "0" : "1", GameText.plain(toHand
+                ? "Put it into its owner's hand" : "Put it into its owner's library"), unreplaced, List.of());
+        MoveOutcome replaced = new MoveOutcome(toHand ? "1" : "0", GameText.plain("Put it into the command zone"),
+                Destination.commandZone(), List.of());
+        rulesEvents.awaitArrival(card.getId());
+        heldMoves.add(new HeldMove(card, owner, owner, destination,
+                toHand ? List.of(stays, replaced) : List.of(replaced, stays), null));
         return true;
     }
+
+    /** The batches whose trigger matching waits until a permanent that left in them has arrived somewhere. */
+    private final List<WaitingDepartureBatch> waitingDepartureBatches = new ArrayList<>();
+
+    /** @param snapshots what {@link #leavingTogether} showed when the batch closed, for its look back (CR 603.10a) */
+    private record WaitingDepartureBatch(long batchId, Map<UUID, DepartureSnapshot> snapshots) {
+    }
+
+    /** The game restarts: the held cards are in the new game's libraries, and what they left in is over. */
+    public void forgetHeldMoves() {
+        heldMoves.clear();
+        waitingDepartureBatches.clear();
+    }
+
+    /** Matches the batches that waited for held permanents, now that every one has arrived. */
+    public void matchArrivedDepartures() {
+        List<WaitingDepartureBatch> waiting = List.copyOf(waitingDepartureBatches);
+        waitingDepartureBatches.clear();
+        for (WaitingDepartureBatch batch : waiting) {
+            Map<UUID, DepartureSnapshot> current = Map.copyOf(leavingTogether);
+            leavingTogether.putAll(batch.snapshots());
+            try {
+                rulesEventBatchClosed(rulesEvents.closedBatch(batch.batchId()));
+            } finally {
+                leavingTogether.clear();
+                leavingTogether.putAll(current);
+            }
+        }
+    }
+
     public final Set<UUID> commanderReturnCandidates = ConcurrentHashMap.newKeySet();
     public void commanderEnteredReturnZone(Card card) {
         if (isCommander(card.getId())) commanderReturnCandidates.add(card.getId());
@@ -8012,13 +8077,13 @@ public class GameData {
         }
 
         @Override public boolean add(Card card) {
-            if (deferCommanderZoneMove(card, Zone.HAND, -1)) return false;
+            if (holdCommander(card, Zone.HAND, -1)) return false;
             boolean changed = super.add(card);
             if (changed) recordCardPutIntoHand(card);
             return changed;
         }
         @Override public void add(int index, Card card) {
-            if (!deferCommanderZoneMove(card, Zone.HAND, -1)) {
+            if (!holdCommander(card, Zone.HAND, -1)) {
                 super.add(index, card);
                 recordCardPutIntoHand(card);
             }
@@ -8163,6 +8228,10 @@ public class GameData {
     }
 
     private void rulesEventBatchClosed(RulesEventBatch batch) {
+        if (rulesEvents.awaitsDeparture(batch)) {
+            waitingDepartureBatches.add(new WaitingDepartureBatch(batch.id(), Map.copyOf(leavingTogether)));
+            return;
+        }
         recordSimultaneousGraveyardArrivals(batch);
         BiConsumer<GameData, RulesEventBatch> listener = rulesEventListener;
         if (listener != null) {
@@ -8477,7 +8546,7 @@ public class GameData {
      */
     public void addCardToHand(UUID playerId, Card card) {
         card = restoreBombardmentCardForZoneChange(card);
-        if (deferCommanderZoneMove(card, Zone.HAND, -1)) return;
+        if (holdCommander(card, Zone.HAND, -1)) return;
         endFloatingEffectsOnCardOutside(card.getId(), Zone.HAND);
         countersPreservedAcrossZoneChanges.remove(card.getId());
         // Returning from the graveyard makes the card a new object (CR 400.7), so graveyard permissions
@@ -8556,7 +8625,7 @@ public class GameData {
 
         @Override
         public boolean add(Card card) {
-            if (deferCommanderZoneMove(card, Zone.LIBRARY, size())) return false;
+            if (holdCommander(card, Zone.LIBRARY, size())) return false;
             forgetPreservedCounters(card);
             boolean added = super.add(card);
             rulesEvents.arrived(card, playerId, Zone.LIBRARY);
@@ -8565,7 +8634,7 @@ public class GameData {
 
         @Override
         public void add(int index, Card card) {
-            if (deferCommanderZoneMove(card, Zone.LIBRARY, index)) return;
+            if (holdCommander(card, Zone.LIBRARY, index)) return;
             forgetPreservedCounters(card);
             super.add(index, card);
             rulesEvents.arrived(card, playerId, Zone.LIBRARY);

@@ -225,7 +225,6 @@ public class SubgameService {
         game.stack.forEach(entry -> addSpell(entry, add));
         if (game.pendingEffectResolutionEntry != null) addSpell(game.pendingEffectResolutionEntry, add);
         game.heldMoves.forEach(held -> add.accept(held.card()));
-        game.pendingCommanderZoneMoves.forEach(held -> add.accept(held.card()));
         game.playerSideboards.values().forEach(zone -> zone.forEach(card -> cards.remove(card.getId())));
         game.playerCommandZones.values().forEach(zone -> zone.forEach(card -> cards.remove(card.getId())));
         return cards;
@@ -251,7 +250,6 @@ public class SubgameService {
             }
         }
         for (HeldMove held : game.heldMoves) if (held.card() == card) return held.ownerId();
-        for (CommanderZoneMove held : game.pendingCommanderZoneMoves) if (held.card() == card) return held.ownerId();
         for (StackEntry entry : game.stack) if (entry.getPhysicalCard() == card) return entry.getOwnerId();
         if (game.pendingEffectResolutionEntry != null && game.pendingEffectResolutionEntry.getPhysicalCard() == card)
             return game.pendingEffectResolutionEntry.getOwnerId();

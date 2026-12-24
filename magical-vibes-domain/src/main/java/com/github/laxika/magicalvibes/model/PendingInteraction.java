@@ -55,7 +55,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.PlarggAndNassariCardChoice,
         PendingInteraction.EyeOfTheStormCastChoice,
         PendingInteraction.ExiledCardMayPlayChoice, PendingInteraction.HeistCardChoice,
-        PendingInteraction.CommandZoneCardChoice, PendingInteraction.CommanderReturnChoice, PendingInteraction.CommanderReplacementChoice,
+        PendingInteraction.CommandZoneCardChoice, PendingInteraction.CommanderReturnChoice,
         PendingInteraction.LudevicCopyChoice,
          PendingInteraction.KohExiledCreatureChoice,
          PendingInteraction.ExileInstantOrSorcerySpellCostChoice,
@@ -2196,11 +2196,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds(), minCount, maxCount);
         }
-    }
-
-    record CommanderReplacementChoice(CommanderZoneMove move) implements PendingInteraction {
-        @Override public UUID decidingPlayerId() { return move.ownerId(); }
-        @Override public InteractionOptions legalOptions() { return new InteractionOptions.AcceptDecline(); }
     }
 
     record CommanderReturnChoice(UUID playerId, Card card, Zone fromZone) implements PendingInteraction {

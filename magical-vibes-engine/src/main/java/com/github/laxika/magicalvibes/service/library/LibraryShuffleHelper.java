@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.library;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardGrantFreePlayUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 
 import java.util.Collections;
@@ -21,8 +22,8 @@ public final class LibraryShuffleHelper {
         gameData.restoreBombardmentLibraryCards(playerId);
         gameData.floatingEffectsOnPlayer(playerId, RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class)
                 .forEach(gameData::endFloatingEffect);
-        gameData.pendingCommanderZoneMoves.replaceAll(move -> move.ownerId().equals(playerId)
-                && move.destination() == com.github.laxika.magicalvibes.model.Zone.LIBRARY ? move.shuffled() : move);
+        gameData.heldMoves.replaceAll(held -> held.ownerId().equals(playerId) && held.intended() == Zone.LIBRARY
+                ? held.shuffled() : held);
         List<Card> deck = gameData.playerDecks.get(playerId);
         Collections.shuffle(deck);
         emitShuffle(gameData, playerId);

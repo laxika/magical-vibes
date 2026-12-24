@@ -3,8 +3,17 @@ package com.github.laxika.magicalvibes.service;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.rules.DepartureHistory;import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
+import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.cards.e.Evacuation;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.cards.w.WarpedDevotion;
+import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.model.*;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -81,15 +90,15 @@ class CommanderGameTest extends BaseCardTest {
         gd.addCardToHand(player1.getId(), card);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(card);
         harness.runStateBasedActions();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CommanderReplacementChoice.class);
-        harness.handleMayAbilityChosen(player1, false);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, "Put it into its owner's hand");
         assertThat(gd.playerHands.get(player1.getId())).contains(card);
-        assertThat(gd.pendingCommanderZoneMoves).isEmpty();
+        assertThat(gd.heldMoves).isEmpty();
     }
     @Test void libraryReplacementLetsOwnerReturnCommanderToCommandZone() {
         Card card = commander(); gd.playerCommandZones.get(player1.getId()).clear();
         gd.playerDecks.get(player1.getId()).addFirst(card);
-        harness.runStateBasedActions(); harness.handleMayAbilityChosen(player1, true);
+        harness.runStateBasedActions(); harness.handleListChoice(player1, "Put it into the command zone");
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(card);
         assertThat(gd.playerCommandZones.get(player1.getId())).contains(card);
     }
@@ -97,7 +106,7 @@ class CommanderGameTest extends BaseCardTest {
         Card card = commander(); gd.playerCommandZones.get(player1.getId()).clear();
         Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, permanent));
-        harness.runStateBasedActions(); harness.handleMayAbilityChosen(player1, true);
+        harness.runStateBasedActions(); harness.handleListChoice(player1, "Put it into the command zone");
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(card);
         assertThat(gd.playerCommandZones.get(player1.getId())).contains(card);
         assertThat(DepartureHistory.departures(gd.turnHistory())
@@ -335,5 +344,86 @@ class CommanderGameTest extends BaseCardTest {
                 .contains("Color creator chose green as the color of Chooser.")
                 .noneMatch(line -> line.contains("color of Plain"));
         harness.getGameRegistry().remove(game.id);
+    }
+
+    @Test
+    @DisplayName("A commander its owner puts into the command zone was never returned to a hand, alone or with others")
+    void replacedReturnToHandIsNotAReturnToHand() {
+        for (Card bounce : List.of(new Unsummon(), new Evacuation())) {
+            harness.addToBattlefield(player1, new WarpedDevotion());
+            Card commander = commander();
+            gd.playerCommandZones.get(player1.getId()).clear();
+            Permanent permanent = harness.addToBattlefieldAndReturn(player1, commander);
+            castAtSorcerySpeed(bounce, permanent);
+
+            harness.handleListChoice(player1, "Put it into the command zone");
+
+            assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(commander);
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.turnHistory().events(ZoneChangeEvent.class).filter(move -> move.card() == commander))
+                    .last().satisfies(move -> assertThat(move.to()).isEqualTo(Zone.COMMAND));
+        }
+    }
+
+    @Test
+    @DisplayName("A commander kept in its owner's hand triggers the abilities that see it return there")
+    void keptReturnToHandTriggers() {
+        harness.addToBattlefield(player1, new WarpedDevotion());
+        Card commander = commander();
+        gd.playerCommandZones.get(player1.getId()).clear();
+        castAtSorcerySpeed(new Unsummon(), harness.addToBattlefieldAndReturn(player1, commander));
+
+        harness.handleListChoice(player1, "Put it into its owner's hand");
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(commander);
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard()).isInstanceOf(WarpedDevotion.class));
+    }
+
+    @Test
+    @DisplayName("The abilities of what left with a commander look back once its owner has chosen, in a simulation copy too")
+    void lookBackWaitsForTheCommander() {
+        harness.addToBattlefield(player1, new WarpedDevotion());
+        Card commander = commander();
+        gd.playerCommandZones.get(player1.getId()).clear();
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        castAtSorcerySpeed(new Evacuation(), harness.addToBattlefieldAndReturn(player1, commander));
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() instanceof WarpedDevotion);
+        assertThat(gd.simulationCopy().heldMoves).hasSize(1);
+
+        harness.handleListChoice(player1, "Put it into the command zone");
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard()).isInstanceOf(WarpedDevotion.class));
+    }
+
+    @Test
+    @DisplayName("A commander milled under Wheel of Sun and Moon may go to the command zone and isn't ordered with the others")
+    void milledCommanderUnderWheel() {
+        Card commander = commander();
+        gd.playerCommandZones.get(player1.getId()).clear();
+        harness.addToBattlefieldAndReturn(player2, new WheelOfSunAndMoon()).setAttachedTo(player1.getId());
+        Card bears = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(new Evacuation(), bears));
+        // Put into the library as the game would have found it there: its owner has settled that.
+        gd.settledCommanderMove(commander.getId(),
+                () -> gd.playerDecks.get(player1.getId()).addFirst(commander));
+        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(GraveyardService.class).resolveMillPlayer(gd, player1.getId(), 2));
+        harness.runStateBasedActions();
+
+        harness.handleListChoice(player1, "Put it into its owner's library");
+
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(3).startsWith(bears).containsOnlyOnce(commander);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    private void castAtSorcerySpeed(Card bounce, Permanent target) {
+        harness.setHand(player1, List.of(bounce));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        if (bounce instanceof Unsummon) {
+            harness.castAndResolveInstant(player1, 0, target.getId());
+        } else {
+            harness.castAndResolveInstant(player1, 0);
+        }
     }
 }

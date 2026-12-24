@@ -53,7 +53,6 @@ public final class AiInteractionStrategies {
         register(new WordOfCommandCardChoiceAiStrategy());
         register(new ExiledCardMayPlayChoiceAiStrategy());
         register(new CommanderReturnChoiceAiStrategy());
-        register(new CommanderReplacementChoiceAiStrategy());
         register(new ExileInstantOrSorcerySpellCostChoiceAiStrategy());
         register(new PutCardExiledWithSourceIntoGraveyardCostChoiceAiStrategy());
         register(new BrilliantUltimatumPileSeparationChoiceAiStrategy());

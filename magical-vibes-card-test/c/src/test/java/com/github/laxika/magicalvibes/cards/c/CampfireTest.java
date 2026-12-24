@@ -48,11 +48,11 @@ class CampfireTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.CommanderReplacementChoice.class);
-        harness.handleMayAbilityChosen(player1, false);
+                .isInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, "Put it into its owner's hand");
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.CommanderReplacementChoice.class);
-        harness.handleMayAbilityChosen(player1, false);
+                .isInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, "Put it into its owner's hand");
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .contains(commandZoneCommander, graveyardCommander);
@@ -75,8 +75,8 @@ class CampfireTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.CommanderReplacementChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
+                .isInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, "Put it into the command zone");
 
         assertThat(gd.playerCommandZones.get(player1.getId())).contains(commander);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(commander);
@@ -99,8 +99,8 @@ class CampfireTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.CommanderReplacementChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
+                .isInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, "Put it into the command zone");
 
         assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(commander);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(commander, opponentCommander);

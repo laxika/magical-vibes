@@ -53,7 +53,7 @@ class LeadershipVacuumTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId()))
                 .hasSize(handSizeBefore)
                 .contains(drawnCard);
-        assertThat(gd.pendingCommanderZoneMoves).isEmpty();
+        assertThat(gd.heldMoves).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -112,7 +112,7 @@ class LeadershipVacuumTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(untouchedCommander);
         assertThat(gd.playerCommandZones.get(player2.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
-        assertThat(gd.pendingCommanderZoneMoves).isEmpty();
+        assertThat(gd.heldMoves).isEmpty();
     }
     @Test
     @DisplayName("The commanders leave as one event, each judged as it was before any left (CR 603.10a)")

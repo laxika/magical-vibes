@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.replacement;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.Zone;
 
 import java.util.List;
@@ -22,6 +23,14 @@ public record HeldMove(Card card, UUID ownerId, UUID chooserId, Zone intended, L
 
     public HeldMove {
         outcomes = List.copyOf(outcomes);
+    }
+
+    /** This move as its library is shuffled while it waits: the card goes among the others. */
+    public HeldMove shuffled() {
+        return new HeldMove(card, ownerId, chooserId, intended, outcomes.stream().map(outcome ->
+                outcome.destination() instanceof Destination.Library
+                        ? new MoveOutcome(outcome.key(), outcome.label(), Destination.libraryToShuffle(), outcome.riders())
+                        : outcome).toList(), chosen);
     }
 
     public HeldMove choosing(MoveOutcome outcome) {

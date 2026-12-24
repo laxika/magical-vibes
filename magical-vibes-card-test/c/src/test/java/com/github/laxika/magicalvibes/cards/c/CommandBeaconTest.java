@@ -42,7 +42,7 @@ class CommandBeaconTest extends BaseCardTest {
         assertThat(gd.playerCommandZones.get(player1.getId())).contains(commander);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(commander);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, "Put it into its owner's hand");
 
         harness.assertNotOnBattlefield(player1, "Command Beacon");
         harness.assertInGraveyard(player1, "Command Beacon");
@@ -64,7 +64,7 @@ class CommandBeaconTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.handleMultipleCardsChosen(player1, List.of(secondCommander.getId()));
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, "Put it into its owner's hand");
 
         assertThat(gd.playerHands.get(player1.getId())).contains(secondCommander).doesNotContain(firstCommander);
         assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(firstCommander);
@@ -124,8 +124,8 @@ class CommandBeaconTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.CommanderReplacementChoice.class);
-        harness.handleMayAbilityChosen(player1, false);
+                .isInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, "Put it into its owner's hand");
 
         assertThat(gd.playerHands.get(player1.getId())).contains(commander).doesNotContain(conspiracy);
         assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(conspiracy);

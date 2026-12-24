@@ -79,25 +79,23 @@ starts, as the costs do (ActivationRequest.costCounters).
 
 ---
 
-## 679. A commander put into the command zone instead of a hand or library still triggers "returned to hand" abilities
+## 679. A commander's "returned this way" is recorded before its owner chooses the command zone or the hand
 
-**Found:** 2026-12-24, from reading the code (no test run yet)
+**Found:** 2026-12-24, from reading the code (no test yet); narrowed the same day, when the triggers were fixed.
 
-CR 903.9b makes this a replacement effect, so the commander is never put into the hand or library. The engine asks after the move:
-`GameData.deferCommanderZoneMove` holds the card, while the departure event was already emitted with destination HAND or LIBRARY and its batch
-is matched before the owner answers. The later arrival in the command zone (`RulesEventLog.consumeDeparture`) seems to come too late for the
-triggers. Check with an ability that watches permanents being returned to a hand. Likely fix: ask in the choose stage of the departure
-batch for permanents, and hold the event until the answer for cards from other zones.
+`ReturnToHandEffectHandler.recordReturned` records what was "returned this way" before the owner of a returned commander chooses
+where it goes (CR 903.9b), so a commander kept in the hand isn't counted by the rest of the effect. The log line "is returned to its
+owner's hand" is written before that choice too. The card waits in `GameData.heldMoves` until the answer; the record and the log
+should be made when it arrives.
 
 ---
 
-## 680. "If it would leave the battlefield, exile it instead of putting it anywhere else" doesn't stop a move to the stack or out of the game
+## 680. A permanent a subgame takes from the main game isn't exiled instead of leaving
 
-**Found:** 2026-12-24, from reading the code (no test run yet)
+**Found:** 2026-12-24, from reading the code (no test yet); narrowed the same day, when moves to the stack and out of the game were fixed.
 
-`PermanentRemovalService.leave` skips the replacement for `Destination.Unplaced` (`stack()`, `outsideGame()`). The effect replaces every
-way of leaving but exile (CR 614.6), so an unearthed Spellmorph permanent cast from the battlefield, or one an effect removes from the game,
-should be exiled. For the stack that also needs an answer to what happens to the cast. A card a subgame takes from the main game needs its own look.
+"If it would leave the battlefield, exile it instead of putting it anywhere else" replaces every way of leaving (CR 614.6), but
+`SubgameService.transferAncestors` takes the card after the subgame already has it, so the replacement can't stop it.
 
 ---
 
@@ -143,3 +141,37 @@ spell becomes keeps the keyword (CR 611.2a, 400.7a). `GrantKeywordsToCastSpellEf
 `GrantKeywordsToCastSpellEffectHandler` as "until end of turn". Likely fix: the card passes `Duration.PERMANENT` and the
 handler hands any duration given to `StackEntry.grantKeywordsOnEntry` (which already takes one), with a log line that
 names no duration for it. Check the other cards of the effect with a null duration against their text at the same time.
+
+---
+
+## 685. A discard that Library of Leng and a "put it onto the battlefield instead" both replace always enters the battlefield
+
+**Found:** 2026-12-24, from reading the code (no test run yet)
+
+An opponent makes a player with Library of Leng discard Obstinate Baloth. Both replace the discard, so the card's owner chooses (CR 616.1).
+`CardChoiceHandlerService.asksDiscardToLibrary` asks about the Library, but `discardChosenCard`, `discardCollectedCards` and
+`PlayerInteractionSupport.discardTogether` put the Baloth onto the battlefield whatever the answer was. Madness, which is also a
+replacement of the discard, is only looked at after both. Likely fix: list the discard's replacements in one place and ask once.
+
+---
+
+## 686. Cards discarded together that Wheel of Sun and Moon puts on the bottom of a library are not ordered by their owner
+
+**Found:** 2026-12-24, from reading the code (no test run yet)
+
+The owner arranges cards put into one position of a library at the same time (CR 401.4; the Wheel's ruling says the same). Cards moved
+together from a library are ordered, and so are discarded ones whose owner was asked about each (`HeldMoveService.arriveTogether`). Cards of one
+discard with the Wheel as their only replacement still go to the bottom in the order they are processed. Likely fix: collect them in
+the discard's batch and call `GraveyardService.orderAtLibraryBottom`.
+
+---
+
+## 687. MirrorMadPhantasmTest and ComeBackWrongTest each have a test that fails on main
+
+**Found:** 2026-12-24, by running them on af52a35d461 without any change
+
+- MirrorMadPhantasmTest "Exile replacement still allows reveal after starting the mandatory shuffle cost": the reveal now needs a card
+  shuffled into a library this way (`HappenedThisWay(SHUFFLE_INTO_LIBRARY)`), and the Phantasm was exiled instead. "If that player does" is
+  about the owner shuffling, which they still do (CR 701.24c). Likely fix: the condition should ask whether the instruction was carried out.
+- ComeBackWrongTest "The delayed sacrifice cannot sacrifice a permanent another player controls": the test moves the permanent between
+  battlefield lists without a control effect. Likely the test needs a real control effect; check the delayed sacrifice asks who controls it now.

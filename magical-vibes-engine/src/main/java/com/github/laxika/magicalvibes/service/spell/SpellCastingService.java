@@ -2497,10 +2497,8 @@ public class SpellCastingService {
             }
         }
         gameData.pendingCommandCasts.remove(attempted.getId());
-        UUID previousMove = gameData.completingCommanderZoneMove;
-        gameData.completingCommanderZoneMove = attempted.getId();
-        try { hand.add(Math.min(cardIndex, hand.size()), attempted); }
-        finally { gameData.completingCommanderZoneMove = previousMove; }
+        gameData.settledCommanderMove(attempted.getId(),
+                () -> hand.add(Math.min(cardIndex, hand.size()), attempted));
     }
 
     /**

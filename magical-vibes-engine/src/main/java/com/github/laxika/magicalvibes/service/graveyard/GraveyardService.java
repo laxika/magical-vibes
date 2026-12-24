@@ -60,6 +60,7 @@ import com.github.laxika.magicalvibes.model.replacement.ZoneMoveEvent;
 import com.github.laxika.magicalvibes.service.replacement.HeldMoveService;
 import com.github.laxika.magicalvibes.service.replacement.ZoneMoveReplacementService;
 
+import java.util.Collections;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -295,7 +296,9 @@ public class GraveyardService {
      * arrive at the same time, so that player chooses their order (CR 401.4). They are held out of the library until
      * then.
      */
-    public void orderAtLibraryBottom(GameData gameData, UUID ownerId, List<Card> bottomed) {
+    public void orderAtLibraryBottom(GameData gameData, UUID ownerId, List<Card> cards) {
+        // A commander among them waits for its owner instead (CR 903.9b).
+        List<Card> bottomed = cards.stream().filter(gameData.playerDecks.get(ownerId)::contains).toList();
         // Cards with the same name are indistinguishable, so their order is unobservable.
         if (bottomed.stream().map(Card::getName).distinct().count() < 2) {
             return;
@@ -525,17 +528,37 @@ public class GraveyardService {
                     ActionEvents.plotted(gameData, ownerId, card);
                 }
             }
+            case Destination.Hand ignored ->
+                    gameData.settledCommanderMove(card.getId(), () -> gameData.addCardToHand(ownerId, card));
+            case Destination.CommandZone ignored ->
+                    gameData.playerCommandZones.computeIfAbsent(ownerId, id -> new ArrayList<>()).add(card);
             case Destination.Library library -> {
-                List<Card> deck = gameData.playerDecks.get(ownerId);
-                deck.add(library.position() == Destination.Library.Position.FROM_TOP
-                        ? Math.min(library.index(), deck.size()) : deck.size(), card);
+                Runnable move = () -> putIntoLibrary(gameData, ownerId, card, library);
+                if (intended == Zone.LIBRARY) {
+                    gameData.settledCommanderMove(card.getId(), move);
+                } else {
+                    move.run();
+                }
                 if (library.position() == Destination.Library.Position.ANYWHERE) {
-                    LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
+                    if (intended == Zone.LIBRARY) {
+                        // The library was shuffled, for all to see, while the card waited; it only joins the others.
+                        Collections.shuffle(gameData.playerDecks.get(ownerId));
+                    } else {
+                        LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
+                    }
                 }
             }
             default -> throw new IllegalArgumentException("Nothing puts a card there: " + outcome.destination());
         }
-        gameLogService.append(gameData, ZoneMoveReplacementService.logLine(card, intended, outcome));
+        if (outcome.destination().zone() != intended) {
+            gameLogService.append(gameData, ZoneMoveReplacementService.logLine(card, intended, outcome));
+        }
+    }
+
+    private static void putIntoLibrary(GameData gameData, UUID ownerId, Card card, Destination.Library where) {
+        List<Card> deck = gameData.playerDecks.get(ownerId);
+        deck.add(where.position() == Destination.Library.Position.FROM_TOP
+                ? Math.min(where.index(), deck.size()) : deck.size(), card);
     }
 
     /** Puts {@code card} into {@code ownerId}'s graveyard, once no replacement effect sends it anywhere else. */

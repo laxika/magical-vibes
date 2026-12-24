@@ -120,6 +120,7 @@ public class ZoneMoveReplacementService {
                 case BOTTOM -> "put on the bottom of its owner's library";
                 case ANYWHERE -> "shuffled into its owner's library";
             };
+            case Destination.CommandZone ignored -> "put into the command zone";
             default -> throw new IllegalArgumentException("Nothing is put there instead: " + outcome.destination());
         };
         for (MoveRider.Counters counters : outcome.riders(MoveRider.Counters.class)) {

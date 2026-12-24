@@ -43,7 +43,7 @@ class RoadOfReturnTest extends BaseCardTest {
         harness.castModalSorceryWithModes(player1, 0, 1, 2, new int[]{1}, List.of(), null);
         harness.passBothPriorities();
         // A commander put into a hand may go back to the command zone instead (CR 903.9b).
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, "Put it into its owner's hand");
 
         assertThat(gd.playerHands.get(player1.getId())).contains(commander);
         assertThat(gd.playerCommandZones.get(player1.getId())).doesNotContain(commander);
@@ -62,7 +62,7 @@ class RoadOfReturnTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(permanent.getId()));
         harness.passBothPriorities();
         // A commander put into a hand may go back to the command zone instead (CR 903.9b).
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, "Put it into its owner's hand");
 
         harness.assertInHand(player1, "Ainok Survivalist");
         assertThat(gd.playerHands.get(player1.getId())).contains(commander);

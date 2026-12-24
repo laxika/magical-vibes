@@ -609,18 +609,41 @@ public final class RulesEventLog {
     }
 
     /**
-     * Takes every closed batch, in order. An open batch stays open, and a departure that hasn't arrived
-     * anywhere by now keeps the destination it was emitted with.
+     * Takes every closed batch, in order, but for one a permanent left in that waits for a player to choose where it
+     * goes. An open batch stays open, and any other departure that hasn't arrived anywhere by now keeps the destination
+     * it was emitted with.
      */
     public List<RulesEventBatch> drain() {
         List<RulesEventBatch> drained = new ArrayList<>(closed.size());
-        closed.forEach(batch -> drained.add(batch.freeze(TurnStamp.NONE)));
-        closed.clear();
-        if (open == null) {
-            departures.clear();
-        } else {
-            departures.values().removeIf(waiting -> !open.events.contains(waiting));
+        List<Batch> kept = new ArrayList<>();
+        for (Batch batch : closed) {
+            if (awaitsDeparture(batch.events)) {
+                kept.add(batch);
+            } else {
+                drained.add(batch.freeze(TurnStamp.NONE));
+            }
         }
+        closed.clear();
+        closed.addAll(kept);
+        departures.values().removeIf(waiting -> (open == null || !open.events.contains(waiting))
+                && kept.stream().noneMatch(batch -> batch.events.contains(waiting)));
         return drained;
+    }
+
+    /** Whether a permanent that left in {@code batch} waits for a player to choose where it goes ({@link #awaitArrival}). */
+    public boolean awaitsDeparture(RulesEventBatch batch) {
+        return awaitsDeparture(batch.events());
+    }
+
+    private boolean awaitsDeparture(List<RulesEvent> events) {
+        return !awaitedArrivals.isEmpty() && departures.entrySet().stream().anyMatch(departure ->
+                awaitedArrivals.containsKey(departure.getKey()) && events.contains(departure.getValue()));
+    }
+
+    /** The closed batch {@code id} not yet drained, as its events read now. */
+    public RulesEventBatch closedBatch(long id) {
+        return closed.stream().filter(batch -> batch.id == id).findFirst()
+                .orElseThrow(() -> new IllegalStateException("No closed batch " + id))
+                .freeze(TurnStamp.NONE);
     }
 }

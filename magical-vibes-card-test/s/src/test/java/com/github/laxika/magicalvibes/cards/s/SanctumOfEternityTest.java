@@ -37,7 +37,7 @@ class SanctumOfEternityTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, commander.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, "Put it into its owner's hand");
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(commander);
         assertThat(gd.playerHands.get(player1.getId())).contains(commanderCard);
@@ -106,7 +106,7 @@ class SanctumOfEternityTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, commander.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, "Put it into its owner's hand");
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(commander);
         assertThat(gd.playerHands.get(player1.getId())).contains(card);
@@ -125,7 +125,7 @@ class SanctumOfEternityTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, commander.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Put it into the command zone");
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(commander);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(card);
@@ -144,7 +144,7 @@ class SanctumOfEternityTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, commander.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, "Put it into its owner's hand");
 
         assertThat(gd.playerHands.get(player1.getId())).contains(card);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(commander);
