@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "MOC", collectorNumber = "52")
@@ -20,9 +19,8 @@ public class TheGoldenCityOfOrazca extends Card {
 
     public TheGoldenCityOfOrazca() {
         addStaticEffect(new AscendEffect());
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentIsCreaturePredicate()),
-                TriggerOptions.ONE_OR_MORE,
                 SequenceEffect.of(
                         CreateTokenEffect.ofTreasureToken(1),
                         new ConditionalEffect(new ControllerHasCityBlessing(), new DrawCardEffect(1))));

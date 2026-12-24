@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNamedPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "YBLB", collectorNumber = "24")
@@ -32,9 +31,8 @@ public class EuruAcornScrounger extends Card {
                 new ConditionalEffect(HappenedThisWay.foraged(), new QueueReflexiveAbilityEffect(
                         ConjureCardsEffect.named("MH2", "153", ConjureDestination.ontoBattlefield()))));
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.SQUIRREL)),
-                TriggerOptions.ONE_OR_MORE,
                 new MayEffect(
                         SequenceEffect.of(
                                 new SacrificePermanentsEffect(1, new PermanentIsTokenPredicate(), Subjects.you()),

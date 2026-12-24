@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -17,11 +16,10 @@ public class ProsperousThief extends Card {
     public ProsperousThief() {
         addNinjutsu("{1}{U}");
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentAnyOfPredicate(List.of(
                                 new PermanentHasSubtypePredicate(CardSubtype.NINJA),
                                 new PermanentHasSubtypePredicate(CardSubtype.ROGUE)))),
-                TriggerOptions.ONE_OR_MORE,
                 CreateTokenEffect.ofTreasureToken(1));
     }
 }

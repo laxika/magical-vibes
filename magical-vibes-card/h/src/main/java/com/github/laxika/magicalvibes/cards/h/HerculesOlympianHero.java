@@ -27,7 +27,7 @@ public class HerculesOlympianHero extends Card {
         // Whenever Hercules is dealt damage for the first time each turn, put that many +1/+1
         // counters on him. The damage amount is captured on the trigger's event value.
         addTrigger(Triggers.dealtDamage(),
-                TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
+                TriggerOptions.DEFAULT.withLimit(TriggerLimit.FIRST_TIME_EACH_TURN),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, new EventValue()));
     }
 }

@@ -19,7 +19,7 @@ public class SwordOfForgeAndFrontier extends Card {
     public SwordOfForgeAndFrontier() {
         addStaticEffect(new StaticBoostEffect(2, 2, Subjects.attachedCreature()));
         addStaticEffect(new ProtectionFromColorsEffect(Set.of(CardColor.RED, CardColor.GREEN), Subjects.attachedCreature()));
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), new ExileTopCardMayPlayThisTurnEffect(2, false),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(), new ExileTopCardMayPlayThisTurnEffect(2, false),
                 new PlayAdditionalLandsEffect(1));
         addActivatedAbility(new EquipActivatedAbility("{2}"));
     }

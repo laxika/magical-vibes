@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceCo
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -27,12 +26,11 @@ public class InspiredSkypainterMaestrosGift extends Card {
 
         // Whenever one or more creature tokens you control deal combat damage to a player, this
         // creature becomes prepared.
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentAllOfPredicate(List.of(
                                 new PermanentControlledBySourceControllerPredicate(),
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentIsTokenPredicate()))),
-                TriggerOptions.ONE_OR_MORE,
                 new BecomePreparedEffect());
     }
 

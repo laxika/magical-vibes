@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -42,11 +41,10 @@ public class MuYanlingWindRider extends Card {
                 Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.VEHICLE)));
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentHasKeywordPredicate(Keyword.FLYING)))),
-                TriggerOptions.ONE_OR_MORE,
                 new DrawCardEffect(1));
     }
 }

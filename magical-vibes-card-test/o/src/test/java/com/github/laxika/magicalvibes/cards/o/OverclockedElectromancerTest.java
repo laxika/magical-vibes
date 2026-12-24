@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.d.DarksteelMyr;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -16,7 +20,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({OverclockedElectromancer.class, HillGiant.class})
+@CardUsed({OverclockedElectromancer.class, HillGiant.class, DarksteelMyr.class, Shock.class})
 class OverclockedElectromancerTest extends BaseCardTest {
 
     @Test
@@ -207,5 +211,24 @@ class OverclockedElectromancerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Counts the excess damage dealt to that creature earlier in the turn, not only the combat damage's")
+    void countsExcessDamageDealtEarlierInTheTurn() {
+        Permanent electromancer = addCreatureReady(player1, new OverclockedElectromancer());
+        Permanent myr = addCreatureReady(player2, new DarksteelMyr());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, myr.getId());
+
+        electromancer.setAttacking(true);
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveCombat();
+        resolveAllTriggers();
+
+        // Shock's 2 to a creature with 1 toughness: 1 excess; then 2 more to one with lethal damage already.
+        assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(3);
     }
 }

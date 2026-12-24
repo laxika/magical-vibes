@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtLeastPredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -25,9 +24,8 @@ import java.util.List;
 public class TifaMartialArtist extends Card {
 
     public TifaMartialArtist() {
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentPowerAtLeastPredicate(7)),
-                TriggerOptions.ONE_OR_MORE,
                 SequenceEffect.of(
                         new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(),
                                 new PermanentIsCreaturePredicate())),

@@ -28,6 +28,8 @@ import com.github.laxika.magicalvibes.model.trigger.Trigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSameNameAsSourcePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsBlockingPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -231,8 +233,9 @@ class CombatDamageCollectorAbilityStackObjectTest extends BaseCardTest {
     @DisplayName("Two \"equipped creature deals combat damage to a player\" abilities of an Equipment are two objects")
     void twoAttachedCombatDamageAbilitiesAreTwoStackObjects() {
         Card card = attachment("Twin Blade", CardType.ARTIFACT, CardSubtype.EQUIPMENT);
-        card.addTrigger(Triggers.dealsCombatDamageToPlayer(), new DrawCardEffect(1), new GainLifeEffect(1));
-        card.addTrigger(Triggers.dealsCombatDamageToPlayer(), new GainLifeEffect(2));
+        card.addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(), new DrawCardEffect(1),
+                new GainLifeEffect(1));
+        card.addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(), new GainLifeEffect(2));
         Permanent attacker = attacking(new GrizzlyBears());
         Permanent blade = addCreatureReady(player1, card);
         blade.setAttachedTo(attacker.getId());
@@ -247,7 +250,8 @@ class CombatDamageCollectorAbilityStackObjectTest extends BaseCardTest {
     void curseCombatDamageAbilityIsOneStackObject() {
         Card card = attachment("Open Wound", CardType.ENCHANTMENT, CardSubtype.AURA, CardSubtype.CURSE);
         card.setEnchantPlayer(true);
-        card.addTrigger(Triggers.dealsCombatDamageToPlayer(), new DrawCardEffect(1), new GainLifeEffect(1));
+        card.addTrigger(Triggers.creatureDealsCombatDamageToEnchantedPlayer(), new DrawCardEffect(1),
+                new GainLifeEffect(1));
         Permanent curse = addCreatureReady(player1, card);
         curse.setAttachedTo(player2.getId());
         attacking(new GrizzlyBears());
@@ -261,7 +265,8 @@ class CombatDamageCollectorAbilityStackObjectTest extends BaseCardTest {
     @DisplayName("\"Whenever a creature with the same name deals combat damage to a player, ...\" is one object")
     void sameNameCombatDamageAbilityIsOneStackObject() {
         Card watcher = creature("Echo Raider");
-        watcher.addTrigger(Triggers.creatureWithSameNameDealsCombatDamageToPlayer(), new DrawCardEffect(1),
+        watcher.addTrigger(Triggers.creatureDealsCombatDamageToPlayer()
+                .withFilter(new PermanentHasSameNameAsSourcePredicate()), new DrawCardEffect(1),
                 new GainLifeEffect(1));
         addCreatureReady(player2, watcher);
         attacking(creature("Echo Raider"));
@@ -289,10 +294,9 @@ class CombatDamageCollectorAbilityStackObjectTest extends BaseCardTest {
     @DisplayName("Two \"one or more creatures you control deal combat damage\" abilities each trigger once, whole")
     void twoOneOrMoreAllyCombatDamageAbilitiesEachTriggerOnceWithAllTheirEffects() {
         Card card = creature("Raid Marshal");
-        card.addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(), TriggerOptions.ONE_OR_MORE,
-                new DrawCardEffect(1), new GainLifeEffect(1));
-        card.addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(), TriggerOptions.ONE_OR_MORE,
-                new GainLifeEffect(2));
+        card.addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(), new DrawCardEffect(1),
+                new GainLifeEffect(1));
+        card.addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(), new GainLifeEffect(2));
         addCreatureReady(player1, card);
         attacking(new GrizzlyBears());
         attacking(new GrizzlyBears());
@@ -373,7 +377,8 @@ class CombatDamageCollectorAbilityStackObjectTest extends BaseCardTest {
     void combatDamageToBlockingCreatureAbilityIsOneStackObject() {
         Card card = creature("Keen Breaker");
         card.setToughness(5);
-        card.addTrigger(Triggers.dealsCombatDamageToBlockingCreature(), new DrawCardEffect(1), new GainLifeEffect(1));
+        card.addTrigger(Triggers.dealsCombatDamageToCreature()
+                .withDamagedFilter(new PermanentIsBlockingPredicate()).toOneOrMore(), new DrawCardEffect(1), new GainLifeEffect(1));
         attacking(card);
         addCreatureReady(player2, new GrizzlyBears());
 

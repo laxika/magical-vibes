@@ -31,8 +31,7 @@ public class GlitchInterpreter extends Card {
         var colorlessCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
                 new PermanentIsColorlessPredicate()));
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(colorlessCreature),
-                TriggerOptions.ONE_OR_MORE,
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer().withFilter(colorlessCreature),
                 new DrawCardEffect(1));
     }
 }

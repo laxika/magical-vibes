@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -39,8 +38,7 @@ public class StrongholdArena extends Card {
                 new Scaled(new RepeatedAdditionalCostCount("{W}"), 3)))));
 
         // The trigger is batched when one or more creatures deal combat damage in a damage step.
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(),
-                TriggerOptions.ONE_OR_MORE,
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(),
                 new MayEffect(SequenceEffect.of(
                         new RevealTopCardOfLibraryEffect(Subjects.you()),
                         new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.REVEAL)),

@@ -28,7 +28,7 @@ public class StarscreamPowerHungry extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new ControllerIsMonarch()),
                 new LoseLifeEffect(2, Subjects.targetPlayer()));
 
-        addTrigger(Triggers.creatureDealsCombatDamageToYou(), TriggerOptions.ONE_OR_MORE, new TransformSelfEffect());
+        addTrigger(Triggers.creaturesDealCombatDamageToYou(), new TransformSelfEffect());
     }
 
     @Override

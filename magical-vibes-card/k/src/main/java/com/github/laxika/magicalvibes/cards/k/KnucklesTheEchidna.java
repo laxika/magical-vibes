@@ -15,8 +15,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class KnucklesTheEchidna extends Card {
 
     public KnucklesTheEchidna() {
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(),
-                TriggerOptions.ONE_OR_MORE,
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(),
                 CreateTokenEffect.ofTreasureToken(1));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(

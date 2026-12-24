@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "LTC", collectorNumber = "28")
@@ -23,8 +22,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class RapaciousGuest extends Card {
 
     public RapaciousGuest() {
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(),
-                TriggerOptions.ONE_OR_MORE,
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(),
                 CreateTokenEffect.ofFoodToken(1));
         addTrigger(Triggers.sacrificed(new PermanentHasSubtypePredicate(CardSubtype.FOOD), ObjectRelation.YOU_CONTROL),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));

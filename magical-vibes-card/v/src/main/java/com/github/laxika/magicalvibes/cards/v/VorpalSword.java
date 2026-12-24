@@ -26,7 +26,7 @@ public class VorpalSword extends Card {
                 false,
                 "{5}{B}{B}{B}",
                 List.of(GrantEffectToTargetEffect.untilEndOfTurn(
-                        new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
+                        new TriggeredAbility(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
                         new ControllerLosesGameEffect(Subjects.triggeringPlayer())), Subjects.source())),
                 "Until end of turn, this Equipment gains \"Whenever equipped creature deals combat damage to a player, that player loses the game.\""));
 

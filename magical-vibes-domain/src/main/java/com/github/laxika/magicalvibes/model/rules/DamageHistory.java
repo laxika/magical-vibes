@@ -109,6 +109,11 @@ public final class DamageHistory {
         return total;
     }
 
+    /** The total excess damage (CR 120.10) of the records matching {@code filter}. */
+    public static int excess(TurnHistory history, Predicate<DamageRecord> filter) {
+        return damage(history, filter).mapToInt(DamageRecord::excess).reduce(0, SaturatingMath::add);
+    }
+
     /** Whether any damage matching {@code filter} was dealt. */
     public static boolean any(TurnHistory history, Predicate<DamageRecord> filter) {
         for (DamageRecord damage : history.fold(RECORDS)) {

@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -37,8 +36,7 @@ public class FearOfRidicule extends Card {
         CreateTokenCopyOfTargetPermanentEffect tokenCopy = new CreateTokenCopyOfTargetPermanentEffect(
                 List.of(), Set.of(CardType.ENCHANTMENT, CardType.CREATURE), 1, 1, java.util.Map.of(),
                 false, false, false, false, false, false, null, Set.of()).withReplacedCardTypes();
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(enchantmentCreature),
-                TriggerOptions.ONE_OR_MORE,
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer().withFilter(enchantmentCreature),
                 SequenceEffect.of(
                         ExileCardAtRandomEffect.fromLibrary(Subjects.triggeringPlayer(),
                                 new CardTypePredicate(CardType.CREATURE)),

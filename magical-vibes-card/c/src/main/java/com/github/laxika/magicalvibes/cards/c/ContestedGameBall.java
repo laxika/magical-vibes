@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -23,8 +22,7 @@ import java.util.List;
 public class ContestedGameBall extends Card {
 
     public ContestedGameBall() {
-        addTrigger(Triggers.creatureDealsCombatDamageToYou(),
-                TriggerOptions.ONE_OR_MORE,
+        addTrigger(Triggers.youAreDealtCombatDamage(),
                 DamageSourceControllerGainsControlOfDamagedPermanentEffect.attackingPlayer(),
                 new UntapPermanentsEffect(Subjects.source()));
 

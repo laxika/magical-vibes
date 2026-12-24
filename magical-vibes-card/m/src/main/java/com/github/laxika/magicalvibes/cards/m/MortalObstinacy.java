@@ -25,7 +25,7 @@ public class MortalObstinacy extends Card {
         // Whenever enchanted creature deals combat damage to a player, you may sacrifice this Aura.
         // If you do, destroy target enchantment.
         target(TargetFilters.enchantment())
-                .addTrigger(Triggers.dealsCombatDamageToPlayer(), new MayEffect(
+                .addTrigger(Triggers.enchantedCreatureDealsCombatDamageToPlayer(), new MayEffect(
                         SequenceEffect.of(new SacrificeSelfEffect(),
                                 new ConditionalEffect(HappenedThisWay.sacrificed(), new DestroyTargetPermanentEffect(
                                 new PermanentIsEnchantmentPredicate()))),

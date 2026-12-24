@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsFaceDownPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "MKM", collectorNumber = "245")
@@ -20,9 +19,8 @@ public class YarusRoarOfTheOldGods extends Card {
 
     public YarusRoarOfTheOldGods() {
         addStaticEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.otherCreaturesYouControl()));
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentIsFaceDownPredicate()),
-                TriggerOptions.ONE_OR_MORE,
                 new DrawCardEffect(1));
         addTrigger(Triggers.creatureDies(new PermanentIsFaceDownPredicate(), ObjectRelation.YOU_CONTROL),
                 new PutCardsOntoBattlefieldEffect(Subjects.triggeringCards(new CardIsPermanentPredicate())).faceDown(),

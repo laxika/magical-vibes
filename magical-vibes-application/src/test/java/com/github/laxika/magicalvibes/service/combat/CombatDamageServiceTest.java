@@ -287,26 +287,16 @@ class CombatDamageServiceTest {
         eventAbilitySupportConstructor.setAccessible(true);
         Object eventAbilitySupport = eventAbilitySupportConstructor.newInstance(
                 triggerIndex, stackService, conditionEvaluationService, gameLogService);
-        var damageTriggers = new com.github.laxika.magicalvibes.service.trigger.pipeline.DamageTriggers();
-        var combatDamageTriggers = new com.github.laxika.magicalvibes.service.trigger.pipeline.CombatDamageTriggers();
-        for (Object matcher : List.of(damageTriggers, combatDamageTriggers)) {
-            org.springframework.test.util.ReflectionTestUtils.setField(matcher, "triggeredAbilityStackService", stackService);
-            org.springframework.test.util.ReflectionTestUtils.setField(matcher, "gameQueryService", gameQueryService);
-            org.springframework.test.util.ReflectionTestUtils.setField(matcher, "predicateEvaluationService",
-                    predicateEvaluationService);
-            org.springframework.test.util.ReflectionTestUtils.setField(matcher, "conditionEvaluationService",
-                    conditionEvaluationService);
-            org.springframework.test.util.ReflectionTestUtils.setField(matcher, "gameLogService", gameLogService);
-            org.springframework.test.util.ReflectionTestUtils.setField(matcher, "eventAbilitySupport", eventAbilitySupport);
-        }
-        org.springframework.test.util.ReflectionTestUtils.setField(combatDamageTriggers, "triggerIndex", triggerIndex);
-        org.springframework.test.util.ReflectionTestUtils.setField(combatDamageTriggers, "damageTriggers", damageTriggers);
         var damageDealtTriggers = new com.github.laxika.magicalvibes.service.trigger.pipeline.DamageDealtTriggers(
                 triggerIndex, stackService, gameQueryService, predicateEvaluationService, conditionEvaluationService,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetLegalityService.class),
                 gameLogService);
-        org.springframework.test.util.ReflectionTestUtils.setField(combatDamageTriggers, "damageDealtTriggers", damageDealtTriggers);
-        org.springframework.test.util.ReflectionTestUtils.setField(damageTriggers, "damageDealtTriggers", damageDealtTriggers);
+        var damageTriggers = (com.github.laxika.magicalvibes.service.trigger.pipeline.DamageTriggers)
+                com.github.laxika.magicalvibes.service.trigger.pipeline.DamageTriggers.class.getDeclaredConstructors()[0]
+                        .newInstance(stackService, conditionEvaluationService, gameLogService, eventAbilitySupport,
+                                damageDealtTriggers);
+        var combatDamageTriggers = new com.github.laxika.magicalvibes.service.trigger.pipeline.CombatDamageTriggers(
+                stackService, damageDealtTriggers);
         var pipeline = new com.github.laxika.magicalvibes.service.trigger.pipeline.RulesEventPipeline(triggerIndex,
                 stackService, predicateEvaluationService, permanentRemovalService, gameQueryService,
                 conditionEvaluationService, gameLogService,
@@ -1490,7 +1480,7 @@ class CombatDamageServiceTest {
             Card auraCard = createCard("Curious Inquiry", 1, 1);
             auraCard.setType(CardType.ENCHANTMENT);
             auraCard.setSubtypes(List.of(CardSubtype.AURA));
-            auraCard.addTrigger(Triggers.dealsCombatDamageToPlayer(),
+            auraCard.addTrigger(Triggers.enchantedCreatureDealsCombatDamageToPlayer(),
                     CreateTokenEffect.ofClueToken(1).forController(Subjects.controllerOf(Subjects.triggering())));
             Permanent aura = new Permanent(auraCard);
             aura.setAttachedTo(creature.getId());
@@ -1517,7 +1507,7 @@ class CombatDamageServiceTest {
             // One ability with two target groups, each bound to its own effect (Sword of Sinew and Steel).
             DestroyTargetPermanentEffect destroyPlaneswalker = new DestroyTargetPermanentEffect();
             DestroyTargetPermanentEffect destroyArtifact = new DestroyTargetPermanentEffect();
-            equipmentCard.addTrigger(Triggers.dealsCombatDamageToPlayer(), destroyPlaneswalker, destroyArtifact);
+            equipmentCard.addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(), destroyPlaneswalker, destroyArtifact);
             equipmentCard.target(new PermanentPredicateTargetFilter(
                             new PermanentIsPlaneswalkerPredicate(), "Target must be a planeswalker"), 0, 1)
                     .bindEffect(destroyPlaneswalker);
@@ -1535,7 +1525,7 @@ class CombatDamageServiceTest {
         @Test
         @DisplayName("Delayed combat-damage draw checks the source predicate and player-only damage")
         void delayedDrawFiltersDamageSources() {
-            stubbedDelayedDrawPredicate();
+            stubDealerPredicate();
             addAttacker("Small creature", 2, 2);
             addAttacker("Large creature", 3, 3);
             gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.thisTurn(
@@ -1554,9 +1544,10 @@ class CombatDamageServiceTest {
         @Test
         @DisplayName("Batched ally creature player-or-battle trigger fires once and keeps its watcher as source")
         void batchedAllyCreaturePlayerOrBattleTriggerFiresOnce() {
+            stubDealerPredicate();
             Card watcherCard = createCard("Dragon watcher", 2, 2);
-            watcherCard.addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayerOrBattle(),
-                    TriggerOptions.ONE_OR_MORE, new DrawCardEffect(1));
+            watcherCard.addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayerOrBattle(),
+                    new DrawCardEffect(1));
             Permanent watcher = new Permanent(watcherCard);
             gameData.playerBattlefields.get(player1Id).add(watcher);
             addAttacker("Dragon one", 2, 2);
@@ -1574,8 +1565,9 @@ class CombatDamageServiceTest {
         @Test
         @DisplayName("Batched ally creature trigger snapshots matching damage total")
         void batchedAllyCreatureTriggerSnapshotsMatchingDamageTotal() {
+            stubDealerPredicate();
             Card watcherCard = createCard("Quartzwood watcher", 2, 2);
-            watcherCard.addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(), TriggerOptions.ONE_OR_MORE,
+            watcherCard.addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(),
                     new CreateTokenEffect("Dinosaur Beast", new EventValue(), new EventValue(), null,
                             List.of(), Set.of(), Set.of()));
             Permanent watcher = new Permanent(watcherCard);
@@ -1592,12 +1584,14 @@ class CombatDamageServiceTest {
             assertThat(triggerEntries.getFirst().getEventValue()).isEqualTo(5);
         }
 
-        private void stubbedDelayedDrawPredicate() {
-            when(predicateEvaluationService.matchesPermanentPredicate(
-                    any(Permanent.class), any(PermanentPowerAtMostPredicate.class), any(FilterContext.class)))
+        /** "A creature you control", with power 2 or less where the filter says so. */
+        private void stubDealerPredicate() {
+            when(predicateEvaluationService.matchesPermanentPredicate(any(Permanent.class), any(), any(FilterContext.class)))
                     .thenAnswer(invocation -> {
+                        boolean powerTwoOrLess = invocation.getArgument(1).toString()
+                                .contains(PermanentPowerAtMostPredicate.class.getSimpleName());
                         Permanent source = invocation.getArgument(0);
-                        return source.getCard().getPower() <= 2;
+                        return !powerTwoOrLess || source.getCard().getPower() <= 2;
                     });
         }
     }

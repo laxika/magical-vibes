@@ -22,9 +22,9 @@ public class FrostcliffSiege extends Card {
     public FrostcliffSiege() {
         addStaticEffect(new ChooseModeOnEnterEffect(List.of("Jeskai", "Temur")));
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentIsCreaturePredicate()),
-                TriggerOptions.ONE_OR_MORE.withEventCondition(new SourceHasChosenMode("Jeskai")),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceHasChosenMode("Jeskai")),
                 new DrawCardEffect(1));
 
         addStaticEffect(new ConditionalEffect(

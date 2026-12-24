@@ -20,8 +20,7 @@ import java.util.Set;
 public class ElegyAcolyte extends Card {
 
     public ElegyAcolyte() {
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(),
-                TriggerOptions.ONE_OR_MORE,
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(),
                 SequenceEffect.of(new DrawCardEffect(1), new LoseLifeEffect(1)));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),

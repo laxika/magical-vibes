@@ -13,7 +13,6 @@ import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.effect.BecomeMonarchEffect;
 
 @CardRegistration(set = "LTC", collectorNumber = "56")
@@ -27,7 +26,7 @@ public class ForthEorlingas extends Card {
                 List.of(CardSubtype.HUMAN, CardSubtype.KNIGHT),
                 Set.of(Keyword.TRAMPLE, Keyword.HASTE), Set.of()));
         addSpellEffect(new RegisterGlobalTriggeredAbilityEffect(new TriggeredAbility(
-                Triggers.creatureYouControlDealsCombatDamageToPlayer(), TriggerOptions.ONE_OR_MORE_PLAYERS,
+                Triggers.creaturesYouControlDealCombatDamageToPlayers(),
                 new BecomeMonarchEffect())));
     }
 }

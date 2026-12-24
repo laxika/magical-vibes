@@ -26,7 +26,7 @@ public class BreathOfFury extends Card {
 
     public BreathOfFury() {
         target(TargetFilters.creatureYouControl());
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.enchantedCreatureDealsCombatDamageToPlayer(),
                 SequenceEffect.of(
                         new SacrificeSelfEffect(Subjects.attachedAtTrigger()),
                         ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(), "a creature you control")

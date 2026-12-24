@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -16,12 +15,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class RaphaelTagTeamTough extends Card {
 
     public RaphaelTagTeamTough() {
-        // "Whenever Raphael deals combat damage to a player for the first time each turn": use the
-        // ally-combat-damage slot with a source-card predicate, then gate the single combined
-        // ability with the existing once-per-turn trigger support.
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
-                        .withFilter(new PermanentIsSourceCardPredicate()),
-                TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
+        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+                TriggerOptions.DEFAULT.withLimit(TriggerLimit.FIRST_TIME_EACH_TURN),
                 SequenceEffect.of(
                         new UntapPermanentsEffect(
                                 Subjects.controlledBy(Subjects.you(), new PermanentIsAttackingPredicate())),

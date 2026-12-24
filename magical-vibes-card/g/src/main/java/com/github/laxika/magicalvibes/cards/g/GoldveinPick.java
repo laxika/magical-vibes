@@ -14,7 +14,7 @@ public class GoldveinPick extends Card {
 
     public GoldveinPick() {
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.attachedCreature()));
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), CreateTokenEffect.ofTreasureToken(1));
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(), CreateTokenEffect.ofTreasureToken(1));
         addActivatedAbility(new EquipActivatedAbility("{1}"));
     }
 }

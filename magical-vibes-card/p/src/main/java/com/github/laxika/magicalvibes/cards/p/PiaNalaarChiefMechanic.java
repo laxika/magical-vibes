@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -36,8 +35,7 @@ public class PiaNalaarChiefMechanic extends Card {
                 new PermanentIsArtifactPredicate(),
                 new PermanentIsCreaturePredicate()));
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(artifactCreature),
-                TriggerOptions.ONE_OR_MORE,
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer().withFilter(artifactCreature),
                 new EnergyCountersEffect(2));
 
         var aetherjet = new CreateTokenEffect(

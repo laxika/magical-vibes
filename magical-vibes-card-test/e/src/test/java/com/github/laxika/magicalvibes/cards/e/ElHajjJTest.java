@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.h.HermeticStudy;
 import com.github.laxika.magicalvibes.cards.b.Backlash;
 import com.github.laxika.magicalvibes.cards.f.Fog;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ElHajjJ.class, GrizzlyBears.class, Backlash.class, Fog.class})
+@CardUsed({ElHajjJ.class, GrizzlyBears.class, Backlash.class, Fog.class, HermeticStudy.class})
 class ElHajjJTest extends BaseCardTest {
 
     private Permanent addAttacker(ElHajjJ card) {
@@ -147,6 +148,22 @@ class ElHajjJTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertLife(player2, 20);
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Damage it deals after it left the battlefield doesn't trigger its own ability")
+    void damageDealtAfterItLeftGainsNoLife() {
+        Permanent hajjaj = addCreatureReady(player1, new ElHajjJ());
+        harness.addToBattlefieldAndReturn(player1, new HermeticStudy()).setAttachedTo(hajjaj.getId());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.inMutationScope(() -> gd.playerBattlefields.get(player1.getId()).remove(hajjaj));
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 19);
         harness.assertLife(player1, 20);
     }
 }

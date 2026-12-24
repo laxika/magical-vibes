@@ -19,7 +19,7 @@ public class BloodforgedBattleAxe extends Card {
 
     public BloodforgedBattleAxe() {
         addStaticEffect(new StaticBoostEffect(2, 0, Subjects.attachedCreature()));
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), CreateTokenCopyOfTargetPermanentEffect.sourceCopy());
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(), CreateTokenCopyOfTargetPermanentEffect.sourceCopy());
         addActivatedAbility(new EquipActivatedAbility("{2}"));
     }
 }

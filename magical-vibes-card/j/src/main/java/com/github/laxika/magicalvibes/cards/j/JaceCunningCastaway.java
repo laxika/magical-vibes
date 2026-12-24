@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.List;
 import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -28,7 +27,7 @@ public class JaceCunningCastaway extends Card {
         addActivatedAbility(new ActivatedAbility(
                 +1,
                 List.of(new RegisterGlobalTriggeredAbilityEffect(new TriggeredAbility(
-                        Triggers.creatureYouControlDealsCombatDamageToPlayer(), TriggerOptions.ONE_OR_MORE,
+                        Triggers.creaturesYouControlDealCombatDamageToPlayer(),
                         new DrawCardEffect(1), new DiscardEffect(1, Subjects.you())))),
                 "+1: Whenever one or more creatures you control deal combat damage to a player this turn, draw a card, then discard a card."
         ));

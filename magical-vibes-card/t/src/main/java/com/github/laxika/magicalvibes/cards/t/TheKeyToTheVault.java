@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class TheKeyToTheVault extends Card {
 
     public TheKeyToTheVault() {
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
                 new LookAtTopCardsMayCastExiledNonlandCardEffect(new EventValue()));
         addActivatedAbility(new EquipActivatedAbility("{2}{U}"));
     }

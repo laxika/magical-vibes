@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
-import com.github.laxika.magicalvibes.model.condition.AttackedTargetIsOpponent;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -36,8 +34,7 @@ public class StrixhavenStadium extends Card {
         addTrigger(Triggers.creatureDealsCombatDamageToYou(),
                 RemoveCountersEffect.fromSelf(CounterType.POINT, 1));
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(),
-                TriggerOptions.DEFAULT.withEventCondition(new AttackedTargetIsOpponent()),
+        addTrigger(Triggers.creatureYouControlDealsCombatDamageToOpponent(),
                 SequenceEffect.of(
                         PutCountersEffect.onSelf(CounterType.POINT),
                         new ConditionalEffect(

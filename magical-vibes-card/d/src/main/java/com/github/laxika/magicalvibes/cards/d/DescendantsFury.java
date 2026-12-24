@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCreatureTypeWithPermanentsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -28,9 +27,8 @@ import java.util.List;
 public class DescendantsFury extends Card {
 
     public DescendantsFury() {
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentIsCreaturePredicate()),
-                TriggerOptions.ONE_OR_MORE,
                 new MayEffect(SequenceEffect.of(
                         ChoosePermanentsEffect.exactly(1, Subjects.triggeringAll(), "one of them to sacrifice")
                                 .toSacrifice(),

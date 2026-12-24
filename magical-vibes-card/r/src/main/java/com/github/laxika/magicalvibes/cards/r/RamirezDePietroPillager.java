@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "LCC", collectorNumber = "285")
@@ -24,9 +23,8 @@ public class RamirezDePietroPillager extends Card {
                 new LoseLifeEffect(2),
                 CreateTokenEffect.ofTreasureToken(2)));
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.PIRATE)),
-                TriggerOptions.ONE_OR_MORE,
                 new ExileTopCardsToSourceEffect(1, false, false, Subjects.triggeringPlayer()));
 
         addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(

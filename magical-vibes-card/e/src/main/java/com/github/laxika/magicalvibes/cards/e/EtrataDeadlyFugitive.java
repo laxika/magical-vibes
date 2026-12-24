@@ -20,8 +20,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsFaceDownPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 
 @CardRegistration(set = "MKM", collectorNumber = "200")
 @CardRegistration(set = "MKM", collectorNumber = "359")
@@ -44,9 +42,8 @@ public class EtrataDeadlyFugitive extends Card {
                 new PermanentIsFaceDownPredicate()
         ));
 
-        addTrigger(Triggers.creatureDealsCombatDamageToOpponent().withFilter(new PermanentAllOfPredicate(List.of(
-                        new PermanentControlledBySourceControllerPredicate(),
-                        new PermanentHasSubtypePredicate(CardSubtype.ASSASSIN)))),
+        addTrigger(Triggers.creatureYouControlDealsCombatDamageToOpponent()
+                        .withFilter(new PermanentHasSubtypePredicate(CardSubtype.ASSASSIN)),
                 CloakTopCardOfControllerLibraryEffect.fromLibraryOf(Subjects.triggeringPlayer()));
     }
 }

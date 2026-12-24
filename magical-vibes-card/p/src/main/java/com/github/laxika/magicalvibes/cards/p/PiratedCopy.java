@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSameNameAsSourcePredicate;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -21,7 +22,8 @@ public class PiratedCopy extends Card {
                 "creature",
                 Set.of(CardSubtype.PIRATE),
                 List.of(
-                        new TriggeredAbility(Triggers.creatureWithSameNameDealsCombatDamageToPlayer(),
+                        new TriggeredAbility(Triggers.creatureDealsCombatDamageToPlayer()
+                                .withFilter(new PermanentHasSameNameAsSourcePredicate()),
                                 new DrawCardEffect(1)))));
     }
 }

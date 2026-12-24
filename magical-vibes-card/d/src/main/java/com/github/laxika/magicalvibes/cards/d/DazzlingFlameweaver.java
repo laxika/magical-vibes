@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect.Spel
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -37,9 +36,8 @@ public class DazzlingFlameweaver extends Card {
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(),
                 UnlessPaysEffect.counterUnlessPaysLife(3));
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentIsCreaturePredicate()),
-                TriggerOptions.ONE_OR_MORE,
                 SequenceEffect.of(
                         ConjureCardsEffect.atRandomFrom(SPELLBOOK, ConjureDestination.intoExile()),
                         AllowPlayCardsFromExileEffect.untilEndOfYourNextTurn(

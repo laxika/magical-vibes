@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
@@ -24,9 +23,8 @@ public class HordewingSkaab extends Card {
                 Subjects.otherCreaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE)));
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToOpponents()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE)),
-                TriggerOptions.ONE_OR_MORE,
                 new MayEffect(
                         SequenceEffect.of(
                                 new DrawCardEffect(1),

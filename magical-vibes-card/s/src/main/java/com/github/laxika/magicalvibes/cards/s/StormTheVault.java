@@ -17,8 +17,7 @@ public class StormTheVault extends Card {
     public StormTheVault() {
         setBackFaceCard(new VaultOfCatlacan());
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(),
-                TriggerOptions.ONE_OR_MORE,
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(),
                 CreateTokenEffect.ofTreasureToken(1));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),

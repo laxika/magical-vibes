@@ -26,7 +26,7 @@ public class SwordOfSinewAndSteel extends Card {
 
         setAllowSharedTargets(true);
         CardEffect destroy = new DestroyTargetPermanentEffect();
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), destroy);
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(), destroy);
         target(new PermanentPredicateTargetFilter(
                 new PermanentIsPlaneswalkerPredicate(), "Target must be a planeswalker"), 0, 1)
                 .bindEffect(destroy);

@@ -35,7 +35,8 @@ public class OgreHeadHelm extends Card {
         addStaticEffect(new StaticBoostEffect(2, 2, Subjects.attachedCreature()));
         addStaticEffect(new RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE,
                 Subjects.source(), Duration.WHILE_ATTACHED));
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), new MayEffect(
+        addTrigger(List.of(Triggers.dealsCombatDamageToPlayer(),
+                        Triggers.equippedCreatureDealsCombatDamageToPlayer()), new MayEffect(
                 SequenceEffect.of(new SacrificeSelfEffect(Subjects.triggeringOrSource()),
                         new ConditionalEffect(HappenedThisWay.sacrificed(), SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(new Fixed(3))))),
                 "You may sacrifice it. If you do, discard your hand, then draw three cards."));

@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryIsCardExiledWithSourcePredicate;
 import com.github.laxika.magicalvibes.model.trigger.CombatTrigger;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger;
 import com.github.laxika.magicalvibes.model.trigger.LandPlayTrigger;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.SpellTrigger;
@@ -101,8 +102,11 @@ public class RegisterGlobalTriggeredAbilityEffectHandler implements NormalEffect
 
     /** Whether {@code ability} has a combat trigger on its own creature ("whenever this creature ..."). */
     private static boolean aboutThisCreature(TriggeredAbility ability) {
-        return ability.conditions().stream().anyMatch(condition -> condition.trigger() instanceof CombatTrigger combat
-                && combat.relation() == ObjectRelation.THIS);
+        return ability.conditions().stream().anyMatch(condition -> switch (condition.trigger()) {
+            case CombatTrigger combat -> combat.relation() == ObjectRelation.THIS;
+            case DamageDealtTrigger damage -> damage.source().relation() == ObjectRelation.THIS;
+            default -> false;
+        });
     }
 
     /**

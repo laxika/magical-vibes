@@ -16,13 +16,11 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSameNameAsSourcePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsBattlePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsGoadedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsHostOfSourceAuraPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
@@ -66,6 +64,12 @@ public final class Triggers {
     /** You or a permanent you control, as what is dealt damage. */
     private static final Recipient YOU_OR_YOUR_PERMANENT =
             new Recipient(ObjectRelation.YOU_CONTROL, null, DamagedPlayer.YOU, null);
+
+    private static final Recipient PLAYER_OR_PLANESWALKER = new Recipient(ObjectRelation.ANY,
+            new PermanentIsPlaneswalkerPredicate(), DamagedPlayer.ANY, null);
+
+    private static final Recipient PLAYER_OR_BATTLE = new Recipient(ObjectRelation.ANY,
+            new PermanentIsBattlePredicate(), DamagedPlayer.ANY, null);
     /** A creature or a planeswalker. */
     public static final PermanentPredicate CREATURE_OR_PLANESWALKER = new PermanentAnyOfPredicate(List.of(
             new PermanentIsCreaturePredicate(), new PermanentIsPlaneswalkerPredicate()));
@@ -728,102 +732,177 @@ public final class Triggers {
         return new CombatTrigger(CombatTrigger.CombatEvent.BECOMES_BLOCKED, ObjectRelation.ANY);
     }
 
-    /**
-     * "Whenever this creature deals combat damage to a player"; on an Aura or Equipment, the creature it is attached
-     * to; on a Curse, "whenever a creature deals combat damage to enchanted player".
-     */
-    public static CombatTrigger dealsCombatDamageToPlayer() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE_TO_PLAYER, ObjectRelation.THIS);
+    /** "Whenever this creature deals combat damage to a player". */
+    public static DamageDealtTrigger dealsCombatDamageToPlayer() {
+        return dealsDamageToPlayer().withCombatDamageOnly();
     }
 
-    /** "Whenever equipped creature deals combat damage to a player", once each combat damage step. */
-    public static CombatTrigger equippedCreatureDealsCombatDamageToPlayer() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE_TO_PLAYER, ObjectRelation.EQUIPPED);
+    /** "Whenever enchanted creature deals combat damage to a player". */
+    public static DamageDealtTrigger enchantedCreatureDealsCombatDamageToPlayer() {
+        return enchantedCreatureDealsDamageToPlayer().withCombatDamageOnly();
+    }
+
+    /** "Whenever equipped creature deals combat damage to a player". */
+    public static DamageDealtTrigger equippedCreatureDealsCombatDamageToPlayer() {
+        return equippedCreatureDealsDamageToPlayer().withCombatDamageOnly();
+    }
+
+    /** "Whenever this creature deals combat damage to an opponent". */
+    public static DamageDealtTrigger dealsCombatDamageToOpponent() {
+        return dealsDamageToOpponent().withCombatDamageOnly();
+    }
+
+    /** "Whenever enchanted creature deals combat damage to an opponent": an opponent of the Aura's controller. */
+    public static DamageDealtTrigger enchantedCreatureDealsCombatDamageToOpponent() {
+        return enchantedCreatureDealsDamageToOpponent().withCombatDamageOnly();
+    }
+
+    /** "Whenever a creature deals combat damage to enchanted player". */
+    public static DamageDealtTrigger creatureDealsCombatDamageToEnchantedPlayer() {
+        return deals(Source.of(ObjectRelation.ANY, CREATURE), Recipient.player(DamagedPlayer.ENCHANTED),
+                DamageKind.COMBAT, Per.SOURCE_AND_RECIPIENT);
     }
 
     /** "Whenever a creature you control deals combat damage to a player". */
-    public static CombatTrigger creatureYouControlDealsCombatDamageToPlayer() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE_TO_PLAYER, ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger creatureYouControlDealsCombatDamageToPlayer() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, CREATURE), Recipient.player(DamagedPlayer.ANY),
+                DamageKind.COMBAT, Per.SOURCE_AND_RECIPIENT);
     }
 
-    /** "Whenever a creature deals combat damage to a player". */
-    public static CombatTrigger creatureDealsCombatDamageToPlayer() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE_TO_PLAYER, ObjectRelation.ANY);
-    }
-
-    /** "Whenever a creature with the same name as this deals combat damage to a player". */
-    public static CombatTrigger creatureWithSameNameDealsCombatDamageToPlayer() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE_TO_PLAYER, ObjectRelation.ANY,
-                new PermanentHasSameNameAsSourcePredicate());
-    }
-
-    /** "Whenever a creature deals combat damage to one of your opponents". */
-    public static CombatTrigger creatureDealsCombatDamageToOpponent() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE_TO_OPPONENT, ObjectRelation.ANY);
-    }
-
-    /** "Whenever one or more goaded creatures deal combat damage to one of your opponents". */
-    public static CombatTrigger goadedCreaturesDealCombatDamageToOpponent() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.ONE_OR_MORE_COMBAT_DAMAGE_TO_OPPONENT, ObjectRelation.ANY,
-                new PermanentIsGoadedPredicate());
+    /** "Whenever a creature you control deals combat damage to an opponent". */
+    public static DamageDealtTrigger creatureYouControlDealsCombatDamageToOpponent() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, CREATURE), Recipient.player(DamagedPlayer.OPPONENT),
+                DamageKind.COMBAT, Per.SOURCE_AND_RECIPIENT);
     }
 
     /**
-     * "Whenever an opponent is dealt combat damage by one or more creatures you control", once for each opponent in each
-     * combat damage step: the emblem collector reads it (Lolth, Spider Queen's emblem), "that player" the stack entry's
-     * non-targeting {@code targetId} and triggering player, the combat damage dealt to them the event's value. No
-     * permanent's collector reads it.
+     * "Whenever a creature you control deals combat damage to that player this turn": the player the spell or ability that
+     * created this delayed ability named (CR 603.7c).
      */
-    public static CombatTrigger creaturesYouControlDealCombatDamageToOpponent() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.ONE_OR_MORE_COMBAT_DAMAGE_TO_OPPONENT,
-                ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger creatureYouControlDealsCombatDamageToThatPlayer() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, CREATURE), Recipient.player(DamagedPlayer.THAT_PLAYER),
+                DamageKind.COMBAT, Per.SOURCE_AND_RECIPIENT);
+    }
+
+    /**
+     * "Whenever one or more creatures you control deal combat damage to a player": once for each player dealt damage
+     * (CR 603.2c). Those creatures are the stack entry's triggering permanents.
+     */
+    public static DamageDealtTrigger creaturesYouControlDealCombatDamageToPlayer() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, CREATURE), Recipient.player(DamagedPlayer.ANY),
+                DamageKind.COMBAT, Per.RECIPIENT);
+    }
+
+    /**
+     * "Whenever one or more creatures you control deal combat damage to one or more players": once for the combat damage
+     * step, however many players are dealt damage.
+     */
+    public static DamageDealtTrigger creaturesYouControlDealCombatDamageToPlayers() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, CREATURE), Recipient.player(DamagedPlayer.ANY),
+                DamageKind.COMBAT, Per.EVENT);
+    }
+
+    /** "Whenever an opponent is dealt combat damage by one or more creatures you control": once for each opponent. */
+    public static DamageDealtTrigger creaturesYouControlDealCombatDamageToOpponent() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, CREATURE), Recipient.player(DamagedPlayer.OPPONENT),
+                DamageKind.COMBAT, Per.RECIPIENT);
+    }
+
+    /**
+     * "Whenever one or more creatures you control deal combat damage to one or more of your opponents": once for the
+     * combat damage step.
+     */
+    public static DamageDealtTrigger creaturesYouControlDealCombatDamageToOpponents() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, CREATURE), Recipient.player(DamagedPlayer.OPPONENT),
+                DamageKind.COMBAT, Per.EVENT);
+    }
+
+    /**
+     * "Whenever a creature deals combat damage to a player", whoever controls it. "Your commander" is one {@code
+     * withFilter(new PermanentIsCommanderPredicate(true))}: it is yours whoever controls it.
+     */
+    public static DamageDealtTrigger creatureDealsCombatDamageToPlayer() {
+        return deals(Source.of(ObjectRelation.ANY, CREATURE), Recipient.player(DamagedPlayer.ANY),
+                DamageKind.COMBAT, Per.SOURCE_AND_RECIPIENT);
+    }
+
+    /** "Whenever a creature deals combat damage to one of your opponents", whoever controls it. */
+    public static DamageDealtTrigger creatureDealsCombatDamageToOpponent() {
+        return deals(Source.of(ObjectRelation.ANY, CREATURE), Recipient.player(DamagedPlayer.OPPONENT),
+                DamageKind.COMBAT, Per.SOURCE_AND_RECIPIENT);
+    }
+
+    /** "Whenever one or more creatures deal combat damage to one of your opponents": once for each opponent. */
+    public static DamageDealtTrigger creaturesDealCombatDamageToOpponent() {
+        return deals(Source.of(ObjectRelation.ANY, CREATURE), Recipient.player(DamagedPlayer.OPPONENT),
+                DamageKind.COMBAT, Per.RECIPIENT);
+    }
+
+    /**
+     * "Whenever one or more creatures deal combat damage to one or more of your opponents", "whenever your opponents are
+     * dealt combat damage": once for the combat damage step.
+     */
+    public static DamageDealtTrigger creaturesDealCombatDamageToOpponents() {
+        return deals(Source.of(ObjectRelation.ANY, CREATURE), Recipient.player(DamagedPlayer.OPPONENT),
+                DamageKind.COMBAT, Per.EVENT);
     }
 
     /** "Whenever a creature deals combat damage to its owner". */
-    public static CombatTrigger creatureDealsCombatDamageToItsOwner() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE_TO_OWNER, ObjectRelation.ANY);
+    public static DamageDealtTrigger creatureDealsCombatDamageToItsOwner() {
+        return deals(Source.of(ObjectRelation.ANY, CREATURE), Recipient.player(DamagedPlayer.SOURCE_OWNER),
+                DamageKind.COMBAT, Per.SOURCE_AND_RECIPIENT);
+    }
+
+    /** "Whenever a creature deals combat damage to you". */
+    public static DamageDealtTrigger creatureDealsCombatDamageToYou() {
+        return deals(Source.of(ObjectRelation.ANY, CREATURE), Recipient.player(DamagedPlayer.YOU),
+                DamageKind.COMBAT, Per.SOURCE_AND_RECIPIENT);
+    }
+
+    /** "Whenever one or more creatures deal combat damage to you": once for a combat damage step. */
+    public static DamageDealtTrigger creaturesDealCombatDamageToYou() {
+        return deals(Source.of(ObjectRelation.ANY, CREATURE), Recipient.player(DamagedPlayer.YOU),
+                DamageKind.COMBAT, Per.RECIPIENT);
     }
 
     /**
-     * "Whenever this creature deals combat damage to a creature", once for each creature. The stack entry's event value
-     * is the excess damage dealt to that creature in that combat damage step ("that excess damage"; {@code EventValue}),
-     * against which an intervening "if" such as {@code EventValueAtLeast(1)} ("if that creature was dealt excess
-     * damage") is judged as the ability triggers.
+     * "Whenever this creature deals combat damage to a creature", once for each creature; "to one or more blocking
+     * creatures" is {@code .withDamagedFilter(new PermanentIsBlockingPredicate()).toOneOrMore()}.
      */
-    public static CombatTrigger dealsCombatDamageToCreature() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE_TO_CREATURE, ObjectRelation.THIS);
+    public static DamageDealtTrigger dealsCombatDamageToCreature() {
+        return dealsDamageToCreature().withCombatDamageOnly();
     }
 
-    /** "Whenever this creature deals combat damage to one or more blocking creatures". */
-    public static CombatTrigger dealsCombatDamageToBlockingCreature() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE_TO_BLOCKING_CREATURE, ObjectRelation.THIS);
+    /** "Whenever this creature deals combat damage": once for all it deals in a combat damage step. */
+    public static DamageDealtTrigger dealsCombatDamage() {
+        return dealsDamage().withCombatDamageOnly();
     }
 
-    /** "Whenever this creature deals combat damage", once each combat damage step. */
-    public static CombatTrigger dealsCombatDamage() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE, ObjectRelation.THIS);
+    /** "Whenever equipped creature deals combat damage": once for all it deals in a combat damage step. */
+    public static DamageDealtTrigger equippedCreatureDealsCombatDamage() {
+        return deals(Source.of(ObjectRelation.EQUIPPED, null), Recipient.ANYTHING,
+                DamageKind.COMBAT, Per.SOURCE);
     }
 
-    /** "Whenever equipped creature deals combat damage", once each combat damage step. */
-    public static CombatTrigger equippedCreatureDealsCombatDamage() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE, ObjectRelation.EQUIPPED);
+    /** "Whenever a creature you control deals combat damage": once for all each creature deals in a combat damage step. */
+    public static DamageDealtTrigger creatureYouControlDealsCombatDamage() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, CREATURE), Recipient.ANYTHING,
+                DamageKind.COMBAT, Per.SOURCE);
     }
 
-    /** "Whenever a creature you control deals combat damage", once for each creature each combat damage step. */
-    public static CombatTrigger creatureYouControlDealsCombatDamage() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE, ObjectRelation.YOU_CONTROL);
-    }
-
-    /** "Whenever this creature deals combat damage to a player or planeswalker". */
-    public static CombatTrigger dealsCombatDamageToPlayerOrPlaneswalker() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE_TO_PLAYER_OR_PLANESWALKER,
-                ObjectRelation.THIS);
+    /**
+     * "Whenever this creature deals combat damage to a player or planeswalker", once for each of them it deals damage to
+     * (CR 603.2c).
+     */
+    public static DamageDealtTrigger dealsCombatDamageToPlayerOrPlaneswalker() {
+        return deals(Source.of(ObjectRelation.THIS, null), PLAYER_OR_PLANESWALKER,
+                DamageKind.COMBAT, Per.SOURCE_AND_RECIPIENT);
     }
 
     /** "Whenever a creature you control deals damage to a player or planeswalker". */
     public static DamageDealtTrigger creatureYouControlDealsDamageToPlayerOrPlaneswalker() {
         return deals(Source.of(ObjectRelation.YOU_CONTROL, CREATURE),
-                new Recipient(ObjectRelation.ANY, new PermanentIsPlaneswalkerPredicate(), DamagedPlayer.ANY, null),
+                PLAYER_OR_PLANESWALKER,
                 DamageKind.ALL, Per.SOURCE_AND_RECIPIENT);
     }
 
@@ -833,24 +912,30 @@ public final class Triggers {
     }
 
     /** "Whenever this creature deals combat damage to a player or battle". */
-    public static CombatTrigger dealsCombatDamageToPlayerOrBattle() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE_TO_PLAYER_OR_BATTLE, ObjectRelation.THIS);
+    public static DamageDealtTrigger dealsCombatDamageToPlayerOrBattle() {
+        return deals(Source.of(ObjectRelation.THIS, null), PLAYER_OR_BATTLE,
+                DamageKind.COMBAT, Per.SOURCE_AND_RECIPIENT);
     }
 
     /** "Whenever equipped creature deals combat damage to a player or battle". */
-    public static CombatTrigger equippedCreatureDealsCombatDamageToPlayerOrBattle() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE_TO_PLAYER_OR_BATTLE, ObjectRelation.EQUIPPED);
+    public static DamageDealtTrigger equippedCreatureDealsCombatDamageToPlayerOrBattle() {
+        return deals(Source.of(ObjectRelation.EQUIPPED, null), PLAYER_OR_BATTLE,
+                DamageKind.COMBAT, Per.SOURCE_AND_RECIPIENT);
     }
 
     /** "Whenever a creature you control deals combat damage to a player or battle". */
-    public static CombatTrigger creatureYouControlDealsCombatDamageToPlayerOrBattle() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE_TO_PLAYER_OR_BATTLE,
-                ObjectRelation.YOU_CONTROL);
+    public static DamageDealtTrigger creatureYouControlDealsCombatDamageToPlayerOrBattle() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, CREATURE), PLAYER_OR_BATTLE,
+                DamageKind.COMBAT, Per.SOURCE_AND_RECIPIENT);
     }
 
-    /** "Whenever a creature deals combat damage to you". */
-    public static CombatTrigger creatureDealsCombatDamageToYou() {
-        return new CombatTrigger(CombatTrigger.CombatEvent.COMBAT_DAMAGE_TO_YOU, ObjectRelation.ANY);
+    /**
+     * "Whenever one or more creatures you control deal combat damage to a player or battle": once for each player and
+     * battle dealt damage.
+     */
+    public static DamageDealtTrigger creaturesYouControlDealCombatDamageToPlayerOrBattle() {
+        return deals(Source.of(ObjectRelation.YOU_CONTROL, CREATURE), PLAYER_OR_BATTLE,
+                DamageKind.COMBAT, Per.RECIPIENT);
     }
 
     /** "Whenever this permanent is dealt combat damage". */

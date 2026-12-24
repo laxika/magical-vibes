@@ -32,7 +32,7 @@ public class SwordOfWarAndPeace extends Card {
         // Triggered: whenever equipped creature deals combat damage to a player,
         // Sword of War and Peace deals damage to that player equal to the number of cards in their hand
         // and you gain 1 life for each card in your hand
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
                 DealDamageEffect.to(Subjects.targetPlayer(), new CardsInHand(CountScope.TARGET_PLAYER)),
                 new GainLifeEffect(new CardsInHand(CountScope.CONTROLLER)));
 

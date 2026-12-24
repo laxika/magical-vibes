@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "TDC", collectorNumber = "44")
@@ -15,9 +14,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class BroodcallerScourge extends Card {
 
     public BroodcallerScourge() {
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.DRAGON)),
-                TriggerOptions.ONE_OR_MORE,
                 new MayEffect(
                         new PutCardToBattlefieldEffect(new CardIsPermanentPredicate(), "permanent")
                                 .boundedByEventValue(),

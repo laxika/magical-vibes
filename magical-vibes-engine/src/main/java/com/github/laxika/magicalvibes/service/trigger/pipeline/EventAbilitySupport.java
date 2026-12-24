@@ -269,19 +269,6 @@ class EventAbilitySupport {
         return triggered;
     }
 
-    /**
-     * Puts {@code ability} of {@code emblem} on the stack through the stack door: an ability of an emblem functions in
-     * the command zone (CR 114.4), {@code source} its source, and it records the event with {@code record}.
-     */
-    void putEmblemAbility(GameData gameData, Emblem emblem, TriggeredAbility ability, Card source, String description,
-                          ConditionContext ifContext, TriggerRecord record) {
-        stackService.put(gameData, new TriggeredAbilityRequest(ability, source, null, emblem.controllerId(),
-                description, ifContext, entry -> {
-                    entry.setMadeByResolution(true);
-                    record.stamp(entry);
-                }).ofEmblem());
-    }
-
     static String emblemName(Emblem emblem) {
         return (emblem.sourceCard() != null ? emblem.sourceCard().getName() : "Emblem") + "'s emblem";
     }

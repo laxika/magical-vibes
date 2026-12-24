@@ -25,7 +25,7 @@ public class ArmMountedAnchor extends Card {
     public ArmMountedAnchor() {
         addStaticEffect(new StaticBoostEffect(2, 2, Subjects.attachedCreature()));
         addStaticEffect(new GrantKeywordEffect(Keyword.MENACE, Subjects.attachedCreature()));
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), new DrawCardEffect(2),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(), new DrawCardEffect(2),
                 UnlessPaysEffect.unlessYouPay(new DiscardCardTypeCost(new CardSubtypePredicate(CardSubtype.PIRATE), "Pirate"),
                 new DiscardEffect(2, Subjects.you())));
         addActivatedAbility(new EquipActivatedAbility("{2}", new ReduceActivationCostEffect(

@@ -31,8 +31,8 @@ public class PyrewildShaman extends Card {
 
         // Whenever one or more creatures you control deal combat damage to a player, if this card is
         // in your graveyard, you may pay {3}. If you do, return this card to your hand.
-        addTrigger(new TriggerCondition(Triggers.creatureYouControlDealsCombatDamageToPlayer(), AbilityZones.GRAVEYARD),
-                TriggerOptions.ONE_OR_MORE.withInterveningIf(new SourceCardInGraveyard()),
+        addTrigger(new TriggerCondition(Triggers.creaturesYouControlDealCombatDamageToPlayer(), AbilityZones.GRAVEYARD),
+                TriggerOptions.DEFAULT.withInterveningIf(new SourceCardInGraveyard()),
                 UnlessPaysEffect.youMayPay("{3}", new PutCardsIntoHandEffect(Subjects.sourceCard()))
                         .withPrompt("Pay {3} to return Pyrewild Shaman from your graveyard to your hand?"));
     }

@@ -2,8 +2,11 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -13,7 +16,9 @@ public class SixthSense extends Card {
 
     public SixthSense() {
         target(TargetFilters.creature())
-                // Whenever enchanted creature deals combat damage to a player, you may draw a card.
-                .addTrigger(Triggers.dealsCombatDamageToPlayer(), new MayEffect(new DrawCardEffect(), "Draw a card?"));
+                .addStaticEffect(new GrantTriggeredAbilityEffect(
+                        new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
+                                new MayEffect(new DrawCardEffect(), "Draw a card?")),
+                        Subjects.attachedCreature()));
     }
 }

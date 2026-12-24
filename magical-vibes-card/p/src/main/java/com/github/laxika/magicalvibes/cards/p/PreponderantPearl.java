@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -20,9 +19,8 @@ public class PreponderantPearl extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new ConjureCardToHandEffect("LRW", "79"));
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.MERFOLK)),
-                TriggerOptions.ONE_OR_MORE,
                 SequenceEffect.of(new SacrificeSelfEffect(),
                         new ConditionalEffect(HappenedThisWay.sacrificed(), new ConjureCardToHandEffect("ONS", "316"))));
     }

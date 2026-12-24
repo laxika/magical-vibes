@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -35,9 +34,8 @@ public class AlelaCunningConqueror extends Card {
         target(new PermanentPredicateTargetFilter(
                 defendingPlayerCreature,
                 "Target must be a creature that player controls"))
-                .addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+                .addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                                 .withFilter(new PermanentHasSubtypePredicate(CardSubtype.FAERIE)),
-                        TriggerOptions.ONE_OR_MORE,
                         new GoadTargetCreatureUntilNextTurnEffect());
     }
 }

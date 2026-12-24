@@ -21,7 +21,7 @@ public class SkeletonKey extends Card {
 
         // Whenever equipped creature deals combat damage to a player, you may draw a card. If you
         // do, discard a card.
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
                 new MayEffect(
                         SequenceEffect.of(
                                 new DrawCardEffect(),

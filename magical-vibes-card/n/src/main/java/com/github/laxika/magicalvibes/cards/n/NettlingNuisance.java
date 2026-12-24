@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTu
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -35,9 +34,8 @@ public class NettlingNuisance extends Card {
                 List.of(
                         StaticAbility.of(new CantBlockEffect())));
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.FAERIE)),
-                TriggerOptions.ONE_OR_MORE,
                 // The token is goaded by this ability's controller, and goaded is no ability of the token (CR 701.15b).
                 SequenceEffect.of(pirateToken.forController(Subjects.triggeringPlayer()),
                         GoadTargetCreatureUntilNextTurnEffect.of(Subjects.createdThisResolution(),

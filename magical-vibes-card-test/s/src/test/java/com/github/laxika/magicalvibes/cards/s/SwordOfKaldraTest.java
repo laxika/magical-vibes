@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.b.BoshIronGolem;
 import com.github.laxika.magicalvibes.cards.c.CullingScales;
 import com.github.laxika.magicalvibes.cards.f.FangrenHunter;
@@ -14,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({SwordOfKaldra.class, BoshIronGolem.class, CullingScales.class, FangrenHunter.class})
+@CardUsed({SwordOfKaldra.class, BoshIronGolem.class, CullingScales.class, FangrenHunter.class, ProdigalPyromancer.class, HillGiant.class})
 class SwordOfKaldraTest extends BaseCardTest {
 
     @Test
@@ -193,5 +195,21 @@ class SwordOfKaldraTest extends BaseCardTest {
 
     private Permanent addSwordReady(Player player) {
         return harness.addToBattlefieldAndReturn(player, new SwordOfKaldra());
+    }
+
+    @Test
+    @DisplayName("Damage a creature deals after it left the battlefield isn't the equipped creature's")
+    void damageDealtAfterTheCreatureLeftDoesNotTrigger() {
+        Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
+        harness.addToBattlefieldAndReturn(player1, new SwordOfKaldra()).setAttachedTo(pyromancer.getId());
+        Permanent giant = addCreatureReady(player2, new HillGiant());
+
+        harness.activateAbility(player1, 0, null, giant.getId());
+        harness.inMutationScope(
+                () -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, pyromancer));
+        resolveAllTriggers();
+
+        assertThat(giant.getMarkedDamage()).isEqualTo(1);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(giant);
     }
 }

@@ -31,7 +31,7 @@ public class SwordOfBodyAndMind extends Card {
 
         // Triggered: whenever equipped creature deals combat damage to a player,
         // you create a 2/2 green Wolf creature token and that player mills ten cards
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
                 new CreateTokenEffect(1, "Wolf", 2, 2,
                         CardColor.GREEN, List.of(CardSubtype.WOLF),
                         Set.of(), Set.of()),

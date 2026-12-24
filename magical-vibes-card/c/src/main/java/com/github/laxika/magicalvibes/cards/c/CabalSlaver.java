@@ -14,10 +14,7 @@ public class CabalSlaver extends Card {
     public CabalSlaver() {
         // Whenever a Goblin deals combat damage to a player, that player discards a card.
         // The trigger is Cabal Slaver's own, so its controller controls it whoever controls the Goblin.
-        addTrigger(Triggers.creatureDealsCombatDamageToYou()
-                        .withFilter(new PermanentHasSubtypePredicate(CardSubtype.GOBLIN)),
-                new DiscardEffect(1, Subjects.you()));
-        addTrigger(Triggers.creatureDealsCombatDamageToOpponent()
+        addTrigger(Triggers.creatureDealsCombatDamageToPlayer()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.GOBLIN)),
                 new DiscardEffect(1, Subjects.triggeringPlayer()));
     }

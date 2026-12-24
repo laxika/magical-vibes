@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -34,8 +33,7 @@ public class BottomlessPoolLockerRoom extends Card {
         addStaticEffect(new ConditionalEffect(
                 new SourceRoomDoorUnlocked(1),
                 new GrantTriggeredAbilityEffect(
-                        new TriggeredAbility(Triggers.creatureYouControlDealsCombatDamageToPlayer(),
-                                TriggerOptions.ONE_OR_MORE,
+                        new TriggeredAbility(Triggers.creaturesYouControlDealCombatDamageToPlayer(),
                                 new DrawCardEffect(1)),
                         Subjects.source())));
     }

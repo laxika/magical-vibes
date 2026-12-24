@@ -65,13 +65,14 @@ or wording you are changing and read that section.
   `StackEntry.onceEachTurnActionKey` (`TriggeredAbilityStackService.markActionTaken`). One key covers all conditions of
   an ability (MACH-1's "when this enters and whenever you gain life"). Never add a per-permanent limit set or flag.
 - **Multiplicity** (`TriggerMultiplicity`): `EACH` (per matching occurrence, CR 603.2c), `ONE_OR_MORE` (once per batch;
-  "blocks" once each combat, CR 509.3a), `ONE_OR_MORE_PLAYERS` (delayed combat damage to players), `EACH_BLOCKER`
+  "blocks" once each combat, CR 509.3a), `EACH_BLOCKER`
   (CR 509.3d), `EACH_BAND`. A `DamageDealtTrigger` says itself how often it triggers (`Per`). Counts are the trigger's own: `youDrawNthCardEachTurn(n)`,
   `.firstTimeEachTurn()`, `LifeEvent.LOSES_FOR_FIRST_TIME_DURING_THEIR_TURN`.
 - The `TriggeredAbility` constructor rejects options no matcher reads: a multiplicity the trigger's events don't have
   ("one or more" only on batching combat events and the tap triggers that batch), `ONCE_EACH_TURN_FOR_EACH_CREATURE`
-  off damage and counter triggers, `FIRST_TIME_EACH_TURN` off zone-change, combat, becomes-the-target and "+1/+1 counters put on this" triggers, any
-  limit but `ONCE_EACH_TURN` or any multiplicity on "when this enters", any option on a Saga chapter, everything but
+  off damage and counter triggers, `FIRST_TIME_EACH_TURN` off zone-change, combat, "this deals combat damage to a player",
+  "this is dealt damage", becomes-the-target and "+1/+1 counters put on this" triggers, any limit but `ONCE_EACH_TURN` or
+  any multiplicity on "when this enters", any option on a Saga chapter, everything but
   `ONCE_EACH_TURN` on a final-chapter trigger, everything but an intervening "if" on a state trigger, and a
   `targetFilter` off the triggers whose readers read one.
 
@@ -383,20 +384,20 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
 - "This", "enchanted creature" and "equipped creature" are what they are as the event ends: a source sacrificed to pay
   for its damage has no ability of its own left to trigger, though another permanent's "a creature deals damage" sees it
   as it last existed (No Mercy, CR 608.2h). 0 damage isn't dealt and triggers nothing (CR 120.8).
-- Damage to you being prevented is `DamagePreventedTrigger` (CR 615.1), read by `DamageTriggers`. The combat-damage
-  wordings are still `CombatTrigger`s, read by `CombatDamageTriggers` and `DamageTriggers`.
-- `CombatDamageStepEvent.damage` holds the step's hits, one per source and recipient; a combat ability that sees a source
-  deal damage triggers once per source (`CombatDamageTriggers.StepDamage`).
+- Damage to you being prevented is `DamagePreventedTrigger` (CR 615.1), read by `DamageTriggers`.
+- "One or more creatures" is the condition's `Per`: `creaturesYouControlDealCombatDamageToPlayer()` once for each damaged
+  player (`RECIPIENT`), `...ToPlayers()` / `...ToOpponents()` once for the event (`EVENT`). The dealers are all the entry's
+  triggering permanents (`Subjects.triggeringAll()`). `TriggerOptions.ONE_OR_MORE` is refused on a `DamageDealtTrigger`.
+- "This deals combat damage to a player" and "this is dealt damage" "for the first time each turn"
+  (`TriggerLimit.FIRST_TIME_EACH_TURN`) are judged from the turn's damage history, so earlier damage counts even if this
+  didn't have the ability then.
 - The combat damage step's abilities trigger as the damage is dealt (CR 603.2, 510.2), before its state-based actions
   (CR 704.3): `CombatDamageTriggers.dealt` judges each ability, filter, "if" and limit while every dealer, watcher,
   attachment and graveyard is as it was. Most of them run inside `TriggeredAbilityStackService.holding`, which keeps
   what `put` triggers unchosen (`StackEntry.heldUnchosen`) in `GameData.triggersHeldForCombatDamage`. A named permanent
   that leaves meanwhile is stamped on them with its last-known information (CR 608.2h,
   `stackEntriesAndTriggerRecords`), and the `AFTER_STATE_BASED_ACTIONS` stage puts them (`putHeld`) above what those
-  actions triggered, choosing modes and targets then (CR 603.3c, 603.3d). A "one or more creatures you control deal
-  combat damage" mark is keyed by the ability's place among its source's abilities.
-- "Deals combat damage to a creature" records the excess ("that excess damage", CR 120.10), against which the "if" is
-  judged; `creatureDealsCombatDamageToYou()` the creature as non-targeting `targetId` and triggering permanent.
+  actions triggered, choosing modes and targets then (CR 603.3c, 603.3d).
 - `anotherSourceYouControlDealsDamageToPermanentOrPlayer()`: "exactly 1 damage" (Ghyrson Starn) is an event condition on
   the event value; its "that permanent or player" is dealt damage by `DealDamageEffect.toEventObject`. A declared "any
   target other than that permanent" (Toralf) is `PermanentIsTriggeringPermanentPredicate`.

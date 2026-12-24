@@ -35,6 +35,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -192,6 +193,45 @@ class DamageDealtTriggersTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Watcher");
         assertThat(entriesOf(watcher)).singleElement().extracting(StackEntry::getEventValue).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("\"One or more creatures you control deal combat damage to a player\" names every dealer and the total")
+    void oneOrMoreDealersAreAllTriggeringPermanents() {
+        Card watcher = watcher(Triggers.creaturesYouControlDealCombatDamageToPlayer());
+        harness.addToBattlefield(player1, watcher);
+        Permanent giant = addCreatureReady(player1, new HillGiant());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        giant.setAttacking(true);
+        bears.setAttacking(true);
+
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> resolveCombat(player1));
+
+        assertThat(entriesOf(watcher)).singleElement().satisfies(entry -> {
+            assertThat(entry.getTriggeringPermanentIds()).containsExactlyInAnyOrder(giant.getId(), bears.getId());
+            assertThat(entry.getTriggeringPlayerId()).isEqualTo(player2.getId());
+            assertThat(entry.getEventValue()).isEqualTo(5);
+        });
+    }
+
+    @Test
+    @DisplayName("A creature that deals combat damage to a player and to blockers names both amounts as all it dealt")
+    void dealsCombatDamageCountsAllItDealtOnce() {
+        Card watcher = watcher(Triggers.creatureYouControlDealsCombatDamage());
+        harness.addToBattlefield(player1, watcher);
+        Permanent giant = addCreatureReady(player1, new HillGiant());
+        PermanentGrants.keywordUntilEndOfTurn(gd, giant, Keyword.TRAMPLE);
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        giant.setAttacking(true);
+        bears.setBlocking(true);
+        blockAttackerAt(bears, 1);
+
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
+            resolveCombat(player1);
+            harness.handleCombatDamageAssigned(player1, 1, Map.of(bears.getId(), 2, player2.getId(), 1));
+        });
+
+        assertThat(entriesOf(watcher)).singleElement().extracting(StackEntry::getEventValue).isEqualTo(3);
     }
 
     private void fight(Permanent attacker, Permanent blocker) {

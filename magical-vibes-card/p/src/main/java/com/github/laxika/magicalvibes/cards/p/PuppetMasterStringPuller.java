@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentIsGoadedPredicate;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
@@ -19,7 +20,7 @@ public class PuppetMasterStringPuller extends Card {
                         new GoadTargetCreatureUntilNextTurnEffect(),
                         new CantBlockThisTurnEffect(Subjects.target()));
 
-        addTrigger(Triggers.goadedCreaturesDealCombatDamageToOpponent(),
+        addTrigger(Triggers.creaturesDealCombatDamageToOpponent().withFilter(new PermanentIsGoadedPredicate()),
                 CreateTokenEffect.ofTreasureToken(1));
     }
 }

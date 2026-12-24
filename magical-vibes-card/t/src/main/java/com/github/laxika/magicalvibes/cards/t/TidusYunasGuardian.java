@@ -31,9 +31,9 @@ public class TidusYunasGuardian extends Card {
                         MoveCounterFromSourceToTargetCreatureEffect.move(CounterType.ANY, Subjects.target(0), Subjects.target(1)),
                         "Move a counter?"));
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasCountersPredicate(CounterType.ANY)),
-                TriggerOptions.ONE_OR_MORE.withLimit(TriggerLimit.DO_ONLY_ONCE_EACH_TURN),
+                TriggerOptions.DEFAULT.withLimit(TriggerLimit.DO_ONLY_ONCE_EACH_TURN),
                 new MayEffect(
                         SequenceEffect.of(new DrawCardEffect(), new ProliferateEffect()),
                         "Draw a card and proliferate?"));

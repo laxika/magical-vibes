@@ -19,8 +19,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ContaminantGrafter extends Card {
 
     public ContaminantGrafter() {
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(),
-                TriggerOptions.ONE_OR_MORE,
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayers(),
                 new ProliferateEffect());
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),

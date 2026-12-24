@@ -32,7 +32,7 @@ public class Glamdring extends Card {
         addStaticEffect(new AttachedBoostEffect(
                 instantsAndSorceries, new Fixed(0), Subjects.attachedCreature()));
         addStaticEffect(new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.attachedCreature()));
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
                 new MayCastAnySpellFromHandWithoutPayingManaCostEffect(instantOrSorcery, new EventValue()));
         addActivatedAbility(new EquipActivatedAbility("{3}"));
     }

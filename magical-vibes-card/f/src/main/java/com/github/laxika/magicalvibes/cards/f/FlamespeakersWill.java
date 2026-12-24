@@ -22,7 +22,7 @@ public class FlamespeakersWill extends Card {
                 .addStaticEffect(new StaticBoostEffect(1, 1, Subjects.attachedCreature()));
 
         target(TargetFilters.artifact())
-                .addTrigger(Triggers.dealsCombatDamageToPlayer(), new MayEffect(
+                .addTrigger(Triggers.enchantedCreatureDealsCombatDamageToPlayer(), new MayEffect(
                         SequenceEffect.of(new SacrificeSelfEffect(),
                                 new ConditionalEffect(HappenedThisWay.sacrificed(), new DestroyTargetPermanentEffect(
                                 new PermanentIsArtifactPredicate()))),

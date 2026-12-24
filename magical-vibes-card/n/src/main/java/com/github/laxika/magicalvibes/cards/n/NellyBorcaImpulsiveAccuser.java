@@ -26,7 +26,7 @@ public class NellyBorcaImpulsiveAccuser extends Card {
                 suspect,
                 GoadTargetCreatureUntilNextTurnEffect.eachCreature(new PermanentIsSuspectedPredicate()));
 
-        addTrigger(Triggers.creatureDealsCombatDamageToOpponent()
+        addTrigger(Triggers.creaturesDealCombatDamageToOpponents()
                         .withFilter(new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())),
                 SequenceEffect.of(new DrawCardEffect(1), new DrawCardEffect(1, Subjects.controllerOf(Subjects.triggering()))));
     }

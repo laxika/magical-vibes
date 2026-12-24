@@ -25,10 +25,7 @@ public class BroodSliver extends Card {
                 "Create a 1/1 colorless Sliver creature token?",
                 null,
                 MayChoicePlayer.TRIGGERING_PERMANENT_CONTROLLER);
-        addTrigger(Triggers.creatureDealsCombatDamageToYou()
-                        .withFilter(new PermanentHasSubtypePredicate(CardSubtype.SLIVER)),
-                createToken);
-        addTrigger(Triggers.creatureDealsCombatDamageToOpponent()
+        addTrigger(Triggers.creatureDealsCombatDamageToPlayer()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.SLIVER)),
                 createToken);
     }

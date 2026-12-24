@@ -17,7 +17,7 @@ public class SoulstealerAxe extends Card {
 
     public SoulstealerAxe() {
         addStaticEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.attachedCreature()));
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), new SeekCardsToHandEffect(
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(), new SeekCardsToHandEffect(
                 new Fixed(1), null, new ManaValueBound(new EventValue(), true, 0)));
         addActivatedAbility(new EquipActivatedAbility("{2}"));
     }

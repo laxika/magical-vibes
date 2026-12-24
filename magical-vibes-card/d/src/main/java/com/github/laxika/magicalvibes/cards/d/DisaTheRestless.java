@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -51,6 +50,6 @@ public class DisaTheRestless extends Card {
                 List.of(
                         StaticAbility.of(new SetPowerToughnessToAmountEffect(
                         cardTypes, new Sum(cardTypes, new Fixed(1))))));
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(), TriggerOptions.ONE_OR_MORE, tarmogoyfToken);
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(), tarmogoyfToken);
     }
 }

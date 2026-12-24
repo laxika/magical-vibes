@@ -29,7 +29,8 @@ import java.util.List;
 public class SemblanceScanner extends Card {
 
     public SemblanceScanner() {
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(List.of(Triggers.dealsCombatDamageToPlayer(),
+                        Triggers.equippedCreatureDealsCombatDamageToPlayer()),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new NotCondition(new TriggeringPermanentMatches(new PermanentIsTokenPredicate()))),
                 // "It": the creature that dealt the damage, the equipped creature or this one.

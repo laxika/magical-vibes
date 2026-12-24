@@ -19,7 +19,7 @@ public class LatullasOrders extends Card {
         target(TargetFilters.creature());
         // Whenever enchanted creature deals combat damage to defending player, you may
         // destroy target artifact that player controls.
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), new MayEffect(
+        addTrigger(Triggers.enchantedCreatureDealsCombatDamageToPlayer(), new MayEffect(
                 new DestroyTargetPermanentEffect(new PermanentAllOfPredicate(List.of(
                         new PermanentIsArtifactPredicate(),
                         new PermanentControlledByTriggeringPlayerPredicate()))),

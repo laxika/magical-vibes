@@ -15,7 +15,7 @@ public class NecromanticThirst extends Card {
 
     public NecromanticThirst() {
         target(TargetFilters.creature())
-                .addTrigger(Triggers.dealsCombatDamageToPlayer(), new MayEffect(ReturnCardFromGraveyardEffect.builder()
+                .addTrigger(Triggers.enchantedCreatureDealsCombatDamageToPlayer(), new MayEffect(ReturnCardFromGraveyardEffect.builder()
                         .destination(GraveyardChoiceDestination.HAND)
                         .filter(new CardTypePredicate(CardType.CREATURE))
                         .targetGraveyard(true)

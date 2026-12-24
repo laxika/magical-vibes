@@ -2593,7 +2593,7 @@ class TargetLegalityServiceTest {
             aura.setType(CardType.ENCHANTMENT);
             aura.setSubtypes(List.of(CardSubtype.AURA));
             aura.target(enchantFilter);
-            aura.target(triggerFilter).addTrigger(Triggers.dealsCombatDamageToPlayer(), triggerEffect);
+            aura.target(triggerFilter).addTrigger(Triggers.enchantedCreatureDealsCombatDamageToPlayer(), triggerEffect);
             StackEntry entry = TestStackDoor.triggered(aura,
                     player1Id,
                     "Aura trigger",

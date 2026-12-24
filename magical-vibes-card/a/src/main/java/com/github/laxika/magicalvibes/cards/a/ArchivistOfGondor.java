@@ -18,13 +18,9 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ArchivistOfGondor extends Card {
 
     public ArchivistOfGondor() {
-        var commanderDamage = new BecomeMonarchEffect();
-        addTrigger(Triggers.creatureDealsCombatDamageToOpponent() .withFilter(new PermanentIsCommanderPredicate(true)),
+        addTrigger(Triggers.creatureDealsCombatDamageToPlayer().withFilter(new PermanentIsCommanderPredicate(true)),
                 TriggerOptions.DEFAULT.withInterveningIf(new NoMonarch()),
-                commanderDamage);
-        addTrigger(Triggers.creatureDealsCombatDamageToItsOwner() .withFilter(new PermanentIsCommanderPredicate(true)),
-                TriggerOptions.DEFAULT.withInterveningIf(new NoMonarch()),
-                commanderDamage);
+                new BecomeMonarchEffect());
 
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withEventCondition(new ActivePlayerIsMonarch()),

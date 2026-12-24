@@ -24,7 +24,8 @@ import java.util.List;
 public class AcquisitionOctopus extends Card {
 
     public AcquisitionOctopus() {
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), new DrawCardEffect(1));
+        addTrigger(List.of(Triggers.dealsCombatDamageToPlayer(),
+                        Triggers.equippedCreatureDealsCombatDamageToPlayer()), new DrawCardEffect(1));
         addStaticEffect(new RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source(),
                 Duration.WHILE_ATTACHED));
 

@@ -33,7 +33,7 @@ public class SwordOfFeastAndFamine extends Card {
 
         // Triggered: whenever equipped creature deals combat damage to a player,
         // that player discards a card and you untap all lands you control
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), new DiscardEffect(1, Subjects.targetPlayer()),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(), new DiscardEffect(1, Subjects.targetPlayer()),
                 new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(), new PermanentIsLandPredicate())));
 
         // Equip {2}

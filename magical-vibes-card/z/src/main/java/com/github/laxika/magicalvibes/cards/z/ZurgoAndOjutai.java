@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPl
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "MOM", collectorNumber = "258")
@@ -26,9 +25,8 @@ public class ZurgoAndOjutai extends Card {
                 new SourceEnteredBattlefieldThisTurn(),
                 new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.source())));
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayerOrBattle()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayerOrBattle()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.DRAGON)),
-                TriggerOptions.ONE_OR_MORE,
                 SequenceEffect.of(
                         LookAtTopCardsEffect.chooseOneToHandRestOnBottom(new Fixed(3)),
                         new MayEffect(

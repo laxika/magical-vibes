@@ -52,7 +52,7 @@ public class GreatTrainHeist extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Choose target opponent. Whenever a creature you control deals combat damage to that player this turn, create a tapped Treasure token.",
                         new RegisterGlobalTriggeredAbilityEffect(new TriggeredAbility(
-                                Triggers.creatureYouControlDealsCombatDamageToPlayer(),
+                                Triggers.creatureYouControlDealsCombatDamageToThatPlayer(),
                                 CreateTokenEffect.ofTappedTreasureToken(1))),
                         opponentFilter)
         )));

@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentDealtCombatDamageToSourceControllerThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -29,8 +28,7 @@ public class WitchKingOfAngmar extends Card {
                 new PermanentIsCreaturePredicate(),
                 new PermanentDealtCombatDamageToSourceControllerThisTurnPredicate()));
 
-        addTrigger(Triggers.creatureDealsCombatDamageToYou(),
-                TriggerOptions.ONE_OR_MORE,
+        addTrigger(Triggers.creaturesDealCombatDamageToYou(),
                 SequenceEffect.of(
                         new SacrificePermanentsEffect(
                                 1, creatureThatDealtCombatDamage, Subjects.eachOpponent()),

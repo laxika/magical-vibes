@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * A "whenever a [filtered] creature deals combat damage to an opponent" watcher judges its filter with itself as the
- * source ({@code DamageTriggers}), so "a creature of the chosen type" reads its choice and "another creature" excludes
+ * source ({@code DamageDealtTriggers}), so "a creature of the chosen type" reads its choice and "another creature" excludes
  * it; a gained such ability reads the choice made under its gain only (CR 607.5a).
  */
 @CardUsed({RagingGoblin.class, GrizzlyBears.class})

@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -38,8 +37,7 @@ public class FelineSovereign extends Card {
                         new PermanentIsEnchantmentPredicate())),
                 new PermanentControlledByTriggeringPlayerPredicate())),
                 "Target must be an artifact or enchantment that player controls"), 0, 1)
-                .addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(cats),
-                        TriggerOptions.ONE_OR_MORE,
+                .addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer().withFilter(cats),
                         new DestroyTargetPermanentEffect());
     }
 }

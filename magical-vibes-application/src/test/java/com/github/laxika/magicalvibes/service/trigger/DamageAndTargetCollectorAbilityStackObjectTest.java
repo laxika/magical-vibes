@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -19,7 +20,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -86,10 +86,9 @@ class DamageAndTargetCollectorAbilityStackObjectTest extends BaseCardTest {
         card.addTrigger(Triggers.creatureDealsCombatDamageToYou(), new DrawCardEffect(1));
         card.addTrigger(Triggers.creatureDealsCombatDamageToYou(), new GainLifeEffect(1));
         addCreatureReady(player1, card);
-        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears()).setAttacking(true);
 
-        harness.inMutationScope(() -> damageCollectors().checkCombatDamageToYouTriggers(gd, player1.getId(),
-                bears.getId(), new HashSet<>(), 2));
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> resolveCombat(player2));
 
         assertThat(entriesOf("Damage Watcher")).hasSize(2)
                 .allSatisfy(entry -> assertThat(entry.getEffectsToResolve()).hasSize(1));
@@ -99,23 +98,14 @@ class DamageAndTargetCollectorAbilityStackObjectTest extends BaseCardTest {
     @DisplayName("Two \"one or more creatures deal combat damage to you\" abilities each trigger once for the step")
     void twoOneOrMoreCombatDamageToYouAbilitiesEachTriggerOnce() {
         Card card = watcher("Batch Damage Watcher");
-        card.addTrigger(Triggers.creatureDealsCombatDamageToYou(), TriggerOptions.ONE_OR_MORE,
-                new DrawCardEffect(1), new GainLifeEffect(1));
-        card.addTrigger(Triggers.creatureDealsCombatDamageToYou(), TriggerOptions.ONE_OR_MORE,
-                new GainLifeEffect(2));
+        card.addTrigger(Triggers.creaturesDealCombatDamageToYou(), new DrawCardEffect(1), new GainLifeEffect(1));
+        card.addTrigger(Triggers.creaturesDealCombatDamageToYou(), new GainLifeEffect(2));
         addCreatureReady(player1, card);
-        Permanent first = addCreatureReady(player2, new GrizzlyBears());
-        Permanent second = addCreatureReady(player2, new GrizzlyBears());
-        HashSet<String> firedThisStep = new HashSet<>();
+        addCreatureReady(player2, new GrizzlyBears()).setAttacking(true);
+        addCreatureReady(player2, new GrizzlyBears()).setAttacking(true);
 
-        harness.inMutationScope(() -> {
-            damageCollectors().checkCombatDamageToYouTriggers(gd, player1.getId(), first.getId(),
-                    firedThisStep, 2);
-            damageCollectors().checkCombatDamageToYouTriggers(gd, player1.getId(), second.getId(),
-                    firedThisStep, 2);
-        });
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> resolveCombat(player2));
 
-        assertThat(entriesOf("Batch Damage Watcher")).hasSize(2);
         assertThat(entriesOf("Batch Damage Watcher").stream().map(entry -> entry.getEffectsToResolve().size()))
                 .containsExactlyInAnyOrder(2, 1);
     }

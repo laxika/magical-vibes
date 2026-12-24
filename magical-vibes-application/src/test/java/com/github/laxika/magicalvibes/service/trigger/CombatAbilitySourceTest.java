@@ -160,7 +160,7 @@ class CombatAbilitySourceTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An Equipment's \"deals combat damage to a player\" ability triggers beside its \"equipped creature\" one")
+    @DisplayName("An Equipment's own \"deals combat damage\" ability doesn't trigger for the equipped creature's damage")
     void attachedCollectorReadsEachPrintedAbilityByItsOwnConditions() {
         Card gear = permanent("Twin Gear", CardType.ARTIFACT, CardSubtype.EQUIPMENT);
         gear.addTrigger(Triggers.dealsCombatDamageToPlayer(), new GainLifeEffect(1));
@@ -174,7 +174,9 @@ class CombatAbilitySourceTest extends BaseCardTest {
 
         dealCombatDamage();
 
-        assertThat(entriesOf("Twin Gear")).hasSize(2);
+        assertThat(entriesOf("Twin Gear")).singleElement()
+                .satisfies(entry -> assertThat(entry.getEffectsToResolve()).singleElement()
+                        .isInstanceOf(DrawCardEffect.class));
         assertThat(entriesOf("Guard Dog Armor")).hasSize(1);
     }
 }

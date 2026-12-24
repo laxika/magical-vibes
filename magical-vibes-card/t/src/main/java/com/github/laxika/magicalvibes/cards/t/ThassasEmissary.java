@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import java.util.List;
 
 @CardRegistration(set = "THS", collectorNumber = "68")
 public class ThassasEmissary extends Card {
@@ -17,6 +18,7 @@ public class ThassasEmissary extends Card {
 
         target(TargetFilters.creature())
                 .addStaticEffect(new StaticBoostEffect(3, 3, Subjects.attachedCreature()))
-                .addTrigger(Triggers.dealsCombatDamageToPlayer(), new DrawCardEffect(1));
+                .addTrigger(List.of(Triggers.dealsCombatDamageToPlayer(),
+                        Triggers.enchantedCreatureDealsCombatDamageToPlayer()), new DrawCardEffect(1));
     }
 }

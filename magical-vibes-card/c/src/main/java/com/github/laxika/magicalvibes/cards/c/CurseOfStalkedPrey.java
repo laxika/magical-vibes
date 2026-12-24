@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class CurseOfStalkedPrey extends Card {
 
     public CurseOfStalkedPrey() {
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.creatureDealsCombatDamageToEnchantedPlayer(),
                 new PutCountersEffect(Subjects.triggering(),
                         CounterType.PLUS_ONE_PLUS_ONE));
     }

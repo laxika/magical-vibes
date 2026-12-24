@@ -39,11 +39,10 @@ public class ThopterSpyNetwork extends Card {
 
         // Batched trigger: "one or more artifact creatures" is one event, so the draw happens once
         // per combat damage step per damaged player regardless of how many of them connected.
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsArtifactPredicate(),
                                 new PermanentIsCreaturePredicate()))),
-                TriggerOptions.ONE_OR_MORE,
                 new DrawCardEffect(1));
     }
 }

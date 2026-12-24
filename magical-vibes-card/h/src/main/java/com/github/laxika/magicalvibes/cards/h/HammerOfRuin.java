@@ -24,7 +24,7 @@ public class HammerOfRuin extends Card {
 
         // Whenever equipped creature deals combat damage to a player, you may destroy target
         // Equipment that player controls.
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
                 new MayEffect(new DestroyTargetPermanentEffect(new PermanentAllOfPredicate(List.of(
                         new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT),
                         new PermanentControlledByTriggeringPlayerPredicate()))),

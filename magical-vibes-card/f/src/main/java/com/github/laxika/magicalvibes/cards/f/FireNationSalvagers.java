@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -39,9 +38,8 @@ public class FireNationSalvagers extends Card {
         var creatureOrVehicleCard = new CardAnyOfPredicate(List.of(
                 new CardTypePredicate(CardType.CREATURE),
                 new CardSubtypePredicate(CardSubtype.VEHICLE)));
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasCountersPredicate(CounterType.ANY)),
-                TriggerOptions.ONE_OR_MORE,
                 new PutCardFromOpponentGraveyardOntoBattlefieldEffect(false, creatureOrVehicleCard, false));
     }
 }

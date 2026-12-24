@@ -14,7 +14,7 @@ public class OneWithNature extends Card {
 
     public OneWithNature() {
         target(TargetFilters.creature())
-                .addTrigger(Triggers.dealsCombatDamageToPlayer(),
+                .addTrigger(Triggers.enchantedCreatureDealsCombatDamageToPlayer(),
                         new MayEffect(
                                 new SearchLibraryEffect(CardPredicateUtils.basicLand(),
                                         LibrarySearchDestination.BATTLEFIELD_TAPPED),

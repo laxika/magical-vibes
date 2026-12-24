@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.Set;
@@ -19,10 +18,9 @@ import java.util.Set;
 public class HeroesInAHalfShell extends Card {
 
     public HeroesInAHalfShell() {
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasAnySubtypePredicate(Set.of(
                                 CardSubtype.MUTANT, CardSubtype.NINJA, CardSubtype.TURTLE))),
-                TriggerOptions.ONE_OR_MORE,
                 SequenceEffect.of(
                         new PutCountersEffect(Subjects.triggeringAll(), CounterType.PLUS_ONE_PLUS_ONE, 1),
                         new DrawCardEffect(1)));

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.ImprintFromTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastCardExiledWithSourceEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -24,8 +23,7 @@ public class SmugglersBuggy extends Card {
 
         // Whenever this Vehicle deals combat damage to a player, you may cast the exiled card
         // without paying its mana cost. If you do, return this Vehicle to its owner's hand.
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
-                        .withFilter(new PermanentIsSourcePermanentPredicate()),
+        addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 MayCastCardExiledWithSourceEffect.returningSourceToHandIfCast());
 
         // Crew 2.

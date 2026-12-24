@@ -169,7 +169,7 @@ class CollectorRouteRecordTest extends BaseCardTest {
     @DisplayName("An Equipment's combat damage ability with a graveyard target records the damage and the creature")
     void attachedCombatDamageGraveyardTargetAbilityRecordsTheDamage() {
         Card card = permanent("Grave Blade", CardType.ARTIFACT, CardSubtype.EQUIPMENT);
-        card.addTrigger(Triggers.dealsCombatDamageToPlayer(), returnTargetCreatureCardToHand());
+        card.addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(), returnTargetCreatureCardToHand());
         Permanent attacker = attacking(new GrizzlyBears());
         Permanent blade = addCreatureReady(player1, card);
         blade.setAttachedTo(attacker.getId());

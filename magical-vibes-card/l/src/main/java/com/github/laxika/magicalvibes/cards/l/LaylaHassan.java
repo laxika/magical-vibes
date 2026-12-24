@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect
 import com.github.laxika.magicalvibes.model.filter.CardIsHistoricPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "ACR", collectorNumber = "7")
@@ -23,9 +22,8 @@ public class LaylaHassan extends Card {
                 .build();
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), returnHistoricCard);
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.ASSASSIN)),
-                TriggerOptions.ONE_OR_MORE,
                 returnHistoricCard);
     }
 }

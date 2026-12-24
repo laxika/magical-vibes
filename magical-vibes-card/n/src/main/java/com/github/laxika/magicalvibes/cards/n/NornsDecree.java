@@ -19,10 +19,9 @@ import java.util.List;
 public class NornsDecree extends Card {
 
     public NornsDecree() {
-        addTrigger(Triggers.creatureDealsCombatDamageToYou()
+        addTrigger(Triggers.creaturesDealCombatDamageToYou()
                         .withFilter(new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())),
-                TriggerOptions.ONE_OR_MORE,
-                new GivePoisonCountersEffect(1, Subjects.controllerOf(Subjects.target())));
+                new GivePoisonCountersEffect(1, Subjects.controllerOf(Subjects.triggering())));
         addTrigger(Triggers.playerAttacks(),
                 TriggerOptions.DEFAULT.withInterveningIf(new AllOf(List.of(new AttackedPlayerPoisoned()))),
                 new DrawCardEffect(1, Subjects.triggeringPlayer()));

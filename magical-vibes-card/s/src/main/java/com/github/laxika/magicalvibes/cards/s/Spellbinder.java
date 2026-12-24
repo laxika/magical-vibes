@@ -18,7 +18,7 @@ public class Spellbinder extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new MayEffect(new ExileFromHandToImprintEffect(new CardTypePredicate(CardType.INSTANT), "an instant card"),
                         "You may exile an instant card from your hand."));
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
                 new MayEffect(new CopyImprintedCardAndMayCastCopyEffect(false),
                         "Copy the exiled card?"));
         addActivatedAbility(new EquipActivatedAbility("{4}"));

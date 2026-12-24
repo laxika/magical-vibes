@@ -9,16 +9,14 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "MSC", collectorNumber = "645")
 public class VultureFeatheredFiend extends Card {
 
     public VultureFeatheredFiend() {
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasKeywordPredicate(Keyword.FLYING)),
-                TriggerOptions.ONE_OR_MORE,
                 SequenceEffect.of(
                         new PutCountersEffect(Subjects.triggeringAll(), CounterType.PLUS_ONE_PLUS_ONE, 1),
                         new DrawCardEffect(1)));

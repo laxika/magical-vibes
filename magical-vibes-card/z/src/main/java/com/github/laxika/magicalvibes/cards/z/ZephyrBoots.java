@@ -16,7 +16,7 @@ public class ZephyrBoots extends Card {
 
     public ZephyrBoots() {
         addStaticEffect(new GrantKeywordEffect(Keyword.FLYING, Subjects.attachedCreature()));
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
                 SequenceEffect.of(
                         new DrawCardEffect(1),
                         new DiscardEffect(1, Subjects.you())

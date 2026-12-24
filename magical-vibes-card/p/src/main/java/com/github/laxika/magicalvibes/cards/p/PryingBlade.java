@@ -16,7 +16,7 @@ public class PryingBlade extends Card {
         addStaticEffect(new StaticBoostEffect(1, 0, Subjects.attachedCreature()));
 
         // Whenever equipped creature deals combat damage to a player, create a Treasure token.
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), CreateTokenEffect.ofTreasureToken(1));
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(), CreateTokenEffect.ofTreasureToken(1));
 
         // Equip {2}
         addActivatedAbility(new EquipActivatedAbility("{2}"));

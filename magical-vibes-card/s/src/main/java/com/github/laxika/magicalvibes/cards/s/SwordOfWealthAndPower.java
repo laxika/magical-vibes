@@ -25,7 +25,7 @@ public class SwordOfWealthAndPower extends Card {
         addStaticEffect(new GrantEffectEffect(
                 new ProtectionFromCardTypesEffect(Set.of(CardType.INSTANT, CardType.SORCERY)),
                 Subjects.attachedCreature()));
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), CreateTokenEffect.ofTreasureToken(1),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(), CreateTokenEffect.ofTreasureToken(1),
                 RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn(
                         CardPredicateUtils.instantOrSorcery(), List.of(new CopyTriggeringSpellEffect())));
         addActivatedAbility(new EquipActivatedAbility("{2}"));

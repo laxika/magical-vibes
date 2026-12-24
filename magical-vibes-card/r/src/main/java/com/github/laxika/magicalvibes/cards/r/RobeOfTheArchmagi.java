@@ -18,7 +18,7 @@ public class RobeOfTheArchmagi extends Card {
             new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.SHAMAN, CardSubtype.WARLOCK, CardSubtype.WIZARD));
 
     public RobeOfTheArchmagi() {
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), new DrawCardEffect(new EventValue()));
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(), new DrawCardEffect(new EventValue()));
         addActivatedAbility(new EquipActivatedAbility("{4}"));
         addActivatedAbility(new EquipActivatedAbility(
                 "{1}", ARCHMAGE_CREATURE,

@@ -19,7 +19,7 @@ public class MaskOfRiddles extends Card {
         addStaticEffect(new GrantKeywordEffect(Keyword.FEAR, Subjects.attachedCreature()));
 
         // Triggered: whenever equipped creature deals combat damage to a player, you may draw a card
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
                 new MayEffect(new DrawCardEffect(1), "Draw a card?"));
 
         // Equip {2}

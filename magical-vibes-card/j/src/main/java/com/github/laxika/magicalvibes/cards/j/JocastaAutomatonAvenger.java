@@ -20,7 +20,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class JocastaAutomatonAvenger extends Card {
 
     public JocastaAutomatonAvenger() {
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creatureDealsCombatDamageToPlayer()
                         .withFilter(new PermanentIsCommanderPredicate(true)),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
 

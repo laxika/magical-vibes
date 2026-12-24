@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicat
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -25,8 +24,7 @@ public class VodalianTideMage extends Card {
         PermanentPredicate otherNontokenCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate()),
                 new PermanentNotPredicate(new PermanentIsTokenPredicate())));
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(otherNontokenCreature),
-                TriggerOptions.ONE_OR_MORE,
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer().withFilter(otherNontokenCreature),
                 SequenceEffect.of(
                         ChoosePermanentsEffect.exactly(1, Subjects.triggeringAll(), "one of those creatures"),
                         ConjureCardsEffect.duplicateOf(Subjects.thisWay(StepKind.CHOOSE),

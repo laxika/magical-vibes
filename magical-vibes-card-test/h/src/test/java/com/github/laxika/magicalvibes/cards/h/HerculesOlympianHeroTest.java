@@ -6,9 +6,11 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -111,5 +113,24 @@ class HerculesOlympianHeroTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, hercules, Keyword.INDESTRUCTIBLE)).isFalse();
         assertThat(hercules.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Damage he was dealt while he had no abilities counts as the first damage of the turn")
+    void damageDealtWhileHeHadNoAbilitiesCounts() {
+        Permanent hercules = addCreatureReady(player2, new HerculesOlympianHero());
+        hercules.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 5);
+        FloatingContinuousEffect loss = PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, hercules);
+        harness.setHand(player1, List.of(new Shock(), new Shock()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castAndResolveInstant(player1, 0, hercules.getId());
+        resolveAllTriggers();
+        gd.endFloatingEffect(loss);
+
+        harness.castAndResolveInstant(player1, 0, hercules.getId());
+        resolveAllTriggers();
+
+        assertThat(hercules.getMarkedDamage()).isEqualTo(4);
+        assertThat(hercules.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);
     }
 }

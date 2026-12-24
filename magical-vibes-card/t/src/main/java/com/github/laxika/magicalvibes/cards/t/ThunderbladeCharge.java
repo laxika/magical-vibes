@@ -17,8 +17,8 @@ public class ThunderbladeCharge extends Card {
 
     public ThunderbladeCharge() {
         addSpellEffect(DealDamageEffect.toAnyTarget(3));
-        addTrigger(new TriggerCondition(Triggers.creatureYouControlDealsCombatDamageToPlayer(), AbilityZones.GRAVEYARD),
-                TriggerOptions.ONE_OR_MORE.withInterveningIf(new SourceCardInGraveyard()),
+        addTrigger(new TriggerCondition(Triggers.creaturesYouControlDealCombatDamageToPlayer(), AbilityZones.GRAVEYARD),
+                TriggerOptions.DEFAULT.withInterveningIf(new SourceCardInGraveyard()),
                 UnlessPaysEffect.youMayPay("{2}{R}{R}{R}", CastCardEffect.of(Subjects.sourceCard()).withoutPayingItsManaCost())
                         .withPrompt("Pay {2}{R}{R}{R} to cast Thunderblade Charge without paying its mana cost?"));
     }

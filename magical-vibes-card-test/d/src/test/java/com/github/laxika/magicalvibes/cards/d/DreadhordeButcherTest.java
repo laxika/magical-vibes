@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.t.TibaltRakishInstigator;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -131,5 +133,24 @@ class DreadhordeButcherTest extends BaseCardTest {
         Permanent butcher = harness.addToBattlefieldAndReturn(player1, new DreadhordeButcher());
         butcher.setSummoningSick(false);
         return butcher;
+    }
+
+    @Test
+    @DisplayName("Combat damage to a planeswalker and to its controller at once triggers it for each of them")
+    void trampleOverPlaneswalkersTriggersForPlaneswalkerAndPlayer() {
+        Permanent tibalt = harness.addToBattlefieldAndReturn(player2, new TibaltRakishInstigator());
+        tibalt.setCounterCount(CounterType.LOYALTY, 1);
+        Permanent butcher = addReadyButcher();
+        butcher.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        PermanentGrants.keywordUntilEndOfTurn(gd, butcher, Keyword.TRAMPLE_OVER_PLANESWALKERS);
+        harness.setLife(player2, 20);
+        butcher.setAttacking(true);
+        butcher.setAttackTarget(tibalt.getId());
+
+        resolveCombat();
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 18);
+        assertThat(butcher.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
     }
 }

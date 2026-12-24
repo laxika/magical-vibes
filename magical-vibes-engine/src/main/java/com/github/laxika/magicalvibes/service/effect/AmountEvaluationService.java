@@ -1048,10 +1048,14 @@ public class AmountEvaluationService {
                             : DamageHistory.sum(gameData.turnHistory(),
                                     DamageHistory.toPermanent(ctx.sourcePermanent().getId())
                                             .and(DamageHistory.byController(ctx.controllerId())));
-            case DamageDealtToTargetPermanentThisTurn ignored ->
-                    ctx.targetPermanentId() == null ? 0
-                            : DamageHistory.sum(gameData.turnHistory(),
-                                    DamageHistory.toPermanent(ctx.targetPermanentId()));
+            case DamageDealtToTargetPermanentThisTurn c -> {
+                if (ctx.targetPermanentId() == null) {
+                    yield 0;
+                }
+                var toTarget = DamageHistory.toPermanent(ctx.targetPermanentId());
+                yield c.excessOnly() ? DamageHistory.excess(gameData.turnHistory(), toTarget)
+                        : DamageHistory.sum(gameData.turnHistory(), toTarget);
+            }
             case GreatestDamageDealtBySourceThisTurn ignored ->
                     greatestDamageDealtBySourceThisTurn(gameData, ctx.controllerId());
             case DamageDealtToSourcePermanentBySourceNameThisTurn sourceDamage ->

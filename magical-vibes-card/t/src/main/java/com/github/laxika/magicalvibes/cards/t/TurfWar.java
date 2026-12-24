@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerControlsPermanent;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
@@ -41,22 +40,19 @@ public class TurfWar extends Card {
         setMultiTargetConstraint(MultiTargetConstraint.ONE_PER_PLAYER);
         target(TargetFilters.land(), 0, 99).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new PutCountersEffect(CounterType.CONTESTED));
-        addTrigger(Triggers.creatureDealsCombatDamageToYou(),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControlsPermanent(CONTESTED_LAND)),
-                gainControlOfAContestedLandOf(Subjects.you()));
-        addTrigger(Triggers.creatureDealsCombatDamageToOpponent(),
+        addTrigger(Triggers.creatureDealsCombatDamageToPlayer(),
                 TriggerOptions.DEFAULT.withInterveningIf(new TargetPlayerControlsPermanent(CONTESTED_LAND)),
-                gainControlOfAContestedLandOf(Subjects.triggeringPlayer()));
+                gainControlOfAContestedLand());
     }
 
     /**
      * "That creature's controller gains control of one of those lands of their choice and untaps it", the lands those
      * the damaged player controls.
      */
-    private static CardEffect gainControlOfAContestedLandOf(PlayerSubject damagedPlayer) {
+    private static CardEffect gainControlOfAContestedLand() {
         PlayerSubject creatureController = Subjects.controllerOf(Subjects.triggering());
         return SequenceEffect.of(
-                ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(damagedPlayer, CONTESTED_LAND),
+                ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.triggeringPlayer(), CONTESTED_LAND),
                         "a contested land").chosenBy(creatureController),
                 GainControlOfTargetEffect.of(Subjects.thisWay(StepKind.CHOOSE), Duration.PERMANENT)
                         .gainedBy(creatureController),

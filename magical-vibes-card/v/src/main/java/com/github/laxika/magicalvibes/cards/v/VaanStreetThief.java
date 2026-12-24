@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardControllerDoesNotOwnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.Set;
@@ -26,9 +25,8 @@ public class VaanStreetThief extends Card {
     public VaanStreetThief() {
         Set<CardSubtype> thiefSubtypes = Set.of(CardSubtype.SCOUT, CardSubtype.PIRATE, CardSubtype.ROGUE);
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasAnySubtypePredicate(thiefSubtypes)),
-                TriggerOptions.ONE_OR_MORE,
                 ExileTopCardOfOwnLibraryEffect.of(Subjects.triggeringPlayer()),
                 CastCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
                         .ifNotCast(CreateTokenEffect.ofTreasureToken(1)));

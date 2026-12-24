@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -48,8 +47,7 @@ public class TheOddAcornGang extends Card {
                 Subjects.permanentsYouControl(),
                 squirrel));
 
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(squirrel),
-                TriggerOptions.ONE_OR_MORE,
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer().withFilter(squirrel),
                 new DrawCardEffect(1));
     }
 }

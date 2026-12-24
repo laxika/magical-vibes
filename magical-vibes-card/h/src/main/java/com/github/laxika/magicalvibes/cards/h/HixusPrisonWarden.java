@@ -17,6 +17,6 @@ public class HixusPrisonWarden extends Card {
     public HixusPrisonWarden() {
         addTrigger(Triggers.creatureDealsCombatDamageToYou(),
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceEnteredThisTurn()),
-                new ExileTargetPermanentUntilSourceLeavesEffect());
+                ExileTargetPermanentUntilSourceLeavesEffect.triggering());
     }
 }

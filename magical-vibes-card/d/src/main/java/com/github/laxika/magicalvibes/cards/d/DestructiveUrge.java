@@ -14,7 +14,7 @@ public class DestructiveUrge extends Card {
     public DestructiveUrge() {
         target(TargetFilters.creature());
         // "That player" is the player dealt damage, which the ability names without targeting.
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.enchantedCreatureDealsCombatDamageToPlayer(),
                 new SacrificePermanentsEffect(1, new PermanentIsLandPredicate(), Subjects.targetPlayer()));
     }
 }

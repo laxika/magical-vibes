@@ -467,3 +467,16 @@ only, so this is right by design now, but nothing tests it: with two players all
 
 **Needs.** Several players dealing one player combat damage in a step (a shared team turn). Test: such a step triggers
 the ability once, with the total.
+
+## 34. Hordewing Skaab draws one card however many opponents were dealt combat damage
+
+**Found:** 2026-12-24, while the combat damage triggers became one trigger
+
+**Problem.** "Whenever one or more Zombies you control deal combat damage to one or more of your opponents, you may draw cards
+equal to the number of opponents dealt damage this way. If you do, discard that many cards." The ability triggers once for the
+combat damage step, which is right, but its effect always draws and discards one card. With two opponents dealt damage it
+should be two.
+
+**Needs.** An amount "the number of players dealt damage by this event", recorded on the stack entry by
+`DamageDealtTriggers.put` from the match's hits, read by both effects. Test: Zombies deal two opponents combat damage at
+once; the controller draws two cards and discards two.

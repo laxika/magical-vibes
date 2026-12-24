@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -34,9 +33,8 @@ public class StiltManToweringTerror extends Card {
 
         target(new PermanentPredicateTargetFilter(
                 targetPredicate, "Target must be a noncreature, nonland permanent that player controls"))
-                .addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+                .addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                                 .withFilter(new PermanentHasSubtypePredicate(CardSubtype.VILLAIN)),
-                        TriggerOptions.ONE_OR_MORE,
                         SequenceEffect.of(
                                 GainControlOfTargetEffect.withTargetPredicate(
                                         Duration.UNTIL_END_OF_YOUR_NEXT_TURN, targetPredicate),

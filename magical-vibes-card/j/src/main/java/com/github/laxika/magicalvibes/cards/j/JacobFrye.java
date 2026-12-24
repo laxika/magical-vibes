@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -54,9 +53,8 @@ public class JacobFrye extends Card {
 
         GraveyardSearchScope ownGraveyard = GraveyardSearchScope.CONTROLLERS_GRAVEYARD;
         target(new GraveyardCardPredicateTargetFilter(ASSASSIN_OR_FREERUNNING, ownGraveyard), 0, 1)
-                .addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+                .addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                                 .withFilter(new PermanentHasSubtypePredicate(CardSubtype.ASSASSIN)),
-                        TriggerOptions.ONE_OR_MORE,
                         SequenceEffect.of(
                                 ExileCardsEffect.upToOneTargetFromControllerGraveyard(ASSASSIN_OR_FREERUNNING),
                                 CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).payingItsCosts()));

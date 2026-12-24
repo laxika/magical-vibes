@@ -15,7 +15,7 @@ public class Worldslayer extends Card {
     public Worldslayer() {
         // Triggered: whenever equipped creature deals combat damage to a player,
         // destroy all permanents other than this Equipment
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
                 DestroyTargetPermanentEffect.all(new PermanentNotPredicate(new PermanentIsSourceCardPredicate())));
 
         // Equip {5}

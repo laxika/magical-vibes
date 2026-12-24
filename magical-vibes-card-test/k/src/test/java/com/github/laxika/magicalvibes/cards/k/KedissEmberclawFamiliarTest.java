@@ -39,7 +39,7 @@ class KedissEmberclawFamiliarTest extends BaseCardTest {
             resolveCombat();
         });
 
-        assertThat(gameLogContains("Kediss, Emberclaw Familiar's triggered ability goes on the stack."))
+        assertThat(gameLogContains("Kediss, Emberclaw Familiar's ability triggers."))
                 .isTrue();
     }
 
@@ -53,7 +53,7 @@ class KedissEmberclawFamiliarTest extends BaseCardTest {
         resolveCombat();
 
         harness.assertLife(player2, 18);
-        assertThat(gameLogContains("Kediss, Emberclaw Familiar's triggered ability goes on the stack."))
+        assertThat(gameLogContains("Kediss, Emberclaw Familiar's ability triggers."))
                 .isFalse();
     }
 
@@ -116,7 +116,7 @@ class KedissEmberclawFamiliarTest extends BaseCardTest {
         });
 
         harness.assertLife(player2, 18);
-        assertThat(gameLogContains("Kediss, Emberclaw Familiar's triggered ability goes on the stack."))
+        assertThat(gameLogContains("Kediss, Emberclaw Familiar's ability triggers."))
                 .isTrue();
     }
 
@@ -150,7 +150,7 @@ class KedissEmberclawFamiliarTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 18);
-        assertThat(gameLogContains("Kediss, Emberclaw Familiar's triggered ability goes on the stack."))
+        assertThat(gameLogContains("Kediss, Emberclaw Familiar's ability triggers."))
                 .isFalse();
     }
 

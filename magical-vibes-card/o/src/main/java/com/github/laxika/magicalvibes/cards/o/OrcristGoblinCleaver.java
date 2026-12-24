@@ -23,7 +23,7 @@ public class OrcristGoblinCleaver extends Card {
     public OrcristGoblinCleaver() {
         addStaticEffect(new StaticBoostEffect(2, 2, Subjects.attachedCreature()));
         addStaticEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.attachedCreature()));
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
                 ChooseSubtypeAtResolutionEffect.creatureType(),
                 CreateTokenEffect.ofTreasureToken(new PermanentCount(new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(), new PermanentHasTypeChosenThisResolutionPredicate())),

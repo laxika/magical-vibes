@@ -24,8 +24,8 @@ public class KilliansConfidence extends Card {
 
         // Whenever one or more creatures you control deal combat damage to a player, you may pay
         // {W/B}. If you do, return this card from your graveyard to your hand.
-        addTrigger(new TriggerCondition(Triggers.creatureYouControlDealsCombatDamageToPlayer(), AbilityZones.GRAVEYARD),
-                TriggerOptions.ONE_OR_MORE,
+        addTrigger(new TriggerCondition(Triggers.creaturesYouControlDealCombatDamageToPlayer(), AbilityZones.GRAVEYARD),
+                TriggerOptions.DEFAULT,
                 UnlessPaysEffect.youMayPay("{W/B}", new PutCardsIntoHandEffect(Subjects.sourceCard()))
                         .withPrompt("Pay {W/B} to return Killian's Confidence from your graveyard to your hand?"));
     }

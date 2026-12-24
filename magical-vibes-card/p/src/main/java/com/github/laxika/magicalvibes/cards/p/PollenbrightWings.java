@@ -25,7 +25,7 @@ public class PollenbrightWings extends Card {
     public PollenbrightWings() {
         target(TargetFilters.creature())
                 .addStaticEffect(new GrantKeywordEffect(Keyword.FLYING, Subjects.attachedCreature()))
-                .addTrigger(Triggers.dealsCombatDamageToPlayer(),
+                .addTrigger(Triggers.enchantedCreatureDealsCombatDamageToPlayer(),
                         new CreateTokenEffect(new EventValue(), "Saproling", 1, 1,
                                 CardColor.GREEN, List.of(CardSubtype.SAPROLING), Set.of(), Set.of()));
     }

@@ -17,7 +17,7 @@ public enum TriggerLimit {
      * Once each turn for each creature the event names: Stensia's "whenever a creature deals damage to one or more
      * players for the first time each turn", keyed by the source and the creature, and Stalwart Successor's "if it's
      * the first time counters have been put on that creature this turn". The damage and counter collectors judge it
-     * from the ability ({@code DamageTriggers}, {@code CounterTriggers}), with the creature the event names.
+     * from the ability ({@code DamageDealtTriggers}, {@code CounterTriggers}), with the creature the event names.
      */
     ONCE_EACH_TURN_FOR_EACH_CREATURE,
     /**
@@ -30,10 +30,11 @@ public enum TriggerLimit {
      * becomes the target of a spell or ability for the first time each turn" (every targeting of the permanent counts),
      * Aurelia, the Warleader's "whenever Aurelia attacks for the first time each turn" (the creature's first attack of
      * the turn, whatever the ability's "if" then says), Axgard Artisan's "whenever one or more +1/+1 counters are put on
-     * this creature for the first time each turn" (every placement on the permanent counts). Only the token-creation,
-     * land-to-graveyard, "whenever you attack", "whenever this creature attacks", "becomes the target of a spell or
-     * ability" and "one or more +1/+1 counters are put on this" collectors know it; the trigger pipeline leaves it to
-     * them.
+     * this creature for the first time each turn" (every placement on the permanent counts), Raphael, Tag Team Tough's
+     * "whenever Raphael deals combat damage to a player for the first time each turn". Only the token-creation,
+     * land-to-graveyard, "this deals combat damage to a player", "this is dealt damage", "whenever you attack",
+     * "whenever this creature attacks", "becomes the target of a spell or ability" and "one or more +1/+1 counters are
+     * put on this" collectors know it; the trigger pipeline leaves it to them.
      */
     FIRST_TIME_EACH_TURN
 }

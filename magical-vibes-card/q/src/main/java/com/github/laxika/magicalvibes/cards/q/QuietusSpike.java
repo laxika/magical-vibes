@@ -24,7 +24,7 @@ public class QuietusSpike extends Card {
 
         // Triggered: whenever equipped creature deals combat damage to a player,
         // that player loses half their life, rounded up
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
                 new LoseLifeEffect(new HalvedRoundedUp(new TargetPlayerLifeTotal()), Subjects.targetPlayer()));
 
         // Equip {3}

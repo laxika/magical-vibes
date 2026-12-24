@@ -123,7 +123,7 @@ class PreponderantPearlTest extends BaseCardTest {
 
         harness.assertLife(player2, 16);
         assertThat(gd.gameLog.stream()
-                .filter(entry -> entry.plainText().equals("Preponderant Pearl's triggered ability goes on the stack.")))
+                .filter(entry -> entry.plainText().equals("Preponderant Pearl's ability triggers.")))
                 .hasSize(1);
         resolveAllTriggers();
         assertThat(gd.playerHands.get(player1.getId()))

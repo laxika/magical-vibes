@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -19,9 +18,8 @@ import java.util.Set;
 public class QuartzwoodCrasher extends Card {
 
     public QuartzwoodCrasher() {
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasKeywordPredicate(Keyword.TRAMPLE)),
-                TriggerOptions.ONE_OR_MORE,
                 new CreateTokenEffect(
                         "Dinosaur Beast", new EventValue(), new EventValue(), CardColor.GREEN,
                         List.of(CardSubtype.DINOSAUR, CardSubtype.BEAST), Set.of(Keyword.TRAMPLE), Set.of()));

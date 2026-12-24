@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.filter.PermanentBasePowerEqualsPredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -27,9 +26,8 @@ public class PrimoTheUnbounded extends Card {
 
         // Whenever one or more creatures you control with base power 0 deal combat damage to a
         // player, create a Fractal token and put counters on it equal to the damage dealt.
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentBasePowerEqualsPredicate(0)),
-                TriggerOptions.ONE_OR_MORE,
                 new CreateXTokenWithXCountersEffect(
                         "Fractal", 0, 0,
                         CardColor.GREEN, Set.of(CardColor.GREEN, CardColor.BLUE),

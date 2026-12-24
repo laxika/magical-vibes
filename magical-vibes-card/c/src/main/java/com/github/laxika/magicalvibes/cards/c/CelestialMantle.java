@@ -14,7 +14,7 @@ public class CelestialMantle extends Card {
     public CelestialMantle() {
         target(TargetFilters.creature())
                 .addStaticEffect(new StaticBoostEffect(3, 3, Subjects.attachedCreature()))
-                .addTrigger(Triggers.dealsCombatDamageToPlayer(),
+                .addTrigger(Triggers.enchantedCreatureDealsCombatDamageToPlayer(),
                         new DoubleControllerLifeEffect(Subjects.controllerOf(Subjects.triggering())));
     }
 }

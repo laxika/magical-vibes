@@ -28,8 +28,7 @@ public class SmogSmasher extends Card {
                 new PermanentNotPredicate(new PermanentIsTokenPredicate())));
 
         target(new PermanentPredicateTargetFilter(nontokenCreature,
-                "Target must be a nontoken creature")).addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(),
-                        TriggerOptions.ONE_OR_MORE,
+                "Target must be a nontoken creature")).addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(),
                         ConjureCardsEffect.duplicateOfTarget(nontokenCreature,
                                 ConjureDestination.intoExileWithSource()));
 

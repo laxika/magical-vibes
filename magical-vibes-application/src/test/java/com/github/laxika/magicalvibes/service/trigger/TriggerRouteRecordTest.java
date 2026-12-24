@@ -54,8 +54,6 @@ import com.github.laxika.magicalvibes.model.effect.ExploitEffect;
 import com.github.laxika.magicalvibes.model.effect.ExploreEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTurnEffect;
-import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -324,7 +322,10 @@ class TriggerRouteRecordTest extends BaseCardTest {
                     + "ability has one route",
             "creatureDealsCombatDamageToThisPlaneswalker", "only a delayed ability made by a resolving planeswalker "
                     + "ability waits for combat damage to that planeswalker (Vraska the Unseen): no card's own "
-                    + "ability has it, so a fixture never triggers, and the delayed ability has one route");
+                    + "ability has it, so a fixture never triggers, and the delayed ability has one route",
+            "creatureYouControlDealsCombatDamageToThatPlayer", "only a delayed ability about a player waits for "
+                    + "combat damage to that player (Great Train Heist): no card's own ability has it, so a fixture "
+                    + "never triggers, and the delayed ability has one route");
 
     /**
      * "This ability triggers only once each turn", for a watch whose targeted fixture would make its own event happen
@@ -413,9 +414,16 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         TriggerRouteRecordTest::fixturesBecomeBlocked),
                 watch("deals combat damage to a player", "dealsCombatDamageToPlayer", Triggers::dealsCombatDamageToPlayer, CardType.CREATURE,
                         TriggerRouteRecordTest::fixturesDealCombatDamageToPlayer),
-                watch("equipped creature deals combat damage to a player", "dealsCombatDamageToPlayer", Triggers::dealsCombatDamageToPlayer,
-                        CardType.ARTIFACT, TriggerRouteRecordTest::equippedCreatureDealsCombatDamageToPlayer,
-                        CardSubtype.EQUIPMENT),
+                watch("enchanted creature deals combat damage to a player", "enchantedCreatureDealsCombatDamageToPlayer",
+                        Triggers::enchantedCreatureDealsCombatDamageToPlayer, CardType.ENCHANTMENT,
+                        TriggerRouteRecordTest::equippedCreatureDealsCombatDamageToPlayer, CardSubtype.AURA),
+                watch("enchanted creature deals combat damage to an opponent",
+                        "enchantedCreatureDealsCombatDamageToOpponent",
+                        Triggers::enchantedCreatureDealsCombatDamageToOpponent, CardType.ENCHANTMENT,
+                        TriggerRouteRecordTest::equippedCreatureDealsCombatDamageToPlayer, CardSubtype.AURA),
+                watch("deals combat damage to an opponent", "dealsCombatDamageToOpponent",
+                        Triggers::dealsCombatDamageToOpponent, CardType.CREATURE,
+                        TriggerRouteRecordTest::fixturesDealCombatDamageToPlayer),
                 watch("own enters", "enters", () -> Triggers.enters(ObjectRelation.THIS), CardType.CREATURE,
                         TriggerRouteRecordTest::fixturesEnter),
                 watch("own enters, cast with its costs paid", "enters", () -> Triggers.enters(ObjectRelation.THIS),
@@ -570,7 +578,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
                 watch("equipped creature deals combat damage", "equippedCreatureDealsCombatDamage", Triggers::equippedCreatureDealsCombatDamage,
                         CardType.ARTIFACT, TriggerRouteRecordTest::equippedCreatureDealsCombatDamageToPlayer,
                         CardSubtype.EQUIPMENT),
-                watch("equipped creature deals combat damage to a player, as the Equipment's trigger", "equippedCreatureDealsCombatDamageToPlayer",
+                watch("equipped creature deals combat damage to a player", "equippedCreatureDealsCombatDamageToPlayer",
                         Triggers::equippedCreatureDealsCombatDamageToPlayer, CardType.ARTIFACT,
                         TriggerRouteRecordTest::equippedCreatureDealsCombatDamageToPlayer, CardSubtype.EQUIPMENT),
                 watch("a creature deals combat damage to a player", "creatureDealsCombatDamageToPlayer", Triggers::creatureDealsCombatDamageToPlayer,
@@ -737,9 +745,6 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         "creatureYouControlDealsDamageToPlayerOrPlaneswalker",
                         Triggers::creatureYouControlDealsDamageToPlayerOrPlaneswalker, CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
-                watch("enchanted creature deals combat damage to a player", "dealsCombatDamageToPlayer", Triggers::dealsCombatDamageToPlayer,
-                        CardType.ENCHANTMENT, TriggerRouteRecordTest::equippedCreatureDealsCombatDamageToPlayer,
-                        CardSubtype.AURA),
                 watch("enchanted creature deals damage", "enchantedCreatureDealsDamage", Triggers::enchantedCreatureDealsDamage,
                         CardType.ENCHANTMENT, TriggerRouteRecordTest::equippedCreatureDealsCombatDamageToPlayer,
                         CardSubtype.AURA),
@@ -757,8 +762,6 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         CardType.ENCHANTMENT, TriggerRouteRecordTest::opponentCreatureAttacks),
                 watch("you attack a player or planeswalker", "youAttackPlayerOrPlaneswalker", Triggers::youAttackPlayerOrPlaneswalker,
                         CardType.ENCHANTMENT, TriggerRouteRecordTest::anotherCreatureAttacks),
-                watch("deals combat damage to a blocking creature", "dealsCombatDamageToBlockingCreature", Triggers::dealsCombatDamageToBlockingCreature,
-                        CardType.CREATURE, TriggerRouteRecordTest::fixturesAreDealtCombatDamage),
                 watch("deals combat damage to a player or battle", "dealsCombatDamageToPlayerOrBattle", Triggers::dealsCombatDamageToPlayerOrBattle,
                         CardType.CREATURE, TriggerRouteRecordTest::fixturesDealCombatDamageToPlayer),
                 watch("a creature you control deals combat damage to a player or battle", "creatureYouControlDealsCombatDamageToPlayerOrBattle",
@@ -1885,22 +1888,43 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         }),
                 watch("this blocks two or more creatures", "blocksTwoOrMore", Triggers::blocksTwoOrMore,
                         CardType.CREATURE, TriggerRouteRecordTest::fixturesBlockTwo),
-                watch("a creature with the same name deals combat damage to a player",
-                        "creatureWithSameNameDealsCombatDamageToPlayer",
-                        Triggers::creatureWithSameNameDealsCombatDamageToPlayer, CardType.CREATURE,
-                        TriggerRouteRecordTest::fixturesDealCombatDamageToPlayer),
-                watch("goaded creatures deal combat damage to an opponent",
-                        "goadedCreaturesDealCombatDamageToOpponent",
-                        Triggers::goadedCreaturesDealCombatDamageToOpponent, CardType.ENCHANTMENT,
+                watch("a creature deals combat damage to enchanted player",
+                        "creatureDealsCombatDamageToEnchantedPlayer",
+                        Triggers::creatureDealsCombatDamageToEnchantedPlayer, CardType.ENCHANTMENT,
                         (test, cards) -> {
-                            test.fixturePermanents(cards);
-                            Permanent goaded = test.addCreatureReady(test.player1, card("Goaded", CardType.CREATURE));
-                            goaded.setAttacking(true);
-                            test.gd.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), "Goad", null,
-                                    test.player1.getId(), new GoadTargetCreatureUntilNextTurnEffect(), goaded.getId(),
-                                    null, null, Duration.UNTIL_YOUR_NEXT_TURN, 0));
+                            for (Card card : cards) {
+                                card.setEnchantPlayer(true);
+                                test.harness.addToBattlefieldAndReturn(test.player1, card)
+                                        .setAttachedTo(test.player2.getId());
+                            }
+                            test.rememberPermanents();
+                            test.addCreatureReady(test.player1, new GrizzlyBears()).setAttacking(true);
                             test.harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> test.resolveCombat());
-                        }),
+                        }, CardSubtype.AURA),
+                watch("a creature you control deals combat damage to an opponent", "creatureYouControlDealsCombatDamageToOpponent",
+                        Triggers::creatureYouControlDealsCombatDamageToOpponent, CardType.ENCHANTMENT,
+                        TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
+                watch("creatures you control deal combat damage to a player", "creaturesYouControlDealCombatDamageToPlayer",
+                        Triggers::creaturesYouControlDealCombatDamageToPlayer, CardType.ENCHANTMENT,
+                        TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
+                watch("creatures you control deal combat damage to one or more players", "creaturesYouControlDealCombatDamageToPlayers",
+                        Triggers::creaturesYouControlDealCombatDamageToPlayers, CardType.ENCHANTMENT,
+                        TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
+                watch("creatures you control deal combat damage to your opponents", "creaturesYouControlDealCombatDamageToOpponents",
+                        Triggers::creaturesYouControlDealCombatDamageToOpponents, CardType.ENCHANTMENT,
+                        TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
+                watch("creatures you control deal combat damage to a player or battle", "creaturesYouControlDealCombatDamageToPlayerOrBattle",
+                        Triggers::creaturesYouControlDealCombatDamageToPlayerOrBattle, CardType.ENCHANTMENT,
+                        TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
+                watch("creatures deal combat damage to your opponents", "creaturesDealCombatDamageToOpponents",
+                        Triggers::creaturesDealCombatDamageToOpponents, CardType.ENCHANTMENT,
+                        TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
+                watch("creatures deal combat damage to you", "creaturesDealCombatDamageToYou",
+                        Triggers::creaturesDealCombatDamageToYou, CardType.ENCHANTMENT,
+                        TriggerRouteRecordTest::opponentCreatureDealsCombatDamageToYou),
+                watch("creatures deal combat damage to an opponent", "creaturesDealCombatDamageToOpponent",
+                        Triggers::creaturesDealCombatDamageToOpponent, CardType.ENCHANTMENT,
+                        TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
                 watch("creatures you control deal combat damage to an opponent",
                         "creaturesYouControlDealCombatDamageToOpponent",
                         Triggers::creaturesYouControlDealCombatDamageToOpponent, CardType.EMBLEM,

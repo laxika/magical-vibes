@@ -30,7 +30,7 @@ import java.util.Objects;
  *                                     (Hostage Taker); the permission belongs to that player, not
  *                                     to whoever controls the source later
  * @param permanents what is exiled; it declares the target ({@code target()} by default), or is what was chosen
- *                   ({@link #chosen()})
+ *                   ({@link #chosen()}) or triggered the ability ({@link #triggering()})
  */
 public record ExileTargetPermanentUntilSourceLeavesEffect(boolean imprint,
                                                           PermanentPredicate targetPredicate,
@@ -42,9 +42,11 @@ public record ExileTargetPermanentUntilSourceLeavesEffect(boolean imprint,
 
     public ExileTargetPermanentUntilSourceLeavesEffect {
         Objects.requireNonNull(permanents, "permanents");
-        if (!permanents.declaresTarget() && !(permanents instanceof PermanentSubject.ThisWay thisWay
-                && thisWay.kind() == StepKind.CHOOSE && targetPredicate == null)) {
-            throw new IllegalArgumentException("The exile names its target or what was chosen: " + permanents);
+        if (!permanents.declaresTarget() && (targetPredicate != null
+                || !(permanents instanceof PermanentSubject.Triggering)
+                && !(permanents instanceof PermanentSubject.ThisWay thisWay && thisWay.kind() == StepKind.CHOOSE))) {
+            throw new IllegalArgumentException("The exile names its target, the triggering permanent or what was "
+                    + "chosen: " + permanents);
         }
     }
 
@@ -104,6 +106,12 @@ public record ExileTargetPermanentUntilSourceLeavesEffect(boolean imprint,
     public static ExileTargetPermanentUntilSourceLeavesEffect chosen() {
         return new ExileTargetPermanentUntilSourceLeavesEffect(false, null, false, false, false,
                 Subjects.thisWay(StepKind.CHOOSE));
+    }
+
+    /** "Exile that creature until this leaves the battlefield": the permanent the trigger event was about, no target. */
+    public static ExileTargetPermanentUntilSourceLeavesEffect triggering() {
+        return new ExileTargetPermanentUntilSourceLeavesEffect(false, null, false, false, false,
+                Subjects.triggering());
     }
 
     @Override

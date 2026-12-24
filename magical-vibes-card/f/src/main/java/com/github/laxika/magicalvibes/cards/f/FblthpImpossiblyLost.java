@@ -21,8 +21,8 @@ public class FblthpImpossiblyLost extends Card {
         // step however many opponents were dealt it; "during your turn" is part of the trigger event.
         // The win is checked while the ability resolves, before the state-based action for drawing from an empty
         // library would be performed.
-        addTrigger(Triggers.creatureDealsCombatDamageToOpponent(),
-                TriggerOptions.ONE_OR_MORE.withEventCondition(new ControllerTurn()),
+        addTrigger(Triggers.creaturesDealCombatDamageToOpponents(),
+                TriggerOptions.DEFAULT.withEventCondition(new ControllerTurn()),
                 new DrawCardEffect(2),
                 new ConditionalEffect(new NotCondition(new CardsInLibraryAtLeast(1)), new WinGameEffect()),
                 ShuffleTargetPermanentIntoLibraryEffect.of(Subjects.source()));

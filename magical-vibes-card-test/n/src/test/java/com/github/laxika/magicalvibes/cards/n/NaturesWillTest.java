@@ -107,7 +107,7 @@ class NaturesWillTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
         assertThat(gd.gameLog.stream()
-                .filter(log -> log.plainText().contains("Nature's Will's triggered ability goes on the stack")))
+                .filter(log -> log.plainText().contains("Nature's Will's ability triggers")))
                 .hasSize(1);
     }
 

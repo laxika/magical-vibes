@@ -174,13 +174,16 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
 
     /**
      * Rejects "for the first time each turn" ({@link TriggerLimit#FIRST_TIME_EACH_TURN}) on an ability with a trigger
-     * other than a zone change, a combat event, "this becomes the target of a spell or ability" or "one or more +1/+1
-     * counters are put on this": only the token-creation and land-to-graveyard collectors of the trigger pipeline, the
-     * "whenever you attack" and "whenever this creature attacks" collectors and those two events' collectors read it.
+     * other than a zone change, a combat event, "this deals combat damage to a player", "this becomes the target of a
+     * spell or ability" or "one or more +1/+1 counters are put on this": only the token-creation and land-to-graveyard
+     * collectors of the trigger pipeline, the "whenever you attack" and "whenever this creature attacks" collectors and
+     * those three events' matchers read it.
      */
     private static void requireFirstTimeReader(List<TriggerCondition> conditions, TriggerOptions options) {
         if (options.limit() == TriggerLimit.FIRST_TIME_EACH_TURN && conditions.stream().map(TriggerCondition::trigger)
                 .anyMatch(trigger -> !(trigger instanceof ZoneChangeTrigger) && !(trigger instanceof CombatTrigger)
+                        && !trigger.equals(Triggers.dealsCombatDamageToPlayer())
+                        && !trigger.equals(Triggers.dealtDamage())
                         && !trigger.equals(Triggers.becomesTargetOfSpellOrAbility())
                         && !trigger.equals(Triggers.plusOneCountersPutOnThis()))) {
             throw new IllegalArgumentException("No collector of " + conditions + " reads " + options.limit());
@@ -190,9 +193,8 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
     /**
      * Rejects a multiplicity none of {@code conditions}' events has: "each source" is a damage event's (CR 603.2c),
      * "each blocker" "becomes blocked"'s (CR 509.3d), and among the combat events "one or more" is that of "blocks" once
-     * each combat (CR 509.3a), "becomes blocked", "a creature you control (or with the same name as this) deals combat
-     * damage to a player [or battle, or planeswalker]", "a creature deals combat damage to you" and "a creature deals
-     * combat damage to one of your opponents" (once for the combat damage step), the combat collectors that read it; no damage collector reads it (the "one or more" damage events are events of their own),
+     * each combat (CR 509.3a) and "becomes blocked", the combat collectors that read it; no damage trigger does (how
+     * often it triggers is part of it, {@link DamageDealtTrigger.Per}),
      * no counter collector does (a counter event is once for each permanent, or once for each counter, by its own
      * event), no becomes-the-target collector does ("one or more creatures you control become the target of an
      * activated ability" is an event of its own), and no library, draw or discard collector does ("whenever you discard
@@ -271,10 +273,7 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
     /** Whether the collectors of {@code trigger} read "one or more", as {@link #requireReadableMultiplicity} says. */
     private static boolean readsOneOrMore(CombatTrigger trigger) {
         return switch (trigger.event()) {
-            case BLOCKS, BECOMES_BLOCKED, COMBAT_DAMAGE_TO_YOU, COMBAT_DAMAGE_TO_OPPONENT -> true;
-            case COMBAT_DAMAGE_TO_PLAYER, COMBAT_DAMAGE_TO_PLAYER_OR_BATTLE ->
-                    trigger.relation() == ObjectRelation.YOU_CONTROL
-                            || trigger.equals(Triggers.creatureWithSameNameDealsCombatDamageToPlayer());
+            case BLOCKS, BECOMES_BLOCKED -> true;
             default -> false;
         };
     }

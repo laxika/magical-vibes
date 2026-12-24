@@ -18,8 +18,8 @@ import java.util.Set;
 public class Paliano extends Card {
 
     public Paliano() {
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer(),
-                TriggerOptions.ONE_OR_MORE.withInterveningIf(new NoMonarch()),
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer(),
+                TriggerOptions.DEFAULT.withInterveningIf(new NoMonarch()),
                 new BecomeMonarchEffect());
 
         addTrigger(Triggers.chaosEnsues(),

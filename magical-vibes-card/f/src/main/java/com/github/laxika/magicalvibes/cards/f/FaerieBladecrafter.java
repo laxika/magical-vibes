@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "WOC", collectorNumber = "14")
@@ -20,9 +19,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class FaerieBladecrafter extends Card {
 
     public FaerieBladecrafter() {
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
+        addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayer()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.FAERIE)),
-                TriggerOptions.ONE_OR_MORE,
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
         addTrigger(Triggers.dies(ObjectRelation.THIS), SequenceEffect.of(
                 new LoseLifeEffect(new EventValue(), Subjects.eachOpponent()),

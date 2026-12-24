@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.effect.LookAtHandEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 
@@ -30,9 +29,8 @@ public class TheRavensWarning extends Card {
                 new GainLifeEffect(2));
 
         addTrigger(Triggers.chapter(2), new RegisterGlobalTriggeredAbilityEffect(new TriggeredAbility(
-                Triggers.creatureYouControlDealsCombatDamageToPlayer()
-                        .withFilter(new PermanentHasKeywordPredicate(Keyword.FLYING)),
-                TriggerOptions.ONE_OR_MORE, new LookAtHandEffect(), new DrawCardEffect(1))));
+                Triggers.creaturesYouControlDealCombatDamageToPlayer()
+                        .withFilter(new PermanentHasKeywordPredicate(Keyword.FLYING)), new LookAtHandEffect(), new DrawCardEffect(1))));
 
         addTrigger(Triggers.chapter(3), SearchOutsideGameForCardToHandEffect.onTopOfLibrary());
     }

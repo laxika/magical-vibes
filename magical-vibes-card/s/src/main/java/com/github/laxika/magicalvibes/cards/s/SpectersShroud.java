@@ -13,7 +13,7 @@ public class SpectersShroud extends Card {
 
     public SpectersShroud() {
         addStaticEffect(new StaticBoostEffect(1, 0, Subjects.attachedCreature()));
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(),
                 new DiscardEffect(1, Subjects.targetPlayer()));
         addActivatedAbility(new EquipActivatedAbility("{1}"));
     }

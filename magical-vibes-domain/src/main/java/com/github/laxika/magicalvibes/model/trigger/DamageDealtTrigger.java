@@ -89,7 +89,13 @@ public record DamageDealtTrigger(Source source, Recipient recipient, DamageKind 
     }
 
     /** Which player is dealt the damage. */
-    public enum DamagedPlayer { YOU, OPPONENT, ANY, ENCHANTED }
+    public enum DamagedPlayer {
+        YOU, OPPONENT, ANY, ENCHANTED,
+        /** The owner of the source: "whenever a creature deals combat damage to its owner". */
+        SOURCE_OWNER,
+        /** The player a delayed ability is about (CR 603.7c): "deals combat damage to that player this turn". */
+        THAT_PLAYER
+    }
 
     /**
      * Which permanents and players the damage must be dealt to.

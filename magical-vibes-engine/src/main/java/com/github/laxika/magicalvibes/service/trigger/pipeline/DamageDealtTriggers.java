@@ -9,8 +9,10 @@ import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.DamageMatch.DamageKind;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsBattlePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
@@ -18,6 +20,7 @@ import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent;
 import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent.Hit;
 import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent.ToPermanent;
 import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent.ToPlayer;
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger;
 import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
 import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Per;
@@ -25,6 +28,7 @@ import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient
 import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Source;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
+import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
@@ -77,10 +81,18 @@ public class DamageDealtTriggers {
         OWN_TO_CREATURE(Phase.HIT), TO_YOU(Phase.HIT), YOUR_SOURCES_TO_PLAYER(Phase.HIT), ONE_OR_MORE(Phase.HIT),
         CREATURE_TO_YOU_OR_YOURS(Phase.HIT), OWN_TO_PLAYER(Phase.HIT), ATTACHED_TO_PLAYER(Phase.HIT),
 
+        // Those of a trigger that names a source of combat damage only.
+        COMBAT_OWN_TO_EITHER(Phase.HIT), COMBAT_ATTACHED_TO_EITHER(Phase.HIT), COMBAT_TO_BATTLE(Phase.HIT),
+        COMBAT_OWN_TO_CREATURE(Phase.HIT), COMBAT_OWN_TO_PLAYER(Phase.HIT), COMBAT_ATTACHED_TO_PLAYER(Phase.HIT),
+        COMBAT_TO_ENCHANTED_PLAYER(Phase.HIT), COMBAT_YOURS_TO_PLAYER(Phase.HIT), COMBAT_ANY_TO_PLAYER(Phase.HIT),
+        COMBAT_TO_OWNER(Phase.HIT), COMBAT_TO_YOU(Phase.HIT),
+
         ENCHANTED_PLAYER(Phase.RECIPIENT), YOU(Phase.RECIPIENT), OPPONENT(Phase.RECIPIENT), PLAYER(Phase.RECIPIENT),
         YOU_OR_YOUR_PERMANENT(Phase.RECIPIENT), PERMANENT_YOU_CONTROL(Phase.RECIPIENT),
         WATCHED_BY_SOURCE(Phase.RECIPIENT), ATTACHED(Phase.RECIPIENT), THIS(Phase.RECIPIENT),
         OPPONENTS_PERMANENT(Phase.RECIPIENT), ANY_PERMANENT(Phase.RECIPIENT), EXCESS(Phase.RECIPIENT),
+
+        COMBAT_OWN_DEALS(Phase.SOURCE), COMBAT_YOURS_DEALS(Phase.SOURCE), COMBAT_ATTACHED_DEALS(Phase.SOURCE),
 
         ATTACHED_DEALS(Phase.SOURCE), SPELL_DEALS(Phase.SOURCE), SOURCE_DEALS(Phase.SOURCE), OWN_DEALS(Phase.SOURCE),
         OPPONENTS_TO_YOU_OR_YOURS(Phase.SOURCE);
@@ -96,6 +108,12 @@ public class DamageDealtTriggers {
             Recipient recipient = trigger.recipient();
             if (trigger.excess()) {
                 return EXCESS;
+            }
+            if (trigger.kind() == DamageKind.COMBAT && source.named()) {
+                Watch combat = ofCombat(trigger, hit);
+                if (combat != null) {
+                    return combat;
+                }
             }
             boolean perSource = trigger.per() == Per.SOURCE;
             if (!source.named() && !perSource || recipient.player() == null
@@ -131,6 +149,32 @@ public class DamageDealtTriggers {
                     : attached ? ATTACHED_TO_CREATURE : own ? OWN_TO_CREATURE : TO_CREATURE;
         }
 
+        /** The watch of a trigger on combat damage alone by a source it names, or {@code null} when any damage's fits it. */
+        private static Watch ofCombat(DamageDealtTrigger trigger, Hit hit) {
+            ObjectRelation relation = trigger.source().relation();
+            Recipient recipient = trigger.recipient();
+            boolean own = relation == ObjectRelation.THIS;
+            boolean attached = relation == ObjectRelation.ENCHANTED || relation == ObjectRelation.EQUIPPED;
+            if (recipient.equals(Recipient.ANYTHING)) {
+                return own ? COMBAT_OWN_DEALS : attached ? COMBAT_ATTACHED_DEALS : COMBAT_YOURS_DEALS;
+            }
+            if (recipient.player() != null && recipient.relation() != null && (own || attached)) {
+                return own ? COMBAT_OWN_TO_EITHER : COMBAT_ATTACHED_TO_EITHER;
+            }
+            if (hit instanceof ToPlayer) {
+                return switch (recipient.player()) {
+                    case YOU -> COMBAT_TO_YOU;
+                    case SOURCE_OWNER -> COMBAT_TO_OWNER;
+                    case ENCHANTED -> COMBAT_TO_ENCHANTED_PLAYER;
+                    case OPPONENT, ANY, THAT_PLAYER -> own ? COMBAT_OWN_TO_PLAYER
+                            : attached ? COMBAT_ATTACHED_TO_PLAYER
+                            : relation == ObjectRelation.YOU_CONTROL ? COMBAT_YOURS_TO_PLAYER : COMBAT_ANY_TO_PLAYER;
+                };
+            }
+            return recipient.permanent() instanceof PermanentIsBattlePredicate ? COMBAT_TO_BATTLE
+                    : own ? COMBAT_OWN_TO_CREATURE : null;
+        }
+
         private static Watch ofRecipient(TriggerCandidate candidate, DamageDealtTrigger trigger) {
             Recipient recipient = trigger.recipient();
             if (recipient.player() != null) {
@@ -138,7 +182,7 @@ public class DamageDealtTriggers {
                     case ENCHANTED -> ENCHANTED_PLAYER;
                     case YOU -> recipient.relation() == null ? YOU : YOU_OR_YOUR_PERMANENT;
                     case OPPONENT -> OPPONENT;
-                    case ANY -> PLAYER;
+                    case ANY, SOURCE_OWNER, THAT_PLAYER -> PLAYER;
                 };
             }
             return switch (recipient.relation()) {
@@ -270,6 +314,9 @@ public class DamageDealtTriggers {
                     case YOU -> playerId.equals(controllerId);
                     case OPPONENT -> !playerId.equals(controllerId);
                     case ENCHANTED -> source != null && playerId.equals(source.getAttachedTo());
+                    case SOURCE_OWNER -> playerId.equals(ownerOfSource(gameData, hit));
+                    case THAT_PLAYER -> candidate.delayed() != null
+                            && playerId.equals(candidate.delayed().watchedPlayerId());
                     case ANY -> true;
                 };
                 yield related && (recipient.playerFilter() == null || targetLegalityService.matchesPlayerPredicate(
@@ -303,6 +350,14 @@ public class DamageDealtTriggers {
                     : candidate.delayed().sourcePermanentId();
         }
         return candidate.sourcePermanent() == null ? null : candidate.sourcePermanent().getId();
+    }
+
+    /** The owner of the source of {@code hit}: of a commander, the player whose commander it is. */
+    private static UUID ownerOfSource(GameData gameData, Hit hit) {
+        Permanent source = hit.sourcePermanent();
+        return source == null ? gameData.ownerOf(hit.sourceCard()) : gameData.playerCommanders.keySet().stream()
+                .filter(playerId -> gameData.isCommanderOf(playerId, source)).findFirst()
+                .orElseGet(() -> gameData.ownerOf(source.getCard()));
     }
 
     /** Whether {@code spell} is an instant or sorcery spell that targets {@code permanent} and nothing else. */
@@ -376,6 +431,10 @@ public class DamageDealtTriggers {
     private void put(GameData gameData, Match match) {
         TriggerCandidate candidate = match.candidate();
         List<Hit> hits = match.hits();
+        if (candidate.ability().options().limit() == TriggerLimit.FIRST_TIME_EACH_TURN
+                && !firstTimeThisTurn(gameData, match)) {
+            return;
+        }
         Hit first = hits.getFirst();
         int damage = hits.stream().mapToInt(hit -> amount(match.trigger(), hit)).reduce(0, SaturatingMath::add);
         // Of damage by several sources, "that source" and "that source's controller" are what they all share, if anything.
@@ -398,6 +457,10 @@ public class DamageDealtTriggers {
         Permanent asDamaged = match.watch() == Watch.THIS ? lastKnown(gameData, source) : null;
         ObjectRelation relation = match.trigger().source().relation();
         boolean attached = relation == ObjectRelation.ENCHANTED || relation == ObjectRelation.EQUIPPED;
+        // "One or more creatures": "them" and "each of them" are all of them.
+        List<UUID> sourceIds = match.trigger().source().named()
+                && (match.trigger().per() == Per.RECIPIENT || match.trigger().per() == Per.EVENT)
+                ? hits.stream().map(Hit::sourceId).filter(Objects::nonNull).distinct().toList() : List.of();
         UUID damagedPlayerId = match.trigger().per() != Per.SOURCE && first instanceof ToPlayer toPlayer
                 ? toPlayer.playerId() : null;
         TriggerRecord record = entry -> {
@@ -423,6 +486,7 @@ public class DamageDealtTriggers {
                 damagedRecord.stamp(entry);
                 return;
             }
+            entry.setTriggeringPermanentIds(sourceIds);
             entry.setTriggeringPermanentId(sourceId);
             entry.setTriggeringPermanentControllerId(sourceControllerId);
             if (dealer != null) {
@@ -434,6 +498,18 @@ public class DamageDealtTriggers {
                 .withLimitCreature(sourceId))) {
             gameLogService.append(gameData, GameLog.abilityTriggers(card));
         }
+    }
+
+    /**
+     * Whether damage as {@code match}'s ability watches ("this deals combat damage to a player", "this is dealt
+     * damage") wasn't dealt before this event this turn, whether or not the source had the ability then.
+     */
+    private static boolean firstTimeThisTurn(GameData gameData, Match match) {
+        List<Hit> hits = match.hits();
+        return DamageHistory.sum(gameData.turnHistory(), match.watch() == Watch.THIS
+                ? DamageHistory.toPermanent(hits.getFirst().recipientId())
+                : DamageHistory.by(hits.getFirst().sourceId()).and(DamageHistory.toAnyPlayer()).and(DamageHistory.combat()))
+                <= hits.stream().mapToInt(Hit::damage).reduce(0, SaturatingMath::add);
     }
 
     /**

@@ -22,7 +22,7 @@ public class Elbrus extends Card {
         // When equipped creature deals combat damage to a player, unattach Elbrus, then transform it.
         // (The unattach is handled in AnimationResolutionService.resolveTransformSelf: an attached
         // Equipment transforming into a non-Equipment becomes unattached.)
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), new TransformSelfEffect());
+        addTrigger(Triggers.equippedCreatureDealsCombatDamageToPlayer(), new TransformSelfEffect());
 
         // Equip {1}
         addActivatedAbility(new EquipActivatedAbility("{1}"));

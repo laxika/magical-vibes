@@ -18,7 +18,7 @@ public class CurseOfHospitality extends Card {
                 Keyword.TRAMPLE,
                 Subjects.allCreatures(),
                 new PermanentIsAttackingEnchantedPlayerPredicate()));
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+        addTrigger(Triggers.creatureDealsCombatDamageToEnchantedPlayer(),
                 new ExileTopCardMayPlayThisTurnEffect(1, false)
                         .fromLibraryOf(Subjects.triggeringPlayer())
                         .playableBy(Subjects.controllerOf(Subjects.triggering()))

@@ -21,8 +21,7 @@ public class UndercityReaches extends Card {
                 "Draw a card?",
                 null,
                 MayChoicePlayer.TRIGGERING_PERMANENT_CONTROLLER);
-        addTrigger(Triggers.creatureDealsCombatDamageToYou(), draw);
-        addTrigger(Triggers.creatureDealsCombatDamageToOpponent(), draw);
+        addTrigger(Triggers.creatureDealsCombatDamageToPlayer(), draw);
         addTrigger(Triggers.chaosEnsues(),
                 new GrantNoMaximumHandSizeEffect(Duration.PERMANENT));
     }
