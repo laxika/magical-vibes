@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.cards.b.BlightsteelColossus;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
@@ -36,7 +37,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({GrizzlyBears.class, Humility.class, KalitasTraitorOfGhet.class, RestInPeace.class,
+@CardUsed({BlightsteelColossus.class, GrizzlyBears.class, Humility.class, KalitasTraitorOfGhet.class, RestInPeace.class,
         Unsummon.class, WheelOfSunAndMoon.class})
 class ZoneMoveReplacementServiceTest extends BaseCardTest {
 
@@ -99,6 +100,22 @@ class ZoneMoveReplacementServiceTest extends BaseCardTest {
         harness.inMutationScope(() -> bears.setCounterCount(CounterType.FINALITY, 1));
 
         assertThat(destinations(bears, Destination.graveyard())).containsExactly(Destination.exile());
+    }
+
+    @Test
+    @DisplayName("A card that reveals itself and is shuffled into the library is logged as revealed, one exiled after all isn't")
+    void ownShuffleRevealsTheCard() {
+        Permanent colossus = harness.addToBattlefieldAndReturn(player1, new BlightsteelColossus());
+
+        MoveOutcome shuffled = outcomes(colossus, Destination.graveyard()).getFirst();
+        assertThat(ZoneMoveReplacementService.logLine(colossus.getCard(), Zone.GRAVEYARD, shuffled).plainText())
+                .isEqualTo("Blightsteel Colossus is revealed and shuffled into its owner's library instead of being put into"
+                        + " a graveyard.");
+
+        colossus.setExileIfLeavesBattlefield(true);
+        List<MoveOutcome> outcomes = outcomes(colossus, Destination.graveyard());
+        assertThat(outcomes).extracting(MoveOutcome::destination).containsExactly(Destination.exile());
+        assertThat(outcomes.getFirst().riders()).isEmpty();
     }
 
     @Test

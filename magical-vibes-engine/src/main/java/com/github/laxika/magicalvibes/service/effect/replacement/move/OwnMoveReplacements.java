@@ -121,7 +121,7 @@ class OwnMoveReplacements extends ZoneMoveCandidateSource {
             into.add(MoveReplacement.exile("Own:exile"));
         } else if (effect instanceof ShuffleIntoLibraryReplacementEffect) {
             into.add(new MoveReplacement("Own:shuffle", "Shuffle it into its owner's library",
-                    Destination.libraryToShuffle()));
+                    Destination.libraryToShuffle(), new MoveRider.Revealed()));
         }
     }
 

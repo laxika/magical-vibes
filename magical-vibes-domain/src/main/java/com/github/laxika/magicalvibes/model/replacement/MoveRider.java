@@ -26,6 +26,14 @@ public sealed interface MoveRider {
         }
     }
 
+    /** "Reveal it and shuffle it into its owner's library instead." */
+    record Revealed() implements MoveRider {
+        @Override
+        public boolean aboutTheCard() {
+            return true;
+        }
+    }
+
     /** "Exile it instead. Return it to the battlefield at the beginning of the next end step." */
     record ReturnAtNextEndStep() implements MoveRider {
         @Override

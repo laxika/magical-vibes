@@ -447,6 +447,7 @@ public class PermanentRemovalService {
                         replacement, outcome.destination() instanceof Destination.Exile);
                 case MoveRider.ReturnAtNextEndStep ignored -> returnAtNextEndStep(gameData, target, controllerId);
                 case MoveRider.Counters ignored -> { }
+                case MoveRider.Revealed ignored -> { }
                 case MoveRider.InHandUntilOwnersNextTurn ignored -> { }
                 case MoveRider.Rebound ignored -> throw onlyOfASpell(rider);
                 case MoveRider.Plotted ignored -> throw onlyOfASpell(rider);

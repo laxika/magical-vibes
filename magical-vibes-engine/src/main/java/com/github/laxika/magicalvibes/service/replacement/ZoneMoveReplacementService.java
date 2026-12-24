@@ -134,6 +134,9 @@ public class ZoneMoveReplacementService {
         if (!outcome.riders(MoveRider.Plotted.class).isEmpty()) {
             done += " and becomes plotted";
         }
+        if (!outcome.riders(MoveRider.Revealed.class).isEmpty()) {
+            done = "revealed and " + done;
+        }
         return GameLog.cardThen(card, " is " + done + " instead of " + switch (intended) {
             case GRAVEYARD -> "being put into a graveyard";
             case HAND -> "returning to hand";
