@@ -162,7 +162,8 @@ class ObNixilisTheAdversaryTest extends BaseCardTest {
         addReadyOb(player1, 3);
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.performUntapStep(player1);
+        harness.beginTurnOf(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         Forest discarded = new Forest();
         harness.setHand(player2, List.of(discarded));
         harness.setLife(player1, 10);

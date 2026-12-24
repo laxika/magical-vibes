@@ -141,7 +141,7 @@ class KayaTheInexorableTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.activateAbility(player1, battlefieldIndex(kaya), 0, null, creature.getId());
         resolveAllTriggers();
-        harness.performUntapStep(player1);
+        harness.beginTurnOf(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.activateAbility(player1, battlefieldIndex(kaya), 0, null, creature.getId());
         resolveAllTriggers();

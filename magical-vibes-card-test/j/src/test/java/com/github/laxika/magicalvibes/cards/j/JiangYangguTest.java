@@ -61,7 +61,7 @@ class JiangYangguTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        harness.performUntapStep(player1);
+        harness.beginTurnOf(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.activateAbility(player1, 0, 1, null, null);
@@ -156,7 +156,7 @@ class JiangYangguTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         Permanent originalMowu = findPermanent(player1, "Mowu");
-        harness.performUntapStep(player1);
+        harness.beginTurnOf(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.activateAbility(player1, 0, 1, null, null);
