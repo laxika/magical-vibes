@@ -1,16 +1,18 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -46,13 +48,18 @@ public class ResolvingEntryChoiceContinuation implements PermanentChoiceContinua
         StackEntry entry = gameData.pendingEffectResolutionEntry;
         if (context instanceof PermanentChoiceContext.BackdraftPlayerChoice) {
             entry.setTargetId(chosenId);
-            List<UUID> sorceries = gameData.getSpellsCastThisTurn(chosenId).stream()
-                    .filter(card -> card.hasType(CardType.SORCERY))
-                    .map(Card::getId).distinct().toList();
+            // A card cast twice was two spells (CR 400.7), each with an id of its own.
+            Map<UUID, SpellEvent.Cast> casts = CastHistory.castsById(gameData.turnHistory(), chosenId);
+            List<UUID> sorceries = casts.entrySet().stream()
+                    .filter(cast -> cast.getValue().spellCard().hasType(CardType.SORCERY))
+                    .map(Map.Entry::getKey).toList();
             if (sorceries.size() > 1) {
+                boolean castAgain = sorceries.stream().map(id -> casts.get(id).spellCard().getId()).distinct().count()
+                        < sorceries.size();
                 playerInputService.beginPermanentChoice(gameData, player.getId(), sorceries,
                         new PermanentChoiceContext.BackdraftSorceryChoice(),
-                        "Backdraft — Choose the sorcery whose damage to use.");
+                        "Backdraft — Choose the sorcery whose damage to use."
+                                + (castAgain ? " They are shown in the order they were cast." : ""));
                 return Epilogue.NONE;
             }
             entry.setChosenPermanentId(sorceries.getFirst());

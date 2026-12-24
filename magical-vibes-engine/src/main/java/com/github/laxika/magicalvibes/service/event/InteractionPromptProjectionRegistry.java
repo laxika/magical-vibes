@@ -20,6 +20,8 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.networking.message.AttackTarget;
 import com.github.laxika.magicalvibes.networking.message.AvailableAttackersMessage;
 import com.github.laxika.magicalvibes.networking.message.AvailableBlockersMessage;
@@ -41,6 +43,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -1551,7 +1554,9 @@ public class InteractionPromptProjectionRegistry {
                     .filter(card -> card.getId().equals(id))
                     .findFirst()
                     .or(() -> spellCastThisTurnGone(gameData, id))
-                    .ifPresent(card -> cards.add(cardViewFactory.create(card)));
+                    // A further cast of a card already cast this turn has an id of its own.
+                    .ifPresent(card -> cards.add(card.getId().equals(id) ? cardViewFactory.create(card)
+                            : cardViewFactory.create(card).toBuilder().id(id).build()));
         }
         return InteractionPromptMessage.permanentPick(
                 shownIds, cards, interaction.validPlayerIds(),
@@ -1559,16 +1564,17 @@ public class InteractionPromptProjectionRegistry {
     }
 
     /**
-     * The spell with the card id {@code id} that was cast this turn and is no longer on the stack, wherever its card is
-     * now (a sorcery returned to its owner's hand by its buyback): every player saw it cast.
+     * The spell cast this turn as {@code id} ({@link CastHistory#castsById}) that is no longer on the stack, wherever
+     * its card is now (a sorcery returned to its owner's hand by its buyback): every player saw it cast.
      */
     private static Optional<Card> spellCastThisTurnGone(GameData gameData, UUID id) {
         if (gameData.stack.stream().anyMatch(entry -> entry.getCard().getId().equals(id))) {
             return Optional.empty();
         }
         return gameData.orderedPlayerIds.stream()
-                .flatMap(playerId -> gameData.getSpellsCastThisTurn(playerId).stream())
-                .filter(card -> card.getId().equals(id))
+                .map(playerId -> CastHistory.castsById(gameData.turnHistory(), playerId).get(id))
+                .filter(Objects::nonNull)
+                .map(SpellEvent.Cast::spellCard)
                 .findFirst();
     }
 

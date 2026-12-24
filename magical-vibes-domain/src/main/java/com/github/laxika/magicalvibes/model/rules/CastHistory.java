@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Zone;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -129,6 +131,30 @@ public final class CastHistory {
             return Stream.empty();
         }
         return history.fold(CASTS_BY_CASTER).getOrDefault(playerId, List.of()).stream();
+    }
+
+    /**
+     * The spells {@code playerId} cast, oldest first, by an id of each cast: a card cast again after it changed zones is
+     * another spell (CR 400.7), so the card's id names only its first cast this turn, and every later one has an id of
+     * its own, the same each time it is asked for.
+     */
+    public static Map<UUID, SpellEvent.Cast> castsById(TurnHistory history, UUID playerId) {
+        Map<UUID, Integer> castsOfCard = new HashMap<>();
+        Map<UUID, SpellEvent.Cast> casts = new LinkedHashMap<>();
+        casts(history).forEach(cast -> {
+            UUID cardId = cast.spellCard().getId();
+            UUID castId = castId(cardId, castsOfCard.merge(cardId, 1, Integer::sum));
+            if (cast.castingPlayerId().equals(playerId)) {
+                casts.put(castId, cast);
+            }
+        });
+        return casts;
+    }
+
+    /** The id {@link #castsById} gives the {@code number}th cast this turn of the card {@code cardId}. */
+    static UUID castId(UUID cardId, int number) {
+        return number <= 1 ? cardId
+                : UUID.nameUUIDFromBytes((cardId + "/" + number).getBytes(StandardCharsets.UTF_8));
     }
 
     /** The latest cast of the card {@code cardId}, or {@code null} when it wasn't cast. */

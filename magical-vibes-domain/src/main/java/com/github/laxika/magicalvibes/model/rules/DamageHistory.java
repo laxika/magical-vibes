@@ -66,6 +66,30 @@ public final class DamageHistory {
         return history.fold(RECORDS).stream().filter(filter);
     }
 
+    /**
+     * The damage the spell cast as {@code castId} ({@link CastHistory#castsById}) dealt. A damage record names a spell by
+     * its card, and a card is one spell at a time, so its damage belongs to the card's latest cast before it. A copy of
+     * a spell wasn't cast (CR 707.10) and shares its original's card id, so its damage isn't counted.
+     */
+    public static int dealtByCastSpell(TurnHistory history, UUID castId) {
+        if (castId == null) {
+            return 0;
+        }
+        Map<UUID, Integer> castsOfCard = new HashMap<>();
+        int[] total = {0};
+        history.events().forEach(event -> {
+            if (event instanceof SpellEvent.Cast cast) {
+                castsOfCard.merge(cast.spellCard().getId(), 1, Integer::sum);
+            } else if (event instanceof DamageRecord damage && damage.source().permanentId() == null
+                    && damage.source().spell() && !damage.source().spellCopy()
+                    && castId.equals(CastHistory.castId(damage.source().id(),
+                    castsOfCard.getOrDefault(damage.source().id(), 0)))) {
+                total[0] = SaturatingMath.add(total[0], damage.amount());
+            }
+        });
+        return total[0];
+    }
+
     /** The total damage of the records matching {@code filter}. */
     public static int sum(TurnHistory history, Predicate<DamageRecord> filter) {
         int total = 0;

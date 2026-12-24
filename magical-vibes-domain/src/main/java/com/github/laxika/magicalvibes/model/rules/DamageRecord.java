@@ -47,7 +47,8 @@ public record DamageRecord(Source source, Recipient recipient, int amount, boole
      * @param colors       its colors as a damage source
      * @param controllerId its controller as it dealt the damage
      * @param entryType    the kind of stack object whose resolution dealt it, or {@code null} for combat damage
-     * @param spellCopy    whether that stack object is a copy of a spell
+     * @param spellCopy    whether that stack object is a copy of a spell that wasn't cast (CR 707.10); a copy of a card that
+     *                     was cast is a spell like any other (CR 707.12)
      * @param spell        whether a spell dealt it: an instant or sorcery spell, or the damage that spell goes on dealing
      * @param commander    whether the source is a commander
      */

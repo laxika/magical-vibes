@@ -5098,10 +5098,7 @@ public class AmountEvaluationService {
         if (targetPlayerId == null || !gameData.playerIds.contains(targetPlayerId)) {
             return 0;
         }
-        UUID sorceryId = ctx.chosenPermanentId();
-        return sorceryId == null ? 0 : DamageHistory.sum(gameData.turnHistory(), DamageHistory.by(sorceryId)
-                .and(damage -> damage.source().permanentId() == null && !damage.source().spellCopy()
-                        && damage.source().entryType() == StackEntryType.SORCERY_SPELL));
+        return DamageHistory.dealtByCastSpell(gameData.turnHistory(), ctx.chosenPermanentId());
     }
 
     private int noncombatDamageDealtToOpponentsThisTurn(GameData gameData, AmountContext ctx) {

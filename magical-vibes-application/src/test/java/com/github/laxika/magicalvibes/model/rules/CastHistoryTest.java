@@ -176,4 +176,21 @@ class CastHistoryTest {
         assertThat(CastHistory.spellWarped(history)).isTrue();
         assertThat(CastHistory.spellWarped(history.withoutActivePlayer(bob))).isFalse();
     }
+
+    @Test
+    @DisplayName("Each cast has its own id: the card's for its first cast, a stable other one for a later cast")
+    void castsById() {
+        Card flashedBack = new Card();
+        Card bobs = new Card();
+        TurnHistory history = TurnHistory.EMPTY
+                .append(new SpellEvent.Cast(flashedBack, alice, Zone.HAND, null), alice)
+                .append(new SpellEvent.Cast(bobs, bob, Zone.HAND, null), alice)
+                .append(new SpellEvent.Cast(flashedBack, alice, Zone.GRAVEYARD, null), alice);
+
+        List<UUID> ids = List.copyOf(CastHistory.castsById(history, alice).keySet());
+        assertThat(ids).hasSize(2).first().isEqualTo(flashedBack.getId());
+        assertThat(ids.getLast()).isNotEqualTo(flashedBack.getId());
+        assertThat(CastHistory.castsById(history, alice).keySet()).containsExactlyElementsOf(ids);
+        assertThat(CastHistory.castsById(history, bob)).containsOnlyKeys(bobs.getId());
+    }
 }

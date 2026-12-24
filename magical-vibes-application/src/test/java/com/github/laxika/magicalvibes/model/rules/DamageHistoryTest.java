@@ -190,4 +190,30 @@ class DamageHistoryTest {
     private static DamageRecord.Recipient creature(UUID permanentId, UUID cardId) {
         return new DamageRecord.Recipient(null, permanentId, cardId, null, true, false);
     }
+
+    @Test
+    @DisplayName("Damage of a card cast twice belongs to the cast it was dealt by, and a copy's to neither")
+    void damageDealtByEachCastOfACard() {
+        Card firebolt = new Card();
+        firebolt.setType(CardType.SORCERY);
+        SpellEvent.Cast cast = new SpellEvent.Cast(firebolt, controller, Zone.HAND, null);
+        TurnHistory history = TurnHistory.EMPTY
+                .append(cast, active)
+                .append(spellDamage(firebolt, 2, false), active)
+                .append(spellDamage(firebolt, 7, true), active)
+                .append(new SpellEvent.Cast(firebolt, controller, Zone.GRAVEYARD, null), active)
+                .append(spellDamage(firebolt, 3, false), active);
+
+        List<UUID> casts = List.copyOf(CastHistory.castsById(history, controller).keySet());
+        assertThat(DamageHistory.dealtByCastSpell(history, casts.getFirst())).isEqualTo(2);
+        assertThat(DamageHistory.dealtByCastSpell(history, casts.getLast())).isEqualTo(3);
+        assertThat(DamageHistory.dealtByCastSpell(history, UUID.randomUUID())).isZero();
+        assertThat(DamageHistory.dealtByCastSpell(history, null)).isZero();
+    }
+
+    private DamageRecord spellDamage(Card spell, int amount, boolean copy) {
+        return new DamageRecord(new DamageRecord.Source(spell.getId(), null, spell, "Firebolt", Set.of(CardColor.RED),
+                controller, StackEntryType.SORCERY_SPELL, copy, true, false),
+                DamageRecord.Recipient.player(opponent), amount, false, 0);
+    }
 }

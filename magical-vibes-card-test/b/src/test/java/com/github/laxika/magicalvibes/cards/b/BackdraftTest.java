@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.c.Cleanse;
 import com.github.laxika.magicalvibes.cards.d.DAvenantArcher;
 import com.github.laxika.magicalvibes.cards.f.Firebolt;
 import com.github.laxika.magicalvibes.cards.f.FlameRift;
+import com.github.laxika.magicalvibes.cards.f.FurnaceOfRath;
 import com.github.laxika.magicalvibes.cards.i.IvoryMask;
 import com.github.laxika.magicalvibes.cards.m.MizzixsMastery;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -22,7 +23,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({Backdraft.class, ChainLightning.class, Cleanse.class, DAvenantArcher.class, Firebolt.class,
-        FlameRift.class, IvoryMask.class, MizzixsMastery.class, RedSunsZenith.class})
+        FlameRift.class, FurnaceOfRath.class, IvoryMask.class, MizzixsMastery.class, RedSunsZenith.class})
 class BackdraftTest extends BaseCardTest {
 
     /** The payers have a mana source, so a "may pay" with an empty pool is still asked (CR 605.3a). */
@@ -297,6 +298,36 @@ class BackdraftTest extends BaseCardTest {
         assertThat(harness.getConn2().getSentMessages()).anyMatch(message -> message.contains("Choose the sorcery")
                 && message.contains("Cleanse") && message.contains("Red Sun's Zenith"));
         harness.handlePermanentChosen(player2, zenith.getId());
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("Both casts of the same sorcery card are offered with their cards, and each has its own damage")
+    void bothCastsOfOneCardAreOffered() {
+        var archer = harness.addToBattlefieldAndReturn(player2, new DAvenantArcher());
+        Firebolt firebolt = new Firebolt();
+        harness.addToBattlefield(player2, new FurnaceOfRath());
+        harness.setHand(player1, List.of(firebolt));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveSorcery(player1, 0, archer.getId());
+        gd.playerBattlefields.get(player2.getId())
+                .removeIf(permanent -> permanent.getCard() instanceof FurnaceOfRath);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.castAndResolveFlashback(player1, 0, player2.getId());
+        harness.assertLife(player2, 18);
+
+        castBackdraft();
+        harness.clearMessages();
+        harness.handlePermanentChosen(player2, player1.getId());
+
+        List<UUID> casts = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+                .validPermanentIds();
+        assertThat(casts).hasSize(2).first().isEqualTo(firebolt.getId());
+        assertThat(harness.getConn2().getSentMessages()).anyMatch(message -> message.contains("Choose the sorcery")
+                && message.contains("\"id\":\"" + casts.getLast() + "\""));
+        // Only the first cast's damage, 2 doubled to 4, is halved.
+        harness.handlePermanentChosen(player2, casts.getFirst());
         harness.assertLife(player1, 18);
     }
 }

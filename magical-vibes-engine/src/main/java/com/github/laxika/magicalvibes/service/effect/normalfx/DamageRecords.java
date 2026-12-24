@@ -84,8 +84,8 @@ public final class DamageRecords {
                 || entry.isSpellDamageContinuation();
         return new DamageRecord.Source(sourceId, permanentId, card, name,
                 gameQueryService.getDamageSourceColors(gameData, colors),
-                controllerId != null ? controllerId : entry.getControllerId(), entryType, entry.isCopy(), spell,
-                commander);
+                controllerId != null ? controllerId : entry.getControllerId(), entryType,
+                entry.isCopy() && !entry.isCastCopy(), spell, commander);
     }
 
     /**
