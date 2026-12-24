@@ -46,12 +46,10 @@ public class SkipNextUntapEffectHandler implements NormalEffectHandlerBean {
         UUID stepOwnerId = e.controllerStepOnly() ? entry.getControllerId() : null;
         for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, e, e.subject())) {
             gameData.skipNextUntapSteps(entry, permanent.getId(), e.untapSteps(), stepOwnerId);
-            if (e.subject() instanceof PermanentSubject.Source && e.controllerStepOnly()) {
+            if (e.exertion()) {
                 // Exert (CR 701.43a): the creature is exerted now, which is what "whenever you exert a creature" watches.
                 ActionEvents.exerted(gameData, entry.getControllerId(), permanent.getId());
-                if (e.exertsAsItAttacks()) {
-                    ActionEvents.exertedAsItAttacks(gameData, entry.getControllerId(), permanent);
-                }
+                ActionEvents.exertedAsItAttacks(gameData, entry.getControllerId(), permanent);
             }
             gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(),
                     " won't untap during its controller's next untap step."));

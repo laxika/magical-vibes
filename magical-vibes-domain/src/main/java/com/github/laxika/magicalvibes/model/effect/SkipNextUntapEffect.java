@@ -24,11 +24,19 @@ package com.github.laxika.magicalvibes.model.effect;
  * @param allPlayersAtUntap  whether matching permanents controlled by any player are affected during the set's
  *                           players' untap step
  * @param controllerStepOnly whether the restriction expires during the resolving controller's next untap step, even
- *                           if the permanent changes controllers (exert)
+ *                           if the permanent changes controllers (exert, "your next untap step")
+ * @param exertion           whether it is the exertion of "you may exert this creature as it attacks"
+ *                           ({@link #exert()}), which "whenever you exert a creature" watches; an effect that only
+ *                           keeps the source tapped exerts nothing (CR 701.43a)
  */
 public record SkipNextUntapEffect(PermanentSubject subject, int untapSteps, boolean matchAtUntap,
-                                  boolean allPlayersAtUntap, boolean controllerStepOnly)
+                                  boolean allPlayersAtUntap, boolean controllerStepOnly, boolean exertion)
         implements CardEffect {
+
+    public SkipNextUntapEffect(PermanentSubject subject, int untapSteps, boolean matchAtUntap,
+                               boolean allPlayersAtUntap, boolean controllerStepOnly) {
+        this(subject, untapSteps, matchAtUntap, allPlayersAtUntap, controllerStepOnly, false);
+    }
 
     public SkipNextUntapEffect(PermanentSubject subject, int untapSteps, boolean matchAtUntap,
                                boolean allPlayersAtUntap) {
@@ -53,7 +61,7 @@ public record SkipNextUntapEffect(PermanentSubject subject, int untapSteps, bool
      * ExertAsItAttacksEffect} as the creature attacks; the "when you do" is {@code Triggers.exertedAsItAttacks()}.
      */
     public static SkipNextUntapEffect exert() {
-        return new SkipNextUntapEffect(Subjects.source(), 1, false, false, true);
+        return new SkipNextUntapEffect(Subjects.source(), 1, false, false, true, true);
     }
 
     public SkipNextUntapEffect {
@@ -63,19 +71,18 @@ public record SkipNextUntapEffect(PermanentSubject subject, int untapSteps, bool
         if (allPlayersAtUntap && !matchAtUntap) {
             throw new IllegalArgumentException("All-player matching requires matching at untap");
         }
+        if (exertion && !(subject instanceof PermanentSubject.Source && controllerStepOnly)) {
+            throw new IllegalArgumentException("Only the source is exerted, for its controller's next untap step");
+        }
         if (untapSteps < 1) {
             throw new IllegalArgumentException("untapSteps must be positive");
         }
     }
 
-    /** Whether this is the exertion of "you may exert this creature as it attacks" ({@link #exert()}). */
-    public boolean exertsAsItAttacks() {
-        return subject instanceof PermanentSubject.Source && controllerStepOnly;
-    }
-
     /** This restriction with one untap step fewer to go, for a rule registered on a player. */
     public SkipNextUntapEffect withOneStepFewer() {
-        return new SkipNextUntapEffect(subject, untapSteps - 1, matchAtUntap, allPlayersAtUntap, controllerStepOnly);
+        return new SkipNextUntapEffect(subject, untapSteps - 1, matchAtUntap, allPlayersAtUntap, controllerStepOnly,
+                exertion);
     }
 
     @Override
