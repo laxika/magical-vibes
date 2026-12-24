@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingOpponentOfSourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantedPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentOwnedBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -33,9 +34,11 @@ public class MazzyTrueswordPaladin extends Card {
                         BoostEffect.target(2, 0),
                         new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target())));
 
-        // "Whenever an Aura you control is put into your graveyard from the battlefield".
+        // "Whenever an Aura you control is put into your graveyard from the battlefield": one you own too, since
+        // a card goes to its owner's graveyard.
         addTrigger(Triggers.dies(new PermanentAllOfPredicate(List.of(
-                                Triggers.AURA_OR_EQUIPMENT, new PermanentHasSubtypePredicate(CardSubtype.AURA))),
+                                Triggers.AURA_OR_EQUIPMENT, new PermanentHasSubtypePredicate(CardSubtype.AURA),
+                                new PermanentOwnedBySourceControllerPredicate())),
                         ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
                         ExileCardsEffect.cards(Subjects.triggeringCards()),

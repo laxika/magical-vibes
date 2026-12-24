@@ -143,12 +143,13 @@ class MazzyTrueswordPaladinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Aura you control but don't own isn't exiled, since it goes to its owner's graveyard")
     void doesNotExileAControlledAuraThatGoesToItsOpponentsGraveyard() {
         addCreatureReady(player1, new MazzyTrueswordPaladin());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new HolyStrength());
         aura.setAttachedTo(creature.getId());
-        gd.stolenCreatures.put(aura.getId(), player2.getId());
+        setOwnerAndController(aura, player2, player1);
 
         destroyWithNaturalize(aura);
 
