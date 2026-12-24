@@ -234,18 +234,6 @@ public class DamageTriggers {
             case DamageDealtEvent.SourcesDealtDamage dealt -> sourcesDealtDamage(gameData, dealt);
             case DamageDealtEvent.DealtByCreature dealt ->
                     queueEnchantedCreatureDealsDamageTriggers(gameData, dealt.creature(), dealt.damage());
-            case DamageDealtEvent.CombatToPermanent dealt ->
-                    checkAnyPermanentDealtDamageTriggers(gameData, dealt.permanent(), dealt.damage());
-            case DamageDealtEvent.CombatToPlayer dealt -> {
-                checkEnchantedPlayerDealtDamageTriggers(gameData, dealt.playerId(), dealt.damage());
-                dealt.damageBySource().forEach((sourceId, damage) ->
-                        checkOpponentDealtDamageTriggers(gameData, dealt.playerId(), sourceId, damage));
-            }
-            case DamageDealtEvent.CombatToCreature dealt -> {
-                checkDelayedCreatureDealtDamageBySourceTriggers(gameData, dealt.source(),
-                        dealt.target(), dealt.damage());
-                checkEnchantedCreatureDealtDamageTriggers(gameData, dealt.target(), dealt.damage());
-            }
             case DamageDealtEvent.PreventedToPlayer prevented ->
                     checkControllerDamagePreventedTriggers(gameData, prevented.playerId(), prevented.amount());
         }

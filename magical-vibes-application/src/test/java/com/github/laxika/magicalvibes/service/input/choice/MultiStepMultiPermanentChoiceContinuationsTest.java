@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.input.choice;
 import static org.mockito.ArgumentMatchers.argThat;
 import java.util.Optional;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlannedCounterReplacementSupport;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -377,7 +378,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         @Test
         @DisplayName("A proliferate before combat damage is checked carries on the parked combat damage step")
         void proliferateLinkCarriesOnCombatDamage() {
-            when(combatDamageService.isParkedForProliferateLinks(gameData)).thenReturn(true);
+            when(combatDamageService.isParkedWithDamageDealt(gameData)).thenReturn(true);
             when(combatDamageService.resolveCombatDamage(gameData)).thenReturn(CombatResult.AUTO_PASS_ONLY);
 
             Epilogue epilogue = continuation.apply(gameData, alice, new MultiPermanentChoiceContext.Proliferate(1),
@@ -385,6 +386,21 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
 
             verify(turnProgressionService).handleCombatResult(CombatResult.AUTO_PASS_ONLY, gameData);
             assertThat(epilogue).isEqualTo(Epilogue.NONE);
+        }
+
+        @Test
+        @DisplayName("A proliferate for combat damage that used the stack carries on the damage's resolution")
+        void proliferateLinkCarriesOnCombatDamageOnTheStack() {
+            gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, new Card(),
+                    alice.getId(), "Combat damage", List.of());
+            when(combatDamageService.isParkedWithDamageDealt(gameData)).thenReturn(true);
+            when(combatDamageService.resolveCombatDamage(gameData)).thenReturn(CombatResult.DONE);
+
+            Epilogue epilogue = continuation.apply(gameData, alice, new MultiPermanentChoiceContext.Proliferate(1),
+                    List.of());
+
+            verify(turnProgressionService, never()).handleCombatResult(any(), any());
+            assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
         }
     }
 

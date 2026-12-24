@@ -73,9 +73,6 @@ public class PreventionDivisionSource implements ReplacementCandidateSource<Dama
 
     private GameText.ObjectRef sourceName(GameData gameData, DamagePortion portion) {
         Permanent source = gameQueryService.findPermanentById(gameData, portion.sourceId());
-        if (source == null) {
-            source = portion.sourceSnapshot();
-        }
         return source != null ? FaceDownVisibility.ref(gameData, source)
                 : FaceDownVisibility.ref(gameData, portion.own().entry());
     }

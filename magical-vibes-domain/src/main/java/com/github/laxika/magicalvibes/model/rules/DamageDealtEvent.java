@@ -9,11 +9,12 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /**
  * Damage was dealt (CR 120.1, 120.2), or damage to a player was prevented (CR 615.1): the events the damage abilities
- * trigger on (CR 603.2). Each is emitted as an occurrence of its own where the damage is dealt; a combat damage step's
- * damage as a whole is a {@link CombatDamageStepEvent}.
+ * trigger on (CR 603.2). Each is emitted as an occurrence of its own where the damage is dealt, except that a
+ * combat damage step's damage is one {@link CombatDamageStepEvent}, which holds these.
  */
 public sealed interface DamageDealtEvent extends RulesEvent {
 
@@ -31,8 +32,13 @@ public sealed interface DamageDealtEvent extends RulesEvent {
         SOURCE
     }
 
+    /** This event with {@code map} applied to the permanents it names, for a copy of the game. */
+    default DamageDealtEvent mapPermanents(UnaryOperator<Permanent> map) {
+        return this;
+    }
+
     /**
-     * Damage a spell or ability (or a fight) dealt to a permanent.
+     * Damage dealt to a permanent: by a spell or ability, by a fight, or combat damage of a step.
      *
      * @param target                      the damaged permanent
      * @param damage                      the damage dealt
@@ -59,6 +65,14 @@ public sealed interface DamageDealtEvent extends RulesEvent {
             Objects.requireNonNull(part, "part");
         }
 
+        @Override
+        public ToPermanent mapPermanents(UnaryOperator<Permanent> map) {
+            return new ToPermanent(map.apply(target), damage, entry, sourceControllerId, sourceCard, sourceId,
+                    dealer == null ? null : map.apply(dealer),
+                    reflectionSource == null ? null : map.apply(reflectionSource), damagedCreatureControllerId,
+                    targetControllerId, excessDamage, noncombat, part);
+        }
+
         /** This damage as {@code newPart} of damage dealt at once. */
         public ToPermanent withPart(Part newPart) {
             return new ToPermanent(target, damage, entry, sourceControllerId, sourceCard, sourceId, dealer,
@@ -72,7 +86,7 @@ public sealed interface DamageDealtEvent extends RulesEvent {
     }
 
     /**
-     * Damage a spell or ability dealt to a player.
+     * Damage dealt to a player: by a spell or ability, or combat damage of a step.
      *
      * @param playerId           the damaged player
      * @param damage             the damage dealt
@@ -97,6 +111,14 @@ public sealed interface DamageDealtEvent extends RulesEvent {
             Objects.requireNonNull(playerId, "playerId");
             Objects.requireNonNull(entry, "entry");
             Objects.requireNonNull(part, "part");
+        }
+
+        @Override
+        public ToPlayer mapPermanents(UnaryOperator<Permanent> map) {
+            return new ToPlayer(playerId, damage, entry, source, sourceControllerId, sourceId,
+                    creatureSource == null ? null : map.apply(creatureSource),
+                    opponentDealer == null ? null : map.apply(opponentDealer),
+                    dealingPermanent == null ? null : map.apply(dealingPermanent), dealingControllerId, part);
         }
 
         /** This damage as {@code newPart} of damage dealt at once. */
@@ -136,42 +158,6 @@ public sealed interface DamageDealtEvent extends RulesEvent {
 
         @Override
         public DealtByCreature deepCopy() {
-            return this;
-        }
-    }
-
-    /** Combat damage was dealt to a permanent, as the combat damage step's damage is applied. */
-    record CombatToPermanent(Permanent permanent, int damage) implements DamageDealtEvent {
-
-        @Override
-        public CombatToPermanent deepCopy() {
-            return this;
-        }
-    }
-
-    /**
-     * Combat damage was dealt to a player, as the step's damage is applied.
-     *
-     * @param damage        the damage the player was dealt in all
-     * @param damageBySource the damage each source dealt the player, in the order it was dealt
-     */
-    record CombatToPlayer(UUID playerId, int damage, Map<UUID, Integer> damageBySource) implements DamageDealtEvent {
-
-        public CombatToPlayer {
-            damageBySource = new LinkedHashMap<>(damageBySource);
-        }
-
-        @Override
-        public CombatToPlayer deepCopy() {
-            return this;
-        }
-    }
-
-    /** Combat damage {@code source} dealt to the creature {@code target}, as it is recorded. */
-    record CombatToCreature(Permanent source, Permanent target, int damage) implements DamageDealtEvent {
-
-        @Override
-        public CombatToCreature deepCopy() {
             return this;
         }
     }

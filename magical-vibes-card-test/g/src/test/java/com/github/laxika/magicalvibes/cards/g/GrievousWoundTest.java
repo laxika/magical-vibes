@@ -76,11 +76,9 @@ class GrievousWoundTest extends BaseCardTest {
         secondAttacker.setAttacking(true);
 
         resolveCombat();
+        resolveAllTriggers();
 
-        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
-
-        harness.passBothPriorities();
-
+        // 20 - 4 = 16, halved once.
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(8);
     }
 

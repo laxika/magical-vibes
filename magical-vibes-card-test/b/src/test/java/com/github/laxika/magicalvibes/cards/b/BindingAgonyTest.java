@@ -118,11 +118,9 @@ class BindingAgonyTest extends BaseCardTest {
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0)));
         resolveCombat(player2);
+        resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(enchantedCreature);
-        assertThat(gd.stack).hasSize(1);
-
-        resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(controllerLifeBefore - 8);
     }

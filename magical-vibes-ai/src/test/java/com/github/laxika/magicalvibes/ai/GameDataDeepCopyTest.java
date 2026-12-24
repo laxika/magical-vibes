@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
+import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
+import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.DamageRecord;
@@ -524,7 +526,7 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    @DisplayName("Deep copy keeps the turn's damage records and a waiting combat damage step's records, independently")
+    @DisplayName("Deep copy keeps the turn's damage records and a waiting combat damage step's damage, independently")
     void deepCopyKeepsDamageRecords() {
         UUID sourceId = UUID.randomUUID();
         DamageRecord.Source source = new DamageRecord.Source(sourceId, sourceId, null, null, Set.of(),
@@ -532,21 +534,22 @@ class GameDataDeepCopyTest {
         DamageRecord dealt = new DamageRecord(source, DamageRecord.Recipient.player(player2.getId()), 3, true, 0);
         DamageHistoryFixtures.record(gd, dealt);
         CombatDamageState state = new CombatDamageState();
-        state.pendingDamageRecords.add(dealt);
-        state.combatExcessDamage.put(sourceId, 2);
-        state.damageAsInfectToPlayers.put(player2.getId(), true);
+        GrizzlyBears attacker = new GrizzlyBears();
+        StackEntry attack = new StackEntry(StackEntryType.ACTIVATED_ABILITY, attacker, player1.getId(),
+                "Combat damage", List.of(), player2.getId(), sourceId);
+        DamageEvent assigned = DamageEvent.combat(player2.getId(), null, false, false,
+                List.of(DamagePortion.combat(attack, 2, true, false)));
+        state.finishedEvents.add(assigned);
+        state.damageDealt = true;
         gd.pendingCombatDamageState = state;
 
         GameData copy = gd.simulationCopy();
-        copy.pendingCombatDamageState.pendingDamageRecords.clear();
-        copy.pendingCombatDamageState.combatExcessDamage.clear();
-        assertThat(copy.pendingCombatDamageState.damageAsInfectToPlayers).containsEntry(player2.getId(), true);
-        copy.pendingCombatDamageState.damageAsInfectToPlayers.clear();
+        assertThat(copy.pendingCombatDamageState.damageDealt).isTrue();
+        assertThat(copy.pendingCombatDamageState.finishedEvents).hasSize(1);
+        copy.pendingCombatDamageState.finishedEvents.clear();
 
         assertThat(DamageHistory.sum(copy.turnHistory(), DamageHistory.toPlayer(player2.getId()))).isEqualTo(3);
-        assertThat(gd.pendingCombatDamageState.pendingDamageRecords).containsExactly(dealt);
-        assertThat(gd.pendingCombatDamageState.combatExcessDamage).containsEntry(sourceId, 2);
-        assertThat(gd.pendingCombatDamageState.damageAsInfectToPlayers).containsEntry(player2.getId(), true);
+        assertThat(gd.pendingCombatDamageState.finishedEvents).containsExactly(assigned);
     }
 
     @Test

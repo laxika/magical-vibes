@@ -4,24 +4,16 @@ import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.rules.CombatDamageStepEvent;
 import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent;
-import com.github.laxika.magicalvibes.model.rules.DamageRecord;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DamageRecords;
-import com.github.laxika.magicalvibes.model.rules.RulesEvent;
 
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
-import com.github.laxika.magicalvibes.model.event.VisualCueType;
-import com.github.laxika.magicalvibes.service.event.VisualCueService;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.SaturatingMath;
-import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.model.CombatDamageTarget;
-import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -30,7 +22,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.SourceDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.SourcePermanentAndControllerNextDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -39,7 +30,6 @@ import com.github.laxika.magicalvibes.model.effect.AssignCombatDamageAsThoughUnb
 import com.github.laxika.magicalvibes.model.effect.AssignCombatDamageToDefendingCreatureWhenUnblockedEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.ToxicEffect;
 import com.github.laxika.magicalvibes.model.effect.CombatDamageAssignmentToDefendingPlayerAndCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.CombatDamageResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.DefendingPlayerAssignsCombatDamageEffect;
@@ -56,16 +46,12 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DamageLifeLoss;
-import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PlannedCounterReplacementSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -76,10 +62,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Resolves combat damage: first strike / double strike phases, damage distribution (trample,
- * deathtouch), manual damage assignment, infect, lifelink, damage redirection, creature death,
- * and all combat damage triggers (ON_COMBAT_DAMAGE_TO_PLAYER, ON_COMBAT_DAMAGE_TO_CREATURE,
- * ON_DEALT_DAMAGE, ON_DAMAGE_TO_PLAYER).
+ * Runs the combat damage steps of a combat (CR 510): which creatures assign damage in each, the assignment with the
+ * players' choices, and each recipient's damage event through its replacement and prevention effects. The damage they
+ * leave is dealt with its results by {@code DamageSupport}, as noncombat damage is; the abilities that see it trigger
+ * on the step's event.
  */
 @Slf4j
 @Service
@@ -97,7 +83,6 @@ public class CombatDamageService {
 
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final ConditionEvaluationService conditionEvaluationService;
     private final AmountEvaluationService amountEvaluationService;
     private final GameLogService gameLogService;
     private final DamagePreventionService damagePreventionService;
@@ -107,25 +92,12 @@ public class CombatDamageService {
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final ETBTokenTargetService etbTokenTargetService;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.trigger.pipeline.DamageTriggers damageTriggers;
-    private final com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
-    private final LifeSupport lifeSupport;
-    private final GraveyardTargetingService graveyardTargetingService;
     private final CombatAttackService combatAttackService;
     private final CombatTriggerService combatTriggerService;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport damageSupport;
     private final PermanentCounterSupport permanentCounterSupport;
     private final com.github.laxika.magicalvibes.service.state.StateBasedActionService stateBasedActionService;
-    private final VisualCueService visualCueService;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.ProliferateEffectHandler proliferateHandler;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private PlannedCounterReplacementSupport plannedCounterReplacementSupport;
 
     /**
      * Resolves combat damage for the current combat phase.
@@ -133,7 +105,10 @@ public class CombatDamageService {
     public CombatResult resolveCombatDamage(GameData gameData) {
         if (gameData.pendingCombatDamageState != null
                 && gameData.pendingCombatDamageState.awaitingOptionalDamageChoices) {
-            if (gameData.pendingCombatDamageState.pendingOptionalDamageChoices > 0) return CombatResult.DONE;
+            if (gameData.pendingCombatDamageState.pendingOptionalDamageChoices > 0
+                    || gameData.pendingCombatDamageState.damageDealt && gameData.interaction.isAwaitingInput()) {
+                return CombatResult.DONE;
+            }
             DamagePhase phase = parkedPhase(gameData);
             if (parkOptionalDamageChoices(gameData, gameData.pendingCombatDamageState, phase)) return CombatResult.DONE;
             return completePendingCombatDamage(gameData);
@@ -157,127 +132,67 @@ public class CombatDamageService {
 
         Map<Integer, List<Integer>> blockerMap = buildBlockerMap(atkBf, defBf, attackingIndices);
 
-        // Check if any combat creature has firstest strike, first strike, or double strike.
         if (askCombatDamageAssignmentModes(gameData, atkBf, defBf, attackingIndices, blockerMap)) {
             return CombatResult.DONE;
         }
 
-        boolean anyFirstestStrike = gameQueryService.withQueryScope(gameData, () -> {
-            for (int i : attackingIndices) {
-                if (hasFirstestStrike(gameData, atkBf.get(i))) return true;
-            }
-            for (List<Integer> blockers : blockerMap.values()) {
-                for (int i : blockers) {
-                    if (hasFirstestStrike(gameData, defBf.get(i))) return true;
-                }
-            }
-            return false;
-        });
-
-        boolean anyFirstStrike = gameQueryService.withQueryScope(gameData, () -> {
-            for (int i : attackingIndices) {
-                if (hasFirstOrDoubleStrike(gameData, atkBf.get(i))) return true;
-            }
-            for (List<Integer> blockers : blockerMap.values()) {
-                for (int i : blockers) {
-                    if (hasFirstOrDoubleStrike(gameData, defBf.get(i))) return true;
-                }
-            }
-            return false;
-        });
-
-        CombatDamageState state = new CombatDamageState();
-
-        // Firstest-strike combat damage happens before first-strike combat damage, and may only
-        // be dealt to creatures.
-        if (!gameData.combatDamageFirstestStrikeStepComplete
-                && !gameData.combatDamagePhase1Complete
-                && anyFirstestStrike) {
-            if (!gameData.combatDamageFirstestStrikeAssignmentPhase
-                    && collectManualAssignments(gameData, blockerMap, atkBf, defBf,
-                    DamagePhase.FIRSTEST_STRIKE)) {
-                gameData.combatDamageBlockerMap = blockerMap;
-                gameData.combatDamageFirstestStrikeAssignmentPhase = true;
-                sendNextCombatDamageAssignment(gameData, atkBf, defBf, activeId, defenderId);
-                return CombatResult.DONE;
-            }
-            if (prepareSharedCombatPrevention(gameData, atkBf, defBf)) return CombatResult.DONE;
-            resolveDamagePhase(gameData, state, blockerMap, atkBf, defBf, activeId, defenderId,
-                    DamagePhase.FIRSTEST_STRIKE);
-            if (parkOptionalDamageChoices(gameData, state, DamagePhase.FIRSTEST_STRIKE)) {
-                return CombatResult.DONE;
-            }
-            if (shouldPutCombatDamageOnStack(gameData)) {
-                return putCombatDamageOnStack(gameData, state, DamagePhase.FIRSTEST_STRIKE);
-            }
-            CombatResult result = finishCombatDamageStep(gameData, state, atkBf, defBf,
-                    activeId, defenderId);
-            gameData.combatDamageFirstestStrikeAssignmentPhase = false;
-            gameData.combatDamagePlayerAssignments.clear();
-            gameData.combatDamageBlockerAssignments.clear();
-            gameData.combatDamageBlockerMap = null;
-            gameData.combatDamageFirstestStrikeStepComplete = true;
-            return result;
-        }
-
-        // First-strike combat damage step. Its triggers resolve before regular combat damage.
-        if (!gameData.combatDamageFirstStrikeStepComplete
-                && !gameData.combatDamagePhase1Complete
-                && anyFirstStrike) {
-            // CR 510.1c-d: damage assignment choices exist in this step too. Collect them before
-            // dealing first-strike damage; the collected assignments are consumed by this step
-            // only — a double striker assigns its regular-step damage anew.
-            if (!gameData.combatDamageFirstStrikeAssignmentPhase
-                    && collectManualAssignments(gameData, blockerMap, atkBf, defBf,
-                    DamagePhase.FIRST_STRIKE)) {
-                gameData.combatDamageBlockerMap = blockerMap;
-                gameData.combatDamageFirstStrikeAssignmentPhase = true;
-                sendNextCombatDamageAssignment(gameData, atkBf, defBf, activeId, defenderId);
-                return CombatResult.DONE;
-            }
-            if (prepareSharedCombatPrevention(gameData, atkBf, defBf)) return CombatResult.DONE;
-            resolveDamagePhase(gameData, state, blockerMap, atkBf, defBf, activeId, defenderId,
-                    DamagePhase.FIRST_STRIKE);
-            if (parkOptionalDamageChoices(gameData, state, DamagePhase.FIRST_STRIKE)) {
-                return CombatResult.DONE;
-            }
-            if (shouldPutCombatDamageOnStack(gameData)) {
-                return putCombatDamageOnStack(gameData, state, DamagePhase.FIRST_STRIKE);
-            }
-            CombatResult result = finishCombatDamageStep(gameData, state, atkBf, defBf,
-                    activeId, defenderId);
-            gameData.combatDamageFirstStrikeAssignmentPhase = false;
-            gameData.combatDamagePlayerAssignments.clear();
-            gameData.combatDamageBlockerAssignments.clear();
-            gameData.combatDamageBlockerMap = null;
-            gameData.combatDamageFirstStrikeStepComplete = true;
-            return result;
-        }
-
-        // Check if any regular-step attackers or multi-blocking creatures need manual damage assignment
-        if (!gameData.combatDamagePhase1Complete
-                && collectManualAssignments(gameData, blockerMap, atkBf, defBf,
-                DamagePhase.REGULAR)) {
+        DamagePhase phase = nextDamagePhase(gameData, atkBf, defBf, attackingIndices, blockerMap);
+        if (!assignmentsCollected(gameData, phase)
+                && collectManualAssignments(gameData, blockerMap, atkBf, defBf, phase)) {
+            // CR 510.1c-d: each step's damage assignment has its own choices, made before its damage is dealt; a
+            // double striker assigns its regular damage anew.
             gameData.combatDamageBlockerMap = blockerMap;
-            gameData.combatDamagePhase1Complete = true;
+            switch (phase) {
+                case FIRSTEST_STRIKE -> gameData.combatDamageFirstestStrikeAssignmentPhase = true;
+                case FIRST_STRIKE -> gameData.combatDamageFirstStrikeAssignmentPhase = true;
+                case REGULAR -> gameData.combatDamagePhase1Complete = true;
+            }
             sendNextCombatDamageAssignment(gameData, atkBf, defBf, activeId, defenderId);
             return CombatResult.DONE;
         }
-
         if (prepareSharedCombatPrevention(gameData, atkBf, defBf)) return CombatResult.DONE;
-        resolveDamagePhase(gameData, state, blockerMap, atkBf, defBf, activeId, defenderId,
-                DamagePhase.REGULAR);
 
-        if (parkOptionalDamageChoices(gameData, state, DamagePhase.REGULAR)) {
+        CombatDamageState state = new CombatDamageState();
+        resolveDamagePhase(gameData, state, blockerMap, atkBf, defBf, activeId, defenderId, phase);
+        if (parkOptionalDamageChoices(gameData, state, phase)) {
             return CombatResult.DONE;
         }
         if (shouldPutCombatDamageOnStack(gameData)) {
-            return putCombatDamageOnStack(gameData, state, DamagePhase.REGULAR);
+            return putCombatDamageOnStack(gameData, state, phase);
         }
+        return finishCombatDamageStep(gameData, state, phase);
+    }
 
-        gameData.combatDamageFirstestStrikeStepComplete = false;
-        gameData.combatDamageFirstStrikeStepComplete = false;
-        return finishCombatDamageStep(gameData, state, atkBf, defBf, activeId, defenderId);
+    /**
+     * The damage step to deal now: the firstest-strike one, whose damage may only be dealt to creatures, then the
+     * first-strike one, each while a creature in combat has such a strike and only once a combat, then the regular one.
+     */
+    private DamagePhase nextDamagePhase(GameData gameData, List<Permanent> attackers, List<Permanent> defenders,
+                                        List<Integer> attackingIndices, Map<Integer, List<Integer>> blockerMap) {
+        if (gameData.combatDamagePhase1Complete) {
+            return DamagePhase.REGULAR;
+        }
+        return gameQueryService.withQueryScope(gameData, () -> {
+            List<Permanent> creatures = new ArrayList<>();
+            attackingIndices.forEach(i -> creatures.add(attackers.get(i)));
+            blockerMap.values().forEach(blockers -> blockers.forEach(i -> creatures.add(defenders.get(i))));
+            if (!gameData.combatDamageFirstestStrikeStepComplete
+                    && creatures.stream().anyMatch(creature -> hasFirstestStrike(gameData, creature))) {
+                return DamagePhase.FIRSTEST_STRIKE;
+            }
+            return !gameData.combatDamageFirstStrikeStepComplete
+                    && creatures.stream().anyMatch(creature -> hasFirstOrDoubleStrike(gameData, creature))
+                    ? DamagePhase.FIRST_STRIKE : DamagePhase.REGULAR;
+        });
+    }
+
+    /** Whether the damage assignment choices of {@code phase} have been made. */
+    private static boolean assignmentsCollected(GameData gameData, DamagePhase phase) {
+        return switch (phase) {
+            case FIRSTEST_STRIKE -> gameData.combatDamageFirstestStrikeAssignmentPhase;
+            case FIRST_STRIKE -> gameData.combatDamageFirstStrikeAssignmentPhase;
+            case REGULAR -> gameData.combatDamagePhase1Complete;
+        };
     }
 
     /**
@@ -445,181 +360,29 @@ public class CombatDamageService {
                 .get(choice.damageSourceId()).get(choice.preventionSourceId());
     }
 
-    private boolean parkOptionalDamageChoices(GameData gameData, CombatDamageState state,
-                                                DamagePhase phase) {
-        if (state.pendingOptionalDamageChoices == 0) {
-            return parkForDamageCounterOrder(gameData, state, phase)
-                    || parkForProliferateLinks(gameData, state, phase);
-        }
-        state.awaitingOptionalDamageChoices = true;
-        gameData.pendingCombatDamageState = state;
-        gameData.pendingCombatDamageFirstestStrikePhase = phase == DamagePhase.FIRSTEST_STRIKE;
-        gameData.pendingCombatDamageFirstStrikePhase = phase == DamagePhase.FIRST_STRIKE;
+    /** Parks the step while a player still has a choice to make about its damage, which is dealt after the last one. */
+    private boolean parkOptionalDamageChoices(GameData gameData, CombatDamageState state, DamagePhase phase) {
+        if (state.pendingOptionalDamageChoices == 0) return false;
+        park(gameData, state, phase);
         playerInputService.processNextMayAbility(gameData);
         return true;
     }
 
-    /**
-     * Puts the -1/-1 counters the step's damage results in and works out its poison counters, all of one damage event
-     * (CR 510.2, 120.4c). Returns {@code true} while a player is asked for the order of their replacements (CR 616.1);
-     * {@link #putOrderedDamageCounters} goes on with the answer.
-     */
-    private boolean parkForDamageCounterOrder(GameData gameData, CombatDamageState state, DamagePhase phase) {
-        if (state.damageCountersDecided || !state.collectedPortions.isEmpty()) return false;
-        state.damageCountersDecided = true;
-        List<ChoiceContext.PlannedCounters> counters = damageCounters(gameData, state);
-        if (counters.isEmpty()) return false;
-        Optional<List<ChoiceContext.PlannedCounters>> replaced = plannedCounterReplacementSupport.applyReplacements(
-                gameData, counters, new ChoiceContext.AfterPlannedCounters.CombatDamage());
-        if (replaced.isPresent()) {
-            putDamageCounters(gameData, state, replaced.get());
-            return false;
-        }
-        state.pendingOptionalDamageChoices = 1;
+    /** Holds the step until a player has made the choice it waits for. */
+    private static void park(GameData gameData, CombatDamageState state, DamagePhase phase) {
         state.awaitingOptionalDamageChoices = true;
+        hold(gameData, state, phase);
+    }
+
+    private static void hold(GameData gameData, CombatDamageState state, DamagePhase phase) {
         gameData.pendingCombatDamageState = state;
         gameData.pendingCombatDamageFirstestStrikePhase = phase == DamagePhase.FIRSTEST_STRIKE;
         gameData.pendingCombatDamageFirstStrikePhase = phase == DamagePhase.FIRST_STRIKE;
-        return true;
     }
 
-    /** Puts {@code counters} of the parked step's damage, whose replacements a player ordered, and unparks the step. */
-    public void putOrderedDamageCounters(GameData gameData, List<ChoiceContext.PlannedCounters> counters) {
-        CombatDamageState state = gameData.pendingCombatDamageState;
-        state.pendingOptionalDamageChoices = 0;
-        putDamageCounters(gameData, state, counters);
-    }
-
-    /** Puts the -1/-1 counters among {@code counters}; the poison is given with the rest of the damage's results. */
-    private void putDamageCounters(GameData gameData, CombatDamageState state,
-                                   List<ChoiceContext.PlannedCounters> counters) {
-        for (ChoiceContext.PlannedCounters placement : counters) {
-            if (placement.onPlayer()) {
-                state.poisonCounters.add(placement);
-                continue;
-            }
-            Permanent target = gameQueryService.findPermanentById(gameData, placement.recipientId());
-            if (target == null) continue;
-            target.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, SaturatingMath.add(
-                    target.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE), placement.count()));
-            state.minusOneCountersPut.computeIfAbsent(target.getId(), ignored -> new LinkedHashMap<>())
-                    .merge(placement.placerId(), placement.count(), SaturatingMath::add);
-        }
-    }
-
-    /**
-     * The counters the step's damage puts, before their replacements: -1/-1 counters for infect and wither damage to
-     * creatures (CR 120.3d), poison counters for infect damage to players and for toxic (CR 120.3b, 120.3g).
-     */
-    private List<ChoiceContext.PlannedCounters> damageCounters(GameData gameData, CombatDamageState state) {
-        List<ChoiceContext.PlannedCounters> counters = new ArrayList<>();
-        state.counterDamage.forEach((permanentId, byPlacer) -> byPlacer.forEach((placerId, damage) ->
-                counters.add(new ChoiceContext.PlannedCounters(permanentId, CounterType.MINUS_ONE_MINUS_ONE, damage,
-                        placerId).putBy(CounterCause.COMBAT_DAMAGE))));
-
-        UUID activeId = gameData.activePlayerId;
-        UUID defenderId = gameQueryService.getOpponentId(gameData, activeId);
-        Map<UUID, Map<UUID, Integer>> poison = new LinkedHashMap<>();
-        state.redirectedPoisonDamage.forEach((playerId, byController) ->
-                poison.put(playerId, new LinkedHashMap<>(byController)));
-        Set<UUID> damagedPlayerIds = new LinkedHashSet<>(state.normalDamageToPlayers.keySet());
-        damagedPlayerIds.addAll(state.infectDamageToPlayers.keySet());
-        for (UUID playerId : damagedPlayerIds) {
-            int damage = state.infectDamageToPlayers.getOrDefault(playerId, 0);
-            if (damageAsInfect(gameData, state, playerId)) {
-                damage = SaturatingMath.add(damage, state.normalDamageToPlayers.getOrDefault(playerId, 0));
-            }
-            if (damage > 0) {
-                poison.computeIfAbsent(playerId, ignored -> new LinkedHashMap<>())
-                        .merge(activeId, damage, SaturatingMath::add);
-            }
-        }
-        Map<UUID, Set<Permanent>> sourcesByPlayer = new LinkedHashMap<>();
-        state.redirectedCombatDamageToPlayers.forEach((playerId, damageBySource) ->
-                sourcesByPlayer.put(playerId, new LinkedHashSet<>(damageBySource.keySet())));
-        state.combatDamageDealtToPlayer.forEach((source, damage) -> {
-            if (damage > 0) sourcesByPlayer.computeIfAbsent(
-                    state.combatDamagePlayerRecipients.getOrDefault(source, defenderId),
-                    ignored -> new LinkedHashSet<>()).add(source);
-        });
-        sourcesByPlayer.forEach((playerId, sources) -> {
-            for (Permanent source : sources) {
-                int toxic = toxicValue(gameData, source);
-                UUID controllerId = state.combatDamageDealerControllers.getOrDefault(source,
-                        gameQueryService.findPermanentController(gameData, source.getId()));
-                if (toxic > 0 && controllerId != null) {
-                    poison.computeIfAbsent(playerId, ignored -> new LinkedHashMap<>())
-                            .merge(controllerId, toxic, SaturatingMath::add);
-                }
-            }
-        });
-        poison.forEach((playerId, byPlacer) -> byPlacer.forEach((placerId, amount) ->
-                counters.add(ChoiceContext.PlannedCounters.onPlayer(playerId, PlayerCounterType.POISON, amount,
-                        placerId).putBy(CounterCause.COMBAT_DAMAGE))));
-        return counters;
-    }
-
-    /** The total toxic value of {@code source} (CR 702.164b). */
-    private int toxicValue(GameData gameData, Permanent source) {
-        if (!gameQueryService.hasKeyword(gameData, source, Keyword.TOXIC)) return 0;
-        List<CardEffect> toxicEffects = new ArrayList<>(gameQueryService.getActiveStaticEffects(gameData, source));
-        toxicEffects.addAll(gameQueryService.getGrantedEffects(gameData, source));
-        return toxicEffects.stream()
-                .filter(ToxicEffect.class::isInstance).map(ToxicEffect.class::cast)
-                .mapToInt(ToxicEffect::value).sum()
-                + gameData.perpetualToxicValues.getOrDefault(source.getOriginalCard().getId(), 0);
-    }
-
-    /**
-     * Proliferatelink: the controller of each source with the keyword that dealt combat damage proliferates that
-     * many times before the damage is checked for lethality, so the step is parked until those prompts are answered.
-     * Returns {@code true} while a proliferate prompt waits.
-     */
-    private boolean parkForProliferateLinks(GameData gameData, CombatDamageState state, DamagePhase phase) {
-        if (state.proliferateLinksChecked || !state.collectedPortions.isEmpty()) return false;
-        state.proliferateLinksChecked = true;
-        state.combatDamageDealt.forEach((source, damage) -> {
-            if (damage <= 0 || !gameQueryService.hasKeyword(gameData, source, Keyword.PROLIFERATELINK)) return;
-            UUID controllerId = state.combatDamageDealerControllers.getOrDefault(source,
-                    gameQueryService.findPermanentController(gameData, source.getId()));
-            if (controllerId != null) state.pendingProliferateLinks.merge(controllerId, damage, Integer::sum);
-        });
-        gameData.pendingCombatDamageFirstestStrikePhase = phase == DamagePhase.FIRSTEST_STRIKE;
-        gameData.pendingCombatDamageFirstStrikePhase = phase == DamagePhase.FIRST_STRIKE;
-        boolean waiting = beginNextProliferateLink(gameData, state);
-        if (waiting) {
-            state.awaitingOptionalDamageChoices = true;
-            state.parkedForProliferateLinks = true;
-            gameData.pendingCombatDamageState = state;
-        }
-        return waiting;
-    }
-
-    private boolean beginNextProliferateLink(GameData gameData, CombatDamageState state) {
-        var iterator = state.pendingProliferateLinks.entrySet().iterator();
-        while (iterator.hasNext()) {
-            var next = iterator.next();
-            iterator.remove();
-            proliferateHandler.begin(gameData, next.getKey(), next.getValue());
-            if (gameData.interaction.isAwaitingInput()) return true;
-        }
-        return false;
-    }
-
-    /** Whether the parked combat damage step is waiting on proliferatelink proliferating. */
-    public boolean isParkedForProliferateLinks(GameData gameData) {
-        return gameData.pendingCombatDamageState != null && gameData.pendingCombatDamageState.parkedForProliferateLinks;
-    }
-
-    /**
-     * Called when a proliferate chain of the parked step ends: starts the next controller's proliferating, or, with
-     * none left, unparks the step. Returns {@code true} while another proliferate prompt waits.
-     */
-    public boolean continueAfterProliferateLink(GameData gameData) {
-        CombatDamageState state = gameData.pendingCombatDamageState;
-        if (beginNextProliferateLink(gameData, state)) return true;
-        state.parkedForProliferateLinks = false;
-        return false;
+    /** Whether the parked combat damage step has dealt its damage and waits for a choice about its results. */
+    public boolean isParkedWithDamageDealt(GameData gameData) {
+        return gameData.pendingCombatDamageState != null && gameData.pendingCombatDamageState.damageDealt;
     }
 
     private boolean shouldPutCombatDamageOnStack(GameData gameData) {
@@ -629,9 +392,7 @@ public class CombatDamageService {
 
     private CombatResult putCombatDamageOnStack(GameData gameData, CombatDamageState state,
                                                  DamagePhase phase) {
-        gameData.pendingCombatDamageState = state;
-        gameData.pendingCombatDamageFirstestStrikePhase = phase == DamagePhase.FIRSTEST_STRIKE;
-        gameData.pendingCombatDamageFirstStrikePhase = phase == DamagePhase.FIRST_STRIKE;
+        hold(gameData, state, phase);
 
         Card sourceCard = null;
         UUID sourcePermanentId = null;
@@ -666,6 +427,8 @@ public class CombatDamageService {
         CombatDamageState state = gameData.pendingCombatDamageState;
         if (state != null && !state.collectedPortions.isEmpty()) {
             DamagePhase phase = parkedPhase(gameData);
+            state.collectedPortions.forEach((recipientId, portions) ->
+                    portions.replaceAll(portion -> asItIsNow(gameData, portion, recipientId)));
             processCollectedCombatDamage(gameData, state);
             if (parkOptionalDamageChoices(gameData, state, phase)) {
                 return;
@@ -681,96 +444,127 @@ public class CombatDamageService {
                 : DamagePhase.REGULAR;
     }
 
+    /**
+     * {@code portion}, assigned before the combat damage was put on the stack, dealt by its source as it is now, or as
+     * it last existed if it has left the battlefield (CR 608.2h).
+     */
+    private DamagePortion asItIsNow(GameData gameData, DamagePortion portion, UUID recipientId) {
+        StackEntry assigned = portion.own().entry();
+        Permanent source = findOnBattlefield(gameData, portion.sourceId());
+        if (source == null) source = ConditionEvaluationService.lastKnownPermanent(gameData, portion.sourceId());
+        if (source == null) source = assigned.getSourcePermanentSnapshot();
+        UUID controllerId = controllerOnBattlefield(gameData, portion.sourceId());
+        return DamagePortion.combat(combatDamageEntry(source,
+                controllerId != null ? controllerId : assigned.getControllerId(), recipientId), portion.amount(),
+                portion.unblocked(), portion.unpreventable());
+    }
+
+    /** What {@code source}, controlled by {@code controllerId}, deals its combat damage to {@code recipientId} through. */
+    private static StackEntry combatDamageEntry(Permanent source, UUID controllerId, UUID recipientId) {
+        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), controllerId,
+                "Combat damage", List.of(), recipientId, source.getId());
+        entry.setSourcePermanentSnapshot(source);
+        return entry;
+    }
+
     private CombatResult completePendingCombatDamage(GameData gameData) {
         CombatDamageState state = gameData.pendingCombatDamageState;
-        if (state == null) return CombatResult.DONE;
+        return state == null ? CombatResult.DONE : finishCombatDamageStep(gameData, state, parkedPhase(gameData));
+    }
 
-        DamagePhase phase = parkedPhase(gameData);
+    private static void emitCombatDamageEvent(GameData gameData, CombatDamageStepEvent.Stage stage,
+                                              CombatDamageState state) {
+        gameData.rulesEvents.occur(new CombatDamageStepEvent(stage, state.dealt));
+    }
+
+    /**
+     * Deals the step's damage, whose replacement and prevention effects have applied, with its results, and lets its
+     * triggers trigger and state-based actions happen. The step is parked while a player makes a choice about the
+     * results; calling this again goes on from there.
+     */
+    private CombatResult finishCombatDamageStep(GameData gameData, CombatDamageState state, DamagePhase phase) {
+        if (!state.damageDealt) {
+            dealStepDamage(gameData, state);
+        }
+        if (!damageSupport.endCombatDamageEvent(gameData)) {
+            park(gameData, state, phase);
+            return CombatResult.DONE;
+        }
         gameData.pendingCombatDamageState = null;
         gameData.pendingCombatDamageFirstestStrikePhase = false;
         gameData.pendingCombatDamageFirstStrikePhase = false;
+        CombatResult result = triggerOnStepDamage(gameData, state);
+        completeDamagePhase(gameData, phase);
+        return result;
+    }
 
+    /** Marks {@code phase} dealt in this combat and drops its damage assignment. */
+    private static void completeDamagePhase(GameData gameData, DamagePhase phase) {
+        if (phase == DamagePhase.REGULAR) {
+            gameData.combatDamageFirstestStrikeStepComplete = false;
+            gameData.combatDamageFirstStrikeStepComplete = false;
+            return;
+        }
+        if (phase == DamagePhase.FIRSTEST_STRIKE) {
+            gameData.combatDamageFirstestStrikeAssignmentPhase = false;
+            gameData.combatDamageFirstestStrikeStepComplete = true;
+        } else {
+            gameData.combatDamageFirstStrikeAssignmentPhase = false;
+            gameData.combatDamageFirstStrikeStepComplete = true;
+        }
+        gameData.combatDamagePlayerAssignments.clear();
+        gameData.combatDamageBlockerAssignments.clear();
+        gameData.combatDamageBlockerMap = null;
+    }
+
+    /**
+     * Deals all the step's damage at once (CR 510.2), one event for each recipient: damage redirected to a recipient is
+     * dealt with the rest of its damage.
+     */
+    private void dealStepDamage(GameData gameData, CombatDamageState state) {
+        state.damageDealt = true;
+        state.stackSizeBeforeDamage = gameData.stack.size();
+        Map<UUID, DamageEvent> toPlayers = new LinkedHashMap<>();
+        Map<UUID, DamageEvent> toPermanents = new LinkedHashMap<>();
+        for (DamageEvent event : state.finishedEvents) {
+            if (event.toPermanent()) {
+                toPermanents.merge(event.recipientPermanentId(), event, DamageEvent::joinedWith);
+            } else {
+                toPlayers.merge(event.recipientPlayerId(), event, DamageEvent::joinedWith);
+            }
+        }
+        state.finishedEvents.clear();
+        List<DamageEvent> events = new ArrayList<>(toPlayers.values());
+        events.addAll(toPermanents.values());
+        state.dealt.addAll(damageSupport.dealCombatDamage(gameData, events));
+        gameData.combatSharedDamagePreventionAllocations.clear();
+        gameData.combatDamageAssignmentModeChoices.clear();
+        for (DamageDealtEvent.ToPlayer damage : damageToPlayers(state)) {
+            // Each commander among the cards of a melded or merged permanent dealt it (CR 903.3b, 903.3c, 903.10a).
+            for (Card commander : gameData.commanderCardsOf(damage.opponentDealer())) {
+                gameData.commanderDamageReceived.computeIfAbsent(damage.playerId(), id -> new HashMap<>())
+                        .merge(commander.getId(), damage.damage(), Integer::sum);
+            }
+        }
+        applyPendingDralnuReplacements(gameData, state);
+        List<Permanent> shuffledIn = List.copyOf(state.permanentsToShuffleAfterDamage.values());
+        permanentRemovalService.removeTogether(gameData, shuffledIn, () -> shuffledIn.forEach(permanent ->
+                permanentRemovalService.removePermanentToLibraryShuffled(gameData, permanent)));
+        state.permanentsToShuffleAfterDamage.clear();
+    }
+
+    /** The damage the step dealt to players, one event for each source and player. */
+    private static List<DamageDealtEvent.ToPlayer> damageToPlayers(CombatDamageState state) {
+        return state.dealt.stream().filter(DamageDealtEvent.ToPlayer.class::isInstance)
+                .map(DamageDealtEvent.ToPlayer.class::cast).toList();
+    }
+
+    /** Lets the abilities that see the step's damage trigger, before and after the state-based actions it causes. */
+    private CombatResult triggerOnStepDamage(GameData gameData, CombatDamageState state) {
         UUID activeId = gameData.activePlayerId;
         UUID defenderId = gameQueryService.getOpponentId(gameData, activeId);
         List<Permanent> atkBf = gameData.playerBattlefields.getOrDefault(activeId, List.of());
         List<Permanent> defBf = gameData.playerBattlefields.getOrDefault(defenderId, List.of());
-        CombatResult result = finishCombatDamageStep(gameData, state, atkBf, defBf, activeId, defenderId);
-
-        if (phase == DamagePhase.FIRSTEST_STRIKE) {
-            gameData.combatDamageFirstestStrikeAssignmentPhase = false;
-            gameData.combatDamagePlayerAssignments.clear();
-            gameData.combatDamageBlockerAssignments.clear();
-            gameData.combatDamageBlockerMap = null;
-            gameData.combatDamageFirstestStrikeStepComplete = true;
-        } else if (phase == DamagePhase.FIRST_STRIKE) {
-            gameData.combatDamageFirstStrikeAssignmentPhase = false;
-            gameData.combatDamagePlayerAssignments.clear();
-            gameData.combatDamageBlockerAssignments.clear();
-            gameData.combatDamageBlockerMap = null;
-            gameData.combatDamageFirstStrikeStepComplete = true;
-        } else {
-            gameData.combatDamageFirstestStrikeStepComplete = false;
-            gameData.combatDamageFirstStrikeStepComplete = false;
-        }
-        return result;
-    }
-
-
-    /** Emits {@code event} as an occurrence of its own: the abilities it triggers are matched at once (CR 603.2). */
-    private static void emit(GameData gameData, RulesEvent event) {
-        gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(event));
-    }
-
-    private static void emitCombatDamageEvent(GameData gameData, CombatDamageStepEvent.Stage stage,
-                                              CombatDamageState state, UUID activeId, UUID defenderId) {
-        emit(gameData, new CombatDamageStepEvent(stage, state, activeId, defenderId));
-    }
-    private CombatResult finishCombatDamageStep(GameData gameData, CombatDamageState state,
-                                                 List<Permanent> atkBf, List<Permanent> defBf,
-                                                 UUID activeId, UUID defenderId) {
-        // CR 510.1 — Snapshot Phyrexian Unlife infect conversion before lifelink changes life totals.
-        // All combat damage is simultaneous, so the infect check must use pre-damage life.
-        state.defenderDamageAsInfect = damageAsInfect(gameData, state, defenderId);
-        Set<Permanent> lifelinkDealers = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (List<Permanent> side : List.of(atkBf, defBf)) {
-            for (Permanent dealer : side) {
-                if (gameQueryService.hasKeyword(gameData, dealer, Keyword.LIFELINK)) {
-                    lifelinkDealers.add(dealer);
-                }
-            }
-        }
-
-        state.lifelinkGains.clear();
-        state.lifelinkGains.putAll(expectedLifelinkGains(gameData, state.combatDamageDealt, lifelinkDealers));
-        applyDamageToEachPlayer(gameData, state, defenderId);
-        if (!state.poisonCounters.isEmpty()) {
-            lifeSupport.putPlannedPlayerCounters(gameData, state.poisonCounters, GameText.plain("Combat damage"));
-        }
-        state.combatDamageDealtToPlayer.forEach((source, damage) -> {
-            if (damage > 0) {
-                // Each commander among the cards of a melded or merged permanent dealt it (CR 903.3b, 903.3c, 903.10a).
-                for (Card commander : gameData.commanderCardsOf(source)) {
-                    gameData.commanderDamageReceived.computeIfAbsent(
-                            state.combatDamagePlayerRecipients.getOrDefault(source, defenderId),
-                            id -> new java.util.HashMap<>())
-                            .merge(commander.getId(), damage, Integer::sum);
-                }
-            }
-        });
-
-        // All combat damage of this step is applied as one simultaneous recording (CR 510.4):
-        // marked damage + deathtouch flags on creatures, life loss on the player, loyalty on
-        // planeswalkers. Nothing dies here — the state-based action check below is the single
-        // place combat casualties are determined (CR 704.5f/5g/5h/5i).
-        int stackSizeBeforeDamageEvents = gameData.stack.size();
-        updateMarkedDamageFromCombat(gameData, atkBf, defBf, state);
-        gameData.combatSharedDamagePreventionAllocations.clear();
-        gameData.combatDamageAssignmentModeChoices.clear();
-        applyPendingDralnuReplacements(gameData, state);
-        applyPlaneswalkerDamage(gameData, state);
-        // CR 510.2 — lifelink gains life as the simultaneous damage is dealt, so it can't change
-        // whether a life-dependent prevention applied to that same damage. Before dead creatures leave.
-        processLifelink(gameData, state.combatDamageDealt, lifelinkDealers);
         // Snapshot attacker IDs so blocking state can be cleaned up for attackers that die.
         Set<UUID> attackerIdsBefore = new HashSet<>();
         for (Permanent p : atkBf) {
@@ -787,10 +581,8 @@ public class CombatDamageService {
             cardBefore.put(p.getId(), p.getCard());
         }
 
-        recordStepDamage(gameData, state);
-        announceCombatDamageCounters(gameData, state);
-        emitCombatDamageEvent(gameData, CombatDamageStepEvent.Stage.DEALT, state, activeId, defenderId);
-        boolean damageEventTriggersQueued = gameData.stack.size() > stackSizeBeforeDamageEvents;
+        emitCombatDamageEvent(gameData, CombatDamageStepEvent.Stage.DEALT, state);
+        boolean damageEventTriggersQueued = gameData.stack.size() > state.stackSizeBeforeDamage;
         reportCombatDamageCounterRemovals(gameData);
         stateBasedActionService.performStateBasedActions(gameData);
 
@@ -825,18 +617,18 @@ public class CombatDamageService {
             gameLogService.append(gameData, logBuilder.build());
         }
 
-        log.info("Game {} - Combat damage resolved: {} damage to defender, {} creatures died",
-                gameData.id, state.damageToDefendingPlayer, deadCreatureIds.size());
+        log.info("Game {} - Combat damage resolved: {} damage to players, {} creatures died", gameData.id,
+                damageToPlayers(state).stream().mapToInt(DamageDealtEvent.ToPlayer::damage).sum(),
+                deadCreatureIds.size());
 
         int stackSizeBeforeDamageTriggers = gameData.stack.size();
 
         // Death triggers were already collected by the SBA pass above. They must remain on the
         // stack for normal priority rather than being folded into the engine's auto-resolved
         // combat-damage trigger batch below.
-        updateMonarchFromCombatDamage(gameData, state, defenderId);
-        queueInitiativeTransferFromCombatDamage(gameData, state, defenderId);
-        emitCombatDamageEvent(gameData, CombatDamageStepEvent.Stage.AFTER_STATE_BASED_ACTIONS, state, activeId,
-                defenderId);
+        updateMonarchFromCombatDamage(gameData, state);
+        queueInitiativeTransferFromCombatDamage(gameData, state);
+        emitCombatDamageEvent(gameData, CombatDamageStepEvent.Stage.AFTER_STATE_BASED_ACTIONS, state);
         recordCombatDamageBySource(gameData, state);
 
         combatTriggerService.reorderTriggersAPNAP(gameData, stackSizeBeforeDamageTriggers, activeId);
@@ -874,55 +666,30 @@ public class CombatDamageService {
         return CombatResult.AUTO_PASS_ONLY;
     }
 
-    private void updateMonarchFromCombatDamage(GameData gameData, CombatDamageState state,
-                                                UUID defenderId) {
-        if (gameData.monarchPlayerId == null
-                || (state.damageToDefendingPlayer <= 0 && state.poisonDamageToDefendingPlayer <= 0)) {
-            return;
-        }
-        for (var damageEntry : state.combatDamageDealtToPlayer.entrySet()) {
-            if (damageEntry.getValue() <= 0
-                    || !gameData.monarchPlayerId.equals(state.combatDamagePlayerRecipients
-                    .getOrDefault(damageEntry.getKey(), defenderId))) {
-                continue;
-            }
-            UUID controllerId = state.combatDamageDealerControllers.get(damageEntry.getKey());
-            if (controllerId == null) {
-                controllerId = gameData.findControllerOf(damageEntry.getKey());
-            }
-            if (controllerId != null && !controllerId.equals(gameData.monarchPlayerId)) {
+    private void updateMonarchFromCombatDamage(GameData gameData, CombatDamageState state) {
+        for (DamageDealtEvent.ToPlayer damage : damageToPlayers(state)) {
+            UUID controllerId = damage.sourceControllerId();
+            if (damage.playerId().equals(gameData.monarchPlayerId) && !damage.playerId().equals(controllerId)) {
                 // "Whenever a creature deals combat damage to the monarch, its controller becomes the monarch": no
                 // source, controlled by the monarch (CR 726.2); "its controller" is the entry's non-targeting player.
-                UUID newMonarchId = controllerId;
                 triggeredAbilityStackService.putInherent(gameData, gameData.monarchPlayerId,
                         "Combat damage causes a player to become the monarch",
                         List.of(new com.github.laxika.magicalvibes.model.effect.BecomeMonarchEffect(
                                 com.github.laxika.magicalvibes.model.effect.Subjects.targetPlayerDeclaredElsewhere())),
                         entry -> {
-                            entry.setTargetId(newMonarchId);
+                            entry.setTargetId(controllerId);
                             entry.setNonTargeting(true);
                         });
             }
         }
     }
 
-    private void queueInitiativeTransferFromCombatDamage(GameData gameData, CombatDamageState state,
-                                                         UUID defenderId) {
-        boolean combatDamageWasDealt = state.combatDamageDealtToPlayer.values().stream()
-                .anyMatch(damage -> damage > 0);
-        if (gameData.initiativePlayerId == null || !combatDamageWasDealt) {
-            return;
-        }
-
+    private void queueInitiativeTransferFromCombatDamage(GameData gameData, CombatDamageState state) {
         Set<UUID> controllers = new LinkedHashSet<>();
-        for (var damageEntry : state.combatDamageDealtToPlayer.entrySet()) {
-            if (damageEntry.getValue() <= 0 || !gameData.initiativePlayerId.equals(
-                    state.combatDamagePlayerRecipients.getOrDefault(damageEntry.getKey(), defenderId))) {
-                continue;
-            }
-            UUID controllerId = state.combatDamageDealerControllers.get(damageEntry.getKey());
-            if (controllerId != null && !controllerId.equals(gameData.initiativePlayerId)) {
-                controllers.add(controllerId);
+        for (DamageDealtEvent.ToPlayer damage : damageToPlayers(state)) {
+            if (damage.playerId().equals(gameData.initiativePlayerId)
+                    && !damage.playerId().equals(damage.sourceControllerId())) {
+                controllers.add(damage.sourceControllerId());
             }
         }
         // "Whenever one or more creatures a player controls deal combat damage to the player who has the initiative, the
@@ -1309,7 +1076,6 @@ public class CombatDamageService {
                                      DamagePhase phase) {
         state.sharedRedirectShields = gameData.shieldEffects(SourcePermanentAndControllerNextDamageRedirectShield.class);
         state.usedSourceKeyedRedirects.clear();
-        captureCombatDamageBaselines(gameData, state, atkBf, defBf);
         // CR 510.4: all combat damage in this step is dealt simultaneously, so every value used
         // to assign and deal it (P/T, combat keywords, protection, prevention) comes from one
         // pre-damage snapshot captured under a single shared layered pass — mid-step mutations
@@ -1390,7 +1156,7 @@ public class CombatDamageService {
                         && atkParticipates && !atkStats.assignsNoCombatDamage()
                         && (!atk.isBlockedWithoutBlockers() || atkStats.trample() || assignAsUnblocked)) {
                     int power = atkStats.combatDamage();
-                    accumulatePlayerDamage(gameData, atk, atkStats, power, defenderId,
+                    accumulatePlayerDamage(gameData, atk, power, defenderId,
                             state, !atk.isBlockedWithoutBlockers());
                 }
             } else {
@@ -1432,7 +1198,7 @@ public class CombatDamageService {
                             }
                             blockerRemainingDamage.put(blkIdx, blkRemaining - assignedDmg);
                         }
-                        applyCombatCreatureDamage(gameData, state, blk, blkStats, atk, assignedDmg);
+                        applyCombatCreatureDamage(gameData, state, blk, atk, assignedDmg);
                     }
                 }
             }
@@ -1450,19 +1216,19 @@ public class CombatDamageService {
             if (gameQueryService.hasKeyword(gameData, blocker, Keyword.TANTRUM)) {
                 int playerDamage = assignments.getOrDefault(activeId, 0);
                 if (playerDamage > 0 && phase != DamagePhase.FIRSTEST_STRIKE) {
-                    accumulatePlayerDamageToPlayer(gameData, blocker, stats, playerDamage, activeId, state, false);
+                    accumulatePlayerDamageToPlayer(gameData, blocker, playerDamage, activeId, state, false);
                 }
                 continue;
             }
             int playerDamage = assignments.getOrDefault(defenderId, 0);
             if (playerDamage > 0 && phase != DamagePhase.FIRSTEST_STRIKE) {
-                accumulatePlayerDamageToPlayer(gameData, blocker, stats, playerDamage, defenderId, state, false);
+                accumulatePlayerDamageToPlayer(gameData, blocker, playerDamage, defenderId, state, false);
             }
             for (int targetIndex = 0; targetIndex < defBf.size(); targetIndex++) {
                 Permanent target = defBf.get(targetIndex);
                 int damage = assignments.getOrDefault(target.getId(), 0);
                 if (damage <= 0) continue;
-                applyCombatCreatureDamage(gameData, state, blocker, stats, target, damage);
+                applyCombatCreatureDamage(gameData, state, blocker, target, damage);
             }
         }
         // When combat damage uses the stack, the assignment is final but the damage is dealt (and its
@@ -1497,8 +1263,7 @@ public class CombatDamageService {
                                   boolean firstStrike,
                                   boolean tookPartInFirstStrikeStep,
                                   boolean doubleStrike, boolean deathtouch, boolean trample,
-                                  boolean infect, boolean assignsNoCombatDamage,
-                                  CardColor color) {
+                                  boolean assignsNoCombatDamage) {
 
         boolean participatesInDamagePhase(DamagePhase phase) {
             return switch (phase) {
@@ -1551,9 +1316,7 @@ public class CombatDamageService {
                 gameQueryService.hasKeyword(gameData, creature, Keyword.DOUBLE_STRIKE),
                 gameQueryService.hasKeyword(gameData, creature, Keyword.DEATHTOUCH),
                 gameQueryService.hasKeyword(gameData, creature, Keyword.TRAMPLE),
-                gameQueryService.hasKeyword(gameData, creature, Keyword.INFECT),
-                gameData.assignsNoCombatDamage(creature.getId()),
-                gameQueryService.getEffectiveColor(gameData, creature));
+                gameData.assignsNoCombatDamage(creature.getId()));
     }
 
     private void distributeAttackerDamageToBlockers(GameData gameData, CombatDamageState state,
@@ -1574,11 +1337,11 @@ public class CombatDamageService {
             int dmg = i == blkIndices.size() - 1 && !atkStats.trample()
                     ? remaining
                     : Math.min(remaining, Math.max(0, lethalNeeded));
-            applyCombatCreatureDamage(gameData, state, atk, atkStats, blk, dmg);
+            applyCombatCreatureDamage(gameData, state, atk, blk, dmg);
             remaining -= dmg;
         }
         if (remaining > 0 && atkStats.trample() && phase != DamagePhase.FIRSTEST_STRIKE) {
-            accumulatePlayerDamage(gameData, atk, atkStats, remaining, defenderId, state, false);
+            accumulatePlayerDamage(gameData, atk, remaining, defenderId, state, false);
         }
     }
 
@@ -1599,10 +1362,10 @@ public class CombatDamageService {
             if (targetId.equals(overflowTargetId) || assignedToDefendingPlayer) {
                 // Overflow damage to the attack target (player or planeswalker)
                 if (assignedToDefendingPlayer) {
-                    accumulatePlayerDamageToPlayer(gameData, atk, atkStats, dmg, defenderId,
+                    accumulatePlayerDamageToPlayer(gameData, atk, dmg, defenderId,
                             state, sourceUnblocked);
                 } else {
-                    accumulatePlayerDamage(gameData, atk, atkStats, dmg, defenderId,
+                    accumulatePlayerDamage(gameData, atk, dmg, defenderId,
                             state, sourceUnblocked);
                 }
             } else {
@@ -1610,189 +1373,18 @@ public class CombatDamageService {
                 // its blockers; for an unblocked redirect (e.g. Cunning Giant) it can be any
                 // defending creature, so search the whole defending battlefield.
                 defBf.stream().filter(permanent -> permanent.getId().equals(targetId)).findFirst().ifPresent(creature ->
-                        applyCombatCreatureDamage(gameData, state, atk, atkStats, creature, dmg));
+                        applyCombatCreatureDamage(gameData, state, atk, creature, dmg));
             }
         }
     }
 
-    /**
-     * The life each player will gain from lifelink ({@link #processLifelink}) for the damage of this step, all of it
-     * part of the event in which they also lose life (CR 510.2, 120.4d).
-     */
-    private Map<UUID, Integer> expectedLifelinkGains(GameData gameData, Map<Permanent, Integer> combatDamageDealt,
-                                                     Set<Permanent> lifelinkDealers) {
-        Map<UUID, Integer> gains = new HashMap<>();
-        combatDamageDealt.forEach((creature, damage) -> {
-            UUID controllerId = damage > 0 && lifelinkDealers.contains(creature)
-                    ? gameData.findControllerOf(creature) : null;
-            if (controllerId != null) {
-                gains.merge(controllerId, lifeSupport.expectedLifeGain(gameData, controllerId, damage),
-                        SaturatingMath::add);
-            }
-        });
-        return gains;
-    }
-
-    /**
-     * Gains life for each creature of {@code lifelinkDealers} once, for all the combat damage it dealt in this
-     * damage step ({@code combatDamageDealt} holds each creature's sum), so its controller's "whenever you gain
-     * life" abilities see one life gain per lifelink creature.
-     */
-    private void processLifelink(GameData gameData, Map<Permanent, Integer> combatDamageDealt,
-                                 Set<Permanent> lifelinkDealers) {
-        for (var entry : combatDamageDealt.entrySet()) {
-            Permanent creature = entry.getKey();
-            int damageDealt = entry.getValue();
-            if (damageDealt <= 0) continue;
-            if (!lifelinkDealers.contains(creature)) continue;
-            UUID controllerId = gameData.findControllerOf(creature);
-            if (controllerId == null) continue;
-            lifeSupport.applyGainLife(gameData, controllerId, damageDealt, "lifelink");
-        }
-    }
-
-    /**
-     * Queues ON_ANY_SOURCE_DEALS_DAMAGE reflection triggers (Justice) for each creature that dealt
-     * combat damage this step. {@code combatDamageDealt} is keyed by the damage-source creature and
-     * already sums the damage it dealt to every recipient (creatures and players), matching the
-     * "add up all the damage done and deal it at one time" ruling.
-     */
-    /**
-     * Accumulates the per-turn "damage this source has dealt" totals for combat damage. Combat damage
-     * never routes through {@code DamageSupport}, which records the noncombat side, so this is the
-     * combat half of the same counter (Chandra, Fire of Kaladesh). {@code combatDamageDealt} is already
-     * summed per source across every recipient in this step, so no double counting occurs.
-     */
-    private void recordCombatDamageBySource(GameData gameData, CombatDamageState state) {
-        for (var entry : state.combatDamageDealt.entrySet()) {
-            if (entry.getValue() > 0) {
-                gameData.permanentsThatHaveDealtDamage.add(entry.getKey().getId());
-                gameData.permanentsThatHaveDealtCombatDamage.add(entry.getKey().getId());
-            }
-        }
-    }
-
-    private void captureCombatDamageBaselines(GameData gameData, CombatDamageState state,
-                                              List<Permanent> atkBf, List<Permanent> defBf) {
-        for (Permanent permanent : atkBf) {
-            captureCombatDamageBaseline(gameData, state, permanent);
-        }
-        for (Permanent permanent : defBf) {
-            captureCombatDamageBaseline(gameData, state, permanent);
-        }
-        for (Permanent attacker : atkBf) {
-            UUID attackTarget = attacker.getAttackTarget();
-            if (attackTarget != null && !gameData.playerIds.contains(attackTarget)) {
-                captureCombatDamageBaseline(gameData, state,
-                        gameQueryService.findPermanentById(gameData, attackTarget));
-            }
-        }
-    }
-
-    private void captureCombatDamageBaseline(GameData gameData, CombatDamageState state,
-                                             Permanent permanent) {
-        if (permanent == null || state.markedDamageBeforeStep.containsKey(permanent.getId())) {
-            return;
-        }
-        UUID permanentId = permanent.getId();
-        state.markedDamageBeforeStep.put(permanentId, permanent.getMarkedDamage());
-        state.toughnessBeforeStep.put(permanentId, gameQueryService.getEffectiveToughness(gameData, permanent));
-        state.lethalDamageThresholdBeforeStep.put(permanentId,
-                gameQueryService.getLethalDamageThreshold(gameData, permanent));
-        state.loyaltyBeforeStep.put(permanentId, permanent.getCounterCount(CounterType.LOYALTY));
-    }
-
-    /** Updates marked damage on creatures from combat damage maps. */
-    private void updateMarkedDamageFromCombat(GameData gameData, List<Permanent> atkBf, List<Permanent> defBf,
-                                               CombatDamageState state) {
-        applyStepDamageToPermanents(gameData, atkBf, state.atkDamageTaken,
-                state.deathtouchDamagedAttackerIndices,
-                state.atkDamageTakenBySource, state);
-        applyStepDamageToPermanents(gameData, defBf, state.defDamageTaken,
-                state.deathtouchDamagedDefenderIndices,
-                state.defDamageTakenBySource, state);
-        List<Permanent> shuffledIn = List.copyOf(state.permanentsToShuffleAfterDamage.values());
-        permanentRemovalService.removeTogether(gameData, shuffledIn, () -> {
-            for (Permanent permanent : shuffledIn) {
-                reconcileCombatDamageToCreature(state, permanent.getId(), Map.of());
-                permanentRemovalService.removePermanentToLibraryShuffled(gameData, permanent);
-            }
-        });
-        state.permanentsToShuffleAfterDamage.clear();
-    }
-
-    /**
-     * Applies one damage step's accumulated combat damage to the permanents as marked damage
-     * (CR 704.5g) plus the CR 704.5h deathtouch memory. Replacement and prevention effects have
-     * already modified each creature's damage as one event.
-     */
-    private void applyStepDamageToPermanents(GameData gameData, List<Permanent> battlefield,
-                                              Map<Integer, Integer> damageTaken,
-                                              Set<Integer> deathtouchIndices,
-                                              Map<Integer, Map<UUID, Integer>> damageTakenBySource,
-                                              CombatDamageState state) {
-        for (var entry : damageTaken.entrySet()) {
-            int idx = entry.getKey();
-            if (idx >= battlefield.size()) continue;
-            Permanent perm = battlefield.get(idx);
-            int dmg = entry.getValue();
-            Map<UUID, Integer> bySource = new LinkedHashMap<>(
-                    damageTakenBySource.getOrDefault(idx, Map.of()));
-            if (dmg > 0) {
-                damagePreventionService.applyDamageHealingReplacement(gameData, perm, dmg);
-                boolean toughnessAsLoyalty = gameQueryService.isToughnessAsLoyaltyPermanent(gameData, perm);
-                if (toughnessAsLoyalty) {
-                    perm.setToughnessAsLoyalty(
-                            gameQueryService.getToughnessAsLoyalty(perm) - dmg);
-                }
-                Map<UUID, Integer> attributedDamage = recordCombatMarkedDamage(
-                        perm, dmg, bySource, !toughnessAsLoyalty);
-                reconcileCombatDamageToCreature(state, perm.getId(), attributedDamage);
-                emit(gameData, new DamageDealtEvent.CombatToPermanent(perm, dmg));
-                int attributed = 0;
-                for (var sourceDamage : attributedDamage.entrySet()) {
-                    UUID sourceId = sourceDamage.getKey();
-                    int amount = sourceDamage.getValue();
-                    attributed += amount;
-                    Permanent damageSource = gameQueryService.findPermanentById(gameData, sourceId);
-                    pendCombatDamage(gameData, state, sourceId, damageSource, perm, amount);
-                    if (gameQueryService.isCreature(gameData, perm)) {
-                        graveyardService.recordCreatureDamagedByPermanent(gameData, sourceId, perm, amount);
-                    }
-                }
-                if (attributed < dmg) {
-                    pendCombatDamage(gameData, state, null, null, perm, dmg - attributed);
-                }
-                // CR 702.2b — the deathtouch memory only sticks when damage was actually dealt,
-                // not when a prevention shield consumed the whole step's damage.
-                if (!toughnessAsLoyalty && deathtouchIndices.contains(idx)) {
-                    perm.setDamagedByDeathtouch(true);
-                }
-            }
-            if (dmg == 0) {
-                reconcileCombatDamageToCreature(state, perm.getId(), Map.of());
-            }
-        }
-    }
-
-    /** Updates damage-trigger and lifelink totals after creature damage prevention. */
-    private static void reconcileCombatDamageToCreature(CombatDamageState state, UUID targetId,
-                                                        Map<UUID, Integer> actualBySource) {
-        for (var sourceEntry : state.combatDamageAmountsToCreatures.entrySet()) {
-            Permanent source = sourceEntry.getKey();
-            Map<UUID, Integer> amounts = sourceEntry.getValue();
-            Integer assigned = amounts.get(targetId);
-            if (assigned == null) continue;
-            int dealt = actualBySource.getOrDefault(source.getId(), 0);
-            state.combatDamageDealt.computeIfPresent(source,
-                    (ignored, total) -> Math.max(0, total - assigned + dealt));
-            if (dealt == 0) {
-                amounts.remove(targetId);
-                List<UUID> recipients = state.combatDamageDealtToCreatures.get(source);
-                if (recipients != null) recipients.removeIf(targetId::equals);
-            } else {
-                amounts.put(targetId, dealt);
-            }
+    /** Records which permanents dealt damage, combat damage, this turn, once the step's abilities have triggered. */
+    private static void recordCombatDamageBySource(GameData gameData, CombatDamageState state) {
+        for (DamageDealtEvent damage : state.dealt) {
+            UUID sourceId = damage instanceof DamageDealtEvent.ToPlayer toPlayer ? toPlayer.sourceId()
+                    : ((DamageDealtEvent.ToPermanent) damage).sourceId();
+            gameData.permanentsThatHaveDealtDamage.add(sourceId);
+            gameData.permanentsThatHaveDealtCombatDamage.add(sourceId);
         }
     }
 
@@ -1811,47 +1403,6 @@ public class CombatDamageService {
     }
 
     /**
-     * Marks {@code dmg} on {@code perm}, attributing it across {@code bySource} (scaled when a
-     * prevention shield reduced the step total below the sum of per-source contributions).
-     */
-    private static Map<UUID, Integer> recordCombatMarkedDamage(Permanent perm, int dmg,
-                                                                Map<UUID, Integer> bySource,
-                                                                boolean markDamage) {
-        if (bySource.isEmpty()) {
-            if (markDamage) perm.addMarkedDamage(null, dmg);
-            return Map.of();
-        }
-        int sourceSum = bySource.values().stream().mapToInt(Integer::intValue).sum();
-        if (sourceSum <= 0) {
-            if (markDamage) perm.addMarkedDamage(null, dmg);
-            return Map.of();
-        }
-        if (sourceSum == dmg) {
-            if (markDamage) bySource.forEach(perm::addMarkedDamage);
-            return Map.copyOf(bySource);
-        }
-        int remaining = dmg;
-        Map<UUID, Integer> attributedDamage = new LinkedHashMap<>();
-        List<Map.Entry<UUID, Integer>> entries = new ArrayList<>(bySource.entrySet());
-        for (int i = 0; i < entries.size(); i++) {
-            Map.Entry<UUID, Integer> e = entries.get(i);
-            int portion = (i == entries.size() - 1)
-                    ? remaining
-                    : (int) Math.round((double) e.getValue() * dmg / sourceSum);
-            portion = Math.max(0, Math.min(portion, remaining));
-            if (portion > 0) {
-                if (markDamage) perm.addMarkedDamage(e.getKey(), portion);
-                attributedDamage.put(e.getKey(), portion);
-                remaining -= portion;
-            }
-        }
-        if (remaining > 0 && markDamage) {
-            perm.addMarkedDamage(null, remaining);
-        }
-        return Map.copyOf(attributedDamage);
-    }
-
-    /**
      * Removes dead permanent IDs from surviving blockers' blockingTargetIds. A blocker whose blocked
      * attackers all died stays a blocking creature until it is removed from combat (CR 506.4, CR 509.1h).
      */
@@ -1860,145 +1411,6 @@ public class CombatDamageService {
         for (Permanent p : battlefield) {
             if (!p.isBlocking()) continue;
             deadIds.forEach(p::removeBlockingTarget);
-        }
-    }
-
-    /** Applies aggregate prevention independently to each player before lifelink and state-based actions. */
-    private void applyDamageToEachPlayer(GameData gameData, CombatDamageState state, UUID defaultDefenderId) {
-        Set<UUID> recipientIds = new LinkedHashSet<>(state.normalDamageToPlayers.keySet());
-        recipientIds.addAll(state.infectDamageToPlayers.keySet());
-        if (recipientIds.isEmpty()) {
-            applyPlayerDamage(gameData, state, defaultDefenderId);
-            state.infectDamageToPlayers.put(defaultDefenderId, state.poisonDamageToDefendingPlayer);
-            loseLifeToRedirectedDamageAlone(gameData, state);
-            return;
-        }
-        Map<UUID, Boolean> damageAsInfect = new LinkedHashMap<>();
-        recipientIds.forEach(id -> damageAsInfect.put(id,
-                damageAsInfect(gameData, state, id)));
-        int totalNormal = 0;
-        int totalInfect = 0;
-        for (UUID recipientId : recipientIds) {
-            CombatDamageState recipientState = new CombatDamageState();
-            recipientState.damageToDefendingPlayer = state.normalDamageToPlayers.getOrDefault(recipientId, 0);
-            recipientState.poisonDamageToDefendingPlayer = state.infectDamageToPlayers.getOrDefault(recipientId, 0);
-            recipientState.defenderDamageAsInfect = damageAsInfect.get(recipientId);
-            recipientState.lifelinkGains.putAll(state.lifelinkGains);
-            Integer redirectedDamage = state.redirectedLifeLossDamage.remove(recipientId);
-            if (redirectedDamage != null) {
-                recipientState.redirectedLifeLossDamage.put(recipientId, redirectedDamage);
-            }
-            recipientState.combatDamageDealerControllers.putAll(state.combatDamageDealerControllers);
-            state.combatDamageDealtToPlayer.forEach((source, amount) -> {
-                if (recipientId.equals(state.combatDamagePlayerRecipients.getOrDefault(source, defaultDefenderId))) {
-                    recipientState.combatDamageDealtToPlayer.put(source, amount);
-                    recipientState.combatDamageDealt.put(source, state.combatDamageDealt.getOrDefault(source, amount));
-                }
-            });
-            applyPlayerDamage(gameData, recipientState, recipientId);
-            state.pendingDamageRecords.addAll(recipientState.pendingDamageRecords);
-            state.combatDamageDealtToPlayer.putAll(recipientState.combatDamageDealtToPlayer);
-            state.combatDamageDealt.putAll(recipientState.combatDamageDealt);
-            recipientState.combatDamageRecipientControllers.forEach((source, controllers) ->
-                    state.combatDamageRecipientControllers.computeIfAbsent(source, ignored -> new HashSet<>())
-                            .addAll(controllers));
-            state.normalDamageToPlayers.put(recipientId, recipientState.damageToDefendingPlayer);
-            state.infectDamageToPlayers.put(recipientId, recipientState.poisonDamageToDefendingPlayer);
-            totalNormal = SaturatingMath.add(totalNormal, recipientState.damageToDefendingPlayer);
-            totalInfect = SaturatingMath.add(totalInfect, recipientState.poisonDamageToDefendingPlayer);
-        }
-        state.damageToDefendingPlayer = totalNormal;
-        state.poisonDamageToDefendingPlayer = totalInfect;
-        loseLifeToRedirectedDamageAlone(gameData, state);
-    }
-
-    /** The loss of life of the players the step dealt only redirected damage. */
-    private void loseLifeToRedirectedDamageAlone(GameData gameData, CombatDamageState state) {
-        Map<UUID, Integer> redirected = new LinkedHashMap<>(state.redirectedLifeLossDamage);
-        state.redirectedLifeLossDamage.clear();
-        redirected.forEach((playerId, damage) -> {
-            loseLifeToCombatDamage(gameData, playerId, damage, state.lifelinkGains.getOrDefault(playerId, 0));
-            damageSupport.finishLifeLossDeparture(gameData, playerId);
-        });
-    }
-
-    /**
-     * Deals the step's combat damage to {@code defenderId}: replacement and prevention effects have
-     * already modified it as one event per recipient (see {@link #processCollectedCombatDamage}).
-     */
-    private void applyPlayerDamage(GameData gameData, CombatDamageState state, UUID defenderId) {
-        // Phyrexian Unlife: convert normal combat damage to poison when at 0 or less life.
-        // Uses pre-lifelink snapshot (CR 510.1: all combat damage is simultaneous).
-        if (state.damageToDefendingPlayer > 0 && state.defenderDamageAsInfect) {
-            state.poisonDamageToDefendingPlayer += state.damageToDefendingPlayer;
-            state.damageToDefendingPlayer = 0;
-        }
-        Integer redirectedDamage = state.redirectedLifeLossDamage.remove(defenderId);
-        int lifeLosingDamage = SaturatingMath.add(state.damageToDefendingPlayer,
-                redirectedDamage == null ? 0 : redirectedDamage);
-        if (lifeLosingDamage > 0) {
-            loseLifeToCombatDamage(gameData, defenderId, lifeLosingDamage,
-                    state.lifelinkGains.getOrDefault(defenderId, 0));
-        }
-        damageSupport.finishLifeLossDeparture(gameData, defenderId);
-
-        // Track that the defending player was dealt damage this turn (for Bloodcrazed Goblin etc.)
-        if (state.damageToDefendingPlayer > 0 || state.poisonDamageToDefendingPlayer > 0) {
-            int damageDealt = state.damageToDefendingPlayer + state.poisonDamageToDefendingPlayer;
-            int attributed = 0;
-            for (var sourceDamage : state.combatDamageDealtToPlayer.entrySet()) {
-                if (sourceDamage.getValue() > 0) {
-                    attributed += sourceDamage.getValue();
-                    pendCombatDamageToPlayer(gameData, state, sourceDamage.getKey().getId(), sourceDamage.getKey(),
-                            defenderId, sourceDamage.getValue());
-                    gameData.recordDamageRecipientBySource(sourceDamage.getKey().getId(), defenderId);
-                    state.combatDamageRecipientControllers
-                            .computeIfAbsent(sourceDamage.getKey(), ignored -> new HashSet<>())
-                            .add(defenderId);
-                }
-            }
-            if (attributed < damageDealt) {
-                pendCombatDamageToPlayer(gameData, state, null, null, defenderId, damageDealt - attributed);
-            }
-            Map<UUID, Integer> damageBySource = new LinkedHashMap<>();
-            for (var sourceDamage : state.combatDamageDealtToPlayer.entrySet()) {
-                if (sourceDamage.getValue() > 0) {
-                    damageBySource.put(sourceDamage.getKey().getId(), sourceDamage.getValue());
-                }
-            }
-            emit(gameData, new DamageDealtEvent.CombatToPlayer(defenderId, damageDealt, damageBySource));
-        }
-    }
-
-    /**
-     * The loss of life {@code damage} combat damage causes {@code playerId} (CR 120.3a), redirected damage included:
-     * none while damage doesn't cause them to lose life or their life total can't change, and otherwise with the
-     * life-loss replacements, multipliers and life floor applied. The floor takes the life {@code lifelinkGain} the
-     * player still gains from the same damage into account.
-     */
-    private void loseLifeToCombatDamage(GameData gameData, UUID playerId, int damage, int lifelinkGain) {
-        if (gameQueryService.canPlayerLoseLife(gameData, playerId)
-                && !gameQueryService.damageDoesNotCauseLifeLoss(gameData, playerId)
-                && lifeSupport.replaceLifeLossWithShield(gameData, playerId)) {
-            gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(playerId)
-                    + " takes " + damage + " combat damage."));
-        } else if (gameQueryService.canPlayerLoseLife(gameData, playerId)
-                && !gameQueryService.damageDoesNotCauseLifeLoss(gameData, playerId)) {
-            int currentLife = gameData.getLife(playerId);
-            int newLife = DamageLifeLoss.lifeAfterDamage(gameQueryService, gameData, playerId, damage, lifelinkGain);
-            gameData.playerLifeTotals.put(playerId, newLife);
-            int lifeLost = currentLife - newLife;
-            String logEntry = gameData.playerIdToName.get(playerId) + " takes " + damage + " combat damage.";
-            gameLogService.append(gameData, GameLog.text(logEntry));
-            if (lifeLost > 0) {
-                lifeSupport.lifeLost(gameData, playerId, lifeLost);
-            }
-        } else {
-            String playerName = gameData.playerIdToName.get(playerId);
-            String message = gameQueryService.damageDoesNotCauseLifeLoss(gameData, playerId)
-                    ? playerName + " takes " + damage + " combat damage."
-                    : playerName + "'s life total can't change.";
-            gameLogService.append(gameData, GameLog.text(message));
         }
     }
 
@@ -2022,38 +1434,6 @@ public class CombatDamageService {
         List<Permanent> permanents = new ArrayList<>();
         gameData.forEachPermanent((controllerId, permanent) -> permanents.add(permanent));
         permanents.forEach(gameData::reportCountersRemoved);
-    }
-
-    private void applyPlaneswalkerDamage(GameData gameData, CombatDamageState state) {
-        for (var entry : state.damageToPlaneswalkers.entrySet()) {
-            UUID pwId = entry.getKey();
-            int damage = entry.getValue();
-            if (damage <= 0) continue;
-            Permanent pw = gameQueryService.findPermanentById(gameData, pwId);
-            if (pw == null) continue; // planeswalker/battle may have left battlefield
-            pendAttackedPermanentDamage(gameData, state, pw, damage);
-            if (pw.getCard().hasType(CardType.BATTLE)) {
-                pw.setCounterCount(CounterType.DEFENSE, pw.getCounterCount(CounterType.DEFENSE) - damage);
-                emit(gameData, new DamageDealtEvent.CombatToPermanent(pw, damage));
-                gameLogService.append(gameData, GameLog.cardThen(pw.getCard(), " takes " + damage + " combat damage ("
-                        + pw.getCounterCount(CounterType.DEFENSE) + " defense remaining)."));
-                continue;
-            }
-            emit(gameData, new DamageDealtEvent.CombatToPermanent(pw, damage));
-            if (gameQueryService.isToughnessAsLoyaltyPermanent(gameData, pw)) {
-                pw.setToughnessAsLoyalty(
-                        gameQueryService.getToughnessAsLoyalty(pw) - damage);
-            } else {
-                int loyaltyCounterRemoval = gameQueryService.applyPlaneswalkerLoyaltyDamageReplacement(
-                        gameData, pw, damage);
-                pw.setCounterCount(CounterType.LOYALTY,
-                        pw.getCounterCount(CounterType.LOYALTY) - loyaltyCounterRemoval);
-            }
-            gameLogService.append(gameData, GameLog.cardThen(pw.getCard(), " takes " + damage + " combat damage ("
-                    + (gameQueryService.isToughnessAsLoyaltyPermanent(gameData, pw)
-                    ? gameQueryService.getEffectiveToughness(gameData, pw) + " toughness remaining)."
-                    : pw.getCounterCount(CounterType.LOYALTY) + " loyalty remaining).")));
-        }
     }
 
     /**
@@ -2091,8 +1471,8 @@ public class CombatDamageService {
             // A redirect of the whole event (Palisade Giant) takes every source's part of it.
             for (DamagePortion portion : origin.withAmount(damage).portions()) {
                 if (portion.amount() > 0) {
-                    portions.add(redirectedPortion(gameData, portion.sourceId(), portion,
-                            portion.sourceSnapshot(), portion.amount(), target));
+                    portions.add(redirectedPortion(gameData, portion.sourceId(), portion.own().entry(),
+                            portion.unblocked(), portion.amount(), targetId, target));
                 }
             }
         } else {
@@ -2103,10 +1483,11 @@ public class CombatDamageService {
             DamagePortion originPortion = origin == null ? null : origin.portions().stream()
                     .filter(portion -> portion.sourceId().equals(sourceId))
                     .findFirst().orElse(null);
-            Permanent originSnapshot = originPortion != null ? originPortion.sourceSnapshot()
+            StackEntry originEntry = originPortion != null ? originPortion.own().entry()
                     : origin != null && sourceId.equals(origin.entry().getSourcePermanentId())
-                    ? origin.entry().getSourcePermanentSnapshot() : null;
-            portions.add(redirectedPortion(gameData, sourceId, originPortion, originSnapshot, damage, target));
+                    ? origin.entry() : null;
+            portions.add(redirectedPortion(gameData, sourceId, originEntry,
+                    originPortion != null && originPortion.unblocked(), damage, targetId, target));
         }
         portions.removeIf(Objects::isNull);
         if (portions.isEmpty()) return null;
@@ -2124,19 +1505,14 @@ public class CombatDamageService {
     }
 
     /**
-     * {@code amount} of {@code sourceId}'s combat damage as dealt to its new recipient: whether it is
-     * dealt as counters or poison depends on that recipient, the rest on the source.
+     * {@code amount} of {@code sourceId}'s combat damage, dealt through {@code originEntry} until now, as dealt to its
+     * new recipient, or {@code null} when no source is known or the recipient's protection prevents it.
      */
-    private DamagePortion redirectedPortion(GameData gameData, UUID sourceId, DamagePortion originPortion,
-                                            Permanent originSnapshot, int amount, Permanent target) {
+    private DamagePortion redirectedPortion(GameData gameData, UUID sourceId, StackEntry originEntry,
+                                            boolean unblocked, int amount, UUID targetId, Permanent target) {
         Permanent live = gameQueryService.findPermanentById(gameData, sourceId);
-        Permanent snapshot = originSnapshot != null ? originSnapshot : live != null ? new Permanent(live) : null;
-        if (snapshot == null) return null;
-        Permanent source = live != null ? live : snapshot;
-        boolean counterDamage = target == null ? gameQueryService.hasKeyword(gameData, source, Keyword.INFECT)
-                : gameQueryService.dealsCounterDamageToCreatures(gameData, source);
-        boolean deathtouch = originPortion != null ? originPortion.deathtouch()
-                : gameQueryService.hasKeyword(gameData, source, Keyword.DEATHTOUCH);
+        Permanent source = live != null || originEntry == null ? live : originEntry.getSourcePermanentSnapshot();
+        if (source == null) return null;
         boolean unpreventable = gameQueryService.damageCantBePreventedFromSource(gameData, source, true)
                 || target != null && gameData.damageCantBePreventedOrRedirected(target.getId());
         if (target != null && !unpreventable && gameQueryService.isDamagePreventable(gameData, true)
@@ -2145,174 +1521,38 @@ public class CombatDamageService {
             gameLogService.append(gameData, GameLog.cardThen(source.getCard(), "'s damage is prevented."));
             return null;
         }
-        return new DamagePortion(sourceId, snapshot, amount, counterDamage, deathtouch,
-                originPortion != null && originPortion.unblocked(), unpreventable);
+        UUID controllerId = live == null ? null : gameQueryService.findPermanentController(gameData, sourceId);
+        if (controllerId == null) {
+            controllerId = originEntry != null ? originEntry.getControllerId() : gameData.activePlayerId;
+        }
+        return DamagePortion.combat(combatDamageEntry(source, controllerId, targetId), amount, unblocked, unpreventable);
     }
 
-    /**
-     * Deals redirected combat damage once its new recipient's effects are applied: poison for a
-     * player, loyalty, defense, counters or marked damage for a permanent, and the records and
-     * triggers of that damage. The life a player loses to it is part of the step's one damage event
-     * (CR 510.2), so {@link #applyDamageToEachPlayer} takes it with the rest.
-     */
-    private void dealRedirectedCombatDamage(GameData gameData, CombatDamageState state, DamageEvent event) {
-        int lifeLosingDamage = 0;
-        for (DamagePortion portion : event.portions()) {
-            if (portion.amount() <= 0) continue;
-            UUID sourceId = portion.sourceId();
-            Permanent damageSource = gameQueryService.findPermanentById(gameData, sourceId);
-            UUID sourceControllerId = gameQueryService.findPermanentController(gameData, sourceId);
-            if (!event.toPermanent()) {
-                emitCombatDamageCue(gameData, combatSource(gameData, portion), null, event.recipientPlayerId(),
-                        portion.amount());
-                if (dealRedirectedCombatDamageToPlayer(gameData, state, event.recipientPlayerId(), portion,
-                        damageSource, sourceControllerId)) {
-                    lifeLosingDamage = SaturatingMath.add(lifeLosingDamage, portion.amount());
-                }
-            } else {
-                Permanent targetPerm = gameQueryService.findPermanentById(gameData, event.recipientPermanentId());
-                if (targetPerm != null) {
-                    emitCombatDamageCue(gameData, combatSource(gameData, portion), targetPerm.getId(), null,
-                            portion.amount());
-                    dealRedirectedCombatDamageToPermanent(gameData, state, targetPerm, portion, damageSource,
-                            sourceControllerId);
-                }
-            }
-        }
-        if (lifeLosingDamage > 0) {
-            state.redirectedLifeLossDamage.merge(event.recipientPlayerId(), lifeLosingDamage, SaturatingMath::add);
-        }
-    }
-
-    /** Returns whether the damage costs the player life, which the caller takes for the whole event at once. */
-    private boolean dealRedirectedCombatDamageToPlayer(GameData gameData, CombatDamageState state, UUID targetId,
-                                                    DamagePortion portion, Permanent damageSource,
-                                                    UUID sourceControllerId) {
-        int damage = portion.amount();
-        UUID sourceId = portion.sourceId();
-        boolean asInfect = portion.counterDamage() || damageAsInfect(gameData, state, targetId);
-        if (asInfect) {
-            state.redirectedPoisonDamage.computeIfAbsent(targetId, ignored -> new LinkedHashMap<>())
-                    .merge(sourceControllerId != null ? sourceControllerId : gameData.activePlayerId, damage,
-                            SaturatingMath::add);
-        }
-        if (damageSource != null) {
-            state.combatDamageDealt.merge(damageSource, damage, Integer::sum);
-            state.redirectedCombatDamageToPlayers
-                    .computeIfAbsent(targetId, ignored -> new LinkedHashMap<>()).merge(damageSource, damage, Integer::sum);
-            if (sourceControllerId != null) {
-                state.combatDamageDealerControllers.putIfAbsent(damageSource, sourceControllerId);
-            }
-        }
-        pendCombatDamageToPlayer(gameData, state, sourceId,
-                damageSource != null ? damageSource : portion.sourceSnapshot(), targetId, damage);
-        gameData.recordDamageRecipientBySource(sourceId, targetId);
-        if (damageSource != null) {
-            gameData.recordCombatDamageByCreatureNameToPlayer(damageSource.getCard().getName(), targetId);
-        }
-        emit(gameData, new DamageDealtEvent.CombatToPlayer(targetId, damage, Map.of(sourceId, damage)));
-        return !asInfect;
-    }
-
-    /**
-     * Whether damage to {@code playerId} is dealt as though its source had infect (Phyrexian Unlife), judged once for
-     * the step's damage before any of it, redirected damage included, changes their life total (CR 510.2).
-     */
-    private boolean damageAsInfect(GameData gameData, CombatDamageState state, UUID playerId) {
-        return state.damageAsInfectToPlayers.computeIfAbsent(playerId,
-                id -> gameQueryService.shouldDamageBeDealtAsInfect(gameData, id));
-    }
-
-    private void dealRedirectedCombatDamageToPermanent(GameData gameData, CombatDamageState state,
-                                                       Permanent targetPerm, DamagePortion portion,
-                                                       Permanent damageSource, UUID sourceControllerId) {
-        int effectiveDamage = portion.amount();
-        UUID sourceId = portion.sourceId();
-        damagePreventionService.applyDamageHealingReplacement(gameData, targetPerm, effectiveDamage);
-        boolean toughnessAsLoyalty = gameQueryService.isToughnessAsLoyaltyPermanent(gameData, targetPerm);
-        if (toughnessAsLoyalty) {
-            targetPerm.setToughnessAsLoyalty(gameQueryService.getToughnessAsLoyalty(targetPerm) - effectiveDamage);
-        } else if (targetPerm.getCard().hasType(CardType.PLANESWALKER)) {
-            int loyaltyCounterRemoval = gameQueryService.applyPlaneswalkerLoyaltyDamageReplacement(
-                    gameData, targetPerm, effectiveDamage);
-            targetPerm.setCounterCount(CounterType.LOYALTY,
-                    targetPerm.getCounterCount(CounterType.LOYALTY) - loyaltyCounterRemoval);
-        }
-        if (targetPerm.getCard().hasType(CardType.BATTLE)) {
-            targetPerm.setCounterCount(CounterType.DEFENSE,
-                    targetPerm.getCounterCount(CounterType.DEFENSE) - effectiveDamage);
-        }
-        boolean isCreature = gameQueryService.isCreature(gameData, targetPerm);
-        boolean infect = isCreature && portion.counterDamage();
-        if (infect && effectiveDamage > 0) {
-            targetPerm.turnFaceUpAsDealtDamage();
-        }
-        if (infect && !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, targetPerm)) {
-            holdCounterDamage(gameData, state, targetPerm, effectiveDamage, sourceControllerId);
-        }
-        if (!infect && ((isCreature && !toughnessAsLoyalty)
-                || (!toughnessAsLoyalty && !targetPerm.getCard().hasType(CardType.PLANESWALKER)
-                && !targetPerm.getCard().hasType(CardType.BATTLE)))) {
-            targetPerm.addMarkedDamage(sourceId, effectiveDamage);
-        }
-        if (damageSource != null) {
-            state.combatDamageDealt.merge(damageSource, effectiveDamage, Integer::sum);
-            if (isCreature) {
-                recordCombatDamageToCreature(gameData, state, damageSource, sourceControllerId,
-                        targetPerm, effectiveDamage);
-            }
-        }
-        if (isCreature && portion.deathtouch()) {
-            targetPerm.setDamagedByDeathtouch(true);
-        }
-        pendCombatDamage(gameData, state, sourceId,
-                damageSource != null ? damageSource : portion.sourceSnapshot(), targetPerm, effectiveDamage);
-        if (isCreature) {
-            graveyardService.recordCreatureDamagedByPermanent(gameData, sourceId, targetPerm, effectiveDamage);
-        }
-        emit(gameData, new DamageDealtEvent.CombatToPermanent(targetPerm, effectiveDamage));
-        gameData.recordDamageRecipientBySource(sourceId, targetPerm.getId());
-    }
-
-    /**
-     * Processes pending Eye for an Eye reflected damage during combat: deals the reflected amount to
-     * the chosen source's controller (a player). Mirrors {@link #processSourceRedirectDamage}'s direct
-     * life handling to avoid re-entering combat damage accumulation.
-     */
-    private void processEyeForAnEyeReflections(GameData gameData) {
-        damageSupport.processEyeForAnEyeReflections(gameData);
-    }
-
-    private void accumulatePlayerDamage(GameData gameData, Permanent atk, CombatantStats atkStats,
+    private void accumulatePlayerDamage(GameData gameData, Permanent atk,
                                          int damage, UUID defenderId,
                                          CombatDamageState state, boolean sourceUnblocked) {
         withSourceUnpreventableDamage(gameData, atk, () -> accumulatePlayerDamageInternal(
-                gameData, atk, atkStats, damage, defenderId, state, null, sourceUnblocked));
+                gameData, atk, damage, defenderId, state, null, sourceUnblocked));
     }
 
-    private void accumulatePlayerDamageToPlayer(GameData gameData, Permanent atk, CombatantStats atkStats,
+    private void accumulatePlayerDamageToPlayer(GameData gameData, Permanent atk,
                                                 int damage, UUID playerId,
                                                 CombatDamageState state, boolean sourceUnblocked) {
         withSourceUnpreventableDamage(gameData, atk, () -> accumulatePlayerDamageInternal(
-                gameData, atk, atkStats, damage, playerId, state, playerId, sourceUnblocked));
+                gameData, atk, damage, playerId, state, playerId, sourceUnblocked));
     }
 
-    private void accumulatePlayerDamageInternal(GameData gameData, Permanent atk, CombatantStats atkStats,
+    private void accumulatePlayerDamageInternal(GameData gameData, Permanent atk,
                                                  int damage, UUID defenderId,
                                                  CombatDamageState state, UUID forcedPlayerTarget,
                                                  boolean sourceUnblocked) {
         UUID playerTarget = forcedPlayerTarget != null ? forcedPlayerTarget : atk.getAttackTarget();
         if (playerTarget != null && gameData.playerIds.contains(playerTarget)
                 && !playerTarget.equals(defenderId)) {
-            accumulatePlayerDamageInternal(gameData, atk, atkStats, damage, playerTarget,
+            accumulatePlayerDamageInternal(gameData, atk, damage, playerTarget,
                     state, playerTarget, sourceUnblocked);
             return;
         }
-        UUID sourceControllerId = gameQueryService.findPermanentController(gameData, atk.getId());
-        if (sourceControllerId != null) {
-            state.combatDamageDealerControllers.putIfAbsent(atk, sourceControllerId);
-        }
-
         // Check if the attacker is attacking a planeswalker instead of a player
         UUID attackTarget = forcedPlayerTarget != null ? forcedPlayerTarget : atk.getAttackTarget();
         if (attackTarget != null && !gameData.playerIds.contains(attackTarget)) {
@@ -2335,18 +1575,18 @@ public class CombatDamageService {
                 int toPlaneswalker = Math.min(damage,
                         Math.max(0, pw.getCounterCount(CounterType.LOYALTY) - alreadyAssigned));
                 UUID planeswalkerControllerId = gameQueryService.findPermanentController(gameData, pw.getId());
-                collectCombatDamage(gameData, state, atk, atkStats, pw.getId(), pw, toPlaneswalker, sourceUnblocked);
+                collectCombatDamage(gameData, state, atk, pw.getId(), pw, toPlaneswalker, sourceUnblocked);
                 if (damage > toPlaneswalker && planeswalkerControllerId != null) {
-                    collectCombatDamage(gameData, state, atk, atkStats, planeswalkerControllerId, null,
+                    collectCombatDamage(gameData, state, atk, planeswalkerControllerId, null,
                             damage - toPlaneswalker, sourceUnblocked);
                 }
                 return;
             }
-            collectCombatDamage(gameData, state, atk, atkStats, pw.getId(), pw, damage, sourceUnblocked);
+            collectCombatDamage(gameData, state, atk, pw.getId(), pw, damage, sourceUnblocked);
             return;
         }
 
-        collectCombatDamage(gameData, state, atk, atkStats, defenderId, null, damage, sourceUnblocked);
+        collectCombatDamage(gameData, state, atk, defenderId, null, damage, sourceUnblocked);
     }
 
     /** Continues the combat damage event a Cleric's "you may prevent" paused. */
@@ -2405,8 +1645,7 @@ public class CombatDamageService {
      * Collects combat damage {@code source} assigns to the creature {@code target}.
      */
     private void applyCombatCreatureDamage(GameData gameData, CombatDamageState state,
-                                           Permanent source, CombatantStats sourceStats,
-                                           Permanent target, int damage) {
+                                           Permanent source, Permanent target, int damage) {
         if (!gameData.damageCantBePreventedOrRedirected(target.getId())
                 && isGlobalCreaturePreventionLifeGain(gameData, source)) {
             damagePreventionService.applyAllByCreaturesPreventionLifeGain(gameData,
@@ -2414,7 +1653,7 @@ public class CombatDamageService {
                     gameQueryService.findPermanentController(gameData, target.getId()), true);
             return;
         }
-        collectCombatDamage(gameData, state, source, sourceStats, target.getId(), target, damage, false);
+        collectCombatDamage(gameData, state, source, target.getId(), target, damage, false);
     }
 
     /**
@@ -2478,14 +1717,9 @@ public class CombatDamageService {
      * {@link #processCollectedCombatDamage}).
      */
     private void collectCombatDamage(GameData gameData, CombatDamageState state, Permanent source,
-                                     CombatantStats sourceStats, UUID recipientId, Permanent recipient,
+                                     UUID recipientId, Permanent recipient,
                                      int amount, boolean unblocked) {
-        if (amount <= 0) {
-            state.combatDamageDealt.merge(source, 0, Integer::sum);
-            return;
-        }
-        boolean counterDamage = recipient == null ? sourceStats.infect()
-                : gameQueryService.dealsCounterDamageToCreatures(gameData, source);
+        if (amount <= 0) return;
         boolean unpreventable = gameQueryService.damageCantBePreventedFromSource(gameData, source, true)
                 || (recipient != null && gameData.damageCantBePreventedOrRedirected(recipient.getId()));
         List<DamagePortion> portions = state.collectedPortions.computeIfAbsent(recipientId, ignored -> new ArrayList<>());
@@ -2496,8 +1730,10 @@ public class CombatDamageService {
                 return;
             }
         }
-        portions.add(new DamagePortion(source.getId(), source, amount, counterDamage, sourceStats.deathtouch(),
-                unblocked, unpreventable));
+        UUID controllerId = gameQueryService.findPermanentController(gameData, source.getId());
+        portions.add(DamagePortion.combat(combatDamageEntry(source,
+                controllerId != null ? controllerId : gameData.activePlayerId, recipientId), amount, unblocked,
+                unpreventable));
     }
 
     /**
@@ -2509,7 +1745,6 @@ public class CombatDamageService {
         // The step's damage is one "next time" for Shadowbane's shared shield (CR 510.2), and only this step's.
         gameData.playerSourceShieldsUsedInOpenEvent.clear();
         gameData.nextDamageShieldsUsedInOpenEvent.clear();
-        state.damageAsInfectToPlayers.clear();
         List<DamageEvent> events = new ArrayList<>();
         state.collectedPortions.forEach((recipientId, portions) -> {
             DamageEvent event = combatDamageEvent(gameData, recipientId, portions);
@@ -2534,14 +1769,8 @@ public class CombatDamageService {
         boolean playerRecipient = gameData.playerIds.contains(recipientId);
         Permanent recipient = playerRecipient ? null : findOnBattlefield(gameData, recipientId);
         if (!playerRecipient && recipient == null) return null;
-        DamagePortion first = portions.getFirst();
-        UUID sourceControllerId = gameQueryService.findPermanentController(gameData, first.sourceId());
-        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, first.sourceSnapshot().getCard(),
-                sourceControllerId != null ? sourceControllerId : gameData.activePlayerId, "Combat damage",
-                List.of(), recipientId, first.sourceId());
-        entry.setSourcePermanentSnapshot(new Permanent(first.sourceSnapshot()));
         UUID chooserId = playerRecipient ? recipientId : controllerOnBattlefield(gameData, recipientId);
-        return DamageEvent.combat(entry, chooserId, playerRecipient ? null : recipientId,
+        return DamageEvent.combat(chooserId, playerRecipient ? null : recipientId,
                 portions.stream().allMatch(DamagePortion::unpreventable),
                 recipient != null && gameData.damageCantBePreventedOrRedirected(recipient.getId()), portions);
     }
@@ -2659,23 +1888,7 @@ public class CombatDamageService {
      */
     public void recordCombatDamageEvent(GameData gameData, DamageEvent event) {
         CombatDamageState state = activeCombatDamageState(gameData);
-        if (state == null) return;
-        if (event.redirected()) {
-            dealRedirectedCombatDamage(gameData, state, event);
-            return;
-        }
-        if (!event.toPermanent()) {
-            recordCombatEventToPlayer(gameData, state, event);
-            return;
-        }
-        Permanent target = findOnBattlefield(gameData, event.recipientPermanentId());
-        if (target == null) return;
-        if (!gameQueryService.isCreature(gameData, target)
-                && (gameQueryService.isPlaneswalker(gameData, target) || target.getCard().hasType(CardType.BATTLE))) {
-            recordCombatEventToAttackedPermanent(gameData, state, event, target);
-        } else {
-            recordCombatEventToCreature(gameData, state, event, target);
-        }
+        if (state != null) state.finishedEvents.add(event);
     }
 
     private static Permanent findOnBattlefield(GameData gameData, UUID permanentId) {
@@ -2696,260 +1909,11 @@ public class CombatDamageService {
         return null;
     }
 
-    private Permanent combatSource(GameData gameData, DamagePortion portion) {
-        Permanent live = gameQueryService.findPermanentById(gameData, portion.sourceId());
-        return live != null ? live : portion.sourceSnapshot();
-    }
-
-    /** One cue per damage assignment, once replacement and prevention effects have applied to it. */
-    private void emitCombatDamageCue(GameData gameData, Permanent source, UUID targetPermanentId,
-                                     UUID targetPlayerId, int amount) {
-        visualCueService.emit(gameData,
-                targetPlayerId != null ? VisualCueType.DAMAGE_TO_PLAYER : VisualCueType.DAMAGE_TO_PERMANENT,
-                VisualCueService.Source.of(source), targetPermanentId, targetPlayerId, amount);
-    }
-
-    private void recordCombatEventToPlayer(GameData gameData, CombatDamageState state, DamageEvent event) {
-        UUID playerId = event.recipientPlayerId();
-        for (DamagePortion portion : event.portions()) {
-            Permanent source = combatSource(gameData, portion);
-            int amount = portion.amount();
-            state.combatDamageDealt.merge(source, amount, Integer::sum);
-            state.combatDamageDealtToPlayer.merge(source, amount, SaturatingMath::add);
-            state.combatDamagePlayerRecipients.put(source, playerId);
-            if (amount <= 0) continue;
-            emitCombatDamageCue(gameData, source, null, playerId, amount);
-            if (portion.counterDamage()) {
-                state.poisonDamageToDefendingPlayer = SaturatingMath.add(state.poisonDamageToDefendingPlayer, amount);
-                state.infectDamageToPlayers.merge(playerId, amount, SaturatingMath::add);
-            } else {
-                state.damageToDefendingPlayer = SaturatingMath.add(state.damageToDefendingPlayer, amount);
-                state.normalDamageToPlayers.merge(playerId, amount, SaturatingMath::add);
-            }
-        }
-    }
-
-    private void recordCombatEventToAttackedPermanent(GameData gameData, CombatDamageState state, DamageEvent event,
-                                                      Permanent target) {
-        UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        for (DamagePortion portion : event.portions()) {
-            Permanent source = combatSource(gameData, portion);
-            int amount = portion.amount();
-            state.damageToPlaneswalkers.merge(target.getId(), amount, Integer::sum);
-            state.combatDamageDealtToPlaneswalker.merge(source, amount, Integer::sum);
-            state.combatDamageDealt.merge(source, amount, Integer::sum);
-            if (amount <= 0) continue;
-            emitCombatDamageCue(gameData, source, target.getId(), null, amount);
-            if (target.getCard().hasType(CardType.BATTLE)) {
-                state.combatDamageAmountsToBattles
-                        .computeIfAbsent(source, ignored -> new HashMap<>())
-                        .merge(target.getId(), amount, Integer::sum);
-            }
-            state.combatDamageAmountsToPlaneswalkers
-                    .computeIfAbsent(source, ignored -> new HashMap<>())
-                    .merge(target.getId(), amount, Integer::sum);
-            if (controllerId != null) {
-                state.combatDamageRecipientControllers
-                        .computeIfAbsent(source, ignored -> new HashSet<>())
-                        .add(controllerId);
-            }
-            gameData.recordDamageRecipientBySource(source.getId(), target.getId());
-        }
-    }
-
-    private void recordCombatEventToCreature(GameData gameData, CombatDamageState state, DamageEvent event,
-                                             Permanent target) {
-        List<Permanent> attackers = gameData.playerBattlefields.getOrDefault(gameData.activePlayerId, List.of());
-        int attackerIndex = attackers.indexOf(target);
-        boolean attackerSide = attackerIndex >= 0;
-        int index = attackerSide ? attackerIndex : gameData.playerBattlefields.getOrDefault(
-                gameQueryService.getOpponentId(gameData, gameData.activePlayerId), List.of()).indexOf(target);
-        Map<Integer, Integer> damageTaken = attackerSide ? state.atkDamageTaken : state.defDamageTaken;
-        Set<Integer> deathtouchIndices = attackerSide
-                ? state.deathtouchDamagedAttackerIndices : state.deathtouchDamagedDefenderIndices;
-        Map<Integer, Map<UUID, Integer>> takenBySource = attackerSide
-                ? state.atkDamageTakenBySource : state.defDamageTakenBySource;
-        for (DamagePortion portion : event.portions()) {
-            int amount = portion.amount();
-            if (amount <= 0) continue;
-            Permanent source = combatSource(gameData, portion);
-            UUID sourceControllerId = state.combatDamageDealerControllers.get(source);
-            if (sourceControllerId == null) {
-                sourceControllerId = gameQueryService.findPermanentController(gameData, source.getId());
-            }
-            if (portion.counterDamage() || index >= 0) {
-                emitCombatDamageCue(gameData, source, target.getId(), null, amount);
-            }
-            if (portion.counterDamage()) {
-                recordCounterCombatDamage(gameData, state, source, sourceControllerId, portion, target);
-            } else if (index >= 0) {
-                damageTaken.merge(index, amount, SaturatingMath::add);
-                takenBySource.computeIfAbsent(index, ignored -> new HashMap<>())
-                        .merge(source.getId(), amount, SaturatingMath::add);
-                if (portion.deathtouch()) {
-                    deathtouchIndices.add(index);
-                }
-            }
-            state.combatDamageDealt.merge(source, amount, Integer::sum);
-            recordCombatDamageToCreature(gameData, state, source, sourceControllerId, target, amount);
-        }
-    }
-
-    /** Infect and wither combat damage to a creature: -1/-1 counters instead of marked damage (CR 120.3d). */
-    private void recordCounterCombatDamage(GameData gameData, CombatDamageState state, Permanent source,
-                                           UUID sourceControllerId, DamagePortion portion, Permanent target) {
-        int amount = portion.amount();
-        damagePreventionService.applyDamageHealingReplacement(gameData, target, amount);
-        if (amount > 0) {
-            target.turnFaceUpAsDealtDamage();
-        }
-        holdCounterDamage(gameData, state, target, amount, sourceControllerId);
-        pendCombatDamage(gameData, state, source.getId(), source, target, amount);
-        emit(gameData, new DamageDealtEvent.CombatToPermanent(target, amount));
-        graveyardService.recordCreatureDamagedByPermanent(gameData, source.getId(), target, amount);
-        // Damage dealt as counters is still damage from a deathtouch source (CR 702.2b), so the
-        // creature is marked for destruction directly.
-        if (portion.deathtouch()) {
-            target.setDamagedByDeathtouch(true);
-        }
-    }
-
-    /** Holds the -1/-1 counters {@code damage} results in, put by its source's controller with the rest of the step's. */
-    private void holdCounterDamage(GameData gameData, CombatDamageState state, Permanent target, int damage,
-                                   UUID sourceControllerId) {
-        if (damage <= 0) return;
-        UUID placingPlayerId = sourceControllerId != null ? sourceControllerId
-                : gameQueryService.findPermanentController(gameData, target.getId());
-        state.counterDamage.computeIfAbsent(target.getId(), ignored -> new LinkedHashMap<>())
-                .merge(placingPlayerId, damage, SaturatingMath::add);
-    }
-
-    /** Emits the placements of the step's infect and wither combat damage, before state-based actions are checked. */
-    private void announceCombatDamageCounters(GameData gameData, CombatDamageState state) {
-        state.minusOneCountersPut.forEach((permanentId, byPlacer) -> {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            byPlacer.forEach((placingPlayerId, count) -> permanentCounterSupport.announceCountersPut(gameData,
-                    permanent, Map.of(CounterType.MINUS_ONE_MINUS_ONE, count), placingPlayerId));
-        });
-        state.minusOneCountersPut.clear();
-    }
-
     private boolean isGlobalCreaturePreventionLifeGain(GameData gameData, Permanent source) {
         return gameQueryService.hasCreaturePreventionLifeGain(gameData)
                 && gameQueryService.isDamagePreventable(gameData, true)
                 && gameQueryService.isCreature(gameData, source)
                 && !gameQueryService.damageCantBePreventedFromSource(gameData, source);
-    }
-
-    /** Holds {@code amount} combat damage {@code source} deals {@code target} for the step's damage records. */
-    private void pendCombatDamage(GameData gameData, CombatDamageState state, UUID sourceId, Permanent source,
-                                  Permanent target, int amount) {
-        if (amount <= 0) return;
-        state.pendingDamageRecords.add(new DamageRecord(combatRecordSource(gameData, state, sourceId, source),
-                DamageRecords.recipient(gameQueryService, gameData, target), amount, true, 0));
-    }
-
-    /** Holds {@code amount} combat damage {@code source} deals the player {@code playerId} for the step's records. */
-    private void pendCombatDamageToPlayer(GameData gameData, CombatDamageState state, UUID sourceId,
-                                          Permanent source, UUID playerId, int amount) {
-        if (amount <= 0) return;
-        state.pendingDamageRecords.add(new DamageRecord(combatRecordSource(gameData, state, sourceId, source),
-                DamageRecord.Recipient.player(playerId), amount, true, 0));
-    }
-
-    /** Holds the step's {@code damage} to the planeswalker or battle {@code attacked}, by the sources that dealt it. */
-    private void pendAttackedPermanentDamage(GameData gameData, CombatDamageState state, Permanent attacked,
-                                             int damage) {
-        int attributed = 0;
-        for (var sourceDamage : state.combatDamageAmountsToPlaneswalkers.entrySet()) {
-            int amount = Math.min(sourceDamage.getValue().getOrDefault(attacked.getId(), 0), damage - attributed);
-            if (amount > 0) {
-                pendCombatDamage(gameData, state, sourceDamage.getKey().getId(), sourceDamage.getKey(), attacked,
-                        amount);
-                attributed += amount;
-            }
-        }
-        pendCombatDamage(gameData, state, null, null, attacked, damage - attributed);
-    }
-
-    private DamageRecord.Source combatRecordSource(GameData gameData, CombatDamageState state, UUID sourceId,
-                                                   Permanent source) {
-        UUID controllerId = source == null ? null : state.combatDamageDealerControllers.get(source);
-        return DamageRecords.combatSource(gameQueryService, gameData, sourceId, source, controllerId);
-    }
-
-    /**
-     * Records the step's damage in the turn's damage history once it has all been dealt (CR 510.2), and the excess
-     * damage each creature and planeswalker was dealt (CR 120.10): the damage beyond lethal damage to a creature as the
-     * step began (1 once a deathtouch source dealt it damage), beyond a planeswalker's loyalty as the step began, the
-     * greatest of the two for a permanent that is both. Each record's share of the excess counts the damage recorded
-     * before it.
-     */
-    private void recordStepDamage(GameData gameData, CombatDamageState state) {
-        state.combatExcessDamage.clear();
-        Map<UUID, Integer> totals = new LinkedHashMap<>();
-        for (DamageRecord damage : state.pendingDamageRecords) {
-            if (!damage.recipient().isPlayer()) {
-                totals.merge(damage.recipient().permanentId(), damage.amount(), SaturatingMath::add);
-            }
-        }
-        Map<UUID, Integer> remainingBeforeExcess = new HashMap<>();
-        totals.forEach((permanentId, total) -> {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            if (permanent == null) return;
-            Integer lethal = null;
-            if (gameQueryService.isPlaneswalker(gameData, permanent)) {
-                lethal = gameQueryService.isToughnessAsLoyaltyPermanent(gameData, permanent)
-                        ? state.toughnessBeforeStep.getOrDefault(permanentId, 0)
-                        : state.loyaltyBeforeStep.getOrDefault(permanentId, 0);
-            }
-            if (gameQueryService.isCreature(gameData, permanent)) {
-                int creatureLethal = permanent.isDamagedByDeathtouch()
-                        ? 1
-                        : Math.max(0, state.lethalDamageThresholdBeforeStep.getOrDefault(permanentId,
-                                gameQueryService.getLethalDamageThreshold(gameData, permanent))
-                                - state.markedDamageBeforeStep.getOrDefault(permanentId, 0));
-                lethal = lethal == null ? creatureLethal : Math.min(lethal, creatureLethal);
-            }
-            if (lethal == null) return;
-            state.combatExcessDamage.put(permanentId, Math.max(0, total - lethal));
-            remainingBeforeExcess.put(permanentId, lethal);
-        });
-        for (DamageRecord damage : state.pendingDamageRecords) {
-            int excess = 0;
-            Integer remaining = damage.recipient().isPlayer() ? null
-                    : remainingBeforeExcess.get(damage.recipient().permanentId());
-            if (remaining != null) {
-                excess = Math.max(0, damage.amount() - remaining);
-                remainingBeforeExcess.put(damage.recipient().permanentId(), Math.max(0, remaining - damage.amount()));
-            }
-            DamageRecords.record(gameData, excess == 0 ? damage
-                    : new DamageRecord(damage.source(), damage.recipient(), damage.amount(), true, excess));
-        }
-        state.pendingDamageRecords.clear();
-    }
-
-    private void recordCombatDamageToCreature(GameData gameData, CombatDamageState state,
-                                               Permanent source, UUID controllerId,
-                                               Permanent target, int damage) {
-        if (damage <= 0) return;
-        if (source.isAttacking() && target.isBlocking()) {
-            state.combatDamageToBlockingCreatureSources.add(source.getId());
-        }
-        state.combatDamageDealerControllers.putIfAbsent(source, controllerId);
-        state.combatDamageDealtToCreatures.computeIfAbsent(source, ignored -> new ArrayList<>()).add(target.getId());
-        state.combatDamageAmountsToCreatures
-                .computeIfAbsent(source, ignored -> new HashMap<>())
-                .merge(target.getId(), damage, Integer::sum);
-        // Capture the damaged creature's controller while it is still alive (for reflection triggers).
-        UUID targetControllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        if (targetControllerId != null) {
-            state.combatDamageTargetControllers.putIfAbsent(target.getId(), targetControllerId);
-            state.combatDamageRecipientControllers
-                    .computeIfAbsent(source, ignored -> new HashSet<>())
-                    .add(targetControllerId);
-        }
-        emit(gameData, new DamageDealtEvent.CombatToCreature(source, target, damage));
     }
 
     private boolean hasFirstOrDoubleStrike(GameData gameData, Permanent creature) {

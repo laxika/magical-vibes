@@ -10500,52 +10500,15 @@ public class GameData {
         copy.usedSourceKeyedRedirects.addAll(source.usedSourceKeyedRedirects);
         copy.pendingOptionalDamageChoices = source.pendingOptionalDamageChoices;
         copy.awaitingOptionalDamageChoices = source.awaitingOptionalDamageChoices;
-        copy.proliferateLinksChecked = source.proliferateLinksChecked;
-        copy.parkedForProliferateLinks = source.parkedForProliferateLinks;
-        copy.pendingProliferateLinks.putAll(source.pendingProliferateLinks);
-        copy.damageToDefendingPlayer = source.damageToDefendingPlayer;
-        copy.poisonDamageToDefendingPlayer = source.poisonDamageToDefendingPlayer;
-        source.atkDamageTaken.forEach((key, value) -> copy.atkDamageTaken.put(key, value));
-        source.defDamageTaken.forEach((key, value) -> copy.defDamageTaken.put(key, value));
-        source.atkDamageTakenBySource.forEach((key, value) -> copy.atkDamageTakenBySource.put(key, new HashMap<>(value)));
-        source.defDamageTakenBySource.forEach((key, value) -> copy.defDamageTakenBySource.put(key, new HashMap<>(value)));
-        copy.pendingDamageRecords.addAll(source.pendingDamageRecords);
-        copy.combatExcessDamage.putAll(source.combatExcessDamage);
-        source.minusOneCountersPut.forEach((key, value) ->
-                copy.minusOneCountersPut.put(key, new LinkedHashMap<>(value)));
-        source.counterDamage.forEach((key, value) -> copy.counterDamage.put(key, new LinkedHashMap<>(value)));
-        source.redirectedPoisonDamage.forEach((key, value) ->
-                copy.redirectedPoisonDamage.put(key, new LinkedHashMap<>(value)));
-        copy.damageCountersDecided = source.damageCountersDecided;
-        copy.poisonCounters.addAll(source.poisonCounters);
-        source.markedDamageBeforeStep.forEach((key, value) -> copy.markedDamageBeforeStep.put(key, value));
-        source.toughnessBeforeStep.forEach((key, value) -> copy.toughnessBeforeStep.put(key, value));
-        source.lethalDamageThresholdBeforeStep.forEach((key, value) -> copy.lethalDamageThresholdBeforeStep.put(key, value));
-        source.loyaltyBeforeStep.forEach((key, value) -> copy.loyaltyBeforeStep.put(key, value));
-        copy.deathtouchDamagedAttackerIndices.addAll(source.deathtouchDamagedAttackerIndices);
-        copy.deathtouchDamagedDefenderIndices.addAll(source.deathtouchDamagedDefenderIndices);
-        source.damageToPlaneswalkers.forEach((key, value) -> copy.damageToPlaneswalkers.put(key, value));
-        source.combatDamageDealt.forEach((key, value) -> copy.combatDamageDealt.put(permanentCopy.apply(key), value));
-        source.combatDamageDealtToPlayer.forEach((key, value) -> copy.combatDamageDealtToPlayer.put(permanentCopy.apply(key), value));
-        source.combatDamagePlayerRecipients.forEach((key, value) -> copy.combatDamagePlayerRecipients.put(permanentCopy.apply(key), value));
-        copy.normalDamageToPlayers.putAll(source.normalDamageToPlayers);
-        copy.infectDamageToPlayers.putAll(source.infectDamageToPlayers);
-        source.combatDamageDealtToPlaneswalker.forEach((key, value) -> copy.combatDamageDealtToPlaneswalker.put(permanentCopy.apply(key), value));
-        source.combatDamageAmountsToBattles.forEach((key, value) -> copy.combatDamageAmountsToBattles.put(permanentCopy.apply(key), new HashMap<>(value)));
-        source.combatDamageAmountsToPlaneswalkers.forEach((key, value) -> copy.combatDamageAmountsToPlaneswalkers.put(permanentCopy.apply(key), new HashMap<>(value)));
-        source.combatDamageRecipientControllers.forEach((key, value) -> copy.combatDamageRecipientControllers.put(permanentCopy.apply(key), new HashSet<>(value)));
-        source.combatDamageDealtToCreatures.forEach((key, value) -> copy.combatDamageDealtToCreatures.put(permanentCopy.apply(key), new ArrayList<>(value)));
-        copy.combatDamageToBlockingCreatureSources.addAll(source.combatDamageToBlockingCreatureSources);
-        source.combatDamageDealerControllers.forEach((key, value) -> copy.combatDamageDealerControllers.put(permanentCopy.apply(key), value));
-        source.combatDamageAmountsToCreatures.forEach((key, value) -> copy.combatDamageAmountsToCreatures.put(permanentCopy.apply(key), new HashMap<>(value)));
-        source.combatDamageTargetControllers.forEach((key, value) -> copy.combatDamageTargetControllers.put(key, value));
         source.pendingDralnuReplacementTargets.forEach((key, value) -> copy.pendingDralnuReplacementTargets.put(key, permanentCopy.apply(value)));
         source.pendingDralnuReplacementDamage.forEach((key, value) -> copy.pendingDralnuReplacementDamage.put(key, value));
-        copy.defenderDamageAsInfect = source.defenderDamageAsInfect;
-        copy.damageAsInfectToPlayers.putAll(source.damageAsInfectToPlayers);
         source.collectedPortions.forEach((key, value) -> copy.collectedPortions.put(key,
                 new ArrayList<>(value.stream().map(com.github.laxika.magicalvibes.model.replacement.DamagePortion::copyForSimulation).toList())));
         source.pendingDamageEvents.forEach(event -> copy.pendingDamageEvents.add(event.copyForSimulation()));
+        source.finishedEvents.forEach(event -> copy.finishedEvents.add(event.copyForSimulation()));
+        copy.damageDealt = source.damageDealt;
+        copy.stackSizeBeforeDamage = source.stackSizeBeforeDamage;
+        source.dealt.forEach(dealt -> copy.dealt.add(dealt.mapPermanents(permanentCopy::apply)));
         source.permanentsToShuffleAfterDamage.forEach((key, value) ->
                 copy.permanentsToShuffleAfterDamage.put(key, permanentCopy.apply(value)));
         return copy;

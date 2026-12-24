@@ -1,9 +1,7 @@
 package com.github.laxika.magicalvibes.model.rules;
 
-import com.github.laxika.magicalvibes.model.CombatDamageState;
-
+import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 
 /**
  * A combat damage step's damage was dealt (CR 510.2): the event the combat-damage abilities and the damage abilities
@@ -12,12 +10,9 @@ import java.util.UUID;
  * and go on the stack in a second stage, after those actions.
  *
  * @param stage             which part of the step's abilities this is
- * @param state             the step's damage: what each source dealt to which player, planeswalker, battle and creature
- * @param activePlayerId    the attacking player
- * @param defendingPlayerId the defending player
+ * @param damage            what each source dealt each recipient in the step, one event for each pair, players first
  */
-public record CombatDamageStepEvent(Stage stage, CombatDamageState state, UUID activePlayerId,
-                                    UUID defendingPlayerId) implements RulesEvent {
+public record CombatDamageStepEvent(Stage stage, List<DamageDealtEvent> damage) implements RulesEvent {
 
     /** The two stages of a combat damage step's abilities. */
     public enum Stage {
@@ -29,11 +24,10 @@ public record CombatDamageStepEvent(Stage stage, CombatDamageState state, UUID a
 
     public CombatDamageStepEvent {
         Objects.requireNonNull(stage, "stage");
-        Objects.requireNonNull(state, "state");
-        Objects.requireNonNull(activePlayerId, "activePlayerId");
+        damage = List.copyOf(damage);
     }
 
-    /** This event itself: it is matched as it is emitted, and the step's state is the engine's working state. */
+    /** This event itself: it is matched as it is emitted. */
     @Override
     public CombatDamageStepEvent deepCopy() {
         return this;

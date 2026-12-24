@@ -71,6 +71,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -147,7 +148,7 @@ class CombatDamageServiceTest {
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.AscendEffectHandler.class));
         org.springframework.test.util.ReflectionTestUtils.setField(stateBasedActionService, "dayNightService",
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.turn.DayNightService.class));
-        damageSupport = org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport.class);
+        damageSupport = org.mockito.Mockito.spy(newDamageSupport());
         com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService stackService =
                 new com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService(conditionEvaluationService, gameQueryService,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport.class),
@@ -157,28 +158,16 @@ class CombatDamageServiceTest {
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector.class));
         combatDamageService = new CombatDamageService(gameQueryService,
                 predicateEvaluationService,
-                conditionEvaluationService,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class),
                 gameLogService, damagePreventionService, graveyardService,
                 permanentRemovalService, playerInputService, registry,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService.class),
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class),
-                grantedTriggeredAbilitySupport,
-                lifeSupport,
-                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService.class),
                 combatAttackService, combatTriggerService,
                 damageSupport,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport.class),
                 stateBasedActionService,
-                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.event.VisualCueService.class),
                 stackService);
-        // No counter replacement applies: the counters the damage puts are put as they are.
-        var plannedCounterReplacementSupport = org.mockito.Mockito.mock(
-                com.github.laxika.magicalvibes.service.effect.normalfx.PlannedCounterReplacementSupport.class);
-        lenient().when(plannedCounterReplacementSupport.applyReplacements(any(), any(), any()))
-                .thenAnswer(inv -> java.util.Optional.of(inv.getArgument(1)));
-        org.springframework.test.util.ReflectionTestUtils.setField(combatDamageService,
-                "plannedCounterReplacementSupport", plannedCounterReplacementSupport);
         // Combat damage triggers are matched by the trigger pipeline from the rules events the step emits.
         triggerPipeline = newTriggerPipeline(stackService);
         // Abilities without an event condition trigger; the collectors judge only the event condition.
@@ -221,7 +210,59 @@ class CombatDamageServiceTest {
         lenient().when(gameQueryService.opponentLifeLossMultiplier(eq(gameData), any(UUID.class))).thenReturn(1);
     }
 
-    // ===== Stub helpers =====
+    /**
+     * The real service that deals the damage with its results, over this test's mocks: a source's keywords are those
+     * printed on its card, and no replacement applies to the counters damage results in.
+     */
+    private com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport newDamageSupport() {
+        var permanentCounterSupport = org.mockito.Mockito.mock(
+                com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport.class);
+        lenient().doAnswer(inv -> {
+            for (ChoiceContext.PlannedCounters counters : inv.<List<ChoiceContext.PlannedCounters>>getArgument(1)) {
+                Permanent permanent = counters.type() == null ? null
+                        : gameQueryService.findPermanentById(gameData, counters.recipientId());
+                if (permanent != null) {
+                    permanent.setCounterCount(counters.type(),
+                            permanent.getCounterCount(counters.type()) + counters.count());
+                }
+            }
+            return null;
+        }).when(permanentCounterSupport).putPlannedCounters(any(), any());
+        var plannedCounterReplacementSupport = org.mockito.Mockito.mock(
+                com.github.laxika.magicalvibes.service.effect.normalfx.PlannedCounterReplacementSupport.class);
+        lenient().when(plannedCounterReplacementSupport.applyReplacements(any(), any(), any()))
+                .thenAnswer(inv -> java.util.Optional.of(inv.getArgument(1)));
+        lenient().when(gameQueryService.sourceHasKeyword(any(), any(StackEntry.class), any(), any(Keyword.class)))
+                .thenAnswer(inv -> inv.<StackEntry>getArgument(1).getCard().getKeywords().contains(
+                        inv.<Keyword>getArgument(3)));
+        lenient().when(gameQueryService.shouldControllerSpellHaveLifelink(any(), any(StackEntry.class)))
+                .thenAnswer(inv -> inv.<StackEntry>getArgument(1).getCard().getKeywords().contains(Keyword.LIFELINK));
+        lenient().when(gameQueryService.sourceDealsCounterDamageToCreatures(any(), any(StackEntry.class), any()))
+                .thenAnswer(inv -> inv.<StackEntry>getArgument(1).getCard().getKeywords().stream()
+                        .anyMatch(keyword -> keyword == Keyword.INFECT || keyword == Keyword.WITHER));
+        lenient().when(gameQueryService.findDamageSourceController(any(), any(StackEntry.class), any()))
+                .thenAnswer(inv -> inv.<StackEntry>getArgument(1).getControllerId());
+        return new com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport(graveyardService,
+                damagePreventionService, gameOutcomeService, gameQueryService, predicateEvaluationService,
+                gameLogService, lifeSupport, permanentCounterSupport, provider(null),
+                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport.class),
+                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.replacement.ReplacementOrderService.class),
+                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.replacement.DamageJournalService.class),
+                provider(null), provider(playerInputService),
+                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.event.VisualCueService.class),
+                provider(null), provider(null),
+                provider(new com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport(
+                        plannedCounterReplacementSupport, permanentCounterSupport, lifeSupport, gameLogService,
+                        gameQueryService)));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> org.springframework.beans.factory.ObjectProvider<T> provider(T service) {
+        org.springframework.beans.factory.ObjectProvider<T> provider =
+                org.mockito.Mockito.mock(org.springframework.beans.factory.ObjectProvider.class);
+        lenient().when(provider.getObject()).thenReturn(service);
+        return provider;
+    }
 
     /**
      * The trigger pipeline over this test's mocks with the real damage and combat-damage matchers, so the abilities a
@@ -257,7 +298,6 @@ class CombatDamageServiceTest {
         org.springframework.test.util.ReflectionTestUtils.setField(damageTriggers, "targetLegalityService",
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetLegalityService.class));
         org.springframework.test.util.ReflectionTestUtils.setField(combatDamageTriggers, "damageTriggers", damageTriggers);
-        org.springframework.test.util.ReflectionTestUtils.setField(combatDamageService, "damageTriggers", damageTriggers);
         var pipeline = new com.github.laxika.magicalvibes.service.trigger.pipeline.RulesEventPipeline(triggerIndex,
                 stackService, predicateEvaluationService, permanentRemovalService, gameQueryService,
                 conditionEvaluationService, gameLogService,
@@ -870,7 +910,7 @@ class CombatDamageServiceTest {
 
             assertThat(gameData.playerLifeTotals.get(player2Id)).isEqualTo(18);
             verify(lifeSupport).applyGainLife(eq(gameData), eq(player1Id), eq(2),
-                    eq("lifelink"));
+                    eq("lifelink"), any(Card.class), isNull(), isNull());
         }
 
         @Test
@@ -886,7 +926,7 @@ class CombatDamageServiceTest {
             combatDamageService.resolveCombatDamage(gameData);
 
             verify(lifeSupport).applyGainLife(eq(gameData), eq(player1Id), eq(2),
-                    eq("lifelink"));
+                    eq("lifelink"), any(Card.class), isNull(), isNull());
         }
 
         @Test
@@ -903,7 +943,7 @@ class CombatDamageServiceTest {
 
             assertThat(gameData.playerLifeTotals.get(player2Id)).isEqualTo(16);
             verify(lifeSupport, times(2)).applyGainLife(eq(gameData), eq(player1Id), eq(2),
-                    eq("lifelink"));
+                    eq("lifelink"), any(Card.class), isNull(), isNull());
         }
 
         @Test
@@ -919,7 +959,7 @@ class CombatDamageServiceTest {
             combatDamageService.resolveCombatDamage(gameData);
 
             verify(lifeSupport).applyGainLife(eq(gameData), eq(player2Id), eq(2),
-                    eq("lifelink"));
+                    eq("lifelink"), any(Card.class), isNull(), isNull());
         }
     }
 

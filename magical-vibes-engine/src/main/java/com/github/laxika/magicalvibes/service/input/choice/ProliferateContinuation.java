@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.combat.CombatDamageService;
+import com.github.laxika.magicalvibes.service.combat.CombatResult;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlannedCounterReplacementSupport;
@@ -109,14 +110,24 @@ public class ProliferateContinuation implements MultiPermanentChoiceContinuation
             return Epilogue.NONE;
         }
 
-        CombatDamageService combat = combatDamageService.getObject();
-        if (combat.isParkedForProliferateLinks(gameData)) {
-            if (!combat.continueAfterProliferateLink(gameData)) {
-                turnProgressionService.handleCombatResult(combat.resolveCombatDamage(gameData), gameData);
-            }
-            return Epilogue.NONE;
+        if (combatDamageService.getObject().isParkedWithDamageDealt(gameData)) {
+            return goOnWithCombatDamage(gameData);
         }
         return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+    }
+
+    /**
+     * Goes on with the parked combat damage step whose damage was dealt, once a player has made the choice about the
+     * damage's results it waited for. Combat damage that used the stack is still resolving then, and so does that
+     * resolution go on.
+     */
+    Epilogue goOnWithCombatDamage(GameData gameData) {
+        CombatResult result = combatDamageService.getObject().resolveCombatDamage(gameData);
+        if (gameData.pendingEffectResolutionEntry != null) {
+            return gameData.interaction.isAwaitingInput() ? Epilogue.PUBLISH_STATE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        }
+        turnProgressionService.handleCombatResult(result, gameData);
+        return Epilogue.NONE;
     }
 
     /**

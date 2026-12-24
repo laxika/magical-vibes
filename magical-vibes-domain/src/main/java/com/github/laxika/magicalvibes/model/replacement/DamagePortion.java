@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.model.replacement;
 
-import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
 
 import java.util.UUID;
 
@@ -10,37 +10,31 @@ import java.util.UUID;
  * so everything one recipient is dealt at once forms one event, and effects that care about the source ("if a source
  * would deal damage to you, prevent 1 of that damage") act on that source's portion.
  *
- * @param sourceId          the object dealing this portion: its permanent, or the card of a source without one
- * @param sourceSnapshot    its state when combat damage was assigned; {@code null} for noncombat damage
- * @param amount            the damage of this portion still to be dealt
- * @param counterDamage     the source deals this combat damage as counters or poison (infect, wither)
- * @param deathtouch        the source of this combat damage has deathtouch
- * @param unblocked         the source is an unblocked attacker
- * @param unpreventable     this source's damage can't be prevented
- * @param own               for noncombat damage, the damage this source would deal as an event of its own, which its
- *                          entry, source and result are read from; {@code null} for combat damage
+ * @param sourceId      the object dealing this portion: its permanent, or the card of a source without one
+ * @param amount        the damage of this portion still to be dealt
+ * @param unblocked     the source is an unblocked attacker
+ * @param unpreventable this source's damage can't be prevented
+ * @param own           the damage this source would deal as an event of its own, which its entry and source are read
+ *                      from; its amount and recipient are this portion's and its event's
  */
-public record DamagePortion(UUID sourceId, Permanent sourceSnapshot, int amount, boolean counterDamage,
-                            boolean deathtouch, boolean unblocked, boolean unpreventable, DamageEvent own) {
-
-    /** One source's combat damage. */
-    public DamagePortion(UUID sourceId, Permanent sourceSnapshot, int amount, boolean counterDamage,
-                         boolean deathtouch, boolean unblocked, boolean unpreventable) {
-        this(sourceId, sourceSnapshot, amount, counterDamage, deathtouch, unblocked, unpreventable, null);
-    }
+public record DamagePortion(UUID sourceId, int amount, boolean unblocked, boolean unpreventable, DamageEvent own) {
 
     /** The noncombat damage {@code own}, of one source, as a portion of an event it shares with other sources'. */
     static DamagePortion of(DamageEvent own) {
-        return new DamagePortion(own.sourceId(), null, own.amount(), false, false, false, own.unpreventable(), own);
+        return new DamagePortion(own.sourceId(), own.amount(), false, own.unpreventable(), own);
+    }
+
+    /** {@code amount} combat damage of the creature that is {@code entry}'s source permanent. */
+    public static DamagePortion combat(StackEntry entry, int amount, boolean unblocked, boolean unpreventable) {
+        return new DamagePortion(entry.getSourcePermanentId(), amount, unblocked, unpreventable,
+                DamageEvent.combatBy(entry));
     }
 
     public DamagePortion withAmount(int newAmount) {
-        return new DamagePortion(sourceId, sourceSnapshot, Math.max(0, newAmount), counterDamage, deathtouch,
-                unblocked, unpreventable, own);
+        return new DamagePortion(sourceId, Math.max(0, newAmount), unblocked, unpreventable, own);
     }
 
     public DamagePortion copyForSimulation() {
-        return new DamagePortion(sourceId, sourceSnapshot == null ? null : new Permanent(sourceSnapshot), amount,
-                counterDamage, deathtouch, unblocked, unpreventable, own == null ? null : own.copyForSimulation());
+        return new DamagePortion(sourceId, amount, unblocked, unpreventable, own.copyForSimulation());
     }
 }

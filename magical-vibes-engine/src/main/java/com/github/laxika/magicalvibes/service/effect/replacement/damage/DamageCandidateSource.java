@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GlobalDamageMultiplyingEffect;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
@@ -553,20 +552,12 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
 
     private DamageEvent singleSource(GameData gameData, DamageEvent event, DamagePortion portion, int amount,
                                      boolean unpreventable, int unpreventablePart) {
-        if (portion.own() != null) {
-            return event.dealtBy(portion, amount, unpreventable || event.unpreventable(), unpreventablePart);
+        DamageEvent view = event.dealtBy(portion, amount, unpreventable || event.unpreventable(), unpreventablePart);
+        if (!event.combat() || !event.toPermanent()) {
+            return view;
         }
         Permanent live = findPermanent(gameData, portion.sourceId());
-        Permanent source = live != null ? live : portion.sourceSnapshot();
-        UUID controllerId = live != null ? controllerOf(gameData, live.getId()) : null;
-        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(),
-                controllerId != null ? controllerId : event.entry().getControllerId(), "Combat damage", List.of(),
-                event.toPermanent() ? event.recipientPermanentId() : event.recipientPlayerId(), source.getId());
-        entry.setSourcePermanentSnapshot(portion.sourceSnapshot());
-        return new DamageEvent(entry, event.recipientPlayerId(), event.recipientPermanentId(),
-                event.toPermanent() ? source : null, amount, unpreventable || event.unpreventable(),
-                event.cantBeRedirected(), event.journalSlot(), event.appliedKeys(), true, List.of(),
-                event.redirected(), unpreventablePart, null);
+        return view.dealtByPermanent(live != null ? live : view.entry().getSourcePermanentSnapshot());
     }
 
     /**

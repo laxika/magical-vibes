@@ -119,6 +119,24 @@ public class SimultaneousCounterSupport {
         putReplaced(gameData, new ChoiceContext.AfterPlannedCounters.Resolution(entry, Map.of(), Map.of()), counters);
     }
 
+    /**
+     * Puts {@code placements}, the counters a combat damage step's damage results in (CR 120.4c). Returns
+     * {@code false} while a player is asked for the order of their replacements (CR 616.1), whose answer puts them with
+     * {@link #putReplacedCombatDamageCounters} and goes on with the step.
+     */
+    boolean putCombatDamageCounters(GameData gameData, List<ChoiceContext.PlannedCounters> placements) {
+        Optional<List<ChoiceContext.PlannedCounters>> counters = plannedCounterReplacementSupport.applyReplacements(
+                gameData, placements, new ChoiceContext.AfterPlannedCounters.CombatDamage());
+        counters.ifPresent(replaced -> putReplacedCombatDamageCounters(gameData, replaced));
+        return counters.isPresent();
+    }
+
+    /** Puts {@code counters}, results of combat damage whose replacements have applied. */
+    public void putReplacedCombatDamageCounters(GameData gameData, List<ChoiceContext.PlannedCounters> counters) {
+        permanentCounterSupport.putPlannedCounters(gameData, counters);
+        lifeSupport.putPlannedPlayerCounters(gameData, counters, GameText.plain("Combat damage"));
+    }
+
     private boolean put(GameData gameData, List<ChoiceContext.PlannedCounters> placements,
                         ChoiceContext.AfterPlannedCounters.Resolution then) {
         Optional<List<ChoiceContext.PlannedCounters>> counters =

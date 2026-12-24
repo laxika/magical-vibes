@@ -73,11 +73,33 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
                 cantBeRedirected, -1, Set.of(), false, List.of(), false, 0, null);
     }
 
-    /** The combat damage one recipient is dealt in a damage step. */
-    public static DamageEvent combat(StackEntry entry, UUID chooserId, UUID recipientPermanentId,
-                                     boolean unpreventable, boolean cantBeRedirected, List<DamagePortion> portions) {
-        return new DamageEvent(entry, chooserId, recipientPermanentId, null, 0, unpreventable, cantBeRedirected,
-                -1, Set.of(), true, portions, false, 0, null);
+    /** The combat damage one recipient is dealt in a damage step, a portion for each source. */
+    public static DamageEvent combat(UUID chooserId, UUID recipientPermanentId, boolean unpreventable,
+                                     boolean cantBeRedirected, List<DamagePortion> portions) {
+        return new DamageEvent(portions.getFirst().own().entry, chooserId, recipientPermanentId, null, 0,
+                unpreventable, cantBeRedirected, -1, Set.of(), true, portions, false, 0, null);
+    }
+
+    /** The combat damage {@code entry}'s source permanent deals, for a portion of an event that has the rest. */
+    static DamageEvent combatBy(StackEntry entry) {
+        return new DamageEvent(entry, null, null, null, 0, false, false, -1, Set.of(), true, List.of(), false, 0, null);
+    }
+
+    /** This combat damage with {@code more}, other combat damage the same recipient is dealt at once (CR 510.2). */
+    public DamageEvent joinedWith(DamageEvent more) {
+        List<DamagePortion> joined = new ArrayList<>(portions);
+        for (DamagePortion portion : more.portions) {
+            int same = -1;
+            for (int i = 0; i < joined.size() && same < 0; i++) {
+                if (joined.get(i).sourceId().equals(portion.sourceId())) same = i;
+            }
+            if (same < 0) {
+                joined.add(portion);
+            } else {
+                joined.set(same, portion.withAmount(joined.get(same).amount() + portion.amount()));
+            }
+        }
+        return with(0, joined, recipientPlayerId, recipientPermanentId, appliedKeys);
     }
 
     /**
@@ -94,8 +116,9 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
     }
 
     /**
-     * {@code amount} of this noncombat damage as damage from {@code portion}'s source alone, the way it would deal it
-     * by itself, with the effects that already applied to that source's part applied.
+     * {@code amount} of this damage as damage from {@code portion}'s source alone, the way it would deal it
+     * by itself, with the effects that already applied to that source's part applied. Combat damage keeps naming the
+     * source in the keys of those effects: redirected, it becomes one source's portion of another recipient's event.
      */
     public DamageEvent dealtBy(DamagePortion portion, int newAmount, boolean cantBePrevented,
                                int newUnpreventablePart) {
@@ -103,14 +126,14 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
         String suffix = "@" + portion.sourceId();
         Set<String> keys = new HashSet<>();
         for (String key : appliedKeys) {
-            keys.add(key.endsWith(suffix) ? key.substring(0, key.length() - suffix.length()) : key);
+            keys.add(!combat && key.endsWith(suffix) ? key.substring(0, key.length() - suffix.length()) : key);
         }
         return new DamageEvent(own.entry, recipientPlayerId, recipientPermanentId, own.explicitSource, newAmount,
-                cantBePrevented, cantBeRedirected, journalSlot, keys, false, List.of(), redirected,
+                cantBePrevented, cantBeRedirected, journalSlot, keys, combat, List.of(), redirected,
                 newUnpreventablePart, null);
     }
 
-    /** Each source's part of this noncombat damage as damage of its own; this event alone when it has one source. */
+    /** Each source's part of this damage as damage of its own; this event alone when it has one source. */
     public List<DamageEvent> bySource() {
         return !hasPortions() ? List.of(this) : portions.stream()
                 .map(portion -> dealtBy(portion, portion.amount(), portion.unpreventable() || unpreventable, 0))
@@ -251,6 +274,12 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
      */
     public DamageEvent dealtThrough(StackEntry dealerEntry) {
         return new DamageEvent(dealerEntry, recipientPlayerId, recipientPermanentId, null, amount, unpreventable,
+                cantBeRedirected, journalSlot, appliedKeys, combat, portions, redirected, unpreventablePart, undivided);
+    }
+
+    /** This damage, to a permanent, with {@code source} as the permanent that deals it. */
+    public DamageEvent dealtByPermanent(Permanent source) {
+        return new DamageEvent(entry, recipientPlayerId, recipientPermanentId, source, amount, unpreventable,
                 cantBeRedirected, journalSlot, appliedKeys, combat, portions, redirected, unpreventablePart, undivided);
     }
 

@@ -5,12 +5,9 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
-import com.github.laxika.magicalvibes.service.combat.CombatDamageService;
-import com.github.laxika.magicalvibes.service.combat.CombatResult;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlannedCounterReplacementSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
-import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -33,8 +30,6 @@ public class PlannedCountersOrderContinuation implements ListChoiceContinuation<
     private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final ObjectProvider<AbilityActivationPipeline> abilityActivationPipeline;
     private final ObjectProvider<CastSessionService> castSessionService;
-    private final ObjectProvider<CombatDamageService> combatDamageService;
-    private final ObjectProvider<TurnProgressionService> turnProgressionService;
 
     @Override
     public Set<Class<? extends ChoiceContext.PlannedCountersOrder>> contextTypes() {
@@ -73,16 +68,8 @@ public class PlannedCountersOrderContinuation implements ListChoiceContinuation<
                 yield Epilogue.NONE;
             }
             case ChoiceContext.AfterPlannedCounters.CombatDamage ignored -> {
-                CombatDamageService combat = combatDamageService.getObject();
-                combat.putOrderedDamageCounters(gameData, counters.get());
-                CombatResult result = combat.resolveCombatDamage(gameData);
-                if (gameData.pendingEffectResolutionEntry != null) {
-                    // Combat damage that used the stack was asked about as it resolved: that resolution goes on.
-                    yield gameData.interaction.isAwaitingInput() ? Epilogue.PUBLISH_STATE
-                            : Epilogue.SBA_MAY_THEN_AUTO_PASS;
-                }
-                turnProgressionService.getObject().handleCombatResult(result, gameData);
-                yield Epilogue.NONE;
+                simultaneousCounterSupport.putReplacedCombatDamageCounters(gameData, counters.get());
+                yield proliferateContinuation.goOnWithCombatDamage(gameData);
             }
         };
     }

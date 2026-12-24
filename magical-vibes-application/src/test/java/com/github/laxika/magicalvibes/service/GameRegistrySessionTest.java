@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.*;
+import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import java.util.UUID;
 import static org.assertj.core.api.Assertions.*;
@@ -80,19 +82,25 @@ class GameRegistrySessionTest {
     }
 
     @Test
+    @DisplayName("Combat damage waiting for a choice names the copied permanents in a copy of the game, independently")
     void pausedCombatDamageUsesTheCopiedPermanentsAndIndependentAssignments() {
         UUID player = UUID.randomUUID();
         GameData root = new GameData(UUID.randomUUID(), "Game", player, "Player");
         Permanent permanent = new Permanent(new Card());
         root.playerBattlefields.put(player, new java.util.ArrayList<>(java.util.List.of(permanent)));
         root.pendingCombatDamageState = new CombatDamageState();
-        root.pendingCombatDamageState.combatDamageAmountsToCreatures.put(permanent,
-                new java.util.HashMap<>(java.util.Map.of(permanent.getId(), 2)));
+        root.pendingCombatDamageState.dealt.add(new DamageDealtEvent.ToPermanent(permanent, 2, null, player,
+                permanent.getCard(), permanent.getId(), permanent, permanent, player, player, 0, false,
+                DamageDealtEvent.Part.WHOLE));
         GameData copy = root.simulationCopy();
         Permanent copiedPermanent = copy.playerBattlefields.get(player).getFirst();
-        assertThat(copy.pendingCombatDamageState.combatDamageAmountsToCreatures).containsOnlyKeys(copiedPermanent);
         assertThat(copiedPermanent).isNotSameAs(permanent);
-        copy.pendingCombatDamageState.combatDamageAmountsToCreatures.get(copiedPermanent).clear();
-        assertThat(root.pendingCombatDamageState.combatDamageAmountsToCreatures.get(permanent)).hasSize(1);
+        DamageDealtEvent.ToPermanent dealt =
+                (DamageDealtEvent.ToPermanent) copy.pendingCombatDamageState.dealt.getFirst();
+        assertThat(dealt.target()).isSameAs(copiedPermanent);
+        assertThat(dealt.dealer()).isSameAs(copiedPermanent);
+        assertThat(dealt.damage()).isEqualTo(2);
+        copy.pendingCombatDamageState.dealt.clear();
+        assertThat(root.pendingCombatDamageState.dealt).hasSize(1);
     }
 }
