@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
@@ -177,87 +178,12 @@ public sealed interface ChoiceContext {
         }
     }
 
-    /** Chooses between a card's shuffle replacement and an applicable graveyard exile replacement. */
-    record GraveyardShuffleOrExileReplacementChoice(UUID ownerId, Card card) implements ChoiceContext {}
-
-    /**
-     * CR 616.1: two or more graveyard exile replacements would exile {@code card}, on its way to {@code ownerId}'s
-     * graveyard, with different outcomes, so the card's controller (its owner when it has none) chooses the one
-     * that applies.
-     */
-    record GraveyardExileReplacementChoice(UUID ownerId, Card card, List<Option> options) implements ChoiceContext {
-
-        public GraveyardExileReplacementChoice {
-            options = List.copyOf(options);
-        }
-
-        /**
-         * One outcome on offer.
-         *
-         * @param label             the option shown to the owner
-         * @param rider             what happens to the card besides being exiled
-         * @param sourcePermanentId the permanent the card is exiled with, for
-         *                          {@link com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect.Rider#EXILED_WITH_SOURCE}
-         */
-        public record Option(String label,
-                             com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect.Rider rider,
-                             UUID sourcePermanentId) {}
-    }
-
     /**
      * A discarded card with both its own madness ability and a granted one (CR 702.35a) is discarded
      * into exile under the madness cost its owner picks. {@code nativeCost} and {@code grantedCost} are
      * the two mana costs, in the order the choice offers them.
      */
     record MadnessCostChoice(UUID ownerId, Card card, String nativeCost, String grantedCost) implements ChoiceContext {}
-
-    /**
-     * CR 616.1: two or more replacement effects would put a resolving instant or sorcery spell somewhere other
-     * than its owner's graveyard, with different outcomes, so the spell's controller picks the one that applies.
-     * {@code card} is the spell's card, {@code physicalCard} the card that actually leaves the stack, and the card
-     * stays out of every zone until the controller answers.
-     */
-    record ResolvingSpellReplacementChoice(UUID controllerId, UUID ownerId, Card card, Card physicalCard,
-                                           List<Option> options) implements ChoiceContext {
-
-        public ResolvingSpellReplacementChoice {
-            options = List.copyOf(options);
-        }
-
-        /** What a chosen replacement does with the spell's card. */
-        public enum Kind {
-            /** Exiled with nothing else: flashback, or "exile it instead" (CR 702.34a). */
-            EXILE,
-            /** Exiled with rebound's delayed cast from exile (CR 702.88a). */
-            REBOUND,
-            /** Put on the bottom of its owner's library. */
-            BOTTOM_OF_LIBRARY,
-            /** Moved as {@link #triggered()} says. */
-            TRIGGERED,
-            /**
-             * Exiled by a battlefield-wide graveyard exile replacement with a rider (exiled with its source, or with
-             * a void counter), as {@link #staticExile()} says. A plain one is {@link #EXILE}.
-             */
-            STATIC_EXILE
-        }
-
-        /**
-         * One outcome on offer.
-         *
-         * @param label       the option shown to the controller
-         * @param kind        what the replacement does with the card
-         * @param triggered   the trigger-created replacement, for {@link Kind#TRIGGERED} only
-         * @param staticExile the static graveyard exile replacement's outcome, for {@link Kind#STATIC_EXILE} only
-         */
-        public record Option(String label, Kind kind, SpellExileReplacement triggered,
-                             GraveyardExileReplacementChoice.Option staticExile) {
-
-            /** An outcome that isn't a {@link Kind#STATIC_EXILE}. */
-            public Option(String label, Kind kind, SpellExileReplacement triggered) {
-                this(label, kind, triggered, null);
-            }
-        }
-    }
 
     /**
      * The controller picks whether cards held out of every zone by a library look all go onto the
@@ -473,7 +399,7 @@ public sealed interface ChoiceContext {
      * CR 616.1: the replacement effects that apply to a card or permanent changing zones can lead to several
      * {@code outcomes}, so its controller, or its owner when it has none, picks one before it moves.
      */
-    record ZoneMoveChoice(Subject subject, List<com.github.laxika.magicalvibes.model.replacement.MoveOutcome> outcomes)
+    record ZoneMoveChoice(Subject subject, List<MoveOutcome> outcomes)
             implements ChoiceContext {
 
         public ZoneMoveChoice {
@@ -481,7 +407,7 @@ public sealed interface ChoiceContext {
         }
 
         /** The outcome answered by {@code key}. */
-        public com.github.laxika.magicalvibes.model.replacement.MoveOutcome chosen(String key) {
+        public MoveOutcome chosen(String key) {
             return outcomes.stream()
                     .filter(outcome -> outcome.key().equals(key))
                     .findFirst()
@@ -498,6 +424,10 @@ public sealed interface ChoiceContext {
              * is kept and the effect is resolved again, its departure consuming the answer.
              */
             record OfPermanent(UUID permanentId, boolean inDepartureBatch) implements Subject {
+            }
+
+            /** A card held outside every zone ({@link GameData#heldMoves}). */
+            record OfHeldCard(UUID cardId) implements Subject {
             }
         }
     }

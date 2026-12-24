@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.service.replacement.HeldMoveService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -18,6 +19,7 @@ public class ZoneMoveChoiceContinuation implements ListChoiceContinuation<Choice
 
     private final PermanentRemovalService permanentRemovalService;
     private final DepartureService departureService;
+    private final HeldMoveService heldMoveService;
 
     @Override
     public Set<Class<? extends ChoiceContext.ZoneMoveChoice>> contextTypes() {
@@ -27,15 +29,20 @@ public class ZoneMoveChoiceContinuation implements ListChoiceContinuation<Choice
     @Override
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.ZoneMoveChoice choice, ListAnswer answer) {
         MoveOutcome chosen = choice.chosen(answer.key());
-        switch (choice.subject()) {
+        return switch (choice.subject()) {
             case ChoiceContext.ZoneMoveChoice.Subject.OfPermanent permanent -> {
                 if (permanent.inDepartureBatch()) {
                     departureService.recordOutcome(gameData, permanent.permanentId(), chosen);
                 } else {
                     permanentRemovalService.recordOutcomeForRerun(gameData, permanent.permanentId(), chosen);
                 }
+                yield Epilogue.DEATH_REPLAY_OR_SBA;
             }
-        }
-        return Epilogue.DEATH_REPLAY_OR_SBA;
+            case ChoiceContext.ZoneMoveChoice.Subject.OfHeldCard held -> {
+                heldMoveService.answer(gameData, held.cardId(), chosen);
+                yield heldMoveService.askNext(gameData) ? Epilogue.PUBLISH_STATE
+                        : Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+            }
+        };
     }
 }

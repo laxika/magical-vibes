@@ -188,7 +188,8 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         harness.handleListChoice(player2, "Put it on the bottom of its owner's library");
 
         harness.assertNotOnBattlefield(player2, "Lich's Duel Mastery");
-        // Wheel of Sun and Moon also puts the discarded Street Wraith on the bottom of its owner's library.
+        assertThat(harness.promptText(player2)).contains("Street Wraith");
+        harness.handleListChoice(player2, "Put it on the bottom of its owner's library");
         assertThat(gd.playerDecks.get(player2.getId()).stream().map(Card::getName).toList())
                 .containsExactly("Grizzly Bears", "Lich's Duel Mastery", "Street Wraith");
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();

@@ -9,10 +9,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.SpellweaverVoluteEnterEffect;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
-import com.github.laxika.magicalvibes.model.ChoiceContext.ResolvingSpellReplacementChoice;
-import com.github.laxika.magicalvibes.model.effect.TriggeringSpellExile;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.SpellExileReplacement;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -32,7 +29,6 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.FlashCastWithCleanupSacrificeEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.NumberChoiceEffect;
 import com.github.laxika.magicalvibes.model.effect.PutSelfOnBottomOfOwnersLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleIntoLibraryEffect;
@@ -67,9 +63,6 @@ import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.List;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
@@ -509,23 +502,10 @@ public class StackResolutionService {
         resolvedPermanentSpellEntrySupport.carryCastContextToEntryTriggers(gameData, card, entry, stackSizeBeforeEtb);
     }
 
-    /**
-     * Flashback/Disturb spells that leave the stack without resolving are exiled
-     * (CR 702.33a / back-face exile replacement for Disturb). Siege-defeat casts use normal GY.
-     */
     private void disposeFizzledPermanentSpell(GameData gameData, StackEntry entry, Card card) {
-        UUID ownerId = entry.getOwnerId();
         Card physicalCard = entry.getPhysicalCard();
         gameData.endSpellChanges(physicalCard.getId());
-        if (entry.isPutOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
-            gameData.playerDecks.get(ownerId).add(physicalCard);
-        } else if (entry.isCastWithFlashback() || entry.isCastWithDisturb()
-                || entry.isExileInsteadOfGraveyard()) {
-            exileService.exileCard(gameData, ownerId, physicalCard);
-        } else {
-            graveyardService.addCardToGraveyardFromSpell(gameData, ownerId, physicalCard,
-                    entry.getControllerId());
-        }
+        graveyardService.putSpellIntoGraveyard(gameData, entry, false);
     }
 
     /** Whether {@code permanent}'s entry waits for a choice made before it enters (CR 614.12a), whose answer runs it. */
@@ -621,8 +601,7 @@ public class StackResolutionService {
                     .card(card)
                     .text(" fizzles (enchanted creature card no longer in a graveyard).")
                     .build());
-            graveyardService.addCardToGraveyardFromSpell(gameData, entry.getOwnerId(), card,
-                    entry.getControllerId());
+            graveyardService.putSpellIntoGraveyard(gameData, entry, false);
             log.info("Game {} - {} fizzles, reanimation target {} not in graveyard", gameData.id, card.getName(), entry.getTargetId());
             return;
         }
@@ -1105,19 +1084,8 @@ public class StackResolutionService {
             CounterSupport.emitCounteredOrFizzled(gameData, entry);
 
             // Fizzled spells still go to graveyard (copies cease to exist per rule 707.10a)
-            // Flashback spells are exiled instead (CR 702.33a)
             if (isNonCopySpell(entry)) {
-                Card dispositionCard = entry.getPhysicalCard();
-                if (entry.isPutOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
-                    gameData.playerDecks.get(entry.getOwnerId()).add(dispositionCard);
-                } else if (entry.isCastWithFlashback()
-                        || entry.isExileInsteadOfGraveyard()) {
-                    exileService.exileCard(gameData, entry.getOwnerId(), dispositionCard);
-                    gameLogService.append(gameData, GameLog.isExiled(dispositionCard));
-                } else {
-                    graveyardService.addCardToGraveyardFromSpell(gameData, entry.getOwnerId(), dispositionCard,
-                            entry.getControllerId());
-                }
+                graveyardService.putSpellIntoGraveyard(gameData, entry, false);
             }
         } else {
             emitSpellResolved(gameData, entry);
@@ -1435,7 +1403,15 @@ public class StackResolutionService {
         } else if (entry.getCard().getKeywords().contains(Keyword.PARADIGM)) {
             paradigmService.onParadigmSpellResolved(gameData, entry);
         } else {
-            putResolvedSpellIntoGraveyardOrReplacement(gameData, entry, ownerId, physicalCard);
+            // "When this spell is put into a graveyard during its resolution" (haunt, CR 702.55a) triggers on this
+            // move only.
+            ZoneChangeCause previousCause = gameData.rulesEvents.setCause(physicalCard.getId(),
+                    ZoneChangeCause.RESOLUTION);
+            try {
+                graveyardService.putSpellIntoGraveyard(gameData, entry, true);
+            } finally {
+                gameData.rulesEvents.restoreCause(physicalCard.getId(), previousCause);
+            }
         }
     }
 
@@ -1446,214 +1422,6 @@ public class StackResolutionService {
                 || entry.getEffectsToResolve().stream().anyMatch(effect ->
                         effect instanceof ShuffleIntoLibraryEffect
                                 || effect instanceof PutSelfOnBottomOfOwnersLibraryEffect);
-    }
-
-    /**
-     * The last step of a spell's resolution puts it into its owner's graveyard (CR 608.2n), unless replacement
-     * effects put it elsewhere: the only outcome when they all agree, otherwise the one its controller picks
-     * (CR 616.1). The card stays out of every zone until the controller answers. When the spell has no replacement
-     * of its own, {@link GraveyardService} settles the battlefield-wide ones as the card moves.
-     */
-    private void putResolvedSpellIntoGraveyardOrReplacement(GameData gameData, StackEntry entry, UUID ownerId,
-                                                            Card physicalCard) {
-        List<ResolvingSpellReplacementChoice.Option> options =
-                resolvingSpellReplacementOptions(gameData, entry, ownerId, physicalCard);
-        if (options.size() == 1) {
-            applyResolvingSpellReplacement(gameData, entry.getControllerId(), ownerId, entry.getCard(), physicalCard,
-                    options.getFirst());
-        } else if (options.size() > 1) {
-            playerInputService.beginResolvingSpellReplacementChoice(gameData,
-                    new ResolvingSpellReplacementChoice(
-                            entry.getControllerId(), ownerId, entry.getCard(), physicalCard, options));
-        } else {
-            // "When this spell is put into a graveyard during its resolution" (haunt, CR 702.55a) triggers on this
-            // move only.
-            ZoneChangeCause previousCause = gameData.rulesEvents.setCause(physicalCard.getId(),
-                    ZoneChangeCause.RESOLUTION);
-            try {
-                graveyardService.addCardToGraveyardFromSpell(gameData, ownerId, physicalCard, entry.getControllerId());
-            } finally {
-                gameData.rulesEvents.restoreCause(physicalCard.getId(), previousCause);
-            }
-        }
-    }
-
-    /**
-     * The replacements that would put the resolving spell somewhere other than its owner's graveyard, one per
-     * distinct outcome: every plain exile is the same event, and so is every dream-counter exile; a source-tracked
-     * exile differs per source still on the battlefield. A replacement whose result flashback would exile again
-     * ("instead of putting it anywhere else", CR 616.1f) is left to flashback's plain exile. When the spell has one
-     * of its own, the battlefield-wide graveyard exile replacements (Rest in Peace, Dauthi Voidwalker) compete with
-     * it in the same choice; a plain one is the same outcome as the spell's plain exile.
-     */
-    private List<ResolvingSpellReplacementChoice.Option> resolvingSpellReplacementOptions(
-            GameData gameData, StackEntry entry, UUID ownerId, Card physicalCard) {
-        Map<Object, ResolvingSpellReplacementChoice.Option> outcomes = new LinkedHashMap<>();
-        if (entry.isCastWithFlashback() || entry.isExileInsteadOfGraveyard()) {
-            outcomes.putIfAbsent(ResolvingSpellReplacementChoice.Kind.EXILE, plainExileOption());
-        }
-        if (hasReboundOnResolution(gameData, entry)) {
-            outcomes.putIfAbsent(ResolvingSpellReplacementChoice.Kind.REBOUND,
-                    new ResolvingSpellReplacementChoice.Option("Exile it with rebound",
-                            ResolvingSpellReplacementChoice.Kind.REBOUND, null));
-        }
-        if (entry.isPutOnBottomOfOwnersLibraryInsteadOfGraveyard() && !entry.isCastWithFlashback()) {
-            outcomes.putIfAbsent(ResolvingSpellReplacementChoice.Kind.BOTTOM_OF_LIBRARY,
-                    new ResolvingSpellReplacementChoice.Option(
-                            "Put it on the bottom of its owner's library",
-                            ResolvingSpellReplacementChoice.Kind.BOTTOM_OF_LIBRARY, null));
-        }
-        Map<String, Integer> labelCounts = new HashMap<>();
-        for (SpellExileReplacement replacement : entry.getTriggeredExileReplacements()) {
-            boolean tracked = replacement.exile() == TriggeringSpellExile.TRACKED_BY_SOURCE;
-            if (tracked && gameQueryService.findPermanentById(gameData, replacement.sourcePermanentId()) == null) {
-                // Exiled with a permanent that has left the battlefield: nothing can use the card through it.
-                outcomes.putIfAbsent(ResolvingSpellReplacementChoice.Kind.EXILE, plainExileOption());
-                continue;
-            }
-            Object outcome = tracked ? replacement.sourcePermanentId()
-                    : List.of(replacement.exile(), replacement.suspendTimeCounters());
-            if (outcomes.containsKey(outcome)) {
-                continue;
-            }
-            String label = switch (replacement.exile()) {
-                case TRACKED_BY_SOURCE -> trackedExileLabel(gameData, entry, replacement);
-                case DREAM_COUNTER -> "Exile it with a dream counter";
-                case PLOTTED -> "Exile it and it becomes plotted";
-                case SUSPENDED -> "Exile it with " + replacement.suspendTimeCounters() + " time counters";
-                case RETURN_TO_HAND_AT_NEXT_END_STEP -> "Exile it and return it to hand at the next end step";
-            };
-            int seenBefore = labelCounts.merge(label, 1, Integer::sum);
-            outcomes.put(outcome, new ResolvingSpellReplacementChoice.Option(
-                    seenBefore == 1 ? label : label + " (" + seenBefore + ")",
-                    ResolvingSpellReplacementChoice.Kind.TRIGGERED, replacement));
-        }
-        if (!outcomes.isEmpty()) {
-            for (GraveyardService.GraveyardExile exile : graveyardService.resolvingSpellGraveyardExiles(
-                    gameData, ownerId, physicalCard, entry.getControllerId())) {
-                if (exile.plain()) {
-                    outcomes.putIfAbsent(ResolvingSpellReplacementChoice.Kind.EXILE, plainExileOption());
-                    continue;
-                }
-                Object outcome = exile.effect().rider() == GraveyardExileReplacementEffect.Rider.EXILED_WITH_SOURCE
-                        ? exile.sourcePermanentId() : exile.effect().rider();
-                if (outcomes.containsKey(outcome)) {
-                    continue;
-                }
-                String label = GraveyardService.graveyardExileLabel(exile);
-                int seenBefore = labelCounts.merge(label, 1, Integer::sum);
-                String shown = seenBefore == 1 ? label : label + " (" + seenBefore + ")";
-                outcomes.put(outcome, new ResolvingSpellReplacementChoice.Option(shown,
-                        ResolvingSpellReplacementChoice.Kind.STATIC_EXILE, null,
-                        new ChoiceContext.GraveyardExileReplacementChoice.Option(shown, exile.effect().rider(),
-                                exile.sourcePermanentId())));
-            }
-        }
-        return List.copyOf(outcomes.values());
-    }
-
-    /** "Exile it with Rod of Absorption", naming the Rod's controller when it isn't the spell's controller. */
-    private String trackedExileLabel(GameData gameData, StackEntry entry, SpellExileReplacement replacement) {
-        String label = "Exile it with " + replacement.sourceCard().getName();
-        UUID sourceControllerId = gameQueryService.findPermanentController(gameData, replacement.sourcePermanentId());
-        if (sourceControllerId == null || sourceControllerId.equals(entry.getControllerId())) {
-            return label;
-        }
-        return label + " controlled by " + gameData.playerIdToName.get(sourceControllerId);
-    }
-
-    private static ResolvingSpellReplacementChoice.Option plainExileOption() {
-        return new ResolvingSpellReplacementChoice.Option("Exile it",
-                ResolvingSpellReplacementChoice.Kind.EXILE, null);
-    }
-
-    /** Applies the replacement its controller picked for a resolved spell (CR 616.1). */
-    public void resolveResolvingSpellReplacementChoice(GameData gameData,
-                                                       ResolvingSpellReplacementChoice choice,
-                                                       String label) {
-        ResolvingSpellReplacementChoice.Option chosen = choice.options().stream()
-                .filter(option -> option.label().equals(label))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Invalid resolving spell replacement choice"));
-        applyResolvingSpellReplacement(gameData, choice.controllerId(), choice.ownerId(), choice.card(),
-                choice.physicalCard(), chosen);
-    }
-
-    private void applyResolvingSpellReplacement(GameData gameData, UUID controllerId, UUID ownerId, Card card,
-                                                Card physicalCard,
-                                                ResolvingSpellReplacementChoice.Option option) {
-        switch (option.kind()) {
-            case EXILE -> {
-                if (gameData.findExiledCard(physicalCard.getId()) == null) {
-                    gameData.addToExile(ownerId, physicalCard);
-                }
-                gameLogService.append(gameData, GameLog.isExiled(card));
-            }
-            case REBOUND -> exileSpellWithRebound(gameData, controllerId, ownerId, card);
-            case BOTTOM_OF_LIBRARY -> {
-                gameData.playerDecks.get(ownerId).add(physicalCard);
-                gameLogService.append(gameData, GameLog.cardThen(card, " is put on the bottom of its owner's library."));
-            }
-            case TRIGGERED -> applyTriggeredExileReplacement(gameData, controllerId, ownerId, card, physicalCard,
-                    option.triggered());
-            case STATIC_EXILE -> graveyardService.exileInsteadOfGraveyard(gameData, ownerId, physicalCard,
-                    option.staticExile().rider(), option.staticExile().sourcePermanentId());
-        }
-    }
-
-    private void applyTriggeredExileReplacement(GameData gameData, UUID controllerId, UUID ownerId, Card card,
-                                                Card physicalCard, SpellExileReplacement replacement) {
-        switch (replacement.exile()) {
-            case TRACKED_BY_SOURCE -> {
-                gameData.addToExile(ownerId, physicalCard, replacement.sourcePermanentId());
-                gameLogService.append(gameData, GameLog.isExiled(card));
-            }
-            case DREAM_COUNTER -> {
-                gameData.addToExile(ownerId, physicalCard);
-                if (gameData.findExiledCard(physicalCard.getId()) != null) {
-                    gameData.setExiledCardCounters(physicalCard.getId(), CounterType.DREAM, 1);
-                }
-                gameLogService.append(gameData, GameLog.cardThen(card, " is exiled with a dream counter."));
-            }
-            case PLOTTED -> plotResolvedSpell(gameData, ownerId, physicalCard);
-            case SUSPENDED -> {
-                gameData.addToExile(ownerId, physicalCard);
-                if (gameData.findExiledCard(physicalCard.getId()) != null) {
-                    gameData.setExiledCardCounters(physicalCard.getId(), CounterType.TIME,
-                            replacement.suspendTimeCounters());
-                }
-                gameLogService.append(gameData, GameLog.isExiled(card));
-            }
-            case RETURN_TO_HAND_AT_NEXT_END_STEP -> {
-                gameData.addToExile(ownerId, physicalCard);
-                gameData.temporaryGlobalTriggeredAbilities.add(DelayedExiledCardReturns.toHandAtNextEndStep(
-                        gameData, controllerId, replacement.sourceCard(), null, List.of(physicalCard.getId()), 0,
-                        false));
-                gameLogService.append(gameData, GameLog.isExiled(card));
-            }
-        }
-    }
-
-    private boolean hasReboundOnResolution(GameData gameData, StackEntry entry) {
-        return entry.wasCastFrom(Zone.HAND)
-                && (entry.getCard().getKeywords().contains(Keyword.REBOUND)
-                || entry.hasKeywordOnEntry(Keyword.REBOUND)
-                || gameQueryService.hasSpellCastingAbilityGrant(
-                gameData, entry.getControllerId(), entry.getCard(), Keyword.REBOUND));
-    }
-
-    private void exileSpellWithRebound(GameData gameData, UUID controllerId, UUID ownerId, Card card) {
-        gameData.addToExile(ownerId, card);
-        gameData.temporaryGlobalTriggeredAbilities.add(
-                DelayedExiledCardReturns.rebound(gameData, controllerId, card));
-        gameLogService.append(gameData, GameLog.cardThen(card, " is exiled with rebound."));
-    }
-
-    private void plotResolvedSpell(GameData gameData, UUID ownerId, Card physicalCard) {
-        exileService.exileCard(gameData, ownerId, physicalCard);
-        gameData.plottedCardIds.add(physicalCard.getId());
-        ActionEvents.plotted(gameData, ownerId, physicalCard);
-        gameLogService.append(gameData, GameLog.cardThen(physicalCard, " becomes plotted."));
     }
 
     private void logEnterBattlefield(GameData gameData, Card card, UUID controllerId) {

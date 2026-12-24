@@ -247,7 +247,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
 
             PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
             assertThat(choice.playerId()).isEqualTo(player2.getId());
-            assertThat(choice.context()).isInstanceOf(ChoiceContext.GraveyardExileReplacementChoice.class);
+            assertThat(choice.context()).isInstanceOf(ChoiceContext.ZoneMoveChoice.class);
             assertThat(choice.options())
                     .containsExactly("Exile it", "Exile it with a void counter (Dauthi Voidwalker)");
             assertThat(gd.findExiledCard(shock.getId())).isNull();
@@ -386,7 +386,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
 
             PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
             assertThat(choice.playerId()).isEqualTo(player1.getId());
-            assertThat(choice.context()).isInstanceOf(ChoiceContext.GraveyardExileReplacementChoice.class);
+            assertThat(choice.context()).isInstanceOf(ChoiceContext.ZoneMoveChoice.class);
 
             harness.handleListChoice(player1, "Exile it");
 

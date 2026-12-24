@@ -204,6 +204,7 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player2, 0);
+        chooseWhereTheCardGoes("Mountain");
 
         assertMasteryAskedLibraryOrExile();
         harness.assertLife(player2, 20);
@@ -231,6 +232,7 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);
+        chooseWhereTheCardGoes("Island");
 
         assertMasteryAskedLibraryOrExile();
         harness.assertLife(player2, 20);
@@ -306,6 +308,7 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, archfiendId);
+        chooseWhereTheCardGoes("Shock");
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player2, false);
@@ -332,6 +335,7 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
         harness.setHand(player2, List.of(new LightningStrike()));
         harness.addMana(player2, ManaColor.RED, 2);
         harness.castAndResolveInstant(player2, 0, archfiendId);
+        chooseWhereTheCardGoes("Lightning Strike");
         harness.passBothPriorities();
 
         assertMasteryAskedLibraryOrExile();
@@ -857,6 +861,7 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
         harness.assertLife(player2, 20);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsOnlyOnce(miss);
         assertThat(gd.playerHands.get(player2.getId())).containsOnlyOnce(hit);
+        chooseWhereTheCardGoes("Spoils of the Vault");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
@@ -889,6 +894,12 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DRAW);
         harness.passUntil(TurnStep.PRECOMBAT_MAIN);
+    }
+
+    /** The two replacements also compete for player 2's card {@code cardName} going to the graveyard. */
+    private void chooseWhereTheCardGoes(String cardName) {
+        assertThat(harness.promptText(player2)).contains(cardName);
+        harness.handleListChoice(player2, "Exile it");
     }
 
     private void assertMasteryAskedLibraryOrExile() {

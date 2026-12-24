@@ -62,8 +62,8 @@ class ChoiceContinuationRegistryTest {
         return new PendingInteraction.ColorChoice(alice.getId(), null, null, context, keys, "Choose", disabled);
     }
 
-    private static ChoiceContext.GraveyardShuffleOrExileReplacementChoice shuffleOrExile() {
-        return new ChoiceContext.GraveyardShuffleOrExileReplacementChoice(UUID.randomUUID(), null);
+    private static ChoiceContext.MadnessCostChoice madnessCost() {
+        return new ChoiceContext.MadnessCostChoice(UUID.randomUUID(), null, "{B}", "{2}");
     }
 
     @Nested
@@ -75,7 +75,7 @@ class ChoiceContinuationRegistryTest {
         void answersOnlyRegisteredContextTypes() {
             RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS);
             registry.register(continuation);
-            var unregistered = listChoice(new ChoiceContext.MadnessCostChoice(alice.getId(), null, "{R}", "{B}"),
+            var unregistered = listChoice(new ChoiceContext.HeldCardsZoneChoice(alice.getId(), List.of()),
                     List.of("NATIVE", "GRANTED"), List.of());
             gameData.interaction.beginInteraction(unregistered);
 
@@ -108,11 +108,11 @@ class ChoiceContinuationRegistryTest {
         void nonDeciderIsRefused() {
             RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS);
             registry.register(continuation);
-            var choice = listChoice(shuffleOrExile(), List.of("SHUFFLE", "EXILE"), List.of());
+            var choice = listChoice(madnessCost(), List.of("{B}", "{2}"), List.of());
             gameData.interaction.beginInteraction(choice);
             UUID decision = gameData.interaction.activeDecisionId();
 
-            assertThatThrownBy(() -> registry.completeList(gameData, bob, choice, "SHUFFLE"))
+            assertThatThrownBy(() -> registry.completeList(gameData, bob, choice, "{B}"))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Not your turn to choose");
 
@@ -127,7 +127,7 @@ class ChoiceContinuationRegistryTest {
         void unlistedKeyIsRefused() {
             RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS);
             registry.register(continuation);
-            var choice = listChoice(shuffleOrExile(), List.of("SHUFFLE", "EXILE"), List.of());
+            var choice = listChoice(madnessCost(), List.of("{B}", "{2}"), List.of());
             gameData.interaction.beginInteraction(choice);
             UUID decision = gameData.interaction.activeDecisionId();
 
@@ -146,11 +146,11 @@ class ChoiceContinuationRegistryTest {
             RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS);
             continuation.refuse = true;
             registry.register(continuation);
-            var choice = listChoice(shuffleOrExile(), List.of("SHUFFLE", "EXILE"), List.of());
+            var choice = listChoice(madnessCost(), List.of("{B}", "{2}"), List.of());
             gameData.interaction.beginInteraction(choice);
             UUID decision = gameData.interaction.activeDecisionId();
 
-            assertThatThrownBy(() -> registry.completeList(gameData, alice, choice, "EXILE"))
+            assertThatThrownBy(() -> registry.completeList(gameData, alice, choice, "{2}"))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Refused");
 
@@ -164,12 +164,12 @@ class ChoiceContinuationRegistryTest {
         void legalAnswerIsAppliedAfterClearThenEnded() {
             RecordingListContinuation continuation = new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS);
             registry.register(continuation);
-            var choice = listChoice(shuffleOrExile(), List.of("SHUFFLE", "EXILE"), List.of());
+            var choice = listChoice(madnessCost(), List.of("{B}", "{2}"), List.of());
             gameData.interaction.beginInteraction(choice);
 
-            registry.completeList(gameData, alice, choice, "EXILE");
+            registry.completeList(gameData, alice, choice, "{2}");
 
-            assertThat(continuation.answers).containsExactly(new ListAnswer("EXILE", 1, choice));
+            assertThat(continuation.answers).containsExactly(new ListAnswer("{2}", 1, choice));
             assertThat(continuation.awaitingWhenApplied).containsExactly(false);
             assertThat(gameData.interaction.activeInteraction()).isNull();
             verify(inputCompletionService).end(gameData, Epilogue.MAY_THEN_AUTO_PASS);
@@ -180,10 +180,10 @@ class ChoiceContinuationRegistryTest {
         @DisplayName("The answer ends with the epilogue the continuation names")
         void endsWithNamedEpilogue(Epilogue epilogue) {
             registry.register(new RecordingListContinuation(epilogue));
-            var choice = listChoice(shuffleOrExile(), List.of("SHUFFLE", "EXILE"), List.of());
+            var choice = listChoice(madnessCost(), List.of("{B}", "{2}"), List.of());
             gameData.interaction.beginInteraction(choice);
 
-            registry.completeList(gameData, alice, choice, "SHUFFLE");
+            registry.completeList(gameData, alice, choice, "{B}");
 
             verify(inputCompletionService).end(gameData, epilogue);
         }
@@ -208,9 +208,9 @@ class ChoiceContinuationRegistryTest {
         @Test
         @DisplayName("A greyed-out option stays answerable where it is only advice")
         void disabledOptionAnswerableElsewhere() {
-            var choice = listChoice(shuffleOrExile(), List.of("SHUFFLE", "EXILE"), List.of("SHUFFLE"));
+            var choice = listChoice(madnessCost(), List.of("{B}", "{2}"), List.of("{B}"));
 
-            ChoiceContinuationRegistry.requireListedKey(choice, "SHUFFLE");
+            ChoiceContinuationRegistry.requireListedKey(choice, "{B}");
         }
 
         @Test
@@ -350,7 +350,7 @@ class ChoiceContinuationRegistryTest {
             UUID chosen = UUID.randomUUID();
             var choice = new PendingInteraction.PermanentChoice(alice.getId(), List.of(), List.of(),
                     new PermanentChoiceContext.CipherEncode(), "Choose");
-            var unrelated = listChoice(shuffleOrExile(), List.of("SHUFFLE"), List.of());
+            var unrelated = listChoice(madnessCost(), List.of("{B}"), List.of());
             gameData.interaction.beginInteraction(unrelated);
 
             registry.reapply(gameData, new GameData.ContinuationReplay(bob, choice, chosen));
@@ -472,10 +472,10 @@ class ChoiceContinuationRegistryTest {
         @DisplayName("An answer to a choice that is no vote is never offered another vote")
         void nonVoteIsNotOffered() {
             registry.register(new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS));
-            var choice = listChoice(shuffleOrExile(), List.of("SHUFFLE", "EXILE"), List.of());
+            var choice = listChoice(madnessCost(), List.of("{B}", "{2}"), List.of());
             gameData.interaction.beginInteraction(choice);
 
-            registry.completeList(gameData, alice, choice, "SHUFFLE");
+            registry.completeList(gameData, alice, choice, "{B}");
 
             verify(votingSupport, never()).offerAdditionalVote(any(), any(), any(), any(), any());
         }
@@ -500,7 +500,7 @@ class ChoiceContinuationRegistryTest {
 
     /** Records each answer it applies, and whether the prompt was still awaited then. */
     private final class RecordingListContinuation
-            implements ListChoiceContinuation<ChoiceContext.GraveyardShuffleOrExileReplacementChoice> {
+            implements ListChoiceContinuation<ChoiceContext.MadnessCostChoice> {
 
         private final Epilogue epilogue;
         private final List<ListAnswer> answers = new ArrayList<>();
@@ -512,13 +512,13 @@ class ChoiceContinuationRegistryTest {
         }
 
         @Override
-        public Set<Class<? extends ChoiceContext.GraveyardShuffleOrExileReplacementChoice>> contextTypes() {
-            return Set.of(ChoiceContext.GraveyardShuffleOrExileReplacementChoice.class);
+        public Set<Class<? extends ChoiceContext.MadnessCostChoice>> contextTypes() {
+            return Set.of(ChoiceContext.MadnessCostChoice.class);
         }
 
         @Override
         public void validate(GameData gameData, Player player,
-                             ChoiceContext.GraveyardShuffleOrExileReplacementChoice context, ListAnswer answer) {
+                             ChoiceContext.MadnessCostChoice context, ListAnswer answer) {
             if (refuse) {
                 throw new IllegalStateException("Refused");
             }
@@ -526,7 +526,7 @@ class ChoiceContinuationRegistryTest {
 
         @Override
         public Epilogue apply(GameData gameData, Player player,
-                              ChoiceContext.GraveyardShuffleOrExileReplacementChoice context, ListAnswer answer) {
+                              ChoiceContext.MadnessCostChoice context, ListAnswer answer) {
             answers.add(answer);
             awaitingWhenApplied.add(gameData.interaction.isAwaitingInput());
             return epilogue;

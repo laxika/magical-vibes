@@ -34,6 +34,43 @@ public sealed interface MoveRider {
         }
     }
 
+    /** "Exile it instead", with rebound's delayed cast for {@code controllerId} (CR 702.88a). */
+    record Rebound(UUID controllerId) implements MoveRider {
+        @Override
+        public boolean aboutTheCard() {
+            return true;
+        }
+    }
+
+    /** "... and it becomes plotted." */
+    record Plotted() implements MoveRider {
+        @Override
+        public boolean aboutTheCard() {
+            return true;
+        }
+    }
+
+    /**
+     * "Exile it instead. Return it to its owner's hand at the beginning of the next end step", {@code controllerId}
+     * controlling the return. Whichever source does it, the outcome is the same.
+     */
+    record ReturnToHandAtNextEndStep(UUID controllerId, Card sourceCard) implements MoveRider {
+        @Override
+        public boolean aboutTheCard() {
+            return true;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof ReturnToHandAtNextEndStep rider && controllerId.equals(rider.controllerId);
+        }
+
+        @Override
+        public int hashCode() {
+            return controllerId.hashCode();
+        }
+    }
+
     /**
      * The card returned to its owner's hand is revealed there, or can't be played from there, until that player's next
      * turn. Whichever source does it, the outcome is the same.

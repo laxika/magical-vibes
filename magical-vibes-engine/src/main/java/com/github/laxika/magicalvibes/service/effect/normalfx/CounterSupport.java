@@ -148,14 +148,7 @@ public class CounterSupport {
             if (applyControlledCounterExileReplacement(gameData, counterControllerId, target)) {
                 return false;
             }
-            if (target.isPutOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
-                gameData.playerDecks.get(target.getOwnerId()).add(target.getPhysicalCard());
-            } else if (target.isCastWithFlashback() || target.isCastWithDisturb() || target.isExileInsteadOfGraveyard()) {
-                exileService.exileCard(gameData, target.getOwnerId(), target.getPhysicalCard());
-            } else {
-                graveyardService.addCardToGraveyardFromSpell(gameData, target.getOwnerId(),
-                        target.getPhysicalCard(), target.getControllerId());
-            }
+            graveyardService.putSpellIntoGraveyard(gameData, target, false);
         }
 
         notifyCounteredSpell(gameData, counterControllerId, target);
@@ -346,11 +339,8 @@ public class CounterSupport {
             Card physicalCard = target.getPhysicalCard();
             if (artifactOrCreatureSpell) {
                 gained = physicalCard;
-            } else if (target.isCastWithDisturb() || target.isExileInsteadOfGraveyard()) {
-                exileService.exileCard(gameData, target.getOwnerId(), physicalCard);
             } else {
-                graveyardService.addCardToGraveyardFromSpell(gameData, target.getOwnerId(),
-                        physicalCard, target.getControllerId());
+                graveyardService.putSpellIntoGraveyard(gameData, target, false);
             }
         }
 

@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -55,8 +56,12 @@ public class ZoneMoveReplacementService {
         }
         outcomes.sort(Comparator.comparingInt(ZoneMoveReplacementService::rank));
         List<MoveOutcome> keyed = new ArrayList<>(outcomes.size());
+        Map<GameText, Integer> seen = new HashMap<>();
         for (MoveOutcome outcome : outcomes) {
-            keyed.add(new MoveOutcome(String.valueOf(keyed.size()), outcome.label(), outcome.destination(),
+            int count = seen.merge(outcome.label(), 1, Integer::sum);
+            GameText label = count == 1 ? outcome.label()
+                    : GameText.builder().append(outcome.label()).text(" (" + count + ")").build();
+            keyed.add(new MoveOutcome(String.valueOf(keyed.size()), label, outcome.destination(),
                     outcome.riders()));
         }
         return keyed;
@@ -121,6 +126,12 @@ public class ZoneMoveReplacementService {
             String kind = counters.type().name().toLowerCase(Locale.ROOT);
             done += counters.count() == 1 ? " with a " + kind + " counter"
                     : " with " + counters.count() + " " + kind + " counters";
+        }
+        if (!outcome.riders(MoveRider.Rebound.class).isEmpty()) {
+            done += " with rebound";
+        }
+        if (!outcome.riders(MoveRider.Plotted.class).isEmpty()) {
+            done += " and becomes plotted";
         }
         return GameLog.cardThen(card, " is " + done + " instead of " + switch (intended) {
             case GRAVEYARD -> "being put into a graveyard";

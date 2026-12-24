@@ -61,6 +61,7 @@ import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.effect.RemoveAllMireCountersFromChosenLandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.replacement.HeldMove;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
@@ -7962,6 +7963,14 @@ public class GameData {
     /** Returns the greatest mana value noted for the given permanent during this turn. */
     public int getGreatestManaValueNotedForPermanentThisTurn(UUID permanentId) {
         return greatestManaValueNotedForPermanentThisTurn.getOrDefault(permanentId, 0);
+    }
+
+    /** Cards outside every zone until a player has chosen where each goes, in the order they left (CR 616.1). */
+    public final List<HeldMove> heldMoves = new ArrayList<>();
+
+    /** Whether a card waits outside every zone for a player to choose where it goes; nothing else happens until then. */
+    public boolean hasHeldMoves() {
+        return !heldMoves.isEmpty() || !pendingCommanderZoneMoves.isEmpty();
     }
 
     public final List<CommanderZoneMove> pendingCommanderZoneMoves = new ArrayList<>();

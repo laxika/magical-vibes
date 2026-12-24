@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.service.replacement.HeldMoveService;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.Destination;
@@ -287,7 +288,8 @@ class ListChoiceContinuationsTest {
         @DisplayName("What becomes of a dying permanent goes to its departure batch, or to the stopped removal otherwise")
         void zoneMoveChoice() {
             PermanentRemovalService permanentRemovalService = mock(PermanentRemovalService.class);
-            var continuation = new ZoneMoveChoiceContinuation(permanentRemovalService, departureService);
+            var continuation = new ZoneMoveChoiceContinuation(permanentRemovalService, departureService,
+                    mock(HeldMoveService.class));
             MoveOutcome toHand = TestDepartures.outcome(Destination.hand());
             var inBatch = new Subject.OfPermanent(UUID.randomUUID(), true);
             var stopped = new Subject.OfPermanent(UUID.randomUUID(), false);

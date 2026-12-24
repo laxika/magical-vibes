@@ -17,9 +17,6 @@ import com.github.laxika.magicalvibes.service.state.StateTriggerService;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
-import com.github.laxika.magicalvibes.model.SpellExileReplacement;
-import com.github.laxika.magicalvibes.model.effect.TriggeringSpellExile;
-import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -28,7 +25,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
@@ -553,7 +549,7 @@ class StackResolutionServiceTest {
 
             verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(
                     any(), any(), any(), anyInt(), anyBoolean());
-            verify(graveyardService).addCardToGraveyardFromSpell(gd, PLAYER1_ID, aura, PLAYER1_ID);
+            verify(graveyardService).putSpellIntoGraveyard(gd, entry, false);
         }
 
         @Test
@@ -584,7 +580,7 @@ class StackResolutionServiceTest {
 
             verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(
                     any(), any(), any(), anyInt(), anyBoolean());
-            verify(graveyardService).addCardToGraveyardFromSpell(gd, PLAYER1_ID, curse, PLAYER1_ID);
+            verify(graveyardService).putSpellIntoGraveyard(gd, entry, false);
         }
 
         @Test
@@ -838,7 +834,7 @@ class StackResolutionServiceTest {
             svc.resolveTopOfStack(gd);
 
             verify(effectResolutionService).resolveEffects(gd, entry);
-            verify(graveyardService).addCardToGraveyardFromSpell(gd, PLAYER1_ID, card, PLAYER1_ID);
+            verify(graveyardService).putSpellIntoGraveyard(gd, entry, true);
         }
 
         @Test
@@ -852,7 +848,7 @@ class StackResolutionServiceTest {
             svc.resolveTopOfStack(gd);
 
             verify(effectResolutionService).resolveEffects(gd, entry);
-            verify(graveyardService).addCardToGraveyardFromSpell(gd, PLAYER1_ID, card, PLAYER1_ID);
+            verify(graveyardService).putSpellIntoGraveyard(gd, entry, true);
         }
 
         @Test
@@ -867,7 +863,7 @@ class StackResolutionServiceTest {
 
             svc.resolveTopOfStack(gd);
 
-            verify(graveyardService).addCardToGraveyardFromSpell(gd, PLAYER1_ID, card, PLAYER1_ID);
+            verify(graveyardService).putSpellIntoGraveyard(gd, entry, false);
             verify(effectResolutionService, never()).resolveEffects(any(), any());
         }
 
@@ -884,7 +880,7 @@ class StackResolutionServiceTest {
 
             svc.resolveTopOfStack(gd);
 
-            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+            verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
         }
 
         @Test
@@ -899,44 +895,11 @@ class StackResolutionServiceTest {
 
             svc.resolveTopOfStack(gd);
 
-            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+            verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
         }
 
         @Test
-        @DisplayName("Flashback spell that fizzles is exiled instead of going to graveyard")
-        void flashbackSpellFizzlesIsExiled() {
-            UUID nonExistentTarget = UUID.randomUUID();
-            Card card = createInstant("Flashback Fizzle");
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, card,
-                    PLAYER1_ID, card.getName(), List.of(), 0, nonExistentTarget, null);
-            entry.setCastWithFlashback(true);
-            gd.stack.addLast(entry);
-            when(targetLegalityService.isTargetIllegalOnResolution(gd, entry)).thenReturn(true);
-
-            svc.resolveTopOfStack(gd);
-
-            verify(exileService).exileCard(gd, PLAYER1_ID, card);
-            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
-        }
-
-        @Test
-        @DisplayName("Flashback spell resolves and is exiled instead of going to graveyard (CR 702.33a)")
-        void flashbackSpellResolvesIsExiled() {
-            Card card = createSorcery("Flashback Sorcery");
-            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card,
-                    PLAYER1_ID, card.getName(), List.of());
-            entry.setCastWithFlashback(true);
-            gd.stack.addLast(entry);
-
-            svc.resolveTopOfStack(gd);
-
-            assertThat(gd.getPlayerExiledCards(PLAYER1_ID))
-                    .anyMatch(c -> c.getName().equals("Flashback Sorcery"));
-            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
-        }
-
-        @Test
-        @DisplayName("Flashback overrides return-to-hand (CR 702.33a)")
+        @DisplayName("Flashback overrides return-to-hand (CR 702.34a)")
         void flashbackOverridesReturnToHand() {
             Card card = createSorcery("Flashback Buyback");
             StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card,
@@ -947,7 +910,7 @@ class StackResolutionServiceTest {
 
             svc.resolveTopOfStack(gd);
 
-            // Flashback exile overrides return-to-hand per CR 702.33a
+            // Flashback exile overrides return-to-hand per CR 702.34a
             assertThat(gd.getPlayerExiledCards(PLAYER1_ID))
                     .anyMatch(c -> c.getName().equals("Flashback Buyback"));
             assertThat(gd.playerHands.get(PLAYER1_ID))
@@ -966,7 +929,7 @@ class StackResolutionServiceTest {
 
             assertThat(gd.getPlayerExiledCards(PLAYER1_ID))
                     .anyMatch(c -> c.getName().equals("Exile Instant"));
-            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+            verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
         }
 
         @Test
@@ -982,7 +945,7 @@ class StackResolutionServiceTest {
 
             assertThat(gd.playerHands.get(PLAYER1_ID))
                     .anyMatch(c -> c.getName().equals("Buyback Sorcery"));
-            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+            verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
         }
 
         @Test
@@ -997,7 +960,7 @@ class StackResolutionServiceTest {
 
             assertThat(gd.playerDecks.get(PLAYER1_ID))
                     .anyMatch(c -> c.getName().equals("Shuffle Sorcery"));
-            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+            verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
         }
 
         @Test
@@ -1011,7 +974,7 @@ class StackResolutionServiceTest {
 
             svc.resolveTopOfStack(gd);
 
-            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+            verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
             assertThat(gd.getPlayerExiledCards(PLAYER1_ID))
                     .noneMatch(c -> c.getName().equals("Copied Spell"));
         }
@@ -1026,7 +989,7 @@ class StackResolutionServiceTest {
 
             svc.resolveTopOfStack(gd);
 
-            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+            verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
         }
 
         @Test
@@ -1041,7 +1004,7 @@ class StackResolutionServiceTest {
             svc.resolveTopOfStack(gd);
 
             verify(exileService).exileCard(gd, PLAYER1_ID, card);
-            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+            verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
             assertThat(gd.endTurnRequested).isFalse();
         }
 
@@ -1058,7 +1021,7 @@ class StackResolutionServiceTest {
             svc.resolveTopOfStack(gd);
 
             verify(exileService, never()).exileCard(any(), any(), any());
-            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+            verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
         }
 
         @Test
@@ -1075,236 +1038,8 @@ class StackResolutionServiceTest {
 
             // Spell resolved normally and goes to graveyard (not fizzled)
             verify(effectResolutionService).resolveEffects(gd, entry);
-            verify(graveyardService).addCardToGraveyardFromSpell(gd, PLAYER1_ID, card, PLAYER1_ID);
+            verify(graveyardService).putSpellIntoGraveyard(gd, entry, true);
         }
     }
 
-    @Nested
-    @DisplayName("Replacements for a resolved instant or sorcery that would go to the graveyard")
-    class ResolvedSpellGraveyardReplacements {
-
-        @Captor private ArgumentCaptor<ChoiceContext.ResolvingSpellReplacementChoice> choiceCaptor;
-
-        private StackEntry instantOnStack(Card card) {
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, card,
-                    PLAYER1_ID, card.getName(), List.of());
-            gd.stack.addLast(entry);
-            return entry;
-        }
-
-        private Permanent permanentOnBattlefield(String name, UUID controllerId) {
-            Permanent permanent = new Permanent(createArtifact(name));
-            lenient().when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent);
-            lenient().when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(controllerId);
-            return permanent;
-        }
-
-        private SpellExileReplacement dreamCounter() {
-            return new SpellExileReplacement(TriggeringSpellExile.DREAM_COUNTER, null,
-                    createCreature("Goliath Daydreamer"), 0);
-        }
-
-        private SpellExileReplacement trackedBy(Permanent source) {
-            return new SpellExileReplacement(TriggeringSpellExile.TRACKED_BY_SOURCE, source.getId(),
-                    source.getCard(), 0);
-        }
-
-        @Test
-        @DisplayName("A lone replacement applies without asking")
-        void loneReplacementAppliesWithoutAsking() {
-            Card card = createInstant("Dream Instant");
-            StackEntry entry = instantOnStack(card);
-            entry.getTriggeredExileReplacements().add(dreamCounter());
-
-            svc.resolveTopOfStack(gd);
-
-            assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).containsEntry(card.getId(), 1);
-            verify(playerInputService, never()).beginResolvingSpellReplacementChoice(any(), any());
-            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
-        }
-
-        @Test
-        @DisplayName("Replacements with the same outcome apply once without asking")
-        void sameOutcomeReplacementsApplyWithoutAsking() {
-            Card card = createInstant("Dream Instant");
-            StackEntry entry = instantOnStack(card);
-            entry.getTriggeredExileReplacements().add(dreamCounter());
-            entry.getTriggeredExileReplacements().add(dreamCounter());
-
-            svc.resolveTopOfStack(gd);
-
-            assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).containsEntry(card.getId(), 1);
-            verify(playerInputService, never()).beginResolvingSpellReplacementChoice(any(), any());
-        }
-
-        @Test
-        @DisplayName("Replacements with different outcomes ask the spell's controller, naming another player's source")
-        void differentOutcomesAskTheController() {
-            Permanent rod = permanentOnBattlefield("Rod of Absorption", PLAYER2_ID);
-            Card card = createInstant("Contested Instant");
-            StackEntry entry = instantOnStack(card);
-            entry.getTriggeredExileReplacements().add(trackedBy(rod));
-            entry.getTriggeredExileReplacements().add(dreamCounter());
-            entry.setCastWithFlashback(true);
-
-            svc.resolveTopOfStack(gd);
-
-            verify(playerInputService).beginResolvingSpellReplacementChoice(eq(gd), choiceCaptor.capture());
-            assertThat(choiceCaptor.getValue().controllerId()).isEqualTo(PLAYER1_ID);
-            assertThat(choiceCaptor.getValue().options())
-                    .extracting(ChoiceContext.ResolvingSpellReplacementChoice.Option::label)
-                    .containsExactly("Exile it", "Exile it with Rod of Absorption controlled by Player2",
-                            "Exile it with a dream counter");
-            assertThat(gd.findExiledCard(card.getId())).isNull();
-            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
-        }
-
-        @Test
-        @DisplayName("A source-tracked exile whose source has left counts as a plain exile")
-        void trackedExileWithGoneSourceIsPlainExile() {
-            Permanent goneRod = new Permanent(createArtifact("Rod of Absorption"));
-            Card card = createInstant("Flashback Instant");
-            StackEntry entry = instantOnStack(card);
-            entry.getTriggeredExileReplacements().add(trackedBy(goneRod));
-            entry.setCastWithFlashback(true);
-
-            svc.resolveTopOfStack(gd);
-
-            verify(playerInputService, never()).beginResolvingSpellReplacementChoice(any(), any());
-            assertThat(gd.findExiledCard(card.getId())).isNotNull();
-            assertThat(gd.getCardsExiledByPermanent(goneRod.getId())).isEmpty();
-        }
-
-        @Test
-        @DisplayName("The spell's own exile instruction wins over every graveyard replacement")
-        void ownExileInstructionWins() {
-            Permanent rod = permanentOnBattlefield("Rod of Absorption", PLAYER2_ID);
-            Card card = createInstant("Self-Exiling Instant");
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, card,
-                    PLAYER1_ID, card.getName(), List.of(new ExileSpellEffect()));
-            gd.stack.addLast(entry);
-            entry.getTriggeredExileReplacements().add(trackedBy(rod));
-            entry.getTriggeredExileReplacements().add(dreamCounter());
-
-            svc.resolveTopOfStack(gd);
-
-            verify(playerInputService, never()).beginResolvingSpellReplacementChoice(any(), any());
-            assertThat(gd.findExiledCard(card.getId())).isNotNull();
-            assertThat(gd.getCardsExiledByPermanent(rod.getId())).isEmpty();
-            assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).doesNotContainKey(card.getId());
-        }
-
-        @Test
-        @DisplayName("Answering the choice applies the picked replacement")
-        void answeringAppliesThePickedReplacement() {
-            Permanent rod = permanentOnBattlefield("Rod of Absorption", PLAYER2_ID);
-            Card card = createInstant("Contested Instant");
-            var options = List.of(
-                    new ChoiceContext.ResolvingSpellReplacementChoice.Option("Exile it with Rod of Absorption",
-                            ChoiceContext.ResolvingSpellReplacementChoice.Kind.TRIGGERED, trackedBy(rod)),
-                    new ChoiceContext.ResolvingSpellReplacementChoice.Option("Exile it with a dream counter",
-                            ChoiceContext.ResolvingSpellReplacementChoice.Kind.TRIGGERED, dreamCounter()));
-
-            svc.resolveResolvingSpellReplacementChoice(gd, new ChoiceContext.ResolvingSpellReplacementChoice(
-                    PLAYER1_ID, PLAYER1_ID, card, card, options), "Exile it with Rod of Absorption");
-
-            assertThat(gd.getCardsExiledByPermanent(rod.getId())).containsExactly(card);
-            assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).doesNotContainKey(card.getId());
-        }
-
-        private GraveyardService.GraveyardExile staticExile(String sourceName,
-                                                            GraveyardExileReplacementEffect.Rider rider) {
-            return new GraveyardService.GraveyardExile(new GraveyardExileReplacementEffect(
-                    GraveyardExileReplacementEffect.Graveyards.ANY, false, null, null, false, false, false, false,
-                    rider), createEnchantment(sourceName), UUID.randomUUID());
-        }
-
-        @Test
-        @DisplayName("Static graveyard exiles compete with the spell's own replacement in one choice")
-        void staticGraveyardExilesCompeteWithOwnReplacement() {
-            Card card = createInstant("Dream Instant");
-            StackEntry entry = instantOnStack(card);
-            entry.getTriggeredExileReplacements().add(dreamCounter());
-            when(graveyardService.resolvingSpellGraveyardExiles(eq(gd), eq(PLAYER1_ID), any(Card.class),
-                    eq(PLAYER1_ID))).thenReturn(List.of(
-                    staticExile("Rest in Peace", GraveyardExileReplacementEffect.Rider.NONE),
-                    staticExile("Dauthi Voidwalker", GraveyardExileReplacementEffect.Rider.VOID_COUNTER)));
-
-            svc.resolveTopOfStack(gd);
-
-            verify(playerInputService).beginResolvingSpellReplacementChoice(eq(gd), choiceCaptor.capture());
-            assertThat(choiceCaptor.getValue().options())
-                    .extracting(ChoiceContext.ResolvingSpellReplacementChoice.Option::label)
-                    .containsExactly("Exile it with a dream counter", "Exile it",
-                            "Exile it with a void counter (Dauthi Voidwalker)");
-            assertThat(gd.findExiledCard(card.getId())).isNull();
-            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
-        }
-
-        @Test
-        @DisplayName("A plain static graveyard exile is the same outcome as the spell's own plain exile")
-        void plainStaticExileMatchesOwnPlainExile() {
-            Card card = createInstant("Flashback Instant");
-            StackEntry entry = instantOnStack(card);
-            entry.setCastWithFlashback(true);
-            when(graveyardService.resolvingSpellGraveyardExiles(eq(gd), eq(PLAYER1_ID), any(Card.class),
-                    eq(PLAYER1_ID))).thenReturn(List.of(
-                    staticExile("Rest in Peace", GraveyardExileReplacementEffect.Rider.NONE)));
-
-            svc.resolveTopOfStack(gd);
-
-            verify(playerInputService, never()).beginResolvingSpellReplacementChoice(any(), any());
-            assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        }
-
-        @Test
-        @DisplayName("Without a replacement of its own, the spell leaves static graveyard exiles to the graveyard move")
-        void noOwnReplacementLeavesStaticExilesToGraveyardMove() {
-            Card card = createInstant("Plain Instant");
-            instantOnStack(card);
-
-            svc.resolveTopOfStack(gd);
-
-            verify(graveyardService, never()).resolvingSpellGraveyardExiles(any(), any(), any(), any());
-            verify(graveyardService).addCardToGraveyardFromSpell(gd, PLAYER1_ID, card, PLAYER1_ID);
-        }
-
-        @Test
-        @DisplayName("Answering with a static graveyard exile applies it with its rider and source")
-        void answeringWithStaticExileAppliesIt() {
-            Card card = createInstant("Contested Instant");
-            UUID voidwalkerId = UUID.randomUUID();
-            var options = List.of(
-                    new ChoiceContext.ResolvingSpellReplacementChoice.Option("Exile it with rebound",
-                            ChoiceContext.ResolvingSpellReplacementChoice.Kind.REBOUND, null),
-                    new ChoiceContext.ResolvingSpellReplacementChoice.Option(
-                            "Exile it with a void counter (Dauthi Voidwalker)",
-                            ChoiceContext.ResolvingSpellReplacementChoice.Kind.STATIC_EXILE, null,
-                            new ChoiceContext.GraveyardExileReplacementChoice.Option(
-                                    "Exile it with a void counter (Dauthi Voidwalker)",
-                                    GraveyardExileReplacementEffect.Rider.VOID_COUNTER, voidwalkerId)));
-
-            svc.resolveResolvingSpellReplacementChoice(gd, new ChoiceContext.ResolvingSpellReplacementChoice(
-                    PLAYER1_ID, PLAYER2_ID, card, card, options), "Exile it with a void counter (Dauthi Voidwalker)");
-
-            verify(graveyardService).exileInsteadOfGraveyard(gd, PLAYER2_ID, card,
-                    GraveyardExileReplacementEffect.Rider.VOID_COUNTER, voidwalkerId);
-            assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
-        }
-
-        @Test
-        @DisplayName("Answering with a label that isn't offered is rejected")
-        void answeringWithUnofferedLabelIsRejected() {
-            Card card = createInstant("Contested Instant");
-            var options = List.of(new ChoiceContext.ResolvingSpellReplacementChoice.Option("Exile it",
-                    ChoiceContext.ResolvingSpellReplacementChoice.Kind.EXILE, null));
-            var choice = new ChoiceContext.ResolvingSpellReplacementChoice(
-                    PLAYER1_ID, PLAYER1_ID, card, card, options);
-
-            org.assertj.core.api.Assertions.assertThatThrownBy(
-                            () -> svc.resolveResolvingSpellReplacementChoice(gd, choice, "Put it in a graveyard"))
-                    .isInstanceOf(IllegalArgumentException.class);
-            assertThat(gd.findExiledCard(card.getId())).isNull();
-        }
-    }
 }

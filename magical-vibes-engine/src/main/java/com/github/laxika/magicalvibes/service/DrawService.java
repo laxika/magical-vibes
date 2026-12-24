@@ -361,7 +361,7 @@ public class DrawService {
     }
 
     private boolean drawChoicePending(GameData gameData) {
-        return !gameData.pendingCommanderZoneMoves.isEmpty() || gameData.interaction.isAwaitingInput()
+        return gameData.hasHeldMoves() || gameData.interaction.isAwaitingInput()
                 || drawReplacementResolutionPending(gameData) || gameData.pendingMayAbilities.stream()
                 .flatMap(pending -> pending.effects().stream()).anyMatch(CardEffect::pausesDrawInstruction);
     }

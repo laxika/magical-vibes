@@ -49,7 +49,7 @@ public class InputCompletionService {
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.DrainTargetPlayersLandManaEffectHandler
             landManaDrainHandler;
-    @Autowired private com.github.laxika.magicalvibes.service.CommanderZoneMoveService commanderZoneMoves;
+    @Autowired private com.github.laxika.magicalvibes.service.replacement.HeldMoveService heldMoveService;
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.CloneService cloneService;
     @Autowired @Lazy
@@ -249,7 +249,7 @@ public class InputCompletionService {
             if (gameData.interaction.isAwaitingInput()) return;
         }
         if (resumeSuspendedInteraction(gameData)) return;
-        if (commanderZoneMoves != null && commanderZoneMoves.beginPending(gameData)) return;
+        if (heldMoveService != null && heldMoveService.askNext(gameData)) return;
         if (cloneService != null && cloneService.beginNextQueuedEntryCopyChoice(gameData)) return;
         // The rest of an entry batch is asked its as-enters choices before the resolution goes on (CR 614.12).
         if (battlefieldEntryBatchSupport != null && battlefieldEntryBatchSupport.continueAsEntersChoices(gameData)) {
@@ -315,7 +315,7 @@ public class InputCompletionService {
         }
         if (!gameData.pendingCardDraws.isEmpty()) {
             drawService.resumePendingCardDraws(gameData);
-            if (commanderZoneMoves != null && commanderZoneMoves.beginPending(gameData)) return;
+            if (heldMoveService != null && heldMoveService.askNext(gameData)) return;
             if (gameData.status == GameStatus.FINISHED) return;
             if (gameData.interaction.isAwaitingInput()) return;
         }

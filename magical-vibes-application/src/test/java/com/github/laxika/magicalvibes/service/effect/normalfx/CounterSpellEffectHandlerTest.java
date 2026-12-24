@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -58,7 +59,8 @@ class CounterSpellEffectHandlerTest {
     private CounterSpellEffectHandler counterSpellHandler;
 
     @Test
-    void desertionUsesDisturbBackFaceTypeAndExilesEnchantment() {
+    @DisplayName("Desertion judges a disturbed spell by its back face, so an enchantment isn't gained")
+    void desertionLeavesADisturbedEnchantmentToTheGraveyardMove() {
         Card front = new Card();
         front.setName("Front creature");
         front.setType(CardType.CREATURE);
@@ -74,7 +76,7 @@ class CounterSpellEffectHandlerTest {
         Card gained = counterSupport.counterSpellGainingArtifactOrCreatureControl(gd, counter, target);
 
         assertThat(gained).isNull();
-        verify(exileService).exileCard(gd, player1Id, front);
+        verify(graveyardService).putSpellIntoGraveyard(gd, target, false);
         assertThat(gd.stack).doesNotContain(target);
     }
 
@@ -162,7 +164,7 @@ class CounterSpellEffectHandlerTest {
                 new CounterSpellEffect(CounteredSpellDestination.LIBRARY_BOTTOM));
 
         assertThat(gd.playerDecks.get(player1Id)).containsExactly(existingTopCard, spell);
-        verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+        verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
     }
 
     @Test
@@ -232,7 +234,7 @@ class CounterSpellEffectHandlerTest {
                 counterSpellHandler.resolve(gd, cancelEntry, new CounterSpellEffect());
 
                 assertThat(gd.stack).noneMatch(se -> se.getCard().getName().equals("Grizzly Bears"));
-                verify(graveyardService).addCardToGraveyardFromSpell(gd, player1Id, bears, player1Id);
+                verify(graveyardService).putSpellIntoGraveyard(gd, bearsEntry, false);
                 verify(stateTriggerService).cleanupResolvedStateTrigger(gd, bearsEntry);
             }
 
@@ -250,7 +252,7 @@ class CounterSpellEffectHandlerTest {
                 counterSpellHandler.resolve(gd, cancelEntry, new CounterSpellEffect());
 
                 assertThat(gd.stack).noneMatch(se -> se.getCard().getName().equals("Might of Oaks"));
-                verify(graveyardService).addCardToGraveyardFromSpell(gd, player1Id, might, player1Id);
+                verify(graveyardService).putSpellIntoGraveyard(gd, mightEntry, false);
             }
 
             @Test
@@ -273,7 +275,7 @@ class CounterSpellEffectHandlerTest {
 
                 assertThat(gd.stack).noneMatch(se -> se.getCard().getName().equals("Grizzly Bears"));
                 assertThat(gd.playerHands.get(player1Id)).containsExactly(bears);
-                verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+                verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
             }
 
             @Test
@@ -285,7 +287,7 @@ class CounterSpellEffectHandlerTest {
 
                 counterSpellHandler.resolve(gd, cancelEntry, new CounterSpellEffect());
 
-                verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+                verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
                 verify(gameLogService, never()).append(any(), any(GameLogEntry.class));
             }
 
@@ -304,7 +306,7 @@ class CounterSpellEffectHandlerTest {
                 counterSpellHandler.resolve(gd, cancelEntry, new CounterSpellEffect());
 
                 assertThat(gd.stack).contains(bearsEntry);
-                verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+                verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
             }
 
             @Test
@@ -336,7 +338,7 @@ class CounterSpellEffectHandlerTest {
                 counterSpellHandler.resolve(gd, cancelEntry, new CounterSpellEffect());
 
                 assertThat(gd.stack).noneMatch(se -> se.getCard().getName().equals("Grizzly Bears"));
-                verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+                verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
                 verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Grizzly Bears is countered.")));
             }
 
@@ -348,7 +350,7 @@ class CounterSpellEffectHandlerTest {
 
                 counterSpellHandler.resolve(gd, cancelEntry, new CounterSpellEffect());
 
-                verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+                verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
                 verify(gameLogService, never()).append(any(), any(GameLogEntry.class));
             }
 
@@ -369,7 +371,7 @@ class CounterSpellEffectHandlerTest {
                 counterSpellHandler.resolve(gd, cancelEntry, new CounterSpellEffect());
 
                 assertThat(gd.stack).contains(bearsEntry);
-                verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+                verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
             }
 
             @Test
@@ -388,7 +390,7 @@ class CounterSpellEffectHandlerTest {
                 counterSpellHandler.resolve(gd, counterEntry, new CounterSpellEffect());
 
                 assertThat(gd.stack).noneMatch(se -> se.getCard().getName().equals("Fume Spitter"));
-                verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+                verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
                 verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Fume Spitter's ability is countered.")));
             }
 
@@ -406,7 +408,7 @@ class CounterSpellEffectHandlerTest {
                 counterSpellHandler.resolve(gd, counterEntry, new CounterSpellEffect());
 
                 assertThat(gd.stack).noneMatch(se -> se.getCard().getName().equals("Some Creature"));
-                verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+                verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
                 verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Some Creature's ability is countered.")));
             }
 
@@ -424,7 +426,7 @@ class CounterSpellEffectHandlerTest {
         counterSpellHandler.resolve(gd, trigger, counter);
 
         assertThat(gd.stack).containsExactly(trigger);
-        verify(graveyardService).addCardToGraveyardFromSpell(gd, player1Id, gorgers, player1Id);
+        verify(graveyardService).putSpellIntoGraveyard(gd, spellEntry, false);
     }
 
     @Test
@@ -439,6 +441,6 @@ class CounterSpellEffectHandlerTest {
         counterSpellHandler.resolve(gd, trigger, counter);
 
         assertThat(gd.stack).containsExactly(trigger);
-        verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+        verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
     }
 }

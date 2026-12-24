@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.cards.d.Demystify;
+import com.github.laxika.magicalvibes.cards.d.DistortionStrike;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.m.MindRot;
 import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
@@ -29,7 +30,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({WheelOfSunAndMoon.class, CruelEdict.class, GrizzlyBears.class, Millstone.class,
-        Demystify.class, MindRot.class, RuleOfLaw.class})
+        Demystify.class, DistortionStrike.class, MindRot.class, RuleOfLaw.class})
 class WheelOfSunAndMoonTest extends BaseCardTest {
 
     @Test
@@ -422,5 +423,23 @@ class WheelOfSunAndMoonTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(3);
         assertThat(gd.playerRadCounters.getOrDefault(player2.getId(), 0)).isZero();
         harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("A rebound spell's controller chooses between rebound and the bottom of their library")
+    void reboundCompetesWithTheWheel() {
+        placeWheelOnPlayer(player2, player1);
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Card strike = new DistortionStrike();
+        harness.setHand(player1, List.of(strike));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castAndResolveSorcery(player1, 0, bears.getId());
+
+        assertThat(harness.optionLabels(player1)).containsExactly("Put it on the bottom of its owner's library",
+                "Exile it with rebound");
+        harness.handleListChoice(player1, "Put it on the bottom of its owner's library");
+        assertThat(gd.playerDecks.get(player1.getId())).last().isEqualTo(strike);
+        assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
     }
 }

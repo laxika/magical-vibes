@@ -71,7 +71,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class EffectResolutionService {
     @org.springframework.beans.factory.annotation.Autowired
-    private com.github.laxika.magicalvibes.service.CommanderZoneMoveService commanderZoneMoves;
+    private com.github.laxika.magicalvibes.service.replacement.HeldMoveService heldMoveService;
 
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -641,7 +641,7 @@ public class EffectResolutionService {
                 entry.restoreTargetIdAfterEffectResolution(savedTargetId);
             }
 
-            if (commanderZoneMoves != null) commanderZoneMoves.beginPending(gameData);
+            if (heldMoveService != null) heldMoveService.askNext(gameData);
             effects = entry.getEffectsToResolve();
             // A step that ended on a pending departure is done: the next step waits for the departure.
             boolean awaitsStepDeparture = DepartureService.awaitsStepDeparture(gameData, entry);

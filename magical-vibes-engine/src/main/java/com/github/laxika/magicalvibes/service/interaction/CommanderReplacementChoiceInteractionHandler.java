@@ -1,14 +1,14 @@
 package com.github.laxika.magicalvibes.service.interaction;
 import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
-import com.github.laxika.magicalvibes.service.CommanderZoneMoveService;
+import com.github.laxika.magicalvibes.service.replacement.HeldMoveService;
 import org.springframework.stereotype.Component;
 import java.util.*;
 @Component
 public class CommanderReplacementChoiceInteractionHandler implements InteractionHandler<PendingInteraction.CommanderReplacementChoice> {
     private final InputCompletionService completion;
-    private final CommanderZoneMoveService moves;
-    public CommanderReplacementChoiceInteractionHandler(InputCompletionService completion, CommanderZoneMoveService moves) { this.completion = completion; this.moves = moves; }
+    private final HeldMoveService moves;
+    public CommanderReplacementChoiceInteractionHandler(InputCompletionService completion, HeldMoveService moves) { this.completion = completion; this.moves = moves; }
     public Class<PendingInteraction.CommanderReplacementChoice> handledType() { return PendingInteraction.CommanderReplacementChoice.class; }
     public Class<? extends InteractionAnswer> answerType() { return InteractionAnswer.MayAbilityChosen.class; }
     public void handleAnswer(GameData game, Player player, PendingInteraction.CommanderReplacementChoice choice, InteractionAnswer answer) {
@@ -32,6 +32,6 @@ public class CommanderReplacementChoiceInteractionHandler implements Interaction
                 }
             } finally { game.completingCommanderZoneMove = null; }
         }
-        if (!moves.beginPending(game)) completion.processMayAbilitiesThenAutoPassPreservingPriority(game);
+        if (!moves.askNext(game)) completion.processMayAbilitiesThenAutoPassPreservingPriority(game);
     }
 }

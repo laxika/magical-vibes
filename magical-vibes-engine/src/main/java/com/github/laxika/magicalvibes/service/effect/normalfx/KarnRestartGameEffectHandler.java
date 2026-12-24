@@ -143,6 +143,10 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
                 gameData.removeFromExile(c.getId());
             }
 
+            // Held outside every zone
+            gameData.heldMoves.stream().filter(held -> held.ownerId().equals(playerId))
+                    .forEach(held -> allCards.add(held.card()));
+
             // From battlefield (already collected above)
             allCards.addAll(ownedBattlefieldCards.get(playerId));
 
@@ -162,6 +166,7 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
         // Step 3: Clear all game state. The turn's records ("this turn", "last turn", the turn history) are begun
         // anew as the new game's first turn starts (GameData.beginGameRecords), after Karn's cards enter.
         gameData.stack.clear();
+        gameData.heldMoves.clear();
         gameData.clearAllSourceTracking();
         gameData.stolenCreatures.clear();
         gameData.expireFloatingEffects(floating -> true);

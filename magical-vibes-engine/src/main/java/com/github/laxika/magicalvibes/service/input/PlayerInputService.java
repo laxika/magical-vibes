@@ -735,24 +735,6 @@ public class PlayerInputService {
                 new ArrayList<>(validCardIds), maxCount, context, prompt));
     }
 
-    /**
-     * Asks a resolved spell's controller which of its graveyard replacements applies (CR 616.1), after any
-     * interaction already waiting.
-     */
-    public void beginResolvingSpellReplacementChoice(GameData gameData,
-                                                     ChoiceContext.ResolvingSpellReplacementChoice context) {
-        var choice = new PendingInteraction.ColorChoice(
-                context.controllerId(), null, null, context,
-                context.options().stream().map(ChoiceContext.ResolvingSpellReplacementChoice.Option::label).toList(),
-                "Choose which replacement effect applies to " + context.card().getName()
-                        + " instead of putting it into a graveyard.");
-        if (gameData.interaction.isAwaitingInput()) {
-            gameData.pendingInteractions.addLast(choice);
-        } else {
-            interactionHandlerRegistry.begin(gameData, choice);
-        }
-    }
-
     public void beginSagaChapterCounterAssignmentChoice(
             GameData gameData, UUID playerId, ChoiceContext.SagaChapterCounterAssignment context) {
         int assigned = context.assignments().values().stream().mapToInt(Integer::intValue).sum();

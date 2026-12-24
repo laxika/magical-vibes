@@ -419,8 +419,10 @@ public class PermanentRemovalService {
         List<Card> cards = cardsAfterLeaving(gameData, target);
         boolean replaced = !outcome.destination().equals(intended);
         if (replaced) {
-            cards.forEach(card -> gameLogService.append(gameData,
-                    ZoneMoveReplacementService.logLine(card, intended.zone(), outcome)));
+            for (Card card : cards) {
+                gameData.endExileInsteadOfGraveyard(card.getId());
+                gameLogService.append(gameData, ZoneMoveReplacementService.logLine(card, intended.zone(), outcome));
+            }
         }
         boolean died = placeCards(gameData, target, cards, ownerId, outcome, effectMadeToken);
         if (replaced && outcome.destination().equals(Destination.libraryToShuffle())) {
@@ -446,8 +448,15 @@ public class PermanentRemovalService {
                 case MoveRider.ReturnAtNextEndStep ignored -> returnAtNextEndStep(gameData, target, controllerId);
                 case MoveRider.Counters ignored -> { }
                 case MoveRider.InHandUntilOwnersNextTurn ignored -> { }
+                case MoveRider.Rebound ignored -> throw onlyOfASpell(rider);
+                case MoveRider.Plotted ignored -> throw onlyOfASpell(rider);
+                case MoveRider.ReturnToHandAtNextEndStep ignored -> throw onlyOfASpell(rider);
             }
         }
+    }
+
+    private static IllegalStateException onlyOfASpell(MoveRider rider) {
+        return new IllegalStateException("Only a spell's card is moved with " + rider);
     }
 
     private void returnAtNextEndStep(GameData gameData, Permanent target, UUID controllerId) {

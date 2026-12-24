@@ -1009,11 +1009,9 @@ questions inside one scope (both change nothing; the questions are asked once it
 permanent's lookups scan the whole board, so a 100-creature V.A.T.S. paid a fingerprint and an
 assembly per permanent looked at, per creature. Performing the batch can't share one scope, since
 the board changes between removals; instead each removal's read-only source scans
-(`findReturnToHandReplacement`, `graveyardExileReplacements`, the lost-printed-ability
-watcher record, the battlefield exile replacement's ability-loss reads) open their own, as do
-`deathExileReplacementOptions` as a whole, the batch's snapshot loop (`DepartureService.perform`,
-before anything is published or removed) and the look-back reads `removePermanentToGraveyard` takes
-just before the permanent leaves (`lookBackAtDeath`). So does each batch of zone-change trigger
+(the outcomes `ZoneMoveReplacementService` works out, the lost-printed-ability watcher record)
+open their own, as does the batch's snapshot loop (`DepartureService.perform`, before anything is
+published or removed). So does each batch of zone-change trigger
 detection — `RulesEventPipeline` judges every observer's and moving object's ability for one batch of
 zone-change events in one scope, since matching only puts abilities through the stack door (same
 CR 603.2 argument and write audit as becomes-the-target). State an assembly may read — the death counts and the

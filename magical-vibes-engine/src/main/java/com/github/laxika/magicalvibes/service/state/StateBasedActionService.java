@@ -116,7 +116,7 @@ public class StateBasedActionService {
     private static final int MAX_SBA_PASSES = 100;
 
     @org.springframework.beans.factory.annotation.Autowired
-    private com.github.laxika.magicalvibes.service.CommanderZoneMoveService commanderZoneMoves;
+    private com.github.laxika.magicalvibes.service.replacement.HeldMoveService heldMoveService;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyService turnFaceUpCopyService;
@@ -165,7 +165,7 @@ public class StateBasedActionService {
             turnFaceUpCopyService.turnFaceUpWithoutCost(gameData, permanent);
             if (gameData.interaction.isAwaitingInput()) return;
         }
-        if (commanderZoneMoves != null && commanderZoneMoves.beginPending(gameData)) return;
+        if (heldMoveService != null && heldMoveService.askNext(gameData)) return;
         if (graveyardService.hasPendingRegenerationChoice(gameData)) {
             graveyardService.processPendingRegenerationChoice(gameData);
             return;

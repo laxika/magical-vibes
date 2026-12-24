@@ -125,6 +125,11 @@ public class AutoPassService {
         // activations, and explicit priority passes.
         stateBasedActionService.performStateBasedActions(gameData);
         if (gameData.status != GameStatus.RUNNING) return;
+        // No trigger is put on the stack or announced until every held card has arrived.
+        if (gameData.hasHeldMoves()) {
+            invalidateForAllPlayers(gameData);
+            return;
+        }
 
         // CR 603.3 / 117.5: Flush any mana-ability triggers that are still pending.
         // This ensures they reach the stack before auto-pass can skip past them.
