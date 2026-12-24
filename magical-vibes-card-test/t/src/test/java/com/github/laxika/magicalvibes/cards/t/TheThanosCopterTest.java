@@ -74,8 +74,8 @@ class TheThanosCopterTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Entry restores the artifact type of a Vehicle that lost it")
-    void entryRestoresArtifactType() {
+    @DisplayName("Entry doesn't affect a permanent that is no Vehicle while it isn't an artifact")
+    void entryIgnoresVehicleThatStoppedBeingAnArtifact() {
         harness.addToBattlefield(player1, new NeurokTransmuter());
         Permanent vehicle = harness.addToBattlefieldAndReturn(player1, new DuskLegionDreadnought());
         harness.activateAbility(player1, 1, null, null);
@@ -90,8 +90,8 @@ class TheThanosCopterTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new TheThanosCopter());
         harness.passBothPriorities();
 
-        assertThat(gqs.isCreature(gd, vehicle)).isTrue();
-        assertThat(gqs.isArtifact(gd, vehicle)).isTrue();
+        // It lost the Vehicle subtype along with the artifact type (CR 205.1a)
+        assertThat(gqs.isArtifact(gd, vehicle)).isFalse();
     }
 
     @Test
