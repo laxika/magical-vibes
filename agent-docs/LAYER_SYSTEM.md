@@ -1029,7 +1029,7 @@ whether each source is on its battlefield. Graveyard cards, schemes and spells a
 in a fresh `Permanent` per assembly, as before. Test JVMs run with `-DverifyStaticSourceCache=true`, which
 collects again on every reuse and throws if the sources changed — a scope that mutates what an assembly reads
 fails the test instead of reading stale sources. The `bonusMemo` is keyed by
-object identity, not id: a dying permanent's LKI snapshot (`simultaneousDyingPermanents`) shares the
+object identity, not id: a dying permanent's LKI snapshot (`leavingTogether`) shares the
 live permanent's id but assembles on its own, so a scope that reads both never hands one the other's
 bonus. Target legality runs scoped as well: `TargetLegalityService.validateMultiSpellTargets` (every
 public overload funnels into the scoped one) and `validateSpellTargetGroup` at cast, and

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
@@ -2460,12 +2461,10 @@ public class AmountEvaluationService {
         if (includeSourceIfAbsent) {
             // Look-back (CR 603.10a): permanents that died in the same event were still on the battlefield
             // immediately before it, so they count too. The source itself is handled below.
-            for (Map.Entry<UUID, Permanent> dying : gameData.simultaneousDyingPermanents.entrySet()) {
-                Permanent permanent = dying.getValue();
-                UUID dyingControllerId = gameData.simultaneousDyingPermanentControllers.get(dying.getKey());
-                if (dyingControllerId == null
-                        || (ctx.sourcePermanent() != null && permanent.getId().equals(ctx.sourcePermanent().getId()))
-                        || !isPlayerInScope(gameData, dyingControllerId, count.scope(), ctx)) {
+            for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
+                Permanent permanent = leaving.permanent();
+                if ((ctx.sourcePermanent() != null && permanent.getId().equals(ctx.sourcePermanent().getId()))
+                        || !isPlayerInScope(gameData, leaving.controllerId(), count.scope(), ctx)) {
                     continue;
                 }
                 if (predicateEvaluationService.matchesPermanentPredicate(permanent, count.filter(), filterContext)) {

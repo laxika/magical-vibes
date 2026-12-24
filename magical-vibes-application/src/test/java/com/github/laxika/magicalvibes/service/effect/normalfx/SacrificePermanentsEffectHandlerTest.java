@@ -84,7 +84,7 @@ class SacrificePermanentsEffectHandlerTest {
         for (Permanent permanent : List.of(first, second)) {
             when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent);
             org.mockito.Mockito.doAnswer(invocation -> {
-                assertThat(gd.simultaneousDyingPermanentControllers)
+                assertThat(gd.leavingTogether)
                         .containsKeys(first.getId(), second.getId());
                 return true;
             }).when(permanentRemovalService).departToGraveyard(eq(gd), eq(permanent), any(), any());
@@ -96,7 +96,7 @@ class SacrificePermanentsEffectHandlerTest {
 
         verify(permanentRemovalService).departToGraveyard(gd, first, DepartureIntent.sacrifice(first.getId()), null);
         verify(permanentRemovalService).departToGraveyard(gd, second, DepartureIntent.sacrifice(second.getId()), null);
-        assertThat(gd.simultaneousDyingPermanentControllers).isEmpty();
+        assertThat(gd.leavingTogether).isEmpty();
     }
 
     @Test

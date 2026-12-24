@@ -795,16 +795,8 @@ public class DepartureService {
         }
         batch = batch.withStage(DepartureStage.PERFORM);
 
-        Map<UUID, Permanent> oldPermanents = new HashMap<>(gameData.simultaneousDyingPermanents);
-        Map<UUID, UUID> oldPermanentControllers = new HashMap<>(gameData.simultaneousDyingPermanentControllers);
-        Map<UUID, Permanent> oldCreatures = new HashMap<>(gameData.simultaneousDyingCreatures);
-        Map<UUID, UUID> oldCreatureControllers = new HashMap<>(gameData.simultaneousDyingControllers);
-        Map<UUID, Integer> oldPowers = new HashMap<>(gameData.simultaneousDyingPowers);
-        Map<UUID, Map<Keyword, Integer>> oldKeywordInstances =
-                new HashMap<>(gameData.simultaneousDyingTriggerKeywordInstances);
-        Map<UUID, List<TriggeredAbility>> oldGrantedAbilities =
-                new HashMap<>(gameData.simultaneousDyingGrantedZoneChangeAbilities);
-        batch.snapshots().values().forEach(snapshot -> publish(gameData, snapshot));
+        Map<UUID, DepartureSnapshot> enclosing = Map.copyOf(gameData.leavingTogether);
+        gameData.leavingTogether.putAll(batch.snapshots());
         // Leaving together, so "whenever one or more ... leave" watchers that also leave still see the others leave.
         boolean leaveBatch = departing.size() > 1;
         if (leaveBatch) {
@@ -831,17 +823,27 @@ public class DepartureService {
                     gameData.sacrificeBoonBatchPlayerIds.clear();
                 }
             }
-            restore(gameData.simultaneousDyingPermanents, oldPermanents);
-            restore(gameData.simultaneousDyingPermanentControllers, oldPermanentControllers);
-            restore(gameData.simultaneousDyingCreatures, oldCreatures);
-            restore(gameData.simultaneousDyingControllers, oldCreatureControllers);
-            restore(gameData.simultaneousDyingPowers, oldPowers);
-            restore(gameData.simultaneousDyingTriggerKeywordInstances, oldKeywordInstances);
-            restore(gameData.simultaneousDyingGrantedZoneChangeAbilities, oldGrantedAbilities);
+            gameData.leavingTogether.clear();
+            gameData.leavingTogether.putAll(enclosing);
             permanentRemovalService.endDeathReplacementChoiceBatch(gameData);
             permanentRemovalService.releaseExileReturns(gameData);
         }
         return batch.withStage(DepartureStage.REPORT);
+    }
+
+    /** What each of {@code permanents} still on the battlefield looks like right now, before they leave together. */
+    List<DepartureSnapshot> snapshots(GameData gameData, List<Permanent> permanents) {
+        return gameQueryService.withQueryScope(gameData, () -> {
+            List<DepartureSnapshot> taken = new ArrayList<>();
+            for (Permanent permanent : permanents) {
+                UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
+                if (controllerId != null) {
+                    taken.add(snapshot(gameData, new Departing(null, permanent, controllerId),
+                            LastKnownInformation.combatOpponents(gameData, permanent)));
+                }
+            }
+            return taken;
+        });
     }
 
     private DepartureSnapshot snapshot(GameData gameData, Departing departing, Set<UUID> combatOpponentIds) {
@@ -874,26 +876,6 @@ public class DepartureService {
                 Keyword.PERSIST, gameQueryService.triggerKeywordInstances(gameData, permanent, Keyword.PERSIST),
                 Keyword.UNDYING, gameQueryService.triggerKeywordInstances(gameData, permanent, Keyword.UNDYING)),
                 grantedAbilities, attachments);
-    }
-
-    /** Exposes a snapshot through the {@code simultaneousDying*} maps the removal and trigger code read. */
-    private static void publish(GameData gameData, DepartureSnapshot snapshot) {
-        UUID permanentId = snapshot.permanentId();
-        gameData.simultaneousDyingGrantedZoneChangeAbilities.put(permanentId, snapshot.grantedZoneChangeAbilities());
-        gameData.simultaneousDyingPermanents.put(permanentId, snapshot.permanent());
-        gameData.simultaneousDyingPermanentControllers.put(permanentId, snapshot.controllerId());
-        gameData.simultaneousDyingTriggerKeywordInstances.put(permanentId, snapshot.triggerKeywordInstances());
-        if (!snapshot.creature()) {
-            return;
-        }
-        gameData.simultaneousDyingCreatures.put(permanentId, snapshot.permanent());
-        gameData.simultaneousDyingControllers.put(permanentId, snapshot.controllerId());
-        gameData.simultaneousDyingPowers.put(permanentId, snapshot.permanent().getLastKnownPower());
-    }
-
-    private static <V> void restore(Map<UUID, V> map, Map<UUID, V> previous) {
-        map.clear();
-        map.putAll(previous);
     }
 
     private List<DepartureResult> report(GameData gameData, DepartureBatch batch, Map<UUID, List<UUID>> cardIds) {

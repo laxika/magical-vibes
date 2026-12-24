@@ -3118,9 +3118,9 @@ public class ConditionEvaluationService {
                 others.add(permanent.getId());
             }
         });
-        gameData.simultaneousDyingCreatures.forEach((id, creature) -> {
-            if (!id.equals(triggeringPermanentId) && !id.equals(ctx.sourcePermanentId())
-                    && gameQueryService.isCreature(gameData, creature)) {
+        gameData.leavingTogether.forEach((id, leaving) -> {
+            if (leaving.creature() && !id.equals(triggeringPermanentId) && !id.equals(ctx.sourcePermanentId())
+                    && gameQueryService.isCreature(gameData, leaving.permanent())) {
                 others.add(id);
             }
         });

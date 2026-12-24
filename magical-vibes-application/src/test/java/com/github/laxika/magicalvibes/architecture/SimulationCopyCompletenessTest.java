@@ -131,8 +131,6 @@ class SimulationCopyCompletenessTest {
             Map.entry("GameData.drawReplacementsAppliedToCurrentDraw",
                     "Its values are replaced as a whole, never changed in place."),
             Map.entry("GameData.unreplacedDrawnCards", "Its values are replaced as a whole, never changed in place."),
-            Map.entry("GameData.simultaneousDyingTriggerKeywordInstances",
-                    "Its values are replaced as a whole, never changed in place."),
             Map.entry("GameData.turnHistory", "An immutable, persistent list (documented on TurnHistory)."),
             Map.entry("GameData.wholeTurnHistoryAtPartEnd",
                     "An immutable, persistent list (documented on TurnHistory)."),
@@ -199,11 +197,7 @@ class SimulationCopyCompletenessTest {
                     "A last-known snapshot, never changed once taken."),
             Map.entry("GameData.combatDamageBlockerMap", "Replaced as a whole, never changed in place."),
             Map.entry("PendingConnive.lastKnownSource", "A last-known snapshot, never changed once taken."),
-            Map.entry("ToPermanent.target", "A last-known snapshot, never changed once taken."),
-            Map.entry("HeldLeaveSnapshots.permanents", "A last-known snapshot, never changed once taken."),
-            Map.entry("HeldLeaveSnapshots.creatures", "A last-known snapshot, never changed once taken."),
-            Map.entry("GameData.simultaneousDyingCreatures", "A last-known snapshot, never changed once taken."),
-            Map.entry("GameData.simultaneousDyingPermanents", "A last-known snapshot, never changed once taken."));
+            Map.entry("ToPermanent.target", "A last-known snapshot, never changed once taken."));
 
     private final SimulationCopyProbe.Exceptions exceptions =
             new SimulationCopyProbe.Exceptions(DELIBERATELY_NOT_COPIED.keySet(), SHARED.keySet());

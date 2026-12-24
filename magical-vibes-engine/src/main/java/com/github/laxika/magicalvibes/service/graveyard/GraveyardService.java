@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.graveyard;
 
+import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -1483,7 +1484,8 @@ public class GraveyardService {
         if (leavingSnapshot != null && bottomOfLibraryReplacementApplies(gameData, leavingSnapshot, ownerId)) {
             return true;
         }
-        return gameData.simultaneousDyingPermanents.values().stream()
+        return gameData.leavingTogether.values().stream()
+                .map(DepartureSnapshot::permanent)
                 .anyMatch(p -> bottomOfLibraryReplacementApplies(gameData, p, ownerId));
     }
 
@@ -1548,14 +1550,13 @@ public class GraveyardService {
             collectGraveyardExiles(gameData, applicable, battlefieldSnapshot, battlefieldSnapshot.getCard(),
                     battlefieldControllerId, move, false);
         }
-        for (var dying : gameData.simultaneousDyingPermanents.entrySet()) {
-            UUID dyingControllerId = gameData.simultaneousDyingPermanentControllers.get(dying.getKey());
-            Permanent p = dying.getValue();
-            if (dyingControllerId == null || !seen.add(p.getId())
+        for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
+            Permanent p = leaving.permanent();
+            if (!seen.add(p.getId())
                     || p.isFaceDown() || gameData.losesAllAbilitiesByEffect(p)) {
                 continue;
             }
-            collectGraveyardExiles(gameData, applicable, p, p.getCard(), dyingControllerId, move, false);
+            collectGraveyardExiles(gameData, applicable, p, p.getCard(), leaving.controllerId(), move, false);
         }
         return applicable;
     }

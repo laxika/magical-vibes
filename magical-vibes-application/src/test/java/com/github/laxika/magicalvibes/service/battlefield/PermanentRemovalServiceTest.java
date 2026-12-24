@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
+import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -49,6 +50,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -86,13 +88,13 @@ class PermanentRemovalServiceTest {
         int[] depth = {0};
 
         prs.removeTogether(gd, List.of(first, second), () -> {
-            snapshotted.addAll(gd.simultaneousDyingPermanents.keySet());
+            snapshotted.addAll(gd.leavingTogether.keySet());
             depth[0] = gd.permanentLeaveNotificationDepth;
         });
 
         assertThat(snapshotted).containsExactlyInAnyOrder(first.getId(), second.getId());
         assertThat(depth[0]).isEqualTo(1);
-        assertThat(gd.simultaneousDyingPermanents).isEmpty();
+        assertThat(gd.leavingTogether).isEmpty();
         assertThat(gd.permanentLeaveNotificationDepth).isZero();
     }
 
@@ -1130,7 +1132,7 @@ class PermanentRemovalServiceTest {
         void listen() {
             gd.setRulesEventListener((game, batch) -> {
                 matchedBatchSizes.add(batch.events().size());
-                snapshotsAtMatch.add(Set.copyOf(game.simultaneousDyingPermanents.keySet()));
+                snapshotsAtMatch.add(Set.copyOf(game.leavingTogether.keySet()));
             });
         }
 
@@ -1147,9 +1149,10 @@ class PermanentRemovalServiceTest {
 
             prs.beginPermanentLeaveBatch(gd);
             leave(leaving.getCard());
-            gd.simultaneousDyingPermanents.put(leaving.getId(), leaving);
+            gd.leavingTogether.put(leaving.getId(),
+                    new DepartureSnapshot(leaving, player1Id, true, Map.of(), List.of()));
             prs.endPermanentLeaveBatch(gd);
-            gd.simultaneousDyingPermanents.clear();
+            gd.leavingTogether.clear();
 
             assertThat(matchedBatchSizes).containsExactly(1);
             assertThat(snapshotsAtMatch).containsExactly(Set.of(leaving.getId()));
@@ -1169,9 +1172,10 @@ class PermanentRemovalServiceTest {
 
             prs.beginPermanentLeaveBatch(gd);
             leave(leaving.getCard());
-            gd.simultaneousDyingPermanents.put(leaving.getId(), leaving);
+            gd.leavingTogether.put(leaving.getId(),
+                    new DepartureSnapshot(leaving, player1Id, true, Map.of(), List.of()));
             prs.endPermanentLeaveBatch(gd);
-            gd.simultaneousDyingPermanents.clear();
+            gd.leavingTogether.clear();
 
             assertThat(matchedBatchSizes).isEmpty();
             assertThat(gd.permanentLeaveBatchJoined).isFalse();
@@ -1181,7 +1185,7 @@ class PermanentRemovalServiceTest {
 
             assertThat(matchedBatchSizes).containsExactly(3);
             assertThat(snapshotsAtMatch).containsExactly(Set.of(leaving.getId()));
-            assertThat(gd.simultaneousDyingPermanents).isEmpty();
+            assertThat(gd.leavingTogether).isEmpty();
             assertThat(gd.rulesEvents.isBatchOpen()).isFalse();
         }
 

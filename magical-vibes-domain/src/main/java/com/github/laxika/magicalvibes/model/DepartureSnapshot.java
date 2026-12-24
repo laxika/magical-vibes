@@ -38,6 +38,11 @@ public record DepartureSnapshot(Permanent permanent, UUID controllerId, boolean 
                 DepartedAttachments.NONE);
     }
 
+    /** Its power immediately before it left (CR 608.2h). */
+    public int power() {
+        return permanent.getLastKnownPower();
+    }
+
     public UUID permanentId() {
         return permanent.getId();
     }

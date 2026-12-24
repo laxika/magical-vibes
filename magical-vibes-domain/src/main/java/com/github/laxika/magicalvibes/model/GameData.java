@@ -2079,19 +2079,11 @@ public class GameData {
      */
     public boolean permanentLeaveBatchJoined;
     /**
-     * The look-back snapshots ({@link #simultaneousDyingPermanents} and the maps beside it) of each permanent-leave
-     * batch that joined the open simultaneous event's batch, as they were when that leave batch ended: an isolated
-     * leave batch is matched right then, a joined one only when the simultaneous event ends, which publishes them
-     * again for that match (CR 603.10a).
+     * The {@link #leavingTogether} snapshots of each permanent-leave batch that joined the open simultaneous event's
+     * batch, as they were when that leave batch ended: an isolated leave batch is matched right then, a joined one only
+     * when the simultaneous event ends, which publishes them again for that match (CR 603.10a).
      */
-    private final List<HeldLeaveSnapshots> heldLeaveSnapshots = new ArrayList<>();
-
-    /** One joined permanent-leave batch's look-back snapshots ({@link #heldLeaveSnapshots}). */
-    private record HeldLeaveSnapshots(Map<UUID, Permanent> permanents, Map<UUID, UUID> permanentControllers,
-                                      Map<UUID, Permanent> creatures, Map<UUID, UUID> creatureControllers,
-                                      Map<UUID, Integer> powers, Map<UUID, Map<Keyword, Integer>> keywordInstances,
-                                      Map<UUID, List<TriggeredAbility>> grantedZoneChangeAbilities) {
-    }
+    private final List<Map<UUID, DepartureSnapshot>> heldLeaveSnapshots = new ArrayList<>();
 
     /**
      * Opens one event in which the token creations until the matching {@link #endSimultaneousTokenEntry} put their
@@ -2231,15 +2223,15 @@ public class GameData {
             rulesEvents.endBatch();
             return;
         }
-        HeldLeaveSnapshots current = currentLeaveSnapshots();
-        List<HeldLeaveSnapshots> held = new ArrayList<>(heldLeaveSnapshots);
+        Map<UUID, DepartureSnapshot> current = Map.copyOf(leavingTogether);
+        List<Map<UUID, DepartureSnapshot>> held = new ArrayList<>(heldLeaveSnapshots);
         heldLeaveSnapshots.clear();
-        held.forEach(this::publishLeaveSnapshots);
+        held.forEach(leavingTogether::putAll);
         try {
             rulesEvents.endBatch();
         } finally {
-            clearLeaveSnapshots();
-            publishLeaveSnapshots(current);
+            leavingTogether.clear();
+            leavingTogether.putAll(current);
         }
     }
 
@@ -2248,36 +2240,9 @@ public class GameData {
      * permanent-leave batch now ending joined ({@link #heldLeaveSnapshots}).
      */
     public void holdLeaveSnapshots() {
-        heldLeaveSnapshots.add(currentLeaveSnapshots());
+        heldLeaveSnapshots.add(Map.copyOf(leavingTogether));
     }
 
-    private HeldLeaveSnapshots currentLeaveSnapshots() {
-        return new HeldLeaveSnapshots(new HashMap<>(simultaneousDyingPermanents),
-                new HashMap<>(simultaneousDyingPermanentControllers), new HashMap<>(simultaneousDyingCreatures),
-                new HashMap<>(simultaneousDyingControllers), new HashMap<>(simultaneousDyingPowers),
-                new HashMap<>(simultaneousDyingTriggerKeywordInstances),
-                new HashMap<>(simultaneousDyingGrantedZoneChangeAbilities));
-    }
-
-    private void publishLeaveSnapshots(HeldLeaveSnapshots snapshots) {
-        simultaneousDyingPermanents.putAll(snapshots.permanents());
-        simultaneousDyingPermanentControllers.putAll(snapshots.permanentControllers());
-        simultaneousDyingCreatures.putAll(snapshots.creatures());
-        simultaneousDyingControllers.putAll(snapshots.creatureControllers());
-        simultaneousDyingPowers.putAll(snapshots.powers());
-        simultaneousDyingTriggerKeywordInstances.putAll(snapshots.keywordInstances());
-        simultaneousDyingGrantedZoneChangeAbilities.putAll(snapshots.grantedZoneChangeAbilities());
-    }
-
-    private void clearLeaveSnapshots() {
-        simultaneousDyingPermanents.clear();
-        simultaneousDyingPermanentControllers.clear();
-        simultaneousDyingCreatures.clear();
-        simultaneousDyingControllers.clear();
-        simultaneousDyingPowers.clear();
-        simultaneousDyingTriggerKeywordInstances.clear();
-        simultaneousDyingGrantedZoneChangeAbilities.clear();
-    }
     /**
      * Depth counter for a group of simultaneous deaths. While it is positive, CR 616.1 death
      * replacement prompts wait in {@link #deferredDeathReplacementChoices} and are opened in APNAP
@@ -2978,12 +2943,24 @@ public class GameData {
             Collections.synchronizedList(new ArrayList<>());
 
     /**
-     * Creatures dying together in the current simultaneous-death event (CR 700.1 / destroy batch /
-     * SBA lethal pass). Maps permanent id → permanent (last-known) and controller id. Used so
-     * "whenever another creature dies" watchers that are themselves dying still see the other
-     * deaths (e.g. Morbid Opportunist). Cleared when the batch ends; not turn-scoped.
+     * The permanents leaving the battlefield in the event being performed, by permanent id, as they were immediately
+     * before it (CR 603.10a), so abilities of permanents that leave still see what leaves with them. Events nest, so
+     * these are the snapshots of every open one. Empty outside a departure; not turn-scoped.
      */
-    public final Map<UUID, Permanent> simultaneousDyingCreatures = new ConcurrentHashMap<>();
+    public final Map<UUID, DepartureSnapshot> leavingTogether = new ConcurrentHashMap<>();
+
+    /** Whether {@code permanentId} is leaving in an event being performed and was a creature just before it. */
+    public boolean leftAsCreature(UUID permanentId) {
+        DepartureSnapshot leaving = leavingTogether.get(permanentId);
+        return leaving != null && leaving.creature();
+    }
+
+    /** Who controlled {@code permanentId} just before the event it is leaving in, or {@code null} if it isn't leaving. */
+    public UUID controllerAsItLeft(UUID permanentId) {
+        DepartureSnapshot leaving = leavingTogether.get(permanentId);
+        return leaving == null ? null : leaving.controllerId();
+    }
+
     /**
      * Cards that just arrived in a graveyard in the zone-change event whose leaves-the-battlefield
      * triggers are being collected. Graveyard-count conditions (threshold) ignore them so the
@@ -2998,27 +2975,12 @@ public class GameData {
      * Recomputed on every departure from the battlefield.
      */
     public final Set<UUID> lostPrintedAbilityWatcherIdsBeforeLeave = ConcurrentHashMap.newKeySet();
-    public final Map<UUID, UUID> simultaneousDyingControllers = new ConcurrentHashMap<>();
-    public final Map<UUID, Permanent> simultaneousDyingPermanents = new ConcurrentHashMap<>();
     /** Last departure snapshots by card identity, retained for sacrifice-event collection this turn. */
     public final Map<UUID, Permanent> departedPermanentSnapshots = new ConcurrentHashMap<>();
     /** Controller each departed permanent had immediately before it left the battlefield, keyed by card identity. */
     public final Map<UUID, UUID> departedPermanentControllerIds = new ConcurrentHashMap<>();
     /** Owner of each permanent that left the battlefield this turn, a token's included (CR 111.2), by permanent id. */
     public final Map<UUID, UUID> departedPermanentOwnerIds = new ConcurrentHashMap<>();
-    public final Map<UUID, UUID> simultaneousDyingPermanentControllers = new ConcurrentHashMap<>();
-    /** Last-known effective powers of creatures in the current simultaneous death event. */
-    public final Map<UUID, Integer> simultaneousDyingPowers = new ConcurrentHashMap<>();
-    /** Last-known persist / undying instance counts of creatures in the current simultaneous death event. */
-    public final Map<UUID, Map<Keyword, Integer>> simultaneousDyingTriggerKeywordInstances =
-            new ConcurrentHashMap<>();
-    /**
-     * Continuously granted abilities that trigger on a zone change, the permanent's own ("when this dies") or
-     * another object's ("whenever a creature dies"), as they were before any permanent left a simultaneous death
-     * event.
-     */
-    public final Map<UUID, List<TriggeredAbility>> simultaneousDyingGrantedZoneChangeAbilities =
-            new ConcurrentHashMap<>();
 
     /** Tracks, per creature, the creatures it blocked or was blocked by in the current combat.
      *  Unlike the turn-scoped map above, this is cleared when the next combat begins so last-known
@@ -11003,18 +10965,12 @@ public class GameData {
         copy.pendingTokenCounters = this.pendingTokenCounters;
         copy.parkedTokenCopyCreation = this.parkedTokenCopyCreation;
         copy.deferredTokenCopyCreations.addAll(this.deferredTokenCopyCreations);
-        copy.simultaneousDyingCreatures.putAll(this.simultaneousDyingCreatures);
-        copy.simultaneousDyingControllers.putAll(this.simultaneousDyingControllers);
-        copy.simultaneousDyingPermanents.putAll(this.simultaneousDyingPermanents);
+        this.leavingTogether.forEach((permanentId, snapshot) ->
+                copy.leavingTogether.put(permanentId, snapshot.deepCopy()));
         this.departedPermanentSnapshots.forEach((cardId, permanent) ->
                 copy.departedPermanentSnapshots.put(cardId, new Permanent(permanent)));
         copy.departedPermanentControllerIds.putAll(this.departedPermanentControllerIds);
         copy.departedPermanentOwnerIds.putAll(this.departedPermanentOwnerIds);
-        copy.simultaneousDyingPermanentControllers.putAll(this.simultaneousDyingPermanentControllers);
-        copy.simultaneousDyingPowers.putAll(this.simultaneousDyingPowers);
-        copy.simultaneousDyingTriggerKeywordInstances.putAll(this.simultaneousDyingTriggerKeywordInstances);
-        this.simultaneousDyingGrantedZoneChangeAbilities.forEach((permanentId, abilities) ->
-                copy.simultaneousDyingGrantedZoneChangeAbilities.put(permanentId, List.copyOf(abilities)));
         this.combatBlockOpponentIdsThisCombat.forEach((k, v) ->
                 copy.combatBlockOpponentIdsThisCombat.put(k, new HashSet<>(v)));
         copy.matchingBlockersSeenThisCombat.addAll(this.matchingBlockersSeenThisCombat);
@@ -11491,7 +11447,11 @@ public class GameData {
         copy.permanentLeaveBatchJoined = this.permanentLeaveBatchJoined;
         copy.exileReturnHoldDepth = this.exileReturnHoldDepth;
         copy.departedExileReturnSourceIds.addAll(this.departedExileReturnSourceIds);
-        copy.heldLeaveSnapshots.addAll(this.heldLeaveSnapshots);
+        for (Map<UUID, DepartureSnapshot> held : this.heldLeaveSnapshots) {
+            Map<UUID, DepartureSnapshot> heldCopy = new HashMap<>();
+            held.forEach((permanentId, snapshot) -> heldCopy.put(permanentId, snapshot.deepCopy()));
+            copy.heldLeaveSnapshots.add(heldCopy);
+        }
         copy.deathReplacementChoiceBatchDepth = this.deathReplacementChoiceBatchDepth;
         this.deferredDeathReplacementChoices.forEach(choice ->
                 copy.deferredDeathReplacementChoices.add(choice.copyPausedEntry()));

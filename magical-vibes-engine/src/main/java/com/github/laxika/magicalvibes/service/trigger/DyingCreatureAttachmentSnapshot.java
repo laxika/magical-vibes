@@ -49,10 +49,8 @@ public record DyingCreatureAttachmentSnapshot(List<UUID> auraCardIds, List<UUID>
         gameData.forEachPermanent((playerId, permanent) -> addIfAttached(
                 gameData, gameQueryService, permanent, playerId, dyingPermanentId, auraCardIds, equipmentPermanentIds, auraControllerIds));
 
-        gameData.simultaneousDyingPermanents.forEach((permanentId, permanent) -> {
-            addIfAttached(gameData, gameQueryService, permanent, gameData.simultaneousDyingPermanentControllers.get(permanentId),
-                    dyingPermanentId, auraCardIds, equipmentPermanentIds, auraControllerIds);
-        });
+        gameData.leavingTogether.values().forEach(leaving -> addIfAttached(
+                gameData, gameQueryService, leaving.permanent(), leaving.controllerId(), dyingPermanentId, auraCardIds, equipmentPermanentIds, auraControllerIds));
 
         return new DyingCreatureAttachmentSnapshot(List.copyOf(auraCardIds),
                 List.copyOf(equipmentPermanentIds), auraControllerIds);

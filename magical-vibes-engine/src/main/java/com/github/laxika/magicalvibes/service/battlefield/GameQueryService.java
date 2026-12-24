@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.CardNames;
@@ -11583,7 +11584,7 @@ public class GameQueryService {
             return false;
         }
         boolean creatureInDeathBatch =
-                gameData.simultaneousDyingCreatures.containsKey(dyingPermanent.getId());
+                gameData.leftAsCreature(dyingPermanent.getId());
         if (!creatureInDeathBatch && !isCreature(gameData, dyingPermanent)) {
             return false;
         }
@@ -11592,7 +11593,9 @@ public class GameQueryService {
         if (anyActiveTriggerSuppression(gameData, dying::test)) {
             return true;
         }
-        return gameData.simultaneousDyingCreatures.values().stream()
+        return gameData.leavingTogether.values().stream()
+                .filter(DepartureSnapshot::creature)
+                .map(DepartureSnapshot::permanent)
                 .filter(permanent -> !permanent.isFaceDown() && !gameData.losesAllAbilitiesByEffect(permanent))
                 .anyMatch(permanent -> permanent.getCard().getStaticEffects().stream().anyMatch(dying));
     }
@@ -11758,13 +11761,13 @@ public class GameQueryService {
                 staticSources.put(playerId, new ArrayList<>(battlefield)));
         // What left the battlefield together with the ability's source, noncreature permanents included, still counts for
         // a leaves-the-battlefield ability, which looks back to right before the event (CR 603.10a).
-        if (!gameData.simultaneousDyingPermanents.isEmpty()) {
+        if (!gameData.leavingTogether.isEmpty()) {
             Set<UUID> liveIds = staticSources.values().stream().flatMap(List::stream)
                     .map(Permanent::getId).collect(java.util.stream.Collectors.toSet());
-            gameData.simultaneousDyingPermanents.forEach((id, permanent) -> {
-                UUID owner = gameData.simultaneousDyingPermanentControllers.get(id);
-                if (owner != null && !liveIds.contains(id)) {
-                    staticSources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(permanent);
+            gameData.leavingTogether.forEach((id, leaving) -> {
+                if (!liveIds.contains(id)) {
+                    staticSources.computeIfAbsent(leaving.controllerId(), ignored -> new ArrayList<>())
+                            .add(leaving.permanent());
                 }
             });
         }
@@ -11939,12 +11942,12 @@ public class GameQueryService {
             }
         }
 
-        for (Map.Entry<UUID, Permanent> entry : gameData.simultaneousDyingPermanents.entrySet()) {
-            Permanent staticSource = entry.getValue();
-            if (!controllerId.equals(gameData.simultaneousDyingPermanentControllers.get(entry.getKey()))
+        for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
+            Permanent staticSource = leaving.permanent();
+            if (!controllerId.equals(leaving.controllerId())
                     && !(staticSource.isAttached()
                     && triggeringPermanent.getId().equals(staticSource.getAttachedTo()))) continue;
-            if (!checkedSources.add(entry.getKey())) continue;
+            if (!checkedSources.add(staticSource.getId())) continue;
             count += countAdditionalCreatureDeathEffects(staticSource, triggeringPermanent,
                     filterContext.withSourcePermanentSnapshot(staticSource)
                             .withSourcePermanentId(staticSource.getId()));
@@ -11981,9 +11984,9 @@ public class GameQueryService {
                 count += countAdditionalEmblemCreatureDeathEffects(gameData, controllerId, staticSource);
             }
         }
-        for (Map.Entry<UUID, Permanent> entry : gameData.simultaneousDyingPermanents.entrySet()) {
-            if (!checkedSources.add(entry.getKey())) continue;
-            count += countAdditionalEmblemCreatureDeathEffects(gameData, controllerId, entry.getValue());
+        for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
+            if (!checkedSources.add(leaving.permanentId())) continue;
+            count += countAdditionalEmblemCreatureDeathEffects(gameData, controllerId, leaving.permanent());
         }
         return count;
     }
@@ -12017,14 +12020,15 @@ public class GameQueryService {
 
         Permanent equippedCreature = findPermanentById(gameData, staticSource.getAttachedTo());
         if (equippedCreature == null) {
-            equippedCreature = gameData.simultaneousDyingCreatures.get(staticSource.getAttachedTo());
+            DepartureSnapshot leaving = gameData.leavingTogether.get(staticSource.getAttachedTo());
+            equippedCreature = leaving != null && leaving.creature() ? leaving.permanent() : null;
         }
         if (equippedCreature == null || !isCreature(gameData, equippedCreature)
                 || gameData.losesAllAbilitiesByEffect(equippedCreature)) return 0;
 
         UUID equippedCreatureController = gameData.findControllerOf(equippedCreature);
         if (equippedCreatureController == null) {
-            equippedCreatureController = gameData.simultaneousDyingControllers.get(equippedCreature.getId());
+            equippedCreatureController = gameData.controllerAsItLeft(equippedCreature.getId());
         }
         if (!controllerId.equals(equippedCreatureController)) return 0;
 
@@ -12858,7 +12862,7 @@ public class GameQueryService {
 
         UUID controllerId = gameData.findControllerOf(permanent);
         if (controllerId == null) {
-            controllerId = gameData.simultaneousDyingPermanentControllers.get(permanent.getId());
+            controllerId = gameData.controllerAsItLeft(permanent.getId());
         }
         if (controllerId == null) {
             controllerId = controllerFallbackId;
@@ -12878,13 +12882,14 @@ public class GameQueryService {
                 && host.getId().equals(attached.getAttachedTo())
                 && hasEffectiveSubtype(gameData, attached, subtype);
         return gameData.anyPermanentMatches(matches)
-                || gameData.simultaneousDyingPermanents.values().stream().anyMatch(matches);
+                || gameData.leavingTogether.values().stream().map(DepartureSnapshot::permanent).anyMatch(matches);
     }
 
     private boolean hasAttachedAuraControlledBy(GameData gameData, Permanent host, UUID controllerId) {
         return gameData.anyPermanentMatches(permanent ->
                 attachedAuraControlledBy(permanent, host, controllerId, gameData))
-                || gameData.simultaneousDyingPermanents.values().stream()
+                || gameData.leavingTogether.values().stream()
+                .map(DepartureSnapshot::permanent)
                 .anyMatch(permanent -> attachedAuraControlledBy(permanent, host, controllerId, gameData));
     }
 
@@ -12900,7 +12905,7 @@ public class GameQueryService {
         UUID controllerId = gameData.findControllerOf(permanent);
         return controllerId != null
                 ? controllerId
-                : gameData.simultaneousDyingPermanentControllers.get(permanent.getId());
+                : gameData.controllerAsItLeft(permanent.getId());
     }
 
     /**

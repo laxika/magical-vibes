@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.filter;
 
+import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
@@ -3655,7 +3656,7 @@ public class PredicateEvaluationService {
                 }
                 UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
                 if (controllerId == null) {
-                    controllerId = gameData.simultaneousDyingControllers.get(permanent.getId());
+                    controllerId = gameData.controllerAsItLeft(permanent.getId());
                 }
                 if (controllerId == null && filterContext != null
                         && permanent.getId().equals(filterContext.triggeringPermanentId())) {
@@ -3671,18 +3672,18 @@ public class PredicateEvaluationService {
                 if (controllerBattlefield == null) {
                     yield false;
                 }
-                Integer lastKnownPower = gameData.simultaneousDyingPowers.get(permanent.getId());
-                int ownPower = lastKnownPower != null
-                        ? lastKnownPower : gameQueryService.getEffectivePower(gameData, permanent);
+                DepartureSnapshot own = gameData.leavingTogether.get(permanent.getId());
+                int ownPower = own != null && own.creature()
+                        ? own.power() : gameQueryService.getEffectivePower(gameData, permanent);
                 int maxPower = Math.max(ownPower,
                         controllerBattlefield.stream()
                         .filter(p -> gameQueryService.isCreature(gameData, p))
                         .mapToInt(p -> gameQueryService.getEffectivePower(gameData, p))
                         .max().orElse(Integer.MIN_VALUE));
                 UUID powerControllerId = controllerId;
-                for (var dying : gameData.simultaneousDyingPowers.entrySet()) {
-                    if (powerControllerId.equals(gameData.simultaneousDyingControllers.get(dying.getKey()))) {
-                        maxPower = Math.max(maxPower, dying.getValue());
+                for (DepartureSnapshot leaving : gameData.leavingTogether.values()) {
+                    if (leaving.creature() && powerControllerId.equals(leaving.controllerId())) {
+                        maxPower = Math.max(maxPower, leaving.power());
                     }
                 }
                 yield ownPower == maxPower;
@@ -4633,12 +4634,12 @@ public class PredicateEvaluationService {
                 && sourceControllerId.equals(gameData.findControllerOf(aura)))) {
             return true;
         }
-        return gameData.simultaneousDyingPermanents.entrySet().stream()
-                .filter(entry -> entry.getValue().getCard().isAura())
-                .filter(entry -> entry.getValue().isAttached())
-                .filter(entry -> entry.getValue().getAttachedTo().equals(permanent.getId()))
-                .anyMatch(entry -> sourceControllerId.equals(
-                        gameData.simultaneousDyingPermanentControllers.get(entry.getKey())));
+        return gameData.leavingTogether.values().stream()
+                .filter(leaving -> sourceControllerId.equals(leaving.controllerId()))
+                .map(DepartureSnapshot::permanent)
+                .filter(aura -> aura.getCard().isAura())
+                .filter(Permanent::isAttached)
+                .anyMatch(aura -> aura.getAttachedTo().equals(permanent.getId()));
     }
 
     private int countAttachedAuras(GameData gameData, Permanent permanent) {
@@ -5531,7 +5532,8 @@ public class PredicateEvaluationService {
                 .filter(Permanent::isAttacking)
                 .map(Permanent::getId)
                 .forEach(attackingPermanentIds::add);
-        gameData.simultaneousDyingPermanents.values().stream()
+        gameData.leavingTogether.values().stream()
+                .map(DepartureSnapshot::permanent)
                 .filter(Permanent::isAttacking)
                 .map(Permanent::getId)
                 .forEach(attackingPermanentIds::add);
@@ -5553,7 +5555,8 @@ public class PredicateEvaluationService {
                 .filter(Permanent::isBlocking)
                 .map(Permanent::getId)
                 .forEach(blockingPermanentIds::add);
-        gameData.simultaneousDyingPermanents.values().stream()
+        gameData.leavingTogether.values().stream()
+                .map(DepartureSnapshot::permanent)
                 .filter(Permanent::isBlocking)
                 .map(Permanent::getId)
                 .forEach(blockingPermanentIds::add);

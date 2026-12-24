@@ -2145,18 +2145,21 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    @DisplayName("Deep copy preserves simultaneous-death granted-trigger snapshots independently")
-    void deepCopyPreservesSimultaneousDeathGrantedTriggerSnapshots() {
-        UUID permanentId = UUID.randomUUID();
+    @DisplayName("Deep copy keeps the snapshots of permanents leaving together, on copied permanents")
+    void deepCopyKeepsSnapshotsOfPermanentsLeavingTogether() {
+        Permanent leaving = new Permanent(new Card());
+        UUID permanentId = leaving.getId();
         TriggeredAbility ability = new TriggeredAbility(Triggers.creatureDies(ObjectRelation.ANY),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
-        gd.simultaneousDyingGrantedZoneChangeAbilities.put(permanentId, List.of(ability));
+        gd.leavingTogether.put(permanentId,
+                new DepartureSnapshot(leaving, UUID.randomUUID(), true, Map.of(), List.of(ability)));
 
         GameData copy = gd.simulationCopy();
 
-        assertThat(copy.simultaneousDyingGrantedZoneChangeAbilities.get(permanentId)).containsExactly(ability);
-        copy.simultaneousDyingGrantedZoneChangeAbilities.clear();
-        assertThat(gd.simultaneousDyingGrantedZoneChangeAbilities).containsKey(permanentId);
+        assertThat(copy.leavingTogether.get(permanentId).grantedZoneChangeAbilities()).containsExactly(ability);
+        assertThat(copy.leavingTogether.get(permanentId).permanent()).isNotSameAs(leaving);
+        copy.leavingTogether.clear();
+        assertThat(gd.leavingTogether).containsKey(permanentId);
     }
 
     @Test
