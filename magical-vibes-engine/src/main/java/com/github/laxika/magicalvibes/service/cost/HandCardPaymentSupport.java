@@ -108,6 +108,8 @@ public class HandCardPaymentSupport {
         if (opensEvent) {
             gameData.beginDiscardEvent(context.payerId());
         }
+        // One cost discards them at the same time, so their owner may arrange them in the graveyard (CR 404.3).
+        gameData.rulesEvents.beginBatch();
         try {
             for (Card card : cards) {
                 if (discardOne(context, card)) {
@@ -121,6 +123,7 @@ public class HandCardPaymentSupport {
             if (opensEvent) {
                 gameData.finishDiscardEvent();
             }
+            gameData.rulesEvents.endBatch();
         }
         return List.copyOf(cards);
     }
@@ -139,6 +142,8 @@ public class HandCardPaymentSupport {
         if (opensEvent) {
             gameData.beginDiscardEvent(context.payerId());
         }
+        // One cost discards them at the same time, so their owner may arrange them in the graveyard (CR 404.3).
+        gameData.rulesEvents.beginBatch();
         try {
             for (Card card : cards) {
                 discardOne(context, card);
@@ -147,6 +152,7 @@ public class HandCardPaymentSupport {
             if (opensEvent) {
                 gameData.finishDiscardEvent();
             }
+            gameData.rulesEvents.endBatch();
         }
         gameLogService.append(gameData, context.endLogLine(GameLog.builder()
                 .text(context.payer().getUsername() + " discards their hand (" + cards.size() + " card"

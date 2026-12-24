@@ -2,6 +2,10 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.a.AgentOfStromgald;
 import com.github.laxika.magicalvibes.cards.a.ArcaneDenial;
+import com.github.laxika.magicalvibes.cards.c.CatharticReunion;
+import com.github.laxika.magicalvibes.cards.h.HymnToTourach;
+import com.github.laxika.magicalvibes.cards.m.MindRot;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,7 +20,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DeathSpark.class, AgentOfStromgald.class, ArcaneDenial.class})
+@CardUsed({DeathSpark.class, AgentOfStromgald.class, ArcaneDenial.class, CatharticReunion.class, DeliriumSkeins.class,
+        HymnToTourach.class, MindRot.class})
 class DeathSparkTest extends BaseCardTest {
 
     /**
@@ -201,5 +206,86 @@ class DeathSparkTest extends BaseCardTest {
         harness.assertInHand(player1, "Death Spark");
         harness.assertNotInGraveyard(player1, "Death Spark");
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(secondCreature);
+    }
+
+    @Test
+    @DisplayName("Its owner orders it and another card one effect made them discard together")
+    void ownerOrdersItWithACardDiscardedByOneEffect() {
+        DeathSpark spark = new DeathSpark();
+        harness.setHand(player1, List.of(spark, new AgentOfStromgald()));
+        harness.setHand(player2, List.of(new MindRot()));
+        harness.addMana(player2, ManaColor.BLACK, 3);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castAndResolveSorcery(player2, 0, player1.getId());
+        harness.handleCardChosen(player1, 1);
+        harness.handleCardChosen(player1, 0);
+
+        putDeathSparkFirst(spark);
+    }
+
+    @Test
+    @DisplayName("Its owner orders it and another card discarded together at random")
+    void ownerOrdersItWithACardDiscardedAtRandom() {
+        DeathSpark spark = new DeathSpark();
+        harness.setHand(player1, List.of(spark, new AgentOfStromgald()));
+        harness.setHand(player2, List.of(new HymnToTourach()));
+        harness.addMana(player2, ManaColor.BLACK, 2);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castAndResolveSorcery(player2, 0, player1.getId());
+
+        putDeathSparkFirst(spark);
+    }
+
+    @Test
+    @DisplayName("Its owner orders it and another card discarded together as a cost")
+    void ownerOrdersItWithACardDiscardedAsACost() {
+        DeathSpark spark = new DeathSpark();
+        harness.setLibrary(player1, List.of(new ArcaneDenial(), new ArcaneDenial(), new ArcaneDenial()));
+        harness.setHand(player1, List.of(new CatharticReunion(), spark, new AgentOfStromgald()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castSorceryWithDiscards(player1, 0, 0, (UUID) null, List.of(1, 2));
+
+        putDeathSparkFirst(spark);
+    }
+
+    @Test
+    @DisplayName("Its owner orders it and the other cards each player discarded together")
+    void ownerOrdersItAsEachPlayerDiscards() {
+        DeathSpark spark = new DeathSpark();
+        AgentOfStromgald agent = new AgentOfStromgald();
+        ArcaneDenial denial = new ArcaneDenial();
+        harness.setHand(player1, List.of(new DeliriumSkeins(), agent, spark, denial));
+        harness.setHand(player2, List.of());
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castAndResolveSorcery(player1, 0, 0);
+        while (gd.interaction.activeInteraction() instanceof PendingInteraction.DiscardChoice discard) {
+            harness.handleCardChosen(player1, discard.validIndices().iterator().next());
+        }
+
+        for (String name : List.of("Death Spark", "Agent of Stromgald")) {
+            PendingInteraction.ColorChoice prompt =
+                    gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+            assertThat(prompt).isNotNull();
+            assertThat(prompt.context()).isInstanceOf(ChoiceContext.GraveyardArrangement.class);
+            harness.handleListChoice(player1, prompt.options().stream()
+                    .filter(option -> option.endsWith(name)).findFirst().orElseThrow());
+        }
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsSubsequence(spark, agent, denial);
+    }
+
+    /** Answers the arrangement (CR 404.3) with Death Spark below the creature card, which is then directly above it. */
+    private void putDeathSparkFirst(DeathSpark spark) {
+        PendingInteraction.ColorChoice prompt =
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(prompt).isNotNull();
+        assertThat(prompt.playerId()).isEqualTo(player1.getId());
+        assertThat(prompt.context()).isInstanceOf(ChoiceContext.GraveyardArrangement.class);
+        harness.handleListChoice(player1, prompt.options().stream()
+                .filter(option -> option.endsWith("Death Spark")).findFirst().orElseThrow());
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2).first().isEqualTo(spark);
     }
 }
