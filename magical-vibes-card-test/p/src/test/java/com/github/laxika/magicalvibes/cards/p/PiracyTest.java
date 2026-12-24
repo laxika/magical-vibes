@@ -1,31 +1,37 @@
 package com.github.laxika.magicalvibes.cards.p;
 
-import com.github.laxika.magicalvibes.cards.l.LiquimetalCoating;
-import com.github.laxika.magicalvibes.cards.h.HauntingWind;
-import com.github.laxika.magicalvibes.cards.m.ManaFlare;
-import com.github.laxika.magicalvibes.cards.h.HyldaOfTheIcyCrown;
-import com.github.laxika.magicalvibes.cards.m.Manabarbs;
-import com.github.laxika.magicalvibes.cards.t.TropicalIsland;
-import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
-import com.github.laxika.magicalvibes.cards.m.Mossdog;
-import com.github.laxika.magicalvibes.cards.h.HarvestMage;
-import com.github.laxika.magicalvibes.cards.a.ArcticTreeline;
-import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AncientTomb;
+import com.github.laxika.magicalvibes.cards.a.ArcticTreeline;
 import com.github.laxika.magicalvibes.cards.c.CityOfBrass;
 import com.github.laxika.magicalvibes.cards.c.CudgelTroll;
 import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HarvestMage;
+import com.github.laxika.magicalvibes.cards.h.HauntingWind;
+import com.github.laxika.magicalvibes.cards.h.HyldaOfTheIcyCrown;
 import com.github.laxika.magicalvibes.cards.i.InfernalDarkness;
+import com.github.laxika.magicalvibes.cards.l.LiquimetalCoating;
+import com.github.laxika.magicalvibes.cards.m.ManaFlare;
 import com.github.laxika.magicalvibes.cards.m.ManaReflection;
+import com.github.laxika.magicalvibes.cards.m.Manabarbs;
+import com.github.laxika.magicalvibes.cards.m.Mossdog;
+import com.github.laxika.magicalvibes.cards.o.OppressiveRays;
 import com.github.laxika.magicalvibes.cards.r.RealityTwist;
+import com.github.laxika.magicalvibes.cards.s.SerraBestiary;
+import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
+import com.github.laxika.magicalvibes.cards.t.TropicalIsland;
+import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -41,7 +47,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({ArcticTreeline.class, HarvestMage.class, Mossdog.class, SnowCoveredForest.class, Piracy.class,
         AncientTomb.class, CityOfBrass.class, CudgelTroll.class, DryadArbor.class, Forest.class, GrizzlyBears.class,
         InfernalDarkness.class, ManaReflection.class, RealityTwist.class, Plains.class, TropicalIsland.class,
-        Manabarbs.class, HyldaOfTheIcyCrown.class, ManaFlare.class, HauntingWind.class, LiquimetalCoating.class})
+        Manabarbs.class, HyldaOfTheIcyCrown.class, ManaFlare.class, HauntingWind.class, LiquimetalCoating.class,
+        SerraBestiary.class, TurnToFrog.class, OppressiveRays.class})
 class PiracyTest extends BaseCardTest {
 
     private void castPiracy() {
@@ -317,6 +324,56 @@ class PiracyTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(arbor.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
+    }
+
+    @Test
+    @DisplayName("Piracy can't tap an opponent's land creature whose {T} abilities can't be activated")
+    void cannotTapLandCreatureWithLockedTapAbilities() {
+        Permanent arbor = addCreatureReady(player2, new DryadArbor());
+        attach(player1, new SerraBestiary(), arbor);
+        castPiracy();
+
+        assertThatThrownBy(() -> harness.tapForeignLandForMana(player1, arbor.getId()))
+                .isInstanceOf(GameActionException.class);
+        assertThat(arbor.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Piracy can't tap an opponent's land creature that lost its abilities")
+    void cannotTapLandCreatureWithoutAbilities() {
+        Permanent arbor = addCreatureReady(player2, new DryadArbor());
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, arbor.getId());
+        castPiracy();
+
+        assertThatThrownBy(() -> harness.tapForeignLandForMana(player1, arbor.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(arbor.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Tapping an opponent's land through Piracy costs what an activation tax adds to its mana ability")
+    void paysActivationTaxForForeignLand() {
+        Permanent arbor = addCreatureReady(player2, new DryadArbor());
+        attach(player2, new OppressiveRays(), arbor);
+        castPiracy();
+
+        assertThatThrownBy(() -> harness.tapForeignLandForMana(player1, arbor.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(arbor.isTapped()).isFalse();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.tapForeignLandForMana(player1, arbor.getId());
+
+        var pool = gd.playerManaPools.get(player1.getId());
+        assertThat(arbor.isTapped()).isTrue();
+        assertThat(pool.get(ManaColor.COLORLESS)).isZero();
+        assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
+    }
+
+    private void attach(Player controller, Card aura, Permanent host) {
+        harness.addToBattlefieldAndReturn(controller, aura).setAttachedTo(host.getId());
     }
 
     @Test

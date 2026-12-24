@@ -288,18 +288,11 @@ public class AbilityActivationService {
         if (permanent.isTapRestrictedUnlessAttacking()) {
             throw new IllegalStateException("Permanent can't become tapped unless it is attacking");
         }
-        // Tap mana is an ability: a continuous "loses all abilities" strips it
-        // (Imprisoned in the Moon / Deep Freeze). Granted mana abilities use activateAbility.
-        if (gameQueryService.computeStaticBonus(gameData, permanent).losesAllAbilities()
-                || gameData.losesAllAbilitiesByEffect(permanent)) {
-            throw new IllegalStateException("Permanent has lost its abilities");
-        }
+        validateHasTapManaAbility(gameData, permanent);
         // Check for land type override (e.g. Evil Presence / Lush Growth)
         List<ManaColor> overriddenManaColors = gameQueryService.getOverriddenLandManaColors(gameData, permanent);
         Set<ManaColor> intrinsicBasicLandManaColors = gameQueryService.intrinsicBasicLandManaColors(gameData, permanent);
 
-        // Tapping for mana is a {T} mana ability, so a chosen-name lock (Phyrexian Revoker) applies here too.
-        activationLegality.validateNotBlockedByNameLock(gameData, permanent, true);
         if (overriddenManaColors.isEmpty() && intrinsicBasicLandManaColors.isEmpty()) {
             int abilityIndex = tapManaAbilityIndex(gameData, permanent);
             if (abilityIndex < 0) {
@@ -308,25 +301,10 @@ public class AbilityActivationService {
             activateAbilityInternalImpl(gameData, player, permanent, requestFor(permanent, abilityIndex).build());
             return;
         }
-        if (gameQueryService.isSummoningSickForTapCost(gameData, permanent, playerId)) {
-            throw new IllegalStateException("Creature has summoning sickness");
-        }
-        // Serra Bestiary / Katabatic Winds: tapping for mana is a {T} ability, so it is locked too.
-        if (gameQueryService.isLockedFromActivatingTapAbilities(gameData, permanent)) {
-            throw new GameActionException(GameText.builder().text("Tap abilities of ")
-                    .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated").build());
-        }
-        activationLegality.validateNotBlockedByPermanentLock(gameData, permanent, true);
-        activationLegality.validateNotBlockedByAbilityLock(gameData, playerId, permanent);
+        validateIntrinsicManaAbilityActivation(gameData, playerId, permanent);
 
-        // The printed mana ability is still an activated ability, so activation taxes (Oppressive Rays) apply.
-        int manaAbilityTax = castingCostService.getActivatedAbilityActivationTax(
-                gameData, playerId, permanent, null, true);
-        int lifePayments = (int) castingCostService.getActivatedAbilityAdditionalCosts(gameData, permanent).stream()
-                .filter(cost -> cost instanceof PayLifeCost lifeCost
-                        && lifePaymentAmount(gameData, playerId, permanent, lifeCost, 0) > 0)
-                .count();
-        if (askManaAbilityLifeCostFirst(gameData, playerId, lifePayments,
+        IntrinsicManaAbilityCosts costs = intrinsicManaAbilityCosts(gameData, playerId, permanent);
+        if (askManaAbilityLifeCostFirst(gameData, playerId, costs.lifePayments(),
                 new GameData.ManaAbilityLifeCostReplay(player, permanent.getId()))) {
             return;
         }
@@ -344,13 +322,7 @@ public class AbilityActivationService {
         boolean manaTypeChoicePending;
         gameData.manaAbilityActivationDepth++;
         try {
-            if (manaAbilityTax > 0) {
-                // A mana ability can't be copied, so a copy rider doesn't fire for it.
-                payManaCost(new ManaCost("{0}"), gameData, playerId, abilityContext(gameData, playerId,
-                        ManaPaidFor.ability(permanent, ManaPaidFor.AbilityKind.ACTIVATED)).withFiringRiders(Set.of()),
-                        0, manaAbilityTax, null, null);
-            }
-            payAdditionalTapAbilityCosts(gameData, playerId, permanent);
+            payIntrinsicManaAbilityCosts(gameData, playerId, permanent, costs);
             permanent.tap();
             emitIntrinsicManaAbilityActivated(gameData, playerId, permanent, playerId,
                     overriddenManaColors.isEmpty() ? List.copyOf(intrinsicBasicLandManaColors) : overriddenManaColors);
@@ -373,7 +345,7 @@ public class AbilityActivationService {
         List<StackEntry> deferred = deferManaAbilityTriggers(gameData, stackBeforeTriggers, pendingBeforeTriggers);
 
         // Reversing the tap gives back no mana or life an effect made it cost.
-        boolean revertable = manaAbilityTax == 0 && lifePayments == 0;
+        boolean revertable = costs.free();
         if (manaTypeChoicePending) {
             // A land whose type was overridden into several basic types stops to ask which colour to
             // add, so its mana does not exist yet. Recording now would log an activation with no
@@ -390,6 +362,67 @@ public class AbilityActivationService {
         }
 
         mutationCoordinator.invalidateAllPlayerViews(gameData);
+    }
+
+    /**
+     * Throws when {@code permanent} can't be tapped for mana because an effect took its abilities away (Deep Freeze) or
+     * named it (Phyrexian Revoker): tapping it for mana is activating a mana ability it has.
+     */
+    private void validateHasTapManaAbility(GameData gameData, Permanent permanent) {
+        // Granted mana abilities use activateAbility.
+        if (gameQueryService.computeStaticBonus(gameData, permanent).losesAllAbilities()
+                || gameData.losesAllAbilitiesByEffect(permanent)) {
+            throw new IllegalStateException("Permanent has lost its abilities");
+        }
+        activationLegality.validateNotBlockedByNameLock(gameData, permanent, true);
+    }
+
+    /**
+     * Throws when {@code playerId} can't activate the {T} mana ability {@code permanent}'s basic land types give it: it
+     * is a creature with summoning sickness, or an effect stops its {T} abilities (Serra Bestiary) or all of them.
+     */
+    private void validateIntrinsicManaAbilityActivation(GameData gameData, UUID playerId, Permanent permanent) {
+        if (gameQueryService.isSummoningSickForTapCost(gameData, permanent, playerId)) {
+            throw new IllegalStateException("Creature has summoning sickness");
+        }
+        if (gameQueryService.isLockedFromActivatingTapAbilities(gameData, permanent)) {
+            throw new GameActionException(GameText.builder().text("Tap abilities of ")
+                    .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated").build());
+        }
+        activationLegality.validateNotBlockedByPermanentLock(gameData, permanent, true);
+        activationLegality.validateNotBlockedByAbilityLock(gameData, playerId, permanent);
+    }
+
+    /**
+     * What effects add to the {T} of a mana ability a permanent's basic land types give it: {@code tax} generic mana
+     * (Oppressive Rays) and a number of life payments.
+     */
+    private record IntrinsicManaAbilityCosts(int tax, int lifePayments) {
+
+        private boolean free() {
+            return tax == 0 && lifePayments == 0;
+        }
+    }
+
+    private IntrinsicManaAbilityCosts intrinsicManaAbilityCosts(GameData gameData, UUID playerId,
+                                                                Permanent permanent) {
+        int tax = castingCostService.getActivatedAbilityActivationTax(gameData, playerId, permanent, null, true);
+        int lifePayments = (int) castingCostService.getActivatedAbilityAdditionalCosts(gameData, permanent).stream()
+                .filter(cost -> cost instanceof PayLifeCost lifeCost
+                        && lifePaymentAmount(gameData, playerId, permanent, lifeCost, 0) > 0)
+                .count();
+        return new IntrinsicManaAbilityCosts(tax, lifePayments);
+    }
+
+    private void payIntrinsicManaAbilityCosts(GameData gameData, UUID playerId, Permanent permanent,
+                                              IntrinsicManaAbilityCosts costs) {
+        if (costs.tax() > 0) {
+            // A mana ability can't be copied, so a copy rider doesn't fire for it.
+            payManaCost(new ManaCost("{0}"), gameData, playerId, abilityContext(gameData, playerId,
+                    ManaPaidFor.ability(permanent, ManaPaidFor.AbilityKind.ACTIVATED)).withFiringRiders(Set.of()),
+                    0, costs.tax(), null, null);
+        }
+        payAdditionalTapAbilityCosts(gameData, playerId, permanent);
     }
 
     /**
@@ -786,6 +819,7 @@ public class AbilityActivationService {
         if (gameQueryService.isSummoningSickForTapCost(gameData, permanent, playerId)) {
             throw new IllegalStateException("Creature has summoning sickness");
         }
+        validateHasTapManaAbility(gameData, permanent);
         // The mana of a land's basic land types (CR 305.6), or of the land types an effect set (CR 305.7).
         List<ManaColor> overriddenManaColors = gameQueryService.getOverriddenLandManaColors(gameData, permanent);
         if (overriddenManaColors.isEmpty()) {
@@ -821,7 +855,13 @@ public class AbilityActivationService {
             }
             throw new IllegalStateException("Land has no mana ability");
         }
+        validateIntrinsicManaAbilityActivation(gameData, playerId, permanent);
 
+        IntrinsicManaAbilityCosts costs = intrinsicManaAbilityCosts(gameData, playerId, permanent);
+        if (askManaAbilityLifeCostFirst(gameData, playerId, costs.lifePayments(),
+                new GameData.ManaAbilityLifeCostReplay(player, permanent.getId()))) {
+            return;
+        }
         int stackBeforeTriggers = gameData.stack.size();
         int pendingBeforeTriggers = gameData.pendingManaAbilityTriggers.size();
         int irreversibleTriggersBefore = gameData.irreversibleManaTriggers;
@@ -829,6 +869,7 @@ public class AbilityActivationService {
         Map<UUID, Map<ManaColor, Integer>> manaTypesBefore;
         gameData.manaAbilityActivationDepth++;
         try {
+            payIntrinsicManaAbilityCosts(gameData, playerId, permanent, costs);
             permanent.tap();
             emitIntrinsicManaAbilityActivated(gameData, playerId, permanent, controllerId, overriddenManaColors);
 
@@ -874,6 +915,9 @@ public class AbilityActivationService {
             // Its spells-only mana isn't in the pool a reversed activation drains, so it can't be reversed.
             gameData.pendingRevertableManaActivation = new PendingManaActivation(playerId, permanent.getId(), null, null,
                     deferred, manaTypesBefore, irreversibleTriggersBefore);
+        } else if (!costs.free()) {
+            // Mana paid for it may be mana of an earlier activation, so none of those can be reversed any more.
+            gameData.revertableManaActivations.clear();
         }
 
         mutationCoordinator.invalidateAllPlayerViews(gameData);
@@ -948,7 +992,11 @@ public class AbilityActivationService {
                 }
             }
             if (permanentIndex < 0) {
-                throw new IllegalStateException("The permanent tapped for mana left the battlefield");
+                if (gameQueryService.findPermanentById(gameData, replay.permanentId()) == null) {
+                    throw new IllegalStateException("The permanent tapped for mana left the battlefield");
+                }
+                tapForeignLandForMana(gameData, replay.player(), replay.permanentId());
+                return;
             }
             tapPermanent(gameData, replay.player(), permanentIndex);
         } finally {
