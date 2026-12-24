@@ -7,32 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 243. A permanent returned by craft isn't treated as entering from exile, so Don't Blink and Bad Wolf Bay don't affect it
-
-**Found:** 2026-12-22, card review of LCC 10 (Altar of the Wretched // Wretched Bonemass).
-
-A craft ability returns the exiled card to the battlefield (CR 702.167a), so the crafted permanent enters from exile.
-Don't Blink (WHO 40) says "Until end of turn, if one or more creatures would enter from exile or after being cast from
-exile, their owners shuffle them into their libraries instead." This is a replacement effect (CR 614.1a), and the
-permanent is judged as it would exist on the battlefield (CR 614.12). Wretched Bonemass would enter as a creature, so if
-Don't Blink resolves while the craft ability of Altar of the Wretched (LCC 10) is on the stack, the card must be
-shuffled into its owner's library.
-
-The engine puts Wretched Bonemass onto the battlefield. ExileAndReturnTransformedService.returnTransformedFromExile
-creates the new Permanent without calling setEnteredFromExile(true) and without setting its entered-from zone.
-BattlefieldPlacementService.applyShuffleCreatureEnteringFromExile reads exactly those two values, finds neither, and
-doesn't apply. BattlefieldPlacementService.keepCardThatCantEnterFromExile reads the same values, so Bad Wolf Bay's
-"cards can't enter from exile this turn" doesn't stop crafted permanents either. Every craft card is affected. The
-exile-and-return method in the same class does set the flag.
-
-The likely fix is to call newPerm.setEnteredFromExile(true) in returnTransformedFromExile when the permanent is created,
-before the optional card type choice, so that both ways of completing the return have it.
-
-The failing test is in AltarOfTheWretchedTest: "Don't Blink shuffles the crafted Bonemass into its owner's library as it
-would enter from exile". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 320. A discarded card with madness granted by Falkenrath Gorger isn't seen as having madness, so Anje Falkenrath doesn't untap
 
 **Found:** 2026-12-22, card review of SLD 1874 (Anje Falkenrath).

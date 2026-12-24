@@ -204,9 +204,10 @@ public class ExileAndReturnTransformedService {
                 ? List.of() : sharedCraftCardTypes(gameData, oldSourcePermanentId);
         gameData.removeFromExile(cardId);
 
-        Permanent newPerm = new Permanent(originalCard);
+        Permanent newPerm = new Permanent(originalCard, Zone.EXILE);
         newPerm.setCard(backFace);
         newPerm.setTransformed(true);
+        newPerm.setEnteredFromExile(true);
         gameData.transferCardsExiledByPermanent(oldSourcePermanentId, newPerm.getId());
 
         if (cardTypeChoice != null && !sharedCardTypes.isEmpty()) {
