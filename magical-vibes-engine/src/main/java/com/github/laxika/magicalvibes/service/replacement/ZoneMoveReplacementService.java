@@ -102,7 +102,7 @@ public class ZoneMoveReplacementService {
     public void ask(GameData gameData, UUID chooserId, UUID permanentId, ChoiceContext.ZoneMoveChoice context,
                     GameText prompt) {
         PendingInteraction.ColorChoice choice = new PendingInteraction.ColorChoice(chooserId, permanentId, null,
-                context, context.outcomes().stream().map(MoveOutcome::option).toList(), prompt);
+                context, context.options(), prompt);
         if (gameData.interaction.isAwaitingInput() && !gameData.interaction.nestsNewPrompt()) {
             gameData.queueInteraction(choice);
         } else {

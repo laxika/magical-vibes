@@ -224,7 +224,7 @@ class ProgenitusTest extends BaseCardTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"SHUFFLE", "EXILE"})
+    @ValueSource(strings = {"Shuffle it into its owner's library", "Exile it"})
     @DisplayName("A Progenitus discarded under Leyline of the Void is recorded as discarded whichever replacement its owner chooses")
     void discardedProgenitusUnderLeylineKeepsItsDiscardCause(String answer) {
         Progenitus progenitus = new Progenitus();
@@ -242,7 +242,7 @@ class ProgenitusTest extends BaseCardTest {
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         harness.handleListChoice(player2, answer);
 
-        Zone destination = answer.equals("SHUFFLE") ? Zone.LIBRARY : Zone.EXILE;
+        Zone destination = answer.equals("Exile it") ? Zone.EXILE : Zone.LIBRARY;
         assertThat(gd.turnHistory().events(ZoneChangeEvent.class)
                 .filter(move -> move.card() == progenitus))
                 .singleElement()

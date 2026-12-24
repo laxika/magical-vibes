@@ -397,19 +397,43 @@ public sealed interface ChoiceContext {
 
     /**
      * CR 616.1: the replacement effects that apply to a card or permanent changing zones can lead to several
-     * {@code outcomes}, so its controller, or its owner when it has none, picks one before it moves.
+     * {@code outcomes}, so its controller, or its owner when it has none, picks one before it moves. Each can also be
+     * picked for the {@code alike} cards asked about next, which have the same outcomes.
      */
-    record ZoneMoveChoice(Subject subject, List<MoveOutcome> outcomes)
+    record ZoneMoveChoice(Subject subject, List<MoveOutcome> outcomes, int alike)
             implements ChoiceContext {
+
+        /** Ends the key of an outcome picked for the alike cards too. */
+        private static final String AND_ALIKE = "+";
+
+        public ZoneMoveChoice(Subject subject, List<MoveOutcome> outcomes) {
+            this(subject, outcomes, 0);
+        }
 
         public ZoneMoveChoice {
             outcomes = List.copyOf(outcomes);
         }
 
+        public List<ChoiceOption> options() {
+            List<ChoiceOption> options = new ArrayList<>(outcomes.stream().map(MoveOutcome::option).toList());
+            if (alike > 0) {
+                String others = alike == 1 ? ", and the card after it" : ", and the " + alike + " cards after it";
+                outcomes.forEach(outcome -> options.add(new ChoiceOption(outcome.key() + AND_ALIKE,
+                        GameText.builder().append(outcome.label()).text(others).build())));
+            }
+            return options;
+        }
+
+        /** How many of the alike cards the answer {@code key} is for too. */
+        public int alike(String key) {
+            return key.endsWith(AND_ALIKE) ? alike : 0;
+        }
+
         /** The outcome answered by {@code key}. */
         public MoveOutcome chosen(String key) {
+            String outcomeKey = key.endsWith(AND_ALIKE) ? key.substring(0, key.length() - AND_ALIKE.length()) : key;
             return outcomes.stream()
-                    .filter(outcome -> outcome.key().equals(key))
+                    .filter(outcome -> outcome.key().equals(outcomeKey))
                     .findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("Invalid replacement effect: " + key));
         }

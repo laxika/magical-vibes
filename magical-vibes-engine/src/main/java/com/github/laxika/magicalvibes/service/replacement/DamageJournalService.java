@@ -180,10 +180,10 @@ public class DamageJournalService {
     }
 
     /** Records that the mill of {@code slot} has happened and what it reported. */
-    public void milled(GameData gameData, int slot, List<Card> cards, int nonlandCards) {
+    public void milled(GameData gameData, int slot, List<Card> cards) {
         DamageJournal journal = gameData.damageJournal;
         if (journal != null && journal.get(slot) != null) {
-            journal.set(slot, new DamageJournal.Slot.Milled(cards, nonlandCards));
+            journal.set(slot, new DamageJournal.Slot.Milled(cards));
         }
     }
 

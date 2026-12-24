@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.graveyard;
 
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
-import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -15,7 +14,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.combat.CombatRemoval;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -26,8 +24,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibraryBottomReorderRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MadnessCast;
-import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -44,7 +40,6 @@ import com.github.laxika.magicalvibes.model.effect.DestructionReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardToTopOfLibraryInsteadEffect;
 import com.github.laxika.magicalvibes.model.effect.MadnessMayCastEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.RevealAndPutOnBottomOfLibraryInsteadOfGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -149,7 +144,7 @@ public class GraveyardService {
      * returned list; everyone else ignores it.
      */
     public List<Card> resolveMillPlayer(GameData gameData, UUID targetPlayerId, int count) {
-        return resolveMillPlayer(gameData, targetPlayerId, count, false, null);
+        return resolveMillPlayer(gameData, targetPlayerId, count, false);
     }
 
     /**
@@ -163,7 +158,7 @@ public class GraveyardService {
         gameData.rulesEvents.beginBatch();
         try {
             for (UUID playerId : playerIds) {
-                milled.addAll(resolveMillPlayer(gameData, playerId, count, true, null));
+                milled.addAll(resolveMillPlayer(gameData, playerId, count, true));
             }
         } finally {
             gameData.rulesEvents.endBatch();
@@ -173,7 +168,7 @@ public class GraveyardService {
 
     /** Returns every card in the mill event, including cards moved elsewhere by replacement effects. */
     public List<Card> resolveMillPlayerAndReturnAllMilledCards(GameData gameData, UUID targetPlayerId, int count) {
-        return resolveMillPlayer(gameData, targetPlayerId, count, true, null);
+        return resolveMillPlayer(gameData, targetPlayerId, count, true);
     }
 
     /**
@@ -186,36 +181,28 @@ public class GraveyardService {
      * chosen ({@link #completeMillAfterReplacementOrder}) and reports no cards to its caller.
      */
     private List<Card> resolveMillPlayer(GameData gameData, UUID targetPlayerId, int count,
-                                         boolean includeAllMilledCards,
-                                         int[] simultaneousNonlandCardsMilled) {
+                                         boolean includeAllMilledCards) {
         MillEvent event = new MillEvent(targetPlayerId, count, Set.of(), -1);
         if (replacementOrderService == null || damageJournalService == null) {
-            return millCards(gameData, targetPlayerId, count, includeAllMilledCards,
-                    simultaneousNonlandCardsMilled).cards();
+            return millCards(gameData, targetPlayerId, count, includeAllMilledCards);
         }
         return switch (damageJournalService.nextMill(gameData)) {
-            case DamageJournalService.MillStep.Replay replay -> {
-                if (simultaneousNonlandCardsMilled != null) {
-                    simultaneousNonlandCardsMilled[0] += replay.milled().nonlandCards();
-                }
-                yield replay.milled().cards();
-            }
+            case DamageJournalService.MillStep.Replay replay -> replay.milled().cards();
             case DamageJournalService.MillStep.Hold hold -> List.of();
             case DamageJournalService.MillStep.FinishReady ready -> {
-                MillResult result = millCards(gameData, targetPlayerId, ready.event().amount(),
-                        includeAllMilledCards, simultaneousNonlandCardsMilled);
-                damageJournalService.milled(gameData, ready.slot(), result.cards(), result.nonlandCards());
-                yield result.cards();
+                List<Card> milled = millCards(gameData, targetPlayerId, ready.event().amount(),
+                        includeAllMilledCards);
+                damageJournalService.milled(gameData, ready.slot(), milled);
+                yield milled;
             }
             case DamageJournalService.MillStep.Track track -> runMill(gameData, event.withJournalSlot(track.slot()),
-                    includeAllMilledCards, simultaneousNonlandCardsMilled);
+                    includeAllMilledCards);
             case DamageJournalService.MillStep.Untracked untracked -> runMill(gameData, event,
-                    includeAllMilledCards, simultaneousNonlandCardsMilled);
+                    includeAllMilledCards);
         };
     }
 
-    private List<Card> runMill(GameData gameData, MillEvent event, boolean includeAllMilledCards,
-                               int[] simultaneousNonlandCardsMilled) {
+    private List<Card> runMill(GameData gameData, MillEvent event, boolean includeAllMilledCards) {
         if (!(replacementOrderService.run(gameData, event)
                 instanceof ReplacementOrderService.Outcome.Completed<MillEvent> completed)) {
             if (event.journalSlot() >= 0) {
@@ -223,12 +210,12 @@ public class GraveyardService {
             }
             return List.of();
         }
-        MillResult result = millCards(gameData, event.playerId(), completed.event().amount(),
-                includeAllMilledCards, simultaneousNonlandCardsMilled);
+        List<Card> milled = millCards(gameData, event.playerId(), completed.event().amount(),
+                includeAllMilledCards);
         if (event.journalSlot() >= 0) {
-            damageJournalService.milled(gameData, event.journalSlot(), result.cards(), result.nonlandCards());
+            damageJournalService.milled(gameData, event.journalSlot(), milled);
         }
-        return result.cards();
+        return milled;
     }
 
     /**
@@ -239,87 +226,81 @@ public class GraveyardService {
         if (damageJournalService.millReady(gameData, event)) {
             return;
         }
-        millCards(gameData, event.playerId(), event.amount(), false, null);
+        millCards(gameData, event.playerId(), event.amount(), false);
     }
 
-    private record MillResult(List<Card> cards, int nonlandCards) {}
+    private List<Card> millCards(GameData gameData, UUID targetPlayerId, int cardsToMillBeforeLimit,
+                                 boolean includeAllMilledCards) {
+        List<Card> milledCards = takeTopCards(gameData, targetPlayerId, cardsToMillBeforeLimit);
+        List<Card> cardsEnteredGraveyard = moveFromLibraryTogether(gameData, targetPlayerId, milledCards,
+                ZoneChangeCause.MILL);
+        String playerName = gameData.playerIdToName.get(targetPlayerId);
+        int count = milledCards.size();
+        gameLogService.append(gameData, GameLog.text(
+                playerName + " mills " + count + " card" + (count != 1 ? "s" : "") + "."));
+        log.info("Game {} - {} mills {} cards", gameData.id, playerName, count);
+        return includeAllMilledCards ? milledCards : cardsEnteredGraveyard;
+    }
 
-    private MillResult millCards(GameData gameData, UUID targetPlayerId, int cardsToMillBeforeLimit,
-                                 boolean includeAllMilledCards,
-                                 int[] simultaneousNonlandCardsMilled) {
-        List<Card> deck = gameData.playerDecks.get(targetPlayerId);
-        int cardsToMill = Math.max(0, Math.min(cardsToMillBeforeLimit, deck.size()));
-        List<Card> milledCards = new ArrayList<>(deck.subList(0, cardsToMill));
-        deck.subList(0, cardsToMill).clear();
-        List<Card> cardsEnteredGraveyard = new ArrayList<>();
-        // The cards are milled together: one rules event batch, each card's move caused by the mill.
+    private static List<Card> takeTopCards(GameData gameData, UUID playerId, int count) {
+        List<Card> deck = gameData.playerDecks.get(playerId);
+        List<Card> top = deck.subList(0, Math.max(0, Math.min(count, deck.size())));
+        List<Card> taken = new ArrayList<>(top);
+        top.clear();
+        return taken;
+    }
+
+    /**
+     * Puts {@code cards}, which have left {@code ownerId}'s library, into their graveyard together: one rules event
+     * batch, so a "one or more" trigger sees one event.
+     *
+     * @param cause why they move, or {@code null} for no cause of their own
+     * @return the cards that entered the graveyard
+     */
+    private List<Card> moveFromLibraryTogether(GameData gameData, UUID ownerId, List<Card> cards,
+                                               ZoneChangeCause cause) {
+        List<Card> entered = new ArrayList<>();
+        List<Card> bottomed = new ArrayList<>();
         gameData.rulesEvents.beginBatch();
         try {
-            for (Card card : milledCards) {
-                ZoneChangeCause previousCause = gameData.rulesEvents.setCause(card.getId(), ZoneChangeCause.MILL);
-                boolean entered;
+            for (Card card : cards) {
+                ZoneChangeCause previousCause = cause == null ? null
+                        : gameData.rulesEvents.setCause(card.getId(), cause);
                 try {
-                    entered = addCardToGraveyard(gameData, targetPlayerId, card, Zone.LIBRARY);
+                    MoveOutcome outcome = moveToGraveyard(gameData,
+                            ZoneMoveEvent.ofCard(card, Zone.LIBRARY, ownerId, null, Destination.graveyard()));
+                    if (outcome == null) {
+                        continue;
+                    }
+                    if (outcome.destination() instanceof Destination.Graveyard) {
+                        entered.add(card);
+                    } else if (outcome.destination().equals(Destination.libraryBottom())) {
+                        bottomed.add(card);
+                    }
                 } finally {
-                    gameData.rulesEvents.restoreCause(card.getId(), previousCause);
-                }
-                if (entered) {
-                    cardsEnteredGraveyard.add(card);
+                    if (cause != null) {
+                        gameData.rulesEvents.restoreCause(card.getId(), previousCause);
+                    }
                 }
             }
         } finally {
             gameData.rulesEvents.endBatch();
         }
-        queueSimultaneousBottomOfLibraryOrdering(gameData, targetPlayerId, milledCards, deck);
-        if (!cardsEnteredGraveyard.isEmpty()) {
-            ManaCost manaCost = gameData.manaCostOf(cardsEnteredGraveyard.getLast());
-            if (manaCost != null) {
-                for (ManaColor color : ManaColor.COLORS) {
-                    int symbols = manaCost.countColorSymbols(color);
-                    if (symbols > 0) {
-                    }
-                }
-            }
-        }
-        String playerName = gameData.playerIdToName.get(targetPlayerId);
-        String logEntry = playerName + " mills " + cardsToMill + " card" + (cardsToMill != 1 ? "s" : "") + ".";
-        gameLogService.append(gameData, GameLog.text(logEntry));
-        log.info("Game {} - {} mills {} cards", gameData.id, playerName, cardsToMill);
-
-        // A card a replacement effect moved to another public zone (Rest in Peace's exile) was still
-        // milled (CR 701.17c), so "whenever a player mills a nonland card" counts it too.
-        int nonlandCardsEntered = (int) milledCards.stream()
-                .filter(card -> !card.isToken() && !card.hasType(CardType.LAND))
-                .filter(card -> cardsEnteredGraveyard.contains(card) || gameData.findExiledCard(card.getId()) != null)
-                .count();
-        if (simultaneousNonlandCardsMilled != null) {
-            simultaneousNonlandCardsMilled[0] += nonlandCardsEntered;
-        }
-
-        return new MillResult(includeAllMilledCards ? milledCards : cardsEnteredGraveyard, nonlandCardsEntered);
+        orderAtLibraryBottom(gameData, ownerId, bottomed);
+        return entered;
     }
 
     /**
-     * Cards a replacement effect (Wheel of Sun and Moon) put on the bottom of their owner's library during
-     * one mill event arrive at the same time, so their owner chooses their order (CR 401.4). They are held
-     * out of the library until that order is chosen.
+     * Cards replacement effects (Wheel of Sun and Moon) put on the bottom of {@code ownerId}'s library in one event
+     * arrive at the same time, so that player chooses their order (CR 401.4). They are held out of the library until
+     * then.
      */
-    private void queueSimultaneousBottomOfLibraryOrdering(GameData gameData, UUID ownerId,
-                                                          List<Card> milledCards, List<Card> deck) {
-        if (!enchantedPlayerHasBottomOfLibraryReplacement(gameData, ownerId, null)) {
-            return;
-        }
-        List<Card> bottomed = milledCards.stream()
-                .filter(card -> !isToken(gameData, card) && deck.contains(card))
-                .toList();
-        if (bottomed.size() < 2) {
-            return;
-        }
+    public void orderAtLibraryBottom(GameData gameData, UUID ownerId, List<Card> bottomed) {
         // Cards with the same name are indistinguishable, so their order is unobservable.
         if (bottomed.stream().map(Card::getName).distinct().count() < 2) {
             return;
         }
-        deck.removeAll(bottomed);
+        gameData.playerDecks.get(ownerId).removeAll(bottomed);
         if (gameData.interaction.isAwaitingInput()) {
             gameData.pendingLibraryBottomReorders.addLast(
                     new LibraryBottomReorderRequest(ownerId, new ArrayList<>(bottomed)));
@@ -335,23 +316,7 @@ public class GraveyardService {
      * the event as milling.
      */
     public List<Card> resolvePutTopCardsIntoGraveyard(GameData gameData, UUID targetPlayerId, int count) {
-        List<Card> deck = gameData.playerDecks.get(targetPlayerId);
-        int cardsToMove = Math.min(count, deck.size());
-        List<Card> movedCards = new ArrayList<>(deck.subList(0, cardsToMove));
-        deck.subList(0, cardsToMove).clear();
-        List<Card> cardsEnteredGraveyard = new ArrayList<>();
-        // The cards are put into the graveyard together: one rules event batch.
-        gameData.rulesEvents.beginBatch();
-        try {
-            for (Card card : movedCards) {
-                if (addCardToGraveyard(gameData, targetPlayerId, card, Zone.LIBRARY)) {
-                    cardsEnteredGraveyard.add(card);
-                }
-            }
-        } finally {
-            gameData.rulesEvents.endBatch();
-        }
-        return cardsEnteredGraveyard;
+        return moveFromLibraryTogether(gameData, targetPlayerId, takeTopCards(gameData, targetPlayerId, count), null);
     }
 
     /**
@@ -501,8 +466,9 @@ public class GraveyardService {
      *         replacement applies ({@link HeldMoveService})
      */
     public boolean addCardToGraveyard(GameData gameData, UUID ownerId, Card card, Zone sourceZone) {
-        return moveToGraveyard(gameData,
+        MoveOutcome outcome = moveToGraveyard(gameData,
                 ZoneMoveEvent.ofCard(card, sourceZone, ownerId, null, Destination.graveyard()));
+        return outcome != null && outcome.destination() instanceof Destination.Graveyard;
     }
 
     /**
@@ -515,29 +481,29 @@ public class GraveyardService {
         moveToGraveyard(gameData, ZoneMoveEvent.ofSpell(spell, resolving, Destination.graveyard()));
     }
 
-    private boolean moveToGraveyard(GameData gameData, ZoneMoveEvent move) {
+    /** Moves the card, or holds it; the outcome that happened, or {@code null} for a held card. */
+    private MoveOutcome moveToGraveyard(GameData gameData, ZoneMoveEvent move) {
         Card card = move.card();
         UUID ownerId = move.ownerId();
         List<MoveOutcome> outcomes = zoneMoveReplacementService.outcomes(gameData, move);
         if (outcomes.size() == 1) {
-            return place(gameData, ownerId, card, Zone.GRAVEYARD, outcomes.getFirst());
+            place(gameData, ownerId, card, Zone.GRAVEYARD, outcomes.getFirst());
+            return outcomes.getFirst();
         }
         gameData.rulesEvents.awaitArrival(card.getId());
         gameData.heldMoves.add(new HeldMove(card, ownerId, move.chooserId(), Zone.GRAVEYARD, outcomes, null));
-        return false;
+        return null;
     }
 
     /**
      * Puts {@code card}, which is in no zone, where {@code outcome} sends it instead of {@code intended}.
-     *
-     * @return whether it was put into a graveyard
      */
-    public boolean place(GameData gameData, UUID ownerId, Card card, Zone intended, MoveOutcome outcome) {
+    public void place(GameData gameData, UUID ownerId, Card card, Zone intended, MoveOutcome outcome) {
         gameData.endExileInsteadOfGraveyard(card.getId());
         switch (outcome.destination()) {
             case Destination.Graveyard ignored -> {
                 putIntoGraveyard(gameData, ownerId, card);
-                return true;
+                return;
             }
             case Destination.Exile exile -> {
                 if (exile.exiledWithId() == null) {
@@ -570,7 +536,6 @@ public class GraveyardService {
             default -> throw new IllegalArgumentException("Nothing puts a card there: " + outcome.destination());
         }
         gameLogService.append(gameData, ZoneMoveReplacementService.logLine(card, intended, outcome));
-        return false;
     }
 
     /** Puts {@code card} into {@code ownerId}'s graveyard, once no replacement effect sends it anywhere else. */
@@ -1145,37 +1110,6 @@ public class GraveyardService {
         damagedCreature.recordDamageDealtByPermanent(sourcePermanentId);
     }
 
-    /**
-     * Whether an Aura like Wheel of Sun and Moon enchants {@code ownerId}. A Wheel that is itself leaving the
-     * battlefield (or leaving together with other permanents) still applies to its own card, since by the
-     * time the card reaches the graveyard it is no longer found on any battlefield.
-     */
-    private boolean enchantedPlayerHasBottomOfLibraryReplacement(GameData gameData, UUID ownerId,
-                                                                 Permanent leavingSnapshot) {
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> bf = gameData.playerBattlefields.get(playerId);
-            if (bf == null) continue;
-            for (Permanent p : bf) {
-                if (bottomOfLibraryReplacementApplies(gameData, p, ownerId)) {
-                    return true;
-                }
-            }
-        }
-        if (leavingSnapshot != null && bottomOfLibraryReplacementApplies(gameData, leavingSnapshot, ownerId)) {
-            return true;
-        }
-        return gameData.leavingTogether.values().stream()
-                .map(DepartureSnapshot::permanent)
-                .anyMatch(p -> bottomOfLibraryReplacementApplies(gameData, p, ownerId));
-    }
-
-    private boolean bottomOfLibraryReplacementApplies(GameData gameData, Permanent aura, UUID ownerId) {
-        return aura.isAttached() && ownerId.equals(aura.getAttachedTo())
-                && !gameData.losesAllAbilitiesByEffect(aura)
-                && aura.getCard().getStaticEffects().stream()
-                .anyMatch(RevealAndPutOnBottomOfLibraryInsteadOfGraveyardEffect.class::isInstance);
-    }
-
     private void updateThisCombatGraveyardTracking(GameData gameData, UUID ownerId, Card card) {
         if (gameData.currentStep != null && gameData.currentStep.isCombatPhase() && !isToken(gameData, card)) {
             gameData.cardsPutIntoGraveyardThisCombat
@@ -1309,18 +1243,7 @@ public class GraveyardService {
      */
     public List<Card> addCardsFromLibraryToGraveyard(GameData gameData, UUID ownerId,
                                                      List<Card> cards) {
-        List<Card> entered = new ArrayList<>();
-        gameData.rulesEvents.beginBatch();
-        try {
-            for (Card card : cards) {
-                if (addCardToGraveyard(gameData, ownerId, card, Zone.LIBRARY)) {
-                    entered.add(card);
-                }
-            }
-        } finally {
-            gameData.rulesEvents.endBatch();
-        }
-        return entered;
+        return moveFromLibraryTogether(gameData, ownerId, cards, null);
     }
 
     /**

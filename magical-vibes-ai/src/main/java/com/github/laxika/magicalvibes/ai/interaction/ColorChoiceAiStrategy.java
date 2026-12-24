@@ -94,9 +94,10 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
-        if (context instanceof ChoiceContext.ZoneMoveChoice) {
-            // Options keeping the card come first, then the plain exile that gives no rider to anyone.
-            String chosen = interaction.keys().getFirst();
+        if (context instanceof ChoiceContext.ZoneMoveChoice move) {
+            // Options keeping the card come first, then the plain exile that gives no rider to anyone; the same goes
+            // for the alike cards.
+            String chosen = move.options().get(move.alike() > 0 ? move.outcomes().size() : 0).key();
             log.info("AI: Choosing where a card goes \"{}\" in game {}", chosen, gameId);
             answerWith(ctx, interaction, chosen);
             return;

@@ -25,10 +25,9 @@ public final class DamageJournal {
         record Done(int dealt) implements Slot {}
 
         /**
-         * Milled; {@code cards} is what the mill reported to the handler and {@code nonlandCards}
-         * the nonland cards it counted towards a simultaneous mill's "one or more" triggers.
+         * Milled; {@code cards} is what the mill reported to the handler.
          */
-        record Milled(List<Card> cards, int nonlandCards) implements Slot {
+        record Milled(List<Card> cards) implements Slot {
 
             public Milled {
                 cards = List.copyOf(cards);

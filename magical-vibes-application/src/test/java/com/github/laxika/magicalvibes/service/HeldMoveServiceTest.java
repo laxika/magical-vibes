@@ -63,7 +63,8 @@ class HeldMoveServiceTest extends BaseCardTest {
         discardBothToMindRot();
 
         assertThat(harness.promptText(player2)).contains("Grizzly Bears");
-        assertThat(harness.optionLabels(player2)).containsExactly(TO_LIBRARY, EXILE);
+        assertThat(harness.optionLabels(player2)).containsExactly(TO_LIBRARY, EXILE,
+                TO_LIBRARY + ", and the card after it", EXILE + ", and the card after it");
         harness.handleListChoice(player2, TO_LIBRARY);
         assertThat(gd.playerDecks.get(player2.getId())).doesNotContain(bears);
         assertThat(harness.promptText(player2)).contains("Serra Angel");
@@ -74,6 +75,32 @@ class HeldMoveServiceTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(angel);
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Mind Rot");
+    }
+
+    @Test
+    @DisplayName("One answer can settle the alike cards after it, whose owner then orders the ones put on the bottom")
+    void oneAnswerForAlikeCards() {
+        discardBothToMindRot();
+
+        harness.handleListChoice(player2, TO_LIBRARY + ", and the card after it");
+
+        assertThat(gd.heldMoves).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
+    }
+
+    @Test
+    @DisplayName("Milled cards are chosen for one by one and none counts as put into the graveyard")
+    void milledCards() {
+        harness.setLibrary(player2, List.of(bears, angel, new GrizzlyBears()));
+        harness.inMutationScope(() -> assertThat(GameTestEngineContext.get().getBean(GraveyardService.class)
+                .resolveMillPlayer(gd, player2.getId(), 2)).isEmpty());
+        harness.runStateBasedActions();
+
+        harness.handleListChoice(player2, EXILE);
+        harness.handleListChoice(player2, TO_LIBRARY);
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(bears);
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(2).last().isEqualTo(angel);
     }
 
     @Test

@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.b.BakersbaneDuo;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.cards.s.ScalesOfShale;
+import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({CacheGrab.class, BakersbaneDuo.class, Forest.class, ScalesOfShale.class, RestInPeace.class})
+@CardUsed({CacheGrab.class, BakersbaneDuo.class, Forest.class, ScalesOfShale.class, RestInPeace.class,
+        LeylineOfTheVoid.class, WheelOfSunAndMoon.class})
 class CacheGrabTest extends BaseCardTest {
 
     @Test
@@ -225,5 +228,24 @@ class CacheGrabTest extends BaseCardTest {
         chooseOfferedCards(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
+    }
+
+    @Test
+    @DisplayName("Of two milled permanent cards only the one its owner chose to exile can be put into the hand")
+    void onlyTheMilledCardThatWentToExileIsOffered() {
+        harness.addToBattlefield(player2, new LeylineOfTheVoid());
+        harness.addToBattlefieldAndReturn(player2, new WheelOfSunAndMoon()).setAttachedTo(player1.getId());
+        Forest exiled = new Forest();
+        Forest bottomed = new Forest();
+        setLibrary(exiled, bottomed, new ScalesOfShale(), new ScalesOfShale());
+
+        castCacheGrab();
+        harness.handleListChoice(player1, "Exile it");
+        harness.handleListChoice(player1, "Put it on the bottom of its owner's library");
+        harness.handleListChoice(player1, "Exile it, and the card after it");
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bottomed);
+        chooseOfferedCards(player1, 0);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(exiled);
     }
 }
