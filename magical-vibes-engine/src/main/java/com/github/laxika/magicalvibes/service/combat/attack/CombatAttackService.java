@@ -71,6 +71,7 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityR
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import java.util.*;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -689,9 +690,10 @@ public class CombatAttackService {
             resolvedTargets.put(idx, targetId);
         }
 
-        CombatHelper.validateCommandZoneAttackCount(gameData, playerId, attackerIndices.size());
-        CombatHelper.validateMaximumAttackers(gameData, attackerIndices, resolvedTargets,
-                gameQueryService);
+        GameActionException.throwIfPresent(
+                CombatHelper.checkCommandZoneAttackCount(gameData, playerId, attackerIndices.size()));
+        GameActionException.throwIfPresent(CombatHelper.checkMaximumAttackers(gameData, attackerIndices, resolvedTargets,
+                gameQueryService));
 
         // Validate attack tax (e.g. Windborn Muse / Ghostly Prison — uniform per-attacker tax from the
         // defender's side; plus per-attacker taxes scoped to a single creature: aura taxes like Brainwash
@@ -1575,12 +1577,7 @@ public class CombatAttackService {
         }
 
         private boolean countAllowed(int count) {
-            try {
-                CombatHelper.validateCommandZoneAttackCount(gameData, playerId, count);
-                return true;
-            } catch (IllegalStateException disallowed) {
-                return false;
-            }
+            return CombatHelper.checkCommandZoneAttackCount(gameData, playerId, count).isEmpty();
         }
 
         /**
@@ -1769,13 +1766,8 @@ public class CombatAttackService {
                 return false;
             }
         }
-        try {
-            CombatHelper.validateCommandZoneAttackCount(gameData, playerId, attackers.size());
-            CombatHelper.validateMaximumAttackers(gameData, attackers, targets, gameQueryService);
-        } catch (IllegalStateException disobeyed) {
-            return false;
-        }
-        return true;
+        return CombatHelper.checkCommandZoneAttackCount(gameData, playerId, attackers.size()).isEmpty()
+                && CombatHelper.checkMaximumAttackers(gameData, attackers, targets, gameQueryService).isEmpty();
     }
 
     /**

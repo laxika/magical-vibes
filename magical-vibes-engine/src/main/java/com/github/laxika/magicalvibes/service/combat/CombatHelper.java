@@ -15,11 +15,13 @@ import com.github.laxika.magicalvibes.model.effect.RemoveAllLandwalkAbilitiesEff
 import com.github.laxika.magicalvibes.model.layer.CharacteristicState;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -171,15 +173,20 @@ public final class CombatHelper {
     }
 
     /**
-     * Validates every static restriction on the number of attackers in the current combat.
+     * Why creatures at {@code attackerIndices} can't attack {@code attackTargets} together: more of them attack than a
+     * static limit allows. Empty when every limit allows them.
      */
-    public static void validateMaximumAttackers(GameData gameData, List<Integer> attackerIndices,
-                                                Map<Integer, UUID> attackTargets,
-                                                GameQueryService gameQueryService) {
+    public static Optional<GameText> checkMaximumAttackers(GameData gameData, List<Integer> attackerIndices,
+                                                           Map<Integer, UUID> attackTargets,
+                                                           GameQueryService gameQueryService) {
         for (AttackerLimit limit : attackerLimits(gameData, gameQueryService)) {
-            validateMaximumAttackers(limit.limit(), limit.controllerId(), limit.sourceId(),
-                    attackerIndices, attackTargets);
+            int maximum = limit.limit().maxAttackers();
+            if (attackerIndices.stream().filter(index -> limit.appliesTo(attackTargets.get(index))).count() > maximum) {
+                return Optional.of(GameText.plain("No more than " + maximum + " creature" + (maximum == 1 ? "" : "s")
+                        + " can attack each combat"));
+            }
         }
+        return Optional.empty();
     }
 
     /**
@@ -221,9 +228,9 @@ public final class CombatHelper {
         return limits;
     }
 
-    /** Validates attack-count restrictions carried by face-up cards in the attacking player's command zone. */
-    public static void validateCommandZoneAttackCount(GameData gameData, UUID attackingPlayerId,
-                                                      int attackerCount) {
+    /** Why {@code attackerCount} creatures can't attack: attack-count restrictions of face-up cards in the attacking player's command zone. */
+    public static Optional<GameText> checkCommandZoneAttackCount(GameData gameData, UUID attackingPlayerId,
+                                                                 int attackerCount) {
         for (Card card : gameData.playerCommandZones.getOrDefault(attackingPlayerId, List.of())) {
             if (gameData.faceDownCommandZoneCards.contains(card.getId())) {
                 continue;
@@ -231,15 +238,16 @@ public final class CombatHelper {
             for (CardEffect effect : card.getStaticEffects(Zone.COMMAND)) {
                 if (effect instanceof CombatAttackCountRestrictionEffect restriction
                         && !restriction.allowsAttackCount(attackerCount)) {
-                    throw new IllegalStateException(restriction.restrictionViolationMessage());
+                    return Optional.of(GameText.plain(restriction.restrictionViolationMessage()));
                 }
             }
         }
+        return Optional.empty();
     }
 
     /**
      * Whether a face-up card in the attacking player's command zone restricts how many creatures may attack (a
-     * restriction {@link #validateCommandZoneAttackCount} enforces, which need not only cap the count: "can't attack
+     * restriction {@link #checkCommandZoneAttackCount} enforces, which need not only cap the count: "can't attack
      * with an odd number of creatures" may need one more attacker).
      */
     public static boolean hasCommandZoneAttackCountRestriction(GameData gameData, UUID attackingPlayerId) {
@@ -256,31 +264,8 @@ public final class CombatHelper {
         return false;
     }
 
-    public static void validateMaximumAttackers(GameData gameData, List<Integer> attackerIndices,
-                                                Map<Integer, UUID> attackTargets) {
-        validateMaximumAttackers(gameData, attackerIndices, attackTargets, null);
-    }
-
     private static CombatCreatureLimitEffect limitOrNull(CardEffect effect) {
         return effect instanceof CombatCreatureLimitEffect limit ? limit : null;
-    }
-
-    private static void validateMaximumAttackers(CombatCreatureLimitEffect limit,
-                                                 UUID sourceControllerId, UUID sourceId,
-                                                 List<Integer> attackerIndices,
-                                                 Map<Integer, UUID> attackTargets) {
-        if (limit == null) {
-            return;
-        }
-        long affectedAttackers = attackerIndices.stream()
-                .filter(index -> limit.appliesToAttackTarget(sourceControllerId, sourceId,
-                        attackTargets.get(index)))
-                .count();
-        if (affectedAttackers > limit.maxAttackers()) {
-            throw new IllegalStateException("No more than " + limit.maxAttackers()
-                    + " creature" + (limit.maxAttackers() == 1 ? "" : "s")
-                    + " can attack each combat");
-        }
     }
 
     /**

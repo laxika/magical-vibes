@@ -2027,12 +2027,9 @@ public abstract class AiDecisionEngine {
             for (int index : candidate) {
                 candidateTargets.put(index, attackTargets.getOrDefault(index, defaultTarget));
             }
-            try {
-                CombatHelper.validateMaximumAttackers(gameData, candidate, candidateTargets,
-                        gameQueryService);
+            if (CombatHelper.checkMaximumAttackers(gameData, candidate, candidateTargets,
+                    gameQueryService).isEmpty()) {
                 capped.add(attackerIndex);
-            } catch (IllegalStateException ignored) {
-                // Keep the largest declaration found so far that satisfies every combat limit.
             }
         }
         return capped;
