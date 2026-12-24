@@ -737,6 +737,10 @@ public class AnimationSupport {
                 || originalCard.hasType(com.github.laxika.magicalvibes.model.CardType.SORCERY)) {
             return false;
         }
+        if (gameQueryService.isTransformPrevented(gameData, self)) {
+            log.info("Game {} - {} can't transform (transform prevented)", gameData.id, self.getCard().getName());
+            return false;
+        }
         Card backCard = self.getCard();
         String backName = backCard.getName();
         self.setCard(originalCard);

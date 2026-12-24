@@ -259,32 +259,6 @@ not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 548. A nightbound permanent that can't transform still transforms to its front face as it becomes day
-
-**Found:** 2026-12-22, card review of MB2 273 (Avacyn's Collar, the Symbol of Her Church).
-
-Avacyn's Collar, the Symbol of Her Church (MB2 273) says "Equipped creature can't attack, block, or transform, and its
-activated abilities can't be activated." Nightbound instructs a player to transform the permanent as it becomes day (CR
-702.145e, 702.145f), but an effect that says something can't happen takes precedence over one that directs it to happen
-(CR 101.2). A Tavern Smasher, the nightbound back face of Tavern Ruffian (MID 163), equipped with the Collar must
-therefore stay on its back face as it becomes day.
-
-The engine transforms it anyway. DayNightService.transformDayNightPermanents calls
-AnimationSupport.transformToFrontFaceForDayNight for each nightbound permanent, and neither that method nor the private
-AnimationSupport.transformToFrontFace it delegates to asks GameQueryService.isTransformPrevented. The opposite direction
-is correct, because the private AnimationSupport.transformToBackFace makes that check itself. The other callers of
-transformToFrontFace, which are TransformSelfEffectHandler, TransformToFrontFaceEffectHandler and
-TransformAllEffectHandler, check it before calling, so only the change from night to day is affected. Every effect built
-on PreventTransformEffect has the same defect, including Bound by Moonsilver and Immerwolf.
-
-The likely fix is to make the private AnimationSupport.transformToFrontFace return false when
-GameQueryService.isTransformPrevented is true, as transformToBackFace does.
-
-Failing test: AvacynsCollarTheSymbolOfHerChurchTest, "An equipped nightbound creature doesn't transform as it becomes
-day". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 604. Backdraft adds up the damage of both spells when the same sorcery card was cast twice in one turn
 
 **Found:** 2026-12-23, card review of LEG 132 (Backdraft).
