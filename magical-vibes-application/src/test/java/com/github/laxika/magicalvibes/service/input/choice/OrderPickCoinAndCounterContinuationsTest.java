@@ -427,7 +427,7 @@ class OrderPickCoinAndCounterContinuationsTest {
         @Test
         @DisplayName("A time travel action asked again ends with nothing; the last keeps the priority passes")
         void timeTravelEndings() {
-            var choice = new ChoiceContext.TimeTravelActionChoice(alice.getId(), "Source", List.of(), 0, 1,
+            var choice = new ChoiceContext.TimeTravelActionChoice(alice.getId(), "Source", List.of(), 0,
                     List.of());
             ListAnswer skip = answer(choice, ChoiceContext.TimeTravelActionChoice.OPTIONS,
                     ChoiceContext.TimeTravelActionChoice.SKIP);

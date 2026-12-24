@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.AfterCountersPutEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
@@ -53,10 +55,10 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
-public class CumulativeUpkeepEffectHandler implements NormalEffectHandlerBean {
+public class CumulativeUpkeepEffectHandler implements NormalEffectHandlerBean, GoesOnAfterCounters {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final AmountEvaluationService amountEvaluationService;
 
     @Override
@@ -66,13 +68,21 @@ public class CumulativeUpkeepEffectHandler implements NormalEffectHandlerBean {
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        var e = (CumulativeUpkeepEffect) effect;
+        Permanent self = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
+        if (self != null) {
+            simultaneousCounterSupport.putThenGoOn(gameData, entry, List.of(new ChoiceContext.PlannedCounters(
+                    self.getId(), CounterType.AGE, 1, entry.getControllerId())), effect);
+        }
+    }
+
+    /** Asks the payment for each age counter that is there once the new ones are on. */
+    @Override
+    public void goOnAfterCounters(GameData gameData, StackEntry entry, AfterCountersPutEffect step) {
+        var e = (CumulativeUpkeepEffect) step.effect();
         Permanent self = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (self == null) {
             return;
         }
-
-        permanentCounterSupport.placeCounterOnPermanent(gameData, entry, self, CounterType.AGE, 1);
         int ageCounters = self.getCounterCount(CounterType.AGE);
         if (ageCounters <= 0) {
             return;

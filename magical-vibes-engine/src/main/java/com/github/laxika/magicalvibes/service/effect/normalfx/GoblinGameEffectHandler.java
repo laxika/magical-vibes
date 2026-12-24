@@ -40,7 +40,7 @@ public class GoblinGameEffectHandler implements NormalEffectHandlerBean, AsksDea
     private final LifeSupport lifeSupport;
     private final GameLogService gameLogService;
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final DiscardHandEffectHandler discardHandEffectHandler;
     private final DamageSupport damageSupport;
     private final GameOutcomeService gameOutcomeService;
@@ -129,7 +129,7 @@ public class GoblinGameEffectHandler implements NormalEffectHandlerBean, AsksDea
                     && winningPlayers.contains(entry.getControllerId())) {
                 Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
                 if (source != null) {
-                    permanentCounterSupport.placeCounterOnPermanent(
+                    simultaneousCounterSupport.putOn(
                             gameData, entry, source,
                             CounterType.PLUS_ONE_PLUS_ONE,
                             effect.countersOnSourceIfControllerWins());

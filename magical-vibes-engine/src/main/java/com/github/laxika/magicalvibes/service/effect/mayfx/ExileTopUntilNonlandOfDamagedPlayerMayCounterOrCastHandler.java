@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopUntilNonlandOfDamagedPlayerMayCounterOrCastEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import java.util.List;
 import java.util.UUID;
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
 public class ExileTopUntilNonlandOfDamagedPlayerMayCounterOrCastHandler implements MayEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final InputCompletionService inputCompletionService;
 
     @Override
@@ -47,7 +47,7 @@ public class ExileTopUntilNonlandOfDamagedPlayerMayCounterOrCastHandler implemen
                     List.of(counterEffect),
                     null,
                     ability.sourcePermanentId());
-            permanentCounterSupport.placeCounterOnPermanent(gameData, counterEntry, source,
+            simultaneousCounterSupport.putOn(gameData, counterEntry, source,
                     CounterType.PLUS_ONE_PLUS_ONE, 1);
         } else {
             ExiledCardEntry exiled = ability.targetCardId() == null

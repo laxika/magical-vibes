@@ -33,7 +33,9 @@ public record DrawDiscardAndConniveEffect(DynamicAmount amount, PermanentSubject
         /** After that replacement: the draws, then the rest. */
         DRAWS,
         /** After the draws: the discards and the counters. */
-        DISCARDS
+        DISCARDS,
+        /** After the discards: the counters for the nonland cards among them. */
+        COUNTERS
     }
 
     public DrawDiscardAndConniveEffect {
@@ -84,7 +86,7 @@ public record DrawDiscardAndConniveEffect(DynamicAmount amount, PermanentSubject
 
     @Override
     public DynamicAmount drawnCardAmount() {
-        return part == Part.DISCARDS ? new Fixed(0) : amount;
+        return part == Part.DISCARDS || part == Part.COUNTERS ? new Fixed(0) : amount;
     }
 
     @Override

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import java.util.ArrayList;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +21,7 @@ import java.util.UUID;
 public class PutCountersOnEachTargetCreatureEqualToColorCountEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -34,6 +36,7 @@ public class PutCountersOnEachTargetCreatureEqualToColorCountEffectHandler imple
             targetIds = List.of(entry.getTargetId());
         }
 
+        List<ChoiceContext.PlannedCounters> placements = new ArrayList<>();
         for (UUID targetId : targetIds) {
             Permanent target = gameQueryService.findPermanentById(gameData, targetId);
             if (target == null || !gameQueryService.isCreature(gameData, target)) {
@@ -48,7 +51,9 @@ public class PutCountersOnEachTargetCreatureEqualToColorCountEffectHandler imple
                 continue;
             }
 
-            permanentCounterSupport.placeCounterOnPermanent(gameData, entry, target, e.counterType(), count);
+            placements.add(new ChoiceContext.PlannedCounters(target.getId(), e.counterType(), count,
+                    entry.getControllerId()));
         }
+        simultaneousCounterSupport.put(gameData, entry, placements);
     }
 }

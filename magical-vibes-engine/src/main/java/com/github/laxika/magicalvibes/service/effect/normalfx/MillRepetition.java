@@ -10,11 +10,26 @@ import java.util.UUID;
 /**
  * Watches a "repeat this process" mill for a loop of mandatory actions, which makes the game a draw (CR 104.4b): with
  * Wheel of Sun and Moon every milled card goes to the bottom of the library, so the same cards can be milled over and
- * over. One instance serves one resolution.
+ * over. One instance serves one resolution, or goes on with the mills an earlier one
+ * saw.
  */
 final class MillRepetition {
 
-    private final Set<List<UUID>> bottomedMills = new HashSet<>();
+    private final Set<List<UUID>> bottomedMills;
+
+    MillRepetition() {
+        this(Set.of());
+    }
+
+    /** A watch that goes on with {@code bottomedMills}, the {@link #bottomedMills()} of the process so far. */
+    MillRepetition(Set<List<UUID>> bottomedMills) {
+        this.bottomedMills = new HashSet<>(bottomedMills);
+    }
+
+    /** The mills since the last one that didn't leave all of its cards on the bottom of the library. */
+    Set<List<UUID>> bottomedMills() {
+        return Set.copyOf(bottomedMills);
+    }
 
     /**
      * Whether the process that just milled {@code milled} and goes on can never stop: the same cards were already milled

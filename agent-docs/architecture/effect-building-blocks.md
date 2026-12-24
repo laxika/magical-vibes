@@ -896,7 +896,12 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   (the player lock, the replacements for that placer, the log, the "you put counters" event); an effect that resolves calls
   `SimultaneousCounterSupport.put` (`putOn` for one kind on one permanent, `putOnThen` when a keyword action such as evolve
   happens only if any were put), which also lets the affected player order the replacements: the counters may be put only with
-  the answer, so nothing after the call in the handler may read them; a cost that puts player counters asks
+  the answer, so nothing after the call in the handler may read them. An effect that goes on with the counters put calls
+  `putThenGoOn` and does the rest in `GoesOnAfterCounters.goOnAfterCounters`, a following step (`AfterCountersPutEffect`) that
+  has how many each permanent and player really got; one that asks a player for each of several placements puts each with
+  `putOnBeforeNextChoice` (`AfterPlannedCounters.NextCounterChoice`, resumed by `CounterChoiceContinuation.askNext`); one that
+  repeats itself, or whose later instruction only needs the counters to be there, inserts that as a step
+  (`StackEntry.insertEffectsToResolve`). A cost that puts player counters asks
   `GameQueryService.playerCantGetCounters` and `replacePlayerCounters(gameData, player, kind, amount, placer)`. "You get" is put by
   the effect's controller, proliferate's by the proliferating player, a ransom's by its payer (CR 118.12a).
 

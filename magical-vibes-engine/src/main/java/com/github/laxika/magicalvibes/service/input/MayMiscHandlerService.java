@@ -46,7 +46,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSourceCardFromOpeningHandAndCreateTimeWalkTokenCardsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
@@ -101,7 +101,7 @@ public class MayMiscHandlerService {
     private final ExileSourceCardFromOpeningHandAndCreateTimeWalkTokenCardsEffectHandler exileSourceCardFromOpeningHandHandler;
 
     @Autowired @Lazy
-    private PermanentCounterSupport permanentCounterSupport;
+    private SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Autowired @Lazy
     private GraveyardService graveyardService;
@@ -355,8 +355,8 @@ public class MayMiscHandlerService {
                     ? null
                     : gameQueryService.findPermanentById(gameData, ability.sourcePermanentId());
             if (source != null) {
-                permanentCounterSupport.placeCounterOnPermanent(
-                        gameData, null, source, CounterType.STUDY, 1);
+                simultaneousCounterSupport.putOn(gameData, gameData.pendingEffectResolutionEntry, source,
+                        CounterType.STUDY, 1, drawingPlayerId);
                 gameLogService.append(gameData, GameLog.textCardText(
                         player.getUsername() + " replaces the draw with ", ability.sourceCard(), "."));
                 log.info("Game {} - {} replaces a draw with a study counter on {}",

@@ -120,6 +120,7 @@ public class GraveyardReturnSupport {
     private final GraveyardService graveyardService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final CreateTokenEffectHandler createTokenEffectHandler;
     private final ConditionEvaluationService conditionEvaluationService;
     private final com.github.laxika.magicalvibes.service.effect.AmountEvaluationService amountEvaluationService;
@@ -3113,7 +3114,7 @@ public class GraveyardReturnSupport {
             }
             Permanent thopter = gameQueryService.findPermanentById(gameData, createdId);
             if (thopter != null) {
-                permanentCounterSupport.placeCounterOnPermanent(
+                simultaneousCounterSupport.putOn(
                         gameData, entry, thopter, CounterType.PLUS_ONE_PLUS_ONE, counters);
             }
         }

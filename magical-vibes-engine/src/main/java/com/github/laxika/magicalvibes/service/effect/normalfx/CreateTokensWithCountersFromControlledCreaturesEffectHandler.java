@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokensWithCountersFromControlledCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCounterOnEitherTargetPermanentEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -20,7 +21,6 @@ public class CreateTokensWithCountersFromControlledCreaturesEffectHandler implem
 
     private final CreateTokenEffectHandler createTokenEffectHandler;
     private final GameQueryService gameQueryService;
-    private final PutCounterOnEitherTargetPermanentEffectHandler putCounterHandler;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -45,7 +45,10 @@ public class CreateTokensWithCountersFromControlledCreaturesEffectHandler implem
         if (!counterTypes.isEmpty()) {
             List<UUID> createdTokenIds = entry.getCreatedPermanentIds()
                     .subList(createdBefore, entry.getCreatedPermanentIds().size());
-            putCounterHandler.beginCounterPlacement(gameData, entry, createdTokenIds, counterTypes);
+            // One instruction for each kind: its counter goes on the token chosen for it.
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, counterTypes.stream()
+                    .<CardEffect>map(type -> new PutCounterOnEitherTargetPermanentEffect(type, createdTokenIds))
+                    .toList());
         }
     }
 

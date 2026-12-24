@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -26,7 +27,7 @@ import org.springframework.stereotype.Component;
 public class DistributeCountersAmongCreaturesOnDeathEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final TargetLegalityService targetLegalityService;
 
     @Override
@@ -44,6 +45,7 @@ public class DistributeCountersAmongCreaturesOnDeathEffectHandler implements Nor
 
         UUID distributorId = distributingPlayerId(e, entry);
         List<Permanent> eligible = eligiblePermanents(gameData, distributorId, !e.controlledCreaturesOnly());
+        List<ChoiceContext.PlannedCounters> placements = new ArrayList<>();
         for (Map.Entry<UUID, Integer> assignment : assignments.entrySet()) {
             Integer amount = assignment.getValue();
             if (amount == null || amount <= 0) {
@@ -66,9 +68,10 @@ public class DistributeCountersAmongCreaturesOnDeathEffectHandler implements Nor
                     gameData, target, entry.getCard(), distributorId, entry.getSourcePermanentId()).isPresent()) {
                 continue;
             }
-            permanentCounterSupport.placeCounterOnPermanent(
-                    gameData, entry, target, e.counterType(), amount);
+            placements.add(new ChoiceContext.PlannedCounters(target.getId(), e.counterType(), amount,
+                    entry.getControllerId()));
         }
+        simultaneousCounterSupport.put(gameData, entry, placements);
     }
 
     /**

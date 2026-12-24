@@ -399,15 +399,28 @@ public sealed interface ChoiceContext {
         /**
          * The counters are those the resolving {@code entry} puts, which goes on with its next instruction. {@code logs}
          * are the lines about a recipient ("doubled the number of counters on ...") that got any, and {@code happened}
-         * the keyword actions (evolve, training) of a permanent that got any.
+         * the keyword actions (evolve, training) of a permanent that got any. {@code rest} is the effect that put the
+         * counters when it goes on with how many were put ({@code AfterCountersPutEffect}), else {@code null}.
          */
         record Resolution(StackEntry entry, Map<UUID, GameLogEntry> logs,
-                          Map<UUID, CounterChangeEvent.Kind> happened) implements AfterPlannedCounters {
+                          Map<UUID, CounterChangeEvent.Kind> happened, CardEffect rest)
+                implements AfterPlannedCounters {
             public Resolution {
                 logs = Map.copyOf(logs);
                 happened = Map.copyOf(happened);
             }
+
+            public Resolution(StackEntry entry, Map<UUID, GameLogEntry> logs,
+                              Map<UUID, CounterChangeEvent.Kind> happened) {
+                this(entry, logs, happened, null);
+            }
         }
+
+        /**
+         * The counters are those {@code entry} puts for the choice {@code answered}, one of several of its effect, which
+         * then asks the next one.
+         */
+        record NextCounterChoice(StackEntry entry, ChoiceContext answered) implements AfterPlannedCounters {}
     }
 
     /**
@@ -2451,7 +2464,6 @@ public sealed interface ChoiceContext {
 
     record TimeTravelActionChoice(UUID controllerId, String sourceCardName,
                                   List<TimeTravelTarget> targets, int targetIndex,
-                                  int remainingTravels,
                                   List<TimeTravelTargetChoice> choicesSoFar) implements ChoiceContext {
 
         public static final String ADD = "ADD";

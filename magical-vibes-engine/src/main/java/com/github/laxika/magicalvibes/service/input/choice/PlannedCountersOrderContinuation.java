@@ -22,6 +22,7 @@ public class PlannedCountersOrderContinuation implements ListChoiceContinuation<
 
     private final PlannedCounterReplacementSupport plannedCounterReplacementSupport;
     private final ProliferateContinuation proliferateContinuation;
+    private final CounterChoiceContinuation counterChoiceContinuation;
     private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
@@ -43,6 +44,10 @@ public class PlannedCountersOrderContinuation implements ListChoiceContinuation<
             case ChoiceContext.AfterPlannedCounters.Resolution resolution -> {
                 simultaneousCounterSupport.putReplaced(gameData, resolution, counters.get());
                 yield Epilogue.SBA_MAY_THEN_AUTO_PASS;
+            }
+            case ChoiceContext.AfterPlannedCounters.NextCounterChoice choice -> {
+                simultaneousCounterSupport.putReplaced(gameData, choice.entry(), counters.get());
+                yield counterChoiceContinuation.askNext(gameData, choice.answered());
             }
         };
     }

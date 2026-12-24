@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.CaitCageBrawlerState;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DiscardFollowUp;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -26,7 +27,7 @@ public class CaitCageBrawlerEffectHandler implements NormalEffectHandlerBean {
     private final ObjectProvider<CardChoiceHandlerService> cardChoiceHandlerServiceProvider;
     private final GameQueryService gameQueryService;
     private final PlayerInteractionSupport playerInteractionSupport;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -112,7 +113,7 @@ public class CaitCageBrawlerEffectHandler implements NormalEffectHandlerBean {
         if (controllerTiedForGreatest && entry.getSourcePermanentId() != null) {
             Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
             if (source != null) {
-                permanentCounterSupport.applyPlusOnePlusOneCounters(gameData, entry, source, 2);
+                simultaneousCounterSupport.putOn(gameData, entry, source, CounterType.PLUS_ONE_PLUS_ONE, 2);
             }
         }
 

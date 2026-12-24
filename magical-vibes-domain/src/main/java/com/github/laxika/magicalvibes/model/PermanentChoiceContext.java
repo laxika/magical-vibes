@@ -457,16 +457,9 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     /** A resolving effect asks its controller which of its chosen targets receives a counter. */
     record PutCounterOnEitherTarget(Card sourceCard, UUID controllerId, CounterType counterType,
-                                    List<UUID> targetIds, List<CounterType> remainingCounterTypes)
-            implements PermanentChoiceContext {
-        public PutCounterOnEitherTarget(Card sourceCard, UUID controllerId, CounterType counterType,
-                                        List<UUID> targetIds) {
-            this(sourceCard, controllerId, counterType, targetIds, List.of());
-        }
-
+                                    List<UUID> targetIds) implements PermanentChoiceContext {
         public PutCounterOnEitherTarget {
             targetIds = List.copyOf(targetIds);
-            remainingCounterTypes = List.copyOf(remainingCounterTypes);
         }
     }
     /**

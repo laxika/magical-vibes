@@ -23,7 +23,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.BlightEffectHandle
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PopulateSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnStepSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SoulbondSupport;
@@ -67,7 +67,7 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
     private final EquipSupport equipSupport;
     private final DurationClock durationClock;
     private final ExileSupport exileSupport;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final PermanentRemovalService permanentRemovalService;
     private final PopulateSupport populateSupport;
     private final SoulbondSupport soulbondSupport;
@@ -192,7 +192,7 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
 
         Permanent other = gameQueryService.findPermanentById(gameData, otherId);
         if (other != null) {
-            permanentCounterSupport.placeCounterOnPermanent(gameData,
+            simultaneousCounterSupport.putOn(gameData,
                     new StackEntry(context.sourceCard(), context.controllerId()), other,
                     CounterType.PLUS_ONE_PLUS_ONE, 2);
         }
@@ -302,7 +302,8 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
                 new ArrayList<>(),
                 0,
                 context.sourcePermanentId());
-        blightEffectHandler.placeCountersAndQueueThen(gameData, sourceEntry, creature, context.effect());
+        blightEffectHandler.placeCountersAndQueueThen(gameData, sourceEntry, creature, context.effect(),
+                context.controllerId());
     }
 
     private void attackChosenTarget(GameData gameData, UUID attackTargetId,

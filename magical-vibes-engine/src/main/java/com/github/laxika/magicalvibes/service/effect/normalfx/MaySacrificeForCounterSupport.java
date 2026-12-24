@@ -26,7 +26,7 @@ public class MaySacrificeForCounterSupport {
 
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final DestructionSupport destructionSupport;
 
     /**
@@ -73,11 +73,8 @@ public class MaySacrificeForCounterSupport {
 
         Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
         if (source != null) {
-            if (counterType == CounterType.PLUS_ONE_PLUS_ONE) {
-                permanentCounterSupport.applyPlusOnePlusOneCounters(gameData, null, source, count);
-            } else {
-                permanentCounterSupport.placeCounterOnPermanent(gameData, null, source, counterType, count);
-            }
+            simultaneousCounterSupport.putOn(gameData, gameData.pendingEffectResolutionEntry, source, counterType,
+                    count, controllerId);
         }
     }
 

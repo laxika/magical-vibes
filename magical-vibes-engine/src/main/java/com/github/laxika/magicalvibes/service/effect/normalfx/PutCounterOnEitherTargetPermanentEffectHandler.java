@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,7 +20,7 @@ import java.util.UUID;
 public class PutCounterOnEitherTargetPermanentEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final PlayerInputService playerInputService;
 
     @Override
@@ -33,79 +32,41 @@ public class PutCounterOnEitherTargetPermanentEffectHandler implements NormalEff
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         PutCounterOnEitherTargetPermanentEffect counterEffect =
                 (PutCounterOnEitherTargetPermanentEffect) effect;
-        List<UUID> targetIds = entry.targetsForEffect(effect).stream()
+        boolean tokens = counterEffect.tokenIds() != null;
+        List<UUID> targetIds = (tokens ? counterEffect.tokenIds() : entry.targetsForEffect(effect)).stream()
                 .filter(targetId -> gameQueryService.findPermanentById(gameData, targetId) != null)
                 .toList();
+        if (tokens) {
+            targetIds = gameQueryService.choosablePermanentIds(gameData, targetIds);
+        }
         if (targetIds.isEmpty()) {
             return;
         }
 
         if (targetIds.size() == 1) {
-            placeCounter(gameData, entry, targetIds.getFirst(), counterEffect.counterType());
+            placeCounter(gameData, entry, targetIds.getFirst(), counterEffect.counterType(), entry.getControllerId());
             return;
         }
 
         gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.PutCounterOnEitherTarget(
                 entry.getCard(), entry.getControllerId(), counterEffect.counterType(), targetIds));
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), targetIds,
-                "Choose a creature to receive a " + counterEffect.counterType().name().toLowerCase()
-                        + " counter.");
+                "Choose a " + (tokens ? "token" : "creature") + " to receive a "
+                        + counterEffect.counterType().name().toLowerCase() + " counter.");
     }
 
-    public void placeCounter(GameData gameData, UUID permanentId,
-                             PermanentChoiceContext.PutCounterOnEitherTarget context) {
-        if (!context.targetIds().contains(permanentId)) {
-            return;
-        }
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry == null) {
-            entry = new StackEntry(context.sourceCard(), context.controllerId());
-        }
-        placeCounter(gameData, entry, permanentId, context.counterType());
+    /** Puts the counter on the chosen permanent, once its replacements are ordered (CR 616.1). */
+    public void completeChoice(GameData gameData, UUID permanentId,
+                               PermanentChoiceContext.PutCounterOnEitherTarget context) {
+        placeCounter(gameData, gameData.pendingEffectResolutionEntry, permanentId, context.counterType(),
+                context.controllerId());
     }
 
-    public void beginCounterPlacement(GameData gameData, StackEntry entry,
-                                      List<UUID> targetIds, List<CounterType> counterTypes) {
-        List<UUID> liveTargetIds = gameQueryService.choosablePermanentIds(gameData, targetIds.stream()
-                .filter(targetId -> gameQueryService.findPermanentById(gameData, targetId) != null)
-                .toList());
-        if (liveTargetIds.isEmpty() || counterTypes.isEmpty()) {
-            return;
-        }
-
-        Card sourceCard = entry.getCard();
-        UUID controllerId = entry.getControllerId();
-        CounterType counterType = counterTypes.getFirst();
-        List<CounterType> remainingCounterTypes = counterTypes.subList(1, counterTypes.size());
-        if (liveTargetIds.size() == 1) {
-            placeCounter(gameData, entry, liveTargetIds.getFirst(), counterType);
-            beginCounterPlacement(gameData, entry, liveTargetIds, remainingCounterTypes);
-            return;
-        }
-
-        PermanentChoiceContext.PutCounterOnEitherTarget context =
-                new PermanentChoiceContext.PutCounterOnEitherTarget(
-                        sourceCard, controllerId, counterType, liveTargetIds, remainingCounterTypes);
-        gameData.interaction.setPermanentChoiceContext(context);
-        playerInputService.beginPermanentChoice(gameData, controllerId, liveTargetIds, context,
-                "Choose a token to receive a " + counterType.name().toLowerCase() + " counter.");
-    }
-
-    public void continueCounterPlacement(GameData gameData, UUID permanentId,
-                                         PermanentChoiceContext.PutCounterOnEitherTarget context) {
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry == null) {
-            entry = new StackEntry(context.sourceCard(), context.controllerId());
-        }
-        placeCounter(gameData, entry, permanentId, context.counterType());
-        beginCounterPlacement(gameData, entry, context.targetIds(), context.remainingCounterTypes());
-    }
-
-    private void placeCounter(GameData gameData, StackEntry entry, UUID permanentId,
-                              CounterType counterType) {
+    private void placeCounter(GameData gameData, StackEntry entry, UUID permanentId, CounterType counterType,
+                              UUID placerId) {
         Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
         if (target != null) {
-            permanentCounterSupport.placeCounterOnPermanent(gameData, entry, target, counterType, 1);
+            simultaneousCounterSupport.putOn(gameData, entry, target, counterType, 1, placerId);
         }
     }
 }

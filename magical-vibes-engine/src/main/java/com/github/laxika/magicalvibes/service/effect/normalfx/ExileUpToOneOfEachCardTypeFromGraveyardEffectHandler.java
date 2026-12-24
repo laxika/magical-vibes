@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -24,7 +25,7 @@ public class ExileUpToOneOfEachCardTypeFromGraveyardEffectHandler implements Nor
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final GraveyardReturnSupport graveyardReturnSupport;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final PlayerInputService playerInputService;
 
     @Override
@@ -75,8 +76,8 @@ public class ExileUpToOneOfEachCardTypeFromGraveyardEffectHandler implements Nor
             if (entry.getSourcePermanentId() != null) {
                 Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
                 if (source != null) {
-                    permanentCounterSupport.applyPlusOnePlusOneCounters(
-                            gameData, entry, source, exiledCards.size());
+                    simultaneousCounterSupport.putOn(
+                            gameData, entry, source, CounterType.PLUS_ONE_PLUS_ONE, exiledCards.size());
                 }
             }
         }

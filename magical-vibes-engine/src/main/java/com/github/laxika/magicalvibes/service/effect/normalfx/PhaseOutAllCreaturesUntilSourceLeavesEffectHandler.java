@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.PhasedOutHeldEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.AfterCountersPutEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutAllCreaturesUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -19,11 +21,11 @@ import java.util.UUID;
 /** Resolves Out of Time's mass source-linked phase-out. */
 @Component
 @RequiredArgsConstructor
-public class PhaseOutAllCreaturesUntilSourceLeavesEffectHandler implements NormalEffectHandlerBean {
+public class PhaseOutAllCreaturesUntilSourceLeavesEffectHandler implements NormalEffectHandlerBean, GoesOnAfterCounters {
 
     private final GameQueryService gameQueryService;
     private final PhasingService phasingService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -54,8 +56,16 @@ public class PhaseOutAllCreaturesUntilSourceLeavesEffectHandler implements Norma
 
         boolean sourceStillPhasedIn = gameQueryService.findPermanentById(gameData, source.getId()) != null;
         if (phasedOutCount > 0 && sourceStillPhasedIn) {
-            permanentCounterSupport.placeCounterOnPermanent(
-                    gameData, entry, source, CounterType.TIME, phasedOutCount);
+            simultaneousCounterSupport.putThenGoOn(gameData, entry, List.of(new ChoiceContext.PlannedCounters(
+                    source.getId(), CounterType.TIME, phasedOutCount, entry.getControllerId())), effect);
+        }
+    }
+
+    /** Later instructions read the source with its time counters. */
+    @Override
+    public void goOnAfterCounters(GameData gameData, StackEntry entry, AfterCountersPutEffect step) {
+        Permanent source = findPermanent(gameData, entry.getSourcePermanentId());
+        if (source != null) {
             entry.setSourcePermanentSnapshot(new Permanent(source));
         }
     }

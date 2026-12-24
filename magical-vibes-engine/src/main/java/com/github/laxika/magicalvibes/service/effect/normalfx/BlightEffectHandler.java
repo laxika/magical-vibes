@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
@@ -8,8 +9,11 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.AfterCountersPutEffect;
 import com.github.laxika.magicalvibes.model.effect.BlightEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
@@ -24,13 +28,13 @@ import org.springframework.stereotype.Component;
 /** Resolves the blight action after its optional may choice has been accepted. */
 @Component
 @RequiredArgsConstructor
-public class BlightEffectHandler implements NormalEffectHandlerBean {
+public class BlightEffectHandler implements NormalEffectHandlerBean, GoesOnAfterCounters {
 
     private final TriggeredAbilityStackService triggeredAbilityStackService;
     private final SubjectResolutionService subjectResolutionService;
     private final GameQueryService gameQueryService;
     private final PlayerInputService playerInputService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     @Autowired
     @Lazy
     private EffectResolutionService effectResolutionService;
@@ -60,7 +64,7 @@ public class BlightEffectHandler implements NormalEffectHandlerBean {
         if (creatureIds.size() == 1) {
             Permanent creature = gameQueryService.findPermanentById(gameData, creatureIds.getFirst());
             if (creature != null) {
-                placeCountersAndQueueThen(gameData, entry, creature, blight);
+                placeCountersAndQueueThen(gameData, entry, creature, blight, controllerId);
             }
             return;
         }
@@ -71,27 +75,31 @@ public class BlightEffectHandler implements NormalEffectHandlerBean {
                 entry.getCard().getName() + " - Choose a creature to blight.");
     }
 
+    /**
+     * {@code playerId} blights {@code creature}: they put the counters on it (CR 701.68a), once its controller has
+     * ordered their replacements (CR 616.1), and what blighting it does follows.
+     */
     public void placeCountersAndQueueThen(GameData gameData, StackEntry entry, Permanent creature,
-                                          BlightEffect blight) {
+                                          BlightEffect blight, UUID playerId) {
         if (gameQueryService.cantHaveCounters(gameData, creature)
                 || gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, creature)) {
             return;
         }
-        permanentCounterSupport.placeCounterOnPermanent(
-                gameData, entry, creature, CounterType.MINUS_ONE_MINUS_ONE, blight.count());
         if (blight.thenEffect() == null) {
+            simultaneousCounterSupport.putOn(gameData, entry, creature, CounterType.MINUS_ONE_MINUS_ONE,
+                    blight.count(), playerId);
             return;
         }
-
         if (blight.thenEffectTargets()) {
-            queueTargetedReflexiveAbility(gameData, entry, blight.thenEffect());
+            simultaneousCounterSupport.putThenGoOn(gameData, entry, List.of(new ChoiceContext.PlannedCounters(
+                    creature.getId(), CounterType.MINUS_ONE_MINUS_ONE, blight.count(), playerId)), blight);
             return;
         }
-
         StackEntry followUp = StackEntry.carrier(entry.getCard(),
                 entry.getControllerId(),
                 entry.getDescription(),
-                new ArrayList<>(List.of(blight.thenEffect())),
+                new ArrayList<>(List.of(new PutCountersEffect(Subjects.named(creature.getId()),
+                        CounterType.MINUS_ONE_MINUS_ONE, blight.count()), blight.thenEffect())),
                 creature.getId(),
                 entry.getSourcePermanentId());
         followUp.setNonTargeting(true);
@@ -102,11 +110,12 @@ public class BlightEffectHandler implements NormalEffectHandlerBean {
         effectResolutionService.resolveNestedInCurrentResolution(gameData, followUp);
     }
 
-    private void queueTargetedReflexiveAbility(GameData gameData, StackEntry entry, CardEffect thenEffect) {
+    @Override
+    public void goOnAfterCounters(GameData gameData, StackEntry entry, AfterCountersPutEffect step) {
         // "When you do" is an ability of its own (CR 603.12): the stack door chooses its target as it goes on the stack,
         // after the resolution and the state-based actions (CR 704.3), so a creature the blight put to zero toughness
         // can't be chosen.
-        triggeredAbilityStackService.putMade(gameData, ReflexiveAbilitySupport.record(gameData, entry, List.of(thenEffect)));
+        triggeredAbilityStackService.putMade(gameData, ReflexiveAbilitySupport.record(gameData, entry, List.of(((BlightEffect) step.effect()).thenEffect())));
     }
 
     private List<UUID> controlledCreatureIds(GameData gameData, UUID controllerId) {

@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import java.util.List;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.AfterCountersPutEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -25,10 +28,10 @@ import java.util.Set;
  */
 @Component
 @RequiredArgsConstructor
-public class PutCounterOnCombatOpponentAtEndOfCombatEffectHandler implements NormalEffectHandlerBean {
+public class PutCounterOnCombatOpponentAtEndOfCombatEffectHandler implements NormalEffectHandlerBean, GoesOnAfterCounters {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final TapUntapSupport tapUntapSupport;
 
     @Override
@@ -44,31 +47,45 @@ public class PutCounterOnCombatOpponentAtEndOfCombatEffectHandler implements Nor
         if (counterEffect.amount() <= 0) {
             return;
         }
-        Set<UUID> combatOpponentIds = gameData.combatBlockOpponentIdsThisCombat
-                .getOrDefault(entry.getSourcePermanentId(), Set.of());
-        for (UUID combatOpponentId : combatOpponentIds) {
-            Permanent combatOpponent = gameQueryService.findPermanentById(gameData, combatOpponentId);
-            // A creature removed from combat since the block (e.g. by regeneration) is no longer
-            // blocking or blocked, so it does not receive the counter.
-            if (combatOpponent != null && gameQueryService.isCreature(gameData, combatOpponent)
-                    && (combatOpponent.isBlocking() || combatOpponent.isAttacking())) {
-                permanentCounterSupport.placeCounterOnPermanent(gameData, entry, combatOpponent,
-                        counterEffect.counterType(), counterEffect.amount());
-                if (counterEffect.alsoTap()) {
-                    tapUntapSupport.tapPermanent(gameData, combatOpponent, entry.getControllerId());
-                }
-                if (counterEffect.counterType() == CounterType.PARALYZATION) {
-                    CombatService.grantParalyzationRemoveAbility(gameData, entry, combatOpponent);
-                    if (combatOpponent.getCounterCount(CounterType.PARALYZATION) > 0) {
-                        gameData.addFloatingEffect(new FloatingContinuousEffect(
-                                UUID.randomUUID(), entry.getCard().getName(), null,
-                                entry.getControllerId(), DoesntUntapEffect.self(),
-                                combatOpponent.getId(), null,
-                                new PermanentHasCountersPredicate(CounterType.PARALYZATION,
-                                        combatOpponent.getLastCounterRemovalVersions()
-                                                .getOrDefault(CounterType.PARALYZATION, 0L)),
-                                Duration.PERMANENT, 0));
-                    }
+        simultaneousCounterSupport.putThenGoOn(gameData, entry, combatOpponents(gameData, entry).stream()
+                .map(opponent -> new ChoiceContext.PlannedCounters(opponent.getId(), counterEffect.counterType(),
+                        counterEffect.amount(), entry.getControllerId()))
+                .toList(), effect);
+    }
+
+    /**
+     * The creatures still blocking or blocked by the source: one removed from combat since the block (e.g. by
+     * regeneration) isn't, so it doesn't receive the counters.
+     */
+    private List<Permanent> combatOpponents(GameData gameData, StackEntry entry) {
+        return gameData.combatBlockOpponentIdsThisCombat
+                .getOrDefault(entry.getSourcePermanentId(), Set.of()).stream()
+                .map(opponentId -> gameQueryService.findPermanentById(gameData, opponentId))
+                .filter(opponent -> opponent != null && gameQueryService.isCreature(gameData, opponent)
+                        && (opponent.isBlocking() || opponent.isAttacking()))
+                .toList();
+    }
+
+    /** Taps the creatures, and keeps those with a paralyzation counter from untapping. */
+    @Override
+    public void goOnAfterCounters(GameData gameData, StackEntry entry, AfterCountersPutEffect step) {
+        PutCounterOnCombatOpponentAtEndOfCombatEffect counterEffect =
+                (PutCounterOnCombatOpponentAtEndOfCombatEffect) step.effect();
+        for (Permanent combatOpponent : combatOpponents(gameData, entry)) {
+            if (counterEffect.alsoTap()) {
+                tapUntapSupport.tapPermanent(gameData, combatOpponent, entry.getControllerId());
+            }
+            if (counterEffect.counterType() == CounterType.PARALYZATION) {
+                CombatService.grantParalyzationRemoveAbility(gameData, entry, combatOpponent);
+                if (combatOpponent.getCounterCount(CounterType.PARALYZATION) > 0) {
+                    gameData.addFloatingEffect(new FloatingContinuousEffect(
+                            UUID.randomUUID(), entry.getCard().getName(), null,
+                            entry.getControllerId(), DoesntUntapEffect.self(),
+                            combatOpponent.getId(), null,
+                            new PermanentHasCountersPredicate(CounterType.PARALYZATION,
+                                    combatOpponent.getLastCounterRemovalVersions()
+                                            .getOrDefault(CounterType.PARALYZATION, 0L)),
+                            Duration.PERMANENT, 0));
                 }
             }
         }

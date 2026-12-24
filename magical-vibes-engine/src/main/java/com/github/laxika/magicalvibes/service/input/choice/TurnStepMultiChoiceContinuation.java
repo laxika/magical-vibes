@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -15,7 +16,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
@@ -49,7 +50,7 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
     private final GameLogService gameLogService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final PermanentRemovalService permanentRemovalService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final TapUntapSupport tapUntapSupport;
     private final TurnProgressionService turnProgressionService;
     private final ObjectProvider<ManaSpendRules> manaSpendRules;
@@ -58,7 +59,7 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
     public TurnStepMultiChoiceContinuation(GameQueryService gameQueryService, GameLogService gameLogService,
                                            PredicateEvaluationService predicateEvaluationService,
                                            PermanentRemovalService permanentRemovalService,
-                                           PermanentCounterSupport permanentCounterSupport,
+                                           SimultaneousCounterSupport simultaneousCounterSupport,
                                            TapUntapSupport tapUntapSupport,
                                            TurnProgressionService turnProgressionService,
                                            ObjectProvider<ManaSpendRules> manaSpendRules,
@@ -67,7 +68,7 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
         this.gameLogService = gameLogService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.permanentRemovalService = permanentRemovalService;
-        this.permanentCounterSupport = permanentCounterSupport;
+        this.simultaneousCounterSupport = simultaneousCounterSupport;
         this.tapUntapSupport = tapUntapSupport;
         this.turnProgressionService = turnProgressionService;
         this.manaSpendRules = manaSpendRules;
@@ -231,7 +232,9 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
         gameLogService.append(gameData, tetraviteLog.text((exiled == 1 ? " is" : " are") + " exiled.").build());
         // "Put that many +1/+1 counters on this creature" — only if the source is still around.
         if (source != null) {
-            permanentCounterSupport.applyPlusOnePlusOneCounters(gameData, null, source, exiled);
+            simultaneousCounterSupport.putOn(gameData, gameData.pendingEffectResolutionEntry, source,
+                    CounterType.PLUS_ONE_PLUS_ONE, exiled,
+                    gameQueryService.findPermanentController(gameData, sourceId));
         }
         log.info("Game {} - {} tokens created with {} exiled to add +1/+1 counters",
                 gameData.id, exiled, sourceName);

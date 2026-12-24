@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.AfterCountersPutEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutSacrificedPermanentCountersAndAttachEquipmentEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -20,11 +22,11 @@ import java.util.UUID;
 @Component
 @RequiredArgsConstructor
 public class PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler
-        implements NormalEffectHandlerBean {
+        implements NormalEffectHandlerBean, GoesOnAfterCounters {
 
     private final GameQueryService gameQueryService;
     private final DurationClock durationClock;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final EquipSupport equipSupport;
     private final PlayerInputService playerInputService;
 
@@ -41,6 +43,7 @@ public class PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler
         }
 
         Permanent sacrificed = entry.getSacrificedPermanentSnapshot();
+        List<ChoiceContext.PlannedCounters> placements = new ArrayList<>();
         if (sacrificed != null) {
             for (CounterType counterType : CounterType.values()) {
                 if (counterType == CounterType.ANY || counterType == CounterType.SILVER) {
@@ -48,10 +51,20 @@ public class PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler
                 }
                 int count = sacrificed.getCounterCount(counterType);
                 if (count > 0) {
-                    permanentCounterSupport.placeCounterOnPermanent(
-                            gameData, entry, target, counterType, count);
+                    placements.add(new ChoiceContext.PlannedCounters(target.getId(), counterType, count,
+                            entry.getControllerId()));
                 }
             }
+        }
+        simultaneousCounterSupport.putThenGoOn(gameData, entry, placements, effect);
+    }
+
+    /** Attaches one of the sacrificed creature's Equipment to the target, once the counters are on. */
+    @Override
+    public void goOnAfterCounters(GameData gameData, StackEntry entry, AfterCountersPutEffect step) {
+        Permanent target = gameQueryService.findPermanentById(gameData, entry.getTargetId());
+        if (target == null) {
+            return;
         }
 
         List<UUID> legalEquipmentIds = legalEquipmentIds(gameData, entry, target);

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.PlayerCounterType;
-import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -111,7 +110,9 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
             case ChoiceContext.AdjustChosenCounterTypeChoice ctx -> adjustChosenCounterType(gameData, choice, ctx);
             case ChoiceContext.AdjustChosenCounterActionChoice ctx -> adjustChosenCounterAction(gameData, choice, ctx);
             case ChoiceContext.TimeTravelActionChoice ctx -> timeTravelService.completeChoice(gameData, choice, ctx)
-                    ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+                    ? Epilogue.NONE
+                    : gameData.interaction.isAwaitingInput() ? Epilogue.PUBLISH_STATE
+                    : Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
             case ChoiceContext.AddAnotherCounterTypeChoice ctx -> addAnotherCounterType(gameData, choice, ctx);
             case ChoiceContext.AddAnotherCounterTypeOnEachNonSagaPermanentChoice ctx ->
                     addAnotherCounterTypeOnEachNonSagaPermanent(gameData, choice, ctx);
@@ -127,21 +128,19 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
 
     /**
      * Quarry Hauler: applies the controller's add/remove decision to the first remaining counter kind on the target,
-     * then asks for the next kind (if any) or resumes the paused ETB resolution. ADD routes through
-     * {@link PermanentCounterSupport#placeCounterOnPermanent} so counter-specific behaviour (+1/+1 triggers, -1/-1
-     * prevention/watchers, saga chapters) is preserved; REMOVE decrements and raises the removal's events (vanishing,
+     * then asks for the next kind (if any) or resumes the paused ETB resolution. ADD puts the counter once its
+     * replacements are ordered (CR 616.1); REMOVE decrements and raises the removal's events (vanishing,
      * the last counter of a kind). State-based actions are checked once all kinds are done.
      */
     private Epilogue adjustCounterKind(GameData gameData, String choice, ChoiceContext.AdjustCounterKindChoice ctx) {
-        List<CounterType> remaining = new ArrayList<>(ctx.remainingKinds());
-        CounterType kind = remaining.removeFirst();
-
+        CounterType kind = ctx.remainingKinds().getFirst();
         Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
         if (target != null) {
             if (ChoiceContext.AdjustCounterKindChoice.ADD.equals(choice)) {
                 // The paused ETB trigger is the counter source (used for logging / saga chapters).
-                StackEntry sourceEntry = gameData.pendingEffectResolutionEntry;
-                permanentCounterSupport.placeCounterOnPermanent(gameData, sourceEntry, target, kind, 1);
+                if (!putBeforeNextChoice(gameData, target, kind, ctx.controllerId(), ctx)) {
+                    return Epilogue.PUBLISH_STATE;
+                }
             } else {
                 int current = target.getCounterCount(kind);
                 if (gameQueryService.removableCounterCount(gameData, target, kind) > 0) {
@@ -159,7 +158,38 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                 }
             }
         }
+        return askNext(gameData, ctx);
+    }
 
+    /**
+     * Goes on once the counter chosen in {@code answered} was put, removed or skipped: asks the next choice of the same
+     * effect, or ends it.
+     */
+    public Epilogue askNext(GameData gameData, ChoiceContext answered) {
+        return switch (answered) {
+            case ChoiceContext.AdjustCounterKindChoice ctx -> askNextCounterKind(gameData, ctx);
+            case ChoiceContext.AddAnotherCounterTypeOnEachNonSagaPermanentChoice ctx ->
+                    askNextNonSagaPermanent(gameData, ctx);
+            case ChoiceContext.ChooseCounterForEachControlledCounterKindChoice ctx ->
+                    askNextControlledCounterKind(gameData, ctx);
+            case ChoiceContext.CreateTokenCounterChoice ctx -> askNextTokenCounter(gameData, ctx);
+            default -> throw new IllegalStateException("No counter choice follows " + answered);
+        };
+    }
+
+    /**
+     * Puts one {@code kind} counter on {@code permanent} for the choice {@code answered}; {@code false} when its
+     * replacements are ordered first (CR 616.1), after which {@link #askNext} goes on.
+     */
+    private boolean putBeforeNextChoice(GameData gameData, Permanent permanent, CounterType kind, UUID controllerId,
+                                        ChoiceContext answered) {
+        return simultaneousCounterSupport.putOnBeforeNextChoice(gameData, gameData.pendingEffectResolutionEntry,
+                permanent, kind, 1, placerId(gameData, controllerId), answered);
+    }
+
+    private Epilogue askNextCounterKind(GameData gameData, ChoiceContext.AdjustCounterKindChoice ctx) {
+        List<CounterType> remaining = ctx.remainingKinds().subList(1, ctx.remainingKinds().size());
+        Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
         // Still a kind left (and the target survived) — prompt for it before finishing.
         if (target != null && !remaining.isEmpty()) {
             playerInputService.beginAdjustCounterKindChoice(gameData, ctx.controllerId(), ctx.targetId(),
@@ -246,12 +276,15 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                     ChoiceContext.AddAnotherCounterTypeOnEachNonSagaPermanentChoice::counterLabel,
                     "Unknown counter type: ");
             Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
-            if (target != null) {
-                permanentCounterSupport.placeCounterOnPermanent(
-                        gameData, gameData.pendingEffectResolutionEntry, target, counterType, 1);
+            if (target != null && !putBeforeNextChoice(gameData, target, counterType, ctx.controllerId(), ctx)) {
+                return Epilogue.PUBLISH_STATE;
             }
         }
+        return askNext(gameData, ctx);
+    }
 
+    private Epilogue askNextNonSagaPermanent(
+            GameData gameData, ChoiceContext.AddAnotherCounterTypeOnEachNonSagaPermanentChoice ctx) {
         List<UUID> remainingTargetIds = new ArrayList<>(ctx.remainingTargetIds());
         while (!remainingTargetIds.isEmpty()) {
             UUID targetId = remainingTargetIds.removeFirst();
@@ -291,12 +324,17 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                     .counterLabel(CounterType.PLUS_ONE_PLUS_ONE).equals(choice)
                     ? CounterType.PLUS_ONE_PLUS_ONE
                     : ctx.currentKind();
-            permanentCounterSupport.placeCounterOnPermanent(
-                    gameData, gameData.pendingEffectResolutionEntry, source, counterType, 1);
+            if (!putBeforeNextChoice(gameData, source, counterType, ctx.controllerId(), ctx)) {
+                return Epilogue.PUBLISH_STATE;
+            }
         }
+        return askNext(gameData, ctx);
+    }
 
-        List<CounterType> remaining = new ArrayList<>(ctx.remainingKinds());
-        remaining.removeFirst();
+    private Epilogue askNextControlledCounterKind(
+            GameData gameData, ChoiceContext.ChooseCounterForEachControlledCounterKindChoice ctx) {
+        Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
+        List<CounterType> remaining = ctx.remainingKinds().subList(1, ctx.remainingKinds().size());
         if (source != null && !remaining.isEmpty()) {
             playerInputService.beginChooseCounterForEachControlledCounterKindChoice(
                     gameData, ctx.controllerId(), ctx.sourcePermanentId(), ctx.sourceCardName(), remaining);
@@ -310,14 +348,13 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
         CounterType counterType = counterType(ctx.counterTypes(), choice,
                 ChoiceContext.CreateTokenCounterChoice::counterLabel, "Unknown token counter type: ");
         Permanent token = gameQueryService.findPermanentById(gameData, ctx.tokenId());
-        if (token != null) {
-            StackEntry entry = gameData.pendingEffectResolutionEntry;
-            if (entry == null) {
-                entry = new StackEntry(ctx.sourceCard(), ctx.controllerId());
-            }
-            permanentCounterSupport.placeCounterOnPermanent(gameData, entry, token, counterType, 1);
+        if (token != null && !putBeforeNextChoice(gameData, token, counterType, ctx.controllerId(), ctx)) {
+            return Epilogue.PUBLISH_STATE;
         }
+        return askNext(gameData, ctx);
+    }
 
+    private Epilogue askNextTokenCounter(GameData gameData, ChoiceContext.CreateTokenCounterChoice ctx) {
         if (!ctx.remainingTokenIds().isEmpty()) {
             playerInputService.beginCreateTokenCounterChoice(
                     gameData, ctx.controllerId(), ctx.sourceCard(), ctx.remainingTokenIds(), ctx.counterTypes());

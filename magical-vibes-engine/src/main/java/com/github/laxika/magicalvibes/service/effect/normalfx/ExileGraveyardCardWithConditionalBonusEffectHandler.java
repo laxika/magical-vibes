@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditionalBonusEffect;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersLoseLifeEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -29,9 +31,8 @@ public class ExileGraveyardCardWithConditionalBonusEffectHandler implements Norm
 
     private final PermanentRemovalService permanentRemovalService;
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final GameLogService gameLogService;
-    private final LifeSupport lifeSupport;
     private final ExileService exileService;
 
     @Override
@@ -76,12 +77,9 @@ public class ExileGraveyardCardWithConditionalBonusEffectHandler implements Norm
             if (e.creatureCountersOnSource() > 0 && sourcePermanentId != null) {
                 Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
                 if (source != null) {
-                    permanentCounterSupport.applyPlusOnePlusOneCounters(gameData, entry, source, e.creatureCountersOnSource());
+                    simultaneousCounterSupport.putOn(gameData, entry, source,
+                            CounterType.PLUS_ONE_PLUS_ONE, e.creatureCountersOnSource());
                 }
-            }
-            if (e.creatureLifeGain() > 0) {
-                lifeSupport.applyGainLife(gameData, controllerId, e.creatureLifeGain(),
-                        entry.getCard().getName(), entry.getCard(), entry.getEntryType());
             }
         } else if (e.noncreaturePowerBoost() != 0 || e.noncreatureToughnessBoost() != 0) {
             // Noncreature card exiled: boost source permanent
@@ -110,6 +108,11 @@ public class ExileGraveyardCardWithConditionalBonusEffectHandler implements Norm
         if (isCreatureCard && e.creatureLifeLossToGraveyardOwner() > 0 && graveyardOwnerId != null) {
             entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(
                     new PlayersLoseLifeEffect(Map.of(graveyardOwnerId, e.creatureLifeLossToGraveyardOwner()))));
+        }
+        // The gain follows the counters, whose replacements the source's controller may order first (CR 616.1).
+        if (isCreatureCard && e.creatureLifeGain() > 0) {
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1,
+                    List.of(new GainLifeEffect(e.creatureLifeGain())));
         }
     }
 

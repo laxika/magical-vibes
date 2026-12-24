@@ -2312,32 +2312,15 @@ public class CardChoiceHandlerService {
 
     private void checkPendingConniveOnDiscard(GameData gameData, UUID playerId, Card discardedCard) {
         PendingConnive pending = gameData.pendingConnive;
-        if (pending == null) {
+        if (pending == null || pending.remainingDiscards() <= 0) {
             return;
         }
-        boolean lastDiscard = pending.remainingDiscards() == 1;
         // A card put into the library unrevealed has undefined characteristics (CR 701.9c), so it isn't a nonland card.
         boolean nonland = !gameData.isDiscardedIntoLibrary(playerId, discardedCard)
                 && !discardedCard.hasType(CardType.LAND);
-        int nonlandDiscards = pending.nonlandDiscards() + (nonland ? 1 : 0);
-        gameData.pendingConnive = pending.remainingDiscards() > 1
-                ? pending.withRemainingDiscards(pending.remainingDiscards() - 1)
-                        .withNonlandDiscards(nonlandDiscards)
-                : null;
-        Permanent source = gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
-        if (source == null) {
-            if (lastDiscard && pending.lastKnownSource() != null) {
-                ActionEvents.connived(
-                        gameData, pending.lastKnownSource(), pending.lastKnownControllerId());
-            }
-            return;
-        }
-        if (lastDiscard) {
-            if (nonlandDiscards > 0) {
-                permanentCounterSupport.applyPlusOnePlusOneCounters(gameData, null, source, nonlandDiscards);
-            }
-            ActionEvents.connived(gameData, source);
-        }
+        // The counters follow as the connive's next step, once the last card is discarded.
+        gameData.pendingConnive = pending.withRemainingDiscards(pending.remainingDiscards() - 1)
+                .withNonlandDiscards(pending.nonlandDiscards() + (nonland ? 1 : 0));
     }
 
     private boolean hasEnterBattlefieldOnDiscardEffect(Card card) {

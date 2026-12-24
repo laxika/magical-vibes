@@ -2,11 +2,13 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.AfterCountersPutEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffect;
@@ -22,10 +24,11 @@ import java.util.UUID;
 @Component
 @RequiredArgsConstructor
 public class PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler
-        implements NormalEffectHandlerBean {
+        implements NormalEffectHandlerBean, GoesOnAfterCounters {
 
     private final GameQueryService gameQueryService;
     private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final PlayerInputService playerInputService;
 
     @Override
@@ -57,16 +60,28 @@ public class PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSour
                                PermanentChoiceContext.KathrilKeywordCounterChoice context) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
 
-        int placed = 0;
         Permanent chosen = gameQueryService.findPermanentById(gameData, chosenPermanentId);
         UUID chosenController = gameQueryService.findPermanentController(gameData, chosenPermanentId);
-        if (chosen != null && gameQueryService.isCreature(gameData, chosen)
-                && entry.getControllerId().equals(chosenController)) {
-            placed = permanentCounterSupport.placeCounterOnPermanent(
-                    gameData, entry, chosen, context.counterType(), 1);
-        }
-        beginCounterPlacement(gameData, entry, context.remainingCounterTypes(),
-                context.countersPlaced() + placed);
+        boolean legal = chosen != null && gameQueryService.isCreature(gameData, chosen)
+                && entry.getControllerId().equals(chosenController);
+        putCounterThenGoOn(gameData, entry, legal ? chosen : null, context.counterType(),
+                context.remainingCounterTypes(), context.countersPlaced());
+    }
+
+    /** Puts a counter of {@code counterType} on {@code target}, if there is one, then goes on with the other kinds. */
+    private void putCounterThenGoOn(GameData gameData, StackEntry entry, Permanent target, CounterType counterType,
+                                    List<CounterType> remainingCounterTypes, int countersPlaced) {
+        simultaneousCounterSupport.putThenGoOn(gameData, entry, target == null ? List.of()
+                        : List.of(new ChoiceContext.PlannedCounters(target.getId(), counterType, 1,
+                        entry.getControllerId())),
+                new PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffect(
+                        remainingCounterTypes, countersPlaced));
+    }
+
+    @Override
+    public void goOnAfterCounters(GameData gameData, StackEntry entry, AfterCountersPutEffect step) {
+        var rest = (PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffect) step.effect();
+        beginCounterPlacement(gameData, entry, rest.counterTypes(), rest.countersPut() + step.total());
     }
 
     private void beginCounterPlacement(GameData gameData, StackEntry entry,
@@ -86,10 +101,8 @@ public class PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSour
 
         if (creatureIds.size() == 1) {
             Permanent target = gameQueryService.findPermanentById(gameData, creatureIds.getFirst());
-            int placed = target == null ? 0 : permanentCounterSupport.placeCounterOnPermanent(
-                    gameData, entry, target, counterType, 1);
-            beginCounterPlacement(gameData, entry, remainingCounterTypes.subList(1,
-                    remainingCounterTypes.size()), countersPlaced + placed);
+            putCounterThenGoOn(gameData, entry, target, counterType, remainingCounterTypes.subList(1,
+                    remainingCounterTypes.size()), countersPlaced);
             return;
         }
 
@@ -100,9 +113,10 @@ public class PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSour
                         entry.getCard(), entry.getControllerId(), entry.getSourcePermanentId(),
                         counterType, remainingAfterChoice, countersPlaced);
         gameData.interaction.setPermanentChoiceContext(context);
+        String counterName = permanentCounterSupport.counterTypeName(counterType);
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), creatureIds, context,
                 "Choose a creature you control to receive a "
-                        + permanentCounterSupport.counterTypeName(counterType) + " counter.");
+                        + counterName + " counter.");
     }
 
     private void putPlusOneCountersOnSource(GameData gameData, StackEntry entry, int countersPlaced) {
@@ -111,7 +125,7 @@ public class PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSour
         }
         Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (source != null) {
-            permanentCounterSupport.placeCounterOnPermanent(
+            simultaneousCounterSupport.putOn(
                     gameData, entry, source, CounterType.PLUS_ONE_PLUS_ONE, countersPlaced);
         }
     }

@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingConnive;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -8,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.AfterCountersPutEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -28,13 +31,14 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class DrawDiscardAndConniveEffectHandler implements NormalEffectHandlerBean {
+public class DrawDiscardAndConniveEffectHandler implements NormalEffectHandlerBean, GoesOnAfterCounters {
 
     private final PlayerInteractionSupport playerInteractionSupport;
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
     private final SubjectResolutionService subjectResolutionService;
     private final PlayerInputService playerInputService;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -44,6 +48,10 @@ public class DrawDiscardAndConniveEffectHandler implements NormalEffectHandlerBe
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (DrawDiscardAndConniveEffect) effect;
+        if (e.part() == Part.COUNTERS) {
+            putCounters(gameData, entry, e);
+            return;
+        }
         PermanentSubject subject = e.subject();
         List<UUID> conniverIds = subjectResolutionService.permanentIds(gameData, entry, effect, subject);
         if (subject.declaresTarget()) {
@@ -155,6 +163,7 @@ public class DrawDiscardAndConniveEffectHandler implements NormalEffectHandlerBe
         if (sourcePermanentId != null && discardAmount > 0) {
             gameData.pendingConnive = new PendingConnive(sourcePermanentId, discardAmount,
                     lastKnownSource, controllerId);
+            continueWith(entry, new DrawDiscardAndConniveEffect(e.amount(), conniver, Part.COUNTERS));
         }
 
         gameData.discardCausedByOpponent = false;
@@ -164,6 +173,30 @@ public class DrawDiscardAndConniveEffectHandler implements NormalEffectHandlerBe
         } else if (discardAmount == 0 && lastKnownSource != null) {
             ActionEvents.connived(gameData, lastKnownSource, controllerId);
         }
+    }
+
+    /** Puts a +1/+1 counter on the conniving permanent for each nonland card discarded; then it has connived. */
+    private void putCounters(GameData gameData, StackEntry entry, DrawDiscardAndConniveEffect e) {
+        PendingConnive discards = gameData.pendingConnive;
+        gameData.pendingConnive = null;
+        if (discards == null) {
+            return;
+        }
+        Permanent source = gameQueryService.findPermanentById(gameData, discards.sourcePermanentId());
+        if (source != null) {
+            simultaneousCounterSupport.putThenGoOn(gameData, entry, List.of(new ChoiceContext.PlannedCounters(
+                    source.getId(), CounterType.PLUS_ONE_PLUS_ONE, discards.nonlandDiscards(),
+                    gameQueryService.findPermanentController(gameData, source.getId()))), e);
+        } else if (discards.lastKnownSource() != null) {
+            ActionEvents.connived(gameData, discards.lastKnownSource(), discards.lastKnownControllerId());
+        }
+    }
+
+    @Override
+    public void goOnAfterCounters(GameData gameData, StackEntry entry, AfterCountersPutEffect step) {
+        PermanentSubject conniver = ((DrawDiscardAndConniveEffect) step.effect()).subject();
+        subjectResolutionService.permanents(gameData, entry, step.effect(), conniver)
+                .forEach(permanent -> ActionEvents.connived(gameData, permanent));
     }
 
     private static void continueWith(StackEntry entry, DrawDiscardAndConniveEffect rest) {

@@ -39,7 +39,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExploreEffectHandl
 import com.github.laxika.magicalvibes.service.effect.normalfx.GainControlOfDefendingPlayerCreatureAndAttackEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GrantKeywordToChosenCreatureUntilEndOfTurnEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MeldWithNamedCreatureEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PopulateSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutCounterOnEitherTargetPermanentEffectHandler;
@@ -196,7 +196,7 @@ class PermanentChoiceContinuationsTest {
             soulbondSupport = mock(SoulbondSupport.class);
             continuation = new ChosenPermanentActionContinuation(gameQueryService, mock(GameLogService.class),
                     cloneService, stateBasedActionService, mock(EquipSupport.class), mock(DurationClock.class),
-                    mock(ExileSupport.class), mock(PermanentCounterSupport.class),
+                    mock(ExileSupport.class), mock(SimultaneousCounterSupport.class),
                     mock(PermanentRemovalService.class), populateSupport, soulbondSupport,
                     mock(BlightEffectHandler.class), mock(AttackLegalityService.class), destructionSupport);
         }

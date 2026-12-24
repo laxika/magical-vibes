@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -18,7 +21,10 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
+import com.github.laxika.magicalvibes.model.effect.AfterCountersPutEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -27,16 +33,16 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
  *
  * <p>EVEN splits {@code total} evenly across the effect's chosen target group and places
  * {@code floor(total / targetCount)} counters on each surviving target; CHOSEN reads the
- * controller-announced per-target amounts from {@code StackEntry.damageAssignments}. Both route
- * placement through {@link PermanentCounterSupport#placeCounterOnPermanent} so counter-type-specific
- * behaviour (-1/-1 prevention/reduction, +1/+1 triggers) is preserved.
+ * controller-announced per-target amounts from {@code StackEntry.damageAssignments}. The counters are
+ * put at once ({@link SimultaneousCounterSupport}), unless each is an instruction of its own; the delayed
+ * removal is made once they are on.
  */
 @Component
 @RequiredArgsConstructor
-public class DistributeCountersAmongTargetsEffectHandler implements NormalEffectHandlerBean {
+public class DistributeCountersAmongTargetsEffectHandler implements NormalEffectHandlerBean, GoesOnAfterCounters {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final AmountEvaluationService amountEvaluationService;
     private final PredicateEvaluationService predicateEvaluationService;
 
@@ -49,16 +55,15 @@ public class DistributeCountersAmongTargetsEffectHandler implements NormalEffect
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (DistributeCountersAmongTargetsEffect) effect;
 
+        applyAssignments(gameData, entry, e, assignments(gameData, entry, e));
+    }
+
+    private Map<UUID, Integer> assignments(GameData gameData, StackEntry entry,
+                                           DistributeCountersAmongTargetsEffect e) {
         if (e.etbAssignments()) {
-            applyAssignments(gameData, entry, e, entry.getDamageAssignments());
-            return;
+            return entry.getDamageAssignments();
         }
-
-        Map<UUID, Integer> assignments = e.mode() == DivisionMode.CHOSEN
-                ? chosenAssignments(entry)
-                : evenAssignments(gameData, entry, e);
-
-        applyAssignments(gameData, entry, e, assignments);
+        return e.mode() == DivisionMode.CHOSEN ? chosenAssignments(entry) : evenAssignments(gameData, entry, e);
     }
 
     private void applyAssignments(
@@ -67,6 +72,7 @@ public class DistributeCountersAmongTargetsEffectHandler implements NormalEffect
             DistributeCountersAmongTargetsEffect e,
             Map<UUID, Integer> assignments) {
         List<UUID> boundTargets = entry.targetsForBoundEffectGroup(e);
+        List<ChoiceContext.PlannedCounters> placements = new ArrayList<>();
         for (Map.Entry<UUID, Integer> assignment : assignments.entrySet()) {
             if (boundTargets != null && !entry.isTargetIdsFromAssignments()
                     && (!boundTargets.contains(assignment.getKey())
@@ -91,30 +97,44 @@ public class DistributeCountersAmongTargetsEffectHandler implements NormalEffect
                             .withSourceControllerId(entry.getControllerId()))) {
                 continue;
             }
-            int placed = 0;
-            if (e.separateInstructions()) {
-                for (int counter = 0; counter < assignment.getValue(); counter++) {
-                    placed += permanentCounterSupport.placeCounterOnPermanent(
-                            gameData, entry, target, e.counterType(), 1);
-                }
-            } else {
-                placed = permanentCounterSupport.placeCounterOnPermanent(
-                        gameData, entry, target, e.counterType(), assignment.getValue());
+            placements.add(new ChoiceContext.PlannedCounters(target.getId(), e.counterType(), assignment.getValue(),
+                    entry.getControllerId()));
+        }
+        if (e.separateInstructions()) {
+            // Each counter is a placement of its own, whose replacements apply to it alone.
+            List<CardEffect> steps = new ArrayList<>();
+            for (ChoiceContext.PlannedCounters placement : placements) {
+                steps.addAll(Collections.nCopies(placement.count(),
+                        new PutCountersEffect(Subjects.named(placement.recipientId()), e.counterType(), 1)));
             }
-            if (e.removeAtNextCleanup() && placed > 0) {
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, steps);
+        } else if (e.removeAtNextCleanup() || e.removeAtNextEndStep()) {
+            simultaneousCounterSupport.putThenGoOn(gameData, entry, placements, e);
+        } else {
+            simultaneousCounterSupport.put(gameData, entry, placements);
+        }
+    }
+
+    /** Makes the delayed triggers that remove the counters put on each target. */
+    @Override
+    public void goOnAfterCounters(GameData gameData, StackEntry entry, AfterCountersPutEffect step) {
+        var e = (DistributeCountersAmongTargetsEffect) step.effect();
+        Map<UUID, Integer> assignments = assignments(gameData, entry, e);
+        step.counters().forEach((targetId, placed) -> {
+            if (e.removeAtNextCleanup()) {
                 gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
                         Triggers.cleanup(), entry.getControllerId(), entry.getCard(), entry.getSourcePermanentId(),
-                        target.getId(), RemoveCountersEffect.fromTarget(e.counterType(), placed)));
+                        targetId, RemoveCountersEffect.fromTarget(e.counterType(), placed)));
             }
-            if (e.removeAtNextEndStep() && placed > 0) {
+            if (e.removeAtNextEndStep()) {
                 // The removal amount is the amount assigned to this target, not the number placed, so a
                 // doubled placement still removes only the assigned counters.
                 gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
                         Triggers.endStep(ActivePlayer.ANY), entry.getControllerId(), entry.getCard(),
-                        entry.getSourcePermanentId(), target.getId(),
-                        RemoveCountersEffect.fromTarget(e.counterType(), assignment.getValue())));
+                        entry.getSourcePermanentId(), targetId,
+                        RemoveCountersEffect.fromTarget(e.counterType(), assignments.get(targetId))));
             }
-        }
+        });
     }
 
     private boolean isLegalTarget(GameData gameData, StackEntry entry,

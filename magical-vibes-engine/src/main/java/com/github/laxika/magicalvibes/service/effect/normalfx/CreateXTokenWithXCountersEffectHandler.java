@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import java.util.ArrayList;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -7,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -22,7 +25,7 @@ import java.util.UUID;
 public class CreateXTokenWithXCountersEffectHandler implements NormalEffectHandlerBean {
 
     private final PermanentControlSupport permanentControlSupport;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
     private final SubjectResolutionService subjectResolutionService;
@@ -35,6 +38,8 @@ public class CreateXTokenWithXCountersEffectHandler implements NormalEffectHandl
     /**
      * Creates the blueprint's tokens with X counters. The player its token controller names creates them ("its controller
      * incubates X" after an exile: {@code forController(controllerOf(target()))}), the effect's controller by default.
+     * Each of several creators' tokens and counters are a step of their own, because the counters may wait for the order
+     * of their replacements (CR 616.1).
      */
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
@@ -48,20 +53,22 @@ public class CreateXTokenWithXCountersEffectHandler implements NormalEffectHandl
         List<UUID> creators = e.tokenTemplate().tokenController() instanceof PlayerSubject.You
                 ? List.of(entry.getControllerId())
                 : subjectResolutionService.players(gameData, entry, e, e.tokenTemplate().tokenController());
-        // Resolved again once a creator has ordered their replacements: it goes on with that creator, whose ordered
-        // tokens are created now, so those before them don't create again.
-        UUID orderingCreator = PermanentControlSupport.resumedTokenCreator(gameData);
-        int first = orderingCreator == null ? 0 : Math.max(0, creators.indexOf(orderingCreator));
-        for (UUID creatorId : creators.subList(first, creators.size())) {
-            if (!createFor(gameData, entry, e, source, creatorId)) {
-                return;
-            }
+        if (creators.size() > 1) {
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, creators.stream()
+                    .<CardEffect>map(creatorId -> new CreateXTokenWithXCountersEffect(
+                            e.tokenTemplate().forController(Subjects.player(creatorId)), e.counterAmount(),
+                            e.counterType(), e.entersWithCounters()))
+                    .toList());
+        } else if (!creators.isEmpty()) {
+            // Resolved again once the creator has ordered their replacements: the tokens they ordered are created now.
+            PermanentControlSupport.resumedTokenCreator(gameData);
+            createFor(gameData, entry, e, source, creators.getFirst());
         }
     }
 
-    /** Creates {@code creatorId}'s tokens; false when the creation waits for its creator's replacement order. */
-    private boolean createFor(GameData gameData, StackEntry entry, CreateXTokenWithXCountersEffect e,
-                              Permanent source, UUID creatorId) {
+    /** Creates {@code creatorId}'s tokens, unless the creation waits for its creator's replacement order. */
+    private void createFor(GameData gameData, StackEntry entry, CreateXTokenWithXCountersEffect e,
+                           Permanent source, UUID creatorId) {
         if (e.entersWithCounters() && e.counterType() == CounterType.PLUS_ONE_PLUS_ONE) {
             int entryCounters = Math.max(0, amountEvaluationService.evaluate(
                     gameData, e.counterAmount(), AmountContext.forStackEntry(entry, source)));
@@ -70,15 +77,15 @@ public class CreateXTokenWithXCountersEffectHandler implements NormalEffectHandl
                     e.tokenTemplate().withInitialPlusOnePlusOneCounters(entryCounters),
                     entry.getCard().getSetCode());
             if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
-                return false;
+                return;
             }
             entry.getCreatedPermanentIds().addAll(enteredIds);
-            return true;
+            return;
         }
         List<UUID> createdIds = permanentControlSupport.applyCreateToken(
                 gameData, creatorId, e.tokenTemplate(), entry.getCard().getSetCode());
         if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
-            return false;
+            return;
         }
         entry.getCreatedPermanentIds().addAll(createdIds);
         // The token is created before X is counted, so a count of the controller's permanents
@@ -86,17 +93,18 @@ public class CreateXTokenWithXCountersEffectHandler implements NormalEffectHandl
         int counterAmount = Math.max(0, amountEvaluationService.evaluate(
                 gameData, e.counterAmount(), AmountContext.forStackEntry(entry, source)));
         if (counterAmount == 0 || createdIds.isEmpty()) {
-            return true;
+            return;
         }
+        List<ChoiceContext.PlannedCounters> placements = new ArrayList<>();
 
         for (UUID tokenId : createdIds) {
             Permanent token = gameQueryService.findPermanentById(gameData, tokenId);
             if (token == null || gameQueryService.cantHaveCounters(gameData, token)) {
                 continue;
             }
-            permanentCounterSupport.placeCounterOnPermanent(
-                    gameData, entry, token, e.counterType(), counterAmount);
+            placements.add(new ChoiceContext.PlannedCounters(tokenId, e.counterType(), counterAmount,
+                    entry.getControllerId()));
         }
-        return true;
+        simultaneousCounterSupport.put(gameData, entry, placements);
     }
 }

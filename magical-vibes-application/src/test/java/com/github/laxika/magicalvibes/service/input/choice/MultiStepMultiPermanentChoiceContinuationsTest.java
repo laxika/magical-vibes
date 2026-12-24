@@ -39,6 +39,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.PutMatchingPermane
 import com.github.laxika.magicalvibes.service.effect.normalfx.RagingRiverEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RaidingPartyEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SeparateIntoPilesEffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.VoteEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.WhimsOfTheFatesEffectHandler;
@@ -690,17 +691,17 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
     class TurnSteps {
 
         private PredicateEvaluationService predicateEvaluationService;
-        private PermanentCounterSupport permanentCounterSupport;
+        private SimultaneousCounterSupport simultaneousCounterSupport;
         private TurnProgressionService turnProgressionService;
         private TurnStepMultiChoiceContinuation continuation;
 
         @BeforeEach
         void setUp() {
             predicateEvaluationService = mock(PredicateEvaluationService.class);
-            permanentCounterSupport = mock(PermanentCounterSupport.class);
+            simultaneousCounterSupport = mock(SimultaneousCounterSupport.class);
             turnProgressionService = mock(TurnProgressionService.class);
             continuation = new TurnStepMultiChoiceContinuation(gameQueryService, gameLogService,
-                    predicateEvaluationService, permanentRemovalService, permanentCounterSupport,
+                    predicateEvaluationService, permanentRemovalService, simultaneousCounterSupport,
                     mock(TapUntapSupport.class), turnProgressionService, provider(mock(ManaSpendRules.class)),
                     provider(mock(ResolutionCostPaymentService.class)));
         }
@@ -754,7 +755,8 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
                     List.of(token.getId()));
 
             verify(permanentRemovalService).removePermanentToExile(gameData, token);
-            verify(permanentCounterSupport).applyPlusOnePlusOneCounters(gameData, null, tetravus, 1);
+            verify(simultaneousCounterSupport).putOn(gameData, null, tetravus, CounterType.PLUS_ONE_PLUS_ONE, 1,
+                    alice.getId());
             assertThat(gameData.sourceCreatedTokens.get(tetravus.getId())).isEmpty();
             assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES);
         }

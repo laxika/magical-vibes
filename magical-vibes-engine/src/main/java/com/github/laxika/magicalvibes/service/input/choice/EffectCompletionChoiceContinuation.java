@@ -145,7 +145,7 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
             case PermanentChoiceContext.AttachSacrificedEquipmentToTarget ctx ->
                     sacrificedEquipmentSupport.attachChosenEquipment(gameData, chosenId, ctx);
             case PermanentChoiceContext.PutCounterOnEitherTarget ctx ->
-                    putCounterOnEitherTargetEffectHandler.continueCounterPlacement(gameData, chosenId, ctx);
+                    putCounterOnEitherTargetEffectHandler.completeChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.AttachTargetAuraToAnotherPermanentOfSameType ctx ->
                     attachTargetAuraHandler.attachChosen(gameData, chosenId, ctx);
             // Records the permanent the player chose to sacrifice without sacrificing it yet; the paused trigger

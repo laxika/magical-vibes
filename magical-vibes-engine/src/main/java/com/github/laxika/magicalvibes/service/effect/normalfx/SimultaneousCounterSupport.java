@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.AfterCountersPutEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -87,6 +89,36 @@ public class SimultaneousCounterSupport {
                         Map.of(permanent.getId(), happened)));
     }
 
+    /**
+     * {@link #put(GameData, StackEntry, List)} for an {@code effect} that goes on with the counters it put: once they
+     * are on, its handler's {@link GoesOnAfterCounters#goOnAfterCounters} is {@code entry}'s next instruction, also
+     * when no counter was put.
+     */
+    public void putThenGoOn(GameData gameData, StackEntry entry, List<ChoiceContext.PlannedCounters> placements,
+                            CardEffect effect) {
+        put(gameData, placements,
+                new ChoiceContext.AfterPlannedCounters.Resolution(entry, Map.of(), Map.of(), effect));
+    }
+
+    /**
+     * {@link #putOn(GameData, StackEntry, Permanent, CounterType, int, UUID)} for the choice {@code answered}, one of
+     * several its effect asks: returns {@code false} when the counters wait for a replacement order, whose answer goes
+     * on with the next choice.
+     */
+    public boolean putOnBeforeNextChoice(GameData gameData, StackEntry entry, Permanent permanent, CounterType type,
+                                         int count, UUID placerId, ChoiceContext answered) {
+        Optional<List<ChoiceContext.PlannedCounters>> counters = plannedCounterReplacementSupport.applyReplacements(
+                gameData, List.of(new ChoiceContext.PlannedCounters(permanent.getId(), type, count, placerId)),
+                new ChoiceContext.AfterPlannedCounters.NextCounterChoice(entry, answered));
+        counters.ifPresent(replaced -> putReplaced(gameData, entry, replaced));
+        return counters.isPresent();
+    }
+
+    /** Puts {@code counters}, whose replacements have applied, for {@code entry}, which nothing else waits for. */
+    public void putReplaced(GameData gameData, StackEntry entry, List<ChoiceContext.PlannedCounters> counters) {
+        putReplaced(gameData, new ChoiceContext.AfterPlannedCounters.Resolution(entry, Map.of(), Map.of()), counters);
+    }
+
     private boolean put(GameData gameData, List<ChoiceContext.PlannedCounters> placements,
                         ChoiceContext.AfterPlannedCounters.Resolution then) {
         Optional<List<ChoiceContext.PlannedCounters>> counters =
@@ -116,5 +148,21 @@ public class SimultaneousCounterSupport {
                         gameQueryService.findPermanentController(gameData, permanentId), null, 1));
             }
         });
+        if (then.rest() != null) {
+            insertNext(gameData, entry, List.of(new AfterCountersPutEffect(then.rest(), putOn)));
+        }
+    }
+
+    /**
+     * Makes {@code steps} the next instructions of {@code entry}: after the one it is resolving, or, while it waits for
+     * the answer being given now, where it resumes.
+     */
+    private static void insertNext(GameData gameData, StackEntry entry, List<CardEffect> steps) {
+        StackEntry parked = gameData.pendingEffectResolutionEntry;
+        if (gameData.resolvingEntry != entry && parked != null) {
+            parked.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, steps);
+        } else {
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, steps);
+        }
     }
 }

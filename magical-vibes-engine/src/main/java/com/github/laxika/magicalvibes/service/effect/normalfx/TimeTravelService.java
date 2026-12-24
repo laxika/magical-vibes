@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.TimeTravelEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
@@ -23,21 +24,26 @@ public class TimeTravelService {
 
     private final GameQueryService gameQueryService;
     private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final RemoveTimeCounterFromExiledCardEffectHandler removeTimeCounterHandler;
     private final PlayerInputService playerInputService;
 
     public void begin(GameData gameData, StackEntry entry, int times) {
         List<ChoiceContext.TimeTravelTarget> targets = eligibleTargets(gameData, entry.getControllerId());
         if (!targets.isEmpty()) {
-            beginChoice(gameData, entry.getControllerId(), entry.getCard().getName(), targets, 0, times,
-                    List.of());
+            if (times > 1) {
+                // Each time travel is an instruction of its own, begun once the counters of the one before are on.
+                entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1,
+                        List.of(new TimeTravelEffect(times - 1)));
+            }
+            beginChoice(gameData, entry.getControllerId(), entry.getCard().getName(), targets, 0, List.of());
         }
     }
 
     /**
      * Records the answered action ({@link ChoiceContext.TimeTravelActionChoice#OPTIONS}) for the current object and
-     * asks about the next one; after the last, every chosen counter change is made, and the next time travel of a
-     * repeated one begins. The answer's prompt is already cleared.
+     * asks about the next one; after the last, every chosen counter change is made, the counters added once their
+     * replacements are ordered (CR 616.1). The answer's prompt is already cleared.
      *
      * @return whether another object's action is asked
      */
@@ -50,34 +56,26 @@ public class TimeTravelService {
         int nextTargetIndex = context.targetIndex() + 1;
         if (nextTargetIndex < context.targets().size()) {
             beginChoice(gameData, context.controllerId(), context.sourceCardName(), context.targets(),
-                    nextTargetIndex, context.remainingTravels(), choices);
+                    nextTargetIndex, choices);
             return true;
         }
 
         // CR 701.56a: time travel chooses every object first and then adds or removes its counter, so
         // all of this event's counter changes happen together once the last decision is made.
+        List<ChoiceContext.PlannedCounters> added = new ArrayList<>();
         for (ChoiceContext.TimeTravelTargetChoice made : choices) {
-            applyChoice(gameData, made.choice(), made.target(), context.controllerId());
+            applyChoice(gameData, made.choice(), made.target(), context.controllerId(), added);
         }
-
-        if (context.remainingTravels() > 1) {
-            List<ChoiceContext.TimeTravelTarget> nextTargets = eligibleTargets(gameData, context.controllerId());
-            if (!nextTargets.isEmpty()) {
-                beginChoice(gameData, context.controllerId(), context.sourceCardName(), nextTargets,
-                        0, context.remainingTravels() - 1, List.of());
-                return true;
-            }
-        }
+        simultaneousCounterSupport.put(gameData, gameData.pendingEffectResolutionEntry, added);
         return false;
     }
 
     private void beginChoice(GameData gameData, UUID controllerId, String sourceCardName,
                              List<ChoiceContext.TimeTravelTarget> targets, int targetIndex,
-                             int remainingTravels,
                              List<ChoiceContext.TimeTravelTargetChoice> choicesSoFar) {
         playerInputService.beginTimeTravelChoice(gameData,
                 new ChoiceContext.TimeTravelActionChoice(
-                        controllerId, sourceCardName, targets, targetIndex, remainingTravels, choicesSoFar));
+                        controllerId, sourceCardName, targets, targetIndex, choicesSoFar));
     }
 
     private List<ChoiceContext.TimeTravelTarget> eligibleTargets(GameData gameData, UUID controllerId) {
@@ -100,9 +98,9 @@ public class TimeTravelService {
         return targets;
     }
 
-    private void applyChoice(GameData gameData, String choice,
-                             ChoiceContext.TimeTravelTarget selected, UUID controllerId) {
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
+    /** Makes one chosen change, or for a counter added to a permanent lists it in {@code added}, to be put at once. */
+    private void applyChoice(GameData gameData, String choice, ChoiceContext.TimeTravelTarget selected,
+                             UUID controllerId, List<ChoiceContext.PlannedCounters> added) {
         if (selected.zone() == Zone.EXILE) {
             ExiledCardEntry exiled = gameData.findExiledCard(selected.id());
             if (exiled == null || exiled.faceDown() || !Objects.equals(exiled.ownerId(), controllerId)
@@ -126,8 +124,8 @@ public class TimeTravelService {
         }
         if (ChoiceContext.TimeTravelActionChoice.ADD.equals(choice)) {
             if (permanent.getCounterCount(com.github.laxika.magicalvibes.model.CounterType.TIME) > 0) {
-                permanentCounterSupport.placeCounterOnPermanent(gameData, entry, permanent,
-                        com.github.laxika.magicalvibes.model.CounterType.TIME, 1);
+                added.add(new ChoiceContext.PlannedCounters(permanent.getId(),
+                        com.github.laxika.magicalvibes.model.CounterType.TIME, 1, controllerId));
             }
         } else if (permanent.getCounterCount(com.github.laxika.magicalvibes.model.CounterType.TIME) > 0) {
             permanentCounterSupport.removeCountersFromPermanent(gameData, permanent,

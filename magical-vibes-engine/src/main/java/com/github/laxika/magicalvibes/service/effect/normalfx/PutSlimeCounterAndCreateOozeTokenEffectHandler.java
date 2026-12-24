@@ -25,9 +25,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class PutSlimeCounterAndCreateOozeTokenEffectHandler implements NormalEffectHandlerBean {
 
-    private final PermanentControlSupport permanentControlSupport;
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -46,7 +45,7 @@ public class PutSlimeCounterAndCreateOozeTokenEffectHandler implements NormalEff
         if (source == null) {
             log.info("Game {} - Gutter Grime no longer on battlefield, no slime counter is placed", gameData.id);
         } else {
-            permanentCounterSupport.placeCounterOnPermanent(gameData, entry, source, CounterType.SLIME, 1);
+            simultaneousCounterSupport.putOn(gameData, entry, source, CounterType.SLIME, 1);
         }
 
         // Create a 0/0 green Ooze token with a CDA linking to this Gutter Grime
@@ -57,6 +56,7 @@ public class PutSlimeCounterAndCreateOozeTokenEffectHandler implements NormalEff
                 Set.of(), Set.of(),
                 List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(slimeOnGrime, slimeOnGrime)))
         );
-        permanentControlSupport.applyCreateToken(gameData, entry.getControllerId(), tokenEffect, entry.getCard().getSetCode());
+        // The token comes after the counter, whose replacements the source's controller may order first (CR 616.1).
+        entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(tokenEffect));
     }
 }
