@@ -12,7 +12,4 @@ public sealed interface RulesEvent
         permits ActionEvent, AttachmentEvent, AttackEvent, BlockEvent, CombatDamageStepEvent, ControlChangeEvent,
         CounterChangeEvent, CrewEvent, DamageDealtEvent, DamageRecord, DayNightEvent, EntryCausedTriggerEvent, LibraryEvent, LifeEvent,
         PermanentChangeEvent, RoomEvent, SagaEvent, SpellEvent, StepEvent, TapEvent, TargetEvent, TurnEvent, ZoneChangeEvent {
-
-    /** A copy that shares nothing mutable with this event, for simulation copies of the game. */
-    RulesEvent deepCopy();
 }

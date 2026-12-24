@@ -31,11 +31,6 @@ public sealed interface LibraryEvent extends RulesEvent {
         public Drew {
             Objects.requireNonNull(playerId, "playerId");
         }
-
-        @Override
-        public Drew deepCopy() {
-            return this;
-        }
     }
 
     /**
@@ -48,11 +43,6 @@ public sealed interface LibraryEvent extends RulesEvent {
             Objects.requireNonNull(playerId, "playerId");
             Objects.requireNonNull(source, "source");
             Objects.requireNonNull(card, "card");
-        }
-
-        @Override
-        public RevealedDrawnCard deepCopy() {
-            return new RevealedDrawnCard(playerId, new Permanent(source), card);
         }
     }
 
@@ -78,11 +68,6 @@ public sealed interface LibraryEvent extends RulesEvent {
         public Discarded {
             Objects.requireNonNull(playerId, "playerId");
         }
-
-        @Override
-        public Discarded deepCopy() {
-            return this;
-        }
     }
 
     /** {@code playerId} discarded {@code cards} at once, one discard event of one or more cards. */
@@ -91,11 +76,6 @@ public sealed interface LibraryEvent extends RulesEvent {
         public DiscardedCards {
             Objects.requireNonNull(playerId, "playerId");
             cards = List.copyOf(cards);
-        }
-
-        @Override
-        public DiscardedCards deepCopy() {
-            return this;
         }
     }
 
@@ -120,11 +100,6 @@ public sealed interface LibraryEvent extends RulesEvent {
         public Cycled(UUID playerId, Card card) {
             this(playerId, card, 0, null, null);
         }
-
-        @Override
-        public Cycled deepCopy() {
-            return this;
-        }
     }
 
     /**
@@ -138,11 +113,6 @@ public sealed interface LibraryEvent extends RulesEvent {
         public Scried {
             Objects.requireNonNull(playerId, "playerId");
         }
-
-        @Override
-        public Scried deepCopy() {
-            return this;
-        }
     }
 
     /** {@code playerId} surveilled, for the first time this turn when {@code firstThisTurn}. */
@@ -151,11 +121,6 @@ public sealed interface LibraryEvent extends RulesEvent {
         public Surveilled {
             Objects.requireNonNull(playerId, "playerId");
         }
-
-        @Override
-        public Surveilled deepCopy() {
-            return this;
-        }
     }
 
     /** {@code playerId} searched their library. */
@@ -163,11 +128,6 @@ public sealed interface LibraryEvent extends RulesEvent {
 
         public Searched {
             Objects.requireNonNull(playerId, "playerId");
-        }
-
-        @Override
-        public Searched deepCopy() {
-            return this;
         }
     }
 
@@ -181,11 +141,6 @@ public sealed interface LibraryEvent extends RulesEvent {
 
         public Shuffled {
             Objects.requireNonNull(playerId, "playerId");
-        }
-
-        @Override
-        public Shuffled deepCopy() {
-            return this;
         }
     }
 

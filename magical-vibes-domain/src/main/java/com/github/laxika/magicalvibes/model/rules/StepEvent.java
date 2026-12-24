@@ -18,9 +18,4 @@ public record StepEvent(StepTrigger.Moment moment, UUID activePlayerId) implemen
         Objects.requireNonNull(moment, "moment");
         Objects.requireNonNull(activePlayerId, "activePlayerId");
     }
-
-    @Override
-    public StepEvent deepCopy() {
-        return this;
-    }
 }

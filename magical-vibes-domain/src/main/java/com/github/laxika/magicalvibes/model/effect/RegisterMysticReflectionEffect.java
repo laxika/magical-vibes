@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardSupertype;
+import com.github.laxika.magicalvibes.model.InCopies;
 import com.github.laxika.magicalvibes.model.PendingMysticReflection;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
@@ -15,6 +16,7 @@ import java.util.List;
  *
  * @param reflection the replacement the resolution recorded; {@code null} on the card's own copy
  */
+@InCopies(InCopies.Treatment.COPIED)
 public record RegisterMysticReflectionEffect(PendingMysticReflection reflection) implements CardEffect {
 
     public RegisterMysticReflectionEffect() {

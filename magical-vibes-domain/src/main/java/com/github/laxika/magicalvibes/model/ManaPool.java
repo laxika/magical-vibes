@@ -21,6 +21,7 @@ import java.util.function.Predicate;
  * {@link #getRestrictedMana}, {@link #getSourceMana} and {@link #getRiderMana}, or any unit with {@link #count}.
  * Costs are paid from it through {@link ManaCost}, which spends the units its {@link ManaPaymentSolver} picks.
  */
+@InCopies(InCopies.Treatment.COPIED)
 public class ManaPool {
 
     /** The mana units in this pool, each with its restriction, riders, provenance and expiry. */
@@ -39,31 +40,31 @@ public class ManaPool {
     /** Traits whose mana the payment in progress spends last, keeping it for a later part of the cost. */
     private final EnumSet<ManaSourceTrait> keptTraits = EnumSet.noneOf(ManaSourceTrait.class);
     /** The spend logs open on this pool, innermost last; every spent unit is recorded in each. */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Only open during one payment, which takes no copy.")
     private final List<SpendLog> openSpendLogs = new ArrayList<>();
     /**
      * The productions open on this pool ({@link #producing}), innermost last: every unit added while one is open is
      * added as each makes it. A production is open only while its ability resolves synchronously, never across a
      * prompt, so a simulation copy never holds one.
      */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT,
+            why = "Only open while one mana ability resolves, which takes no copy.")
     private final List<ManaProduction> openProductions = new ArrayList<>();
 
     public ManaPool() {
         units = new ManaUnitStore();
     }
 
+    /** A pool of its own with the mana that is in {@code source}. */
+    public ManaPool(ManaPool source) {
+        this();
+        StateCopier.fill(ManaPool.class, source, this);
+    }
+
     /** Merges mana with its restrictions, original sources and associated effects (CR 106.13). */
     public void addManaFrom(ManaPool source) {
         if (source == this) return;
         units.addAll(source.units);
-    }
-
-    /** Copy constructor for deep-copying game state during AI simulation. */
-    public ManaPool(ManaPool source) {
-        units = new ManaUnitStore(source.units);
-        keptTraits.addAll(source.keptTraits);
-        spentCopyRiderMana.putAll(source.spentCopyRiderMana);
-        source.spentSpellRiderMana.forEach((spellId, spent) ->
-                spentSpellRiderMana.put(spellId, new LinkedHashMap<>(spent)));
     }
 
     public void add(ManaColor color) {

@@ -52,11 +52,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      */
     record TargetPlayerGraveyardCardsTrigger(Card sourceCard, UUID controllerId, StackEntry record,
                                              com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect choice)
-            implements PermanentChoiceContext {
-        public TargetPlayerGraveyardCardsTrigger deepCopy() {
-            return new TargetPlayerGraveyardCardsTrigger(sourceCard, controllerId, new StackEntry(record), choice);
-        }
-    }
+            implements PermanentChoiceContext {}
 
     /**
      * {@code ChoosePermanentsEffect} of exactly one: the chosen permanent becomes the resolving entry's CHOOSE step.
@@ -159,11 +155,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             remaining = List.copyOf(remaining);
             ready = List.copyOf(ready);
             libraryRemainders = List.copyOf(libraryRemainders);
-        }
-        public AuraEntryBatchChoice deepCopy() {
-            return new AuraEntryBatchChoice(remaining.stream().map(BattlefieldEntryCard::deepCopy).toList(),
-                    ready.stream().map(BattlefieldEntryCard::deepCopy).toList(), choosingProtector, libraryRemainders,
-                    tokenEntry == null ? null : tokenEntry.deepCopy());
         }
     }
 
@@ -646,11 +637,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                     sourceGraveyardEntryVersion, triggerRecord);
         }
 
-        /** This choice with its own copy of its record, for a copy of the game. */
-        public AttackTriggerTarget withTriggerRecordCopy() {
-            return withTriggerRecord(triggerRecord == null ? null : new StackEntry(triggerRecord));
-        }
-
         /** This choice with {@code playerId} choosing its target ("any target of an opponent's choice"). */
         public AttackTriggerTarget withChoosingPlayer(UUID playerId) {
             return new AttackTriggerTarget(sourceCard, controllerId, effects, sourcePermanentId, playerId,
@@ -708,12 +694,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             implements PermanentChoiceContext {
         public PreparedTokenCopyAttachments {
             tokens = List.copyOf(tokens);
-        }
-
-        public PreparedTokenCopyAttachments deepCopy() {
-            return new PreparedTokenCopyAttachments(controllerId, new StackEntry(entry), copyEffect,
-                    tokens.stream().map(Permanent::new).toList(),
-                    choosingIndex, afterEntry);
         }
     }
 
@@ -859,10 +839,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
          * no choice: the entry the chosen modes go on the stack as carries what it records
          * ({@code StackEntry.carryTriggerRecord}).
          */
-        /** This choice with its own copy of its record, for a copy of the game. */
-        public TriggeredModalTrigger withTriggerRecordCopy() {
-            return withTriggerRecord(triggerRecord == null ? null : new StackEntry(triggerRecord));
-        }
 
         public TriggeredModalTrigger withTriggerRecord(StackEntry record) {
             return new TriggeredModalTrigger(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn,
@@ -999,26 +975,12 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      *  wrapping {@link com.github.laxika.magicalvibes.model.effect.MayEffect} so it reaches the stack.
      *  {@code triggerRecord} is the entry the stack door parked for the two targets. */
     record PucasMischiefOwnTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects, UUID sourcePermanentId,
-                                  StackEntry triggerRecord) implements PermanentChoiceContext {
-
-        /** This choice with its own copy of its record, for a copy of the game. */
-        public PucasMischiefOwnTarget withTriggerRecordCopy() {
-            return new PucasMischiefOwnTarget(sourceCard, controllerId, effects, sourcePermanentId,
-                    triggerRecord == null ? null : new StackEntry(triggerRecord));
-        }
-    }
+                                  StackEntry triggerRecord) implements PermanentChoiceContext {}
 
     /** Puca's Mischief step 2: choose the opponent's nonland permanent (mana value &le; {@code ownTargetId}'s);
      *  {@code triggerRecord} is the entry the stack door parked, which this answer finishes. */
     record PucasMischiefOpponentTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects, UUID sourcePermanentId,
-                                       UUID ownTargetId, StackEntry triggerRecord) implements PermanentChoiceContext {
-
-        /** This choice with its own copy of its record, for a copy of the game. */
-        public PucasMischiefOpponentTarget withTriggerRecordCopy() {
-            return new PucasMischiefOpponentTarget(sourceCard, controllerId, effects, sourcePermanentId, ownTargetId,
-                    triggerRecord == null ? null : new StackEntry(triggerRecord));
-        }
-    }
+                                       UUID ownTargetId, StackEntry triggerRecord) implements PermanentChoiceContext {}
 
     record DayNightTransformAttachment(UUID permanentId, UUID controllerId) implements PermanentChoiceContext {}
 
@@ -1385,15 +1347,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                     currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
                     repeatedAdditionalCosts, resumePendingMayResolution, triggeringCardId,
                     triggeringPermanentId, eventValue, planarSource, stateTriggerEffectIndex, triggerRecord,
-                    groupCandidates);
-        }
-
-        public ETBTokenMultiTargetTrigger copyPlanarSnapshot() {
-            return planarSource == null ? this : new ETBTokenMultiTargetTrigger(
-                    sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumePendingMayResolution, triggeringCardId,
-                    triggeringPermanentId, eventValue, planarSource.copy(), stateTriggerEffectIndex, triggerRecord,
                     groupCandidates);
         }
 

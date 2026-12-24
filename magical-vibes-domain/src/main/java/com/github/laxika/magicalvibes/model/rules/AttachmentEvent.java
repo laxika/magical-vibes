@@ -20,11 +20,6 @@ public sealed interface AttachmentEvent extends RulesEvent {
         public AuraAttached {
             Objects.requireNonNull(aura, "aura");
         }
-
-        @Override
-        public AuraAttached deepCopy() {
-            return new AuraAttached(new Permanent(aura), attachedToId);
-        }
     }
 
     /**
@@ -37,11 +32,6 @@ public sealed interface AttachmentEvent extends RulesEvent {
             Objects.requireNonNull(equipment, "equipment");
             Objects.requireNonNull(equippedId, "equippedId");
             Objects.requireNonNull(controllerId, "controllerId");
-        }
-
-        @Override
-        public EquipmentAttached deepCopy() {
-            return new EquipmentAttached(new Permanent(equipment), equippedId, controllerId);
         }
     }
 
@@ -56,11 +46,6 @@ public sealed interface AttachmentEvent extends RulesEvent {
             Objects.requireNonNull(equipment, "equipment");
             Objects.requireNonNull(unattachedFromId, "unattachedFromId");
             Objects.requireNonNull(controllerId, "controllerId");
-        }
-
-        @Override
-        public EquipmentUnattached deepCopy() {
-            return new EquipmentUnattached(new Permanent(equipment), unattachedFromId, controllerId);
         }
     }
 }

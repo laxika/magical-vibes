@@ -15,9 +15,4 @@ public record DayNightEvent(DayNight previous, DayNight current) implements Rule
         Objects.requireNonNull(previous, "previous");
         Objects.requireNonNull(current, "current");
     }
-
-    @Override
-    public DayNightEvent deepCopy() {
-        return this;
-    }
 }

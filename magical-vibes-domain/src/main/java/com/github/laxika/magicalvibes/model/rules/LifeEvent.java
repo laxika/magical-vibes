@@ -30,11 +30,6 @@ public sealed interface LifeEvent extends RulesEvent {
         public Gained {
             Objects.requireNonNull(playerId, "playerId");
         }
-
-        @Override
-        public Gained deepCopy() {
-            return this;
-        }
     }
 
     /** {@code playerId} lost {@code amount} life, by damage or otherwise (CR 120.3a). */
@@ -43,11 +38,6 @@ public sealed interface LifeEvent extends RulesEvent {
         public Lost {
             Objects.requireNonNull(playerId, "playerId");
         }
-
-        @Override
-        public Lost deepCopy() {
-            return this;
-        }
     }
 
     /** {@code playerId} paid {@code amount} life (CR 119.4). */
@@ -55,11 +45,6 @@ public sealed interface LifeEvent extends RulesEvent {
 
         public Paid {
             Objects.requireNonNull(playerId, "playerId");
-        }
-
-        @Override
-        public Paid deepCopy() {
-            return this;
         }
     }
 
@@ -71,11 +56,6 @@ public sealed interface LifeEvent extends RulesEvent {
 
         public LossCanceled {
             Objects.requireNonNull(playerId, "playerId");
-        }
-
-        @Override
-        public LossCanceled deepCopy() {
-            return this;
         }
     }
 }

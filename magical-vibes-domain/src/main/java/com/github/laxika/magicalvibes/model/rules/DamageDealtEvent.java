@@ -9,7 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.function.UnaryOperator;
 
 /**
  * Damage was dealt (CR 120.1, 120.2), or damage to a player was prevented (CR 615.1): the events the damage abilities
@@ -30,11 +29,6 @@ public sealed interface DamageDealtEvent extends RulesEvent {
         RECIPIENT,
         /** One source's share of damage dealt at once: the abilities that see that source deal it. */
         SOURCE
-    }
-
-    /** This event with {@code map} applied to the permanents it names, for a copy of the game. */
-    default DamageDealtEvent mapPermanents(UnaryOperator<Permanent> map) {
-        return this;
     }
 
     /**
@@ -65,23 +59,10 @@ public sealed interface DamageDealtEvent extends RulesEvent {
             Objects.requireNonNull(part, "part");
         }
 
-        @Override
-        public ToPermanent mapPermanents(UnaryOperator<Permanent> map) {
-            return new ToPermanent(map.apply(target), damage, entry, sourceControllerId, sourceCard, sourceId,
-                    dealer == null ? null : map.apply(dealer),
-                    reflectionSource == null ? null : map.apply(reflectionSource), damagedCreatureControllerId,
-                    targetControllerId, excessDamage, noncombat, part);
-        }
-
         /** This damage as {@code newPart} of damage dealt at once. */
         public ToPermanent withPart(Part newPart) {
             return new ToPermanent(target, damage, entry, sourceControllerId, sourceCard, sourceId, dealer,
                     reflectionSource, damagedCreatureControllerId, targetControllerId, excessDamage, noncombat, newPart);
-        }
-
-        @Override
-        public ToPermanent deepCopy() {
-            return this;
         }
     }
 
@@ -113,23 +94,10 @@ public sealed interface DamageDealtEvent extends RulesEvent {
             Objects.requireNonNull(part, "part");
         }
 
-        @Override
-        public ToPlayer mapPermanents(UnaryOperator<Permanent> map) {
-            return new ToPlayer(playerId, damage, entry, source, sourceControllerId, sourceId,
-                    creatureSource == null ? null : map.apply(creatureSource),
-                    opponentDealer == null ? null : map.apply(opponentDealer),
-                    dealingPermanent == null ? null : map.apply(dealingPermanent), dealingControllerId, part);
-        }
-
         /** This damage as {@code newPart} of damage dealt at once. */
         public ToPlayer withPart(Part newPart) {
             return new ToPlayer(playerId, damage, entry, source, sourceControllerId, sourceId, creatureSource,
                     opponentDealer, dealingPermanent, dealingControllerId, newPart);
-        }
-
-        @Override
-        public ToPlayer deepCopy() {
-            return this;
         }
     }
 
@@ -143,31 +111,14 @@ public sealed interface DamageDealtEvent extends RulesEvent {
         public SourcesDealtDamage {
             sources = new LinkedHashMap<>(sources);
         }
-
-        @Override
-        public SourcesDealtDamage deepCopy() {
-            return this;
-        }
     }
 
     /**
      * All the noncombat damage a permanent dealt in one damage event, to whatever it dealt it, for the "whenever
      * enchanted creature deals damage" abilities of the Auras attached to it (CR 603.2c).
      */
-    record DealtByCreature(Permanent creature, int damage) implements DamageDealtEvent {
-
-        @Override
-        public DealtByCreature deepCopy() {
-            return this;
-        }
-    }
+    record DealtByCreature(Permanent creature, int damage) implements DamageDealtEvent {}
 
     /** Damage that would have been dealt to {@code playerId} was prevented (CR 615.1). */
-    record PreventedToPlayer(UUID playerId, int amount) implements DamageDealtEvent {
-
-        @Override
-        public PreventedToPlayer deepCopy() {
-            return this;
-        }
-    }
+    record PreventedToPlayer(UUID playerId, int amount) implements DamageDealtEvent {}
 }

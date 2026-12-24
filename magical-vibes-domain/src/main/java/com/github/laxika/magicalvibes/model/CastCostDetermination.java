@@ -14,31 +14,32 @@ import java.util.function.Supplier;
  * the changes are locked in ({@link #lock()}): the cast made again reads them from here, whatever those abilities
  * changed (CR 601.2f, 601.2g). A change that wasn't asked for before the lock is read from the game.
  */
+@InCopies(InCopies.Treatment.COPIED)
 public final class CastCostDetermination {
 
     private final UUID castCardId;
-    private final Map<List<Object>, Object> changes;
+    @InCopies(value = InCopies.Treatment.ELEMENTS_SHARED, why = "What a cost was determined as never changes.")
+    private final Map<List<Object>, Object> changes = new HashMap<>();
     private final boolean locked;
 
     /** The cost changes of a cast of the card {@code castCardId}, none worked out yet. */
     public CastCostDetermination(UUID castCardId) {
-        this(castCardId, new HashMap<>(), false);
+        this(castCardId, false);
     }
 
-    private CastCostDetermination(UUID castCardId, Map<List<Object>, Object> changes, boolean locked) {
+    private CastCostDetermination(UUID castCardId, boolean locked) {
         this.castCardId = castCardId;
-        this.changes = changes;
         this.locked = locked;
     }
 
     /** These changes, locked in; an unlocked determination isn't changed. */
     public CastCostDetermination lock() {
-        return locked ? this : new CastCostDetermination(castCardId, Map.copyOf(changes), true);
-    }
-
-    /** These changes for a simulation copy of the game: locked-in changes are shared, as nothing changes them. */
-    public CastCostDetermination copy() {
-        return locked ? this : new CastCostDetermination(castCardId, new HashMap<>(changes), false);
+        if (locked) {
+            return this;
+        }
+        CastCostDetermination determined = new CastCostDetermination(castCardId, true);
+        determined.changes.putAll(changes);
+        return determined;
     }
 
     public boolean isLocked() {

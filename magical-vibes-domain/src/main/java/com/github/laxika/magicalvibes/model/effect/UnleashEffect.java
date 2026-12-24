@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
+import com.github.laxika.magicalvibes.model.InCopies;
 
 /**
  * The as-enters half of unleash: "You may have this permanent enter with an
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
  * it" — is not part of this effect: cards pair it with a STATIC
  * {@code CantAttackOrBlockUnlessEffect.block(NotCondition(SourceCounterThreshold(1, PLUS_ONE_PLUS_ONE)), …)}.
  */
+@InCopies(InCopies.Treatment.COPIED)
 public record UnleashEffect(BattlefieldEntryRequest entryRequest) implements CardEffect {
     public UnleashEffect() {
         this(null);

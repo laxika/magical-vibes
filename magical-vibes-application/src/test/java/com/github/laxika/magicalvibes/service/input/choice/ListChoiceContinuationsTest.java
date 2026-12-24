@@ -308,7 +308,6 @@ class ListChoiceContinuationsTest {
 
         @BeforeEach
         void stubRequest() {
-            when(request.deepCopy()).thenReturn(request);
             when(request.permanent()).thenReturn(permanent);
         }
 

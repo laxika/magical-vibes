@@ -103,10 +103,4 @@ public record DamageRecord(Source source, Recipient recipient, int amount, boole
     public boolean dealtBy(UUID sourceId) {
         return sourceId != null && sourceId.equals(source.id());
     }
-
-    /** This record itself: it is immutable, and the cards it holds are never changed. */
-    @Override
-    public DamageRecord deepCopy() {
-        return this;
-    }
 }

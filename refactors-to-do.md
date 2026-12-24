@@ -395,50 +395,6 @@ touched test classes by FQCN. Don't commit.
 
 ---
 
-## 92. `StackEntry`'s copy constructor drops 11 fields, and simulation copies are 1,650 hand-written lines
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (domain state)
-
-**Problem.** `GameData.simulationFrameCopy()` is about 1,170 lines. The `StackEntry` copy constructor plus
-`copyTriggerEventFrom` is 320 lines, the `Permanent` copy constructor 180, and `model/` has 127 more `deepCopy` /
-`copyForSimulation` methods. `SimulationCopyCompletenessTest` covers `GameData`, but only checks that a field's name
-appears in the copy body. No test covers the whole `StackEntry` or `Permanent` copy; `TriggerEventCopyCompletenessTest`
-checks only the `triggering*`, `event*` and `*AtTrigger` fields. The `StackEntry` copy constructor serves both the
-simulation copy and the rules copy (`copyForNewStackObject`). Dead fields are copied faithfully: `chosenSpellParity` and
-`pendingEachPlayerDrawUpToInitialCount` are never written; `combatDamageExemptPredicate` and
-`combatDamageExemptControllerId` are never set.
-
-**Why it matters.** The `StackEntry` copy constructor doesn't copy 11 fields (verified for the first five):
-- `madness`, `sourcePermanentControllerId`, `createdPermanentIds`, `tokenCopyXValue`, `amountsDeterminedOnce`
-- `artifactManaSplitSecond`, `resolvingEffectTargetGroup`, `deferredLibraryShuffleOwnerIds`,
-  `addedByReplacementPermanentIds`, `playersDealtDamageThisResolution`, `permanentsDealtDamageThisResolution`
-
-`resolvingEntry` and `pendingEffectResolutionEntry` are copied with `new StackEntry(...)`, so an AI copy taken mid-resolution
-loses "this resolution" state. For example, Gilt-Leaf Ambush pausing for its clash leaves the copy's `createdPermanentIds`
-empty, so in the simulation its tokens don't get deathtouch. Entry 81's Torment gap is the same class on `GameData`; commit
-`cda93b3de63` ("Carry the 24 fields simulationCopy silently dropped") was an earlier round.
-
-**Proposed direction.** First, field-level completeness tests for `StackEntry` and `Permanent` that fail on an uncopied
-field unless it is listed with a reason; fix the 11 gaps and delete the dead fields. Then split the simulation copy from
-the rules copy, which must not carry resolution state into a new stack object. Then replace the hand-written copies:
-group `GameData` state into sub-objects that copy themselves (combat damage, cast in progress, resolution in progress,
-turn structure), or use one reflective or annotated deep copy, as `restoreMutableStateFrom` already does. Estimated
-1,000+ lines removed in the last stage.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 92: close the StackEntry and Permanent copy gaps and shrink the hand-written simulation copy.
-Read AGENTS.md and agent-docs/ARCHITECTURE.md (simulation copies). Add field-level completeness tests for StackEntry's
-and Permanent's simulation copies modelled on SimulationCopyCompletenessTest but checking values, not names; fix every
-field they flag (madness, sourcePermanentControllerId, createdPermanentIds, … ) and delete the never-written GameData
-fields. Then propose how to separate the simulation copy from copyForNewStackObject and how to replace
-simulationFrameCopy's hand-written body (self-copying groups or a reflective copier), with a benchmark of AI copy cost;
-show me before doing that stage. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 93. Added steps and extra turns are still counter fields
 
 **Status:** open, partly done 2026-12-23 (added phases and Runed Terror's sequential phases are the list

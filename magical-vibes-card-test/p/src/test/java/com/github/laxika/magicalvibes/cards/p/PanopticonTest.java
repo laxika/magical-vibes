@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.model.*;
+import com.github.laxika.magicalvibes.model.StateCopier;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.planar.*;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -154,7 +155,7 @@ class PanopticonTest extends BaseCardTest {
 
     @Test
     void planarStateCopiesAreIndependent() {
-        var copy = gd.planechase.copy();
+        var copy = StateCopier.copyOf(gd.planechase);
         copy.deck.clear();
         copy.faceUp.getFirst().getCounters().put(CounterType.CHARGE, 2);
         assertThat(gd.planechase.deck).hasSize(19);

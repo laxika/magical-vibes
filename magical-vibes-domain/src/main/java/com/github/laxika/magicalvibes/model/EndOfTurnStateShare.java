@@ -24,7 +24,8 @@ import java.util.Set;
  *
  * @param values the non-default field values; collections are immutable copies
  */
-public record EndOfTurnStateShare(Map<EndOfTurnStateField, Object> values) {
+public record EndOfTurnStateShare(
+        @InCopies(value = InCopies.Treatment.SHARED, why = "Immutable copies.") Map<EndOfTurnStateField, Object> values) {
 
     public static final EndOfTurnStateShare EMPTY = new EndOfTurnStateShare(Map.of());
 

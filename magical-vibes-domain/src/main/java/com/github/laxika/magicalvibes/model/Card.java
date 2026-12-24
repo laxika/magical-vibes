@@ -72,6 +72,7 @@ import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
 @Getter
+@InCopies(value = InCopies.Treatment.SHARED, why = "Frozen once it is in a game.")
 public class Card {
 
     private static final Map<String, OracleData> oracleRegistry = new ConcurrentHashMap<>();

@@ -17,10 +17,9 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Ratchet for {@link StackEntry#copyTriggerEventFrom}: the one place that copies what a trigger event was about, which
- * both the copy constructor and a copied ability ({@code CopySupport.createCopyStackEntry}) use. A trigger-event field
- * copied only by the copy constructor would again be lost by every copy of a triggered ability (Strionic Resonator,
- * Lithoform Engine, Tawnos).
+ * Ratchet for {@link StackEntry#copyTriggerEventFrom}: the one place that copies what a trigger event was about onto a
+ * copied ability ({@code CopySupport.createCopyStackEntry}). A trigger-event field missing there would be lost by every
+ * copy of a triggered ability (Strionic Resonator, Lithoform Engine, Tawnos).
  *
  * <p>A trigger-event field is one whose name starts with {@code triggering} or {@code event}, or ends with
  * {@code AtTrigger}.
@@ -49,7 +48,7 @@ class TriggerEventCopyCompletenessTest {
 
         assertThat(missing)
                 .as("These trigger-event fields of StackEntry are not copied by copyTriggerEventFrom, so a copy of a "
-                        + "triggered ability loses them. Copy each one there instead of in the copy constructor.")
+                        + "triggered ability loses them. Copy each one there.")
                 .isEmpty();
     }
 

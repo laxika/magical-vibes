@@ -34,11 +34,6 @@ public record BlockEvent(Kind kind, UUID attackingPlayerId, UUID defendingPlayer
         unblockedAttackerIds = List.copyOf(unblockedAttackerIds);
     }
 
-    @Override
-    public BlockEvent deepCopy() {
-        return this;
-    }
-
     /**
      * A blocking creature and the attacking creature it blocks, each with its characteristics as the block happened
      * ({@code null} where the event doesn't say).

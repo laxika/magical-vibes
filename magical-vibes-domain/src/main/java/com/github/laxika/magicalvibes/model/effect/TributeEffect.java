@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
+import com.github.laxika.magicalvibes.model.InCopies;
 
 /**
  * Tribute N (CR 702.104a): as this creature enters, its controller chooses an opponent, who may put N additional
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
  * @param counterCount the number of additional +1/+1 counters required to pay tribute
  * @param entryRequest the paused entry the question answers, {@code null} on the card
  */
+@InCopies(InCopies.Treatment.COPIED)
 public record TributeEffect(int counterCount, BattlefieldEntryRequest entryRequest) implements ReplacementEffect {
 
     public TributeEffect(int counterCount) {

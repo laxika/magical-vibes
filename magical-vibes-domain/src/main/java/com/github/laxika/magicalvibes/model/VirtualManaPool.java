@@ -34,13 +34,11 @@ public class VirtualManaPool extends ManaPool {
     }
 
     /**
-     * Copy constructor for deep-copying a virtual mana pool (e.g. hypothetical land evaluation).
+     * A pool of its own with what is in {@code source} (e.g. hypothetical land evaluation).
      */
     public VirtualManaPool(VirtualManaPool source) {
-        super(source);
-        this.flexibleOvercount = source.flexibleOvercount;
-        this.perColorOvercount = new EnumMap<>(source.perColorOvercount);
-        this.creatureManaOvercount = source.creatureManaOvercount;
+        this();
+        StateCopier.fill(VirtualManaPool.class, source, this);
     }
 
     public void addFlexibleOvercount(int amount) {

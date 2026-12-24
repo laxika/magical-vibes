@@ -38,9 +38,4 @@ public record TargetEvent(Kind kind, StackEntry targeting, Set<UUID> unchanged) 
     public TargetEvent(Kind kind, StackEntry targeting) {
         this(kind, targeting, Set.of());
     }
-
-    @Override
-    public TargetEvent deepCopy() {
-        return new TargetEvent(kind, new StackEntry(targeting), unchanged);
-    }
 }

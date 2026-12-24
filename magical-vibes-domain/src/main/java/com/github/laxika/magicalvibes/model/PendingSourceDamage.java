@@ -13,6 +13,7 @@ import java.util.UUID;
  * recipients from the same instruction is batched together; separate instructions in an instant
  * or sorcery spell produce separate batches. The engine flushes the batches after resolution.
  */
+@InCopies(InCopies.Treatment.COPIED)
 public final class PendingSourceDamage {
 
     private final Card sourceCard;
@@ -24,12 +25,18 @@ public final class PendingSourceDamage {
     private final Map<UUID, Permanent> damagedPermanentSnapshots = new LinkedHashMap<>();
     private final Set<UUID> damageToPermanentControllers = new LinkedHashSet<>();
     private final List<DamageRecipient> damageRecipients = new java.util.ArrayList<>();
-    private final List<TriggeredAbility> selfDealsDamageAbilities;
+    private List<TriggeredAbility> selfDealsDamageAbilities;
     private UUID singleCreatureSpellTargetId;
     private final Set<UUID> instantOrSorceryDamageRecipients = new LinkedHashSet<>();
     private ResolutionDamageEvent damageEvent;
     private boolean dealtBySpell;
     private boolean dealtByInstantOrSorcery;
+
+    private PendingSourceDamage(Card sourceCard, UUID controllerId, UUID sourcePermanentId) {
+        this.sourceCard = sourceCard;
+        this.controllerId = controllerId;
+        this.sourcePermanentId = sourcePermanentId;
+    }
 
     public PendingSourceDamage(Card sourceCard, UUID controllerId, UUID sourcePermanentId, int amount) {
         this(sourceCard, controllerId, sourcePermanentId, amount, null);
@@ -64,9 +71,7 @@ public final class PendingSourceDamage {
                                UUID damagedPlayerId, UUID damagedPermanentControllerId,
                                UUID damagedPermanentId, List<TriggeredAbility> selfDealsDamageAbilities,
                                UUID singleCreatureSpellTargetId) {
-        this.sourceCard = sourceCard;
-        this.controllerId = controllerId;
-        this.sourcePermanentId = sourcePermanentId;
+        this(sourceCard, controllerId, sourcePermanentId);
         this.amount = amount;
         this.selfDealsDamageAbilities = selfDealsDamageAbilities == null ? null : List.copyOf(selfDealsDamageAbilities);
         this.singleCreatureSpellTargetId = singleCreatureSpellTargetId;
@@ -211,22 +216,6 @@ public final class PendingSourceDamage {
         if (controllerId != null) {
             damageToPermanentControllers.add(controllerId);
         }
-    }
-
-    public PendingSourceDamage copy() {
-        PendingSourceDamage copy = new PendingSourceDamage(sourceCard, controllerId, sourcePermanentId, amount,
-                null, null, null, selfDealsDamageAbilities, singleCreatureSpellTargetId);
-        damageToPlayers.forEach((playerId, playerDamage) -> copy.damageToPlayers.put(playerId, playerDamage));
-        damageToPermanents.forEach((permanentId, permanentDamage) -> copy.damageToPermanents.put(permanentId, permanentDamage));
-        damagedPermanentSnapshots.forEach((id, snapshot) ->
-                copy.damagedPermanentSnapshots.put(id, new Permanent(snapshot)));
-        copy.damageToPermanentControllers.addAll(damageToPermanentControllers);
-        copy.damageRecipients.addAll(damageRecipients);
-        copy.instantOrSorceryDamageRecipients.addAll(instantOrSorceryDamageRecipients);
-        copy.damageEvent = damageEvent;
-        copy.dealtBySpell = dealtBySpell;
-        copy.dealtByInstantOrSorcery = dealtByInstantOrSorcery;
-        return copy;
     }
 
     private void addDamageRecipient(UUID damagedPlayerId, UUID damagedPermanentControllerId,

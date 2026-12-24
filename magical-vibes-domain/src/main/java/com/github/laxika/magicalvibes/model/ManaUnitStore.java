@@ -28,6 +28,7 @@ import java.util.function.UnaryOperator;
  *     <li>oldest first among otherwise equal units.</li>
  * </ol>
  */
+@InCopies(InCopies.Treatment.COPIED)
 final class ManaUnitStore {
 
     /** Traits whose mana is spent after all other mana of its color. */
@@ -37,10 +38,6 @@ final class ManaUnitStore {
     private LinkedHashMap<ManaUnit, Integer> counts = new LinkedHashMap<>();
 
     ManaUnitStore() {
-    }
-
-    ManaUnitStore(ManaUnitStore source) {
-        counts.putAll(source.counts);
     }
 
     /**

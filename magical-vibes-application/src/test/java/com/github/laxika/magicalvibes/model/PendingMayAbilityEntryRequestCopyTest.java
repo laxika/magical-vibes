@@ -24,7 +24,7 @@ class PendingMayAbilityEntryRequestCopyTest {
     @Test
     @DisplayName("A copied tribute question pauses a copy of the entering permanent, with its counters")
     void tributeQuestionCopiesItsPausedEntry() {
-        PendingMayAbility copy = ask(new TributeEffect(3).forEntry(request)).deepCopyEntryRequests();
+        PendingMayAbility copy = StateCopier.copyOf(ask(new TributeEffect(3).forEntry(request)));
 
         TributeEffect copied = (TributeEffect) copy.effects().getFirst();
         assertThat(copied.counterCount()).isEqualTo(3);
@@ -38,7 +38,7 @@ class PendingMayAbilityEntryRequestCopyTest {
         MayHaveItEnterTappedEffect question = MayHaveItEnterTappedEffect.ifYouDo(new DrawCardEffect(1))
                 .forEntry(request);
 
-        PendingMayAbility copy = ask(question).deepCopyEntryRequests();
+        PendingMayAbility copy = StateCopier.copyOf(ask(question));
 
         MayHaveItEnterTappedEffect copied = (MayHaveItEnterTappedEffect) copy.effects().getFirst();
         assertThat(copied.ifYouDo()).isEqualTo(question.ifYouDo());
@@ -49,8 +49,8 @@ class PendingMayAbilityEntryRequestCopyTest {
     @Test
     @DisplayName("A copied \"reveal a card for a counter\" question pauses a copy of the entering permanent")
     void revealQuestionCopiesItsPausedEntry() {
-        PendingMayAbility copy = ask(new RevealSubtypeOrEntersWithCountersEffect(CardSubtype.DRAGON,
-                CounterType.PLUS_ONE_PLUS_ONE, 1).forEntry(request)).deepCopyEntryRequests();
+        PendingMayAbility copy = StateCopier.copyOf(ask(new RevealSubtypeOrEntersWithCountersEffect(CardSubtype.DRAGON,
+                CounterType.PLUS_ONE_PLUS_ONE, 1).forEntry(request)));
 
         RevealSubtypeOrEntersWithCountersEffect copied =
                 (RevealSubtypeOrEntersWithCountersEffect) copy.effects().getFirst();

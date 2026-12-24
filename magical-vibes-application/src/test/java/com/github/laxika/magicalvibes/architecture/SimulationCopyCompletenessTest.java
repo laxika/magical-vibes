@@ -2,210 +2,116 @@ package com.github.laxika.magicalvibes.architecture;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.InCopies;
+import com.github.laxika.magicalvibes.model.InCopies.Treatment;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StateCopier;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import io.github.classgraph.ClassGraph;
+import io.github.classgraph.ClassInfo;
+import io.github.classgraph.ScanResult;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.GenericArrayType;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.lang.reflect.WildcardType;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 /**
- * Checks that a simulation copy ({@link GameData#simulationCopy()}) carries every field of the game, its permanents and
- * its stack entries, with a value of its own for what can change. A field nobody remembers to copy vanishes from every
- * simulation, silently, and the AI plans against a game that differs from the real one; a mutable value shared with
- * the copy lets an imagined move change the real game.
+ * Checks that a copy of the game ({@link GameData#simulationCopy()}) carries every field of the game, its permanents and
+ * its stack entries, with a value of its own for what can change. A field that is lost vanishes from every simulation,
+ * silently, and the AI plans against a game that differs from the real one; a mutable value shared with the copy lets an
+ * imagined move change the real game.
  *
  * <p>{@link SimulationCopyProbe} fills and compares the fields by their types, so a new field is checked as it is. One
- * that must not be copied, or that may be shared, is listed here with the reason.
+ * that a copy leaves out or shares says so, with the reason, in its {@link InCopies}.
  */
 class SimulationCopyCompletenessTest {
 
-    /**
-     * Fields {@code simulationCopy()} intentionally does not carry. Each entry needs a reason;
-     * an entry without one is a bug being hidden rather than a decision being recorded.
-     */
-    private static final Map<String, String> DELIBERATELY_NOT_COPIED = Map.ofEntries(
-            Map.entry("GameData.session",
-                    "A copy starts a session of its own, with a lock of its own (GameRegistrySessionTest)."),
-            Map.entry("GameData.simulation", "True on every copy."),
-            Map.entry("GameData.queuedTriggerRecords",
-                    "Copied with the queued interactions that are its keys, so it can't be tried alone "
-                            + "(GameDataDeepCopyTest)."),
-            Map.entry("RulesEventLog.suppressDepth",
-                    "Only non-zero while a zone is refilled without moving a card, a synchronous engine call."),
-            Map.entry("ManaPool.openSpendLogs",
-                    "Open only while one payment is spent, a synchronous engine call."),
-            Map.entry("ManaPool.openProductions",
-                    "Open only while one mana ability resolves (documented on the field)."),
-            Map.entry("RulesEventLog.onClose", "A callback into its own game."),
-            Map.entry("RulesEventLog.resolvingController", "A callback into its own game."),
-            Map.entry("RulesEventLog.turnStamp", "A callback into its own game."),
-            Map.entry("InteractionState.triggerRecordInHand", "A callback into its own game."),
-            Map.entry("InteractionState.withoutTriggerRecord", "A callback into its own game."),
-            Map.entry("GameData.exileZone",
-                    "The list behind exiledCards: the copy fills it through copy.exiledCards, which wraps the copy's "
-                            + "own exileZone."),
-            Map.entry("GameData.layeredBoardCache",
-                    "A simulation copy must start with a cold CR 613 board cache so a simulated board can "
-                            + "never be served for the real game or vice versa (documented on the field)."),
-            Map.entry("GameData.revertableManaActivations",
-                    "The MTGO-style cancel-casting window belongs to a human client mid-payment. Nothing in "
-                            + "simulation reads it, and copying it aliased live-game StackEntry objects into "
-                            + "the copy — which could not even work there, since simulationCopy deep-copies "
-                            + "pendingManaAbilityTriggers into new instances and StackEntry uses identity "
-                            + "equality, so the copied entries' removeAll would match nothing."),
-            Map.entry("GameData.pendingRevertableManaActivation",
-                    "Scratch state spanning a single colour prompt, for the same cancel-casting window as "
-                            + "revertableManaActivations above; a simulation copy must start with none owed."),
-            Map.entry("GameData.rulesObserver",
-                    "The test fixtures' rules event recorder watches the real game only; a simulation copy recording "
-                            + "into it would mix the AI's imagined triggers and rules events into the test's."),
-            Map.entry("GameData.interactionWithoutTriggerRecord",
-                    "A test-fixture audit hook, null in real games; like rulesObserver it watches the real game only."),
-            Map.entry("GameData.triggerRecordLeftBehind",
-                    "A test-fixture audit hook, null in real games; like rulesObserver it watches the real game only."),
-            Map.entry("GameData.triggerRoutingDepth",
-                    "Only non-zero inside routeTriggeredAbility's try/finally, a synchronous engine call, so it is "
-                            + "always 0 when the AI takes a copy."),
-            Map.entry("GameData.triggerRecordHandedOff",
-                    "Restored by endTriggerRouting in the same try/finally as triggerRoutingDepth, so it is always "
-                            + "false when the AI takes a copy."),
-            Map.entry("GameData.faceUpSchemeSourceViews",
-                    "A lazily rebuilt cache of Permanent views of the live game's schemes; copies start empty "
-                            + "(documented on the field)."),
-            Map.entry("GameData.exileEntryShuffleBatchOwners",
-                    "Null outside one batch of creatures entering from exile together, which never spans a mutation "
-                            + "(documented on the field)."),
-            Map.entry("GameData.combatDamageStateInProgress",
-                    "Only set while a combat damage step's damage events run; a waiting step is in "
-                            + "pendingCombatDamageState, which is copied (documented on the field)."),
-            Map.entry("GameData.damageGatheredAtOnce",
-                    "Only set while DamageSupport.dealAtOnce gathers what several sources would deal, a synchronous "
-                            + "engine call that asks nothing, so it is always null when the AI takes a copy."));
+    private static final String MODEL = GameData.class.getPackageName();
+    private static final Set<String> DEFINITIONS =
+            Set.of("effect", "filter", "condition", "amount", "text", "trigger");
 
-    /** Fields whose value a copy shares with the original, each with why it can. */
-    private static final Map<String, String> SHARED = Map.ofEntries(
-            Map.entry("StackEntry.cardCountsBeforeResolution", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.changedColorsWhenLeftStack", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.colorsSpentToCast", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.drawReplacementsApplied", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.foretellTurnsTakenAtExile", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.producedManaColors", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.acceptedPlayerIds", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.resolutionExiledCardIds", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.addingUpSteps", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.playerRuns", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.sourceAttachmentIds", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.begunLibrarySearches", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.triggeringSpellTargetIds", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.triggeringCards", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.sacrificedCardGraveyardVersions", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.activatedAbilityExiledCardIds", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.activatedAbilityExiledCards", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.triggeringPermanentIds", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.drawsAwaitingAnswer", "Replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.lastKnownTargetColors",
-                    "Its values are replaced as a whole, never changed in place."),
-            Map.entry("StackEntry.noncombatExcessDamageTriggerEffectsFired",
-                    "Its sets are copied; the keys in them never change."),
-            Map.entry("Permanent.delvedCards", "Replaced as a whole, never changed in place."),
-            Map.entry("Permanent.repeatedAdditionalCosts", "Replaced as a whole, never changed in place."),
-            Map.entry("GameData.spellCastSplicedNames",
-                    "Its values are replaced as a whole, never changed in place."),
-            Map.entry("GameData.perpetualAbilityGrants",
-                    "Its values are replaced as a whole, never changed in place."),
-            Map.entry("GameData.perpetualCardColors", "Its values are replaced as a whole, never changed in place."),
-            Map.entry("GameData.perpetualCardSupertypes",
-                    "Its values are replaced as a whole, never changed in place."),
-            Map.entry("GameData.perpetualAlternateCasts",
-                    "Its values are replaced as a whole, never changed in place."),
-            Map.entry("GameData.foretoldCardTurnsTaken",
-                    "Its values are replaced as a whole, never changed in place."),
-            Map.entry("GameData.exiledCardCounters", "Its values are replaced as a whole, never changed in place."),
-            Map.entry("GameData.pendingDrawExtraRedirectsApplied",
-                    "Its values are replaced as a whole, never changed in place."),
-            Map.entry("GameData.drawReplacementsAppliedToCurrentDraw",
-                    "Its values are replaced as a whole, never changed in place."),
-            Map.entry("GameData.unreplacedDrawnCards", "Its values are replaced as a whole, never changed in place."),
-            Map.entry("GameData.turnHistory", "An immutable, persistent list (documented on TurnHistory)."),
-            Map.entry("GameData.wholeTurnHistoryAtPartEnd",
-                    "An immutable, persistent list (documented on TurnHistory)."),
-            Map.entry("GameData.turnHistoryAtPartEnd", "An immutable, persistent list (documented on TurnHistory)."),
-            Map.entry("GameData.costCounters", "Replaced as a whole, never changed in place."),
-            Map.entry("GraveyardTargetOperationState.effects", "Replaced as a whole, never changed in place."),
-            Map.entry("GameData.castCostDetermination",
-                    "Copied until it is locked in; from then on it never changes."),
-            Map.entry("CastCostDetermination.changes", "Its keys are never changed."),
-            Map.entry("SpellCastReplay.lockedCosts", "Locked in, so it never changes."),
-            Map.entry("GraveyardTargetOperationState.spellGraveyardCardIdsByEffect",
-                    "Its values are replaced as a whole, never changed in place."),
-            Map.entry("CloneOperationState.copyablePermanentIds",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("CloneOperationState.additionalTypesOverride",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("CloneOperationState.cardTypesOverride",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("CloneOperationState.additionalActivatedAbilities",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("CloneOperationState.additionalSupertypesOverride",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("CloneOperationState.removedSupertypesOverride",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("CloneOperationState.additionalKeywordsOverride",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("CloneOperationState.additionalColorsOverride",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("CloneOperationState.additionalSubtypesOverride",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("CloneOperationState.additionalAbilities",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("CloneOperationState.reflexiveEffects",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("CloneOperationState.owedReflexiveAbilities",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("CloneOperationState.selectedGraveyardCopyCardIds",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("GraveyardTargetOperationState.castCostCards",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("GraveyardTargetOperationState.chooseCardAnswer",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("GraveyardTargetOperationState.chooseCardPicked",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("GraveyardTargetOperationState.repeatedAdditionalCosts",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("PendingMayAbility.triggeringSpellSnapshot", "A snapshot of the spell, never changed once taken."),
-            Map.entry("TokenCopyBatch.sourcePermanent", "Read only for its attack target."),
-            Map.entry("GraveyardTargetOperationState.attackingPermanentSnapshots",
-                    "Last-known snapshots, never changed once taken."),
-            Map.entry("GraveyardTargetOperationState.pendingSpellGraveyardChoiceEffects",
-                    "Replaced as a whole, never changed in place."),
-            Map.entry("ToPermanent.reflectionSource", "Only read, as what dealt the damage."),
-            Map.entry("ToPermanent.dealer", "Only read, as what dealt the damage."),
-            Map.entry("ToPermanent.entry", "Only read, as what dealt the damage."),
-            Map.entry("SimultaneousTokenEntry.pausedIn",
-                    "Only compared by identity; the resolving entry or one on the stack is the copy's own."),
-            Map.entry("TokenCopyBatch.entry",
-                    "Read as the copies are made; not mapped to the copy's own resolving entry."),
-            Map.entry("GameData.turnStartSnapshot", "Only read; restoring the turn restores a copy of it."),
-            Map.entry("PendingMayAbility.sourcePermanentSnapshot",
-                    "A last-known snapshot, never changed once taken."),
-            Map.entry("DiscardFollowUp.thenEffectSourcePermanentSnapshot",
-                    "A last-known snapshot, never changed once taken."),
-            Map.entry("GameData.combatDamageBlockerMap", "Replaced as a whole, never changed in place."),
-            Map.entry("PendingConnive.lastKnownSource", "A last-known snapshot, never changed once taken."),
-            Map.entry("ToPermanent.target", "A last-known snapshot, never changed once taken."));
+    /** What names state though it stands among the definitions, each with why no game ever holds one. */
+    private static final Map<Class<?>, String> NEVER_HELD = Map.of(
+            FilterContext.class, "What one question to a predicate is asked about, made for that question.");
 
-    private final SimulationCopyProbe.Exceptions exceptions =
-            new SimulationCopyProbe.Exceptions(DELIBERATELY_NOT_COPIED.keySet(), SHARED.keySet());
+    /** Left out, but filled by the copy itself, so it is tried like a copied one. */
+    private static final String FILLED_BY_THE_COPY = "playerBattlefields";
+    /** Its keys are the queued interactions, so it can't be tried alone ({@code GameDataDeepCopyTest}). */
+    private static final String KEYED_BY_ANOTHER_FIELD = "queuedTriggerRecords";
+
+    private final SimulationCopyProbe.Exceptions exceptions = new SimulationCopyProbe.Exceptions(
+            field -> is(field, Treatment.LEFT_OUT) && !field.getName().equals(FILLED_BY_THE_COPY)
+                    || field.getName().equals(KEYED_BY_ANOTHER_FIELD),
+            field -> is(field, Treatment.SHARED) || is(field, Treatment.ELEMENTS_SHARED));
+
+    @Test
+    @DisplayName("Every type a game can hold says what a copy of the game does with it")
+    void everyTypeSaysHowItIsCopied() {
+        assertThatCode(StateCopier::prepare).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("Copies share effects, predicates, conditions and amounts, so one that holds state says so")
+    void sharedDefinitionsHoldNoState() {
+        List<String> hidingState = new ArrayList<>();
+        for (Class<?> type : modelTypes()) {
+            if (!isDefinition(type) || NEVER_HELD.containsKey(type)) {
+                continue;
+            }
+            if (said(type) == null) {
+                Stream.of(type.getDeclaredFields())
+                        .filter(field -> !Modifier.isStatic(field.getModifiers()) && holdsState(field.getGenericType()))
+                        .map(field -> type.getSimpleName() + "." + field.getName())
+                        .forEach(hidingState::add);
+            } else {
+                StateCopier.prepare(type);
+            }
+        }
+
+        assertThat(hidingState)
+                .as("A copy of the game would share this state with the original: annotate the class with @InCopies")
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("What a copy shares or leaves out is given a reason")
+    void exceptionsHaveReasons() {
+        List<String> unexplained = new ArrayList<>();
+        for (Class<?> type : modelTypes()) {
+            if (isUnexplained(type.getDeclaredAnnotation(InCopies.class))) {
+                unexplained.add(type.getSimpleName());
+            }
+            Stream.of(type.getDeclaredFields())
+                    .filter(field -> isUnexplained(field.getDeclaredAnnotation(InCopies.class)))
+                    .forEach(field -> unexplained.add(type.getSimpleName() + "." + field.getName()));
+        }
+
+        assertThat(unexplained).isEmpty();
+    }
 
     @Test
     @DisplayName("simulationCopy() gives the copy its own value of every GameData field")
     void simulationCopyCoversEveryField() {
-        assertThat(uncopiedGameDataFields())
+        assertThat(SimulationCopyProbe.uncopiedFields(GameData.class,
+                () -> new GameData(UUID.randomUUID(), "game", UUID.randomUUID(), "player"),
+                GameData::simulationCopy, exceptions))
                 .as("GameData fields an AI simulation copy loses or shares with the real game")
                 .isEmpty();
     }
@@ -213,7 +119,8 @@ class SimulationCopyCompletenessTest {
     @Test
     @DisplayName("A copy of a stack entry has its own value of every StackEntry field")
     void stackEntryCopyCoversEveryField() {
-        assertThat(uncopiedStackEntryFields())
+        assertThat(SimulationCopyProbe.uncopiedFields(StackEntry.class,
+                () -> new StackEntry(new Card(), UUID.randomUUID()), StackEntry::new, exceptions))
                 .as("StackEntry fields a copy loses or shares with the original")
                 .isEmpty();
     }
@@ -221,36 +128,74 @@ class SimulationCopyCompletenessTest {
     @Test
     @DisplayName("A copy of a permanent has its own value of every Permanent field")
     void permanentCopyCoversEveryField() {
-        assertThat(uncopiedPermanentFields())
+        assertThat(SimulationCopyProbe.uncopiedFields(Permanent.class,
+                () -> new Permanent(new Card()), Permanent::new, exceptions))
                 .as("Permanent fields a copy loses or shares with the original")
                 .isEmpty();
     }
 
-    @Test
-    @DisplayName("Every listed exception is still one")
-    void exceptionsAreMet() {
-        uncopiedGameDataFields();
-        uncopiedStackEntryFields();
-        uncopiedPermanentFields();
-
-        assertThat(exceptions.met())
-                .as("A listed field no longer exists or is copied like any other: drop its entry")
-                .containsAll(exceptions.skipped()).containsAll(exceptions.shared());
+    /** Every class of the model, and every effect wherever it is. */
+    private static List<Class<?>> modelTypes() {
+        try (ScanResult scan = new ClassGraph().enableClassInfo().ignoreClassVisibility()
+                .acceptPackages("com.github.laxika.magicalvibes").scan()) {
+            return Stream.concat(
+                            scan.getAllClasses().stream().filter(type -> type.getPackageName().startsWith(MODEL)),
+                            scan.getClassesImplementing(CardEffect.class).stream())
+                    .filter(type -> type.getResource() == null || !type.getClasspathElementURI().toString().contains("test"))
+                    .map(ClassInfo::getName).distinct().<Class<?>>map(SimulationCopyCompletenessTest::load).toList();
+        }
     }
 
-    private List<String> uncopiedGameDataFields() {
-        return SimulationCopyProbe.uncopiedFields(GameData.class,
-                () -> new GameData(UUID.randomUUID(), "game", UUID.randomUUID(), "player"),
-                GameData::simulationCopy, exceptions);
+    private static Class<?> load(String name) {
+        try {
+            return Class.forName(name, false, SimulationCopyCompletenessTest.class.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
-    private List<String> uncopiedStackEntryFields() {
-        return SimulationCopyProbe.uncopiedFields(StackEntry.class,
-                () -> new StackEntry(new Card(), UUID.randomUUID()), StackEntry::new, exceptions);
+    private static boolean isDefinition(Class<?> type) {
+        String home = type.getPackageName();
+        return CardEffect.class.isAssignableFrom(type)
+                || home.startsWith(MODEL + ".") && DEFINITIONS.contains(home.substring(MODEL.length() + 1));
     }
 
-    private List<String> uncopiedPermanentFields() {
-        return SimulationCopyProbe.uncopiedFields(Permanent.class,
-                () -> new Permanent(new Card()), Permanent::new, exceptions);
+    /** Whether a value of {@code type} can hold a permanent, a stack entry or another object that copies have their own of. */
+    private static boolean holdsState(Type type) {
+        return switch (type) {
+            case Class<?> plain when plain.isRecord() && !isDefinition(plain) && said(plain) == null ->
+                    Stream.of(plain.getDeclaredFields()).filter(field -> !Modifier.isStatic(field.getModifiers()))
+                            .map(Field::getGenericType).filter(held -> held != plain)
+                            .anyMatch(SimulationCopyCompletenessTest::holdsState);
+            case Class<?> plain when plain.isArray() -> holdsState(plain.getComponentType());
+            case Class<?> plain -> said(plain) != null && said(plain).value() == Treatment.COPIED;
+            // A function reads the state it is given and holds none.
+            case ParameterizedType generic -> !((Class<?>) generic.getRawType()).getPackageName()
+                    .equals("java.util.function")
+                    && (holdsState(generic.getRawType()) || Arrays.stream(generic.getActualTypeArguments())
+                    .anyMatch(SimulationCopyCompletenessTest::holdsState));
+            case WildcardType wildcard -> holdsState(wildcard.getUpperBounds()[0]);
+            case GenericArrayType array -> holdsState(array.getGenericComponentType());
+            default -> false;
+        };
+    }
+
+    private static InCopies said(Class<?> type) {
+        for (Class<?> declaring = type; declaring != null; declaring = declaring.getSuperclass()) {
+            InCopies said = declaring.getDeclaredAnnotation(InCopies.class);
+            if (said != null) {
+                return said;
+            }
+        }
+        return null;
+    }
+
+    private static boolean is(Field field, Treatment treatment) {
+        InCopies said = field.getDeclaredAnnotation(InCopies.class);
+        return said != null && said.value() == treatment;
+    }
+
+    private static boolean isUnexplained(InCopies said) {
+        return said != null && said.value() != Treatment.COPIED && said.why().isBlank();
     }
 }

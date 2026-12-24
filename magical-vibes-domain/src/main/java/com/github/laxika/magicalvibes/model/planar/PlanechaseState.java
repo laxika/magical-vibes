@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.planar;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.InCopies;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -11,6 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /** Mutable planar state, accessed under the owning game's monitor. */
+@InCopies(InCopies.Treatment.COPIED)
 public final class PlanechaseState {
     public final List<Card> deck = new ArrayList<>();
     public final List<PlanarObject> faceUp = new ArrayList<>();
@@ -36,21 +38,5 @@ public final class PlanechaseState {
             rollTurn = turn;
         }
         specialActionRolls.merge(playerId, 1, Integer::sum);
-    }
-
-    public PlanechaseState copy() {
-        PlanechaseState copy = new PlanechaseState();
-        copy.deck.addAll(deck);
-        faceUp.forEach(object -> copy.faceUp.add(object.copy()));
-        copy.specialActionRolls.putAll(specialActionRolls);
-        copy.blankRollChaosSources.addAll(blankRollChaosSources);
-        copy.controllerId = controllerId;
-        copy.rollTurn = rollTurn;
-        copy.rollSequence = rollSequence;
-        copy.lastRoll = lastRoll;
-        copy.lastRollPlayerId = lastRollPlayerId;
-        copy.planeswalkedToTurn = planeswalkedToTurn;
-        copy.planeswalkedToNamesThisTurn.addAll(planeswalkedToNamesThisTurn);
-        return copy;
     }
 }

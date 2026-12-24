@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -28,6 +27,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Getter
+@InCopies(InCopies.Treatment.COPIED)
 public class StackEntry {
 
     /** What a face-down spell, which has no name (CR 708.2), is called wherever a name would be shown. */
@@ -97,7 +97,8 @@ public class StackEntry {
         if (resolvingEffectIndex >= 0 || leftStackResolving) {
             throw new IllegalStateException("A resolving ability is no template for a new stack object: " + description);
         }
-        StackEntry copy = new StackEntry(this, freezeCard(card));
+        StackEntry copy = new StackEntry(card);
+        StateCopier.fill(StackEntry.class, this, copy);
         copy.planarAbilityId = UUID.randomUUID();
         return copy;
     }
@@ -206,7 +207,7 @@ public class StackEntry {
      * step spliced in later (a villainous choice's option) reads "that creature" too; {@code null} outside one.
      */
     @Setter private UUID boundTargetId;
-    private final UUID sourcePermanentId;
+    private UUID sourcePermanentId;
     /** Controller of the source permanent when an activated ability was put on the stack, or, once the source has left
      *  the battlefield, the player who last controlled it (CR 608.2h). */
     @Setter private UUID sourcePermanentControllerId;
@@ -1442,7 +1443,9 @@ public class StackEntry {
     private final List<UUID> permanentsDealtDamageThisResolution = new ArrayList<>();
 
     /** Trigger effects already fired, keyed by the damage event of the effect that dealt the damage. */
-    private final Map<UUID, Set<List<Object>>> noncombatExcessDamageTriggerEffectsFired = new HashMap<>();
+    private final Map<UUID, Set<FiredExcessDamageTrigger>> noncombatExcessDamageTriggerEffectsFired = new HashMap<>();
+
+    private record FiredExcessDamageTrigger(int damageEvent, int abilityIndex) {}
 
     /** Records that this entry dealt damage to {@code playerId}; duplicates are ignored. */
     public void recordPlayerDealtDamage(UUID playerId) {
@@ -1461,7 +1464,7 @@ public class StackEntry {
     public boolean markNoncombatExcessDamageTriggerFired(UUID sourcePermanentId, int abilityIndex) {
         return noncombatExcessDamageTriggerEffectsFired
                 .computeIfAbsent(sourcePermanentId, ignored -> new HashSet<>())
-                .add(Arrays.asList(getResolvingDamageEvent(), abilityIndex));
+                .add(new FiredExcessDamageTrigger(getResolvingDamageEvent(), abilityIndex));
     }
 
     /**
@@ -1705,281 +1708,13 @@ public class StackEntry {
      * Cards and effects are shared, as they never change.
      */
     public StackEntry(StackEntry source) {
-        this(source, source.card);
+        this(source.card);
+        StateCopier.fill(StackEntry.class, source, this);
     }
 
-    /** {@link #StackEntry(StackEntry)} with {@code card} as the copy's card. */
-    private StackEntry(StackEntry source, Card card) {
-        this.subgameResult = source.subgameResult;
-        this.entryType = source.entryType;
-        this.bombardmentOriginalEntryType = source.bombardmentOriginalEntryType;
-        this.card = card;
-        this.castCard = source.castCard;
-        this.aftermathHalf = source.aftermathHalf;
-        this.aftermathHalfSource = source.aftermathHalfSource;
-        this.aftermathHalfFromGraveyard = source.aftermathHalfFromGraveyard;
-        this.controllerId = source.controllerId;
-        this.casterId = source.casterId;
-        this.stackTimestamp = source.stackTimestamp;
-        this.activePlayerId = source.activePlayerId;
-        this.triggerRecordSettled = source.triggerRecordSettled;
-        this.triggerRecordCarried = source.triggerRecordCarried;
-        this.parkedAtStackDoor = source.parkedAtStackDoor;
-        this.madeByResolution = source.madeByResolution;
-        this.carrier = source.carrier;
-        this.releasedToStack = source.releasedToStack;
-        this.triggeredBySourceAttacking = source.triggeredBySourceAttacking;
-        this.description = source.description;
-        this.effectsToResolve = new ArrayList<>(source.effectsToResolve);
-        this.cardCountsBeforeResolution = source.cardCountsBeforeResolution;
-        this.bombardmentOriginalEffectsToResolve = source.bombardmentOriginalEffectsToResolve == null
-                ? null : new ArrayList<>(source.bombardmentOriginalEffectsToResolve);
-        this.resolvingEffectIndex = source.resolvingEffectIndex;
-        this.simultaneousStepGroups.putAll(source.simultaneousStepGroups);
-        this.leftStackResolving = source.leftStackResolving;
-        this.changedColorsWhenLeftStack = source.changedColorsWhenLeftStack;
-        this.nextSimultaneousGroup = source.nextSimultaneousGroup;
-        this.xValue = source.xValue;
-        this.xValueSetByCastTrigger = source.xValueSetByCastTrigger;
-        this.tokenCopyXValue = source.tokenCopyXValue;
-        this.modalModeCount = source.modalModeCount;
-        this.phyrexianManaPaidWithLife = source.phyrexianManaPaidWithLife;
-        this.targetId = source.targetId;
-        this.opponentChosenTargetPlayerId = source.opponentChosenTargetPlayerId;
-        this.sourcePermanentId = source.sourcePermanentId;
-        this.sourcePermanentControllerId = source.sourcePermanentControllerId;
-        this.damageAssignments = source.damageAssignments.isEmpty() ? Map.of() : new LinkedHashMap<>(source.damageAssignments);
-        this.divisionAnnounced = source.divisionAnnounced;
-        this.lastKnownPermanentCards.putAll(source.lastKnownPermanentCards);
-        this.lastKnownPermanentPowers.putAll(source.lastKnownPermanentPowers);
-        this.lastKnownPermanentToughnesses.putAll(source.lastKnownPermanentToughnesses);
-        this.lastKnownPermanentAttachments.putAll(source.lastKnownPermanentAttachments);
-        source.lastKnownPermanentCounters.forEach((id, counts) ->
-                this.lastKnownPermanentCounters.put(id, new EnumMap<>(counts)));
-        this.amountsDeterminedOnce.putAll(source.amountsDeterminedOnce);
-        this.returnedPermanentIds.addAll(source.returnedPermanentIds);
-        this.deferredLibraryShuffleOwnerIds.addAll(source.deferredLibraryShuffleOwnerIds);
-        this.returnsAwaitingEntry.putAll(source.returnsAwaitingEntry);
-        this.lastKnownTargetColors.putAll(source.lastKnownTargetColors);
-        this.counters.putAll(source.counters);
-        this.enteringCounters.putAll(source.enteringCounters);
-        this.sourceStackCardId = source.sourceStackCardId;
-        this.activationManaSpent = source.activationManaSpent.isEmpty() ? Map.of() : new HashMap<>(source.activationManaSpent);
-        this.activationTreasureManaSpent = source.activationTreasureManaSpent;
-        this.activationLoyaltyCountersRemoved = source.activationLoyaltyCountersRemoved;
-        this.activationUsedTreasureMana = source.activationUsedTreasureMana;
-        this.manaSpentToCast = source.manaSpentToCast;
-        this.creatureManaSpentToCast = source.creatureManaSpentToCast;
-        this.colorsSpentToCast = source.colorsSpentToCast;
-        this.manaSpentOnCast = source.manaSpentOnCast;
-        this.additionalEnterCounters = source.additionalEnterCounters;
-        this.targetZone = source.targetZone;
-        this.targetCardIds = source.targetCardIds.isEmpty() ? List.of() : new ArrayList<>(source.targetCardIds);
-        this.targetCardGroupSizes = source.targetCardGroupSizes.isEmpty()
-                ? List.of() : new ArrayList<>(source.targetCardGroupSizes);
-        this.targetCardIdsByEffect = copyTargetCardIdsByEffect(source.targetCardIdsByEffect);
-        this.targetShares = source.targetShares.isEmpty() ? List.of() : new ArrayList<>(source.targetShares);
-        this.targetFilter = source.targetFilter;
-        this.removedPermanentControllers.putAll(source.removedPermanentControllers);
-        this.requiredTargetControllerId = source.requiredTargetControllerId;
-        this.targetControllersAtCast.putAll(source.targetControllersAtCast);
-        this.copy = source.copy;
-        this.castCopy = source.castCopy;
-        this.nonTargeting = source.nonTargeting;
-        this.reflexiveTrigger = source.reflexiveTrigger;
-        this.drawReplacement = source.drawReplacement;
-        this.drawReplacementsApplied = source.drawReplacementsApplied;
-        this.manaAbility = source.manaAbility;
-        this.manaMultiplier = source.manaMultiplier;
-        this.mayAbilitiesWaitingBefore = source.mayAbilitiesWaitingBefore;
-        this.spellDispositionHandled = source.spellDispositionHandled;
-        this.returnToHandAfterResolving = source.returnToHandAfterResolving;
-        this.putIntoLibraryPositionAfterResolving = source.putIntoLibraryPositionAfterResolving;
-        this.spellMovedDuringResolution = source.spellMovedDuringResolution;
-        this.castWithFlashback = source.castWithFlashback;
-        this.castWithFlashforward = source.castWithFlashforward;
-        this.castWithEscape = source.castWithEscape;
-        this.castWithMutate = source.castWithMutate;
-        this.escapeExiledCardIds = source.escapeExiledCardIds.isEmpty()
-                ? List.of() : new ArrayList<>(source.escapeExiledCardIds);
-        this.exileInsteadOfGraveyard = source.exileInsteadOfGraveyard;
-        this.triggeredExileReplacements.addAll(source.triggeredExileReplacements);
-        this.putOnBottomOfOwnersLibraryInsteadOfGraveyard =
-                source.putOnBottomOfOwnersLibraryInsteadOfGraveyard;
-        this.castWithDisturb = source.castWithDisturb;
-        this.castWithOmen = source.castWithOmen;
-        this.castWithAdventure = source.castWithAdventure;
-        this.castWithWarp = source.castWithWarp;
-        this.castAsPrepareSpell = source.castAsPrepareSpell;
-        this.castTransformed = source.castTransformed;
-        this.castFaceDown = source.castFaceDown;
-        this.castWithDisguise = source.castWithDisguise;
-        this.faceDownTurnsFaceUpOnDamageOrTap = source.faceDownTurnsFaceUpOnDamageOrTap;
-        this.entersTapped = source.entersTapped;
-        this.sourceZone = source.sourceZone;
-        this.cyclingAbility = source.cyclingAbility;
-        this.loyaltyAbility = source.loyaltyAbility;
-        this.delvedCardIds = source.delvedCardIds.isEmpty() ? List.of() : new ArrayList<>(source.delvedCardIds);
-        this.delvedCards = source.delvedCards.isEmpty() ? List.of() : new ArrayList<>(source.delvedCards);
-        this.ownerIdOverride = source.ownerIdOverride;
-        this.kicked = source.kicked;
-        this.giftPromised = source.giftPromised;
-        this.buyback = source.buyback;
-        this.putCounterCostPaid = source.putCounterCostPaid;
-        this.collectEvidenceCostPaid = source.collectEvidenceCostPaid;
-        this.beholdCostPaid = source.beholdCostPaid;
-        this.beholdPower = source.beholdPower;
-        this.beholdPermanentId = source.beholdPermanentId;
-        this.beholdCardId = source.beholdCardId;
-        this.beholdCardHandEntryVersion = source.beholdCardHandEntryVersion;
-        this.revealCardFromHandCostPaid = source.revealCardFromHandCostPaid;
-        this.casualtyCostPaid = source.casualtyCostPaid;
-        this.waterbendCostPaid = source.waterbendCostPaid;
-        this.teamworkCostPaid = source.teamworkCostPaid;
-        this.repeatedAdditionalCosts = source.repeatedAdditionalCosts.isEmpty()
-                ? List.of() : new ArrayList<>(source.repeatedAdditionalCosts);
-        this.castWhenSorceryCouldNotBeCast = source.castWhenSorceryCouldNotBeCast;
-        this.castDuringMainPhase = source.castDuringMainPhase;
-        this.evoked = source.evoked;
-        this.bestowOriginalCard = source.bestowOriginalCard;
-        this.physicalCard = source.physicalCard;
-        this.prowl = source.prowl;
-        this.spectacle = source.spectacle;
-        this.sneak = source.sneak;
-        this.castForForetell = source.castForForetell;
-        this.foretellControllerTurnsAtExile = source.foretellControllerTurnsAtExile;
-        this.foretellTurnsTakenAtExile = source.foretellTurnsTakenAtExile;
-        this.alternativeCost = source.alternativeCost;
-        this.grantedAlternativeCost = source.grantedAlternativeCost;
-        this.webSlingingReturnedCreatureManaValue = source.webSlingingReturnedCreatureManaValue;
-        this.madness = source.madness;
-        this.overloaded = source.overloaded;
-        this.controlledMountAsCast = source.controlledMountAsCast;
-        this.controlledDragonAsCast = source.controlledDragonAsCast;
-        this.controlledFaerieAsCast = source.controlledFaerieAsCast;
-        this.controlledModifiedCreatureAsCast = source.controlledModifiedCreatureAsCast;
-        this.cardsMilledAsActivationCost = List.copyOf(source.cardsMilledAsActivationCost);
-        this.revealedPowerCostCard = source.revealedPowerCostCard;
-        this.revealedPowerCostCardLastKnownPower = source.revealedPowerCostCardLastKnownPower;
-        this.beheldCard = source.beheldCard;
-        this.beheldCardOwnerId = source.beheldCardOwnerId;
-        this.beheldCardExileEntryVersion = source.beheldCardExileEntryVersion;
-        this.beholdChosenSubtype = source.beholdChosenSubtype;
-        this.chosenSubtype = source.chosenSubtype;
-        this.chosenCardName = source.chosenCardName;
-        this.chosenParity = source.chosenParity;
-        this.chosenCardType = source.chosenCardType;
-        this.chosenSubtypes.putAll(source.chosenSubtypes);
-        this.chosenColors.putAll(source.chosenColors);
-        this.damageSourceCard = source.damageSourceCard;
-        this.damageSourceControllerId = source.damageSourceControllerId;
-        this.exilesCreaturesDamaged = source.exilesCreaturesDamaged;
-        this.planarAbilityId = source.planarAbilityId;
-        this.sourcePlanarObject = source.sourcePlanarObject == null ? null : source.sourcePlanarObject.copy();
-        this.spellDamageContinuation = source.spellDamageContinuation;
-        this.stateTriggerEffectIndex = source.stateTriggerEffectIndex;
-        this.causedPileGroupingOrGuessThisTurn = source.causedPileGroupingOrGuessThisTurn;
-        this.gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard = source.gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard;
-        this.recordLibraryGraveyardCount = source.recordLibraryGraveyardCount;
-        this.onceEachTurnActionKey = source.onceEachTurnActionKey;
-        this.giftAbility = source.giftAbility;
-        this.awaitingProducedManaColor = source.awaitingProducedManaColor;
-        this.heldUnchosen = source.heldUnchosen;
-        this.acceptedPlayerIds = source.acceptedPlayerIds;
-        this.modeChooserId = source.modeChooserId;
-        this.facingPlayerId = source.facingPlayerId;
-        this.boundTargetId = source.boundTargetId;
-        this.counteredSpellControllerId = source.counteredSpellControllerId;
-        this.counteredAbilitySourceId = source.counteredAbilitySourceId;
-        this.resolutionExiledCardIds = source.resolutionExiledCardIds;
-        this.resolutionResults = source.resolutionResults;
-        this.unlessAnswer = source.unlessAnswer;
-        this.addingUpSteps = source.addingUpSteps;
-        this.playerRuns = source.playerRuns;
-        this.sourcePermanentSnapshot = source.sourcePermanentSnapshot == null
-                ? null : new Permanent(source.sourcePermanentSnapshot);
-        this.sourceAttachmentIds = source.sourceAttachmentIds;
-        this.sacrificedAttachedEquipmentIds = source.sacrificedAttachedEquipmentIds.isEmpty()
-                ? List.of() : new ArrayList<>(source.sacrificedAttachedEquipmentIds);
-        this.chosenPermanentId = source.chosenPermanentId;
-        this.chosenPermanentPowerAtLastKnown = source.chosenPermanentPowerAtLastKnown;
-        this.chosenPermanentToughnessAtLastKnown = source.chosenPermanentToughnessAtLastKnown;
-        this.chosenPermanentStationPowerBonusAtLastKnown = source.chosenPermanentStationPowerBonusAtLastKnown;
-        this.returnedGraveyardCardId = source.returnedGraveyardCardId;
-        this.returnedGraveyardCardPowerAtLastKnown = source.returnedGraveyardCardPowerAtLastKnown;
-        this.returnedGraveyardCardToughnessAtLastKnown = source.returnedGraveyardCardToughnessAtLastKnown;
-        this.chosenObjectCard = source.chosenObjectCard;
-        this.searchedPermanentIds = source.searchedPermanentIds.isEmpty()
-                ? List.of() : new ArrayList<>(source.searchedPermanentIds);
-        this.begunLibrarySearches = source.begunLibrarySearches;
-        this.triggerOrderChosen = source.triggerOrderChosen;
-        this.putDuringResolution = source.putDuringResolution;
-        this.mixedZoneTargetPermanentIds.putAll(source.mixedZoneTargetPermanentIds);
-        this.mixedZoneTargetGraveyardVersions.putAll(source.mixedZoneTargetGraveyardVersions);
-        this.targetCardGraveyardVersions.putAll(source.targetCardGraveyardVersions);
-        this.cardExileVersions.putAll(source.cardExileVersions);
-        this.sacrificedCardId = source.sacrificedCardId;
-        this.sacrificedCardGraveyardVersions = source.sacrificedCardGraveyardVersions;
-        this.sacrificedCardIds = source.sacrificedCardIds.isEmpty()
-                ? List.of() : new ArrayList<>(source.sacrificedCardIds);
-        this.sacrificedCardSnapshot = source.sacrificedCardSnapshot;
-        this.discardedCardSnapshot = source.discardedCardSnapshot;
-        this.sacrificedPermanentSnapshot = source.sacrificedPermanentSnapshot == null
-                ? null : new Permanent(source.sacrificedPermanentSnapshot);
-        this.sacrificedPower = source.sacrificedPower;
-        this.sacrificedColorCount = source.sacrificedColorCount;
-        this.sacrificedToughness = source.sacrificedToughness;
-        this.sacrificedCard = source.sacrificedCard;
-        this.exiledCostCardId = source.exiledCostCardId;
-        this.exiledCostCardSnapshot = source.exiledCostCardSnapshot;
-        this.activatedAbilityExiledCardIds = source.activatedAbilityExiledCardIds;
-        this.activatedAbilityExiledCards = source.activatedAbilityExiledCards;
-        this.convokeCreatureIds = source.convokeCreatureIds.isEmpty()
-                ? List.of() : new ArrayList<>(source.convokeCreatureIds);
-        this.chosenCostPermanentIds = source.chosenCostPermanentIds.isEmpty()
-                ? List.of() : new ArrayList<>(source.chosenCostPermanentIds);
-        this.chosenCostPermanentSnapshots = source.chosenCostPermanentSnapshots.isEmpty()
-                ? List.of() : source.chosenCostPermanentSnapshots.stream().map(Permanent::new).toList();
-        this.targetIds = source.targetIds.isEmpty() ? List.of() : new ArrayList<>(source.targetIds);
-        this.targetFilters = source.targetFilters.isEmpty() ? List.of() : new ArrayList<>(source.targetFilters);
-        this.multiTargetConstraint = source.multiTargetConstraint;
-        this.sharedTargetsAllowed = source.sharedTargetsAllowed;
-        this.targetIdOverriddenForEffectResolution = source.targetIdOverriddenForEffectResolution;
-        this.primaryTargetBeforeEffectResolution = source.primaryTargetBeforeEffectResolution;
-        this.resolvingEffectTargetGroup = source.resolvingEffectTargetGroup;
-        this.targetIdsFromAssignments = source.targetIdsFromAssignments;
-        this.primaryTargetStoredSeparately = source.primaryTargetStoredSeparately;
-        this.targetGroupSizes = source.targetGroupSizes.isEmpty()
-                ? List.of() : new ArrayList<>(source.targetGroupSizes);
-        this.illegalTargetIndices.addAll(source.illegalTargetIndices);
-        this.grantedKeywordsOnEntry.addAll(source.grantedKeywordsOnEntry);
-        this.untilNextTurnKeywordsOnEntry.addAll(source.untilNextTurnKeywordsOnEntry);
-        this.suspendHasteOnEntry = source.suspendHasteOnEntry;
-        this.grantedColorsOnEntry.addAll(source.grantedColorsOnEntry);
-        this.grantedEntryCounters.putAll(source.grantedEntryCounters);
-        this.grantedEntryCounterAmounts.addAll(source.grantedEntryCounterAmounts);
-        this.grantedSubtypesOnEntry.addAll(source.grantedSubtypesOnEntry);
-        this.basePowerOverrideOnEntry = source.basePowerOverrideOnEntry;
-        this.baseToughnessOverrideOnEntry = source.baseToughnessOverrideOnEntry;
-        this.grantedKeywordsWhileOnStack.addAll(source.grantedKeywordsWhileOnStack);
-        this.artifactManaSplitSecond = source.artifactManaSplitSecond;
-        this.grantedBloodthirst = source.grantedBloodthirst;
-        this.grantedSunburst = source.grantedSunburst;
-        this.grantedDevour = source.grantedDevour;
-        this.grantedAbilitiesOnEntry.addAll(source.grantedAbilitiesOnEntry);
-        this.persistentAbilitiesOnEntry.addAll(source.persistentAbilitiesOnEntry);
-        this.grantedAdditionalLoyaltyCounters = source.grantedAdditionalLoyaltyCounters;
-        this.startingLoyalty = source.startingLoyalty;
-        this.createdPermanentIds.addAll(source.createdPermanentIds);
-        this.addedByReplacementPermanentIds.addAll(source.addedByReplacementPermanentIds);
-        this.drawnCardIdsThisResolution.addAll(source.drawnCardIdsThisResolution);
-        this.unreplacedDrawnCardIdsThisResolution.addAll(source.unreplacedDrawnCardIdsThisResolution);
-        this.drawsAwaitingAnswer = source.drawsAwaitingAnswer;
-        this.playersDealtDamageThisResolution.addAll(source.playersDealtDamageThisResolution);
-        this.permanentsDealtDamageThisResolution.addAll(source.permanentsDealtDamageThisResolution);
-        source.noncombatExcessDamageTriggerEffectsFired.forEach((sourceId, effects) ->
-                this.noncombatExcessDamageTriggerEffectsFired.put(sourceId, new HashSet<>(effects)));
-        copyTriggerEventFrom(source);
+    /** An entry of {@code card} with nothing else said, for {@link StateCopier} to fill. */
+    private StackEntry(Card card) {
+        this.card = freezeCard(card);
     }
 
     /**
@@ -1988,10 +1723,10 @@ public class StackEntry {
      * dealt the event's damage, the event's value, player and card payloads, the attack it was about, and the facts
      * the collector fixed from the event as the
      * ability triggered (the granting permanent, the linked exiled card, the source's graveyard incarnation and power).
-     * The copy constructor copies every field through here, and a copy of an ability ({@code CopySupport}) copies
+     * {@link #StackEntry(StackEntry)} copies every field; a copy of an ability ({@code CopySupport}) copies
      * just these: a copy of a triggered ability is another instance of the same ability, so its "that creature", "its
      * counters" and "that player" mean the same objects as the original's (CR 707.10, CR 608.2h). A field that
-     * records the trigger event belongs here, not in the copy constructor, so neither copy can drop it.
+     * records the trigger event belongs here, so that no copy drops it.
      */
     public void copyTriggerEventFrom(StackEntry source) {
         this.triggeringPermanentKeywordsAtLeave = source.triggeringPermanentKeywordsAtLeave == null

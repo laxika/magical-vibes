@@ -2526,7 +2526,8 @@ class GameDataDeepCopyTest {
         assertThat(copied.totalManaValueCap).isEqualTo(4);
         assertThat(copied.onceEachTurnActionKey).isEqualTo("key");
         assertThat(copied.sourceAlternateCostAtTrigger).isTrue();
-        assertThat(copied.attackingPermanentSnapshots).containsExactly(attacker);
+        assertThat(copied.attackingPermanentSnapshots).doesNotContain(attacker)
+                .extracting(Permanent::getId).containsExactly(attacker.getId());
         assertThat(copied.attackedTargetId).isEqualTo(otherId);
         assertThat(copied.chapterName).isEqualTo("Chapter II");
         assertThat(copied.resolutionTimeExileMatchingCardsResume).isEqualTo(op.resolutionTimeExileMatchingCardsResume);

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model.rules;
 
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.InCopies;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 
@@ -10,7 +11,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 /**
  * A game's rules events that the trigger pipeline hasn't taken yet, grouped into batches, plus what the
  * log needs to know to describe zone changes. Held by {@code GameData} and copied with it for simulations
- * ({@link #copyFrom}); accessed under the game's monitor like the rest of {@code GameData}.
+ * ({@code StateCopier}); accessed under the game's monitor like the rest of {@code GameData}.
  *
  * <h2>Batches</h2>
  * Between {@link #beginBatch} and the matching {@link #endBatch} every event joins one batch, the events of
@@ -52,12 +52,14 @@ import java.util.function.Supplier;
  * Copying or restoring a game re-adds every card to its zone list. Those adds are not zone changes, so the
  * copy runs between {@link #suppress} and {@link #resume}, which emits and tracks nothing.
  */
+@InCopies(InCopies.Treatment.COPIED)
 public final class RulesEventLog {
 
     /** How a card whose destination waits for a player's choice moves: its cause and the cause's controller. */
     private record AwaitedArrival(ZoneChangeCause cause, UUID causeControllerId) {
     }
 
+    @InCopies(InCopies.Treatment.COPIED)
     private static final class Batch {
         private final long id;
         private final List<RulesEvent> events = new ArrayList<>();
@@ -68,6 +70,10 @@ public final class RulesEventLog {
 
         private Batch(long id) {
             this.id = id;
+        }
+
+        private boolean isNone() {
+            return id == NO_BATCH.id;
         }
 
         /** This batch as a record; an open one is stamped with {@code openStamp}, the turn it is read in. */
@@ -86,6 +92,7 @@ public final class RulesEventLog {
     private final Deque<Batch> suspended = new ArrayDeque<>();
     private final Deque<Integer> suspendedDepths = new ArrayDeque<>();
     private long nextBatchId = 1;
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "The copy is made while its own log is suppressed.")
     private int suppressDepth;
     private final Map<UUID, Zone> cardZones = new HashMap<>();
     /** The player whose zone each card was last seen in: its owner (CR 400.3), for events that don't name one. */
@@ -100,8 +107,11 @@ public final class RulesEventLog {
     private boolean holdingTokenEntries;
     /** The token entries held back since {@link #holdTokenEntries}, in order. */
     private final List<RulesEvent> heldTokenEntries = new ArrayList<>();
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "A callback into the game the log belongs to.")
     private final Consumer<RulesEventBatch> onClose;
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "A callback into the game the log belongs to.")
     private final Supplier<UUID> resolvingController;
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "A callback into the game the log belongs to.")
     private final Supplier<TurnStamp> turnStamp;
 
     /** A log that tells nobody when a batch closes. */
@@ -203,7 +213,7 @@ public final class RulesEventLog {
             endBatch();
         }
         Batch outer = suspended.removeLast();
-        open = outer == NO_BATCH ? null : outer;
+        open = outer.isNone() ? null : outer;
         openDepth = suspendedDepths.removeLast();
     }
 
@@ -591,7 +601,7 @@ public final class RulesEventLog {
     public List<RulesEventBatch> suspendedBatches() {
         List<RulesEventBatch> batches = new ArrayList<>(suspended.size());
         for (Batch batch : suspended) {
-            if (batch != NO_BATCH && !batch.events.isEmpty()) {
+            if (!batch.isNone() && !batch.events.isEmpty()) {
                 batches.add(batch.freeze(turnStamp.get()));
             }
         }
@@ -612,47 +622,5 @@ public final class RulesEventLog {
             departures.values().removeIf(waiting -> !open.events.contains(waiting));
         }
         return drained;
-    }
-
-    /** Replaces this log's state with a copy of {@code source}'s that shares no mutable snapshot. */
-    public void copyFrom(RulesEventLog source) {
-        Map<RulesEvent, RulesEvent> copies = new IdentityHashMap<>();
-        closed.clear();
-        for (Batch batch : source.closed) {
-            closed.add(copyBatch(batch, copies));
-        }
-        open = source.open == null ? null : copyBatch(source.open, copies);
-        openDepth = source.openDepth;
-        suspended.clear();
-        for (Batch batch : source.suspended) {
-            suspended.addLast(batch == NO_BATCH ? NO_BATCH : copyBatch(batch, copies));
-        }
-        suspendedDepths.clear();
-        suspendedDepths.addAll(source.suspendedDepths);
-        nextBatchId = source.nextBatchId;
-        cardZones.clear();
-        cardZones.putAll(source.cardZones);
-        cardOwners.clear();
-        cardOwners.putAll(source.cardOwners);
-        causes.clear();
-        causes.putAll(source.causes);
-        awaitedArrivals.clear();
-        awaitedArrivals.putAll(source.awaitedArrivals);
-        castingSpell = source.castingSpell;
-        holdingTokenEntries = source.holdingTokenEntries;
-        heldTokenEntries.clear();
-        source.heldTokenEntries.forEach(event ->
-                heldTokenEntries.add(copies.computeIfAbsent(event, RulesEvent::deepCopy)));
-        departures.clear();
-        source.departures.forEach((cardId, event) -> departures.put(cardId,
-                (ZoneChangeEvent) copies.computeIfAbsent(event, RulesEvent::deepCopy)));
-    }
-
-    private static Batch copyBatch(Batch batch, Map<RulesEvent, RulesEvent> copies) {
-        Batch copy = new Batch(batch.id);
-        copy.joinable = batch.joinable;
-        copy.stamp = batch.stamp;
-        batch.events.forEach(event -> copy.events.add(copies.computeIfAbsent(event, RulesEvent::deepCopy)));
-        return copy;
     }
 }

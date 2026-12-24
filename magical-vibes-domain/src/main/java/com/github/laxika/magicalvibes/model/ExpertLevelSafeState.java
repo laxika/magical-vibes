@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model;
 import java.util.UUID;
 
 /** Progress state for Expert-Level Safe's two-player hidden-number choice. */
+@InCopies(InCopies.Treatment.COPIED)
 public class ExpertLevelSafeState {
 
     public boolean active;

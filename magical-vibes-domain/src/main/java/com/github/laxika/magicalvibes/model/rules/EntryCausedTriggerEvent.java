@@ -14,9 +14,4 @@ public record EntryCausedTriggerEvent(StackEntry triggeredAbility) implements Ru
     public EntryCausedTriggerEvent {
         Objects.requireNonNull(triggeredAbility, "triggeredAbility");
     }
-
-    @Override
-    public EntryCausedTriggerEvent deepCopy() {
-        return new EntryCausedTriggerEvent(new StackEntry(triggeredAbility));
-    }
 }

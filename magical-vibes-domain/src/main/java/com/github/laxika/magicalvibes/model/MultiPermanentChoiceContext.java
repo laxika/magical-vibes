@@ -29,26 +29,6 @@ public sealed interface MultiPermanentChoiceContext {
         return SelectionCount.upTo(maxCount);
     }
 
-    /**
-     * {@code context} for a simulation copy: an as-enters choice's entering permanent, which its answer changes, is
-     * copied with its paused entry; every other context is plain data and is shared.
-     */
-    static MultiPermanentChoiceContext copyForSimulation(MultiPermanentChoiceContext context) {
-        return switch (context) {
-            case DevourSacrifice devour -> new DevourSacrifice(devour.multiplier(), devour.controllerId(),
-                    devour.entryRequest().deepCopy());
-            case SacrificeAsEntersForCounters sacrifice -> new SacrificeAsEntersForCounters(sacrifice.effect(),
-                    sacrifice.controllerId(), sacrifice.entryRequest().deepCopy());
-            case RemoveAllCountersAsEntersForCounters removal -> new RemoveAllCountersAsEntersForCounters(
-                    removal.effect(), removal.controllerId(), removal.entryRequest().deepCopy());
-            case AsEntersPayment payment -> new AsEntersPayment(payment.effect(), payment.controllerId(),
-                    payment.entryRequest().deepCopy());
-            case SacrificePermanentsToEnter sacrifice -> new SacrificePermanentsToEnter(sacrifice.controllerId(),
-                    sacrifice.entryRequest().deepCopy(), sacrifice.requiredCount());
-            case null, default -> context;
-        };
-    }
-
 
     /**
      * Chooses every target of one target group of a spell an effect casts whose number of targets may vary ("one or

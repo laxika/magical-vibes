@@ -143,14 +143,6 @@ public record DepartureBatch(List<DepartureIntent> intents, DepartureStage stage
         return !awaitingAnswerIds.isEmpty();
     }
 
-    /** Copies the mutable last-known permanents of the snapshots; everything else is immutable. */
-    public DepartureBatch deepCopy() {
-        Map<UUID, DepartureSnapshot> copiedSnapshots = new LinkedHashMap<>();
-        snapshots.forEach((permanentId, snapshot) -> copiedSnapshots.put(permanentId, snapshot.deepCopy()));
-        return new DepartureBatch(intents, stage, destructionAnswers, replacementAnswers, awaitingAnswerIds,
-                survivorIds, copiedSnapshots, ownerStackEntryId);
-    }
-
     private Set<UUID> answered(UUID permanentId) {
         Set<UUID> awaiting = new LinkedHashSet<>(awaitingAnswerIds);
         awaiting.remove(permanentId);

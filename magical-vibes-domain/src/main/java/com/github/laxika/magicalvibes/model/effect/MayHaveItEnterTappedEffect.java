@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
+import com.github.laxika.magicalvibes.model.InCopies;
 
 import java.util.Objects;
 
@@ -16,6 +17,7 @@ import java.util.Objects;
  * @param ifYouDo      what happens when the permanent is had enter tapped
  * @param entryRequest the paused entry the question answers, {@code null} on the card
  */
+@InCopies(InCopies.Treatment.COPIED)
 public record MayHaveItEnterTappedEffect(CardEffect ifYouDo, BattlefieldEntryRequest entryRequest)
         implements ReplacementEffect {
 

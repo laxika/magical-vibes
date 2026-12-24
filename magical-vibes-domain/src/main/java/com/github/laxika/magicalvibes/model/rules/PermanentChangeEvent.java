@@ -26,9 +26,4 @@ public record PermanentChangeEvent(PermanentChange change, Permanent permanent, 
     public PermanentChangeEvent(PermanentChange change, Permanent permanent, UUID controllerId) {
         this(change, permanent, controllerId, 0);
     }
-
-    @Override
-    public PermanentChangeEvent deepCopy() {
-        return new PermanentChangeEvent(change, new Permanent(permanent), controllerId, xValue);
-    }
 }

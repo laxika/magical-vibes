@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Progress state for Scythe Specter's opponent discard comparison. */
+@InCopies(InCopies.Treatment.COPIED)
 public class ScytheSpecterState {
 
     public boolean active;

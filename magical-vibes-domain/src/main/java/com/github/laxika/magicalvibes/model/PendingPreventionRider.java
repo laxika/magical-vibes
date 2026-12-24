@@ -18,8 +18,10 @@ import java.util.UUID;
  * @param reflection        the damage dealt for it ("deals that much damage to the source's controller"), with an
  *                          amount of 0, or {@code null}
  */
-public record PendingPreventionRider(Object effect, int prevented, UUID lifeGainPlayerId, CreateTokenEffect token,
-                                     UUID tokenControllerId, String tokenSetCode, EyeForAnEyeReflection reflection) {
+public record PendingPreventionRider(
+        @InCopies(value = InCopies.Treatment.SHARED, why = "Only compared.") Object effect, int prevented,
+        UUID lifeGainPlayerId, CreateTokenEffect token, UUID tokenControllerId, String tokenSetCode,
+        EyeForAnEyeReflection reflection) {
 
     /** The rider "you gain life equal to the damage prevented this way" of {@code effect}. */
     public static PendingPreventionRider lifeGain(Object effect, UUID playerId, int prevented) {

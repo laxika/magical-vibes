@@ -108,13 +108,6 @@ public record CounterChangeEvent(Kind kind, Permanent permanent, List<Permanent>
                 previousCount, first, excluded, removed, creature);
     }
 
-    @Override
-    public CounterChangeEvent deepCopy() {
-        return new CounterChangeEvent(kind, permanent == null ? null : new Permanent(permanent),
-                permanents.stream().map(Permanent::new).toList(), card, playerId, controllerId, counterType, amount,
-                previousCount, first, excluded.stream().map(Permanent::new).toList(), removed, creature);
-    }
-
     /** What happened. */
     public enum Kind {
         /** Counters of {@code counterType} ({@code null}: unknown) were put on {@code permanent} by {@code playerId}. */

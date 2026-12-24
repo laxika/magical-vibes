@@ -309,14 +309,6 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
         return with(amount, portions, recipientPlayerId, recipientPermanentId, Set.of());
     }
 
-    @Override
-    public DamageEvent copyForSimulation() {
-        return new DamageEvent(new StackEntry(entry), recipientPlayerId, recipientPermanentId,
-                explicitSource == null ? null : new Permanent(explicitSource), amount, unpreventable,
-                cantBeRedirected, journalSlot, appliedKeys, combat,
-                portions.stream().map(DamagePortion::copyForSimulation).toList(), redirected, unpreventablePart, undivided);
-    }
-
     private DamageEvent with(int newAmount, List<DamagePortion> newPortions, UUID playerId, UUID permanentId,
                              Set<String> keys) {
         return new DamageEvent(entry, playerId, permanentId, explicitSource, newAmount, unpreventable,

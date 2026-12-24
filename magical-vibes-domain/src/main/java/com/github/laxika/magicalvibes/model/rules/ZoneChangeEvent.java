@@ -170,12 +170,4 @@ public record ZoneChangeEvent(Card card, UUID ownerId, Zone from, Zone to, ZoneC
                 deathTriggersSuppressed, castingSpell, attachments, hauntedBy, causeControllerId, enteredAs,
                 fromHolderId);
     }
-
-    @Override
-    public ZoneChangeEvent deepCopy() {
-        return permanent == null ? this
-                : new ZoneChangeEvent(card, ownerId, from, to, cause, new Permanent(permanent), controllerId,
-                        grantedAbilities, deathTriggersSuppressed, castingSpell, attachments, hauntedBy,
-                        causeControllerId, enteredAs, fromHolderId);
-    }
 }

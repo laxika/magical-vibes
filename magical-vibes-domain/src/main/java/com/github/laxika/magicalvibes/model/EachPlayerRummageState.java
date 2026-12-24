@@ -13,6 +13,7 @@ import java.util.UUID;
  * are discarded together afterwards ({@code DiscardEffect} over several players, Cait, Cage Brawler). The flow is
  * driven one player at a time and re-runs on each discard choice (via {@code rerunCurrentEffectAfterInteraction}).
  */
+@InCopies(InCopies.Treatment.COPIED)
 public class EachPlayerRummageState {
 
     /** Whether a flow is in progress (guards fresh initialization). */

@@ -115,8 +115,13 @@ Owner: `GameData.addFloatingEffect`, `DurationClock`, `TemporaryGlobalTriggeredA
 Why: a field skips timestamp order (CR 613.7) and needs its own expiry at every moment its duration can end.
 
 ### New game state is copied for simulations
-New state on `GameData`, `StackEntry` or `Permanent` is copied by the simulation copy, unless it is derived data that rebuilds itself. `SimulationCopyCompletenessTest` fills every field and fails on one the copy loses or shares; a field that may be either is listed there with the reason.
-Owner: `GameData.simulationFrameCopy()`, `SimulationCopyCompletenessTest`.
+`StateCopier` copies the whole game (AI simulations, the start-of-turn snapshot) and single permanents and stack entries (`new Permanent(source)`, `new StackEntry(source)`) from their fields, so a new field, record or collection is copied without writing anything. An object met twice is one object in the copy. Say with `@InCopies` only what the fields can't tell:
+- a new class that isn't a record or an enum: `COPIED` if it changes (it then needs a constructor that takes its non-collection final fields, in order), `SHARED` if it never does;
+- a field that a copy leaves out (a cache, a callback) or shares, with `why`;
+- a `CardEffect` made during the game that holds a permanent, stack entry or entry request: `COPIED`. Other effects, predicates, conditions and amounts are shared and must hold no state.
+
+`SimulationCopyCompletenessTest` fails on a type that says nothing, on an effect that hides state, and on a field the copy loses or shares.
+Owner: `StateCopier`, `InCopies`, `SimulationCopyCompletenessTest`.
 Why: AI simulations run on copies; shared mutable state leaks a simulated move into the real game.
 
 ### Thread safety

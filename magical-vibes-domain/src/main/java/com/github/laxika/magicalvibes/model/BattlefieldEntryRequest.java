@@ -141,12 +141,4 @@ public record BattlefieldEntryRequest(UUID controllerId,
         simultaneouslyEntered = List.copyOf(simultaneouslyEntered);
         repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
     }
-
-    public BattlefieldEntryRequest deepCopy() {
-        return new BattlefieldEntryRequest(controllerId, new Permanent(permanent), enterTappedTypes,
-                simultaneouslyEntered.stream().map(Permanent::new).toList(), xValue, kicked,
-                repeatedAdditionalCosts, convokeCreatureCount, discardReplacement, enterWithCounters,
-                landPlayZone, sourceStackEntry == null ? null : new StackEntry(sourceStackEntry), unleashChoice,
-                riotCounters, riotHaste, puttingPlayerId);
-    }
 }

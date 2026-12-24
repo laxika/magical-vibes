@@ -13,8 +13,4 @@ public record PendingEntryCopyChoice(BattlefieldEntryRequest request, Set<UUID> 
     public PendingEntryCopyChoice {
         copyablePermanentIds = Set.copyOf(copyablePermanentIds);
     }
-
-    public PendingEntryCopyChoice deepCopy() {
-        return new PendingEntryCopyChoice(request.deepCopy(), copyablePermanentIds);
-    }
 }

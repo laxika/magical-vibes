@@ -29,11 +29,6 @@ public sealed interface ControlChangeEvent extends RulesEvent {
             Objects.requireNonNull(previousControllerId, "previousControllerId");
             Objects.requireNonNull(newControllerId, "newControllerId");
         }
-
-        @Override
-        public OpponentGains deepCopy() {
-            return new OpponentGains(new Permanent(permanent), previousControllerId, newControllerId);
-        }
     }
 
     /** {@code controllerId} lost control of {@code permanent}, still on their battlefield as it is emitted. */
@@ -43,11 +38,6 @@ public sealed interface ControlChangeEvent extends RulesEvent {
             Objects.requireNonNull(permanent, "permanent");
             Objects.requireNonNull(controllerId, "controllerId");
         }
-
-        @Override
-        public Lost deepCopy() {
-            return new Lost(new Permanent(permanent), controllerId);
-        }
     }
 
     /** {@code controllerId} gained control of {@code permanent} from another player. */
@@ -56,11 +46,6 @@ public sealed interface ControlChangeEvent extends RulesEvent {
         public Gained {
             Objects.requireNonNull(permanent, "permanent");
             Objects.requireNonNull(controllerId, "controllerId");
-        }
-
-        @Override
-        public Gained deepCopy() {
-            return new Gained(new Permanent(permanent), controllerId);
         }
     }
 }

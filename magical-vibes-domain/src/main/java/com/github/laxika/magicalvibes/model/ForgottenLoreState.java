@@ -8,6 +8,7 @@ import java.util.UUID;
  * Progress state for Forgotten Lore-style effects' "target opponent chooses a card in your
  * graveyard; you may pay to repeat, excluding cards already chosen" loop.
  */
+@InCopies(InCopies.Treatment.COPIED)
 public class ForgottenLoreState implements ChosenModeHolder {
 
     public boolean active;

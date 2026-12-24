@@ -138,12 +138,4 @@ public record BattlefieldEntryCard(UUID controllerId, UUID zoneOwnerId, Card car
     public Card enteringCard() {
         return preparedPermanent == null ? card : preparedPermanent.getCard();
     }
-
-    public BattlefieldEntryCard deepCopy() {
-        return new BattlefieldEntryCard(controllerId, zoneOwnerId, card, origin, attachmentId, protectorPlayerId,
-                preparedPermanent == null ? null : new Permanent(preparedPermanent),
-                afterEntryTriggers.stream().map(StackEntry::new).toList(), tapped, entering, hosts, recordsStep,
-                returnRiders,
-                returnedWhenSourceLeftId, putOntoBattlefieldBy);
-    }
 }

@@ -7,6 +7,7 @@ import java.util.UUID;
  * A phase the current turn still has to go through ({@link UpcomingPhases}). Two phases of the same kind are different
  * phases, so they are compared by identity.
  */
+@InCopies(value = InCopies.Treatment.SHARED, why = "Never changed once made.")
 public final class UpcomingPhase {
 
     private final TurnStep firstStep;

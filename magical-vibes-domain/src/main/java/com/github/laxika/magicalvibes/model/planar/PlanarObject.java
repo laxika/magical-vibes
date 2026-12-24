@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.model.planar;
 
+import com.github.laxika.magicalvibes.model.InCopies;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.StateCopier;
 import lombok.Getter;
 
 import java.util.EnumMap;
@@ -11,6 +13,7 @@ import java.util.UUID;
 
 /** A face-up command-zone object; its identity lasts until it turns face down. */
 @Getter
+@InCopies(InCopies.Treatment.COPIED)
 public final class PlanarObject {
     private final UUID id;
     private final Card card;
@@ -30,10 +33,8 @@ public final class PlanarObject {
         card.freeze();
     }
 
+    /** This object as it is now, which later changes don't reach. */
     public PlanarObject copy() {
-        PlanarObject copy = new PlanarObject(id, card, timestamp);
-        copy.counters.putAll(counters);
-        copy.chosenModeByPlayer.putAll(chosenModeByPlayer);
-        return copy;
+        return StateCopier.copyOf(this);
     }
 }

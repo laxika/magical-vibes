@@ -24,9 +24,4 @@ public sealed interface ReplacementEvent permits DamageEvent, LandManaEvent, Lif
 
     /** This event with no applied effects recorded, for comparing final outcomes. */
     ReplacementEvent withoutAppliedKeys();
-
-    /** An independent copy for a simulated game, sharing nothing mutable with this event. */
-    default ReplacementEvent copyForSimulation() {
-        return this;
-    }
 }

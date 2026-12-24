@@ -18,11 +18,6 @@ public record SagaEvent(Kind kind, UUID sagaControllerId, int sagaManaValue) imp
         Objects.requireNonNull(sagaControllerId, "sagaControllerId");
     }
 
-    @Override
-    public SagaEvent deepCopy() {
-        return this;
-    }
-
     /** What happened to the final chapter ability. */
     public enum Kind {
         /** It triggered: it is put on the stack, before its targets are chosen. */

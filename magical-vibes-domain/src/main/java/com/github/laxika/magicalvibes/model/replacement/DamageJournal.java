@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.replacement;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.InCopies;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.UUID;
  * handler that reads the damage it dealt ("destroy it if it was dealt damage this way") or the
  * cards it milled ("you may cast a spell from among them") correct across the prompt.
  */
+@InCopies(InCopies.Treatment.COPIED)
 public final class DamageJournal {
 
     /** What one damage event of the effect has become. */
@@ -48,7 +50,7 @@ public final class DamageJournal {
 
     private final UUID entryId;
     private final int effectIndex;
-    private final List<Slot> slots;
+    private final List<Slot> slots = new ArrayList<>();
     private int cursor;
     private boolean blocked;
     private boolean active;
@@ -56,18 +58,8 @@ public final class DamageJournal {
     private int depth;
 
     public DamageJournal(UUID entryId, int effectIndex) {
-        this(entryId, effectIndex, new ArrayList<>(), 0, false, false, false);
-    }
-
-    private DamageJournal(UUID entryId, int effectIndex, List<Slot> slots, int cursor, boolean blocked,
-                          boolean active, boolean rerunRequested) {
         this.entryId = entryId;
         this.effectIndex = effectIndex;
-        this.slots = slots;
-        this.cursor = cursor;
-        this.blocked = blocked;
-        this.active = active;
-        this.rerunRequested = rerunRequested;
     }
 
     public boolean isFor(UUID entryId, int effectIndex) {
@@ -145,15 +137,5 @@ public final class DamageJournal {
 
     public void setRerunRequested(boolean rerunRequested) {
         this.rerunRequested = rerunRequested;
-    }
-
-    public DamageJournal copyForSimulation() {
-        List<Slot> copiedSlots = new ArrayList<>(slots.size());
-        for (Slot slot : slots) {
-            copiedSlots.add(slot instanceof Slot.Ready ready ? new Slot.Ready(ready.event().copyForSimulation()) : slot);
-        }
-        DamageJournal copy = new DamageJournal(entryId, effectIndex, copiedSlots, cursor, blocked, active, rerunRequested);
-        copy.depth = depth;
-        return copy;
     }
 }

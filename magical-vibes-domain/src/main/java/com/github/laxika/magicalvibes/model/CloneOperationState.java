@@ -17,6 +17,7 @@ import java.util.UUID;
  * entering with it or after it. Entries that reach their choice while this one is open wait in
  * {@code GameData.pendingEntryCopyChoices}.
  */
+@InCopies(InCopies.Treatment.COPIED)
 public class CloneOperationState {
 
     public Card card;

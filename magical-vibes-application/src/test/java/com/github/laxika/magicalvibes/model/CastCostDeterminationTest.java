@@ -40,7 +40,7 @@ class CastCostDeterminationTest {
     void copyIsIndependent() {
         CastCostDetermination costs = new CastCostDetermination(CARD_ID);
         costs.<Integer>determine(() -> 1, "generic");
-        costs.copy().<Integer>determine(() -> 2, "generic");
+        StateCopier.copyOf(costs).<Integer>determine(() -> 2, "generic");
 
         assertThat(costs.lock().<Integer>determine(() -> 3, "generic")).isEqualTo(1);
     }

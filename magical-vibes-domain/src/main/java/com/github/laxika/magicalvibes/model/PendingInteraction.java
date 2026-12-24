@@ -2317,53 +2317,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             return ChoiceOption.labelsFor(choices, null);
         }
 
-        /** Isolates the paused entry this choice belongs to when it is copied for simulation. */
-        public ColorChoice copyPausedEntry() {
-            if (context instanceof ChoiceContext.LandManaDrainAbilityChoice drain) {
-                return withContext(new ChoiceContext.LandManaDrainAbilityChoice(drain.entry(), drain.playerId(),
-                        drain.landId(), drain.abilityIndices(), drain.remainingLandIds(), drain.delayedColorless()));
-            }
-            if (context instanceof ChoiceContext.SubtypeChoice subtype && subtype.entryRequest() != null) {
-                return withContext(ChoiceContext.SubtypeChoice.beforeEntry(subtype.entryRequest().deepCopy()));
-            }
-            if (context instanceof ChoiceContext.AsEntersCounterTypeChoice counterType) {
-                return withContext(counterType.withEntryRequest(counterType.entryRequest().deepCopy()));
-            }
-            if (context instanceof ChoiceContext.ReadAheadChoice readAhead) {
-                return withContext(new ChoiceContext.ReadAheadChoice(readAhead.entryRequest().deepCopy()));
-            }
-            if (context instanceof ChoiceContext.TappedEntryStateChoice tapped) {
-                return withContext(new ChoiceContext.TappedEntryStateChoice(tapped.request().deepCopy()));
-            }
-            if (context instanceof ChoiceContext.EntryCounterReplacementOrder order) {
-                return withContext(new ChoiceContext.EntryCounterReplacementOrder(order.request().deepCopy(),
-                        order.controllerId(), order.countersBeforeEntry(), order.entersTappedUnless(),
-                        order.placements(), order.count(), order.remaining()));
-            }
-            if (context instanceof ChoiceContext.ReplacementEffectOrder order) {
-                return withContext(new ChoiceContext.ReplacementEffectOrder(order.event().copyForSimulation(),
-                        order.options(), order.previews()));
-            }
-            if (context instanceof ChoiceContext.CounterReplacementOrder order) {
-                return withContext(new ChoiceContext.CounterReplacementOrder(new StackEntry(order.entry()),
-                        order.targetId(), order.count(), order.remaining(), order.effect(),
-                        order.subsequentTargets(), order.originalCount(), order.placed(), order.placerId(),
-                        order.subsequentChoices()));
-            }
-            if (context instanceof ChoiceContext.CardNameChoice name && name.entryRequest() != null) {
-                return withContext(name.withEntryRequest(name.entryRequest().deepCopy()));
-            }
-            if (context instanceof ChoiceContext.DualCardNameChoice names && names.entryRequest() != null) {
-                return withContext(new ChoiceContext.DualCardNameChoice(names.card(), names.controllerId(),
-                        names.choosingPlayerId(), names.firstChosenName(), names.entryRequest().deepCopy()));
-            }
-            if (context instanceof ChoiceContext.CardTypeOnEnterChoice type && type.entryRequest() != null) {
-                return withContext(new ChoiceContext.CardTypeOnEnterChoice(type.card(), type.controllerId(),
-                        type.excludedTypes(), type.entryRequest().deepCopy()));
-            }
-            return this;
-        }
-
         /** The same decision, options and prompt with {@code newContext}. */
         public ColorChoice withContext(ChoiceContext newContext) {
             return new ColorChoice(playerId, permanentId, etbTargetId, newContext, choices, prompt,
@@ -3784,13 +3737,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                          int remainingCount, DiscardFollowUp followUp, GameText prompt,
                          CardType stopAfterDiscardingType, CardPredicate stopAfterDiscardingPredicate, boolean declinable)
             implements PendingInteraction, HandChoice {
-
-        /** Copies the mutable spell payload when simulating a discard cost payment. */
-        public DiscardChoice deepCopy() {
-            DiscardFollowUp copiedFollowUp = followUp.deepCopyEntryPayloads();
-            return new DiscardChoice(playerId, validIndices, remainingCount, copiedFollowUp, prompt,
-                    stopAfterDiscardingType, stopAfterDiscardingPredicate, declinable);
-        }
 
         public DiscardChoice(UUID playerId, java.util.List<Integer> validIndices,
                              int remainingCount, DiscardFollowUp followUp, String prompt,

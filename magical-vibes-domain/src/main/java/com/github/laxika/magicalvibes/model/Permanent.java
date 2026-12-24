@@ -21,6 +21,7 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 
 @Getter
+@InCopies(InCopies.Treatment.COPIED)
 public class Permanent {
 
     /** What a face-down permanent, which has no name (CR 708.2), is called wherever a name would be shown. */
@@ -577,6 +578,20 @@ public class Permanent {
         this(card, UUID.randomUUID());
     }
 
+    /**
+     * The same permanent as {@code source} is now, its id included: a simulation's own copy, or a snapshot that later
+     * changes to the original don't reach. Cards and effects are shared, as they never change.
+     */
+    public Permanent(Permanent source) {
+        this(source.id);
+        StateCopier.fill(Permanent.class, source, this);
+    }
+
+    /** A permanent with nothing said but its id, for {@link StateCopier} to fill. */
+    private Permanent(UUID id) {
+        this.id = id;
+    }
+
     private Permanent(Card card, UUID id) {
         this.id = id;
         // A card wrapped in a Permanent is live game state shared with AI simulation copies —
@@ -606,202 +621,6 @@ public class Permanent {
     public Permanent(Card card, Zone enteredFromZone) {
         this(card);
         this.enteredFromZone = enteredFromZone;
-    }
-
-    /**
-     * Copy constructor for deep-copying game state during AI simulation.
-     * Preserves the same ID so that target references remain valid.
-     * Card references are shared (immutable after construction).
-     */
-    public Permanent(Permanent source) {
-        this.id = source.id;
-        this.card = source.card;
-        this.flipped = source.flipped;
-        this.originalCard = source.originalCard;
-        this.bestow = source.bestow;
-        this.fullTextCopySourceCard = source.fullTextCopySourceCard;
-        this.fullTextCopyBaseCard = source.fullTextCopyBaseCard;
-        this.werewhatCompanionCard = source.werewhatCompanionCard;
-        this.tapped = source.tapped;
-        this.tapRestrictionEffectIds.addAll(source.tapRestrictionEffectIds);
-        this.untappedAtTurnStart = source.untappedAtTurnStart;
-        this.untapSequence = source.untapSequence;
-        this.controlChangeSequence = source.controlChangeSequence;
-        this.controllerUpkeepsSinceControlled = source.controllerUpkeepsSinceControlled;
-        this.entryCostPaid = source.entryCostPaid;
-        this.entryCostResolved = source.entryCostResolved;
-        this.amplifyRevealedCards = source.amplifyRevealedCards;
-        this.chosenTappedEntryState = source.chosenTappedEntryState;
-        this.mayEnterUntappedAfterDeclining = source.mayEnterUntappedAfterDeclining;
-        this.chosenEnterAsCopySourceId = source.chosenEnterAsCopySourceId;
-        this.chosenCreaturePosition = source.chosenCreaturePosition;
-        this.creaturePositionPending = source.creaturePositionPending;
-        this.devourInstancesResolved = source.devourInstancesResolved;
-        this.asEntersDiscardResolved = source.asEntersDiscardResolved;
-        this.answeredEntryChoices.addAll(source.answeredEntryChoices);
-        this.copyEntryResolved = source.copyEntryResolved;
-        this.sagaEntryBegun = source.sagaEntryBegun;
-        this.pendingEntryCounterPlacements.addAll(source.pendingEntryCounterPlacements);
-        this.instructedEntryCounters.putAll(source.instructedEntryCounters);
-        source.entryCountersPutByOtherPlayers.forEach((playerId, counters) ->
-                this.entryCountersPutByOtherPlayers.put(playerId, new EnumMap<>(counters)));
-        source.entryCountersPlacedByOtherPlayers.forEach((playerId, counters) ->
-                this.entryCountersPlacedByOtherPlayers.put(playerId, new EnumMap<>(counters)));
-        this.attacking = source.attacking;
-        this.attackTarget = source.attackTarget;
-        this.entryAttackSide = source.entryAttackSide;
-        this.attackedThisTurn = source.attackedThisTurn;
-        this.attacksThisTurn = source.attacksThisTurn;
-        this.attacksThisGame = source.attacksThisGame;
-        this.attackedThisCombat = source.attackedThisCombat;
-        this.attackTargetReselected = source.attackTargetReselected;
-        this.playersAttackedThisCombat.addAll(source.playersAttackedThisCombat);
-        this.playersAttackedLastCombat.addAll(source.playersAttackedLastCombat);
-        this.creaturesThatCrewedThisTurn.addAll(source.creaturesThatCrewedThisTurn);
-        this.playersDuringWhoseLastTurnThisAttacked.addAll(source.playersDuringWhoseLastTurnThisAttacked);
-        this.blocking = source.blocking;
-        this.blockedThisTurn = source.blockedThisTurn;
-        this.blockedThisCombat = source.blockedThisCombat;
-        this.blockedOrWasBlockedSinceLastUpkeep = source.blockedOrWasBlockedSinceLastUpkeep;
-        this.attackedOrBlockedSinceLastUpkeep = source.attackedOrBlockedSinceLastUpkeep;
-        this.upkeepsStartedSinceAttackOrBlock.putAll(source.upkeepsStartedSinceAttackOrBlock);
-        this.becomeTargetCounterUsedThisTurn = source.becomeTargetCounterUsedThisTurn;
-        this.blockingTargetIds.addAll(source.blockingTargetIds);
-        this.blockedAttackerIdsThisCombat.addAll(source.blockedAttackerIdsThisCombat);
-        this.permanentIdsThatDealtDamageThisTurn.addAll(source.permanentIdsThatDealtDamageThisTurn);
-        this.bandId = source.bandId;
-        this.summoningSick = source.summoningSick;
-        this.enteredBattlefieldTurnNumber = source.enteredBattlefieldTurnNumber;
-        this.persistentPowerModifier = source.persistentPowerModifier;
-        this.classLevel = source.classLevel;
-        this.timesRegeneratedThisTurn = source.timesRegeneratedThisTurn;
-        this.attachedTo = source.attachedTo;
-        this.lastAttachedTo = source.lastAttachedTo;
-        this.hostedByRealmIds.addAll(source.hostedByRealmIds);
-        this.pairedWithId = source.pairedWithId;
-        this.scopedChoices.putAll(source.scopedChoices);
-        this.buddyListChoiceMade = source.buddyListChoiceMade;
-        this.trackedSpellCardTypes.addAll(source.trackedSpellCardTypes);
-        this.trackedSpellCardTypesSourceCardId = source.trackedSpellCardTypesSourceCardId;
-        this.chosenMode = source.chosenMode;
-        this.chosenAttackDirection = source.chosenAttackDirection;
-        this.toymakersTrapChosenNumbers.addAll(source.toymakersTrapChosenNumbers);
-        this.entryCoinFlipAwaitingChoice = source.entryCoinFlipAwaitingChoice;
-        this.chosenModeLabels.addAll(source.chosenModeLabels);
-        this.chosenModeLabelsThisTurn.addAll(source.chosenModeLabelsThisTurn);
-        this.unlockedRoomDoors.addAll(source.unlockedRoomDoors);
-        this.linkedChoices.putAll(source.linkedChoices);
-        this.lifeLostWhenEntered = source.lifeLostWhenEntered;
-        this.lifeLostWhenEnteredControllerId = source.lifeLostWhenEnteredControllerId;
-        this.tappedPermanentsForAbilityThisTurn.addAll(source.tappedPermanentsForAbilityThisTurn);
-        this.chosenCard = source.chosenCard;
-        this.chosenSacrificedPermanentSnapshot = source.chosenSacrificedPermanentSnapshot == null
-                ? null : new Permanent(source.chosenSacrificedPermanentSnapshot);
-        this.chosenSacrificedPower = source.chosenSacrificedPower;
-        this.chosenSacrificedToughness = source.chosenSacrificedToughness;
-        this.chosenSacrificedColorCount = source.chosenSacrificedColorCount;
-        this.suspected = source.suspected;
-        this.suspectedTimestamp = source.suspectedTimestamp;
-        this.commander = source.commander;
-        this.blockedWithoutBlockers = source.blockedWithoutBlockers;
-        this.prepared = source.prepared;
-        this.phasedOutIndirectly = source.phasedOutIndirectly;
-        this.preparedSpellCardId = source.preparedSpellCardId;
-        this.sacrificeAtNextCleanup = source.sacrificeAtNextCleanup;
-        this.returnToHandAtNextUntapPlayerId = source.returnToHandAtNextUntapPlayerId;
-        this.toughnessAsLoyalty = source.toughnessAsLoyalty;
-        this.faceDown = source.faceDown;
-        this.pendingAutomaticTurnFaceUp = source.pendingAutomaticTurnFaceUp;
-        this.tokenKindReplacementsApplied = source.tokenKindReplacementsApplied;
-        this.turnsFaceUpOnDamageOrTap = source.turnsFaceUpOnDamageOrTap;
-        this.cloaked = source.cloaked;
-        this.faceDownWard = source.faceDownWard;
-        this.faceDownPower = source.faceDownPower;
-        this.faceDownToughness = source.faceDownToughness;
-        this.faceDownCardTypes.addAll(source.faceDownCardTypes);
-        this.faceDownSubtypes.addAll(source.faceDownSubtypes);
-        this.manifested = source.manifested;
-        this.untapAfterTapCost = source.untapAfterTapCost;
-        this.counters.putAll(source.counters);
-        this.lastCounterRemovalVersions.putAll(source.lastCounterRemovalVersions);
-        this.unreportedRemovedCounters.putAll(source.unreportedRemovedCounters);
-        this.counterTimestamps.putAll(source.counterTimestamps);
-        this.loyaltyActivationsThisTurn = source.loyaltyActivationsThisTurn;
-        this.protectorPlayerId = source.protectorPlayerId;
-        this.enteredFromGraveyardOwnerId = source.enteredFromGraveyardOwnerId;
-        this.putOntoBattlefieldBy = source.putOntoBattlefieldBy;
-        this.enteredFromExile = source.enteredFromExile;
-        this.returnedWhenSourceLeftId = source.returnedWhenSourceLeftId;
-        this.linkedExileSourceId = source.linkedExileSourceId;
-        this.exileIfLeavesBattlefield = source.exileIfLeavesBattlefield;
-        this.exileIfDying = source.exileIfDying;
-        this.exileIfDyingTimestamp = source.exileIfDyingTimestamp;
-        this.lastKnownAuraCount = source.lastKnownAuraCount;
-        this.lastKnownEquipmentCount = source.lastKnownEquipmentCount;
-        this.enteredViaUnearth = source.enteredViaUnearth;
-        this.mireCounterLandIds.addAll(source.mireCounterLandIds);
-        this.markedDamage = source.markedDamage;
-        this.markedDamageBySource.putAll(source.markedDamageBySource);
-        this.damagedByDeathtouch = source.damagedByDeathtouch;
-        this.transformed = source.transformed;
-        this.transformationSequence = source.transformationSequence;
-        this.lastKnownToughness = source.lastKnownToughness;
-        this.lastKnownPower = source.lastKnownPower;
-        this.lastKnownStationPowerBonus = source.lastKnownStationPowerBonus;
-        this.lastKnownColors = source.lastKnownColors == null ? null : Set.copyOf(source.lastKnownColors);
-        this.lastKnownCardTypes = source.lastKnownCardTypes == null ? null : Set.copyOf(source.lastKnownCardTypes);
-        this.lastKnownSubtypes = source.lastKnownSubtypes == null ? null : Set.copyOf(source.lastKnownSubtypes);
-        this.lastKnownSupertypes = source.lastKnownSupertypes == null ? null : Set.copyOf(source.lastKnownSupertypes);
-        this.lastKnownCard = source.lastKnownCard;
-        this.lastKnownKeywords = source.lastKnownKeywords == null ? null : Set.copyOf(source.lastKnownKeywords);
-        this.lastKnownLostPrintedAbilities = source.lastKnownLostPrintedAbilities;
-        this.lastKnownToken = source.lastKnownToken;
-        this.lastKnownCombatOpponentIds = source.lastKnownCombatOpponentIds == null
-                ? null : Set.copyOf(source.lastKnownCombatOpponentIds);
-        this.kicked = source.kicked;
-        this.evoked = source.evoked;
-        this.escaped = source.escaped;
-        this.prowl = source.prowl;
-        this.castWithWarp = source.castWithWarp;
-        this.madness = source.madness;
-        this.alternativeCost = source.alternativeCost;
-        this.grantedAlternativeCost = source.grantedAlternativeCost;
-        this.alternateCostSacrificedToughness = source.alternateCostSacrificedToughness;
-        this.webSlingingReturnedCreatureManaValue = source.webSlingingReturnedCreatureManaValue;
-        this.spectacle = source.spectacle;
-        this.collectEvidenceCostPaid = source.collectEvidenceCostPaid;
-        this.castSacrificedCard = source.castSacrificedCard;
-        this.waterbendCostPaid = source.waterbendCostPaid;
-        this.revealCardFromHandCostPaid = source.revealCardFromHandCostPaid;
-        this.controlledDragonAsCast = source.controlledDragonAsCast;
-        this.giftPromised = source.giftPromised;
-        this.delvedCards = source.delvedCards;
-        this.repeatedAdditionalCosts = source.repeatedAdditionalCosts;
-        this.tributePaid = source.tributePaid;
-        this.renowned = source.renowned;
-        this.mannequinGrantActive = source.mannequinGrantActive;
-        this.castFromZone = source.castFromZone;
-        this.castFromAnotherPlayersHand = source.castFromAnotherPlayersHand;
-        this.castFromGraveyardOwnerId = source.castFromGraveyardOwnerId;
-        this.enteredFromZone = source.enteredFromZone;
-        this.putOntoBattlefieldWithAbilitySourcePermanentId = source.putOntoBattlefieldWithAbilitySourcePermanentId;
-        this.cast = source.cast;
-        this.castControllerId = source.castControllerId;
-        this.manaSpentToCast = source.manaSpentToCast;
-        this.manaSpentOnCast = source.manaSpentOnCast;
-        this.monstrous = source.monstrous;
-        this.motivatedByPlayerId = source.motivatedByPlayerId;
-        this.solved = source.solved;
-        this.harnessed = source.harnessed;
-        this.timesMutated = source.timesMutated;
-        this.saddled = source.saddled;
-        this.grantedBloodthirst = source.grantedBloodthirst;
-        this.grantedSunburst = source.grantedSunburst;
-        this.grantedDevour = source.grantedDevour;
-        this.devouredCreatures.addAll(source.devouredCreatures);
-        this.meldComponentCards.addAll(source.meldComponentCards);
-        this.mutatedComponentCards.addAll(source.mutatedComponentCards);
-        this.timestamp = source.timestamp;
     }
 
     public Card getOriginalCard() {

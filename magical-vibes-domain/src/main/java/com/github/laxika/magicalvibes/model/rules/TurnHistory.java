@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.rules;
 
+import com.github.laxika.magicalvibes.model.InCopies;
+import com.github.laxika.magicalvibes.model.StateCopier;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Deque;
@@ -34,6 +36,7 @@ import java.util.stream.Stream;
  * only the events added since. A view's pending entries are folded on top of its drained history's kept result and
  * are never kept themselves.
  */
+@InCopies(value = InCopies.Treatment.SHARED, why = "A persistent list: adding to it makes another one.")
 public final class TurnHistory implements Iterable<TurnHistory.Entry> {
 
     /**
@@ -90,7 +93,7 @@ public final class TurnHistory implements Iterable<TurnHistory.Entry> {
 
     /** This history with {@code event}, recorded while {@code activePlayerId} was active, added as its newest entry. */
     public TurnHistory append(RulesEvent event, UUID activePlayerId) {
-        return new TurnHistory(new Entry(event.deepCopy(), activePlayerId), this, size + 1, endedActivePlayers,
+        return new TurnHistory(new Entry(StateCopier.copyOf(event), activePlayerId), this, size + 1, endedActivePlayers,
                 false);
     }
 

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model.rules;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StateCopier;
 import com.github.laxika.magicalvibes.model.Zone;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -199,7 +200,7 @@ class RulesEventLogTest {
         log.arrived(new Card(), owner, Zone.GRAVEYARD);
         RulesEventLog copy = new RulesEventLog();
 
-        copy.copyFrom(log);
+        StateCopier.fill(RulesEventLog.class, log, copy);
 
         assertThat(copy.isJoinableBatchOpen()).isTrue();
         log.endBatch();
@@ -380,7 +381,7 @@ class RulesEventLogTest {
         log.restoreCause(discarded.getId(), previous);
 
         RulesEventLog copy = new RulesEventLog();
-        copy.copyFrom(log);
+        StateCopier.fill(RulesEventLog.class, log, copy);
         copy.arrived(discarded, owner, Zone.LIBRARY);
 
         assertThat(((ZoneChangeEvent) copy.drain().getFirst().events().getFirst()).cause())
@@ -410,7 +411,7 @@ class RulesEventLogTest {
         log.setCastingSpell(spell);
 
         RulesEventLog copy = new RulesEventLog();
-        copy.copyFrom(log);
+        StateCopier.fill(RulesEventLog.class, log, copy);
         copy.departed(new Permanent(sacrificed), sacrificed, List.of(sacrificed.getId()), owner, null, Zone.GRAVEYARD);
 
         assertThat(((ZoneChangeEvent) copy.drain().getFirst().events().getFirst()).castingSpell()).isSameAs(spell);
@@ -437,7 +438,7 @@ class RulesEventLogTest {
         log.departed(new Permanent(permanent), card, List.of(card.getId()), owner, null, Zone.GRAVEYARD);
 
         RulesEventLog copy = new RulesEventLog();
-        copy.copyFrom(log);
+        StateCopier.fill(RulesEventLog.class, log, copy);
         copy.arrived(card, owner, Zone.EXILE);
         copy.endBatch();
 
@@ -507,7 +508,7 @@ class RulesEventLogTest {
         log.entered(new Permanent(token()), owner, null);
 
         RulesEventLog copy = new RulesEventLog();
-        copy.copyFrom(log);
+        StateCopier.fill(RulesEventLog.class, log, copy);
         copy.entered(new Permanent(token()), owner, null);
         assertThat(copy.pending()).isEmpty();
         copy.releaseTokenEntries();
@@ -533,7 +534,7 @@ class RulesEventLogTest {
         now[0] = new TurnStamp(3, null);
 
         RulesEventLog copy = new RulesEventLog();
-        copy.copyFrom(stamped);
+        StateCopier.fill(RulesEventLog.class, stamped, copy);
 
         assertThat(stamped.drain()).extracting(RulesEventBatch::stamp)
                 .containsExactly(new TurnStamp(2, null), new TurnStamp(2, null));

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.InCopies;
 import com.github.laxika.magicalvibes.model.StackEntry;
 
 import java.util.UUID;
@@ -16,5 +17,6 @@ import java.util.UUID;
  * @param originalEntry a snapshot of the stack entry the spell had, put back onto the stack when the last counter is
  *                      removed so the spell keeps its X value, targets and costs paid (CR 707.10); never changed
  */
+@InCopies(InCopies.Treatment.COPIED)
 public record RemoveDelayCounterFromExiledSpellEffect(UUID cardId, StackEntry originalEntry) implements CardEffect {
 }

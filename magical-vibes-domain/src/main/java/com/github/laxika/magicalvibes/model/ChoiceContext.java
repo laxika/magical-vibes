@@ -615,11 +615,7 @@ public sealed interface ChoiceContext {
     }
 
     /** Chooses the result of conflicting tapped and untapped entry replacements. */
-    record TappedEntryStateChoice(BattlefieldEntryRequest request) implements ChoiceContext {
-        public TappedEntryStateChoice {
-            request = request.deepCopy();
-        }
-    }
+    record TappedEntryStateChoice(BattlefieldEntryRequest request) implements ChoiceContext {}
 
     /**
      * Whether a permanent whose controller declined its "you may ... If you don't, it enters tapped" ({@code
@@ -633,7 +629,6 @@ public sealed interface ChoiceContext {
      */
     record EnterAsCopyOrderChoice(BattlefieldEntryRequest request, List<UUID> sourceIds) implements ChoiceContext {
         public EnterAsCopyOrderChoice {
-            request = request.deepCopy();
             sourceIds = List.copyOf(sourceIds);
         }
     }
@@ -642,7 +637,6 @@ public sealed interface ChoiceContext {
     record CreaturePositionChoice(BattlefieldEntryRequest request, UUID permanentId,
                                   List<String> options) implements ChoiceContext {
         public CreaturePositionChoice {
-            request = request == null ? null : request.deepCopy();
             options = List.copyOf(options);
         }
     }
@@ -1329,12 +1323,6 @@ public sealed interface ChoiceContext {
         public CardNameChoice(Card card, UUID controllerId, List<CardType> excludedTypes) {
             this(card, controllerId, excludedTypes, false, null, false, null);
         }
-
-        /** The same choice for a copy of the paused entry. */
-        public CardNameChoice withEntryRequest(BattlefieldEntryRequest entryRequest) {
-            return new CardNameChoice(card, controllerId, excludedTypes, nonbasicLandOnly, requiredType,
-                    revealedNamesOnly, entryRequest);
-        }
     }
 
     /** "As this enters, choose a card type", asked before {@code entryRequest}'s permanent enters (CR 614.12a). */
@@ -1593,12 +1581,6 @@ public sealed interface ChoiceContext {
         /** The next of this choice's answers, offering {@code counterTypes}. */
         public AsEntersCounterTypeChoice next(List<CounterType> counterTypes) {
             return new AsEntersCounterTypeChoice(controllerId, choicesLeft - 1, counterTypes,
-                    requireDifferentCounterTypes, entryRequest);
-        }
-
-        /** This choice for a copy of its paused entry (an AI simulation's). */
-        public AsEntersCounterTypeChoice withEntryRequest(BattlefieldEntryRequest entryRequest) {
-            return new AsEntersCounterTypeChoice(controllerId, choicesLeft, counterTypes,
                     requireDifferentCounterTypes, entryRequest);
         }
 

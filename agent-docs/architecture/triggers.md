@@ -100,7 +100,7 @@ or wording you are changing and read that section.
 
 - `GameData.rulesEvents` (`model/rules/RulesEventLog`) records `RulesEvent`s synchronously inside the action, one
   `RulesEventBatch` per occurrence (CR 603.2c). Rules code reads them (unlike `model.event` domain events). `RulesEvent`
-  is sealed; each event has a `deepCopy()` for simulation copies.
+  is sealed; `StateCopier` copies events like the rest of the state.
 - A `ZoneChangeEvent` (card, from, to, cause, last-known permanent, controller) is emitted at three kinds of choke
   point: `PermanentRemovalService.processRemovalCleanup` for every departure (snapshot from `DepartureService`'s batch
   snapshot, CR 603.10a), `BattlefieldPlacementService.completePlacement` for every entry, and GameData's own hand,
@@ -834,8 +834,8 @@ Matchers record the event whatever the effects are; effects read it as they reso
 - **Enchanted permanent to graveyard**: marked `awaitingSourceGraveyardEntry`; `GameData.markGraveyardEntry` records the
   Aura's stay as it follows (CR 704.5m, CR 400.7); Smoke Blessing's `DealDamageEffect.to(controllerOf(triggering()), 1).byTriggeringPermanent()`
   takes its source from the triggering permanent.
-- `StackEntry.copyTriggerEventFrom` copies every trigger-event field; the copy constructor (so simulation copies) and
-  `CopySupport.createCopyStackEntry` call it, so a copied ability reads the same event (CR 707.10). A new field goes
+- `StackEntry.copyTriggerEventFrom` copies every trigger-event field for
+  `CopySupport.createCopyStackEntry`, so a copied ability reads the same event (CR 707.10). A new field goes
   there.
 
 ### Triggering spell

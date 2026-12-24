@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.InCopies;
 import com.github.laxika.magicalvibes.model.StackEntry;
 
 import java.util.UUID;
@@ -21,6 +22,7 @@ import java.util.UUID;
  * @param ability            the activated ability that was activated (for retargeting the copy), or {@code null}
  * @param activatingPlayerId the player who controls the copy
  */
+@InCopies(InCopies.Treatment.COPIED)
 public record CopyControllerActivatedAbilityEffect(
         StackEntry abilitySnapshot,
         ActivatedAbility ability,

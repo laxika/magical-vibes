@@ -16,6 +16,7 @@ import java.util.UUID;
  * domain model because the step can wait: for a player's choice, or on the stack when a card puts the completed
  * damage assignment there.
  */
+@InCopies(InCopies.Treatment.COPIED)
 public class CombatDamageState {
 
     /**

@@ -39,13 +39,6 @@ public sealed interface CrewEvent extends RulesEvent {
         public CreatureTappedToCrewOrSaddle(Permanent creature, Permanent permanent, UUID activatingPlayerId) {
             this(creature, permanent, activatingPlayerId, false, false, Set.of());
         }
-
-        @Override
-        public CreatureTappedToCrewOrSaddle deepCopy() {
-            return new CreatureTappedToCrewOrSaddle(new Permanent(creature),
-                    permanent == null ? null : new Permanent(permanent), activatingPlayerId, crewsVehicle, saddles,
-                    creatureSubtypes);
-        }
     }
 
     /** {@code creature} was tapped by {@code controllerId} to pay {@code spacecraft}'s station cost. */
@@ -56,11 +49,6 @@ public sealed interface CrewEvent extends RulesEvent {
             Objects.requireNonNull(creature, "creature");
             Objects.requireNonNull(controllerId, "controllerId");
         }
-
-        @Override
-        public CreatureStations deepCopy() {
-            return new CreatureStations(new Permanent(spacecraft), new Permanent(creature), controllerId);
-        }
     }
 
     /** A crew ability of {@code vehicle}, which {@code controllerId} controls, resolved: it became crewed. */
@@ -70,11 +58,6 @@ public sealed interface CrewEvent extends RulesEvent {
             Objects.requireNonNull(vehicle, "vehicle");
             Objects.requireNonNull(controllerId, "controllerId");
         }
-
-        @Override
-        public BecameCrewed deepCopy() {
-            return new BecameCrewed(new Permanent(vehicle), controllerId);
-        }
     }
 
     /** {@code mount}, which {@code controllerId} controls, became saddled. */
@@ -83,11 +66,6 @@ public sealed interface CrewEvent extends RulesEvent {
         public BecameSaddled {
             Objects.requireNonNull(mount, "mount");
             Objects.requireNonNull(controllerId, "controllerId");
-        }
-
-        @Override
-        public BecameSaddled deepCopy() {
-            return new BecameSaddled(new Permanent(mount), controllerId);
         }
     }
 }

@@ -100,8 +100,10 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAttackedThisTurnPred
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
+@InCopies(InCopies.Treatment.COPIED)
 public class GameData {
 
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "The copy is put into a session of its own.")
     public GameSession session = new GameSession(this);
     public boolean subgameRequested;
     public boolean waitingForSubgame;
@@ -161,6 +163,7 @@ public class GameData {
      * Test-only watcher of rules events and of the triggered abilities put toward the stack (the rules event recorder);
      * {@code null} in real games and never copied into simulations.
      */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "A test fixture that watches the real game only.")
     public RulesObserver rulesObserver;
     /** The engine's trigger pipeline, handed every rules event batch as it closes; set at game setup. */
     private transient volatile BiConsumer<GameData, RulesEventBatch> rulesEventListener;
@@ -183,20 +186,24 @@ public class GameData {
     /** The record each queued interaction took from the hand, by the interaction's identity. */
     private final IdentityHashMap<PendingInteraction, StackEntry> queuedTriggerRecords = new IdentityHashMap<>();
     /** How many collectors are routing an ability right now ({@link #beginTriggerRouting}). */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Only set during one engine call, which takes no copy.")
     private int triggerRoutingDepth;
     /** Whether the collector now routing an ability has handed off its record. */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Only set during one engine call, which takes no copy.")
     private boolean triggerRecordHandedOff;
     /**
      * Told of every interaction queued or asked with no trigger record in hand, and whether a collector that is
      * routing an ability did so without having handed off the ability's record. {@code null} in real games; the test
      * fixtures set one that fails the test for such a collector.
      */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "A test fixture that watches the real game only.")
     public transient BiConsumer<PendingInteraction, Boolean> interactionWithoutTriggerRecord;
     /**
      * Told of every trigger record that leaves the hand without having been taken by a choice or an ability: the
      * record of an ability removed for want of a legal choice (CR 603.3d), or of a route that reached the stack
      * before its record was in hand. {@code null} in real games; the test fixtures' audit sets one.
      */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "A test fixture that watches the real game only.")
     public transient java.util.function.Consumer<StackEntry> triggerRecordLeftBehind;
     public final Map<UUID, List<Card>> playerDecks = new LibraryMap();
     /** The size of each player's deck before the opening hand was drawn. */
@@ -554,6 +561,8 @@ public class GameData {
     public final Map<UUID, Integer> abilityActivationTreasureManaSpent = new ConcurrentHashMap<>();
     /** Whether mana produced by a Treasure was spent on each most recently activated ability. */
     public final Map<UUID, Boolean> abilityActivationUsedTreasureMana = new ConcurrentHashMap<>();
+    @InCopies(value = InCopies.Treatment.LEFT_OUT,
+            why = "Filled with the lists the copy itself makes, which stamp what enters.")
     public final Map<UUID, List<Permanent>> playerBattlefields = new ConcurrentHashMap<>();
     /**
      * Phased-out permanents (CR 702.26b), keyed by the player who controlled them when they phased
@@ -646,12 +655,14 @@ public class GameData {
      *  {@link StackEntry} objects from this game (enforced by {@code SimulationCopyCompletenessTest}'s
      *  deliberately-not-copied list, which is what keeps a bulk "copy everything" sweep from
      *  quietly reinstating it). */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Only a human who is paying a cost takes these back.")
     public final List<ManaActivation> revertableManaActivations = Collections.synchronizedList(new ArrayList<>());
     /** A revertable mana activation waiting on its colour choice; completed into
      *  {@link #revertableManaActivations} once the chosen colour lands in the pool. Never outlives
      *  that one prompt: the answer handler consumes it unconditionally, and a pending colour choice
      *  blocks every other action, so nothing can intervene. Not copied by {@link #simulationCopy()}
      *  — it is scratch state spanning a single prompt, and the AI never reverts. */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Only a human who is paying a cost takes these back.")
     public PendingManaActivation pendingRevertableManaActivation;
     /**
      * How many triggered mana abilities did something taking their mana back wouldn't undo (dealt damage, asked a
@@ -726,6 +737,7 @@ public class GameData {
      * The permanent view each face-up scheme triggers from, by card id, so the scheme keeps one
      * source id while it stays face up. Rebuilt lazily, so copies start empty.
      */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "A cache, rebuilt as it is read.")
     private final Map<UUID, Permanent> faceUpSchemeSourceViews = new ConcurrentHashMap<>();
     /** Cards currently designated as each player's commander, including commanders on the battlefield. */
     public final Map<UUID, List<Card>> playerCommanders = new ConcurrentHashMap<>();
@@ -772,6 +784,7 @@ public class GameData {
     /** Source permanent id → ids of the tokens created with it ("tokens created with this permanent"; Tetravus, Tombstone Stairwell). */
     public final Map<UUID, Set<UUID>> sourceCreatedTokens = new ConcurrentHashMap<>();
     /** The list behind {@link #exiledCards}, which reports each card arriving in exile. */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Filled through exiledCards, which is a view of it.")
     private final ExileZoneList exileZone = new ExileZoneList();
     /** Unified exile zone: every exiled card with its owner and optional source permanent. */
     public final List<ExiledCardEntry> exiledCards = Collections.synchronizedList(exileZone);
@@ -1447,6 +1460,7 @@ public class GameData {
     public List<com.github.laxika.magicalvibes.model.rules.DamageDealtEvent> damageDealtAtOnce;
     /** The damage a {@code DamageSupport.dealAtOnce} scope's sources would deal, while its handler names it; null
      *  outside of that, so no copy of the game ever has any. */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Only set during one engine call, which takes no copy.")
     public List<com.github.laxika.magicalvibes.model.replacement.PendingSimultaneousDamage> damageGatheredAtOnce;
     /** How many {@code DamageSupport.dealAtOnce} scopes are open. */
     public int damageDealtAtOnceDepth;
@@ -1573,6 +1587,7 @@ public class GameData {
     /** Cards chosen but not yet returned while {@link #holdGraveyardHandReturns} is set, mapped to the player returning each. */
     public final Map<UUID, UUID> heldGraveyardHandReturns = Collections.synchronizedMap(new LinkedHashMap<>());
     /** Owners whose libraries Don't Blink's replacement must shuffle once after a batch of creatures enters from exile together; null outside such a batch (never spans a mutation, so not copied). */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Only set during one engine call, which takes no copy.")
     public Set<UUID> exileEntryShuffleBatchOwners;
     /** APNAP-ordered queue of players still to act in an "each player may draw" effect (Temporary Truce): the head player is prompted while choices are made, then each player in turn draws their chosen count. */
     public final List<UUID> pendingEachPlayerDrawUpToQueue = Collections.synchronizedList(new ArrayList<>());
@@ -2667,23 +2682,6 @@ public class GameData {
     }
 
     /**
-     * {@code replay} for a simulation copy: an as-enters sacrifice's entering permanent and the "you may" question are
-     * copied; every other replay is plain data and is shared.
-     */
-    private static DeathReplacementChoiceReplay copyDeathReplacementChoiceReplay(DeathReplacementChoiceReplay replay) {
-        return switch (replay) {
-            case ContinuationReplay continuation
-                    when continuation.carrier() instanceof PendingInteraction.MultiPermanentChoice multi ->
-                    new ContinuationReplay(continuation.player(), InteractionState.copyMultiPermanentChoice(multi),
-                            continuation.answer());
-            case MayAnswerReplay may -> may.copyForSimulation();
-            case MayPaymentReplay payment ->
-                    new MayPaymentReplay(payment.player(), payment.ability().deepCopyEntryRequests());
-            case null, default -> replay;
-        };
-    }
-
-    /**
      * An answer to a list, permanent or multi-permanent choice whose choice continuation kills before it changes
      * anything, to apply again once the death replacements it asked about are chosen (CR 616.1): the player who
      * answered, the prompt that was answered ({@code carrier}, a {@link PendingInteraction.ColorChoice},
@@ -2691,21 +2689,16 @@ public class GameData {
      * continuation was given, which the engine's continuation registry checked the first time and doesn't check again.
      * The answer is the engine's answer value, which this module can't name.
      */
-    public record ContinuationReplay(Player player, PendingInteraction carrier, Object answer)
-            implements DeathReplacementChoiceReplay {
-    }
+    public record ContinuationReplay(Player player, PendingInteraction carrier,
+            @InCopies(value = InCopies.Treatment.SHARED, why = "An answer is plain data.") Object answer)
+            implements DeathReplacementChoiceReplay {}
 
     /**
      * A "you may" prompt answer to complete again: the player who answered it, the prompt and whether
      * it was accepted.
      */
     public record MayAnswerReplay(Player player, PendingMayAbility ability, boolean accepted)
-            implements DeathReplacementChoiceReplay, CoinFlipChoiceReplay {
-
-        private MayAnswerReplay copyForSimulation() {
-            return new MayAnswerReplay(player, ability.deepCopyEntryRequests(), accepted);
-        }
-    }
+            implements DeathReplacementChoiceReplay, CoinFlipChoiceReplay {}
 
     /**
      * An answer to a registry-managed interaction to complete again (Sylvan Library's choice, Lim-Dûl's Vault's
@@ -2713,9 +2706,9 @@ public class GameData {
      * the interaction, made active again before the answer is dispatched to it once more, and the answer. The answer
      * is the engine's interaction answer record, which this module can't name.
      */
-    public record InteractionAnswerReplay(Player player, PendingInteraction interaction, Object answer)
-            implements DeathReplacementChoiceReplay, CoinFlipChoiceReplay {
-    }
+    public record InteractionAnswerReplay(Player player, PendingInteraction interaction,
+            @InCopies(value = InCopies.Treatment.SHARED, why = "An answer is plain data.") Object answer)
+            implements DeathReplacementChoiceReplay, CoinFlipChoiceReplay {}
     /** Transient field: while a player is choosing a card to exile from hand, identifies the player who should
      *  gain permission to play that card for as long as it remains exiled (e.g. Fiend of the Shadows). Null when
      *  the exiling effect does not grant play permission to a controller. */
@@ -3167,6 +3160,8 @@ public class GameData {
      * The combat damage step whose damage events are being run right now; only set while they run,
      * so it is never copied for simulation (a waiting step is in {@link #pendingCombatDamageState}).
      */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT,
+            why = "Only set during one engine call: a step that waits is in pendingCombatDamageState.")
     public CombatDamageState combatDamageStateInProgress;
     public boolean pendingCombatDamageFirstStrikePhase;
     public boolean pendingCombatDamageFirstestStrikePhase;
@@ -3182,6 +3177,7 @@ public class GameData {
 
     /** When true, this GameData is an MCTS simulation copy — suppress all external side effects
      *  (broadcasting, session messages, registry mutations, logging). */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Says that the game is a copy.")
     public boolean simulation;
 
     /**
@@ -3258,6 +3254,7 @@ public class GameData {
     public long turnStartTimestamp;
 
     /** Snapshot used by Do-Over to reconstruct the game at the start of the current turn. */
+    @InCopies(value = InCopies.Treatment.SHARED, why = "Only read: restoring the turn restores a copy of it.")
     private GameData turnStartSnapshot;
 
     /** Returns the next CR 613.7 timestamp (strictly increasing, starting at 1). */
@@ -3333,20 +3330,6 @@ public class GameData {
         stack.removeIf(stackEntry -> stackEntry == entry);
     }
 
-    private StackEntry copyOnStack(GameData copy, StackEntry original, StackEntry fallback) {
-        if (original == null) {
-            return fallback;
-        }
-        synchronized (stack) {
-            for (int i = 0; i < stack.size(); i++) {
-                if (stack.get(i) == original) {
-                    return copy.stack.get(i);
-                }
-            }
-        }
-        return fallback;
-    }
-
     /** Captures the current turn state without exposing the snapshot to views or callers. */
     public void captureTurnStartSnapshot() {
         GameData snapshot = simulationFrameCopy();
@@ -3404,7 +3387,7 @@ public class GameData {
         } finally {
             rulesEvents.resume();
         }
-        rulesEvents.copyFrom(snapshot.rulesEvents);
+        restoreObjectState(rulesEvents, snapshot.rulesEvents);
     }
 
     private static boolean preservedDuringTurnRestart(String fieldName) {
@@ -3732,6 +3715,8 @@ public class GameData {
      * a simulated board can never be served for the real game or vice versa. Holds an immutable
      * entry published by a volatile write; concurrent fillers race benignly (last write wins).
      */
+    @InCopies(value = InCopies.Treatment.LEFT_OUT,
+            why = "A cache of the original's board must never be read for the copy's.")
     public transient volatile Object layeredBoardCache;
 
     /**
@@ -6284,11 +6269,21 @@ public class GameData {
         public void clear() {
             List<StackEntry> removed = new ArrayList<>(this);
             super.clear();
-            gameData.recordSpellsLeftStack(removed);
+            if (!isRefilled()) {
+                gameData.recordSpellsLeftStack(removed);
+            }
+        }
+
+        /** Whether a copy of the game is being filled: its entries are on the stack already, as they are. */
+        private boolean isRefilled() {
+            return gameData.rulesEvents.isSuppressed();
         }
 
         @Override
         public boolean add(StackEntry entry) {
+            if (isRefilled()) {
+                return super.add(entry);
+            }
             refuseNonStackObject(entry);
             gameData.stampSpellEnteringStack(entry);
             entry.setPutDuringResolution(gameData.isMidResolution()
@@ -6328,6 +6323,9 @@ public class GameData {
 
         @Override
         public boolean addAll(java.util.Collection<? extends StackEntry> entries) {
+            if (isRefilled()) {
+                return super.addAll(entries);
+            }
             entries.forEach(GameData::refuseNonStackObject);
             entries.forEach(gameData::stampSpellEnteringStack);
             entries.forEach(gameData::giveTriggerRecordInHand);
@@ -10330,1182 +10328,20 @@ public class GameData {
         }
     }
 
-    private static CombatDamageState copyCombatDamageState(CombatDamageState source,
-            java.util.function.Function<Permanent, Permanent> permanentCopy) {
-        if (source == null) return null;
-        CombatDamageState copy = new CombatDamageState();
-        copy.sharedRedirectShields = new ArrayList<>(source.sharedRedirectShields);
-        copy.usedSourceKeyedRedirects.addAll(source.usedSourceKeyedRedirects);
-        copy.pendingOptionalDamageChoices = source.pendingOptionalDamageChoices;
-        copy.awaitingOptionalDamageChoices = source.awaitingOptionalDamageChoices;
-        source.pendingDralnuReplacementTargets.forEach((key, value) -> copy.pendingDralnuReplacementTargets.put(key, permanentCopy.apply(value)));
-        source.pendingDralnuReplacementDamage.forEach((key, value) -> copy.pendingDralnuReplacementDamage.put(key, value));
-        source.collectedPortions.forEach((key, value) -> copy.collectedPortions.put(key,
-                new ArrayList<>(value.stream().map(com.github.laxika.magicalvibes.model.replacement.DamagePortion::copyForSimulation).toList())));
-        source.pendingDamageEvents.forEach(event -> copy.pendingDamageEvents.add(event.copyForSimulation()));
-        source.finishedEvents.forEach(event -> copy.finishedEvents.add(event.copyForSimulation()));
-        copy.damageDealt = source.damageDealt;
-        copy.stackSizeBeforeDamage = source.stackSizeBeforeDamage;
-        source.dealt.forEach(dealt -> copy.dealt.add(dealt.mapPermanents(permanentCopy::apply)));
-        source.permanentsToShuffleAfterDamage.forEach((key, value) ->
-                copy.permanentsToShuffleAfterDamage.put(key, permanentCopy.apply(value)));
-        return copy;
-    }
-
+    /** A copy of this game alone, in a session of its own. */
     GameData simulationFrameCopy() {
         GameData copy = new GameData(id, gameName, createdByUserId, createdByUsername);
-        // Filling the copy's zone lists moves no card; the copy takes this game's rules event log at the end.
+        StateCopier copier = StateCopier.forGame();
+        // Filling the copy's zones moves no card.
         copy.rulesEvents.suppress();
-        copy.subgameRequested = subgameRequested;
-        copy.waitingForSubgame = waitingForSubgame;
-        copy.pendingAncestorTransfers.addAll(pendingAncestorTransfers);
-        copy.subgameCards.putAll(subgameCards);
-        suspendedZoneTriggers.forEach(entry -> copy.suspendedZoneTriggers.add(new StackEntry(entry)));
-        copy.rulesEventListener = this.rulesEventListener;
-        copy.heldTriggerDoor = this.heldTriggerDoor;
-
-        // --- Primitives, enums, UUIDs, Strings ---
-        copy.status = this.status;
-        copy.turnStartSnapshot = this.turnStartSnapshot;
-        copy.playersWhoLostGameThisMatch.addAll(this.playersWhoLostGameThisMatch);
-        copy.matchCreatureTypeErrata.putAll(this.matchCreatureTypeErrata);
-        copy.completingCommanderZoneMove = this.completingCommanderZoneMove;
-        copy.commandCastPlayerId = this.commandCastPlayerId;
-        copy.commandCastCardId = this.commandCastCardId;
-        copy.foreignHandPlayPlayerId = this.foreignHandPlayPlayerId;
-        copy.foreignHandOwnerId = this.foreignHandOwnerId;
-        copy.castSourcePlayerId = this.castSourcePlayerId;
-        copy.castSource = this.castSource;
-        copy.castSourceSlot = this.castSourceSlot == null ? null : new ArrayList<>(this.castSourceSlot);
-        copy.castFromExileEntries.putAll(this.castFromExileEntries);
-        copy.castSourceExiledEntry = this.castSourceExiledEntry;
-        copy.castSourceExiledIndex = this.castSourceExiledIndex;
-        copy.castSourceGraveyardCard = this.castSourceGraveyardCard;
-        copy.castSourceGraveyardOwnerId = this.castSourceGraveyardOwnerId;
-        copy.castSourceGraveyardIndex = this.castSourceGraveyardIndex;
-        copy.castSourceLibraryCard = this.castSourceLibraryCard;
-        copy.castSourceLibraryOwnerId = this.castSourceLibraryOwnerId;
-        copy.castSourceLibraryIndex = this.castSourceLibraryIndex;
-        copy.castSourceHandCard = this.castSourceHandCard;
-        copy.castSourceHandOwnerId = this.castSourceHandOwnerId;
-        copy.castSourceHandIndex = this.castSourceHandIndex;
-        copy.announcedAlternativeCostId = this.announcedAlternativeCostId;
-        copy.resolutionPlayFace = this.resolutionPlayFace;
-        copy.castSpendPermissions.putAll(this.castSpendPermissions);
-        copy.announcedCastPermissionId = this.announcedCastPermissionId;
-        copy.announcedGrantedAdventure = this.announcedGrantedAdventure;
-        copy.announcedHandCastGraveyardTargets = this.announcedHandCastGraveyardTargets;
-        copy.pendingCombatDamageFirstStrikePhase = this.pendingCombatDamageFirstStrikePhase;
-        copy.pendingCombatDamageFirstestStrikePhase = this.pendingCombatDamageFirstestStrikePhase;
-        copy.startingPlayerId = this.startingPlayerId;
-        copy.currentStep = this.currentStep;
-        copy.activePlayerId = this.activePlayerId;
-        copy.turnHistory = this.turnHistory;
-        copy.wholeTurnHistoryAtPartEnd = this.wholeTurnHistoryAtPartEnd;
-        copy.turnHistoryAtPartEnd = this.turnHistoryAtPartEnd;
-        copy.turnSerial = this.turnSerial;
-        copy.previousTurnActivePlayerId = this.previousTurnActivePlayerId;
-        copy.runedTerrorPhaseSequenceActive = this.runedTerrorPhaseSequenceActive;
-        copy.runedTerrorSequentialUntapInProgress = this.runedTerrorSequentialUntapInProgress;
-        copy.monarchPlayerId = this.monarchPlayerId;
-        copy.initiativePlayerId = this.initiativePlayerId;
-        copy.untapStepUntappedPermanentCount = this.untapStepUntappedPermanentCount;
-        copy.untapStepPlayerId = this.untapStepPlayerId;
-        copy.untapPhasingAppliedPlayerId = this.untapPhasingAppliedPlayerId;
-        copy.turnNumber = this.turnNumber;
-        copy.mainPhasesBegunThisTurn = this.mainPhasesBegunThisTurn;
-        copy.mainPhasesBegunByPlayerThisTurn.putAll(this.mainPhasesBegunByPlayerThisTurn);
-        copy.greatestStackSourceCountThisTurn = this.greatestStackSourceCountThisTurn;
-        copy.greatestManaValueNotedForPermanentThisTurn.putAll(
-                this.greatestManaValueNotedForPermanentThisTurn);
-        copy.currentTurnIsExtraTurn = this.currentTurnIsExtraTurn;
-        copy.lastNormalTurnPlayerId = this.lastNormalTurnPlayerId;
-        copy.turnUntapStepSkipped = this.turnUntapStepSkipped;
-        copy.extraTurnSkipsAllUntapSteps = this.extraTurnSkipsAllUntapSteps;
-        copy.drawStepSkippedThisStep = this.drawStepSkippedThisStep;
-        copy.currentExtraTurnSequence = this.currentExtraTurnSequence;
-        copy.nextExtraTurnSequence = this.nextExtraTurnSequence;
-        copy.additionalUpkeepsRemaining = this.additionalUpkeepsRemaining;
-        copy.currentUpkeepIsAdditional = this.currentUpkeepIsAdditional;
-        copy.gameResult = this.gameResult;
-        copy.winnerPlayerId = this.winnerPlayerId;
-        copy.collectingSimultaneousCreatureEntryTriggers = this.collectingSimultaneousCreatureEntryTriggers;
-        copy.pendingEntryBatchAsEntersIds.addAll(this.pendingEntryBatchAsEntersIds);
-        copy.entryBatchAsEntersOpen = this.entryBatchAsEntersOpen;
-        copy.entryBatchAsEntersOuterCollecting = this.entryBatchAsEntersOuterCollecting;
-        this.simultaneousCreatureEntryTriggers.forEach((id, abilities) ->
-                copy.simultaneousCreatureEntryTriggers.put(id, new HashSet<>(abilities)));
-        this.pendingAttackingCopyOpponents.forEach((batchId, opponents) ->
-                copy.pendingAttackingCopyOpponents.put(batchId, new ArrayList<>(opponents)));
-        copy.pendingAttackingCopyChoices.putAll(this.pendingAttackingCopyChoices);
-        copy.activeAdditionalCountersForEnchantmentCreatureEntryBatch.putAll(
-                this.activeAdditionalCountersForEnchantmentCreatureEntryBatch);
-        copy.pendingEffectResolutionEntry = this.pendingEffectResolutionEntry != null
-                ? new StackEntry(this.pendingEffectResolutionEntry) : null;
-        copy.resolvingEntry = this.resolvingEntry == null ? null
-                : this.resolvingEntry == this.pendingEffectResolutionEntry ? copy.pendingEffectResolutionEntry
-                : new StackEntry(this.resolvingEntry);
-        copy.pendingEffectResolutionIndex = this.pendingEffectResolutionIndex;
-        copy.resolutionOrdinal = this.resolutionOrdinal;
-        this.votingChoicesByController.forEach((controllerId, choicesByPlayer) -> {
-            Map<UUID, Set<String>> choicesCopy = new LinkedHashMap<>();
-            choicesByPlayer.forEach((playerId, choices) ->
-                    choicesCopy.put(playerId, new LinkedHashSet<>(choices)));
-            copy.votingChoicesByController.put(controllerId, choicesCopy);
+        copier.fillGame(this, copy);
+        playerBattlefields.forEach((playerId, permanents) -> {
+            List<Permanent> battlefield = copy.newBattlefieldList();
+            permanents.forEach(permanent -> battlefield.add(copier.copy(permanent)));
+            copy.playerBattlefields.put(playerId, battlefield);
         });
-        copy.additionalVotesTaken.putAll(this.additionalVotesTaken);
-        copy.wordOfCommandPendingResolutionEntry = this.wordOfCommandPendingResolutionEntry != null
-                ? new StackEntry(this.wordOfCommandPendingResolutionEntry) : null;
-        copy.pendingReverseMiracleSearch = this.pendingReverseMiracleSearch;
-        copy.resolvingMayEffectFromStack = this.resolvingMayEffectFromStack;
-        copy.resolvedMayAccepted = this.resolvedMayAccepted;
-        // resolvedMayTargetingEntry usually aliases pendingEffectResolutionEntry (the graveyard choice
-        // of a resolving effect records the chosen card through the alias and resumes through
-        // pendingEffectResolutionEntry) — preserve the shared identity in the copy, otherwise the
-        // simulated choice answer would record the card on a dead copy.
-        copy.resolvedMayTargetingEntry = this.resolvedMayTargetingEntry == this.pendingEffectResolutionEntry
-                ? copy.pendingEffectResolutionEntry
-                : (this.resolvedMayTargetingEntry != null ? new StackEntry(this.resolvedMayTargetingEntry) : null);
-        copy.chosenXValue = this.chosenXValue;
-        copy.pendingDividedDamageTargetId = this.pendingDividedDamageTargetId;
-        copy.unusedSpellCostReduction = this.unusedSpellCostReduction;
-        copy.chosenSpellSubtype = this.chosenSpellSubtype;
-        copy.chosenSpellColor = this.chosenSpellColor;
-        copy.chosenSpellNumber = this.chosenSpellNumber;
-        copy.chosenSpellManaValueParity = this.chosenSpellManaValueParity;
-        copy.chosenSpellCardType = this.chosenSpellCardType;
-        copy.rerunCurrentEffectAfterInteraction = this.rerunCurrentEffectAfterInteraction;
-        copy.deferPlayerLossCheck = this.deferPlayerLossCheck;
-        copy.effectResolutionDepth = this.effectResolutionDepth;
-        copy.eachPlayerRummage.active = this.eachPlayerRummage.active;
-        copy.eachPlayerRummage.currentPlayerId = this.eachPlayerRummage.currentPlayerId;
-        copy.eachPlayerRummage.pendingDraw = this.eachPlayerRummage.pendingDraw;
-        copy.eachPlayerRummage.remaining.addAll(this.eachPlayerRummage.remaining);
-        copy.eachPlayerRummage.chosenAmounts.putAll(this.eachPlayerRummage.chosenAmounts);
-        copy.eachPlayerRummage.deferDiscards = this.eachPlayerRummage.deferDiscards;
-        copy.eachPlayerRummage.selectedDiscards.addAll(this.eachPlayerRummage.selectedDiscards);
-        copy.eachPlayerDiscardSelections.addAll(this.eachPlayerDiscardSelections);
-        copy.clashPlacement.active = this.clashPlacement.active;
-        copy.clashPlacement.currentPlayerId = this.clashPlacement.currentPlayerId;
-        copy.clashPlacement.remaining.addAll(this.clashPlacement.remaining);
-        copy.clashPlacement.placements.addAll(this.clashPlacement.placements);
-        copy.deferredDiscardChooserId = this.deferredDiscardChooserId;
-        copy.deferredDiscardSelections.addAll(this.deferredDiscardSelections);
-        copy.stagedDiscards.addAll(this.stagedDiscards);
-        copy.pendingDiscards.addAll(this.pendingDiscards);
-        copy.stagedHandExiles.addAll(this.stagedHandExiles);
-        copy.scytheSpecter.active = this.scytheSpecter.active;
-        copy.scytheSpecter.controllerId = this.scytheSpecter.controllerId;
-        copy.scytheSpecter.currentPlayerId = this.scytheSpecter.currentPlayerId;
-        copy.scytheSpecter.remaining.addAll(this.scytheSpecter.remaining);
-        copy.scytheSpecter.discardedManaValues.putAll(this.scytheSpecter.discardedManaValues);
-        copy.caitCageBrawler.active = this.caitCageBrawler.active;
-        copy.caitCageBrawler.controllerId = this.caitCageBrawler.controllerId;
-        copy.caitCageBrawler.defendingPlayerId = this.caitCageBrawler.defendingPlayerId;
-        copy.caitCageBrawler.currentPlayerId = this.caitCageBrawler.currentPlayerId;
-        copy.caitCageBrawler.remaining.addAll(this.caitCageBrawler.remaining);
-        copy.caitCageBrawler.discardedManaValues.putAll(this.caitCageBrawler.discardedManaValues);
-        copy.eumidianWastewaker.active = this.eumidianWastewaker.active;
-        copy.eumidianWastewaker.currentPlayerId = this.eumidianWastewaker.currentPlayerId;
-        copy.eumidianWastewaker.remaining.addAll(this.eumidianWastewaker.remaining);
-        copy.eumidianWastewaker.chosenMode = this.eumidianWastewaker.chosenMode;
-        copy.eumidianWastewaker.chosenSacrificeIds.addAll(this.eumidianWastewaker.chosenSacrificeIds);
-        copy.eumidianWastewaker.sacrificing = this.eumidianWastewaker.sacrificing;
-        copy.eumidianWastewaker.sacrificedCardIds.addAll(this.eumidianWastewaker.sacrificedCardIds);
-        copy.eumidianWastewaker.landCardsPutIntoGraveyard =
-                this.eumidianWastewaker.landCardsPutIntoGraveyard;
-        copy.eachPlayerPayMana.active = this.eachPlayerPayMana.active;
-        copy.eachPlayerPayMana.order.addAll(this.eachPlayerPayMana.order);
-        copy.eachPlayerPayMana.index = this.eachPlayerPayMana.index;
-        copy.eachPlayerPayMana.manaPaid.putAll(this.eachPlayerPayMana.manaPaid);
-        copy.eachPlayerPayMana.currentPlayerId = this.eachPlayerPayMana.currentPlayerId;
-        copy.goblinGame.active = this.goblinGame.active;
-        copy.goblinGame.order.addAll(this.goblinGame.order);
-        copy.goblinGame.index = this.goblinGame.index;
-        copy.goblinGame.itemCounts.putAll(this.goblinGame.itemCounts);
-        copy.goblinGame.currentPlayerId = this.goblinGame.currentPlayerId;
-        copy.expertLevelSafe.active = this.expertLevelSafe.active;
-        copy.expertLevelSafe.sourcePermanentId = this.expertLevelSafe.sourcePermanentId;
-        copy.expertLevelSafe.controllerId = this.expertLevelSafe.controllerId;
-        copy.expertLevelSafe.opponentId = this.expertLevelSafe.opponentId;
-        copy.expertLevelSafe.currentPlayerId = this.expertLevelSafe.currentPlayerId;
-        copy.expertLevelSafe.controllerChoice = this.expertLevelSafe.controllerChoice;
-        copy.expertLevelSafe.opponentChoice = this.expertLevelSafe.opponentChoice;
-        copy.lifeBid.active = this.lifeBid.active;
-        copy.lifeBid.order.addAll(this.lifeBid.order);
-        copy.lifeBid.index = this.lifeBid.index;
-        copy.lifeBid.highBid = this.lifeBid.highBid;
-        copy.lifeBid.highBidderId = this.lifeBid.highBidderId;
-        copy.lifeBid.currentBidderId = this.lifeBid.currentBidderId;
-        copy.lifeBid.awaitingOpeningBid = this.lifeBid.awaitingOpeningBid;
-        copy.torment.active = this.torment.active;
-        copy.torment.remainingIterations = this.torment.remainingIterations;
-        copy.torment.remaining.addAll(this.torment.remaining);
-        copy.torment.currentOpponentId = this.torment.currentOpponentId;
-        copy.torment.chosenMode = this.torment.chosenMode;
-        copy.torment.deferred = this.torment.deferred;
-        copy.torment.deferEachIteration = this.torment.deferEachIteration;
-        copy.torment.targetedFlow = this.torment.targetedFlow;
-        copy.torment.opponentPassesLeft = this.torment.opponentPassesLeft;
-        copy.torment.totalPasses = this.torment.totalPasses;
-        copy.torment.chosenSacrifices.addAll(this.torment.chosenSacrifices);
-        copy.torment.lifeLossCounts.putAll(this.torment.lifeLossCounts);
-        copy.forbiddenRitual.active = this.forbiddenRitual.active;
-        copy.forbiddenRitual.controllerSacrificed = this.forbiddenRitual.controllerSacrificed;
-        copy.forbiddenRitual.lifeLoss = this.forbiddenRitual.lifeLoss;
-        copy.forbiddenRitual.chosenMode = this.forbiddenRitual.chosenMode;
-        copy.forbiddenRitual.repeatAccepted = this.forbiddenRitual.repeatAccepted;
-        copy.villainousChoice.active = this.villainousChoice.active;
-        copy.villainousChoice.additionalChoicesRemaining = this.villainousChoice.additionalChoicesRemaining;
-        copy.villainousChoice.chosenMode = this.villainousChoice.chosenMode;
-        copy.villainousChoice.waitingForDiscard = this.villainousChoice.waitingForDiscard;
-        copy.villainousChoice.waitingForControllerMay = this.villainousChoice.waitingForControllerMay;
-        copy.villainousChoice.waitingForCardChoice = this.villainousChoice.waitingForCardChoice;
-        copy.wintersChill.active = this.wintersChill.active;
-        copy.wintersChill.remainingTargetIds.addAll(this.wintersChill.remainingTargetIds);
-        copy.wintersChill.currentTargetId = this.wintersChill.currentTargetId;
-        copy.wintersChill.chosenMode = this.wintersChill.chosenMode;
-        copy.forgottenLore.active = this.forgottenLore.active;
-        copy.forgottenLore.chosenCardIds.addAll(this.forgottenLore.chosenCardIds);
-        copy.forgottenLore.lastChosenCardId = this.forgottenLore.lastChosenCardId;
-        copy.forgottenLore.pendingChosenCardId = this.forgottenLore.pendingChosenCardId;
-        copy.forgottenLore.chosenMode = this.forgottenLore.chosenMode;
-        copy.pendingActivation = this.pendingActivation; // immutable record
-        copy.endTurnRequested = this.endTurnRequested;
-        copy.restartTurnRequested = this.restartTurnRequested;
-        copy.endStepsThisTurn = this.endStepsThisTurn;
-        copy.additionalEndStepsPending = this.additionalEndStepsPending;
-        copy.discardCausedByOpponent = this.discardCausedByOpponent;
-        copy.discardPaidAsCost = this.discardPaidAsCost;
-        copy.cardEnteringGraveyardByCycling = this.cardEnteringGraveyardByCycling;
-        copy.upcomingPhases.copyFrom(this.upcomingPhases);
-        copy.additionalCombatReturnActivePlayerId = this.additionalCombatReturnActivePlayerId;
-        copy.combatPhasesThisTurn = this.combatPhasesThisTurn;
-        copy.combatPhasesByPlayerThisTurn.putAll(this.combatPhasesByPlayerThisTurn);
-        copy.furthestCombatStepThisTurn.putAll(this.furthestCombatStepThisTurn);
-        copy.declareBlockersStepThisCombat = this.declareBlockersStepThisCombat;
-        copy.tappedForManaDuringDeclaration.addAll(this.tappedForManaDuringDeclaration);
-        copy.declarationCostsMana = this.declarationCostsMana;
-        copy.draftId = this.draftId;
-        copy.cleanupDiscardPending = this.cleanupDiscardPending;
-        copy.cleanupStepGivesPriority = this.cleanupStepGivesPriority;
-        copy.simulation = true;
-        copy.alwaysOfferPriorityWindows = this.alwaysOfferPriorityWindows;
-        copy.domainActionSequence = this.domainActionSequence;
-        copy.domainEventSequence = this.domainEventSequence;
-        copy.domainStateVersion = this.domainStateVersion;
-        copy.timestampCounter = this.timestampCounter;
-        copy.upkeepStartTimestamp = this.upkeepStartTimestamp;
-        copy.turnStartTimestamp = this.turnStartTimestamp;
-        copy.graveyardEntryVersion = this.graveyardEntryVersion;
-        copy.graveyardEntryVersions.putAll(this.graveyardEntryVersions);
-        copy.graveyardTimestamps.putAll(this.graveyardTimestamps);
-        copy.exileEntryVersions.putAll(this.exileEntryVersions);
-        copy.unattachedAuraGraveyardStays.putAll(this.unattachedAuraGraveyardStays);
-        copy.simultaneousGraveyardArrivals.addAll(this.simultaneousGraveyardArrivals);
-        copy.handEntryVersions.putAll(this.handEntryVersions);
-        copy.combatDamageFirstStrikeStepComplete = this.combatDamageFirstStrikeStepComplete;
-        copy.combatDamageFirstestStrikeStepComplete = this.combatDamageFirstestStrikeStepComplete;
-        copy.creaturesInFirstestStrikeDamageStepThisCombat.addAll(this.creaturesInFirstestStrikeDamageStepThisCombat);
-        copy.creaturesInFirstStrikeDamageStepThisCombat.addAll(this.creaturesInFirstStrikeDamageStepThisCombat);
-        copy.combatDamagePhase1Complete = this.combatDamagePhase1Complete;
-        copy.combatDamageFirstStrikeAssignmentPhase = this.combatDamageFirstStrikeAssignmentPhase;
-        copy.combatDamageFirstestStrikeAssignmentPhase = this.combatDamageFirstestStrikeAssignmentPhase;
-        copy.pendingGraveyardReturnQueue.addAll(this.pendingGraveyardReturnQueue);
-        this.deferredGraveyardCastCopies.forEach(deferred -> copy.deferredGraveyardCastCopies.add(
-                new DeferredSpellCopy(new StackEntry(deferred.original()), deferred.cardToCast(),
-                        deferred.controllerId(), deferred.requestedCopies())));
-        this.stagedCopies.forEach(se -> copy.stagedCopies.add(new StackEntry(se)));
-        copy.pendingGraveyardReturnBatch = this.pendingGraveyardReturnBatch;
-        copy.graveyardReturnQueueLeaveBatchOpen = this.graveyardReturnQueueLeaveBatchOpen;
-        copy.graveyardExileChoiceLeaveBatchOpen = this.graveyardExileChoiceLeaveBatchOpen;
-        copy.libraryExileBatchOpen = this.libraryExileBatchOpen;
-        copy.holdGraveyardHandReturns = this.holdGraveyardHandReturns;
-        copy.heldGraveyardHandReturns.putAll(this.heldGraveyardHandReturns);
-        copy.pendingEachPlayerDrawUpToQueue.addAll(this.pendingEachPlayerDrawUpToQueue);
-        copy.pendingEachPlayerDrawUpToChoices.putAll(this.pendingEachPlayerDrawUpToChoices);
-        copy.pendingEachPlayerDrawUpToInitialCounts = this.pendingEachPlayerDrawUpToInitialCounts == null
-                ? null : new LinkedHashMap<>(this.pendingEachPlayerDrawUpToInitialCounts);
-        copy.pendingEachPlayerPutContinuation = this.pendingEachPlayerPutContinuation;
-        copy.pendingExileTopCardRepeat = this.pendingExileTopCardRepeat;
-        copy.pendingRegenerationControlChanges.putAll(this.pendingRegenerationControlChanges);
-        copy.unpreventableDamageInProgress = this.unpreventableDamageInProgress;
-
-        // --- Set<UUID> (ConcurrentHashMap.newKeySet()) ---
-        copy.playerIds.addAll(this.playerIds);
-        copy.aiPlayerIds.addAll(this.aiPlayerIds);
-        copy.playerKeptHand.addAll(this.playerKeptHand);
-        copy.priorityPassedBy.addAll(this.priorityPassedBy);
-        copy.priorityHolderId = this.priorityHolderId;
-        copy.playersAttemptedDrawFromEmptyLibrary.addAll(this.playersAttemptedDrawFromEmptyLibrary);
-        copy.resolvingDeclinedAllCreatureDamageRedirect = this.resolvingDeclinedAllCreatureDamageRedirect;
-        copy.playersDealtCombatDamageSinceTheirLastTurn.addAll(this.playersDealtCombatDamageSinceTheirLastTurn);
-        copy.playersDealtCombatDamageLastTurn.addAll(this.playersDealtCombatDamageLastTurn);
-        copy.temporaryGlobalTriggeredAbilities.addAll(this.temporaryGlobalTriggeredAbilities);
-        copy.sourceRedirectShieldsUsedInOpenEvent.addAll(this.sourceRedirectShieldsUsedInOpenEvent);
-        copy.playerSourceShieldsUsedInOpenEvent.addAll(this.playerSourceShieldsUsedInOpenEvent);
-        copy.nextDamageShieldsUsedInOpenEvent.addAll(this.nextDamageShieldsUsedInOpenEvent);
-        copy.pendingPreventionRiders.addAll(this.pendingPreventionRiders);
-        copy.pendingEyeForAnEyeReflections.addAll(this.pendingEyeForAnEyeReflections);
-        this.pendingSourceDamageForReflection.forEach((sourceId, pending) ->
-                copy.pendingSourceDamageForReflection.put(sourceId, pending.copy()));
-        copy.pendingLifelinkGains.addAll(this.pendingLifelinkGains);
-        copy.pendingFlooredDamage.putAll(this.pendingFlooredDamage);
-        copy.pendingDamageDealtByPermanents.putAll(this.pendingDamageDealtByPermanents);
-        copy.pendingProliferateLinks.putAll(this.pendingProliferateLinks);
-        copy.openDamageEvent = this.openDamageEvent;
-        copy.pendingDamageCounters.addAll(this.pendingDamageCounters);
-        copy.damageDealtAtOnce = this.damageDealtAtOnce == null ? null : new ArrayList<>(this.damageDealtAtOnce);
-        copy.damageDealtAtOnceDepth = this.damageDealtAtOnceDepth;
-        copy.stateTriggerOnStack.addAll(this.stateTriggerOnStack);
-        copy.foretoldCardIds.addAll(this.foretoldCardIds);
-
-        // --- List<UUID> (synchronized) ---
-        copy.orderedPlayerIds.addAll(this.orderedPlayerIds);
-        copy.turnOrderReversed = this.turnOrderReversed;
-        copy.playerNames.addAll(this.playerNames);
-
-        // --- Map<UUID, String/Integer> ---
-        copy.playerIdToName.putAll(this.playerIdToName);
-        copy.imprintedCards.putAll(this.imprintedCards);
-        copy.perpetualCardPowerToughnessModifiers.putAll(this.perpetualCardPowerToughnessModifiers);
-        copy.perpetualCardBasePowerToughness.putAll(this.perpetualCardBasePowerToughness);
-        this.perpetualCardBattlefieldEffectGrants.forEach((cardId, effects) ->
-                copy.perpetualCardBattlefieldEffectGrants.put(cardId,
-                        Collections.synchronizedList(new ArrayList<>(effects))));
-        this.perpetualCardSpellCastingAbilityGrants.forEach((cardId, grants) ->
-                copy.perpetualCardSpellCastingAbilityGrants.put(cardId,
-                        Collections.synchronizedList(new ArrayList<>(grants))));
-        copy.perpetualToxicValues.putAll(this.perpetualToxicValues);
-        copy.perpetualGenericCastCostIncreases.putAll(this.perpetualGenericCastCostIncreases);
-        copy.perpetualManaCostIncreases.putAll(this.perpetualManaCostIncreases);
-        copyDamageBonusGrants(this.perpetualNoncombatDamageBonuses, copy.perpetualNoncombatDamageBonuses);
-        copy.perpetualAnyColorManaForCastCardIds.addAll(this.perpetualAnyColorManaForCastCardIds);
-        copy.perpetualExileInsteadOfDyingCardIds.addAll(this.perpetualExileInsteadOfDyingCardIds);
-        this.perpetuallyRemovedTriggeredAbilities.forEach((cardId, effects) ->
-                copy.perpetuallyRemovedTriggeredAbilities.put(cardId, Set.copyOf(effects)));
-        copy.perpetualAbilityGrants.putAll(this.perpetualAbilityGrants);
-        this.perpetualCardTypes.forEach((cardId, types) ->
-                copy.perpetualCardTypes.put(cardId, Set.copyOf(types)));
-        this.perpetualCardSubtypes.forEach((cardId, subtypes) ->
-                copy.perpetualCardSubtypes.put(cardId, Set.copyOf(subtypes)));
-        copy.perpetualCardColors.putAll(this.perpetualCardColors);
-        copy.perpetualCardManaCosts.putAll(this.perpetualCardManaCosts);
-        copy.perpetualCardSupertypes.putAll(this.perpetualCardSupertypes);
-        copy.perpetualCreatureTypeReplacedCardIds.addAll(this.perpetualCreatureTypeReplacedCardIds);
-        copy.perpetualAlternateCasts.putAll(this.perpetualAlternateCasts);
-        copy.cardsGrantedPerpetualUnearth.addAll(this.cardsGrantedPerpetualUnearth);
-        this.perpetualCardRemovedKeywords.forEach((cardId, keywords) -> {
-            Set<Keyword> copiedKeywords = ConcurrentHashMap.newKeySet();
-            copiedKeywords.addAll(keywords);
-            copy.perpetualCardRemovedKeywords.put(cardId, copiedKeywords);
-        });
-        this.perpetualCardExtraKeywordInstances.forEach((cardId, instances) ->
-                copy.perpetualCardExtraKeywordInstances.put(cardId, new ConcurrentHashMap<>(instances)));
-        copy.legacyChosenWordsByCardId.putAll(this.legacyChosenWordsByCardId);
-        copy.secretMissionChoices.putAll(this.secretMissionChoices);
-        copy.exiledVoyageControllerIds.putAll(this.exiledVoyageControllerIds);
-        copy.foretoldCardCosts.putAll(this.foretoldCardCosts);
-        copy.foretoldCardTurnsTaken.putAll(this.foretoldCardTurnsTaken);
-        this.notedMana.forEach((cardId, mana) -> copy.notedMana.put(cardId, new EnumMap<>(mana)));
-        this.abilityActivationManaSpent.forEach((cardId, mana) ->
-                copy.abilityActivationManaSpent.put(cardId, new EnumMap<>(mana)));
-        copy.abilityActivationTreasureManaSpent.putAll(this.abilityActivationTreasureManaSpent);
-        copy.abilityActivationUsedTreasureMana.putAll(this.abilityActivationUsedTreasureMana);
-        copy.playerDeckChoices.putAll(this.playerDeckChoices);
-        copy.startingDeckSizes.putAll(this.startingDeckSizes);
-        this.startingDeckCardIds.forEach((playerId, cardIds) ->
-                copy.startingDeckCardIds.put(playerId, new HashSet<>(cardIds)));
-        copy.cardIntensities.putAll(this.cardIntensities);
-        copy.mulliganCounts.putAll(this.mulliganCounts);
-        copy.playerNeedsToBottom.putAll(this.playerNeedsToBottom);
-        copy.playerBottomedBeforeKeeping.addAll(this.playerBottomedBeforeKeeping);
-        copy.playerMulliganDecisionIds.putAll(this.playerMulliganDecisionIds);
-        copy.playerBottomDecisionIds.putAll(this.playerBottomDecisionIds);
-        copy.landDropsPaidThisTurn.putAll(this.landDropsPaidThisTurn);
-        copy.turnsTakenByPlayer.putAll(this.turnsTakenByPlayer);
-        copy.additionalLandsThisTurn.putAll(this.additionalLandsThisTurn);
-        this.permanentsEnteredBattlefieldLastTurn.forEach((k, v) ->
-                copy.permanentsEnteredBattlefieldLastTurn.put(k, new ArrayList<>(v)));
-        this.permanentsEnteredSincePlayerLastTurnEnded.forEach((k, v) ->
-                copy.permanentsEnteredSincePlayerLastTurnEnded.put(k, ConcurrentHashMap.newKeySet()));
-        this.permanentsEnteredSincePlayerLastTurnEnded.forEach((k, v) ->
-                copy.permanentsEnteredSincePlayerLastTurnEnded.get(k).addAll(v));
-        copy.playersWhoActedDuringTheirTurn.addAll(this.playersWhoActedDuringTheirTurn);
-        copy.playersWhoActedDuringTheirLastTurn.addAll(this.playersWhoActedDuringTheirLastTurn);
-        this.spellNameCastCountsThisGame.forEach((k, v) ->
-                copy.spellNameCastCountsThisGame.put(k, new ConcurrentHashMap<>(v)));
-        copy.commanderCastsFromCommandZoneThisGame.putAll(this.commanderCastsFromCommandZoneThisGame);
-        this.cardNameCycleCountsThisGame.forEach((k, v) ->
-                copy.cardNameCycleCountsThisGame.put(k, new ConcurrentHashMap<>(v)));
-        copy.spellsCastLastTurn.putAll(this.spellsCastLastTurn);
-        this.spellsCastLastTurnCasts.forEach((k, v) ->
-                copy.spellsCastLastTurnCasts.put(k, new ArrayList<>(v)));
-        copy.dayNight = this.dayNight;
-        copy.monarchPlayerId = this.monarchPlayerId;
-        copy.initiativePlayerId = this.initiativePlayerId;
-        copy.playersWithCityBlessing.addAll(this.playersWithCityBlessing);
-        this.playerBuddyLists.forEach((playerId, buddies) -> {
-            Set<CardSubtype> copiedBuddies = ConcurrentHashMap.newKeySet();
-            copiedBuddies.addAll(buddies);
-            copy.playerBuddyLists.put(playerId, copiedBuddies);
-        });
-        copy.playersWithEnduringStory.addAll(this.playersWithEnduringStory);
-        copy.playersWhoCompletedDungeon.addAll(this.playersWhoCompletedDungeon);
-        this.completedDungeonsByPlayer.forEach((playerId, dungeons) -> {
-            Set<Dungeon> copiedDungeons = ConcurrentHashMap.newKeySet();
-            copiedDungeons.addAll(dungeons);
-            copy.completedDungeonsByPlayer.put(playerId, copiedDungeons);
-        });
-        copy.playerDungeonProgress.putAll(this.playerDungeonProgress);
-        copy.playersWhoWereWayBehindThisTurn.addAll(this.playersWhoWereWayBehindThisTurn);
-        copy.playersAttackedThisCombat.addAll(this.playersAttackedThisCombat);
-        copy.declaredAttackerIdsThisCombat.addAll(this.declaredAttackerIdsThisCombat);
-        copy.creaturesThatEnlistedThisCombat.addAll(this.creaturesThatEnlistedThisCombat);
-        copy.dynamicTokenCardIds.addAll(this.dynamicTokenCardIds);
-        copy.playerLifeTotals.putAll(this.playerLifeTotals);
-        copy.playerPoisonCounters.putAll(this.playerPoisonCounters);
-        copy.playerRadCounters.putAll(this.playerRadCounters);
-        copy.playersAffectedByMeliraPoisonReplacementThisTurn
-                .addAll(this.playersAffectedByMeliraPoisonReplacementThisTurn);
-        copy.playerEnergyCounters.putAll(this.playerEnergyCounters);
-        copy.playerSparkCounters.putAll(this.playerSparkCounters);
-        copy.playerExperienceCounters.putAll(this.playerExperienceCounters);
-        copy.playerCoolness.putAll(this.playerCoolness);
-        copy.playerSpeeds.putAll(this.playerSpeeds);
-        copy.playersWhoseSpeedAbilityTriggeredThisTurn.addAll(this.playersWhoseSpeedAbilityTriggeredThisTurn);
-        copy.playersWhoUsedMaxSpeedFreeUnearthThisTurn.addAll(this.playersWhoUsedMaxSpeedFreeUnearthThisTurn);
-        copy.stolenCreatures.putAll(this.stolenCreatures);
-        copy.cardOwnerOverrides.putAll(this.cardOwnerOverrides);
-        copy.drawRedirectsAppliedToCurrentDraw.addAll(this.drawRedirectsAppliedToCurrentDraw);
-        copy.extraDrawRedirectsAppliedToCurrentDraw.addAll(this.extraDrawRedirectsAppliedToCurrentDraw);
-        copy.drawReplacementsAppliedToCurrentDraw.putAll(this.drawReplacementsAppliedToCurrentDraw);
-        copy.drawStepFirstDrawTaken.addAll(this.drawStepFirstDrawTaken);
-        copy.firstNonDrawStepDrawReplacementsUsedThisTurn
-                .addAll(this.firstNonDrawStepDrawReplacementsUsedThisTurn);
-        copy.cardsDrawnLastTurn.putAll(this.cardsDrawnLastTurn);
-        copy.unreplacedDrawnCards.putAll(this.unreplacedDrawnCards);
-        copy.drawEventDepth = this.drawEventDepth;
-        copy.discardEventPlayerId = this.discardEventPlayerId;
-        copy.discardEventCardCount = this.discardEventCardCount;
-        copy.discardEventCards.addAll(this.discardEventCards);
-        copy.cardsDiscardedUnrevealed.addAll(this.cardsDiscardedUnrevealed);
-        copy.lastDiscardedCardManaValue = this.lastDiscardedCardManaValue;
-        copy.greatestDiscardedCardManaValue = this.greatestDiscardedCardManaValue;
-        copy.pendingRevealedPowerCostCards.putAll(this.pendingRevealedPowerCostCards);
-        copy.pendingDiscardedCostCards.putAll(this.pendingDiscardedCostCards);
-        this.combatDamageToPlayersByCreatureNameThisGame.forEach((k, v) ->
-                copy.combatDamageToPlayersByCreatureNameThisGame.put(k, new HashSet<>(v)));
-        this.combatDamageToPlayersThisCombat.forEach((k, v) ->
-                copy.combatDamageToPlayersThisCombat.put(k, new HashSet<>(v)));
-        this.permanentDamageSourceNamesToPlayersLastTurn.forEach((k, v) ->
-                copy.permanentDamageSourceNamesToPlayersLastTurn.put(k, new HashSet<>(v)));
-        this.playersWhoAttackedPlayersLastTurn.forEach((k, v) ->
-                copy.playersWhoAttackedPlayersLastTurn.put(k, new HashSet<>(v)));
-        copy.permanentsThatHaveDealtDamage.addAll(this.permanentsThatHaveDealtDamage);
-        copy.permanentsThatHaveDealtCombatDamage.addAll(this.permanentsThatHaveDealtCombatDamage);
-        this.damageRecipientsBySource.forEach((k, v) -> {
-            Set<UUID> recipients = ConcurrentHashMap.newKeySet();
-            recipients.addAll(v);
-            copy.damageRecipientsBySource.put(k, recipients);
-        });
-        copy.noncombatDamageDealtToPlayersLastTurn.putAll(this.noncombatDamageDealtToPlayersLastTurn);
-        copy.untappedLandsAtTurnStart.putAll(this.untappedLandsAtTurnStart);
-        copy.handSizeAtTurnStart.putAll(this.handSizeAtTurnStart);
-        copy.freeCastPermanentUsedThisTurn.addAll(this.freeCastPermanentUsedThisTurn);
-        copy.oncePerTurnExileCastPermissionsUsedThisTurn.addAll(this.oncePerTurnExileCastPermissionsUsedThisTurn);
-        copy.oneShotExileCastPermissionsUsed.addAll(this.oneShotExileCastPermissionsUsed);
-        copy.oncePerTurnLibraryCastPermissionsUsedThisTurn.addAll(this.oncePerTurnLibraryCastPermissionsUsedThisTurn);
-        copy.oncePerTurnLibraryPlayPermissionsUsedThisTurn.addAll(this.oncePerTurnLibraryPlayPermissionsUsedThisTurn);
-        this.keyedOnceOnlyTriggersFired.forEach((sourceId, keys) -> {
-            Set<String> copiedKeys = ConcurrentHashMap.newKeySet();
-            copiedKeys.addAll(keys);
-            copy.keyedOnceOnlyTriggersFired.put(sourceId, copiedKeys);
-        });
-        this.keyedOncePerTurnTriggersFiredThisTurn.forEach((k, v) -> {
-            Set<String> keys = ConcurrentHashMap.newKeySet();
-            keys.addAll(v);
-            copy.keyedOncePerTurnTriggersFiredThisTurn.put(k, keys);
-        });
-        this.oncePerCreatureTriggersFiredThisTurn.forEach((k, v) ->
-                copy.oncePerCreatureTriggersFiredThisTurn.put(k, new HashSet<>(v)));
-        copy.permanentsThatAddedManaWithAbilityThisTurn.addAll(this.permanentsThatAddedManaWithAbilityThisTurn);
-        this.firstResolutionTriggerKeysThisTurn.forEach((k, v) -> {
-            Set<String> keys = ConcurrentHashMap.newKeySet();
-            keys.addAll(v);
-            copy.firstResolutionTriggerKeysThisTurn.put(k, keys);
-        });
-        copy.tokenCreationReplacementUsedThisTurn.addAll(this.tokenCreationReplacementUsedThisTurn);
-        copy.pendingTokenCreationReplacement = this.pendingTokenCreationReplacement;
-        copy.orderedTokenCreation = this.orderedTokenCreation;
-        copy.answeredTokenEntry = this.answeredTokenEntry == null ? null : this.answeredTokenEntry.deepCopy();
-        copy.pendingTokenCounters = this.pendingTokenCounters;
-        copy.parkedTokenCopyCreation = this.parkedTokenCopyCreation;
-        copy.deferredTokenCopyCreations.addAll(this.deferredTokenCopyCreations);
-        this.leavingTogether.forEach((permanentId, snapshot) ->
-                copy.leavingTogether.put(permanentId, snapshot.deepCopy()));
-        this.departedPermanentSnapshots.forEach((cardId, permanent) ->
-                copy.departedPermanentSnapshots.put(cardId, new Permanent(permanent)));
-        copy.departedPermanentControllerIds.putAll(this.departedPermanentControllerIds);
-        copy.departedPermanentOwnerIds.putAll(this.departedPermanentOwnerIds);
-        this.combatBlockOpponentIdsThisCombat.forEach((k, v) ->
-                copy.combatBlockOpponentIdsThisCombat.put(k, new HashSet<>(v)));
-        copy.matchingBlockersSeenThisCombat.addAll(this.matchingBlockersSeenThisCombat);
-
-        // --- Map<UUID, Set<TurnStep>> ---
-        this.playerAutoStopSteps.forEach((k, v) -> copy.playerAutoStopSteps.put(k, new HashSet<>(v)));
-        copy.playersAutoOrderingTriggers.addAll(this.playersAutoOrderingTriggers);
-
-        // --- Map<UUID, List<Card>> (shared Card refs) ---
-        this.playerDecks.forEach((k, v) -> copy.playerDecks.put(k, new ArrayList<>(v)));
-        this.countersPreservedAcrossZoneChanges.forEach((k, v) ->
-                copy.countersPreservedAcrossZoneChanges.put(k, new EnumMap<>(v)));
-        this.playerSideboards.forEach((k, v) -> copy.playerSideboards.put(k, new ArrayList<>(v)));
-        this.playerHands.forEach((k, v) -> copy.playerHands.put(k, new ArrayList<>(v)));
-        this.playerGraveyards.forEach((k, v) -> copy.playerGraveyards.put(k, new ArrayList<>(v)));
-        this.playerCommandZones.forEach((k, v) -> copy.playerCommandZones.put(k, new ArrayList<>(v)));
-        copy.faceDownCommandZoneCards.addAll(this.faceDownCommandZoneCards);
-        this.playerSchemeDecks.forEach((k, v) -> copy.playerSchemeDecks.put(k, new ArrayList<>(v)));
-        this.playerCommanders.forEach((k, v) -> copy.playerCommanders.put(k, new ArrayList<>(v)));
-        copy.commanderColorChoices.putAll(this.commanderColorChoices);
-        copy.commanderTaxByCardId.putAll(this.commanderTaxByCardId);
-        copy.commanderCastsFromCommandZoneThisGame.putAll(this.commanderCastsFromCommandZoneThisGame);
-        copy.commanderReturnCandidates.addAll(this.commanderReturnCandidates);
-        copy.pendingCommanderZoneMoves.addAll(this.pendingCommanderZoneMoves);
-        copy.pendingCommandCasts.putAll(this.pendingCommandCasts);
-        copy.format = this.format;
-        copy.acceptedDecks.putAll(this.acceptedDecks);
-        this.commanderDamageReceived.forEach((id, damage) -> copy.commanderDamageReceived.put(id, new java.util.HashMap<>(damage)));
-        copy.exiledCards.addAll(this.exiledCards);
-        copy.hauntingCardToPermanentId.putAll(this.hauntingCardToPermanentId);
-        copy.antedCardIds.addAll(this.antedCardIds);
-        copy.exiledCardCounters.putAll(this.exiledCardCounters);
-        copy.exiledCardsWithNonSuspendTimeCounters.addAll(this.exiledCardsWithNonSuspendTimeCounters);
-        copy.exiledCardsWithAlaundoCastAbility.addAll(this.exiledCardsWithAlaundoCastAbility);
-
-        // --- Map<UUID, List<Permanent>> (deep copy each Permanent) ---
-        this.playerBattlefields.forEach((k, v) -> {
-            List<Permanent> battlefieldCopy = copy.newBattlefieldList();
-            v.stream().map(Permanent::new).forEach(battlefieldCopy::add);
-            copy.playerBattlefields.put(k, battlefieldCopy);
-        });
-        this.phasedOutPermanents.forEach((k, v) -> copy.phasedOutPermanents.put(k,
-                Collections.synchronizedList(v.stream().map(Permanent::new)
-                        .collect(java.util.stream.Collectors.toCollection(ArrayList::new)))));
-        this.permanentsPhasedOutBySource.forEach((sourceId, targetIds) -> {
-            Set<UUID> targetIdCopy = ConcurrentHashMap.newKeySet();
-            targetIdCopy.addAll(targetIds);
-            copy.permanentsPhasedOutBySource.put(sourceId, targetIdCopy);
-        });
-
-        // --- Map<UUID, ManaPool> (deep copy each ManaPool) ---
-        this.playerManaPools.forEach((k, v) -> copy.playerManaPools.put(k, new ManaPool(v)));
-
-        // --- List<StackEntry> (deep copy each StackEntry) ---
-        this.stack.forEach(se -> copy.stack.add(new StackEntry(se)));
-        // A resolving instant, sorcery or ability is still on the stack (CR 608.2n), so its parked entry must
-        // stay the same object as its stack copy for the final step to remove it.
-        copy.pendingEffectResolutionEntry = copyOnStack(copy, this.pendingEffectResolutionEntry,
-                copy.pendingEffectResolutionEntry);
-        copy.wordOfCommandPendingResolutionEntry = copyOnStack(copy, this.wordOfCommandPendingResolutionEntry,
-                copy.wordOfCommandPendingResolutionEntry);
-        // A parked resolution and its nested one keep their identities: the nested entry is the pending one or the
-        // next parked one, and a parked spell is still the object on the stack.
-        Map<StackEntry, StackEntry> parkedCopies = new IdentityHashMap<>();
-        if (this.pendingEffectResolutionEntry != null) {
-            parkedCopies.put(this.pendingEffectResolutionEntry, copy.pendingEffectResolutionEntry);
-        }
-        List<ParkedResolution> parkedInnermostFirst = new ArrayList<>(this.parkedOuterResolutions);
-        for (ParkedResolution parked : parkedInnermostFirst) {
-            StackEntry nestedCopy = parkedCopies.computeIfAbsent(parked.nested(), StackEntry::new);
-            StackEntry entryCopy = parkedCopies.computeIfAbsent(parked.entry(),
-                    entry -> copyOnStack(copy, entry, new StackEntry(entry)));
-            copy.parkedOuterResolutions.addLast(new ParkedResolution(entryCopy, parked.index(), nestedCopy,
-                    parked.rerunsCurrentEffect(), parked.resolvingMayEffectFromStack()));
-        }
-        this.pendingManaAbilityTriggers.forEach(se -> copy.pendingManaAbilityTriggers.add(new StackEntry(se)));
-        this.pendingSpellCastCostTriggers.forEach(se -> copy.pendingSpellCastCostTriggers.add(new StackEntry(se)));
-        this.pendingActivatedAbilityCostTriggers.forEach(se -> copy.pendingActivatedAbilityCostTriggers.add(new StackEntry(se)));
-        this.heldActivationTriggers.forEach(se -> copy.heldActivationTriggers.add(new StackEntry(se)));
-        this.triggersHeldForCopies.forEach(se -> copy.triggersHeldForCopies.add(new StackEntry(se)));
-        this.triggersHeldForCombatDamage.forEach(se -> copy.triggersHeldForCombatDamage.add(new StackEntry(se)));
-
-        // --- InteractionState ---
-        copy.interaction.copyFrom(this.interaction);
-
-        // --- Map<UUID, Set<UUID>> ---
-        this.cardsPutIntoGraveyardThisCombat.forEach((k, v) ->
-                copy.cardsPutIntoGraveyardThisCombat.put(k, new HashSet<>(v)));
-        this.exploitedPermanentIdsBySource.forEach((k, v) ->
-                copy.exploitedPermanentIdsBySource.put(k, new HashSet<>(v)));
-        this.seraphReturnedCreatures.forEach((k, v) ->
-                copy.seraphReturnedCreatures.put(k, new HashSet<>(v)));
-        copy.seraphControlWatch.putAll(this.seraphControlWatch);
-        copy.seraphLinkedController.putAll(this.seraphLinkedController);
-        copy.exiledCardsToGraveyardOnControlLossWatch.putAll(this.exiledCardsToGraveyardOnControlLossWatch);
-        this.sourceCreatedTokens.forEach((k, v) ->
-                copy.sourceCreatedTokens.put(k, new HashSet<>(v)));
-
-        // --- Map<UUID, Map<CardColor, Integer>> ---
-
-        // --- PendingMayAbility list (records with shared Card refs) ---
-        this.pendingMayAbilities.stream().map(PendingMayAbility::deepCopyEntryRequests)
-                .forEach(copy.pendingMayAbilities::add);
-        copy.pendingGemstoneCavernsChoice = this.pendingGemstoneCavernsChoice;
-        copy.whirlwindDenial.copyFrom(this.whirlwindDenial);
-        copy.pendingCardDraws.addAll(this.pendingCardDraws);
-        this.declinedDrawReplacementSources.forEach((playerId, sources) ->
-                copy.declinedDrawReplacementSources.put(playerId, new java.util.HashSet<>(sources)));
-        copy.pendingDrawFirstDrawStepFlags.putAll(this.pendingDrawFirstDrawStepFlags);
-        copy.pendingDrawExtraRedirectsApplied.putAll(this.pendingDrawExtraRedirectsApplied);
-        copy.pendingDiscardToLibraryChoice = this.pendingDiscardToLibraryChoice == null
-                ? null : this.pendingDiscardToLibraryChoice.deepCopy();
-        copy.pendingDiscardToLibraryCardIndex = this.pendingDiscardToLibraryCardIndex;
-        copy.pendingDiscardToLibraryDecision = this.pendingDiscardToLibraryDecision;
-
-        // --- Unified delayed-action queue (immutable records, shallow copy — shared Card refs, as the
-        //     per-mechanic fields it replaced were copied) ---
-
-        // --- Exile-until-source-leaves map (O-ring style) ---
-        this.exileReturnOnPermanentLeave.forEach((k, v) ->
-                copy.exileReturnOnPermanentLeave.put(k, new ArrayList<>(v)));
-        this.exileReturnOnOpponentBecomesMonarch.forEach((k, v) ->
-                copy.exileReturnOnOpponentBecomesMonarch.put(k, new ArrayList<>(v)));
-
-        // --- Map<UUID, Set<UUID>> (source damage prevention) ---
-
-        // --- GraveyardTargetOperationState ---
-        copy.graveyardTargetOperation.card = this.graveyardTargetOperation.card;
-        copy.graveyardTargetOperation.controllerId = this.graveyardTargetOperation.controllerId;
-        copy.graveyardTargetOperation.effects = this.graveyardTargetOperation.effects;
-        copy.graveyardTargetOperation.entryType = this.graveyardTargetOperation.entryType;
-        copy.graveyardTargetOperation.xValue = this.graveyardTargetOperation.xValue;
-        copy.graveyardTargetOperation.anyNumber = this.graveyardTargetOperation.anyNumber;
-        copy.graveyardTargetOperation.giftPromised = this.graveyardTargetOperation.giftPromised;
-        copy.graveyardTargetOperation.singleGraveyard = this.graveyardTargetOperation.singleGraveyard;
-        copy.graveyardTargetOperation.cumulativeUpkeepPayment = this.graveyardTargetOperation.cumulativeUpkeepPayment;
-        copy.graveyardTargetOperation.replacementGraveyardExile =
-                this.graveyardTargetOperation.replacementGraveyardExile;
-        copy.graveyardTargetOperation.resolutionCostLibraryBottom =
-                this.graveyardTargetOperation.resolutionCostLibraryBottom;
-        copy.graveyardTargetOperation.targetPlayerId = this.graveyardTargetOperation.targetPlayerId;
-        copy.graveyardTargetOperation.stoppedCast = this.graveyardTargetOperation.stoppedCast;
-        copy.graveyardTargetOperation.castCostCards = this.graveyardTargetOperation.castCostCards;
-        copy.graveyardTargetOperation.handCastCompletion = this.graveyardTargetOperation.handCastCompletion;
-        copy.graveyardTargetOperation.physicalCard = this.graveyardTargetOperation.physicalCard;
-        copy.graveyardTargetOperation.castWithAdventure = this.graveyardTargetOperation.castWithAdventure;
-        copy.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects =
-                this.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects == null
-                        ? List.of() : new ArrayList<>(this.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects);
-        copy.graveyardTargetOperation.activeSpellGraveyardChoiceEffect =
-                this.graveyardTargetOperation.activeSpellGraveyardChoiceEffect;
-        copy.graveyardTargetOperation.spellGraveyardCardIdsByEffect.putAll(
-                this.graveyardTargetOperation.spellGraveyardCardIdsByEffect);
-        copy.graveyardTargetOperation.sourcePermanentId = this.graveyardTargetOperation.sourcePermanentId;
-        copy.graveyardTargetOperation.triggeringPermanentPowerAtTrigger =
-                this.graveyardTargetOperation.triggeringPermanentPowerAtTrigger;
-        copy.graveyardTargetOperation.graveyardTargetMaxManaValue =
-                this.graveyardTargetOperation.graveyardTargetMaxManaValue;
-        copy.graveyardTargetOperation.triggeringPermanentId =
-                this.graveyardTargetOperation.triggeringPermanentId;
-        copy.graveyardTargetOperation.triggeringCardId = this.graveyardTargetOperation.triggeringCardId;
-        copy.graveyardTargetOperation.triggeringCardGraveyardEntryVersion =
-                this.graveyardTargetOperation.triggeringCardGraveyardEntryVersion;
-        copy.graveyardTargetOperation.triggeringSpell = this.graveyardTargetOperation.triggeringSpell == null
-                ? null : new StackEntry(this.graveyardTargetOperation.triggeringSpell);
-        copy.graveyardTargetOperation.triggerRecord = this.graveyardTargetOperation.triggerRecord == null
-                ? null : new StackEntry(this.graveyardTargetOperation.triggerRecord);
-        copy.graveyardTargetOperation.spellCounterTargetId = this.graveyardTargetOperation.spellCounterTargetId;
-        copy.graveyardTargetOperation.permanentTargetIds = this.graveyardTargetOperation.permanentTargetIds == null
-                ? null : new ArrayList<>(this.graveyardTargetOperation.permanentTargetIds);
-        copy.graveyardTargetOperation.kicked = this.graveyardTargetOperation.kicked;
-        copy.graveyardTargetOperation.repeatedAdditionalCosts = this.graveyardTargetOperation.repeatedAdditionalCosts;
-        copy.graveyardTargetOperation.resolutionTimeCollectEvidenceResume =
-                this.graveyardTargetOperation.resolutionTimeCollectEvidenceResume;
-        copy.graveyardTargetOperation.collectEvidenceAsResolutionCost =
-                this.graveyardTargetOperation.collectEvidenceAsResolutionCost;
-        copy.graveyardTargetOperation.resolutionTimeExileOwnGraveyardResume = this.graveyardTargetOperation.resolutionTimeExileOwnGraveyardResume;
-        copy.graveyardTargetOperation.resolutionTimeReturnCardsToBattlefieldResume =
-                this.graveyardTargetOperation.resolutionTimeReturnCardsToBattlefieldResume;
-        copy.graveyardTargetOperation.resolutionTimeBargainedReturnChoiceResume =
-                this.graveyardTargetOperation.resolutionTimeBargainedReturnChoiceResume;
-        copy.graveyardTargetOperation.resolutionTimeBargainedReturnTargetCardIds =
-                new ArrayList<>(this.graveyardTargetOperation.resolutionTimeBargainedReturnTargetCardIds);
-        copy.graveyardTargetOperation.chooseCardResume = this.graveyardTargetOperation.chooseCardResume;
-        copy.graveyardTargetOperation.chooseCardAnswer = this.graveyardTargetOperation.chooseCardAnswer;
-        copy.graveyardTargetOperation.chooseCardPicked = this.graveyardTargetOperation.chooseCardPicked;
-        copy.graveyardTargetOperation.chooseCardIndex = this.graveyardTargetOperation.chooseCardIndex;
-        copy.graveyardTargetOperation.resolutionTimeExileThenEffectResume =
-                this.graveyardTargetOperation.resolutionTimeExileThenEffectResume;
-        copy.graveyardTargetOperation.resolutionTimeExileThenEffectChoiceMade =
-                this.graveyardTargetOperation.resolutionTimeExileThenEffectChoiceMade;
-        copy.graveyardTargetOperation.resolutionTimeExileThenEffectChosenCardId =
-                this.graveyardTargetOperation.resolutionTimeExileThenEffectChosenCardId;
-        copy.graveyardTargetOperation.resolutionTimeDragonApproachResume =
-                this.graveyardTargetOperation.resolutionTimeDragonApproachResume;
-        copy.graveyardTargetOperation.resolutionTimePutOnBottomThenExileTopCardsResume =
-                this.graveyardTargetOperation.resolutionTimePutOnBottomThenExileTopCardsResume;
-        copy.graveyardTargetOperation.resolutionTimePutOnBottomThenExileTopCardsChoiceMade =
-                this.graveyardTargetOperation.resolutionTimePutOnBottomThenExileTopCardsChoiceMade;
-        copy.graveyardTargetOperation.resolutionTimePutOnBottomThenExileTopCardsChosenCardId =
-                this.graveyardTargetOperation.resolutionTimePutOnBottomThenExileTopCardsChosenCardId;
-        copy.graveyardTargetOperation.resolutionTimeForgottenLoreResume =
-                this.graveyardTargetOperation.resolutionTimeForgottenLoreResume;
-        copy.graveyardTargetOperation.resolutionTimeDawnbreakReclaimerOpponentCardChoiceResume =
-                this.graveyardTargetOperation.resolutionTimeDawnbreakReclaimerOpponentCardChoiceResume;
-        copy.graveyardTargetOperation.resolutionTimeDawnbreakReclaimerOwnCardChoiceResume =
-                this.graveyardTargetOperation.resolutionTimeDawnbreakReclaimerOwnCardChoiceResume;
-        copy.graveyardTargetOperation.dawnbreakReclaimerChosenOpponentId =
-                this.graveyardTargetOperation.dawnbreakReclaimerChosenOpponentId;
-        copy.graveyardTargetOperation.dawnbreakReclaimerChosenOpponentCardId =
-                this.graveyardTargetOperation.dawnbreakReclaimerChosenOpponentCardId;
-        copy.graveyardTargetOperation.dawnbreakReclaimerChosenOwnCardId =
-                this.graveyardTargetOperation.dawnbreakReclaimerChosenOwnCardId;
-        copy.graveyardTargetOperation.asEntersOpponentExileToGraveyard =
-                this.graveyardTargetOperation.asEntersOpponentExileToGraveyard == null ? null
-                        : this.graveyardTargetOperation.asEntersOpponentExileToGraveyard.deepCopy();
-        copy.graveyardTargetOperation.asEntersExile = this.graveyardTargetOperation.asEntersExile == null ? null
-                : this.graveyardTargetOperation.asEntersExile.deepCopy();
-        copy.graveyardTargetOperation.milledCreatureExile =
-                this.graveyardTargetOperation.milledCreatureExile;
-        copy.graveyardTargetOperation.independentTargetGroupIndex =
-                this.graveyardTargetOperation.independentTargetGroupIndex;
-        copy.graveyardTargetOperation.independentTargetCardIds.addAll(
-                this.graveyardTargetOperation.independentTargetCardIds);
-        copy.graveyardTargetOperation.independentTargetGroupSizes.addAll(
-                this.graveyardTargetOperation.independentTargetGroupSizes);
-        copy.graveyardTargetOperation.spellXValueOverride = this.graveyardTargetOperation.spellXValueOverride;
-        copy.graveyardTargetOperation.chosenCreatureType = this.graveyardTargetOperation.chosenCreatureType;
-        copy.graveyardTargetOperation.totalManaValueCap = this.graveyardTargetOperation.totalManaValueCap;
-        copy.graveyardTargetOperation.onceEachTurnActionKey = this.graveyardTargetOperation.onceEachTurnActionKey;
-        copy.graveyardTargetOperation.sourceAlternateCostAtTrigger =
-                this.graveyardTargetOperation.sourceAlternateCostAtTrigger;
-        copy.graveyardTargetOperation.attackingPermanentSnapshots =
-                this.graveyardTargetOperation.attackingPermanentSnapshots;
-        copy.graveyardTargetOperation.attackedTargetId = this.graveyardTargetOperation.attackedTargetId;
-        copy.graveyardTargetOperation.chapterName = this.graveyardTargetOperation.chapterName;
-        copy.graveyardTargetOperation.resolutionTimeExileMatchingCardsResume =
-                this.graveyardTargetOperation.resolutionTimeExileMatchingCardsResume;
-        copy.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeResume =
-                this.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeResume;
-        copy.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeChoiceMade =
-                this.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeChoiceMade;
-        copy.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeChosenCardIds =
-                this.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeChosenCardIds == null ? null
-                        : List.copyOf(this.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeChosenCardIds);
-        copy.graveyardTargetOperation.resolutionTimeWakeToSlaughterResume =
-                this.graveyardTargetOperation.resolutionTimeWakeToSlaughterResume;
-        copy.graveyardTargetOperation.wakeToSlaughterChosenCardId =
-                this.graveyardTargetOperation.wakeToSlaughterChosenCardId;
-        copy.graveyardTargetOperation.resolutionTimeScroungeResume =
-                this.graveyardTargetOperation.resolutionTimeScroungeResume;
-        copy.graveyardTargetOperation.scroungeChosenCardId = this.graveyardTargetOperation.scroungeChosenCardId;
-        copy.graveyardTargetOperation.resolutionTimeDefendingPlayerChoosesCardFromGraveyardResume =
-                this.graveyardTargetOperation.resolutionTimeDefendingPlayerChoosesCardFromGraveyardResume;
-        copy.graveyardTargetOperation.defendingPlayerChoosesCardFromGraveyardChosenCardId =
-                this.graveyardTargetOperation.defendingPlayerChoosesCardFromGraveyardChosenCardId;
-        copy.graveyardTargetOperation.dawnbreakReclaimer = this.graveyardTargetOperation.dawnbreakReclaimer;
-
-        // --- CloneOperationState ---
-        copy.cloneOperation.card = this.cloneOperation.card;
-        copy.pendingBattlefieldEntryBatch = this.pendingBattlefieldEntryBatch == null
-                ? null : this.pendingBattlefieldEntryBatch.deepCopy();
-        this.pendingBattlefieldEntryRequests.forEach((id, request) ->
-                copy.pendingBattlefieldEntryRequests.put(id, request.deepCopy()));
-        copy.pendingDepartureBatch = this.pendingDepartureBatch == null
-                ? null : this.pendingDepartureBatch.deepCopy();
-        this.answeredEventDepartureBatches.forEach(batch -> copy.answeredEventDepartureBatches.add(batch.deepCopy()));
-        copy.pendingLossReplacement = this.pendingLossReplacement;
-        this.pendingEntryCopyChoices.forEach(choice -> copy.pendingEntryCopyChoices.add(choice.deepCopy()));
-        copy.pendingAnyNumberHandPutCardIds.addAll(this.pendingAnyNumberHandPutCardIds);
-        copy.holdingHandBattlefieldPuts = this.holdingHandBattlefieldPuts;
-        copy.heldHandBattlefieldPutsLeaveHand = this.heldHandBattlefieldPutsLeaveHand;
-        this.heldHandBattlefieldPuts.forEach(put -> copy.heldHandBattlefieldPuts.add(put.deepCopy()));
-        copy.cloneOperation.physicalCard = this.cloneOperation.physicalCard;
-        copy.cloneOperation.preparedPermanent = this.cloneOperation.preparedPermanent == null
-                ? null : new Permanent(this.cloneOperation.preparedPermanent);
-        copy.cloneOperation.battlefieldEntryBatch = this.cloneOperation.battlefieldEntryBatch == null
-                ? null : this.cloneOperation.battlefieldEntryBatch.deepCopy();
-        copy.cloneOperation.entryRequest = this.cloneOperation.entryRequest == null
-                ? null : this.cloneOperation.entryRequest.deepCopy();
-        copy.cloneOperation.copyablePermanentIds = this.cloneOperation.copyablePermanentIds;
-        copy.cloneOperation.transformed = this.cloneOperation.transformed;
-        copy.cloneOperation.controllerId = this.cloneOperation.controllerId;
-        copy.cloneOperation.etbTargetId = this.cloneOperation.etbTargetId;
-        copy.cloneOperation.powerOverride = this.cloneOperation.powerOverride;
-        copy.cloneOperation.toughnessOverride = this.cloneOperation.toughnessOverride;
-        copy.cloneOperation.copyPowerToughnessFromSource = this.cloneOperation.copyPowerToughnessFromSource;
-        copy.cloneOperation.additionalTypesOverride = this.cloneOperation.additionalTypesOverride;
-        copy.cloneOperation.cardTypesOverride = this.cloneOperation.cardTypesOverride;
-        copy.cloneOperation.additionalActivatedAbilities = this.cloneOperation.additionalActivatedAbilities;
-        copy.cloneOperation.nameOverride = this.cloneOperation.nameOverride;
-        copy.cloneOperation.additionalSupertypesOverride = this.cloneOperation.additionalSupertypesOverride;
-        copy.cloneOperation.embalmColorOverride = this.cloneOperation.embalmColorOverride;
-        copy.cloneOperation.embalmAddedSubtype = this.cloneOperation.embalmAddedSubtype;
-        copy.cloneOperation.embalmRemoveManaCost = this.cloneOperation.embalmRemoveManaCost;
-        copy.cloneOperation.additionalPlusOnePlusOneCounters = this.cloneOperation.additionalPlusOnePlusOneCounters;
-        copy.cloneOperation.additionalKeywordsOverride = this.cloneOperation.additionalKeywordsOverride;
-        copy.cloneOperation.additionalColorsOverride = this.cloneOperation.additionalColorsOverride;
-        copy.cloneOperation.additionalCreatureOnlyCharacteristics = this.cloneOperation.additionalCreatureOnlyCharacteristics;
-        copy.cloneOperation.additionalSubtypesOverride = this.cloneOperation.additionalSubtypesOverride;
-        copy.cloneOperation.additionalAbilities = this.cloneOperation.additionalAbilities;
-        copy.cloneOperation.reflexiveEffects = this.cloneOperation.reflexiveEffects;
-        copy.cloneOperation.shieldCounterIfControllerControlsCopiedPermanent =
-                this.cloneOperation.shieldCounterIfControllerControlsCopiedPermanent;
-        copy.cloneOperation.xValue = this.cloneOperation.xValue;
-        copy.cloneOperation.graveyardCopyChoicePending = this.cloneOperation.graveyardCopyChoicePending;
-        copy.cloneOperation.graveyardCopyEffect = this.cloneOperation.graveyardCopyEffect;
-        copy.cloneOperation.exileCopiedGraveyardCardAfterEntry =
-                this.cloneOperation.exileCopiedGraveyardCardAfterEntry;
-        copy.cloneOperation.exileTwoAndAddOtherPowerCounters =
-                this.cloneOperation.exileTwoAndAddOtherPowerCounters;
-        copy.cloneOperation.selectedGraveyardCopyCardIds = this.cloneOperation.selectedGraveyardCopyCardIds;
-        copy.cloneOperation.copyColor = this.cloneOperation.copyColor;
-        copy.cloneOperation.grantHasteUntilEndOfTurn = this.cloneOperation.grantHasteUntilEndOfTurn;
-        copy.cloneOperation.copyUntilEndOfTurn = this.cloneOperation.copyUntilEndOfTurn;
-        copy.cloneOperation.addVanishingIfCopiedPermanentLacksIt =
-                this.cloneOperation.addVanishingIfCopiedPermanentLacksIt;
-        copy.cloneOperation.removedSupertypesOverride = this.cloneOperation.removedSupertypesOverride;
-        copy.cloneOperation.addTypeAppropriateCounters = this.cloneOperation.addTypeAppropriateCounters;
-        copy.cloneOperation.entersTapped = this.cloneOperation.entersTapped;
-        copy.cloneOperation.copyUntilEndOfTurn = this.cloneOperation.copyUntilEndOfTurn;
-        copy.cloneOperation.landPlay = this.cloneOperation.landPlay;
-        copy.cloneOperation.xValue = this.cloneOperation.xValue;
-        copy.cloneOperation.copyCardFilter = this.cloneOperation.copyCardFilter;
-        copy.cloneOperation.graveyardCopyChoicePending = this.cloneOperation.graveyardCopyChoicePending;
-        copy.cloneOperation.graveyardCopyEffect = this.cloneOperation.graveyardCopyEffect;
-        copy.cloneOperation.exileCopiedGraveyardCardAfterEntry =
-                this.cloneOperation.exileCopiedGraveyardCardAfterEntry;
-        copy.cloneOperation.owedReflexiveAbilities = this.cloneOperation.owedReflexiveAbilities;
-        copy.cloneOperation.exileTwoAndAddOtherPowerCounters =
-                this.cloneOperation.exileTwoAndAddOtherPowerCounters;
-        copy.cloneOperation.selectedGraveyardCopyCardIds = this.cloneOperation.selectedGraveyardCopyCardIds;
-
-        // --- WarpWorldOperationState ---
-        copy.warpWorldOperation.pendingAuraChoices.addAll(this.warpWorldOperation.pendingAuraChoices);
-        copy.warpWorldOperation.pendingEnchantmentPlacements.addAll(this.warpWorldOperation.pendingEnchantmentPlacements);
-        copy.warpWorldOperation.enterTappedTypesSnapshot.addAll(this.warpWorldOperation.enterTappedTypesSnapshot);
-        copy.warpWorldOperation.needsLegendChecks = this.warpWorldOperation.needsLegendChecks;
-        copy.warpWorldOperation.sourceName = this.warpWorldOperation.sourceName;
-
-        // --- Map<UUID, Map<Integer, Integer>> (activated ability uses) ---
-        this.activatedAbilityUsesThisTurn.forEach((k, v) ->
-                copy.activatedAbilityUsesThisTurn.put(k, new HashMap<>(v)));
-        this.activatedAbilityUsesThisGame.forEach((k, v) ->
-                copy.activatedAbilityUsesThisGame.put(k, new HashMap<>(v)));
-        this.nonPrintedAbilityUseKeys.forEach((k, v) ->
-                copy.nonPrintedAbilityUseKeys.put(k, new ConcurrentHashMap<>(v)));
-        this.zoneObjectAbilityUsesThisTurn.forEach((k, v) ->
-                copy.zoneObjectAbilityUsesThisTurn.put(k, new ConcurrentHashMap<>(v)));
-        this.zoneObjectAbilityUsesThisGame.forEach((k, v) ->
-                copy.zoneObjectAbilityUsesThisGame.put(k, new ConcurrentHashMap<>(v)));
-
-        // --- Deques ---
-        IdentityHashMap<PendingInteraction, PendingInteraction> copiedInteractions = new IdentityHashMap<>();
-        this.pendingInteractions.forEach(pending -> copy.pendingInteractions.add(
-                copiedInteractions.computeIfAbsent(pending, original ->
-                original instanceof PendingInteraction.LandManaDrainContinuation drain
-                        ? new PendingInteraction.LandManaDrainContinuation(drain.entry(), drain.playerId(),
-                                drain.remainingLandIds(),
-                                drain.delayedColorless())
-                        : original instanceof PendingInteraction.ColorChoice choice
-                        ? choice.copyPausedEntry()
-                        : original instanceof PermanentChoiceContext.PucasMischiefOwnTarget trigger
-                        ? trigger.withTriggerRecordCopy()
-                        : original instanceof PermanentChoiceContext.ETBTokenMultiTargetTrigger trigger
-                        ? trigger.copyPlanarSnapshot()
-                        : original instanceof PermanentChoiceContext.AttackTriggerTarget trigger
-                        ? trigger.withTriggerRecordCopy()
-                        : original instanceof PermanentChoiceContext.TriggeredModalTrigger trigger
-                        ? trigger.withTriggerRecordCopy() : original)));
-        this.queuedTriggerRecords.forEach((pending, record) -> {
-            PendingInteraction copied = copiedInteractions.get(pending);
-            if (copied != null) {
-                copy.queuedTriggerRecords.put(copied, new StackEntry(record));
-            }
-        });
-        copy.triggerRecordInHand = this.triggerRecordInHand == null ? null : new StackEntry(this.triggerRecordInHand);
-        copy.extraTurns.addAll(this.extraTurns);
-        copy.extraTurnSkipsUntap.addAll(this.extraTurnSkipsUntap);
-        copy.extraTurnPowerUpAbilitiesDisabled.addAll(this.extraTurnPowerUpAbilitiesDisabled);
-        copy.extraTurnDamageCantBePrevented.addAll(this.extraTurnDamageCantBePrevented);
-        copy.extraTurnSequences.addAll(this.extraTurnSequences);
-        copy.pendingAuctionNext = this.pendingAuctionNext;
-        this.pendingLibraryBottomReorders.forEach(req ->
-                copy.pendingLibraryBottomReorders.add(new LibraryBottomReorderRequest(req.playerId(), new ArrayList<>(req.cards()))));
-
-        // --- Combat damage assignment state ---
-        this.combatSharedDamagePreventionAllocations.forEach((sourceId, preventionSources) -> {
-            Map<UUID, Map<UUID, Integer>> copiedSources = new HashMap<>();
-            preventionSources.forEach((preventionId, amounts) -> copiedSources.put(preventionId,
-                    new HashMap<>(amounts)));
-            copy.combatSharedDamagePreventionAllocations.put(sourceId, copiedSources);
-        });
-        copy.combatDamageAssignmentModeChoices.putAll(this.combatDamageAssignmentModeChoices);
-        this.combatDamagePlayerAssignments.forEach((k, v) ->
-                copy.combatDamagePlayerAssignments.put(k, new HashMap<>(v)));
-        copy.combatDamagePendingIndices.addAll(this.combatDamagePendingIndices);
-        this.combatDamageBlockerAssignments.forEach((k, v) ->
-                copy.combatDamageBlockerAssignments.put(k, new HashMap<>(v)));
-        copy.combatDamagePendingBlockerIndices.addAll(this.combatDamagePendingBlockerIndices);
-        copy.combatDamageBlockerMap = this.combatDamageBlockerMap; // never changed once set
-
-        // --- Emblems (records are immutable) ---
-        copy.emblems.addAll(this.emblems);
-        copy.ringStates.putAll(this.ringStates);
-
-        // --- Floating continuous effects (immutable records, safe to share) ---
-        copy.floatingEffects.addAll(this.floatingEffects);
-        copy.scheduledFloatingEffects.addAll(this.scheduledFloatingEffects);
-        copy.floatingEffectCreatingActivePlayerIds.putAll(this.floatingEffectCreatingActivePlayerIds);
-        this.departedPermanentEffects.forEach((id, effects) ->
-                copy.departedPermanentEffects.put(id, new ArrayList<>(effects)));
-        this.phaseSequenceEndOfTurnShares.forEach((objectId, shares) ->
-                copy.phaseSequenceEndOfTurnShares.put(objectId, new LinkedHashMap<>(shares)));
-        copy.phaseSequenceAttributedEndOfTurnState.putAll(this.phaseSequenceAttributedEndOfTurnState);
-        copy.perpetualCardPowerToughnessModifiers.putAll(this.perpetualCardPowerToughnessModifiers);
-        copy.perpetualCardBasePowerToughness.putAll(this.perpetualCardBasePowerToughness);
-        this.perpetualCardKeywords.forEach((cardId, keywords) ->
-                copy.perpetualCardKeywords.put(cardId, keywords.isEmpty()
-                        ? EnumSet.noneOf(Keyword.class) : EnumSet.copyOf(keywords)));
-        this.perpetualCardSpellCastingAbilityGrants.forEach((cardId, grants) ->
-                copy.perpetualCardSpellCastingAbilityGrants.put(cardId,
-                        Collections.synchronizedList(new ArrayList<>(grants))));
-
-        // --- Permanent no-max-hand-size grants ---
-
-        // --- Permanent "can't gain life" grants (Stigma Lasher) ---
-
-        // --- Source-linked animations (Awakener Druid-style) ---
-
-        // --- Per-player spell/creature color protection (Autumn's Veil style) ---
-        copy.spellsMadeUncounterable.addAll(this.spellsMadeUncounterable);
-        this.spellTextReplacements.forEach((k, v) -> copy.spellTextReplacements.put(k, new ArrayList<>(v)));
-        this.spellColorOverrides.forEach((k, v) -> copy.spellColorOverrides.put(k, new HashSet<>(v)));
-
-        // --- Silence-style "opponents can't cast" flag ---
-        copy.counteredSpellManaCosts.putAll(this.counteredSpellManaCosts);
-
-        copy.conspiredSpellCopyCounts.putAll(this.conspiredSpellCopyCounts);
-        copy.castCopyCreationZones.putAll(this.castCopyCreationZones);
-        copy.casualtySpellCopyCounts.putAll(this.casualtySpellCopyCounts);
-
-        copy.spellsPaidUsingPendingAnyManaTypeThisTurn.addAll(this.spellsPaidUsingPendingAnyManaTypeThisTurn);
-
-        this.exileSpellTypePermissionHistory.forEach((groupId, history) ->
-                copy.exileSpellTypePermissionHistory.put(groupId, history.stream()
-                        .map(types -> Set.copyOf(types)).collect(java.util.stream.Collectors.toCollection(ArrayList::new))));
-        copy.exilePlayPermissionGroupUsesRemaining.putAll(this.exilePlayPermissionGroupUsesRemaining);
-        copy.exileGroupSharedGraveyardPermissions.putAll(this.exileGroupSharedGraveyardPermissions);
-        copy.discordCopySourcePermanents.putAll(this.discordCopySourcePermanents);
-        copy.graveyardLeaveNotificationDepth = this.graveyardLeaveNotificationDepth;
-        copy.castInProgress = this.castInProgress == null ? null : this.castInProgress.copy();
-        copy.castCostDetermination = this.castCostDetermination == null ? null : this.castCostDetermination.copy();
-        copy.timeVaultsDeclinedThisTurnStart.addAll(this.timeVaultsDeclinedThisTurnStart);
-        copy.permanentsEnteringSimultaneously.addAll(this.permanentsEnteringSimultaneously);
-        copy.simultaneousSacrificeDepth = this.simultaneousSacrificeDepth;
-        copy.sacrificeBoonBatchPlayerIds.addAll(this.sacrificeBoonBatchPlayerIds);
-        copy.trackingActivationLifePaid = this.trackingActivationLifePaid;
-        copy.activationLifePaid = this.activationLifePaid;
-        copy.activationLoyaltyCountersRemoved = this.activationLoyaltyCountersRemoved;
-        copy.costCounters = this.costCounters; // immutable
-        copy.graveyardLookBackExcludedCardIds.addAll(this.graveyardLookBackExcludedCardIds);
-        copy.lostPrintedAbilityWatcherIdsBeforeLeave.addAll(this.lostPrintedAbilityWatcherIdsBeforeLeave);
-        copy.movingPermanentsAsCost = this.movingPermanentsAsCost;
-        copy.permanentTapTriggerBatchDepth = this.permanentTapTriggerBatchDepth;
-        this.permanentTapTriggerBatchFiredAbilities.forEach((sourceId, abilities) -> {
-            Set<String> copiedAbilities = ConcurrentHashMap.newKeySet();
-            copiedAbilities.addAll(abilities);
-            copy.permanentTapTriggerBatchFiredAbilities.put(sourceId, copiedAbilities);
-        });
-        copy.permanentLeaveNotificationDepth = this.permanentLeaveNotificationDepth;
-        copy.permanentLeaveBatchJoined = this.permanentLeaveBatchJoined;
-        copy.exileReturnHoldDepth = this.exileReturnHoldDepth;
-        copy.departedExileReturnSourceIds.addAll(this.departedExileReturnSourceIds);
-        for (Map<UUID, DepartureSnapshot> held : this.heldLeaveSnapshots) {
-            Map<UUID, DepartureSnapshot> heldCopy = new HashMap<>();
-            held.forEach((permanentId, snapshot) -> heldCopy.put(permanentId, snapshot.deepCopy()));
-            copy.heldLeaveSnapshots.add(heldCopy);
-        }
-        copy.deathReplacementChoiceBatchDepth = this.deathReplacementChoiceBatchDepth;
-        this.deferredDeathReplacementChoices.forEach(choice ->
-                copy.deferredDeathReplacementChoices.add(choice.copyPausedEntry()));
-        copy.deathReplacementsCanRerunEffect = this.deathReplacementsCanRerunEffect;
-        copy.coinFlipChoicesCanRerunEffect = this.coinFlipChoicesCanRerunEffect;
-        copy.recordedCoinFlips.addAll(this.recordedCoinFlips);
-        copy.pokeyReplacementAnswer = this.pokeyReplacementAnswer;
-        copy.replayedCoinFlips = this.replayedCoinFlips;
-        copy.coinFlipCheckpointEffect = this.coinFlipCheckpointEffect;
-        copy.coinFlipResumePoint = this.coinFlipResumePoint;
-        copy.pendingCoinFlipChoiceReplay = this.pendingCoinFlipChoiceReplay instanceof MayAnswerReplay may
-                ? may.copyForSimulation() : this.pendingCoinFlipChoiceReplay;
-        copy.stepDepartureEffect = this.stepDepartureEffect;
-        copy.chosenDeathReplacementsForRerun.putAll(this.chosenDeathReplacementsForRerun);
-        copy.rerunMayLibraryChoices.addAll(this.rerunMayLibraryChoices);
-        copy.pendingDeathReplacementChoiceReplay = copyDeathReplacementChoiceReplay(
-                this.pendingDeathReplacementChoiceReplay);
-
-        // --- Search tax payments (Leonin Arbiter) ---
-        this.paidSearchTaxPermanentIds.forEach((k, v) ->
-                copy.paidSearchTaxPermanentIds.put(k, new HashSet<>(v)));
-
-        // --- ETB / sacrifice damage assignments ---
-        copy.pendingETBDamageAssignments = this.pendingETBDamageAssignments.isEmpty()
-                ? Map.of() : new HashMap<>(this.pendingETBDamageAssignments);
-
-        // --- Mindslaver turn control ---
-        copy.wordOfCommandControllerPlayerId = this.wordOfCommandControllerPlayerId;
-        copy.wordOfCommandControlledPlayerId = this.wordOfCommandControlledPlayerId;
-        copy.wordOfCommandCardId = this.wordOfCommandCardId;
-        copy.wordOfCommandPendingResolutionIndex = this.wordOfCommandPendingResolutionIndex;
-        copy.wordOfCommandCastingCard = this.wordOfCommandCastingCard;
-        copy.wordOfCommandAwaitingCardResolution = this.wordOfCommandAwaitingCardResolution;
-        this.creaturesAbleToAttackAtDeclareAttackersThisTurn.forEach((playerId, ids) ->
-                copy.creaturesAbleToAttackAtDeclareAttackersThisTurn.put(playerId, Set.copyOf(ids)));
-        copy.currentlyResolvingControllerId = this.currentlyResolvingControllerId;
-        copy.currentlyResolvingTriggeredAbilityControllerId = this.currentlyResolvingTriggeredAbilityControllerId;
-
-        // --- Opening hand reveal triggers (Chancellor cycle) ---
-        copy.playersWhoCastFirstSpellInGame.addAll(this.playersWhoCastFirstSpellInGame);
-        this.paradigmResolvedSpellNames.forEach((k, v) -> {
-            Set<String> names = ConcurrentHashMap.newKeySet();
-            names.addAll(v);
-            copy.paradigmResolvedSpellNames.put(k, names);
-        });
-        copy.pendingFreeCastQueue.addAll(this.pendingFreeCastQueue);
-        copy.pendingFreeCastAsCopyIds.addAll(this.pendingFreeCastAsCopyIds);
-        copy.pendingFreeCastLifeLosses.addAll(this.pendingFreeCastLifeLosses);
-        copy.castTargetsChosenBeforePayment.addAll(this.castTargetsChosenBeforePayment);
-        copy.resolutionCastAlternativeCostIds.putAll(this.resolutionCastAlternativeCostIds);
-        copy.proposedCastOfferRounds.putAll(this.proposedCastOfferRounds);
-        copy.pendingFreeCastLandPlayIds.addAll(this.pendingFreeCastLandPlayIds);
-        copy.pendingFreeCastAdventureIds.addAll(this.pendingFreeCastAdventureIds);
-        copy.pendingFreeCastEitherFaceIds.addAll(this.pendingFreeCastEitherFaceIds);
-        copy.pendingFreeCastFrontFaceIds.addAll(this.pendingFreeCastFrontFaceIds);
-        copy.pendingFreeCastManaValueBudget = this.pendingFreeCastManaValueBudget;
-        copy.pendingFreeCastSpellManaValueCap = this.pendingFreeCastSpellManaValueCap;
-        copy.pendingExileFreeCastRemainderToGraveyard.addAll(this.pendingExileFreeCastRemainderToGraveyard);
-        copy.pendingExileFreeCastRemainderToLibraryBottom.addAll(this.pendingExileFreeCastRemainderToLibraryBottom);
-        copy.pendingExileFreeCastRemainderToHand.addAll(this.pendingExileFreeCastRemainderToHand);
-
-        // --- Turn-scoped counters ---
-        // Read by ConditionEvaluationService / AmountEvaluationService / TurnProgressionService and
-        // only reset at cleanup, so a copy taken mid-turn must carry them.
-        copy.lifeLostLastTurn.putAll(this.lifeLostLastTurn);
-        copy.lastClashWonByController.putAll(this.lastClashWonByController);
-        copy.manaAbilityResolutionDepth = this.manaAbilityResolutionDepth;
-        copy.manaAbilityActivationDepth = this.manaAbilityActivationDepth;
-        copy.irreversibleManaTriggers = this.irreversibleManaTriggers;
-        copy.standaloneManaChoiceOpen = this.standaloneManaChoiceOpen;
-        copy.copyBatchDepth = this.copyBatchDepth;
-        copy.delayedUsesHeld = this.delayedUsesHeld == null ? null : new ArrayList<>(this.delayedUsesHeld);
-        copy.activeTriggeredAbilityCopies = this.activeTriggeredAbilityCopies;
-        this.permanentTypesCastFromGraveyardThisTurn.forEach((k, v) ->
-                copy.permanentTypesCastFromGraveyardThisTurn.put(k, new HashSet<>(v)));
-        copy.oncePerTurnGraveyardCastPermissionsUsedThisTurn.addAll(this.oncePerTurnGraveyardCastPermissionsUsedThisTurn);
-        copy.oncePerTurnGraveyardLandPermissionsUsedThisTurn.addAll(this.oncePerTurnGraveyardLandPermissionsUsedThisTurn);
-        copy.oncePerTurnGraveyardSpellPermissionsUsedThisTurn.addAll(this.oncePerTurnGraveyardSpellPermissionsUsedThisTurn);
-
-        // --- Spell-cast payment tracking (X / converge / colors spent) ---
-        copy.spellCastManaSpent.putAll(this.spellCastManaSpent);
-        copy.spellCastCreatureManaSpent.putAll(this.spellCastCreatureManaSpent);
-        this.spellCastColorsSpent.forEach((k, v) ->
-                copy.spellCastColorsSpent.put(k, java.util.EnumSet.copyOf(v)));
-        this.spellCastManaSpentByColor.forEach((k, v) ->
-                copy.spellCastManaSpentByColor.put(k, new java.util.EnumMap<>(v)));
-        copy.spellCastSnowManaSpent.putAll(this.spellCastSnowManaSpent);
-        this.spellCastSnowManaSpentByColor.forEach((k, v) ->
-                copy.spellCastSnowManaSpentByColor.put(k, new java.util.EnumMap<>(v)));
-        copy.spellCastTreasureManaSpent.putAll(this.spellCastTreasureManaSpent);
-        copy.spellCastArtifactManaSpent.putAll(this.spellCastArtifactManaSpent);
-        copy.spellCastCaveManaSpent.putAll(this.spellCastCaveManaSpent);
-        copy.spellCastDesertManaSpent.putAll(this.spellCastDesertManaSpent);
-        copy.spellCastUsedTreasureMana.putAll(this.spellCastUsedTreasureMana);
-        this.spellCastManaSourceAmounts.forEach((k, v) ->
-                copy.spellCastManaSourceAmounts.put(k, new ConcurrentHashMap<>(v)));
-        this.spellCastManaSourceIds.forEach((k, v) -> {
-            Set<UUID> sourceIds = ConcurrentHashMap.newKeySet();
-            sourceIds.addAll(v);
-            copy.spellCastManaSourceIds.put(k, sourceIds);
-        });
-        this.spellCastManaSpentOnX.forEach((k, v) ->
-                copy.spellCastManaSpentOnX.put(k, new java.util.EnumMap<>(v)));
-        copy.spellCastSplicedNames.putAll(this.spellCastSplicedNames);
-        this.spellCastSplicedKeywords.forEach((k, v) ->
-                copy.spellCastSplicedKeywords.put(k, Set.copyOf(v)));
-
-        // --- Until-end-of-turn casting permissions ---
-        copy.warpExileEntryVersions.putAll(this.warpExileEntryVersions);
-        copy.spellAdditionalEnterCounters.putAll(this.spellAdditionalEnterCounters);
-        this.spellGrantedSubtypesOnEntry.forEach((cardId, subtypes) -> {
-            Set<CardSubtype> copied = ConcurrentHashMap.newKeySet();
-            copied.addAll(subtypes);
-            copy.spellGrantedSubtypesOnEntry.put(cardId, copied);
-        });
-        copy.spellsGrantedHasteOnEntry.addAll(this.spellsGrantedHasteOnEntry);
-        copy.spellsSacrificedAtEndStepOnEntry.addAll(this.spellsSacrificedAtEndStepOnEntry);
-        copy.spellsGrantedPermanentHasteOnEntry.addAll(this.spellsGrantedPermanentHasteOnEntry);
-        copy.spellsGrantedSuspendHasteOnEntry.addAll(this.spellsGrantedSuspendHasteOnEntry);
-        copy.spellsGrantedRiotOnEntry.addAll(this.spellsGrantedRiotOnEntry);
-
-        // --- Damage prevention / redirection still pending ---
-        copy.pendingRedirectDamage.addAll(this.pendingRedirectDamage);
-        copy.pendingSourceRedirectDamage.addAll(this.pendingSourceRedirectDamage);
-        copy.suspendedReplacementEvent = this.suspendedReplacementEvent == null
-                ? null : this.suspendedReplacementEvent.copyForSimulation();
-        copy.suspendedDamageDepartureStep = this.suspendedDamageDepartureStep;
-        copy.askedLifeLossDeparture = this.askedLifeLossDeparture;
-        copy.gameOfChaosFlipControllerWins = this.gameOfChaosFlipControllerWins;
-        copy.spellAwaitingEntryLifeLossDepartureId = this.spellAwaitingEntryLifeLossDepartureId;
-        copy.entryAwaitingLifeLossDeparture = this.entryAwaitingLifeLossDeparture == null
-                ? null : this.entryAwaitingLifeLossDeparture.deepCopy();
-        copy.damageJournal = this.damageJournal == null ? null : this.damageJournal.copyForSimulation();
-        this.pendingSimultaneousDamage.forEach(pending ->
-                copy.pendingSimultaneousDamage.add(pending.copyForSimulation()));
-        copy.collectingDamageEvent = this.collectingDamageEvent;
-        copy.collectingDamageStep = this.collectingDamageStep;
-        this.pendingReplacementEvents.forEach(event -> copy.pendingReplacementEvents.add(event.copyForSimulation()));
-
-        // --- Pending discard / search follow-ups (immutable, so the reference is safe to share) ---
-        copy.pendingConnive = this.pendingConnive;
-        // --- Game-creation config ---
-        copy.allRandom = this.allRandom;
-        copy.planechase = this.planechase == null ? null : this.planechase.copy();
-        copy.randomSetCode = this.randomSetCode;
-
-        // --- Game log (share reference for simulation — not read during MCTS) ---
-        copy.gameLog.addAll(this.gameLog);
-
-        copy.plottedCardIds.addAll(this.plottedCardIds);
-        copy.targetOpponentsDiscardThenDraw.active = this.targetOpponentsDiscardThenDraw.active;
-        copy.targetOpponentsDiscardThenDraw.completed = this.targetOpponentsDiscardThenDraw.completed;
-        copy.targetOpponentsDiscardThenDraw.controllerId = this.targetOpponentsDiscardThenDraw.controllerId;
-        copy.targetOpponentsDiscardThenDraw.remainingTargetIds.addAll(
-                this.targetOpponentsDiscardThenDraw.remainingTargetIds);
-        copy.targetOpponentsDiscardThenDraw.noDiscardPlayers.addAll(
-                this.targetOpponentsDiscardThenDraw.noDiscardPlayers);
-        copy.targetOpponentsDiscardThenDraw.selectedDiscards.addAll(
-                this.targetOpponentsDiscardThenDraw.selectedDiscards);
-        copy.additionalBeginningPhaseUntapInProgress = this.additionalBeginningPhaseUntapInProgress;
-
-        Map<UUID, Permanent> copiedCombatPermanents = new HashMap<>();
-        copy.playerBattlefields.values().forEach(permanents -> permanents.forEach(
-                permanent -> copiedCombatPermanents.put(permanent.getId(), permanent)));
-        copy.phasedOutPermanents.values().forEach(permanents -> permanents.forEach(
-                permanent -> copiedCombatPermanents.put(permanent.getId(), permanent)));
-        java.util.function.Function<Permanent, Permanent> copyCombatPermanent = permanent ->
-                permanent == null ? null : copiedCombatPermanents.computeIfAbsent(
-                        permanent.getId(), ignored -> new Permanent(permanent));
-        this.activeMysticReflectionsForEntryBatch.forEach(reflection -> copy.activeMysticReflectionsForEntryBatch.add(
-                new PendingMysticReflection(reflection.targetPermanentId(), reflection.lastKnownTargetCard(),
-                        copyCombatPermanent.apply(reflection.targetPermanent()))));
-        copy.pendingCombatDamageState = copyCombatDamageState(this.pendingCombatDamageState, copyCombatPermanent);
-        copy.simultaneousTokenEntry = this.simultaneousTokenEntry == null ? null
-                : this.simultaneousTokenEntry.copy(copyCombatPermanent::apply,
-                        paused -> paused == this.pendingEffectResolutionEntry ? copy.pendingEffectResolutionEntry
-                                : copyOnStack(copy, paused, paused));
         copy.rulesEvents.resume();
-        copy.rulesEvents.copyFrom(this.rulesEvents);
+        copy.simulation = true;
         return copy;
     }
 

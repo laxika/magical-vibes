@@ -8,6 +8,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Set;
 
+@InCopies(InCopies.Treatment.COPIED)
 public class WarpWorldOperationState {
 
     public final Deque<WarpWorldAuraChoiceRequest> pendingAuraChoices = new ArrayDeque<>();

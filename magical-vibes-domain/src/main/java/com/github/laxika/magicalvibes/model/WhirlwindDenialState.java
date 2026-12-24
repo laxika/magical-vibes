@@ -7,6 +7,7 @@ import java.util.UUID;
 /**
  * Progress state for Whirlwind Denial's per-opponent payment sequence.
  */
+@InCopies(InCopies.Treatment.COPIED)
 public class WhirlwindDenialState {
 
     public Card sourceCard;
@@ -27,16 +28,5 @@ public class WhirlwindDenialState {
         nextTargetIndex = 0;
         targetIds.clear();
         unpaidTargetIds.clear();
-    }
-
-    public void copyFrom(WhirlwindDenialState source) {
-        sourceCard = source.sourceCard;
-        sourceControllerId = source.sourceControllerId;
-        amount = source.amount;
-        nextTargetIndex = source.nextTargetIndex;
-        targetIds.clear();
-        targetIds.addAll(source.targetIds);
-        unpaidTargetIds.clear();
-        unpaidTargetIds.addAll(source.unpaidTargetIds);
     }
 }

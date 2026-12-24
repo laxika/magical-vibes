@@ -47,10 +47,4 @@ public record DepartureSnapshot(Permanent permanent, UUID controllerId, UUID own
     public UUID permanentId() {
         return permanent.getId();
     }
-
-    /** Copies the mutable last-known permanent; everything else is immutable. */
-    public DepartureSnapshot deepCopy() {
-        return new DepartureSnapshot(new Permanent(permanent), controllerId, ownerId, creature, triggerKeywordInstances,
-                grantedZoneChangeAbilities, attachments);
-    }
 }

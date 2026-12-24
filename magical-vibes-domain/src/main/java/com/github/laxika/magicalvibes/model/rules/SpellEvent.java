@@ -102,11 +102,6 @@ public sealed interface SpellEvent extends RulesEvent {
         public boolean wasOfType(CardType type) {
             return asCast.cardTypes() != null ? asCast.cardTypes().contains(type) : spellCard.hasType(type);
         }
-
-        @Override
-        public Cast deepCopy() {
-            return this;
-        }
     }
 
     /**
@@ -144,22 +139,10 @@ public sealed interface SpellEvent extends RulesEvent {
     }
 
     /** A player copied a spell (CR 707.10): {@code copy} is the copy on the stack. */
-    record Copied(StackEntry copy, UUID copyingPlayerId) implements SpellEvent {
-
-        @Override
-        public Copied deepCopy() {
-            return new Copied(new StackEntry(copy), copyingPlayerId);
-        }
-    }
+    record Copied(StackEntry copy, UUID copyingPlayerId) implements SpellEvent {}
 
     /** A spell or ability {@code counteringPlayerId} controls countered a spell (CR 701.6a). */
-    record Countered(UUID counteringPlayerId) implements SpellEvent {
-
-        @Override
-        public Countered deepCopy() {
-            return this;
-        }
-    }
+    record Countered(UUID counteringPlayerId) implements SpellEvent {}
 
     /**
      * A spell {@code spellControllerId} controls was countered (CR 701.6a).
@@ -175,33 +158,16 @@ public sealed interface SpellEvent extends RulesEvent {
         public SpellCountered(UUID spellControllerId) {
             this(spellControllerId, null, false);
         }
-
-        @Override
-        public SpellCountered deepCopy() {
-            return this;
-        }
     }
 
     /**
      * An instant or sorcery spell was countered or left the stack without resolving (CR 608.2b): {@code spell} as it last
      * existed on the stack.
      */
-    record CounteredOrFizzled(StackEntry spell) implements SpellEvent {
-
-        @Override
-        public CounteredOrFizzled deepCopy() {
-            return new CounteredOrFizzled(new StackEntry(spell));
-        }
-    }
+    record CounteredOrFizzled(StackEntry spell) implements SpellEvent {}
 
     /** {@code spell} finished resolving and gave its controller card advantage. */
-    record CardAdvantage(StackEntry spell) implements SpellEvent {
-
-        @Override
-        public CardAdvantage deepCopy() {
-            return new CardAdvantage(new StackEntry(spell));
-        }
-    }
+    record CardAdvantage(StackEntry spell) implements SpellEvent {}
 
     /**
      * A player played a land (CR 305.1), not one an effect put onto the battlefield.
@@ -230,11 +196,6 @@ public sealed interface SpellEvent extends RulesEvent {
         /** Whether it was played from {@code zone} as "from your [zone]" reads it, a hand being its player's own. */
         public boolean wasPlayedFrom(Zone zone) {
             return playZone == zone && !(zone == Zone.HAND && fromAnotherPlayersHand);
-        }
-
-        @Override
-        public LandPlayed deepCopy() {
-            return this;
         }
     }
 
@@ -278,27 +239,13 @@ public sealed interface SpellEvent extends RulesEvent {
             this(activatingPlayerId, abilityEntry, ability, activatedPermanent, activatedPermanentControllerId,
                     manaAbility, lifePaid, treasureManaSpent, 0);
         }
-
-        @Override
-        public Activated deepCopy() {
-            return new Activated(activatingPlayerId, abilityEntry == null ? null : new StackEntry(abilityEntry),
-                    ability, activatedPermanent == null ? null : new Permanent(activatedPermanent),
-                    activatedPermanentControllerId, manaAbility, lifePaid, treasureManaSpent, manaLinkedCopies,
-                    artifactSource);
-        }
     }
 
     /**
      * A mana ability of {@code source} resolved, activated by {@code activatingPlayerId}, producing {@code manaProduced}
      * mana.
      */
-    record ManaAbilityResolved(Permanent source, UUID activatingPlayerId, int manaProduced) implements SpellEvent {
-
-        @Override
-        public ManaAbilityResolved deepCopy() {
-            return new ManaAbilityResolved(new Permanent(source), activatingPlayerId, manaProduced);
-        }
-    }
+    record ManaAbilityResolved(Permanent source, UUID activatingPlayerId, int manaProduced) implements SpellEvent {}
 
     /**
      * An activated or triggered ability resolved: emitted as its resolution begins, once it was found to have a legal
@@ -315,11 +262,6 @@ public sealed interface SpellEvent extends RulesEvent {
 
         public AbilityResolved {
             effects = effects == null ? List.of() : List.copyOf(effects);
-        }
-
-        @Override
-        public AbilityResolved deepCopy() {
-            return this;
         }
     }
 }

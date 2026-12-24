@@ -9,7 +9,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import java.util.function.UnaryOperator;
 
 /**
  * One event in which several token creations put their tokens onto the battlefield together: an effect that has
@@ -29,6 +28,7 @@ import java.util.function.UnaryOperator;
  * neither that creation nor an answer it waits for can see them: none of the event's tokens is on the battlefield
  * before all of them are (CR 603.6a).
  */
+@InCopies(InCopies.Treatment.COPIED)
 public final class SimultaneousTokenEntry {
 
     private final List<Consumer<GameData>> entryNotifications = new ArrayList<>();
@@ -126,22 +126,5 @@ public final class SimultaneousTokenEntry {
 
     List<Consumer<GameData>> entryNotifications() {
         return entryNotifications;
-    }
-
-    /**
-     * A copy for a simulated game: its tokens are {@code permanents}' copies of them, and the paused step is
-     * {@code entries}' copy of it.
-     */
-    SimultaneousTokenEntry copy(UnaryOperator<Permanent> permanents, UnaryOperator<StackEntry> entries) {
-        SimultaneousTokenEntry copy = new SimultaneousTokenEntry();
-        copy.entryNotifications.addAll(entryNotifications);
-        entered.stream().map(permanents).forEach(copy.entered::add);
-        hidden.forEach(token -> copy.hidden.add(
-                new HiddenToken(token.playerId(), token.index(), permanents.apply(token.token()))));
-        copy.enterTappedTypes = enterTappedTypes == null ? null : EnumSet.copyOf(enterTappedTypes);
-        copy.depth = depth;
-        copy.pausedIn = pausedIn == null ? null : entries.apply(pausedIn);
-        copy.pausedEvent = pausedEvent;
-        return copy;
     }
 }

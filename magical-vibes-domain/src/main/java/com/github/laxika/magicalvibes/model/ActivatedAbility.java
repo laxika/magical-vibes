@@ -29,6 +29,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Getter
+@InCopies(value = InCopies.Treatment.SHARED, why = "Never changed once made.")
 public non-sealed class ActivatedAbility implements Ability {
     /** The optional discard from hand is a special action and creates no stack object. */
     private boolean discardSourceAsSpecialAction;

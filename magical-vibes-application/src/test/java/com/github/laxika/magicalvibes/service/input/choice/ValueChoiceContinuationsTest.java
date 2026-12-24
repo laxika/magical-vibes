@@ -125,8 +125,8 @@ class ValueChoiceContinuationsTest {
         @DisplayName("A name chosen as a permanent enters goes onto it and its entry resumes")
         void nameResumesThePausedEntry() {
             BattlefieldEntryRequest request = entryRequest("Needle");
-            var context = new ChoiceContext.CardNameChoice(request.permanent().getCard(), alice.getId(), List.of())
-                    .withEntryRequest(request);
+            var context = new ChoiceContext.CardNameChoice(request.permanent().getCard(), alice.getId(), List.of(),
+                    false, null, false, request);
 
             assertThat(continuation.apply(gameData, alice, context, answer(context, "Shock")))
                     .isEqualTo(Epilogue.NONE);

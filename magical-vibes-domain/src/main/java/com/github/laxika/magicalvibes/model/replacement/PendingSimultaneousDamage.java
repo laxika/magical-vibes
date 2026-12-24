@@ -14,9 +14,4 @@ import com.github.laxika.magicalvibes.model.ResolutionDamageEvent;
  * @param exilesDamagedCreatures a creature dealt this damage is exiled instead of dying this turn
  */
 public record PendingSimultaneousDamage(ResolutionDamageEvent event, int stepIndex, DamageEvent damage,
-                                        boolean exilesDamagedCreatures) {
-
-    public PendingSimultaneousDamage copyForSimulation() {
-        return new PendingSimultaneousDamage(event, stepIndex, damage.copyForSimulation(), exilesDamagedCreatures);
-    }
-}
+                                        boolean exilesDamagedCreatures) {}

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.InCopies;
 import com.github.laxika.magicalvibes.model.StackEntry;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import java.util.UUID;
  * @param abilityControllerId the controller of the Tempt with Mayhem spell
  * @param controllerCopies    how many copies the controller makes once every opponent has decided
  */
+@InCopies(InCopies.Treatment.COPIED)
 public record TemptingOfferCopySpellEffect(
         StackEntry spellSnapshot,
         List<UUID> remainingOpponentIds,

@@ -27,11 +27,6 @@ public sealed interface TapEvent extends RulesEvent {
         public BecameTapped {
             Objects.requireNonNull(permanent, "permanent");
         }
-
-        @Override
-        public BecameTapped deepCopy() {
-            return new BecameTapped(new Permanent(permanent), tappingPlayerId, tappedByResolvingController);
-        }
     }
 
     /** {@code permanent} became untapped. */
@@ -40,30 +35,13 @@ public sealed interface TapEvent extends RulesEvent {
         public BecameUntapped {
             Objects.requireNonNull(permanent, "permanent");
         }
-
-        @Override
-        public BecameUntapped deepCopy() {
-            return new BecameUntapped(new Permanent(permanent));
-        }
     }
 
     /** {@code controllerId} untapped {@code untappedCount} permanents during their untap step. */
-    record UntappedDuringUntapStep(UUID controllerId, int untappedCount) implements TapEvent {
-
-        @Override
-        public UntappedDuringUntapStep deepCopy() {
-            return this;
-        }
-    }
+    record UntappedDuringUntapStep(UUID controllerId, int untappedCount) implements TapEvent {}
 
     /** {@code creature} was tapped to pay a teamwork cost. */
-    record TappedForTeamwork(Permanent creature) implements TapEvent {
-
-        @Override
-        public TappedForTeamwork deepCopy() {
-            return new TappedForTeamwork(new Permanent(creature));
-        }
-    }
+    record TappedForTeamwork(Permanent creature) implements TapEvent {}
 
     /**
      * The mana an activated mana ability produced, as the abilities that trigger on it read it: the {@code types} it
@@ -109,44 +87,20 @@ public sealed interface TapEvent extends RulesEvent {
     }
 
     /** {@code permanent}, which {@code controllerId} controls, was tapped for mana: its own "whenever you tap this". */
-    record SelfTappedForMana(Permanent permanent, UUID controllerId, ProducedMana produced) implements ManaProduced {
-
-        @Override
-        public SelfTappedForMana deepCopy() {
-            return new SelfTappedForMana(new Permanent(permanent), controllerId, produced);
-        }
-    }
+    record SelfTappedForMana(Permanent permanent, UUID controllerId, ProducedMana produced) implements ManaProduced {}
 
     /** {@code tappingPlayerId} tapped the land {@code landId} for mana. */
-    record LandTappedForMana(UUID tappingPlayerId, UUID landId, ProducedMana produced) implements ManaProduced {
-
-        @Override
-        public LandTappedForMana deepCopy() {
-            return this;
-        }
-    }
+    record LandTappedForMana(UUID tappingPlayerId, UUID landId, ProducedMana produced) implements ManaProduced {}
 
     /**
      * A mana ability of the land {@code landId} without {T} in its cost was activated by {@code playerId}. A land
      * tapped for mana is {@link LandTappedForMana}.
      */
-    record LandManaAbilityAddedMana(UUID playerId, UUID landId, ProducedMana produced) implements ManaProduced {
-
-        @Override
-        public LandManaAbilityAddedMana deepCopy() {
-            return this;
-        }
-    }
+    record LandManaAbilityAddedMana(UUID playerId, UUID landId, ProducedMana produced) implements ManaProduced {}
 
     /** {@code tappingPlayerId} tapped the creature {@code creatureId} for mana. */
     record CreatureTappedForMana(UUID tappingPlayerId, UUID creatureId, ProducedMana produced)
-            implements ManaProduced {
-
-        @Override
-        public CreatureTappedForMana deepCopy() {
-            return this;
-        }
-    }
+            implements ManaProduced {}
 
     /**
      * {@code tappingPlayerId} tapped {@code permanent} for mana.
@@ -159,11 +113,6 @@ public sealed interface TapEvent extends RulesEvent {
 
         public PermanentTappedForMana {
             Objects.requireNonNull(permanent, "permanent");
-        }
-
-        @Override
-        public PermanentTappedForMana deepCopy() {
-            return new PermanentTappedForMana(tappingPlayerId, new Permanent(permanent), produced, anyPermanent);
         }
     }
 }

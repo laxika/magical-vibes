@@ -11,6 +11,7 @@ import java.util.UUID;
  * sacrificed (the discards wait in {@link GameData#deferredDiscardSelections}), and, once everything is done
  * together, the cards of the sacrificed permanents and the land cards counted so far.
  */
+@InCopies(InCopies.Treatment.COPIED)
 public class EumidianWastewakerState implements ChosenModeHolder {
 
     public boolean active;

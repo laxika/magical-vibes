@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
 /** Progress state for a sequential villainous choice. */
+@InCopies(InCopies.Treatment.COPIED)
 public class VillainousChoiceState implements ChosenModeHolder {
 
     public boolean active;

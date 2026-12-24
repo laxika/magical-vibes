@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Progress state for Cait's two-player draw/discard mana-value comparison. */
+@InCopies(InCopies.Treatment.COPIED)
 public class CaitCageBrawlerState {
 
     public boolean active;

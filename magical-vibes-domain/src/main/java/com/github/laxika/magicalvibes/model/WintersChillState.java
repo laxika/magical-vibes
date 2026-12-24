@@ -9,6 +9,7 @@ import java.util.UUID;
  * pay {1} or {2}" flow. Driven one target at a time by {@code WintersChillEffectHandler}, which
  * re-runs after each payment choice via {@code rerunCurrentEffectAfterInteraction}.
  */
+@InCopies(InCopies.Treatment.COPIED)
 public class WintersChillState implements ChosenModeHolder {
 
     public boolean active;

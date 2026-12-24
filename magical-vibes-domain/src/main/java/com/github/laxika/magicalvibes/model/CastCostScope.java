@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@link GameData#castCostMinimumManaOffset()},
  * {@link GameData#currentCastSacrificedPermanentIds()}).
  */
+@InCopies(InCopies.Treatment.COPIED)
 public final class CastCostScope {
 
     /**
@@ -27,13 +28,4 @@ public final class CastCostScope {
     public int minimumManaOffset;
     /** The cards of the permanents the cast sacrifices to reduce its cost. */
     public final Set<UUID> sacrificedPermanentIds = ConcurrentHashMap.newKeySet();
-
-    /** An independent copy of this scope, for a simulation copy of the game. */
-    public CastCostScope copy() {
-        CastCostScope copy = new CastCostScope();
-        copy.flashSurchargeCardId = flashSurchargeCardId;
-        copy.minimumManaOffset = minimumManaOffset;
-        copy.sacrificedPermanentIds.addAll(sacrificedPermanentIds);
-        return copy;
-    }
 }

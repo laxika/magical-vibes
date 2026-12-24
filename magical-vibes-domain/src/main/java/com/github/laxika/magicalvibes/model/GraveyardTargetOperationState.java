@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
+@InCopies(InCopies.Treatment.COPIED)
 public class GraveyardTargetOperationState {
     public int independentTargetGroupIndex = -1;
     public final java.util.List<UUID> independentTargetCardIds = new java.util.ArrayList<>();
@@ -269,11 +270,6 @@ public class GraveyardTargetOperationState {
         public AsEntersGraveyardExileContext {
             counterTypes = List.copyOf(counterTypes);
         }
-
-        public AsEntersGraveyardExileContext deepCopy() {
-            return new AsEntersGraveyardExileContext(entryRequest.deepCopy(), controllerId, countersPerCard,
-                    counterTypes);
-        }
     }
 
     /**
@@ -281,11 +277,7 @@ public class GraveyardTargetOperationState {
      * +1/+1 counters it enters with if two cards are put into graveyards.
      */
     public record AsEntersOpponentExileToGraveyardContext(BattlefieldEntryRequest entryRequest, UUID controllerId,
-                                                           int counterCount) {
-        public AsEntersOpponentExileToGraveyardContext deepCopy() {
-            return new AsEntersOpponentExileToGraveyardContext(entryRequest.deepCopy(), controllerId, counterCount);
-        }
-    }
+                                                           int counterCount) {}
 
     public record ExileMatchingCardsFromGraveyardAndLibraryContext(UUID controllerId, CardPredicate filter) {
     }

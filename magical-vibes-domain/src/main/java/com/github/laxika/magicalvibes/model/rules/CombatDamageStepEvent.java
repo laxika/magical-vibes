@@ -26,10 +26,4 @@ public record CombatDamageStepEvent(Stage stage, List<DamageDealtEvent> damage) 
         Objects.requireNonNull(stage, "stage");
         damage = List.copyOf(damage);
     }
-
-    /** This event itself: it is matched as it is emitted. */
-    @Override
-    public CombatDamageStepEvent deepCopy() {
-        return this;
-    }
 }

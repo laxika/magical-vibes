@@ -26,11 +26,6 @@ public sealed interface RoomEvent extends RulesEvent {
             Objects.requireNonNull(room, "room");
             Objects.requireNonNull(controllerId, "controllerId");
         }
-
-        @Override
-        public DoorUnlocked deepCopy() {
-            return new DoorUnlocked(new Permanent(room), controllerId, doorIndex);
-        }
     }
 
     /** {@code controllerId} fully unlocked {@code room}. */
@@ -39,11 +34,6 @@ public sealed interface RoomEvent extends RulesEvent {
         public FullyUnlocked {
             Objects.requireNonNull(room, "room");
             Objects.requireNonNull(controllerId, "controllerId");
-        }
-
-        @Override
-        public FullyUnlocked deepCopy() {
-            return new FullyUnlocked(new Permanent(room), controllerId);
         }
     }
 }

@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Progress state for private hidden-number choices. */
+@InCopies(InCopies.Treatment.COPIED)
 public class GoblinGameState {
 
     public boolean active;

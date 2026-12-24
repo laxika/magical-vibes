@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSupertype;
+import com.github.laxika.magicalvibes.model.InCopies;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
@@ -34,6 +35,7 @@ import java.util.UUID;
  *                      fixed when it was put on the stack, and no copy is made if it is zero or less
  * @param color the copy's only colour ("except that the copy is red", Fork), or {@code null} to keep the spell's
  */
+@InCopies(InCopies.Treatment.COPIED)
 public record CopyControllerCastSpellEffect(
         StackEntry spellSnapshot,
         UUID castingPlayerId,

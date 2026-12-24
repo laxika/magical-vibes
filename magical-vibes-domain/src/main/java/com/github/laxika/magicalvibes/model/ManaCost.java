@@ -24,6 +24,7 @@ import java.util.regex.Pattern;
  * spending permissions that apply and which riders fire. {@link ManaPaymentSolver} decides exactly whether the cost
  * can be paid and which units to spend; paying spends them from the pool, recorded in its open spend logs.
  */
+@InCopies(value = InCopies.Treatment.SHARED, why = "Never changed once made.")
 public class ManaCost {
 
     private static final Pattern MANA_SYMBOL = Pattern.compile("\\{([^}]+)}");

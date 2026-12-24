@@ -14,6 +14,7 @@ import java.util.UUID;
  * in turn order. Unlike the life variant there is no repetition — once every player has chosen,
  * the resolving effect applies its result to the recorded payments.
  */
+@InCopies(InCopies.Treatment.COPIED)
 public class EachPlayerPayManaState {
 
     /** Whether a flow is in progress (guards fresh initialization). */

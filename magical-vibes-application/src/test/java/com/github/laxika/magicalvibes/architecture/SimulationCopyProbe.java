@@ -1,9 +1,8 @@
 package com.github.laxika.magicalvibes.architecture;
 
-import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.InCopies;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -27,7 +26,6 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -39,6 +37,7 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Checks a copy of game state by its values: gives one field after another of an object a value no default has, copies
@@ -61,9 +60,9 @@ final class SimulationCopyProbe {
     private final Exceptions exceptions;
     private final Random random = new Random(92);
     private int counter;
-    /** Whether a constructor refused the plain values, so mixes are tried. */
     /** The record types being made, outermost first: a collection of one of them inside itself is left empty. */
     private final Set<Class<?>> making = new LinkedHashSet<>();
+    /** Whether a constructor refused the plain values, so mixes are tried. */
     private boolean mixing;
 
     private SimulationCopyProbe(int variant, Exceptions exceptions) {
@@ -83,35 +82,17 @@ final class SimulationCopyProbe {
     }
 
     /**
-     * The fields, named {@code Class.field}, a copy may treat differently wherever they are met: one of {@code skipped}
-     * isn't looked at, and one of {@code shared} may hold the original's object (a {@code final} collection, which
-     * changes in place, the original's elements).
+     * The fields a copy may treat differently wherever they are met: a {@code skipped} one isn't looked at, and a
+     * {@code shared} one may hold the original's object (a {@code final} collection, which changes in place, the
+     * original's elements).
      */
-    record Exceptions(Set<String> skipped, Set<String> shared, Set<String> met) {
-
-        Exceptions(Set<String> skipped, Set<String> shared) {
-            this(skipped, shared, new HashSet<>());
-        }
-
-        private boolean isSkipped(Field field) {
-            return isIn(skipped, field);
-        }
-
-        private boolean isShared(Field field) {
-            return isIn(shared, field);
-        }
-
-        private boolean isIn(Set<String> names, Field field) {
-            String name = field.getDeclaringClass().getSimpleName() + "." + field.getName();
-            return names.contains(name) && (met.add(name) || true);
-        }
-    }
+    record Exceptions(Predicate<Field> skipped, Predicate<Field> shared) {}
 
     /** The fields of {@code type} that {@code copier} loses or shares, each with what is wrong. */
     static <T> List<String> uncopiedFields(Class<T> type, Subject<T> subject, Copier<T> copier, Exceptions exceptions) {
         List<String> problems = new ArrayList<>();
         for (Field field : instanceFields(type)) {
-            if (exceptions.isSkipped(field)) {
+            if (exceptions.skipped().test(field)) {
                 continue;
             }
             for (int variant = 0; variant < 2; variant++) {
@@ -392,8 +373,8 @@ final class SimulationCopyProbe {
                                    IdentityHashMap<Object, Object> seen) throws IllegalAccessException {
         Object originalValue = field.get(original);
         Object copiedValue = field.get(copy);
-        if (exceptions.isSkipped(field) || !(Modifier.isFinal(field.getModifiers()) && !original.getClass().isRecord()
-                && originalValue == copiedValue) && exceptions.isShared(field)
+        if (exceptions.skipped().test(field) || !(Modifier.isFinal(field.getModifiers()) && !original.getClass().isRecord()
+                && originalValue == copiedValue) && exceptions.shared().test(field)
                 && Objects.equals(originalValue, copiedValue)) {
             return null;
         }
@@ -474,10 +455,16 @@ final class SimulationCopyProbe {
 
     /** Whether objects of {@code type} hold state of the game that changes, so a copy needs its own. */
     private static boolean isStateful(Class<?> type) {
-        return type != ManaCost.class && type != ActivatedAbility.class && type.getName().startsWith("com.github.laxika.magicalvibes.model.") && !type.isRecord() && !type.isEnum()
+        return !saysItIsShared(type) && type.getName().startsWith("com.github.laxika.magicalvibes.model.")
+                && !type.isRecord() && !type.isEnum()
                 && !Card.class.isAssignableFrom(type) && !type.isHidden()
                 && instanceFields(type).stream().anyMatch(field -> !Modifier.isFinal(field.getModifiers())
                 || Collection.class.isAssignableFrom(field.getType()) || Map.class.isAssignableFrom(field.getType()));
+    }
+
+    private static boolean saysItIsShared(Class<?> type) {
+        InCopies said = type.getDeclaredAnnotation(InCopies.class);
+        return said != null && said.value() == InCopies.Treatment.SHARED;
     }
 
     private static boolean isImmutableValue(Object value) {

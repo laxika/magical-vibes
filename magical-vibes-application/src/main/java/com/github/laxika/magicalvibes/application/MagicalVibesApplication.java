@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.application;
 
 import com.github.laxika.magicalvibes.ai.AiConfig;
 import com.github.laxika.magicalvibes.carddata.CardDataConfiguration;
+import com.github.laxika.magicalvibes.model.StateCopier;
 import com.github.laxika.magicalvibes.service.GameEngineConfig;
 import com.github.laxika.magicalvibes.webservice.WebServiceConfig;
 import com.github.laxika.magicalvibes.websocket.configuration.WebSocketConfiguration;
@@ -28,6 +29,8 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 public class MagicalVibesApplication {
 
     public static void main(String[] args) {
+        // Before the first game needs a copy, and so that a type that can't be copied stops the server here.
+        StateCopier.prepare();
         SpringApplication.run(MagicalVibesApplication.class, args);
     }
 }

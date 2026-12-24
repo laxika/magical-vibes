@@ -33,8 +33,4 @@ public record DamagePortion(UUID sourceId, int amount, boolean unblocked, boolea
     public DamagePortion withAmount(int newAmount) {
         return new DamagePortion(sourceId, Math.max(0, newAmount), unblocked, unpreventable, own);
     }
-
-    public DamagePortion copyForSimulation() {
-        return new DamagePortion(sourceId, amount, unblocked, unpreventable, own.copyForSimulation());
-    }
 }

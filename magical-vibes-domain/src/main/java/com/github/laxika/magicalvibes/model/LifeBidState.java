@@ -13,6 +13,7 @@ import java.util.UUID;
  * {@link #highBid}, or is asked for it first ({@link #awaitingOpeningBid}). A bid greater than {@code highBid} becomes
  * the high bid; once the next bidder would be the high bidder again, the high bid stands.
  */
+@InCopies(InCopies.Treatment.COPIED)
 public class LifeBidState {
 
     /** Whether a bidding is in progress (guards fresh initialization). */

@@ -57,9 +57,4 @@ public record PendingTokenEntry(TokenCreationEvent event,
         entries.forEach(entry -> byToken.put(entry.permanent().getId(), entry));
         return tokenIds.stream().map(byToken::get).collect(Collectors.toList());
     }
-
-    public PendingTokenEntry deepCopy() {
-        return new PendingTokenEntry(event, copies == null ? null : copies.deepCopy(), tokenIds,
-                entries.stream().map(BattlefieldEntryRequest::deepCopy).toList());
-    }
 }

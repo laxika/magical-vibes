@@ -50,10 +50,4 @@ public record AttackEvent(UUID attackingPlayerId, List<UUID> attackerIds, Map<UU
         UUID target = attackTargets.get(attackerId);
         return target != null && !attackedPermanents.containsKey(target);
     }
-
-    @Override
-    public AttackEvent deepCopy() {
-        return new AttackEvent(attackingPlayerId, attackerIds, attackTargets,
-                declared.stream().map(Permanent::new).toList(), enlisted, attackedPermanents);
-    }
 }

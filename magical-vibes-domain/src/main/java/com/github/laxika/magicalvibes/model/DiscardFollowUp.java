@@ -167,13 +167,6 @@ public record DiscardFollowUp(int rummageDrawCount,
         return b.build();
     }
 
-    /** Copies the unresolved entering permanent for an independent simulated choice. */
-    public DiscardFollowUp deepCopyEntryPayloads() {
-        Builder b = toBuilder();
-        b.entryRequest = entryRequest == null ? null : entryRequest.deepCopy();
-        return b.build();
-    }
-
     public DiscardFollowUp withDiscardedCard(UUID cardId) {
         if (!collectsDiscardedCards) return this;
         Builder b = toBuilder();

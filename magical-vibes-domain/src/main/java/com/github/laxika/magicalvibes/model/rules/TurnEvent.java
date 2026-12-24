@@ -19,11 +19,6 @@ public sealed interface TurnEvent extends RulesEvent {
         public Began {
             Objects.requireNonNull(activePlayerId, "activePlayerId");
         }
-
-        @Override
-        public Began deepCopy() {
-            return this;
-        }
     }
 
     /**
@@ -36,22 +31,11 @@ public sealed interface TurnEvent extends RulesEvent {
         public StepEnded {
             Objects.requireNonNull(step, "step");
         }
-
-        @Override
-        public StepEnded deepCopy() {
-            return this;
-        }
     }
 
     /**
      * The cleanup step's second turn-based action in {@code activePlayerId}'s turn: damage is removed and the "until
      * end of turn" and "this turn" effects end, simultaneously and without the stack (CR 514.2).
      */
-    record Cleanup(UUID activePlayerId) implements TurnEvent {
-
-        @Override
-        public Cleanup deepCopy() {
-            return this;
-        }
-    }
+    record Cleanup(UUID activePlayerId) implements TurnEvent {}
 }

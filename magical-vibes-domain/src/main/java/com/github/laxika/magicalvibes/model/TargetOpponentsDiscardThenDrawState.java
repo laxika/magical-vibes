@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Progress state for an opponent discard sequence with a controller draw. */
+@InCopies(InCopies.Treatment.COPIED)
 public class TargetOpponentsDiscardThenDrawState {
 
     public boolean active;

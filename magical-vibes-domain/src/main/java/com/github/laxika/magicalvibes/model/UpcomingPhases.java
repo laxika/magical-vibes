@@ -15,6 +15,7 @@ import java.util.UUID;
  * <p>While Runed Terror's effect makes the players take their phases sequentially, the list holds each player's own
  * phase of every kind, in the order they are taken ({@link #takeSequentially}).
  */
+@InCopies(InCopies.Treatment.COPIED)
 public final class UpcomingPhases {
 
     private static final List<TurnStep> ORDINARY_FIRST_STEPS = List.of(TurnStep.UNTAP, TurnStep.PRECOMBAT_MAIN,
@@ -36,17 +37,6 @@ public final class UpcomingPhases {
         sequential = false;
         inSecondMain = false;
         current = null;
-    }
-
-    public void copyFrom(UpcomingPhases other) {
-        phases.clear();
-        phases.addAll(other.phases);
-        secondMainReachedBy.clear();
-        secondMainReachedBy.addAll(other.secondMainReachedBy);
-        planned = other.planned;
-        sequential = other.sequential;
-        inSecondMain = other.inSecondMain;
-        current = other.current;
     }
 
     /** The phases to come, soonest first; empty while no effect has added a phase this turn. */

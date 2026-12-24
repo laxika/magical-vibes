@@ -23,6 +23,7 @@ import java.util.List;
 @Getter
 @EqualsAndHashCode
 @ToString
+@InCopies(value = InCopies.Treatment.SHARED, why = "Part of a card definition.")
 public final class TargetGroup {
 
     /** Effective maximum for an "any number of targets" group; large enough to never constrain play. */

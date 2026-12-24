@@ -12,6 +12,7 @@ import java.util.UUID;
  * collected here and every card moves together once the last player has decided. Driven by
  * {@code PlaceClashCardsEffectHandler}, which re-runs on each answered placement prompt.
  */
+@InCopies(InCopies.Treatment.COPIED)
 public class ClashPlacementState {
 
     /** Whether a placement is in progress (guards fresh initialization). */

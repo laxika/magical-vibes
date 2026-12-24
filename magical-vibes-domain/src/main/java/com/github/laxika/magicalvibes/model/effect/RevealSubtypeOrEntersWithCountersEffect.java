@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.InCopies;
 
 import java.util.Set;
 
@@ -15,6 +16,7 @@ import java.util.Set;
  *
  * @param entryRequest the paused entry the question answers, {@code null} on the card
  */
+@InCopies(InCopies.Treatment.COPIED)
 public record RevealSubtypeOrEntersWithCountersEffect(Set<CardSubtype> subtypes,
                                                       CounterType counterType,
                                                       int counterCount,
