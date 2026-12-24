@@ -33,7 +33,7 @@ class HuntersAmbushTest extends BaseCardTest {
 
         castAmbush();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, giant, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(giant, true)).isTrue();
     }
 
     @Test
@@ -44,7 +44,7 @@ class HuntersAmbushTest extends BaseCardTest {
 
         castAmbush();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, thopter, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(thopter, true)).isTrue();
     }
 
     @Test
@@ -55,7 +55,7 @@ class HuntersAmbushTest extends BaseCardTest {
 
         castAmbush();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isFalse();
     }
 
     @Test
@@ -66,7 +66,7 @@ class HuntersAmbushTest extends BaseCardTest {
 
         castAmbush();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, giant, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(giant, false)).isFalse();
     }
 
     @Test
@@ -102,9 +102,9 @@ class HuntersAmbushTest extends BaseCardTest {
         Permanent opposingGiant = harness.enterBattlefieldAndReturn(player2, new HillGiant());
         Permanent opposingBears = harness.enterBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, ownGiant, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, opposingGiant, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, opposingBears, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(ownGiant, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(opposingGiant, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(opposingBears, true)).isFalse();
     }
 
     @Test
@@ -112,12 +112,12 @@ class HuntersAmbushTest extends BaseCardTest {
     void preventionExpiresAtEndOfTurn() {
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         castAmbush();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, giant, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(giant, true)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, giant, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(giant, true)).isFalse();
     }
 }

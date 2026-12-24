@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -8,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesMustAttackThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -62,7 +62,7 @@ public class GideonJura extends Card {
                 0,
                 List.of(
                         new AnimatePermanentsEffect(6, 6, List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER), Set.of()),
-                        PreventDamageEffect.allToSelf()
+                        PreventDamageEffect.to(Subjects.source())
                 ),
                 "0: Until end of turn, Gideon Jura becomes a 6/6 Human Soldier creature that's still a "
                         + "planeswalker. Prevent all damage that would be dealt to him this turn."

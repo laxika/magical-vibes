@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -40,7 +40,7 @@ public class Heroism extends Card {
                                 false
                         ),
                         UnlessPaysEffect.forEach(redAttackers, Subjects.controllerOf(redAttackers),
-                                new PayManaCost("{2}{R}"), PreventDamageEffect::allCombatBy)
+                                new PayManaCost("{2}{R}"), dealer -> PreventDamageEffect.dealtBy(dealer).combatOnly())
                 ),
                 "Sacrifice a white creature: For each attacking red creature, prevent all combat damage that would be dealt by that creature this turn unless its controller pays {2}{R}."
         ));

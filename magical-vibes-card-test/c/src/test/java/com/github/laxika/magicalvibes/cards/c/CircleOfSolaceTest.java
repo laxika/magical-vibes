@@ -4,10 +4,13 @@ import com.github.laxika.magicalvibes.cards.e.EmbermageGoblin;
 import com.github.laxika.magicalvibes.cards.g.GoblinSharpshooter;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -196,5 +199,43 @@ class CircleOfSolaceTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.activateAbility(player2, gd.playerBattlefields.get(player2.getId()).indexOf(source), null, targetId);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("When several matching creatures deal damage at once, you choose whose damage one shield prevents")
+    void choosesWhichOfSeveralMatchingCreaturesDamageIsPrevented() {
+        harness.setLife(player1, 20);
+        Permanent circle = addCircle(player1, CardSubtype.WIZARD);
+        Permanent small = addCreatureReady(player2, new EmbermageGoblin());
+        Permanent big = addCreatureReady(player2, new EmbermageGoblin());
+        big.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
+        int smallPower = gqs.getEffectivePower(gd, small);
+
+        activatePrevention(circle);
+        small.setAttacking(true);
+        big.setAttacking(true);
+        resolveCombat(player2);
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.options()).hasSize(2);
+        harness.handleListChoice(player1, choice.options().getLast());
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(20 - smallPower);
+    }
+
+    @Test
+    @DisplayName("One of two activations is used on one creature's damage without asking, and the other stays")
+    void interchangeableShieldsAreNotAsked() {
+        harness.setLife(player1, 20);
+        Permanent circle = addCircle(player1, CardSubtype.WIZARD);
+        Permanent wizard = addCreatureReady(player2, new EmbermageGoblin());
+
+        activatePrevention(circle);
+        activatePrevention(circle);
+        activateDamage(wizard);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.getLife(player1.getId())).isEqualTo(20);
+        assertThat(gd.shieldEffects(PreventDamageEffect.class)).hasSize(1);
     }
 }

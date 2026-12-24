@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
@@ -18,6 +18,6 @@ public class MarblePriest extends Card {
         addStaticEffect(new MustBeBlockedByAllCreaturesEffect(walls));
 
         // Prevent all combat damage that would be dealt to this creature by Walls.
-        addStaticEffect(PreventDamageToRecipientsEffect.to(Subjects.source()).from(walls).combatOnly());
+        addStaticEffect(PreventDamageEffect.to(Subjects.source()).from(walls).combatOnly());
     }
 }

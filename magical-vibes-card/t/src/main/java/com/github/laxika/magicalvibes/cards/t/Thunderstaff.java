@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.condition.SourceUntapped;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 
@@ -20,7 +20,7 @@ import java.util.List;
 public class Thunderstaff extends Card {
 
     public Thunderstaff() {
-        addStaticEffect(new ConditionalEffect(new SourceUntapped(), PreventDamageToRecipientsEffect.toYou()
+        addStaticEffect(new ConditionalEffect(new SourceUntapped(), PreventDamageEffect.toYou()
                 .from(new PermanentIsCreaturePredicate())
                 .combatOnly()
                 .preventing(1)));

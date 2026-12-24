@@ -52,7 +52,7 @@ class GideonOfTheTrialsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, attacker.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.isPreventedFromDealingDamage(attacker.getId())).isTrue();
+        assertThat(harness.isDamagePreventedFrom(attacker, false)).isTrue();
 
         // Advance through this turn's cleanup — a "this turn" prevention would clear here.
         harness.forceActivePlayer(player1);
@@ -60,7 +60,7 @@ class GideonOfTheTrialsTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.isPreventedFromDealingDamage(attacker.getId())).isTrue();
+        assertThat(harness.isDamagePreventedFrom(attacker, false)).isTrue();
     }
 
     @Test
@@ -170,9 +170,9 @@ class GideonOfTheTrialsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.isPreventedFromDealingDamage(attacker.getId())).isTrue();
+        assertThat(harness.isDamagePreventedFrom(attacker, false)).isTrue();
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.isPreventedFromDealingDamage(attacker.getId())).isFalse();
+        assertThat(harness.isDamagePreventedFrom(attacker, false)).isFalse();
     }
 
     @Test

@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.n.NestInvader;
 import com.github.laxika.magicalvibes.cards.p.PropheticPrism;
@@ -110,7 +111,7 @@ class WrapInFlamesTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new NestInvader());
         harness.setHand(player1, List.of(new WrapInFlames()));
         harness.addMana(player1, ManaColor.RED, 4);
-        Prevention.add(gd, PreventDamageEffect.allToCreatures());
+        Prevention.add(gd, PreventDamageEffect.to(Subjects.allCreatures()));
 
         harness.castAndResolveSorcery(player1, 0, List.of(creature.getId()));
 

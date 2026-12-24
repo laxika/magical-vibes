@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerKeywordEffect;
@@ -23,6 +23,6 @@ public class SolitaryConfinement extends Card {
                 new SacrificeSelfEffect()));
         addStaticEffect(new SkipDrawStepEffect());
         addStaticEffect(new GrantControllerKeywordEffect(Keyword.SHROUD));
-        addStaticEffect(PreventDamageToRecipientsEffect.toYou());
+        addStaticEffect(PreventDamageEffect.toYou());
     }
 }

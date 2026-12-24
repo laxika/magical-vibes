@@ -27,9 +27,9 @@ class EncirclingFissureTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GiantMantis());
         castNormallyAt(player2.getId());
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, opponentCreature, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, opponentCreature, false)).isFalse();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, ownCreature, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(opponentCreature, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(opponentCreature, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(ownCreature, true)).isFalse();
     }
 
     @Test
@@ -109,8 +109,8 @@ class EncirclingFissureTest extends BaseCardTest {
 
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GiantMantis());
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, creature, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, creature, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(creature, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(creature, false)).isFalse();
     }
 
     @Test
@@ -120,11 +120,11 @@ class EncirclingFissureTest extends BaseCardTest {
         castAwakenAt(land);
         harness.passBothPriorities();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, creature, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(creature, true)).isTrue();
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, creature, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(creature, true)).isFalse();
         assertThat(land.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gqs.isCreature(gd, land)).isTrue();
         assertThat(gqs.getEffectivePower(gd, land)).isEqualTo(2);
@@ -153,7 +153,7 @@ class EncirclingFissureTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(land);
         harness.passBothPriorities();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, creature, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(creature, true)).isTrue();
         assertThat(land.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 

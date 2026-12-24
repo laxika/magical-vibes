@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -21,7 +21,7 @@ public class GoldbugHumanitysAlly extends Card {
         setBackFaceCard(new GoldbugScrappyScout());
         addCastingOption(AlternateHandCast.moreThanMeetsTheEye("{W}{U}"));
 
-        addStaticEffect(PreventDamageToRecipientsEffect.to(Subjects.controlledBy(Subjects.you(),
+        addStaticEffect(PreventDamageEffect.to(Subjects.controlledBy(Subjects.you(),
                 new PermanentAllOfPredicate(List.of(new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
                         new PermanentIsAttackingPredicate())))).combatOnly());
         addTrigger(Triggers.youCastSpell().nthThisTurn(2), new TransformSelfEffect());

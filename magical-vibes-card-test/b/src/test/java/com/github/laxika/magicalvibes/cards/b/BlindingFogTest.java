@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.cards.l.LegionConquistador;
 import com.github.laxika.magicalvibes.cards.l.LightningStrike;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -20,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BlindingFog.class, LegionConquistador.class, LightningStrike.class})
+@CardUsed({BlindingFog.class, JaceBeleren.class, LegionConquistador.class, LightningStrike.class, Shock.class})
 class BlindingFogTest extends BaseCardTest {
 
     @Test
@@ -50,7 +53,7 @@ class BlindingFogTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.hasPrevention(PreventionScope.ALL_TO_CREATURES)).isTrue();
+        assertThat(gd.hasShields(PreventDamageEffect.class)).isTrue();
     }
 
     @Test
@@ -195,7 +198,7 @@ class BlindingFogTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.hasPrevention(PreventionScope.ALL_TO_CREATURES)).isFalse();
+        assertThat(gd.hasShields(PreventDamageEffect.class)).isFalse();
     }
 
     @Test
@@ -256,5 +259,20 @@ class BlindingFogTest extends BaseCardTest {
     private void resolveFog() {
         harness.castFromHand(player1, new BlindingFog(), "{2}{G}");
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Does not prevent damage to a planeswalker that isn't a creature")
+    void doesNotProtectPlaneswalker() {
+        Permanent jace = harness.addToBattlefieldAndReturn(player1, new JaceBeleren());
+        jace.setCounterCount(CounterType.LOYALTY, 3);
+        resolveFog();
+
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.forceActivePlayer(player2);
+        harness.castAndResolveInstant(player2, 0, jace.getId());
+
+        assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(1);
     }
 }

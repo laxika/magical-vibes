@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 
 @CardRegistration(set = "M10", collectorNumber = "28")
 @CardRegistration(set = "M11", collectorNumber = "26")
@@ -11,6 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 public class SafePassage extends Card {
 
     public SafePassage() {
-        addSpellEffect(PreventDamageEffect.allToControllerAndCreatures());
+        addSpellEffect(PreventDamageEffect.toYouAnd(Subjects.creaturesYouControl()));
     }
 }

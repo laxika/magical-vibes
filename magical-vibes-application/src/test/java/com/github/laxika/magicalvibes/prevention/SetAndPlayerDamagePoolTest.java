@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.prevention;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.cards.a.AegisOfHonor;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -20,7 +22,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -167,7 +168,7 @@ class SetAndPlayerDamagePoolTest extends BaseCardTest {
         @Test
         @DisplayName("Prevents a red ability's damage to its target creature")
         void prevents() {
-            Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             redAbility(bears.getId(), DealDamageEffect.toEachTarget(new Fixed(2)));
             assertThat(bears.getMarkedDamage()).isZero();
@@ -176,7 +177,7 @@ class SetAndPlayerDamagePoolTest extends BaseCardTest {
         @Test
         @DisplayName("The prevention and a shield on the creature: its controller orders them")
         void ordered() {
-            Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             gd.addPermanentDamagePreventionShield(bears.getId(), 5);
             redAbility(bears.getId(), DealDamageEffect.toEachTarget(new Fixed(2)));
@@ -191,7 +192,7 @@ class SetAndPlayerDamagePoolTest extends BaseCardTest {
         @Test
         @DisplayName("A red-source prevention prevents a red ability's damage to each opponent")
         void sourcePreventionPrevents() {
-            Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
             redAbility(null, DealDamageEffect.to(Subjects.eachOpponent(), 2));
             harness.assertLife(player2, 20);
         }
@@ -199,7 +200,7 @@ class SetAndPlayerDamagePoolTest extends BaseCardTest {
         @Test
         @DisplayName("A red-source prevention and the opponent's shield: the opponent orders them")
         void sourcePreventionAndShieldEachOpponent() {
-            Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
             gd.addPlayerDamagePreventionShield(player2.getId(), 5);
             redAbility(null, DealDamageEffect.to(Subjects.eachOpponent(), 2));
             choosePlayerShieldFirst(player2);
@@ -210,7 +211,7 @@ class SetAndPlayerDamagePoolTest extends BaseCardTest {
         @Test
         @DisplayName("A red-source prevention and the controller's shield: \"deals 2 damage to you\" asks the controller")
         void sourcePreventionAndShieldYou() {
-            Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
             gd.addPlayerDamagePreventionShield(player1.getId(), 5);
             redAbility(null, DealDamageEffect.to(Subjects.you(), 2));
             choosePlayerShieldFirst(player1);
@@ -221,7 +222,7 @@ class SetAndPlayerDamagePoolTest extends BaseCardTest {
         @Test
         @DisplayName("A red-source prevention and the player's shield: \"that player or a planeswalker they control\" asks the player")
         void sourcePreventionAndShieldPlayerOrTheirPlaneswalker() {
-            Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
             gd.addPlayerDamagePreventionShield(player2.getId(), 5);
             redAbility(player2.getId(), DealDamageEffect.toPlayerOrTheirPlaneswalker(2, Subjects.targetPlayer()));
             choosePlayerShieldFirst(player2);

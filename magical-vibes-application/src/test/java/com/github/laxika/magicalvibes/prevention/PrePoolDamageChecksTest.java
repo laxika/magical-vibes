@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.prevention;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Malignus;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
@@ -26,7 +28,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageDividedEvenlyAmongC
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageToEndStepPlayerUnlessOpponentWasDealtDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -72,7 +73,7 @@ class PrePoolDamageChecksTest extends BaseCardTest {
 
         @BeforeEach
         void preventRed() {
-            Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
         }
 
         @Test

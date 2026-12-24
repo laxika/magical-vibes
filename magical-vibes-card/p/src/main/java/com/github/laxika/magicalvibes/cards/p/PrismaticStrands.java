@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -19,7 +19,7 @@ import java.util.Set;
 public class PrismaticStrands extends Card {
 
     public PrismaticStrands() {
-        addSpellEffect(PreventDamageEffect.fromChosenColor());
+        addSpellEffect(PreventDamageEffect.toEveryone().fromSourcesOfChosenColor());
         addCastingOption(new FlashbackCast(List.of(
                 new TapUntappedPermanentsCost(1, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),

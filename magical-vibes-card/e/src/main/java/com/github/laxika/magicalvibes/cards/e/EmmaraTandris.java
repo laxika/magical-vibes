@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
@@ -13,7 +13,7 @@ public class EmmaraTandris extends Card {
 
     public EmmaraTandris() {
         // "Prevent all damage that would be dealt to creature tokens you control."
-        addStaticEffect(PreventDamageToRecipientsEffect.to(Subjects.narrowed(Subjects.creaturesYouControl(),
+        addStaticEffect(PreventDamageEffect.to(Subjects.narrowed(Subjects.creaturesYouControl(),
                 new PermanentIsTokenPredicate())));
     }
 }

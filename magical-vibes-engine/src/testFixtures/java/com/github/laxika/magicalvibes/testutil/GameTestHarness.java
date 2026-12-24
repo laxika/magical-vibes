@@ -24,6 +24,8 @@ import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.Takes;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
+import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageMatcher;
+import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamagePreventions;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
@@ -100,6 +102,7 @@ public class GameTestHarness {
     private static TestWebSocketSessionManager staticSessionManager;
     private static GameService staticGameService;
     private static GameQueryService staticGameQueryService;
+    private static DamagePreventions staticDamagePreventions;
     private static InteractionPromptProjectionRegistry staticPromptProjection;
     private static AttackLegalityService staticAttackLegalityService;
     private static BlockLegalityService staticBlockLegalityService;
@@ -145,6 +148,7 @@ public class GameTestHarness {
         staticSessionManager = context.getBean(TestWebSocketSessionManager.class);
         staticGameService = context.getBean(GameService.class);
         staticGameQueryService = context.getBean(GameQueryService.class);
+        staticDamagePreventions = context.getBean(DamagePreventions.class);
         staticPromptProjection = context.getBean(InteractionPromptProjectionRegistry.class);
         staticAttackLegalityService = context.getBean(AttackLegalityService.class);
         staticBlockLegalityService = context.getBean(BlockLegalityService.class);
@@ -3546,6 +3550,21 @@ public class GameTestHarness {
 
     public GameSetupService getGameSetupService() {
         return gameSetupService;
+    }
+
+    /**
+     * Whether the preventions in force would prevent all the damage {@code source}, a permanent, would deal to its
+     * controller's opponent: combat damage or noncombat damage.
+     */
+    public boolean isDamagePreventedFrom(Permanent source, boolean combat) {
+        UUID controllerId = gameQueryService.findPermanentController(gameData, source.getId());
+        UUID opponentId = player1.getId().equals(controllerId) ? player2.getId() : player1.getId();
+        DamageMatcher.Damage damage = new DamageMatcher.Damage(opponentId, null, null, null, source.getCard(), source,
+                controllerId, combat, false, gameQueryService.getEffectiveColors(gameData, source));
+        return gameQueryService.isPreventedFromDealingDamage(gameData, source, combat)
+                || gameQueryService.isDamagePreventable(gameData, combat)
+                && staticDamagePreventions.applicable(gameData, damage, 1).stream()
+                .anyMatch(prevention -> prevention.prevented() == 1);
     }
 
     public GameQueryService getGameQueryService() {

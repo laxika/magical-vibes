@@ -179,7 +179,7 @@ class StatecraftTest extends BaseCardTest {
         assertThat(order).isNotNull();
         assertThat(order.playerId()).isEqualTo(player2.getId());
         String statecraftOption = order.options().stream()
-                .filter(option -> option.contains("Prevent the damage to you")).findFirst().orElseThrow();
+                .filter(option -> option.contains("Prevent the damage from this source to you")).findFirst().orElseThrow();
         harness.handleListChoice(player2, statecraftOption);
 
         harness.assertLife(player2, 20);

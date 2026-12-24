@@ -1,12 +1,13 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
@@ -52,7 +53,8 @@ public class WanderingMage extends Card {
                 "{B}",
                 List.of(
                         new PutCounterOnControlledCreatureCost(CounterType.MINUS_ONE_MINUS_ONE, 1),
-                        PreventDamageEffect.nextToTargetPlayerOrPlaneswalker(2)
+                        PreventDamageEffect.nextToTarget(2)
+                                .targeting(TargetPredicates.playerOrPlaneswalker())
                 ),
                 "{B}, Put a -1/-1 counter on a creature you control: Prevent the next 2 damage that would be "
                         + "dealt to target player or planeswalker this turn."

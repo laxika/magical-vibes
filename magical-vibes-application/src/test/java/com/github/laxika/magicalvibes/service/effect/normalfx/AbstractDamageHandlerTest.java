@@ -198,7 +198,6 @@ abstract class AbstractDamageHandlerTest {
      * the damage pool (the any-target and target-creature records) don't ask it.
      */
     protected void stubDamageFromSourceNotPrevented() {
-        lenient().when(gameQueryService.isDamageFromStackEntryPrevented(eq(gd), any())).thenReturn(false);
     }
 
     protected void stubNoDamageMultiplier() {

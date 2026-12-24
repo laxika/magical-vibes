@@ -120,7 +120,7 @@ class MoonmistTest extends BaseCardTest {
         harness.castFromHand(player1, new Moonmist(), "{1}{G}");
         harness.passBothPriorities();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, corpse, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(corpse, true)).isTrue();
     }
 
     @Test
@@ -132,7 +132,7 @@ class MoonmistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Non-combat damage should not be prevented
-        assertThat(gqs.isPreventedFromDealingDamage(gd, corpse, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(corpse, false)).isFalse();
     }
 
     @Test
@@ -146,7 +146,7 @@ class MoonmistTest extends BaseCardTest {
 
         // After Moonmist, the shepherd transformed to Gatstaf Howler (Werewolf subtype)
         // Should be able to deal combat damage
-        assertThat(gqs.isPreventedFromDealingDamage(gd, shepherd, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(shepherd, true)).isFalse();
     }
 
     @Test
@@ -167,7 +167,7 @@ class MoonmistTest extends BaseCardTest {
 
         assertThat(youth.isTransformed()).isTrue();
         harness.assertOnBattlefield(player1, "Unholy Fiend");
-        assertThat(gqs.isPreventedFromDealingDamage(gd, youth, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(youth, true)).isTrue();
     }
 
     @Test
@@ -192,7 +192,7 @@ class MoonmistTest extends BaseCardTest {
 
         assertThat(human.isTransformed()).isFalse();
         harness.assertOnBattlefield(player1, "Village Bell-Ringer");
-        assertThat(gqs.isPreventedFromDealingDamage(gd, human, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(human, true)).isTrue();
     }
 
     @Test
@@ -202,8 +202,8 @@ class MoonmistTest extends BaseCardTest {
         Permanent corpse = harness.addToBattlefieldAndReturn(player2, new WalkingCorpse());
         Permanent wolf = harness.addToBattlefieldAndReturn(player2, new DarkthicketWolf());
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, corpse, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, wolf, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(corpse, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(wolf, true)).isFalse();
     }
 
     @Test

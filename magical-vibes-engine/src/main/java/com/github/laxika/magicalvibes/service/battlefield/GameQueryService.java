@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.CardNames;
@@ -244,10 +245,8 @@ import com.github.laxika.magicalvibes.model.effect.OwnEffectsCantAffectSourceEff
 import com.github.laxika.magicalvibes.model.effect.PlaneswalkerLoyaltyAbilitiesCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerCantGetPoisonCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCounterReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventOpponentCreatureWardTriggersEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventTransformEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.model.effect.ProliferateReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromPlayersEffect;
@@ -3791,66 +3790,6 @@ public class GameQueryService {
             }
         }
         return false;
-    }
-
-    /** Returns whether this player's active turn-scoped source filters prevent damage from the source. */
-    public boolean isDamageFromMatchingSourcePreventedForPlayer(GameData gameData, UUID playerId,
-                                                                Permanent source) {
-        return isDamageFromMatchingSourcePreventedForPlayer(gameData, playerId, source, false);
-    }
-
-    public boolean isDamageFromMatchingSourcePreventedForPlayer(GameData gameData, UUID playerId,
-                                                                Permanent source, boolean isCombatDamage) {
-        return isDamageFromMatchingSourcePreventedForPlayer(gameData, playerId, source, isCombatDamage, null);
-    }
-
-    /** Checks source filters against the live source or the resolving entry's last known source. */
-    public boolean isDamageFromMatchingSourcePreventedForPlayer(GameData gameData, UUID playerId,
-                                                                StackEntry entry) {
-        Permanent source = findPermanentById(gameData, entry.getSourcePermanentId());
-        if (source == null) {
-            source = entry.getSourcePermanentSnapshot();
-        }
-        return isDamageFromMatchingSourcePreventedForPlayer(gameData, playerId, source, false, entry);
-    }
-
-    private boolean isDamageFromMatchingSourcePreventedForPlayer(GameData gameData, UUID playerId,
-                                                                 Permanent source, boolean isCombatDamage,
-                                                                 StackEntry entry) {
-        if (!isDamagePreventable(gameData, isCombatDamage) || source == null
-                || damageCantBePreventedFromSource(gameData, source, isCombatDamage)) {
-            return false;
-        }
-        java.util.function.Predicate<PermanentPredicate> matches = predicate -> entry == null
-                ? predicateEvaluationService.matchesPermanentPredicate(gameData, source, predicate)
-                : matchesDamageSourcePredicate(gameData, entry, entry.getEffectiveDamageSourceCard(), null, predicate);
-        for (FloatingContinuousEffect next : gameData.preventionEffectsOnPlayer(playerId,
-                PreventionScope.NEXT_TO_CONTROLLER_FROM_MATCHING_SOURCES)) {
-            if (matches.test(((PreventDamageEffect) next.effect()).sourcePredicate())) {
-                gameData.endFloatingEffect(next);
-                return true;
-            }
-        }
-        return gameData.preventionEffectsOnPlayer(playerId,
-                        PreventionScope.ALL_TO_CONTROLLER_FROM_MATCHING_SOURCES,
-                        PreventionScope.ALL_TO_CONTROLLER_AND_CREATURES_FROM_MATCHING_SOURCES,
-                        PreventionScope.ALL_TO_PLAYERS_FROM_MATCHING_SOURCES).stream()
-                .anyMatch(prevention -> matches.test(((PreventDamageEffect) prevention.effect()).sourcePredicate()));
-    }
-
-    /** Returns whether matching source damage to a creature controlled by the player is prevented this turn. */
-    public boolean isDamageFromMatchingSourcePreventedForControlledCreature(
-            GameData gameData, Permanent creature, Permanent source) {
-        if (!isDamagePreventable(gameData) || creature == null || source == null
-                || !isCreature(gameData, creature)) {
-            return false;
-        }
-        UUID controllerId = findPermanentController(gameData, creature.getId());
-        if (controllerId == null) return false;
-        return gameData.preventionEffectsOnPlayer(controllerId,
-                        PreventionScope.ALL_TO_CONTROLLER_AND_CREATURES_FROM_MATCHING_SOURCES).stream()
-                .anyMatch(prevention -> predicateEvaluationService.matchesPermanentPredicate(gameData, source,
-                        ((PreventDamageEffect) prevention.effect()).sourcePredicate()));
     }
 
     /**
@@ -13555,70 +13494,17 @@ public class GameQueryService {
     }
 
     /**
-     * Returns {@code true} if the given creature is prevented from dealing damage by an effect read before the damage
-     * pools: a global creature or color prevention or a per-permanent flag. A static
-     * {@code PreventDamageToRecipientsEffect} over the damage's source ({@code dealtBy}: an Aura's "by enchanted
-     * creature", Fog Bank's "by this creature") is not one of them: it is an option of the recipient's pool (CR 616.1).
+     * Whether {@code permanent} deals none of this damage because it assigns no combat damage, or because a player chose
+     * it as the source whose damage is prevented. A {@code PreventDamageEffect} over the damage's source ("by enchanted
+     * creature", "by creatures", "target creature would deal") is not one of them: it is an option of the recipient's
+     * pool (CR 616.1).
      */
-    public boolean isPreventedFromDealingDamage(GameData gameData, Permanent creature) {
-        return isPreventedFromDealingDamage(gameData, creature, false);
-    }
-
-    /**
-     * Returns {@code true} if the given creature is prevented from dealing damage.
-     * When {@code isCombatDamage} is {@code true}, also checks for combat-specific
-     * prevention effects (e.g. "prevent all combat damage that would be dealt by attacking creatures").
-     */
-    public boolean isPreventedFromDealingDamage(GameData gameData, Permanent creature, boolean isCombatDamage) {
-        return isPreventedFromDealingDamage(gameData, creature, isCombatDamage, true);
-    }
-
-    /**
-     * As {@link #isPreventedFromDealingDamage(GameData, Permanent, boolean)}; {@code includeCreaturePrevention}
-     * {@code false} leaves out the "prevent all damage that would be dealt by creatures" effects, which a damage pool
-     * offers as their own option (with Chant of Vitu-Ghazi's life gain), so the same effect isn't offered twice.
-     */
-    public boolean isPreventedFromDealingDamage(GameData gameData, Permanent creature, boolean isCombatDamage,
-                                                boolean includeCreaturePrevention) {
+    public boolean isPreventedFromDealingDamage(GameData gameData, Permanent permanent, boolean isCombatDamage) {
         // Assigning no combat damage isn't prevention, so unpreventable damage doesn't override it
-        if (isCombatDamage && gameData.assignsNoCombatDamage(creature.getId())) return true;
-        if (!isDamagePreventable(gameData, isCombatDamage)) return false;
-        if (damageCantBePreventedFromSource(gameData, creature, isCombatDamage)) return false;
-        UUID sourceControllerId = findPermanentController(gameData, creature.getId());
-        if (isCombatDamage && sourceControllerId != null
-                && gameData.hasPreventionOnPlayer(sourceControllerId,
-                        PreventionScope.ALL_COMBAT_BY_TARGET_OPPONENT_CREATURES)
-                && !damageCantBePreventedFromSource(gameData, creature)) {
-            return true;
-        }
-        boolean globalCreaturePrevention = includeCreaturePrevention
-                && isDamageByCreaturePrevented(gameData, creature)
-                && !hasCreaturePreventionLifeGain(gameData);
-        if (globalCreaturePrevention
-                || hasTargetCreatureDamagePrevention(gameData, creature)
-                || gameData.isPreventedFromDealingDamage(creature.getId())
-                || isDamageFromChosenPermanentPrevented(gameData, creature)) {
-            return true;
-        }
-        if (isDamageFromPermanentSourcePrevented(gameData, creature)) return true;
-        if (isCombatDamage && creature.isAttacking()
-                && gameData.hasPrevention(PreventionScope.ALL_COMBAT_BY_ATTACKING_CREATURES)) {
-            return true;
-        }
-        if (isCombatDamage
-                && gameData.hasPreventionOnPermanent(creature.getId(), true,
-                PreventionScope.ALL_BY_TARGET_CREATURES, PreventionScope.ALL_BY_PERMANENTS,
-                PreventionScope.ALL_BY_SELF)) {
-            return true;
-        }
-        if (isCombatDamage && gameData.preventionEffects(PreventionScope.ALL_COMBAT_EXCEPT).stream()
-                .anyMatch(exemption -> !predicateEvaluationService.matchesPermanentPredicate(creature,
-                        asDamageSourcePredicate(gameData, ((PreventDamageEffect) exemption.effect()).exemptPredicate(),
-                                getEffectiveColors(gameData, creature)),
-                        FilterContext.of(gameData).withSourceControllerId(exemption.affectedPlayerId())))) {
-            return true;
-        }
-        return false;
+        if (isCombatDamage && gameData.assignsNoCombatDamage(permanent.getId())) return true;
+        return isDamagePreventable(gameData, isCombatDamage)
+                && !damageCantBePreventedFromSource(gameData, permanent, isCombatDamage)
+                && isDamageFromChosenPermanentPrevented(gameData, permanent);
     }
 
     /** Returns whether a named face-up plane's damage is prevented to a player's permanents for the game. */
@@ -13760,27 +13646,6 @@ public class GameQueryService {
         return landPlayPermissionService.getMaxLandsThisTurn(gameData, playerId);
     }
 
-    /** Returns whether Ethereal Haze-style prevention applies to damage from this source. */
-    public boolean isDamageByCreaturePrevented(GameData gameData, Permanent source) {
-        if (!isDamagePreventable(gameData) || source == null || !isCreature(gameData, source)
-                || damageCantBePreventedFromSource(gameData, source)) {
-            return false;
-        }
-        if (gameData.hasPrevention(PreventionScope.ALL_BY_CREATURES)) {
-            return true;
-        }
-        UUID sourceControllerId = findPermanentController(gameData, source.getId());
-        return sourceControllerId != null
-                && gameData.preventionEffects(PreventionScope.ALL_BY_OPPONENT_CREATURES).stream()
-                .anyMatch(prevention -> !prevention.affectedPlayerId().equals(sourceControllerId));
-    }
-
-    /** Whether a "prevent all damage that would be dealt by creatures" effect also gains its controller life. */
-    public boolean hasCreaturePreventionLifeGain(GameData gameData) {
-        return gameData.preventionEffects(PreventionScope.ALL_BY_CREATURES).stream()
-                .anyMatch(prevention -> ((PreventDamageEffect) prevention.effect()).gainLife());
-    }
-
     /**
      * Returns whether the source's combat-damage prevention also shuffles the damaged creature away.
      * The shuffle is an additional effect of the prevention effect, so it still happens when the damage
@@ -13802,105 +13667,6 @@ public class GameQueryService {
                         && effect.shuffleTargetIntoOwnersLibrary()
                         && (effect.targetFilter() == null
                         || predicateEvaluationService.matchesPermanentPredicate(gameData, target, effect.targetFilter())));
-    }
-
-    /**
-     * Ethersworn Shieldmage: "prevent all damage that would be dealt to [permanents matching a
-     * predicate] this turn." Returns {@code true} when the given permanent currently matches any
-     * active turn-scoped all-damage-prevention predicate. Re-evaluated per damage event, so it
-     * covers permanents that start/stop matching after the effect resolved (official ruling).
-     */
-    public boolean isAllDamagePreventedByPredicate(GameData gameData, Permanent permanent) {
-        return gameData.preventionEffects(PreventionScope.ALL_TO_MATCHING_PERMANENTS).stream()
-                .anyMatch(prevention -> predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,
-                        ((PreventDamageEffect) prevention.effect()).victimPredicate()));
-    }
-
-    /** Returns whether a controlled matching permanent is protected from damage this turn. */
-    public boolean isDamagePreventedByControlledPredicate(GameData gameData, Permanent permanent) {
-        return isDamagePreventedByControlledPredicate(gameData, permanent, true);
-    }
-
-    /** Returns whether a controlled matching permanent is protected from the requested damage type this turn. */
-    public boolean isDamagePreventedByControlledPredicate(GameData gameData, Permanent permanent,
-                                                          boolean isCombatDamage) {
-        UUID controllerId = findPermanentController(gameData, permanent.getId());
-        if (controllerId == null) return false;
-        FilterContext context = FilterContext.of(gameData).withSourceControllerId(controllerId);
-        if (gameData.preventionEffectsOnPlayer(controllerId,
-                        PreventionScope.ALL_TO_CONTROLLED_MATCHING_PERMANENTS).stream()
-                .anyMatch(prevention -> predicateEvaluationService.matchesPermanentPredicate(
-                        permanent, ((PreventDamageEffect) prevention.effect()).victimPredicate(), context))) {
-            return true;
-        }
-        if (!isCombatDamage) return false;
-        return gameData.preventionEffectsOnPlayer(controllerId,
-                        PreventionScope.ALL_COMBAT_TO_CONTROLLED_MATCHING_PERMANENTS).stream()
-                .anyMatch(prevention -> predicateEvaluationService.matchesPermanentPredicate(
-                        permanent, ((PreventDamageEffect) prevention.effect()).victimPredicate(), context));
-    }
-
-    /**
-     * Returns {@code true} if damage from sources of the given color is currently prevented
-     * (e.g. by a "prevent all damage from [color] sources" effect).
-     */
-    public boolean isDamageFromSourcePrevented(GameData gameData, CardColor sourceColor) {
-        sourceColor = getDamageSourceColor(gameData, sourceColor);
-        CardColor damageColor = sourceColor;
-        return damageColor != null && gameData.preventionEffects(PreventionScope.ALL_FROM_COLORS).stream()
-                .anyMatch(prevention -> ((PreventDamageEffect) prevention.effect()).sourceColors()
-                        .contains(damageColor));
-    }
-
-    /** Returns whether damage from the given permanent is prevented by an active source-based effect. */
-    public boolean isDamageFromPermanentSourcePrevented(GameData gameData, Permanent source) {
-        if (!isDamagePreventable(gameData) || source == null) return false;
-        if (hasTargetCreatureDamagePrevention(gameData, source)) {
-            return true;
-        }
-        if (gameData.hasPrevention(PreventionScope.ALL_FROM_NON_HUMAN_SOURCES)
-                && !effectiveCreatureSubtypes(gameData, source).contains(CardSubtype.HUMAN)) {
-            return true;
-        }
-        return getEffectiveColors(gameData, source).stream()
-                .anyMatch(color -> isDamageFromSourcePrevented(gameData, color));
-    }
-
-    private boolean hasTargetCreatureDamagePrevention(GameData gameData, Permanent creature) {
-        synchronized (gameData.floatingEffects) {
-            return gameData.floatingEffects.stream()
-                    .anyMatch(floating -> creature.getId().equals(floating.affectedPermanentId())
-                            && floating.effect() instanceof PreventDamageEffect prevention
-                            && prevention.scope() == PreventionScope.ALL_BY_TARGET_CREATURES_WHILE_SOURCE_REMAINS);
-        }
-    }
-
-    /** Returns whether damage from the given non-permanent source card is prevented. */
-    public boolean isDamageFromCardSourcePrevented(GameData gameData, Card sourceCard) {
-        if (!isDamagePreventable(gameData) || sourceCard == null) return false;
-        if (gameData.isPreventedFromDealingDamage(sourceCard.getId())) return true;
-        if (gameData.hasPrevention(PreventionScope.ALL_FROM_NON_HUMAN_SOURCES)
-                && !getCardSubtypes(sourceCard, gameData, sourceCard.getOwnerId()).contains(CardSubtype.HUMAN)) {
-            return true;
-        }
-        return getEffectiveCardColors(gameData, sourceCard).stream()
-                .anyMatch(color -> isDamageFromSourcePrevented(gameData, color));
-    }
-
-    /** Returns whether damage from the source represented by the stack entry is prevented. */
-    public boolean isDamageFromStackEntryPrevented(GameData gameData, StackEntry entry) {
-        if (entry == null) return false;
-        Permanent source = entry.getSourcePermanentId() == null
-                ? null
-                : findPermanentById(gameData, entry.getSourcePermanentId());
-        if (source != null && entry.getDamageSourceCard() != null
-                && entry.getDamageSourceCard() != source.getCard()) {
-            // Another object (a granting Equipment) deals the damage, not the permanent holding the ability.
-            source = null;
-        }
-        return source != null
-                ? isDamageFromPermanentSourcePrevented(gameData, source)
-                : isDamageFromCardSourcePrevented(gameData, entry.getEffectiveDamageSourceCard());
     }
 
     /**

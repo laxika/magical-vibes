@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.replacement.damage;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
@@ -20,18 +21,19 @@ import java.util.function.Predicate;
 
 /**
  * Prevention effects (CR 615) for damage to a permanent: the source- and spell-based preventions,
- * protection-like color and name effects, the static {@code PreventDamageToRecipientsEffect}s, Swans of Bryn
+ * protection-like color and name effects, the static {@code PreventDamageEffect}s, Swans of Bryn
  * Argoll, Gloom Surgeon, Comeuppance for planeswalkers, Dralnu's sacrifice replacement, and every step of
  * {@link DamagePreventionService#creatureDamageSteps()} (counters, shields, Temper, …). Steps that
  * don't care about the source are asked once about all the combat damage the permanent is dealt.
  */
 @Component
-class PermanentDamagePreventions extends PermanentDamageCandidateSource {
+class PermanentDamagePreventions extends PermanentDamageCandidateSource
+        implements DamagePreventionRules.PreventableDamage<PermanentDamageContext> {
 
     private static final ReplacementOption.Kind PREVENTION = ReplacementOption.Kind.PREVENTION;
 
     private final DamagePreventionService prevention;
-    private final StaticDamagePreventions staticPreventions;
+    private final DamagePreventions preventions;
     private final ObjectProvider<DamageSupport> damageSupport;
     private final ObjectProvider<CombatDamageService> combatDamageService;
     private volatile List<Rule<PermanentDamageContext>> rules;
@@ -43,16 +45,16 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
 
     /** Preventions whose other instructions also apply to the damage that can't be prevented (CR 615.12). */
     private static final Set<String> STEPS_INCLUDING_UNPREVENTABLE = Set.of("PreventToPlusOneCounters",
-            "PreventToMinusOneCounters", "ThatManyCounters", "ThatManyCountersShield", "ShieldCounter",
+            "PreventToMinusOneCounters", "ThatManyCounters", "ShieldCounter",
             "PreventAndRemovePlusOneCounters", "SelfDamageControlChange");
 
     PermanentDamagePreventions(GameQueryService gameQueryService, GameLogService gameLogService,
-                               DamagePreventionService prevention, StaticDamagePreventions staticPreventions,
+                               DamagePreventionService prevention, DamagePreventions preventions,
                                ObjectProvider<DamageSupport> damageSupport,
                                ObjectProvider<CombatDamageService> combatDamageService) {
         super(gameQueryService, gameLogService);
         this.prevention = prevention;
-        this.staticPreventions = staticPreventions;
+        this.preventions = preventions;
         this.damageSupport = damageSupport;
         this.combatDamageService = combatDamageService;
     }
@@ -72,33 +74,16 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
         all.add(pure("SourcePreventedFromDealing", PREVENTION,
                 ctx -> preventionSource(ctx) != null
                         && gameQueryService.isPreventedFromDealingDamage(
-                        ctx.gameData(), preventionSource(ctx), ctx.combat(), false),
+                        ctx.gameData(), preventionSource(ctx), ctx.combat()),
                 ctx -> named("Prevent all damage ", ctx.ref(preventionSource(ctx)), " would deal"),
                 PermanentDamageCandidateSource::prevented,
                 (ctx, result) -> logSourcePrevented(ctx)));
-        all.add(pure("SourceDamagePrevented", PREVENTION,
-                ctx -> !ctx.combat() && (preventionSource(ctx) != null
-                        ? gameQueryService.isDamageFromPermanentSourcePrevented(ctx.gameData(), preventionSource(ctx))
-                        : gameQueryService.isDamageFromStackEntryPrevented(ctx.gameData(), ctx.entry())),
-                ctx -> GameText.plain("Prevent the damage from this source"),
-                PermanentDamageCandidateSource::prevented,
-                (ctx, result) -> logSourcePrevented(ctx)));
-        all.add(effect("DamageByCreaturePrevented", PREVENTION,
-                this::damageByCreaturePrevented,
-                ctx -> GameText.plain("Prevent damage dealt by creatures"),
-                ctx -> {
-                    prevention.applyAllByCreaturesPreventionLifeGain(ctx.gameData(), ctx.amount(),
-                            ctx.targetControllerId(), ctx.combat());
-                    gameLogService.append(ctx.gameData(), GameLog.textCardText("Damage dealt by ",
-                            preventionSource(ctx).getCard(), " is prevented."));
-                    return prevented(ctx);
-                }));
         all.add(effect("TargetSpellPrevented", PREVENTION,
                 ctx -> !ctx.targetProtectedFromPrevention() && ctx.dealtByStackEntry()
                         && gameQueryService.isDamageFromTargetSpellPrevented(ctx.gameData(), ctx.entry())
                         && !(preventionSource(ctx) != null
                         && gameQueryService.isPreventedFromDealingDamage(
-                        ctx.gameData(), preventionSource(ctx), ctx.combat(), false)
+                        ctx.gameData(), preventionSource(ctx), ctx.combat())
                         && gameQueryService.isTargetSpellShieldPlainPermanentSourcePrevention(
                         ctx.gameData(), ctx.entry())),
                 ctx -> GameText.plain("Prevent the targeted spell's damage"),
@@ -168,7 +153,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                     logPrevented(ctx, null);
                     return prevented(ctx);
                 }).wholeIncludingUnpreventable());
-        all.addAll(staticPreventionRules("Prevent the damage to it", this::staticPreventions));
+        all.addAll(new DamagePreventionRules<>(this, this).rules("it"));
         all.add(effect("PreventCombatDamageAndShuffle", PREVENTION,
                 ctx -> ctx.combat() && ctx.damageSource() != null
                         && gameQueryService.shufflesTargetIntoOwnersLibraryAfterCombatDamagePrevention(
@@ -188,9 +173,6 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
         all.add(preventAll("NamedPlanePrevented", "Prevent damage from the named plane",
                 ctx -> !ctx.combat() && gameQueryService.isDamageFromNamedPlanePreventedForControlledPermanent(
                         ctx.gameData(), ctx.entry(), ctx.targetControllerId())));
-        all.add(preventAll("MatchingSourceToControlledCreature", "Prevent damage from matching sources",
-                ctx -> gameQueryService.isDamageFromMatchingSourcePreventedForControlledCreature(
-                        ctx.gameData(), ctx.target(), ctx.damageSource())));
         all.add(effect("ComeuppancePlaneswalker", PREVENTION,
                 ctx -> !ctx.targetProtectedFromPrevention() && gameQueryService.isPlaneswalker(ctx.gameData(), ctx.target())
                         && prevention.hasComeuppanceShield(
@@ -208,18 +190,28 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
         return List.copyOf(all);
     }
 
-    /**
-     * The static preventions of the damage, none while it can't be prevented (CR 615.12): damage can't be prevented
-     * this turn, or its source's or its recipient's damage can't be.
-     */
-    private List<StaticDamagePreventions.Applicable> staticPreventions(PermanentDamageContext ctx) {
-        if (ctx.targetProtectedFromPrevention() || sourceUnpreventable(ctx)
-                || !gameQueryService.isDamagePreventable(ctx.gameData(), ctx.combat())) {
-            return List.of();
-        }
-        return staticPreventions.applicable(ctx.gameData(), new DamageMatcher.Damage(null, ctx.target(),
+    @Override
+    public List<DamagePreventions.Applicable> inForce(PermanentDamageContext ctx) {
+        return preventions.applicable(ctx.gameData(), new DamageMatcher.Damage(null, ctx.target(),
                 ctx.targetControllerId(), ctx.entry(), ctx.sourceCard(), ctx.damageSource(), ctx.sourceControllerId(),
                 ctx.combat(), ctx.dealtByStackEntry(), ctx.damageSourceColors()), ctx.amount());
+    }
+
+    @Override
+    public boolean canBePrevented(PermanentDamageContext ctx) {
+        return !ctx.targetProtectedFromPrevention() && !sourceUnpreventable(ctx)
+                && gameQueryService.isDamagePreventable(ctx.gameData(), ctx.combat());
+    }
+
+    @Override
+    public void gainLifeForPrevented(PermanentDamageContext ctx, DamagePreventions.Applicable prevention) {
+        this.prevention.gainLifeForPrevented(ctx.gameData(), prevention.instance(), prevention.controllerId(),
+                ctx.amount(), ctx.combat());
+    }
+
+    @Override
+    public void putPlusOneCounters(PermanentDamageContext ctx, int count) {
+        prevention.putShieldPlusOneCounters(ctx.gameData(), ctx.target(), count);
     }
 
     private boolean sourceUnpreventable(PermanentDamageContext ctx) {
@@ -257,22 +249,6 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                                                     Predicate<PermanentDamageContext> applies) {
         return pure(family, PREVENTION, ctx -> !ctx.targetProtectedFromPrevention() && applies.test(ctx),
                 ctx -> GameText.plain(label), PermanentDamageCandidateSource::prevented, this::logPrevented);
-    }
-
-    /**
-     * "Prevent all damage that would be dealt by creatures" (Chant of Vitu-Ghazi, Ethereal Haze, Thwart the Enemy)
-     * applies to this damage. A spell or ability whose creature source has left reads the source's last known
-     * information, its controller included (CR 608.2h).
-     */
-    private boolean damageByCreaturePrevented(PermanentDamageContext ctx) {
-        Permanent source = preventionSource(ctx);
-        if (source == null) {
-            return false;
-        }
-        if (ctx.damageSource() != null) {
-            return gameQueryService.isDamageByCreaturePrevented(ctx.gameData(), source);
-        }
-        return damageSupport.getObject().isGlobalCreaturePreventionForEntry(ctx.gameData(), ctx.entry());
     }
 
     /**

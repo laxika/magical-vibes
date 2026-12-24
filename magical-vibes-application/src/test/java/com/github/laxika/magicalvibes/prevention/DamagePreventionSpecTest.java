@@ -1,15 +1,16 @@
 package com.github.laxika.magicalvibes.prevention;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToTargetFromColorlessSourcesEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -98,7 +99,7 @@ class DamagePreventionSpecTest extends BaseCardTest {
         @Test
         @DisplayName("Full player prevention does not consume the player's amount shield")
         void fullPlayerPreventionDoesNotConsumeAmountShield() {
-            Prevention.addOnPlayer(gd, PreventDamageEffect.allToControllerAndCreatures(), player2.getId());
+            Prevention.addOnPlayer(gd, PreventDamageEffect.toYouAnd(Subjects.creaturesYouControl()), player2.getId());
             gd.addPlayerDamagePreventionShield(player2.getId(), 3);
             harness.setLife(player2, 20);
 
@@ -117,7 +118,7 @@ class DamagePreventionSpecTest extends BaseCardTest {
         @DisplayName("\"Prevent all damage that would be dealt to this creature\" granted by a resolved effect protects that creature")
         void grantedPreventionProtectsTheCreatureThatHasIt() {
             Permanent bears = addCreature(player2);
-            grantOnPermanent(new GrantEffectEffect(PreventDamageToRecipientsEffect.to(Subjects.source()),
+            grantOnPermanent(new GrantEffectEffect(PreventDamageEffect.to(Subjects.source()),
                     Subjects.target()), bears);
 
             shockPermanent(bears.getId());
@@ -130,7 +131,7 @@ class DamagePreventionSpecTest extends BaseCardTest {
         @DisplayName("A later \"loses all abilities\" ends a granted prevention")
         void laterAbilityLossEndsGrantedPrevention() {
             Permanent bears = addCreature(player2);
-            grantOnPermanent(new GrantEffectEffect(PreventDamageToRecipientsEffect.to(Subjects.source()),
+            grantOnPermanent(new GrantEffectEffect(PreventDamageEffect.to(Subjects.source()),
                     Subjects.target()), bears);
             grantOnPermanent(new LosesAllAbilitiesEffect(Subjects.target(), Duration.UNTIL_END_OF_TURN), bears);
 
@@ -241,7 +242,7 @@ class DamagePreventionSpecTest extends BaseCardTest {
         @Test
         @DisplayName("Prevent-all-to-creatures does not protect players")
         void allCreaturesFlagDoesNotProtectPlayers() {
-            Prevention.add(gd, PreventDamageEffect.allToCreatures());
+            Prevention.add(gd, PreventDamageEffect.to(Subjects.allCreatures()));
             harness.setLife(player2, 20);
 
             shockPlayer2();
@@ -252,7 +253,7 @@ class DamagePreventionSpecTest extends BaseCardTest {
         @Test
         @DisplayName("Damage-from-attackers player flag prevents unblocked combat damage")
         void attackersFlagPreventsCombatDamage() {
-            Prevention.addOnPlayer(gd, PreventDamageEffect.allToControllerFromAttackers(), player2.getId());
+            Prevention.addOnPlayer(gd, PreventDamageEffect.toYou().from(new PermanentIsAttackingPredicate()), player2.getId());
             harness.setLife(player2, 20);
 
             Permanent attacker = new Permanent(new GrizzlyBears());
@@ -290,7 +291,7 @@ class DamagePreventionSpecTest extends BaseCardTest {
             attackerToPlaneswalker.setAttackTarget(planeswalker.getId());
             gd.playerBattlefields.get(player1.getId()).add(attackerToPlaneswalker);
 
-            Prevention.addOnPlayer(gd, PreventDamageEffect.allCombatToControllerAndPlaneswalkers(), player2.getId());
+            Prevention.addOnPlayer(gd, PreventDamageEffect.toYouAnd(Subjects.controlledBy(Subjects.you(), new PermanentIsPlaneswalkerPredicate())).combatOnly(), player2.getId());
             harness.setLife(player2, 20);
             harness.forceActivePlayer(player1);
             harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -331,8 +332,8 @@ class DamagePreventionSpecTest extends BaseCardTest {
         @Test
         @DisplayName("Two effects of one permanent that each prevent 1 of a source's damage prevent 2")
         void eachPartialPreventionApplies() {
-            addEnchantment(PreventDamageToRecipientsEffect.toYou().preventing(1),
-                    PreventDamageToRecipientsEffect.toYou().preventing(1));
+            addEnchantment(PreventDamageEffect.toYou().preventing(1),
+                    PreventDamageEffect.toYou().preventing(1));
             harness.setLife(player2, 20);
 
             shockPlayer2();
@@ -344,7 +345,7 @@ class DamagePreventionSpecTest extends BaseCardTest {
         @Test
         @DisplayName("One that prevented part of the damage to you doesn't apply again once that damage is redirected to your creature")
         void staysSpentAfterRedirection() {
-            addEnchantment(PreventDamageToRecipientsEffect.toYouAnd(Subjects.permanentsYouControl()).preventing(1));
+            addEnchantment(PreventDamageEffect.toYouAnd(Subjects.permanentsYouControl()).preventing(1));
             Permanent bears = addCreature(player2);
             Permanent pariah = harness.addToBattlefieldAndReturn(player2, new Pariah());
             pariah.setAttachedTo(bears.getId());
@@ -362,7 +363,7 @@ class DamagePreventionSpecTest extends BaseCardTest {
         @Test
         @DisplayName("It prevents nothing while damage can't be prevented")
         void preventsNothingWhileDamageCantBePrevented() {
-            addEnchantment(PreventDamageToRecipientsEffect.toYou());
+            addEnchantment(PreventDamageEffect.toYou());
             gd.addShield(new DamageCantBePreventedThisTurnEffect());
             harness.setLife(player2, 20);
 

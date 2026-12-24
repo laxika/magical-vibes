@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -17,7 +17,7 @@ import java.util.Set;
 public class IndenturedOaf extends Card {
 
     public IndenturedOaf() {
-        addStaticEffect(PreventDamageToRecipientsEffect.to(Subjects.controlledBy(Subjects.eachPlayer(),
+        addStaticEffect(PreventDamageEffect.to(Subjects.controlledBy(Subjects.eachPlayer(),
                         new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
                                 new PermanentColorInPredicate(Set.of(CardColor.RED))))))
                 .from(new PermanentIsSourcePermanentPredicate()));

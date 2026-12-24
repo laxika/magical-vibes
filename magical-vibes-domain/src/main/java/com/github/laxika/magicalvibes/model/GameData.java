@@ -1,11 +1,10 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
 import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.model.effect.SetMaximumLifeTotalEffect;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.CastHistory;
@@ -4098,24 +4097,6 @@ public class GameData {
     }
 
     /**
-     * Returns {@code true} if the permanent with the given id is prevented from dealing damage,
-     * whether by a this-turn floating prevention effect (Soul Parry) or an until-your-next-turn one
-     * (Gideon of the Trials +1).
-     */
-    public boolean isPreventedFromDealingDamage(UUID permanentId) {
-        return hasPreventionOnPermanent(permanentId, false,
-                PreventionScope.ALL_BY_TARGET_CREATURES, PreventionScope.ALL_BY_PERMANENTS, PreventionScope.ALL_BY_SELF)
-                || hasPreventionOnPermanent(permanentId,
-                PreventionScope.ALL_BY_TARGET_PERMANENT_UNTIL_NEXT_TURN,
-                PreventionScope.ALL_TO_AND_BY_TARGET_PERMANENT_UNTIL_NEXT_TURN);
-    }
-
-    /** Returns whether all damage to the permanent is prevented until a player's next turn. */
-    public boolean isProtectedFromDamageUntilNextTurn(UUID permanentId) {
-        return hasPreventionOnPermanent(permanentId, PreventionScope.ALL_TO_AND_BY_TARGET_PERMANENT_UNTIL_NEXT_TURN);
-    }
-
-    /**
      * Uses {@code delayed}, a delayed triggered ability that triggers only a limited number of times, once as it
      * triggers (CR 603.7b): one with uses left stays listed with one fewer ("a two-time boon"), and its last use ends it.
      */
@@ -5348,108 +5329,6 @@ public class GameData {
             }
         }
         return result;
-    }
-
-    /**
-     * The floating damage-prevention effects (CR 615) whose {@link PreventDamageEffect#scope()} is any of
-     * {@code scopes}, oldest first, whoever and whatever they apply to.
-     */
-    public final List<FloatingContinuousEffect> preventionEffects(PreventionScope... scopes) {
-        List<FloatingContinuousEffect> result = new ArrayList<>();
-        synchronized (floatingEffects) {
-            for (FloatingContinuousEffect fe : floatingEffects) {
-                if (hasPreventionScope(fe, scopes)) {
-                    result.add(fe);
-                }
-            }
-        }
-        return result;
-    }
-
-    /** Whether a floating damage-prevention effect of any of {@code scopes} is in force, on whomever. */
-    public final boolean hasPrevention(PreventionScope... scopes) {
-        synchronized (floatingEffects) {
-            for (FloatingContinuousEffect fe : floatingEffects) {
-                if (hasPreventionScope(fe, scopes)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * The floating damage-prevention effects of any of {@code scopes} that apply to {@code playerId} (they name that
-     * player, or every player), oldest first.
-     */
-    public final List<FloatingContinuousEffect> preventionEffectsOnPlayer(UUID playerId, PreventionScope... scopes) {
-        List<FloatingContinuousEffect> result = new ArrayList<>();
-        synchronized (floatingEffects) {
-            for (FloatingContinuousEffect fe : floatingEffects) {
-                if (fe.appliesToPlayer(playerId) && hasPreventionScope(fe, scopes)) {
-                    result.add(fe);
-                }
-            }
-        }
-        return result;
-    }
-
-    /** Whether a floating damage-prevention effect of any of {@code scopes} applies to {@code playerId}. */
-    public final boolean hasPreventionOnPlayer(UUID playerId, PreventionScope... scopes) {
-        synchronized (floatingEffects) {
-            for (FloatingContinuousEffect fe : floatingEffects) {
-                if (fe.appliesToPlayer(playerId) && hasPreventionScope(fe, scopes)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Whether a floating damage-prevention effect of any of {@code scopes} whose combat-only flag is
-     * {@code combatOnly} names the permanent {@code permanentId}.
-     */
-    public final boolean hasPreventionOnPermanent(UUID permanentId, boolean combatOnly, PreventionScope... scopes) {
-        if (permanentId == null) {
-            return false;
-        }
-        synchronized (floatingEffects) {
-            for (FloatingContinuousEffect fe : floatingEffects) {
-                if (permanentId.equals(fe.affectedPermanentId()) && hasPreventionScope(fe, scopes)
-                        && ((PreventDamageEffect) fe.effect()).combatOnly() == combatOnly) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /** Whether a floating damage-prevention effect of any of {@code scopes} names the permanent {@code permanentId}. */
-    public final boolean hasPreventionOnPermanent(UUID permanentId, PreventionScope... scopes) {
-        if (permanentId == null) {
-            return false;
-        }
-        synchronized (floatingEffects) {
-            for (FloatingContinuousEffect fe : floatingEffects) {
-                if (permanentId.equals(fe.affectedPermanentId()) && hasPreventionScope(fe, scopes)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private static boolean hasPreventionScope(FloatingContinuousEffect fe, PreventionScope[] scopes) {
-        if (!(fe.effect() instanceof PreventDamageEffect prevention)) {
-            return false;
-        }
-        for (PreventionScope scope : scopes) {
-            if (prevention.scope() == scope) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -10,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayAdditionalLandsEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -31,7 +33,10 @@ public class KioraTheCrashingWave extends Card {
     public KioraTheCrashingWave() {
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(PreventDamageEffect.allToAndByTargetPermanentUntilNextTurn()),
+                List.of(PreventDamageEffect.allToTargetCreatures()
+                                .targeting(TargetPredicates.permanent()).lasting(Duration.UNTIL_YOUR_NEXT_TURN),
+                        PreventDamageEffect.allByTargetCreatures()
+                                .targeting(TargetPredicates.permanent()).lasting(Duration.UNTIL_YOUR_NEXT_TURN)),
                 "+1: Until your next turn, prevent all damage that would be dealt to and dealt by target permanent an opponent controls.",
                 new PermanentPredicateTargetFilter(
                         new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()),

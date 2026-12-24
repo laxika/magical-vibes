@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsHostOfSourceAuraPredicate;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
@@ -22,7 +22,7 @@ public class Candletrap extends Card {
     public Candletrap() {
         target(TargetFilters.creature());
         addStaticEffect(new GrantKeywordEffect(Keyword.DEFENDER, Subjects.attachedCreature()));
-        addStaticEffect(PreventDamageToRecipientsEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate()).combatOnly());
+        addStaticEffect(PreventDamageEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate()).combatOnly());
 
         addActivatedAbility(new ActivatedAbility(
                 false,

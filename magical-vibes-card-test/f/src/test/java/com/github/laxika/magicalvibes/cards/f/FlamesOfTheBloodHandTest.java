@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.v.VitalSurge;
@@ -94,7 +95,7 @@ class FlamesOfTheBloodHandTest extends BaseCardTest {
     @Test
     @DisplayName("The damage can't be prevented")
     void damageIsUnpreventable() {
-        Prevention.addOnPlayer(gd, PreventDamageEffect.allToControllerAndCreatures(), player2.getId());
+        Prevention.addOnPlayer(gd, PreventDamageEffect.toYouAnd(Subjects.creaturesYouControl()), player2.getId());
 
         harness.setHand(player1, List.of(new FlamesOfTheBloodHand()));
         harness.addMana(player1, ManaColor.RED, 1);

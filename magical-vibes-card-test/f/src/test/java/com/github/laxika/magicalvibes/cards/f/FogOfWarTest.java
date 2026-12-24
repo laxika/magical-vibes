@@ -41,10 +41,10 @@ class FogOfWarTest extends BaseCardTest {
 
         castFogOfWar();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, giant, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, elemental, true)).isFalse();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, giant, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(giant, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(elemental, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(giant, false)).isFalse();
     }
 
     @Test
@@ -53,12 +53,12 @@ class FogOfWarTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         castFogOfWar();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isFalse();
     }
 
     @Test

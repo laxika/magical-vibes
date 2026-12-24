@@ -72,8 +72,8 @@ public class GrantActivatedAbilityEffectHandler implements NormalEffectHandlerBe
         } else {
             // A step result ("it" after "cloak it") names its permanents; any other subject has always meant the
             // creatures you control, the source included.
-            PermanentSubject set = subject.isSet() || subject.needsStackEntry() ? subject
-                    : Subjects.creaturesYouControl();
+            PermanentSubject set = subject.isSet() || subject.needsStackEntry()
+                    || subject instanceof PermanentSubject.Named ? subject : Subjects.creaturesYouControl();
             for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, effect,
                     Subjects.narrowed(set, e.filter()))) {
                 grantTo(gameData, entry, permanent, e, grantingPlayerId);

@@ -27,7 +27,7 @@ class TanglesapTest extends BaseCardTest {
 
         castTanglesap();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isTrue();
     }
 
     @Test
@@ -37,7 +37,7 @@ class TanglesapTest extends BaseCardTest {
 
         castTanglesap();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, avatar, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(avatar, true)).isFalse();
     }
 
     @Test
@@ -47,7 +47,7 @@ class TanglesapTest extends BaseCardTest {
 
         castTanglesap();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bears, false)).isFalse();
     }
 
     @Test
@@ -108,7 +108,7 @@ class TanglesapTest extends BaseCardTest {
 
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isFalse();
     }
 
     @Test
@@ -147,7 +147,7 @@ class TanglesapTest extends BaseCardTest {
     void gainingTrampleAfterResolutionAllowsDamage() {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         castTanglesap();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, attacker, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(attacker, true)).isTrue();
 
         harness.setHand(player1, List.of(new Overrun()));
         harness.addMana(player1, ManaColor.GREEN, 3);

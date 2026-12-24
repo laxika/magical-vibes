@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 
@@ -11,6 +11,6 @@ public class SeraphOfTheSword extends Card {
 
     public SeraphOfTheSword() {
         // "Prevent all combat damage that would be dealt to this creature."
-        addStaticEffect(PreventDamageToRecipientsEffect.to(Subjects.source()).combatOnly());
+        addStaticEffect(PreventDamageEffect.to(Subjects.source()).combatOnly());
     }
 }

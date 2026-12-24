@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -8,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseColorForSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.IncreaseActivationCostEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
@@ -22,7 +22,7 @@ public class ChromaticArmor extends Card {
 
     public ChromaticArmor() {
         target(TargetFilters.creature()).addStaticEffect(
-                PreventDamageToRecipientsEffect.to(Subjects.attachedCreature()).fromSourcesOfChosenColor());
+                PreventDamageEffect.to(Subjects.attachedCreature()).fromSourcesOfChosenColor());
         addStaticEffect(new ChooseColorOnEnterEffect());
         addStaticEffect(new EnterWithCountersEffect(CounterType.SLEIGHT, new Fixed(1)));
 

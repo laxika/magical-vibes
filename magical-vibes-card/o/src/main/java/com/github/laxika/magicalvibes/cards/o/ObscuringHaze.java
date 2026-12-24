@@ -1,10 +1,11 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlsCommander;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 
 import java.util.List;
 
@@ -20,6 +21,6 @@ public class ObscuringHaze extends Card {
         addCastingOption(new AlternateHandCast(List.of(), new ControllerControlsCommander(), false));
 
         // Prevent all damage that would be dealt this turn by creatures your opponents control.
-        addSpellEffect(PreventDamageEffect.allByOpponentCreatures());
+        addSpellEffect(PreventDamageEffect.dealtBy(new PermanentIsCreaturePredicate()).fromSourcesOpponentsControl());
     }
 }

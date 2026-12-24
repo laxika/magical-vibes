@@ -1,12 +1,14 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.IncreaseSpellCostEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -31,7 +33,10 @@ public class DovinHandOfControl extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -1,
-                List.of(PreventDamageEffect.allToAndByTargetPermanentUntilNextTurn()),
+                List.of(PreventDamageEffect.allToTargetCreatures()
+                                .targeting(TargetPredicates.permanent()).lasting(Duration.UNTIL_YOUR_NEXT_TURN),
+                        PreventDamageEffect.allByTargetCreatures()
+                                .targeting(TargetPredicates.permanent()).lasting(Duration.UNTIL_YOUR_NEXT_TURN)),
                 "−1: Until your next turn, prevent all damage that would be dealt to and dealt by target permanent an opponent controls.",
                 new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

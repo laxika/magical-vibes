@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DoubleDamageToOpponentsAndTheirPermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventedAmount;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
@@ -20,7 +20,7 @@ public class GiselaBladeOfGoldnight extends Card {
 
     public GiselaBladeOfGoldnight() {
         addStaticEffect(new DoubleDamageToOpponentsAndTheirPermanentsEffect());
-        addStaticEffect(PreventDamageToRecipientsEffect.toYouAnd(Subjects.permanentsYouControl())
+        addStaticEffect(PreventDamageEffect.toYouAnd(Subjects.permanentsYouControl())
                 .preventing(new PreventedAmount.HalfRoundedUp()));
     }
 }

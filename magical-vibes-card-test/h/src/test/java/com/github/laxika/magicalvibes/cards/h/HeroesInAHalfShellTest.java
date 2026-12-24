@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -110,6 +111,9 @@ class HeroesInAHalfShellTest extends BaseCardTest {
         Permanent mutant = addAttacker(new DonatelloMutantMechanic());
 
         resolveCombat();
+        harness.handleListChoice(player2, gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)
+                .options().stream().filter(option -> option.startsWith("Prevent 1 damage from Horned Turtle"))
+                .findFirst().orElseThrow());
         resolveAllTriggers();
 
         harness.assertLife(player2, 19);

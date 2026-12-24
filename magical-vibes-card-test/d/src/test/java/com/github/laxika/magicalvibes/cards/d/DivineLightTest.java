@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.g.GoblinLegionnaire;
+import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -8,12 +11,13 @@ import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DivineLight.class, GoblinLegionnaire.class})
+@CardUsed({DivineLight.class, GoblinLegionnaire.class, JaceBeleren.class, Shock.class})
 class DivineLightTest extends BaseCardTest {
 
     @Test
@@ -119,5 +123,20 @@ class DivineLightTest extends BaseCardTest {
         int sourceIndex = gd.playerBattlefields.get(caster.getId()).indexOf(source);
         harness.activateAbility(caster, sourceIndex, 0, null, targetId);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Does not prevent damage to a planeswalker that isn't a creature")
+    void doesNotProtectPlaneswalker() {
+        Permanent jace = harness.addToBattlefieldAndReturn(player1, new JaceBeleren());
+        jace.setCounterCount(CounterType.LOYALTY, 3);
+        castDivineLight();
+
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.forceActivePlayer(player2);
+        harness.castAndResolveInstant(player2, 0, jace.getId());
+
+        assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(1);
     }
 }

@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -32,7 +32,7 @@ public class TajicLegionsEdge extends Card {
                 .addTrigger(Triggers.attacks(),
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE));
 
-        addStaticEffect(PreventDamageToRecipientsEffect.to(Subjects.otherCreaturesYouControl()).noncombatOnly());
+        addStaticEffect(PreventDamageEffect.to(Subjects.otherCreaturesYouControl()).noncombatOnly());
 
         addActivatedAbility(new ActivatedAbility(false, "{R}{W}",
                 List.of(new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.source())),

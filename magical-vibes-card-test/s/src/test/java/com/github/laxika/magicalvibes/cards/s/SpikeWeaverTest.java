@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.cards.c.CityOfTraitors;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -9,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -58,7 +58,7 @@ class SpikeWeaverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(weaver.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
     }
 
     @Test
@@ -87,13 +87,13 @@ class SpikeWeaverTest extends BaseCardTest {
 
         harness.activateAbility(player1, battlefieldIndex(player1, weaver), 1, null, null);
         harness.passBothPriorities();
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isFalse();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isFalse();
     }
 
     @Test
@@ -195,7 +195,7 @@ class SpikeWeaverTest extends BaseCardTest {
 
         assertThat(weaver.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
     }
 
     private Permanent addReadyWeaver(Player player) {

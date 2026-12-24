@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.b.BanishingCoils;
 import com.github.laxika.magicalvibes.model.AdventureCast;
@@ -15,7 +15,7 @@ public class GuardianNaga extends Card {
     public GuardianNaga() {
         setBackFaceCard(new BanishingCoils());
         addCastingOption(new AdventureCast("{2}{W}"));
-        addStaticEffect(new ConditionalEffect(new ControllerTurn(), PreventDamageToRecipientsEffect.to(Subjects.source())));
+        addStaticEffect(new ConditionalEffect(new ControllerTurn(), PreventDamageEffect.to(Subjects.source())));
     }
 
     @Override

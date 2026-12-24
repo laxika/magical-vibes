@@ -1,12 +1,13 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -30,7 +31,7 @@ public class Fylgja extends Card {
                 null,
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.HEALING),
-                        PreventDamageEffect.nextToEnchanted(1)
+                        PreventDamageEffect.to(Subjects.attached()).preventingNext(1)
                 ),
                 "Remove a healing counter from this Aura: Prevent the next 1 damage that would be dealt to enchanted creature this turn."
         ));

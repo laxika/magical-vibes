@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.u;
 
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.cards.s.SoldierOfFortune;
 import com.github.laxika.magicalvibes.cards.s.StormCrow;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -9,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +24,7 @@ class UndergrowthTest extends BaseCardTest {
     void unkickedPreventsAllCombatDamage() {
         castUndergrowth(false);
 
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
         harness.assertInGraveyard(player1, "Undergrowth");
     }
 
@@ -36,7 +36,7 @@ class UndergrowthTest extends BaseCardTest {
 
         castUndergrowth(true);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, soldier, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(soldier, true)).isFalse();
         declareAttackers(player1, List.of(0));
         harness.assertLife(player2, 19);
     }
@@ -49,8 +49,8 @@ class UndergrowthTest extends BaseCardTest {
 
         castUndergrowth(true);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, crow, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, crow, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(crow, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(crow, false)).isFalse();
     }
 
     @Test
@@ -97,7 +97,7 @@ class UndergrowthTest extends BaseCardTest {
     @DisplayName("Combat damage prevention ends at cleanup")
     void combatDamagePreventionEndsAtCleanup() {
         castUndergrowth(false);
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
 
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
@@ -108,7 +108,7 @@ class UndergrowthTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isFalse();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isFalse();
     }
 
     @Test
@@ -142,7 +142,7 @@ class UndergrowthTest extends BaseCardTest {
     void paidAdditionalCostPreventionEndsAtCleanup() {
         Permanent crow = addCreatureReady(player1, new StormCrow());
         castUndergrowth(true);
-        assertThat(gqs.isPreventedFromDealingDamage(gd, crow, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(crow, true)).isTrue();
 
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
@@ -153,7 +153,7 @@ class UndergrowthTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, crow, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(crow, true)).isFalse();
     }
 
     private void castUndergrowth(boolean kicked) {

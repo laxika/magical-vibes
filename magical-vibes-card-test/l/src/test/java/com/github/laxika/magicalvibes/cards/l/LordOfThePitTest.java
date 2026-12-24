@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -215,7 +216,7 @@ class LordOfThePitTest extends BaseCardTest {
     @DisplayName("Damage is prevented when color-based damage prevention is active")
     void damagePreventedByColorPrevention() {
         harness.addToBattlefield(player1, new LordOfThePit());
-        Prevention.add(gd, PreventDamageEffect.fromColors(java.util.Set.of(CardColor.BLACK)));
+        Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(java.util.Set.of(CardColor.BLACK))));
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
         advanceToUpkeep(player1);

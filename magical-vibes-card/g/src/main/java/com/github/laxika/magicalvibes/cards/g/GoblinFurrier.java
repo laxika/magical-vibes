@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -16,7 +16,7 @@ import java.util.List;
 public class GoblinFurrier extends Card {
 
     public GoblinFurrier() {
-        addStaticEffect(PreventDamageToRecipientsEffect.to(Subjects.controlledBy(Subjects.eachPlayer(),
+        addStaticEffect(PreventDamageEffect.to(Subjects.controlledBy(Subjects.eachPlayer(),
                         new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
                                 new PermanentHasSupertypePredicate(CardSupertype.SNOW)))))
                 .from(new PermanentIsSourcePermanentPredicate()));

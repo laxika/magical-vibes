@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.h;
 
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +25,7 @@ class HolyDayTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
     }
 
     @Test
@@ -138,11 +138,11 @@ class HolyDayTest extends BaseCardTest {
         harness.castFromHand(player1, new HolyDay(), "{W}");
         harness.passBothPriorities();
 
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isFalse();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isFalse();
     }
 }

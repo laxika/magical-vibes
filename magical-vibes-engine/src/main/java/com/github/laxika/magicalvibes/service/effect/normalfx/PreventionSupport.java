@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.AssignNoCombatDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -42,7 +44,8 @@ public class PreventionSupport {
     public static void preventCombatDamageDealtBy(GameData gameData, String sourceCardName, UUID sourcePermanentId,
                                                   UUID controllerId, UUID permanentId, Duration duration) {
         gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent(sourceCardName, sourcePermanentId,
-                controllerId, PreventDamageEffect.allCombatBySelf(), permanentId, duration));
+                controllerId, PreventDamageEffect.dealtBy(
+                        new PermanentIsSpecificPermanentPredicate(permanentId)).combatOnly(), permanentId, duration));
     }
 
     /**
@@ -51,7 +54,7 @@ public class PreventionSupport {
     public static void preventCombatDamageDealtTo(GameData gameData, String sourceCardName, UUID sourcePermanentId,
                                                   UUID controllerId, UUID permanentId, Duration duration) {
         gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent(sourceCardName, sourcePermanentId,
-                controllerId, PreventDamageEffect.allCombatToSelf(), permanentId, duration));
+                controllerId, PreventDamageEffect.to(Subjects.named(permanentId)).combatOnly(), permanentId, duration));
     }
 
     public List<UUID> collectAllBattlefieldPermanentIds(GameData gameData) {

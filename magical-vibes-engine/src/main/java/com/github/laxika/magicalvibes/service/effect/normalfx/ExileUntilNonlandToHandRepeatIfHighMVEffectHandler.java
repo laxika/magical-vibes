@@ -89,14 +89,9 @@ public class ExileUntilNonlandToHandRepeatIfHighMVEffectHandler implements Norma
         // Deal damage to controller for each card put into hand (all at once per ruling)
         if (cardsToHand > 0) {
             int totalDamage = cardsToHand * e.damagePerCard();
-            if (gameQueryService.isDamageFromStackEntryPrevented(gameData, entry)) {
-                gameLogService.append(gameData, GameLog.text(sourceName + "'s damage to " + playerName + " is prevented."));
-            } else {
-                int rawDamage = totalDamage;
-                damageSupport.dealDamageToPlayer(gameData, entry, controllerId, rawDamage);
-                gameLogService.append(gameData, GameLog.text(sourceName + " deals " + rawDamage + " damage to " + playerName
-                                + " (" + cardsToHand + " card" + (cardsToHand > 1 ? "s" : "") + " put into hand)."));
-            }
+            damageSupport.dealDamageToPlayer(gameData, entry, controllerId, totalDamage);
+            gameLogService.append(gameData, GameLog.text(sourceName + " deals " + totalDamage + " damage to " + playerName
+                    + " (" + cardsToHand + " card" + (cardsToHand > 1 ? "s" : "") + " put into hand)."));
 
             gameOutcomeService.checkWinCondition(gameData);
         }

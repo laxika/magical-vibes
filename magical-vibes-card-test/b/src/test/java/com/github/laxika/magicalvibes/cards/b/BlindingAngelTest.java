@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -152,7 +153,7 @@ class BlindingAngelTest extends BaseCardTest {
         Permanent angel = addCreatureReady(player1, new BlindingAngel());
         angel.setAttacking(true);
         harness.setLife(player2, 20);
-        Prevention.add(gd, PreventDamageEffect.allCombatToPlayers());
+        Prevention.add(gd, PreventDamageEffect.to(Subjects.eachPlayer()).combatOnly());
 
         resolveCombat();
         harness.passBothPriorities();

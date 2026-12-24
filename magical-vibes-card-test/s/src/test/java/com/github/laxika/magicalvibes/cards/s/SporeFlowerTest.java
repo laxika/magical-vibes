@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.cards.i.IcatianJavelineers;
 import com.github.laxika.magicalvibes.cards.i.IcatianPriest;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -8,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -50,7 +50,7 @@ class SporeFlowerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(flower.getCounterCount(CounterType.SPORE)).isZero();
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
     }
 
     @Test
@@ -107,14 +107,14 @@ class SporeFlowerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
 
         assertThat(flower.getCounterCount(CounterType.SPORE)).isEqualTo(2);
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isFalse();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isFalse();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.passBothPriorities();
 
         assertThat(flower.getCounterCount(CounterType.SPORE)).isEqualTo(2);
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
     }
 
     @Test
@@ -129,7 +129,7 @@ class SporeFlowerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(flower.getCounterCount(CounterType.SPORE)).isZero();
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
     }
 
     @Test

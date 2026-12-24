@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsHostOfSourceAuraPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -13,7 +13,7 @@ public class HeartOfLight extends Card {
 
     public HeartOfLight() {
         target(TargetFilters.creature())
-                .addStaticEffect(PreventDamageToRecipientsEffect.to(Subjects.attachedCreature()))
-                .addStaticEffect(PreventDamageToRecipientsEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate()));
+                .addStaticEffect(PreventDamageEffect.to(Subjects.attachedCreature()))
+                .addStaticEffect(PreventDamageEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate()));
     }
 }

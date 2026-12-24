@@ -95,7 +95,7 @@ class BurrentonForgeTenderTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, redAttacker.getId());
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, redAttacker)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(redAttacker, false)).isTrue();
         assertThat(Prevention.sourceIds(gd, player1.getId()))
                 .doesNotContain(redAttacker.getId());
     }
@@ -152,7 +152,7 @@ class BurrentonForgeTenderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, greenCreature)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(greenCreature, false)).isFalse();
         assertThat(gameLogContains("No permanents on the battlefield")).isTrue();
     }
 
@@ -166,14 +166,14 @@ class BurrentonForgeTenderTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, redAttacker.getId());
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, redAttacker)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(redAttacker, false)).isTrue();
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, redAttacker)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(redAttacker, false)).isFalse();
     }
 
     @Test

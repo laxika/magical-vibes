@@ -46,7 +46,7 @@ public class DealDamageToEachOpponentEqualToLandDifferenceEffectHandler implemen
             }
 
             int damage = countLands(gameData, playerId) - controllerLandCount;
-            if (damage <= 0 || gameQueryService.isDamageFromStackEntryPrevented(gameData, entry)) {
+            if (damage <= 0) {
                 continue;
             }
 

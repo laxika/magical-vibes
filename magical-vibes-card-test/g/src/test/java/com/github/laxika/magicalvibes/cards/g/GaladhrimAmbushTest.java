@@ -40,9 +40,9 @@ class GaladhrimAmbushTest extends BaseCardTest {
 
         castGaladhrimAmbush();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bear, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, elf, true)).isFalse();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bear, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bear, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(elf, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bear, false)).isFalse();
     }
 
     @Test
@@ -53,8 +53,8 @@ class GaladhrimAmbushTest extends BaseCardTest {
         assertThat(elfWarriorTokenCount(player1)).isZero();
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent elf = harness.addToBattlefieldAndReturn(player1, new ElvishWarrior());
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bear, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, elf, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bear, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(elf, true)).isFalse();
     }
 
     @Test
@@ -94,13 +94,13 @@ class GaladhrimAmbushTest extends BaseCardTest {
     void preventionExpiresAtEndOfTurn() {
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castGaladhrimAmbush();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bear, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(bear, true)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bear, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bear, true)).isFalse();
     }
 
     private void castGaladhrimAmbush() {

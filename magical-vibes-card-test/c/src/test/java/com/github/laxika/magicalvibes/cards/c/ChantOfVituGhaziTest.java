@@ -5,7 +5,9 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -108,7 +110,7 @@ class ChantOfVituGhaziTest extends BaseCardTest {
         attacker.setAttacking(true);
         resolveCombat(player2);
 
-        harness.handleListChoice(player1, player1.getId().toString());
+        chooseShieldOf(player1);
         harness.assertLife(player1, 22);
         harness.assertLife(player2, 20);
     }
@@ -124,7 +126,7 @@ class ChantOfVituGhaziTest extends BaseCardTest {
         attacker.setAttacking(true);
         resolveCombat(player2);
 
-        harness.handleListChoice(player1, player2.getId().toString());
+        chooseShieldOf(player2);
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 22);
@@ -164,6 +166,16 @@ class ChantOfVituGhaziTest extends BaseCardTest {
         assertThat(target.getMarkedDamage()).isZero();
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         harness.assertLife(player1, 21);
+    }
+
+    /** The damaged player has {@code controller}'s prevention apply first. */
+    private void chooseShieldOf(Player controller) {
+        PendingInteraction.ColorChoice order = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(order.playerId()).isEqualTo(player1.getId());
+        assertThat(order.options()).hasSize(2);
+        harness.handleListChoice(player1, order.options().stream()
+                .filter(option -> option.contains(controller.getUsername() + " gains that much life"))
+                .findFirst().orElseThrow());
     }
 
     private void castChantOfVituGhazi() {

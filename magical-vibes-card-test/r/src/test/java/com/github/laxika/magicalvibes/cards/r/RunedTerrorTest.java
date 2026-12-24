@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
@@ -18,7 +19,6 @@ import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageToOpponentsAndTheirPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.CombatDamagePreventionTokenShield;
 import com.github.laxika.magicalvibes.model.PlayerSourceDamagePrevention;
 import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.ComeuppanceDamagePreventionShield;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantFlashToSpellsThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LimitControllerToOneMoreSpellThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.a.AbandonThePost;
@@ -658,13 +657,13 @@ class RunedTerrorTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Fog()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.castAndResolveInstant(player2, 0);
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isFalse();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isFalse();
     }
 
     @Test
@@ -678,7 +677,7 @@ class RunedTerrorTest extends BaseCardTest {
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
 
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isFalse();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isFalse();
     }
 
     @Test
@@ -710,16 +709,13 @@ class RunedTerrorTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.castAndResolveInstant(player2, 0);
-        assertThat(gd.preventionEffectsOnPlayer(player2.getId(),
-                PreventionScope.ALL_TO_CONTROLLER_AND_CREATURES_FROM_MATCHING_SOURCES)).hasSize(1);
+        assertThat(gd.shieldEffects(PreventDamageEffect.class)).hasSize(1);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.preventionEffectsOnPlayer(player2.getId(),
-                PreventionScope.ALL_TO_CONTROLLER_AND_CREATURES_FROM_MATCHING_SOURCES)).hasSize(1);
+        assertThat(gd.shieldEffects(PreventDamageEffect.class)).hasSize(1);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.preventionEffects(PreventionScope.ALL_TO_CONTROLLER_AND_CREATURES_FROM_MATCHING_SOURCES))
-                .isEmpty();
+        assertThat(gd.hasShields(PreventDamageEffect.class)).isFalse();
     }
 
     @Test
@@ -1412,21 +1408,17 @@ class RunedTerrorTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         addNextFromMatchingSource(player1, new PermanentIsCreaturePredicate());
         gs.advanceStep(gd);
-        var kept = new PermanentIsCreaturePredicate();
-        addNextFromMatchingSource(player2, kept);
+        var kept = addNextFromMatchingSource(player2, new PermanentIsCreaturePredicate());
         var used = addNextFromMatchingSource(player2, new PermanentIsCreaturePredicate());
         gs.advanceStep(gd);
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         gd.endFloatingEffect(used);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.preventionEffectsOnPlayer(player1.getId(), PreventionScope.NEXT_TO_CONTROLLER_FROM_MATCHING_SOURCES))
-                .isEmpty();
-        assertThat(gd.preventionEffectsOnPlayer(player2.getId(), PreventionScope.NEXT_TO_CONTROLLER_FROM_MATCHING_SOURCES))
-                .extracting(fe -> ((PreventDamageEffect) fe.effect()).sourcePredicate()).containsExactly(kept);
+        assertThat(gd.shieldEffects(PreventDamageEffect.class)).containsExactly(kept);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.hasPrevention(PreventionScope.NEXT_TO_CONTROLLER_FROM_MATCHING_SOURCES)).isFalse();
+        assertThat(gd.hasShields(PreventDamageEffect.class)).isFalse();
     }
 
     @Test
@@ -2031,7 +2023,7 @@ class RunedTerrorTest extends BaseCardTest {
 
     private FloatingContinuousEffect addNextFromMatchingSource(Player player, PermanentPredicate sourcePredicate) {
         return gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player.getId(),
-                PreventDamageEffect.nextToControllerFromMatchingSources(sourcePredicate), player.getId(),
+                PreventDamageEffect.toYou().from(sourcePredicate).onlyNextTime(), player.getId(),
                 Duration.UNTIL_END_OF_TURN));
     }
 

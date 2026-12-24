@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.RedirectAllCreatureDamageToCo
 import com.github.laxika.magicalvibes.model.PlayerSourceDamagePrevention;
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToTargetFromChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToTargetFromColorlessSourcesEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
@@ -465,9 +463,6 @@ public class DamagePreventionService {
         ReplacementOption.Kind replacement = ReplacementOption.Kind.REPLACEMENT;
         ReplacementOption.Kind prevention = ReplacementOption.Kind.PREVENTION;
         List<CreatureDamageStep> steps = new ArrayList<>();
-        steps.add(preventAll("AllCombatDamagePrevented", "Prevent all combat damage",
-                (gd, c,
-                        damage) -> c.combatDamage() && gd.hasPrevention(PreventionScope.ALL_COMBAT) && preventable(gd, c)));
         steps.add(new CreatureDamageStep("DestructionShield", "Destroy it instead", replacement, false,
                 (gd, c, damage) -> damage > 0 && gd.hasFloatingEffectOnPermanent(c.permanent().getId(),
                         DestroyTargetCreatureInsteadOfNextDamageEffect.class)
@@ -485,14 +480,6 @@ public class DamagePreventionService {
                 (gd, c, damage) -> damage > 0 && c.combatDamage()
                         && hasActiveCombatDamageToSelfAndAddPlusOneCounterEffect(gd, c.permanent(), c.damageSource()),
                 (gd, c, damage) -> applyCombatDamageToSelfAndAddPlusOneCounter(gd, c.permanent(), c.damageSource(), damage)));
-        steps.add(step("ThatManyCountersShield", "Prevent the damage and put that many +1/+1 counters on it", prevention,
-                false,
-                (gd, c, damage) -> damage > 0 && gd.hasPreventionOnPermanent(c.permanent().getId(),
-                        PreventionScope.ALL_TO_TARGET_CREATURES_REPLACED_BY_PLUS_ONE_PLUS_ONE_COUNTERS),
-                (gd, c, damage) -> {
-                    putShieldPlusOneCounters(gd, c.permanent(), damage);
-                    return preventable(gd, c) ? 0 : damage;
-                }));
         steps.add(step("ShieldCounter", "Remove a shield counter to prevent the damage", prevention, false,
                 (gd, c, damage) -> damage > 0 && c.permanent().getCounterCount(CounterType.SHIELD) > 0,
                 (gd, c, damage) -> {
@@ -500,47 +487,6 @@ public class DamagePreventionService {
                     consumeShieldCounter(gd, c.permanent());
                     return preventable ? 0 : damage;
                 }));
-        steps.add(preventAll("ProtectedUntilNextTurn", "Prevent all damage to it until your next turn",
-                (gd, c, damage) -> gameQueryService.isDamagePreventable(gd, c.combatDamage())
-                        && gd.isProtectedFromDamageUntilNextTurn(c.permanent().getId())));
-        steps.add(preventAll("AllCreaturesPrevented", "Prevent all damage to creatures",
-                (gd, c, damage) -> gameQueryService.isDamagePreventable(gd, c.combatDamage())
-                        && gd.hasPrevention(PreventionScope.ALL_TO_CREATURES)));
-        steps.add(preventAll("CreaturePrevented", "Prevent all damage to it this turn",
-                (gd, c, damage) -> gameQueryService.isDamagePreventable(gd, c.combatDamage())
-                        && gd.hasPreventionOnPermanent(c.permanent().getId(), false,
-                        PreventionScope.ALL_TO_TARGET_CREATURES, PreventionScope.ALL_TO_SELF,
-                        PreventionScope.ALL_TO_CONTROLLED_MATCHING_PERMANENTS_AT_RESOLUTION)));
-        steps.add(preventAll("PredicatePrevented", "Prevent all damage to it this turn",
-                (gd, c, damage) -> gameQueryService.isDamagePreventable(gd, c.combatDamage())
-                        && gameQueryService.isAllDamagePreventedByPredicate(gd, c.permanent())));
-        steps.add(preventAll("ControlledPredicatePrevented", "Prevent all damage to your matching permanents",
-                (gd, c, damage) -> gameQueryService.isDamagePreventable(gd, c.combatDamage())
-                        && gameQueryService.isDamagePreventedByControlledPredicate(gd, c.permanent(), c.combatDamage())));
-        steps.add(preventAll("CombatDamagePreventedForCreature", "Prevent combat damage to it",
-                (gd, c, damage) -> c.combatDamage() && gameQueryService.isDamagePreventable(gd, true)
-                        && gd.hasPreventionOnPermanent(c.permanent().getId(), true,
-                        PreventionScope.ALL_TO_TARGET_CREATURES, PreventionScope.ALL_TO_SELF)));
-        steps.add(preventAll("ControllerCreaturesPrevented", "Prevent all damage to your creatures",
-                (gd, c, damage) -> gameQueryService.isDamagePreventable(gd, c.combatDamage())
-                        && controllerOf(gd, c.permanent()) != null
-                        && gd.hasPreventionOnPlayer(controllerOf(gd, c.permanent()),
-                        PreventionScope.ALL_TO_CONTROLLED_CREATURES)));
-        steps.add(preventAll("ControllerAllDamagePrevented", "Prevent all damage to you and your creatures or permanents",
-                (gd, c, damage) -> gameQueryService.isDamagePreventable(gd, c.combatDamage())
-                        && controllerOf(gd, c.permanent()) != null
-                        && (gd.hasPreventionOnPlayer(controllerOf(gd, c.permanent()),
-                        PreventionScope.ALL_TO_CONTROLLER_AND_PERMANENTS)
-                        || (gameQueryService.isCreature(gd, c.permanent())
-                        && gd.hasPreventionOnPlayer(controllerOf(gd, c.permanent()),
-                        PreventionScope.ALL_TO_CONTROLLER_AND_PERMANENTS,
-                        PreventionScope.ALL_TO_CONTROLLER_AND_CREATURES)))));
-        steps.add(preventAll("PlaneswalkerCombatPrevented", "Prevent combat damage to your planeswalkers",
-                (gd, c, damage) -> c.combatDamage() && gameQueryService.isDamagePreventable(gd, true)
-                        && gameQueryService.isPlaneswalker(gd, c.permanent())
-                        && controllerOf(gd, c.permanent()) != null
-                        && gd.hasPreventionOnPlayer(controllerOf(gd, c.permanent()),
-                        PreventionScope.ALL_COMBAT_TO_CONTROLLER_AND_PLANESWALKERS)));
         steps.add(new CreatureDamageStep("RemoveCountersOrSacrifice", "Remove counters from it, or sacrifice it, instead",
                 replacement, false,
                 (gd, c, damage) -> damagePreventionReplacementSupport.removesCountersOrSacrificesForDamage(
@@ -599,14 +545,6 @@ public class DamagePreventionService {
                 (gd, c, damage) -> {
                     putPlusOneCountersFor(gd, c.permanent(), damage);
                     return preventable(gd, c) ? 0 : damage;
-                }));
-        steps.add(step("PlusOneCounterShield", "Prevent the damage and put +1/+1 counters on it", prevention, false,
-                (gd, c, damage) -> preventable(gd,
-                        c) && gd.hasPreventionOnPermanent(c.permanent().getId(),
-                        PreventionScope.ALL_TO_TARGET_CREATURES_AND_ADD_PLUS_ONE_PLUS_ONE_COUNTERS),
-                (gd, c, damage) -> {
-                    putShieldPlusOneCounters(gd, c.permanent(), damage);
-                    return 0;
                 }));
         steps.add(step("Temper", "Prevent damage and put +1/+1 counters on it (Temper)", prevention, false,
                 (gd, c, damage) -> preventable(gd,
@@ -715,8 +653,8 @@ public class DamagePreventionService {
         return preventable ? damage - amount : damage;
     }
 
-    /** Puts the +1/+1 counters a shielded creature gets for damage dealt to it (Gatta and Luzzu). */
-    private void putShieldPlusOneCounters(GameData gameData, Permanent permanent, int damage) {
+    /** Puts the +1/+1 counters a prevention effect puts on a permanent for damage to it (Brace for Impact). */
+    public void putShieldPlusOneCounters(GameData gameData, Permanent permanent, int damage) {
         if (gameQueryService.cantHaveCounters(gameData, permanent)) {
             return;
         }
@@ -1020,30 +958,6 @@ public class DamagePreventionService {
         }
     }
 
-    /**
-     * Deep Wood: whether combat damage dealt to the given player by attacking creatures is prevented this
-     * turn. Combat damage to a defending player always originates from attacking creatures, so this needs
-     * only the player flag.
-     */
-    public boolean isCombatDamageFromAttackersPreventedForPlayer(GameData gameData, UUID playerId) {
-        if (!gameQueryService.isDamagePreventable(gameData, true)) return false;
-        return gameData.hasPreventionOnPlayer(playerId, PreventionScope.ALL_TO_CONTROLLER_FROM_ATTACKERS);
-    }
-
-    /**
-     * Deep Wood: whether noncombat damage dealt to the given player is prevented this turn because its
-     * source permanent is currently an attacking creature.
-     */
-    public boolean isNoncombatDamageFromAttackerPreventedForPlayer(GameData gameData, UUID playerId, UUID sourcePermanentId) {
-        if (!gameQueryService.isDamagePreventable(gameData)
-                || !gameData.hasPreventionOnPlayer(playerId, PreventionScope.ALL_TO_CONTROLLER_FROM_ATTACKERS)) {
-            return false;
-        }
-        if (sourcePermanentId == null) return false;
-        Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
-        return source != null && source.isAttacking();
-    }
-
     public int applyChannelHarmPrevention(GameData gameData, UUID protectedPlayerId,
                                           UUID sourceControllerId, int damage) {
         return applyChannelHarmPrevention(gameData, protectedPlayerId, sourceControllerId, damage, true);
@@ -1127,29 +1041,13 @@ public class DamagePreventionService {
         return remaining;
     }
 
-    /** Applies exactly one rider after the affected player selects overlapping shields. */
-    public void applyAllByCreaturesPreventionLifeGain(GameData gameData, int preventedDamage,
-                                                      UUID affectedPlayerId, boolean combatDamage) {
-        List<UUID> controllers = gameData.preventionEffects(PreventionScope.ALL_BY_CREATURES).stream()
-                .filter(prevention -> ((PreventDamageEffect) prevention.effect()).gainLife())
-                .map(prevention -> prevention.controllerId()).distinct().toList();
-        if (preventedDamage <= 0 || controllers.isEmpty()) return;
-        if (controllers.size() == 1) {
-            preventedWith(gameData, PendingPreventionRider.lifeGain(
-                    PreventionScope.ALL_BY_CREATURES, controllers.getFirst(), preventedDamage), combatDamage);
-            return;
-        }
-        var choice = new com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice(
-                affectedPlayerId, null, null,
-                new com.github.laxika.magicalvibes.model.ChoiceContext.CreaturePreventionLifeGainChoice(
-                        preventedDamage, controllers),
-                controllers.stream().map(UUID::toString).toList(),
-                "Choose whose creature-damage prevention effect applies.");
-        if (gameData.interaction.isAwaitingInput()) {
-            gameData.queueInteraction(choice);
-        } else {
-            interactionHandlerRegistry.begin(gameData, choice);
-        }
+    /**
+     * "You gain life equal to the damage prevented this way" of the prevention {@code effect}, for {@code prevented} of
+     * the damage being dealt: gained once, with the rest it prevents of the same damage (CR 615.5).
+     */
+    public void gainLifeForPrevented(GameData gameData, Object effect, UUID playerId, int prevented,
+                                     boolean combatDamage) {
+        preventedWith(gameData, PendingPreventionRider.lifeGain(effect, playerId, prevented), combatDamage);
     }
 
     /**
@@ -2329,27 +2227,11 @@ public class DamagePreventionService {
             return gameData.hasFloatingEffectOnPermanent(targetId,
                     PreventAllDamageToTargetFromColorlessSourcesEffect.class);
         }
-        boolean preventedColor = gameData.floatingEffectsOfTypes(PreventAllDamageToTargetFromChosenColorEffect.class)
+        return gameData.floatingEffectsOfTypes(PreventAllDamageToTargetFromChosenColorEffect.class)
                 .stream()
                 .filter(fe -> targetId.equals(fe.affectedPermanentId()) || targetId.equals(fe.affectedPlayerId()))
                 .anyMatch(fe -> damageSourceColors.contains(
                         ((PreventAllDamageToTargetFromChosenColorEffect) fe.effect()).chosenColor()));
-        if (preventedColor) {
-            return true;
-        }
-        return isControlledCreatureColorDamagePrevented(gameData, targetId, damageSourceColors);
-    }
-
-    private boolean isControlledCreatureColorDamagePrevented(GameData gameData, UUID targetId,
-                                                             Set<CardColor> damageSourceColors) {
-        Permanent creature = gameQueryService.findPermanentById(gameData, targetId);
-        if (creature == null || !gameQueryService.isCreature(gameData, creature)) return false;
-        UUID controllerId = gameQueryService.findPermanentController(gameData, targetId);
-        if (controllerId == null) return false;
-        return gameData.preventionEffectsOnPlayer(controllerId,
-                        PreventionScope.ALL_FROM_COLORS_TO_CONTROLLED_CREATURES).stream()
-                .anyMatch(prevention -> damageSourceColors.stream()
-                        .anyMatch(((PreventDamageEffect) prevention.effect()).sourceColors()::contains));
     }
 
     /**

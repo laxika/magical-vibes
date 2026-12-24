@@ -71,7 +71,7 @@ class UndeadAlchemistTest extends BaseCardTest {
         void damagedPlayerMayPreventBeforeTheMillReplacement() {
             int deckSizeBefore = attackWithZombieUnderFog();
 
-            chooseReplacement("Prevent all combat damage");
+            chooseReplacement("Prevent the damage");
 
             assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
             assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckSizeBefore);

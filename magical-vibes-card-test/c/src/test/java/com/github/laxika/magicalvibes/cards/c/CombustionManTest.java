@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.g.GarrukWildspeaker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -80,7 +81,7 @@ class CombustionManTest extends BaseCardTest {
     void acceptingPreventedDamageStillSavesPermanent() {
         Permanent combustionMan = addReadyCombustionMan();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Mountain());
-        Prevention.add(gd, PreventDamageEffect.allByCreatures());
+        Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentIsCreaturePredicate()));
 
         queueAttackTrigger(combustionMan, target);
         resolveDamageChoice(player2, true);

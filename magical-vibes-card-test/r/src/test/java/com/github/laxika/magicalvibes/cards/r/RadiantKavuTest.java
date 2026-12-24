@@ -29,9 +29,9 @@ class RadiantKavuTest extends BaseCardTest {
 
         activateAbility();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, blue, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, black, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, blueAndBlack, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(blue, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(black, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(blueAndBlack, true)).isTrue();
     }
 
     @Test
@@ -43,8 +43,8 @@ class RadiantKavuTest extends BaseCardTest {
 
         activateAbility();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, green, true)).isFalse();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, colorless, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(green, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(colorless, true)).isFalse();
     }
 
     @Test
@@ -55,7 +55,7 @@ class RadiantKavuTest extends BaseCardTest {
 
         activateAbility();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, black, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(black, false)).isFalse();
     }
 
     @Test
@@ -65,13 +65,13 @@ class RadiantKavuTest extends BaseCardTest {
         Permanent black = addCreatureReady(player2, new MaggotCarrier());
 
         activateAbility();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, black, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(black, true)).isTrue();
 
         harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, black, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(black, true)).isFalse();
     }
 
     @Test
@@ -83,8 +83,8 @@ class RadiantKavuTest extends BaseCardTest {
 
         activateAbility();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, blue, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, black, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(blue, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(black, true)).isTrue();
     }
 
     @Test
@@ -95,8 +95,8 @@ class RadiantKavuTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(kavu);
         Permanent blue = harness.enterBattlefieldAndReturn(player2, new StormscapeFamiliar());
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, blue, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, blue, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(blue, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(blue, false)).isFalse();
     }
 
     @Test

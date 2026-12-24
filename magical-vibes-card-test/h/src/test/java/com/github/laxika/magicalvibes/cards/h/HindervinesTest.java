@@ -24,8 +24,8 @@ class HindervinesTest extends BaseCardTest {
 
         castHindervines();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(bears, false)).isFalse();
         harness.assertInGraveyard(player1, "Hindervines");
     }
 
@@ -37,7 +37,7 @@ class HindervinesTest extends BaseCardTest {
 
         castHindervines();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isFalse();
     }
 
     @Test
@@ -46,10 +46,10 @@ class HindervinesTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         castHindervines();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isTrue();
 
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isFalse();
     }
 
     @Test
@@ -59,10 +59,10 @@ class HindervinesTest extends BaseCardTest {
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
         castHindervines();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isFalse();
 
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 0);
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isTrue();
     }
 
     @Test
@@ -71,11 +71,11 @@ class HindervinesTest extends BaseCardTest {
         castHindervines();
 
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(bears, false)).isFalse();
 
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isFalse();
     }
 
     @Test
@@ -86,7 +86,7 @@ class HindervinesTest extends BaseCardTest {
 
         castHindervines();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isTrue();
     }
 
     @Test
@@ -128,13 +128,13 @@ class HindervinesTest extends BaseCardTest {
     void preventionExpiresAtEndOfTurn() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castHindervines();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isFalse();
     }
 
     private void castHindervines() {

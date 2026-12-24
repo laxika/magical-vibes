@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
@@ -38,7 +38,7 @@ public class TheGirlInTheFireplace extends Card {
                         new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
                                 TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1, CounterType.TIME)),
                                 RemoveCountersEffect.fromSelf(CounterType.TIME, 1)),
-                        StaticAbility.of(PreventDamageToRecipientsEffect.to(Subjects.source())))));
+                        StaticAbility.of(PreventDamageEffect.to(Subjects.source())))));
 
         addTrigger(Triggers.chapter(2), new CreateTokenEffect(
                 1, "Horse", 2, 2, CardColor.WHITE,

@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
@@ -16,7 +16,7 @@ public class GeneralsKabuto extends Card {
         addStaticEffect(new GrantKeywordEffect(Keyword.SHROUD, Subjects.attachedCreature()));
 
         // Prevent all combat damage that would be dealt to equipped creature.
-        addStaticEffect(PreventDamageToRecipientsEffect.to(Subjects.attachedCreature()).combatOnly());
+        addStaticEffect(PreventDamageEffect.to(Subjects.attachedCreature()).combatOnly());
 
         // Equip {2}
         addActivatedAbility(new EquipActivatedAbility("{2}"));

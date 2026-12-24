@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -7,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SetCombatRequirementThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -66,7 +66,7 @@ public class GideonBattleForged extends Card {
                 List.of(
                         new AnimatePermanentsEffect(4, 4, List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER),
                                 Set.of(Keyword.INDESTRUCTIBLE)),
-                        PreventDamageEffect.allToSelf()
+                        PreventDamageEffect.to(Subjects.source())
                 ),
                 "0: Until end of turn, Gideon, Battle-Forged becomes a 4/4 Human Soldier creature with "
                         + "indestructible that's still a planeswalker. Prevent all damage that would be "

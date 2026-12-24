@@ -66,14 +66,14 @@ class SubdueTest extends BaseCardTest {
         castSubdue(target);
 
         assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isEqualTo(3);
-        assertThat(gqs.isPreventedFromDealingDamage(gd, target, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(target, true)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isZero();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, target, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(target, true)).isFalse();
     }
 
     @Test

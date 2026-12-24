@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentBlockedBySourcePredicate;
@@ -15,7 +15,7 @@ import java.util.List;
 public class WallOfVapor extends Card {
 
     public WallOfVapor() {
-        addStaticEffect(PreventDamageToRecipientsEffect.to(Subjects.source())
+        addStaticEffect(PreventDamageEffect.to(Subjects.source())
                 .from(new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
                         new PermanentBlockedBySourcePredicate()))));
     }

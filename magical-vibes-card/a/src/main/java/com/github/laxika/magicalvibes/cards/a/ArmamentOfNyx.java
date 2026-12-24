@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsHostOfSourceAuraPredicate;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -24,7 +24,7 @@ public class ArmamentOfNyx extends Card {
                         new PermanentIsEnchantmentPredicate(),
                         new GrantKeywordEffect(Keyword.DOUBLE_STRIKE, Subjects.attachedCreature()),
                         null))
-                .addStaticEffect(PreventDamageToRecipientsEffect.dealtBy(new PermanentAllOfPredicate(List.of(
+                .addStaticEffect(PreventDamageEffect.dealtBy(new PermanentAllOfPredicate(List.of(
                         new PermanentIsHostOfSourceAuraPredicate(),
                         new PermanentNotPredicate(new PermanentIsEnchantmentPredicate())))));
     }

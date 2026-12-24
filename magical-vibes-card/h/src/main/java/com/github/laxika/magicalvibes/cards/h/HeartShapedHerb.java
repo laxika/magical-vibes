@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
@@ -25,7 +25,7 @@ import java.util.List;
 public class HeartShapedHerb extends Card {
 
     public HeartShapedHerb() {
-        addStaticEffect(PreventDamageToRecipientsEffect.toYou().fromSourcesOpponentsControl().preventing(1));
+        addStaticEffect(PreventDamageEffect.toYou().fromSourcesOpponentsControl().preventing(1));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

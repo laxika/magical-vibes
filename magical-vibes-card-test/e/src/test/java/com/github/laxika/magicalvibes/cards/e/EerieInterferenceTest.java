@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
+import com.github.laxika.magicalvibes.cards.q.QuestingBeast;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -17,7 +20,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({EerieInterference.class, HillGiant.class, ProdigalPyromancer.class, Shock.class})
+@CardUsed({EerieInterference.class, Excruciator.class, HillGiant.class, ProdigalPyromancer.class, QuestingBeast.class, Shock.class})
 class EerieInterferenceTest extends BaseCardTest {
 
     @Test
@@ -188,5 +191,52 @@ class EerieInterferenceTest extends BaseCardTest {
 
     private int battlefieldIndex(Player player, Permanent permanent) {
         return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+    }
+
+    @Test
+    @DisplayName("Prevents the damage to your creature of a creature that left the battlefield")
+    void preventsDepartedCreaturesDamageToCreature() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        Permanent pyromancer = addReadyPyromancer(player2);
+        castEerieInterference();
+
+        harness.forceActivePlayer(player2);
+        harness.activateAbility(player2, battlefieldIndex(player2, pyromancer), null, target.getId());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, pyromancer.getId());
+        harness.assertInGraveyard(player2, "Prodigal Pyromancer");
+        harness.passBothPriorities();
+
+        assertThat(target.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Doesn't prevent combat damage to your creature that can't be prevented")
+    void doesNotPreventUnpreventableCombatDamageToCreature() {
+        castEerieInterference();
+        harness.addToBattlefield(player2, new QuestingBeast());
+
+        assertThat(damageBlockerTakesFrom(new HillGiant())).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Doesn't prevent damage to your creature from a creature whose damage can't be prevented")
+    void doesNotPreventUnpreventableSourcesDamageToCreature() {
+        castEerieInterference();
+
+        assertThat(damageBlockerTakesFrom(new Excruciator())).isEqualTo(7);
+    }
+
+    /** The damage player 1's blocker, too big to die, is dealt by {@code card} attacking. */
+    private int damageBlockerTakesFrom(Card card) {
+        Permanent attacker = addCreatureReady(player2, card);
+        attacker.setAttacking(true);
+        Permanent blocker = addCreatureReady(player1, new HillGiant());
+        blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 10);
+        blocker.setBlocking(true);
+        blockAttackerAt(blocker, battlefieldIndex(player2, attacker));
+        resolveCombat(player2);
+        return blocker.getMarkedDamage();
     }
 }

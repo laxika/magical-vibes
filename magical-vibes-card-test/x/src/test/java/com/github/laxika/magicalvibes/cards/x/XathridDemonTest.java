@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.cards.x;
 
-import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
+import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 
@@ -241,7 +242,7 @@ class XathridDemonTest extends BaseCardTest {
     void lifeLossNotPreventedByColorPrevention() {
         harness.addToBattlefield(player1, new XathridDemon());
         Prevention.add(gd,
-                PreventDamageEffect.fromColors(java.util.Set.of(com.github.laxika.magicalvibes.model.CardColor.BLACK)));
+                PreventDamageEffect.dealtBy(new PermanentColorInPredicate(java.util.Set.of(com.github.laxika.magicalvibes.model.CardColor.BLACK))));
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
         advanceToUpkeep(player1);

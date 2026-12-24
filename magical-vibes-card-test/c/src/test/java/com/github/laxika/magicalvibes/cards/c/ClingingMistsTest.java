@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.c;
 
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.cards.d.DawntreaderElk;
 import com.github.laxika.magicalvibes.cards.f.FiresOfUndeath;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -10,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -98,7 +98,7 @@ class ClingingMistsTest extends BaseCardTest {
 
             harness.castAndResolveInstant(player1, 0);
 
-            assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+            assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
         }
 
         @Test
@@ -178,7 +178,7 @@ class ClingingMistsTest extends BaseCardTest {
 
             assertThat(attacker.isTapped()).isFalse();
             assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isZero();
-            assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+            assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
         }
 
         @Test
@@ -352,7 +352,7 @@ class ClingingMistsTest extends BaseCardTest {
 
             harness.castAndResolveInstant(player1, 0);
 
-            assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+            assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
         }
     }
 

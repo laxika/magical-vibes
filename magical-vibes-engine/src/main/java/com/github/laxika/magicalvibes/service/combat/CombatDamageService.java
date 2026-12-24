@@ -1645,13 +1645,6 @@ public class CombatDamageService {
      */
     private void applyCombatCreatureDamage(GameData gameData, CombatDamageState state,
                                            Permanent source, Permanent target, int damage) {
-        if (!gameData.damageCantBePreventedOrRedirected(target.getId())
-                && isGlobalCreaturePreventionLifeGain(gameData, source)) {
-            damagePreventionService.applyAllByCreaturesPreventionLifeGain(gameData,
-                    gameQueryService.applyDamageReplacementEffects(gameData, damage),
-                    gameQueryService.findPermanentController(gameData, target.getId()), true);
-            return;
-        }
         collectCombatDamage(gameData, state, source, target.getId(), target, damage, false);
     }
 
@@ -1906,13 +1899,6 @@ public class CombatDamageService {
             }
         }
         return null;
-    }
-
-    private boolean isGlobalCreaturePreventionLifeGain(GameData gameData, Permanent source) {
-        return gameQueryService.hasCreaturePreventionLifeGain(gameData)
-                && gameQueryService.isDamagePreventable(gameData, true)
-                && gameQueryService.isCreature(gameData, source)
-                && !gameQueryService.damageCantBePreventedFromSource(gameData, source);
     }
 
     private boolean hasFirstOrDoubleStrike(GameData gameData, Permanent creature) {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -8,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -33,7 +33,7 @@ public class SecurityBlockade extends Card {
         // Enchanted land has "{T}: Prevent the next 1 damage that would be dealt to you this turn."
         addStaticEffect(new GrantActivatedAbilityEffect(
                 new ActivatedAbility(true, null,
-                        List.of(PreventDamageEffect.nextToController(1)),
+                        List.of(PreventDamageEffect.toYou().preventingNext(1)),
                         "{T}: Prevent the next 1 damage that would be dealt to you this turn."),
                 Subjects.attached()
         ));

@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -10,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CantLoseGameEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
@@ -27,7 +30,8 @@ public class GideonOfTheTrials extends Card {
         // +1: Until your next turn, prevent all damage target permanent would deal.
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(PreventDamageEffect.allByTargetPermanentUntilNextTurn()),
+                List.of(PreventDamageEffect.allByTargetCreatures()
+                        .targeting(TargetPredicates.permanent()).lasting(Duration.UNTIL_YOUR_NEXT_TURN)),
                 "+1: Until your next turn, prevent all damage target permanent would deal.",
                 TargetFilters.permanent()
         ));
@@ -39,7 +43,7 @@ public class GideonOfTheTrials extends Card {
                 List.of(
                         new AnimatePermanentsEffect(4, 4, List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER),
                                 Set.of(Keyword.INDESTRUCTIBLE)),
-                        PreventDamageEffect.allToSelf()
+                        PreventDamageEffect.to(Subjects.source())
                 ),
                 "0: Until end of turn, Gideon of the Trials becomes a 4/4 Human Soldier creature with indestructible that's still a planeswalker. Prevent all damage that would be dealt to him this turn."
         ));

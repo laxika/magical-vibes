@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ProliferateEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
@@ -23,7 +23,7 @@ public class MutationalAdvantage extends Card {
         PermanentHasCountersPredicate hasCounters = new PermanentHasCountersPredicate(CounterType.ANY);
         addSpellEffect(new GrantKeywordEffect(
                 Set.of(Keyword.HEXPROOF, Keyword.INDESTRUCTIBLE), Subjects.permanentsYouControl(), hasCounters));
-        addSpellEffect(PreventDamageEffect.allToControlledMatchingPermanentsAtResolution(hasCounters));
+        addSpellEffect(PreventDamageEffect.to(Subjects.controlledBy(Subjects.you(), hasCounters)).lockingInRecipients());
         addSpellEffect(new ProliferateEffect());
     }
 }

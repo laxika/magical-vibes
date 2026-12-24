@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.b;
 
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.cards.v.VulshokReplica;
 import com.github.laxika.magicalvibes.cards.g.GalvanicBlast;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -12,6 +11,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -72,7 +72,7 @@ class BluntTheAssaultTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0);
 
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
     }
 
     @Test
@@ -94,7 +94,7 @@ class BluntTheAssaultTest extends BaseCardTest {
         // Should gain 3 life (3 creatures on battlefield)
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(13);
         // Should prevent all combat damage
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
     }
 
     @Test
@@ -146,7 +146,7 @@ class BluntTheAssaultTest extends BaseCardTest {
         harness.assertLife(player1, 21);
         harness.assertLife(player2, 20);
         harness.assertInGraveyard(player2, "Vulshok Replica");
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
     }
 
     @Test
@@ -157,7 +157,7 @@ class BluntTheAssaultTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isFalse();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isFalse();
     }
 
     private Permanent addCreature(Player player) {

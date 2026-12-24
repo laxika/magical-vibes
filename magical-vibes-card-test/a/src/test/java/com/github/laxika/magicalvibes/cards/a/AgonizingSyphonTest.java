@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GreenwoodSentinel;
@@ -126,7 +127,7 @@ class AgonizingSyphonTest extends BaseCardTest {
     @DisplayName("Gains the full 3 life even when all of the damage is prevented")
     void gainsFullLifeEvenWhenAllDamageIsPrevented() {
         Permanent sentinel = harness.addToBattlefieldAndReturn(player2, new GreenwoodSentinel());
-        Prevention.add(gd, PreventDamageEffect.allToCreatures());
+        Prevention.add(gd, PreventDamageEffect.to(Subjects.allCreatures()));
         harness.setLife(player1, 15);
         harness.setHand(player1, List.of(new AgonizingSyphon()));
         harness.addMana(player1, ManaColor.BLACK, 4);

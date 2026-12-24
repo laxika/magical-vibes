@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.b.Banefire;
 import com.github.laxika.magicalvibes.cards.c.CanyonMinotaur;
@@ -81,7 +82,7 @@ class SafePassageTest extends BaseCardTest {
     @DisplayName("Prevents combat damage to controller from attacking creature")
     void preventsCombatDamageToPlayer() {
         harness.setLife(player2, 20);
-        Prevention.addOnPlayer(harness.getGameData(), PreventDamageEffect.allToControllerAndCreatures(),
+        Prevention.addOnPlayer(harness.getGameData(), PreventDamageEffect.toYouAnd(Subjects.creaturesYouControl()),
                 player2.getId());
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new CanyonMinotaur());
@@ -100,7 +101,7 @@ class SafePassageTest extends BaseCardTest {
     @Test
     @DisplayName("Prevents combat damage to controller's blocking creature")
     void preventsCombatDamageToBlockingCreature() {
-        Prevention.addOnPlayer(harness.getGameData(), PreventDamageEffect.allToControllerAndCreatures(),
+        Prevention.addOnPlayer(harness.getGameData(), PreventDamageEffect.toYouAnd(Subjects.creaturesYouControl()),
                 player2.getId());
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new CrawWurm());
@@ -127,7 +128,7 @@ class SafePassageTest extends BaseCardTest {
     void doesNotPreventDamageToOpponent() {
         harness.setLife(player1, 20);
         // Only player2 has Safe Passage protection
-        Prevention.addOnPlayer(harness.getGameData(), PreventDamageEffect.allToControllerAndCreatures(),
+        Prevention.addOnPlayer(harness.getGameData(), PreventDamageEffect.toYouAnd(Subjects.creaturesYouControl()),
                 player2.getId());
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new CanyonMinotaur());
@@ -147,7 +148,7 @@ class SafePassageTest extends BaseCardTest {
     @DisplayName("Does not prevent damage to opponent's creatures")
     void doesNotPreventDamageToOpponentsCreatures() {
         // Only player1 has Safe Passage protection
-        Prevention.addOnPlayer(harness.getGameData(), PreventDamageEffect.allToControllerAndCreatures(),
+        Prevention.addOnPlayer(harness.getGameData(), PreventDamageEffect.toYouAnd(Subjects.creaturesYouControl()),
                 player1.getId());
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new CrawWurm());
@@ -173,7 +174,7 @@ class SafePassageTest extends BaseCardTest {
     @DisplayName("Prevents spell damage to controller")
     void preventsSpellDamageToPlayer() {
         harness.setLife(player2, 20);
-        Prevention.addOnPlayer(harness.getGameData(), PreventDamageEffect.allToControllerAndCreatures(),
+        Prevention.addOnPlayer(harness.getGameData(), PreventDamageEffect.toYouAnd(Subjects.creaturesYouControl()),
                 player2.getId());
 
         harness.setHand(player1, List.of(new LightningBolt()));
@@ -187,7 +188,7 @@ class SafePassageTest extends BaseCardTest {
     @Test
     @DisplayName("Prevents spell damage to controller's creature")
     void preventsSpellDamageToCreature() {
-        Prevention.addOnPlayer(harness.getGameData(), PreventDamageEffect.allToControllerAndCreatures(),
+        Prevention.addOnPlayer(harness.getGameData(), PreventDamageEffect.toYouAnd(Subjects.creaturesYouControl()),
                 player2.getId());
 
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
@@ -205,7 +206,7 @@ class SafePassageTest extends BaseCardTest {
     @Test
     @DisplayName("Prevention is cleared at end of turn")
     void preventionClearedAtEndOfTurn() {
-        Prevention.addOnPlayer(harness.getGameData(), PreventDamageEffect.allToControllerAndCreatures(),
+        Prevention.addOnPlayer(harness.getGameData(), PreventDamageEffect.toYouAnd(Subjects.creaturesYouControl()),
                 player1.getId());
 
         harness.forceStep(TurnStep.END_STEP);

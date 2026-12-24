@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.Curiosity;
 import com.github.laxika.magicalvibes.cards.t.TelJiladChosen;
@@ -9,7 +11,6 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.Prevention;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -164,7 +165,7 @@ class RazorBoomerangTest extends BaseCardTest {
         Permanent boomerang = harness.addToBattlefieldAndReturn(player1, new RazorBoomerang());
         boomerang.setAttachedTo(creature.getId());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
-        Prevention.add(gd, PreventDamageEffect.allByCreatures());
+        Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentIsCreaturePredicate()));
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.model.effect.ToxicEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -1205,17 +1204,10 @@ public class DamageSupport {
     }
 
     /**
-     * Whether the permanent that deals {@code entry}'s damage, read live or as it last existed, can't deal damage
-     * (Soul Parry, a combat-only "prevent all combat damage it would deal" when {@code combat}). A static
-     * {@code PreventDamageToRecipientsEffect} over the damage's source (Defang) is the recipient pool's option instead.
-     *
-     * @param combat {@code true} for combat damage, which the combat-only preventions also apply to
-     * @param includeGlobalCreaturePrevention {@code false} leaves out "prevent all damage dealt by creatures"
-     *        effects, which carry their own rider (Chant of Vitu-Ghazi's life gain) and are applied by their own
-     *        rule rather than as a plain source prevention
+     * Whether the permanent that deals {@code entry}'s damage, read live or as it last existed, deals none of it
+     * ({@code GameQueryService.isPreventedFromDealingDamage}).
      */
-    public boolean isSourcePermanentPreventedFromDealingDamage(GameData gameData, StackEntry entry, boolean combat,
-                                                               boolean includeGlobalCreaturePrevention) {
+    public boolean isSourcePermanentPreventedFromDealingDamage(GameData gameData, StackEntry entry, boolean combat) {
         if (!gameQueryService.isDamagePreventable(gameData, combat) || entry.getSourcePermanentId() == null) {
             return false;
         }
@@ -1230,36 +1222,7 @@ public class DamageSupport {
             // that granted the ability), so restrictions on the permanent's own damage don't apply.
             return false;
         }
-        return source != null && (gameQueryService.isPreventedFromDealingDamage(gameData, source, combat)
-                || gameQueryService.isDamageFromPermanentSourcePrevented(gameData, source)
-                || (includeGlobalCreaturePrevention && gameQueryService.isDamageByCreaturePrevented(gameData, source))
-                || gameData.isPreventedFromDealingDamage(entry.getSourcePermanentId()));
-    }
-
-    public boolean isGlobalCreaturePreventionForEntry(GameData gameData, StackEntry entry) {
-        if (entry.getSourcePermanentId() == null) return false;
-        Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        if (source != null) return gameQueryService.isDamageByCreaturePrevented(gameData, source);
-        Permanent snapshot = entry.getSourcePermanentSnapshot();
-        Card sourceCard = entry.getEffectiveDamageSourceCard();
-        boolean dealtBySnapshot = snapshot != null
-                && (entry.getDamageSourceCard() == null || entry.getDamageSourceCard() == snapshot.getCard());
-        return gameQueryService.isDamagePreventable(gameData)
-                && sourceCard != null && (dealtBySnapshot
-                ? gameQueryService.hasEffectiveCardType(gameData, snapshot, CardType.CREATURE)
-                : sourceCard.hasType(CardType.CREATURE))
-                && (snapshot == null || !gameQueryService.damageCantBePreventedFromSource(gameData, snapshot))
-                && (gameData.hasPrevention(PreventionScope.ALL_BY_CREATURES)
-                || gameData.preventionEffects(PreventionScope.ALL_BY_OPPONENT_CREATURES).stream()
-                        .anyMatch(prevention -> !prevention.affectedPlayerId().equals(entry.getControllerId())));
-    }
-
-    public void applyGlobalCreaturePreventionLifeGain(GameData gameData, StackEntry entry, int damage,
-                                                      UUID affectedPlayerId, boolean combatDamage) {
-        if (isGlobalCreaturePreventionForEntry(gameData, entry)) {
-            damagePreventionService.applyAllByCreaturesPreventionLifeGain(
-                    gameData, damage, affectedPlayerId, combatDamage);
-        }
+        return source != null && gameQueryService.isPreventedFromDealingDamage(gameData, source, combat);
     }
 
     /**

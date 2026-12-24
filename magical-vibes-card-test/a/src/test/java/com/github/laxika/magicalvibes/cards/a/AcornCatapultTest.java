@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.g.GarrukWildspeaker;
 import com.github.laxika.magicalvibes.cards.s.SakuraTribeElder;
@@ -121,7 +122,7 @@ class AcornCatapultTest extends BaseCardTest {
     void preventedDamageStillCreatesSquirrel() {
         addReadyCatapult(player1);
         Permanent wall = harness.addToBattlefieldAndReturn(player2, new WallOfOmens());
-        Prevention.add(gd, PreventDamageEffect.allToCreatures());
+        Prevention.add(gd, PreventDamageEffect.to(Subjects.allCreatures()));
         addMana(player1);
 
         harness.activateAbility(player1, 0, null, wall.getId());

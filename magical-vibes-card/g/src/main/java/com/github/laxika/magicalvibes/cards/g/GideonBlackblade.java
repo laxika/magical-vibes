@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -34,7 +34,7 @@ public class GideonBlackblade extends Card {
                 new AnimatePermanentsEffect(4, 4, List.of(CardSubtype.HUMAN, CardSubtype.SOLDIER),
                         Set.of(Keyword.INDESTRUCTIBLE))));
         addStaticEffect(new ConditionalEffect(new ControllerTurn(),
-                PreventDamageToRecipientsEffect.to(Subjects.source())));
+                PreventDamageEffect.to(Subjects.source())));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

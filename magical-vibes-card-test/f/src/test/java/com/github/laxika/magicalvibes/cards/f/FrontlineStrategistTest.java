@@ -28,8 +28,8 @@ class FrontlineStrategistTest extends BaseCardTest {
         Permanent nonSoldier = addCreatureReady(player1, new DaruSpiritualist());
         Permanent soldier = addCreatureReady(player1, new AvenFarseer());
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, nonSoldier, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, soldier, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(nonSoldier, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(soldier, true)).isFalse();
 
         declareAttackers(player1, List.of(1, 2));
         resolveCombat(player1);
@@ -46,8 +46,8 @@ class FrontlineStrategistTest extends BaseCardTest {
         Permanent nonSoldier = addCreatureReady(player2, new DaruSpiritualist());
         Permanent soldier = addCreatureReady(player2, new AvenFarseer());
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, nonSoldier, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, soldier, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(nonSoldier, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(soldier, true)).isFalse();
 
         declareAttackersAndPrepareBlockers(player2, List.of(0, 1));
         gs.declareBlockers(gd, player1, List.of());

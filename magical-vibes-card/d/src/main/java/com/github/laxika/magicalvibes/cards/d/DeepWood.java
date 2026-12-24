@@ -1,9 +1,10 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.SpellCastTimingRestriction;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 
 @CardRegistration(set = "POR", collectorNumber = "162")
 @CardRegistration(set = "P02", collectorNumber = "126")
@@ -14,6 +15,6 @@ public class DeepWood extends Card {
         setSpellCastTimingRestriction(SpellCastTimingRestriction.DECLARE_ATTACKERS_IF_ATTACKED);
 
         // Prevent all damage that would be dealt to you this turn by attacking creatures.
-        addSpellEffect(PreventDamageEffect.allToControllerFromAttackers());
+        addSpellEffect(PreventDamageEffect.toYou().from(new PermanentIsAttackingPredicate()));
     }
 }

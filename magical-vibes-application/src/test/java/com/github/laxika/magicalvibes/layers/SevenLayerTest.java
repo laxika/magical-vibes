@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.layers;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.a.AmoeboidChangeling;
 import com.github.laxika.magicalvibes.cards.b.Browse;
@@ -65,7 +66,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -1064,7 +1064,7 @@ class SevenLayerTest extends BaseCardTest {
 
             // Caduceus's "as long as you have 30 or more life" grant reads a life total, so the layered pass doesn't
             // order it; its later timestamp still keeps it past the earlier ability loss (CR 613.7).
-            assertThat(bonus(bears).grantedEffects()).hasAtLeastOneElementOfType(PreventDamageToRecipientsEffect.class);
+            assertThat(bonus(bears).grantedEffects()).hasAtLeastOneElementOfType(PreventDamageEffect.class);
         }
 
         @Test
@@ -1076,7 +1076,7 @@ class SevenLayerTest extends BaseCardTest {
             attach(player1, new CaduceusStaffOfHermes(), bears);
             attach(player2, new DeepFreeze(), bears);
 
-            assertThat(bonus(bears).grantedEffects()).noneMatch(PreventDamageToRecipientsEffect.class::isInstance);
+            assertThat(bonus(bears).grantedEffects()).noneMatch(PreventDamageEffect.class::isInstance);
         }
 
         @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.filter;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCyclingPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasMorphAbilityPredicate;
@@ -8,7 +9,6 @@ import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsChosenPermanentPredicate;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.LinkedScope;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpellCastTriggerEffect;
@@ -1218,7 +1218,7 @@ class PredicateEvaluationServiceTest {
         @Test
         @DisplayName("CardIsAuraPredicate matches aura cards")
         void cardIsAuraPredicateMatches() {
-            Card aura = createAura("Heart of Light", PreventDamageToRecipientsEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate()));
+            Card aura = createAura("Heart of Light", PreventDamageEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate()));
             Card nonAura = createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR));
 
             assertThat(evaluator.matchesCardPredicate(aura, new CardIsAuraPredicate(), null, null)).isTrue();
@@ -3561,7 +3561,7 @@ class PredicateEvaluationServiceTest {
             Permanent bare = addPermanent(player1Id, createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
             Permanent enchanted = addPermanent(player1Id, createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
             Permanent aura = addPermanent(player1Id,
-                    createAura("Heart of Light", PreventDamageToRecipientsEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate())));
+                    createAura("Heart of Light", PreventDamageEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate())));
             aura.setAttachedTo(enchanted.getId());
 
             PermanentIsEnchantedPredicate isEnchanted = new PermanentIsEnchantedPredicate();
@@ -3575,7 +3575,7 @@ class PredicateEvaluationServiceTest {
             Permanent host = addPermanent(player1Id, createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
             Permanent other = addPermanent(player1Id, createCreature("Runeclaw Bear", 2, 2, CardColor.GREEN));
             Permanent aura = addPermanent(player1Id,
-                    createAura("Heart of Light", PreventDamageToRecipientsEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate())));
+                    createAura("Heart of Light", PreventDamageEffect.dealtBy(new PermanentIsHostOfSourceAuraPredicate())));
             aura.setAttachedTo(host.getId());
 
             FilterContext withAura = ctx().withSourcePermanentSnapshot(aura);

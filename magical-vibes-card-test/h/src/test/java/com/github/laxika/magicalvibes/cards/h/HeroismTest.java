@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.b.BrassclawOrcs;
 import com.github.laxika.magicalvibes.cards.f.FarrelitePriest;
@@ -9,7 +10,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -50,8 +50,7 @@ class HeroismTest extends BaseCardTest {
         activateHeroism();
         harness.handleMayAbilityChosen(player2, false);
 
-        assertThat(gd.preventionEffects(PreventionScope.ALL_BY_PERMANENTS))
-                .filteredOn(prevention -> attacker.getId().equals(prevention.affectedPermanentId()))
+        assertThat(gd.shieldEffects(PreventDamageEffect.class))
                 .singleElement()
                 .satisfies(prevention -> assertThat(prevention.controllerId()).isEqualTo(player1.getId()));
     }

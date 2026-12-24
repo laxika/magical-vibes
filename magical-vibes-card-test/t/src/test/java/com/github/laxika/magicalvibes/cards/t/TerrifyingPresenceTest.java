@@ -27,7 +27,7 @@ class TerrifyingPresenceTest extends BaseCardTest {
         Permanent target = addCreature(player1);
         castTerrifyingPresence(target);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, target, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(target, true)).isFalse();
     }
 
     @Test
@@ -39,8 +39,8 @@ class TerrifyingPresenceTest extends BaseCardTest {
 
         castTerrifyingPresence(target);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, otherOwn, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, opponent, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(otherOwn, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(opponent, true)).isTrue();
     }
 
     @Test
@@ -51,7 +51,7 @@ class TerrifyingPresenceTest extends BaseCardTest {
 
         castTerrifyingPresence(target);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, other, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(other, false)).isFalse();
     }
 
     @Test
@@ -63,7 +63,7 @@ class TerrifyingPresenceTest extends BaseCardTest {
 
         GameTestEngineContext.get().getBean(TurnCleanupService.class).applyCleanupResets(gd);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, other, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(other, true)).isFalse();
     }
 
     @Test
@@ -135,8 +135,8 @@ class TerrifyingPresenceTest extends BaseCardTest {
         Permanent target = addCreature(player2);
         castTerrifyingPresence(target);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, target, true)).isFalse();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, own, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(target, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(own, true)).isTrue();
     }
 
     @Test
@@ -146,7 +146,7 @@ class TerrifyingPresenceTest extends BaseCardTest {
         castTerrifyingPresence(target);
         Permanent laterCreature = addCreature(player2);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, laterCreature, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(laterCreature, true)).isTrue();
     }
 
     @Test
@@ -162,7 +162,7 @@ class TerrifyingPresenceTest extends BaseCardTest {
         gd.playerGraveyards.get(player1.getId()).add(target.getCard());
         harness.passBothPriorities();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, other, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(other, true)).isFalse();
         harness.assertInGraveyard(player1, "Terrifying Presence");
     }
 
@@ -175,7 +175,7 @@ class TerrifyingPresenceTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerGraveyards.get(player1.getId()).add(target.getCard());
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, other, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(other, true)).isTrue();
     }
 
     @Test
@@ -186,8 +186,8 @@ class TerrifyingPresenceTest extends BaseCardTest {
         castTerrifyingPresence(first);
         castTerrifyingPresence(second);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, first, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, second, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(first, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(second, true)).isTrue();
     }
 
     private void castTerrifyingPresence(Permanent target) {

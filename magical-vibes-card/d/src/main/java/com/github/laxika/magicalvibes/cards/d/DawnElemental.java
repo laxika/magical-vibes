@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 
@@ -9,6 +9,6 @@ import com.github.laxika.magicalvibes.model.Card;
 public class DawnElemental extends Card {
 
     public DawnElemental() {
-        addStaticEffect(PreventDamageToRecipientsEffect.to(Subjects.source()));
+        addStaticEffect(PreventDamageEffect.to(Subjects.source()));
     }
 }

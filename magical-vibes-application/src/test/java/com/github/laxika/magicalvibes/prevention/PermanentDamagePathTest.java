@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.prevention;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.cards.b.BloatedToad;
 import com.github.laxika.magicalvibes.cards.b.BurnTheImpure;
 import com.github.laxika.magicalvibes.cards.c.ChantOfVituGhazi;
@@ -24,7 +27,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TargetSpellDamagePreventionShield;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
@@ -58,25 +60,25 @@ class PermanentDamagePathTest extends BaseCardTest {
         @Test
         @DisplayName("Prevents an any-target spell's damage to a creature")
         void anyTargetSpell() {
-            Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
             shock(bears.getId());
 
             assertUndamaged(bears);
-            assertLogged("Shock's damage is prevented.");
+            assertLogged("Damage to Grizzly Bears is prevented.");
         }
 
         @Test
         @DisplayName("Prevents a target-creature spell's damage")
         void targetCreatureSpell() {
-            Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
             burnTheImpure(bears.getId());
 
             assertUndamaged(bears);
-            assertLogged("Burn the Impure's damage is prevented.");
+            assertLogged("Damage to Grizzly Bears is prevented.");
         }
     }
 
@@ -179,7 +181,7 @@ class PermanentDamagePathTest extends BaseCardTest {
         @Test
         @DisplayName("Prevents a creature's any-target ability damage without asking for an order")
         void anyTargetAbility() {
-            Prevention.add(gd, PreventDamageEffect.allByCreatures());
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentIsCreaturePredicate()));
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
 
@@ -192,7 +194,7 @@ class PermanentDamagePathTest extends BaseCardTest {
         @Test
         @DisplayName("Prevents a creature's target-creature ability damage without asking for an order")
         void targetCreatureAbility() {
-            Prevention.add(gd, PreventDamageEffect.allByCreatures());
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentIsCreaturePredicate()));
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Permanent paincaster = addCreatureReady(player1, new FerventPaincaster());
 
@@ -205,7 +207,7 @@ class PermanentDamagePathTest extends BaseCardTest {
         @Test
         @DisplayName("An opponent-only prevention still prevents an any-target ability's damage after its creature left")
         void opponentOnlyAnyTargetAfterSourceLeft() {
-            Prevention.addOnPlayer(gd, PreventDamageEffect.allByOpponentCreatures(), player2.getId());
+            Prevention.addOnPlayer(gd, PreventDamageEffect.dealtBy(new PermanentIsCreaturePredicate()).fromSourcesOpponentsControl(), player2.getId());
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
 
@@ -219,7 +221,7 @@ class PermanentDamagePathTest extends BaseCardTest {
         @Test
         @DisplayName("An opponent-only prevention still prevents a target-creature ability's damage after its creature left")
         void opponentOnlyTargetCreatureAfterSourceLeft() {
-            Prevention.addOnPlayer(gd, PreventDamageEffect.allByOpponentCreatures(), player2.getId());
+            Prevention.addOnPlayer(gd, PreventDamageEffect.dealtBy(new PermanentIsCreaturePredicate()).fromSourcesOpponentsControl(), player2.getId());
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Permanent paincaster = addCreatureReady(player1, new FerventPaincaster());
 
@@ -245,7 +247,7 @@ class PermanentDamagePathTest extends BaseCardTest {
             pyromancerPings(pyromancer, bears.getId());
 
             assertUndamaged(bears);
-            assertLogged("Prodigal Pyromancer's damage is prevented.");
+            assertLogged("Damage to Grizzly Bears is prevented.");
         }
 
         @Test
@@ -258,7 +260,7 @@ class PermanentDamagePathTest extends BaseCardTest {
             paincasterPings(paincaster, bears.getId());
 
             assertUndamaged(bears);
-            assertLogged("Fervent Paincaster's damage is prevented.");
+            assertLogged("Damage to Grizzly Bears is prevented.");
         }
     }
 
@@ -424,7 +426,7 @@ class PermanentDamagePathTest extends BaseCardTest {
         @Test
         @DisplayName("A red-source prevention and a shield: an any-target spell asks the creature's controller")
         void sourcePreventionAnyTarget() {
-            Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
             Permanent bears = shieldedBears();
 
             shock(bears.getId());
@@ -437,7 +439,7 @@ class PermanentDamagePathTest extends BaseCardTest {
         @Test
         @DisplayName("A red-source prevention and a shield: a target-creature spell asks the creature's controller")
         void sourcePreventionTargetCreature() {
-            Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
             Permanent bears = shieldedBears();
 
             burnTheImpure(bears.getId());
@@ -575,7 +577,7 @@ class PermanentDamagePathTest extends BaseCardTest {
         @DisplayName("A red-source prevention prevents an any-target spell's damage to a player")
         void sourcePrevention() {
             harness.setLife(player2, 20);
-            Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
 
             shock(player2.getId());
 
@@ -599,7 +601,7 @@ class PermanentDamagePathTest extends BaseCardTest {
         @DisplayName("A red-source prevention and the player's shield: the player orders them")
         void sourcePreventionAndShield() {
             harness.setLife(player2, 20);
-            Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
             gd.addPlayerDamagePreventionShield(player2.getId(), 5);
 
             shock(player2.getId());

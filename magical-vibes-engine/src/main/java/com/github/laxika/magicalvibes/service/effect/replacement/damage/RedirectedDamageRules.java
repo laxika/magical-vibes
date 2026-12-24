@@ -27,7 +27,7 @@ public final class RedirectedDamageRules {
     static final String TURN_REDIRECT_TO_CREATURE = "TurnRedirectToCreature";
 
     /** "Prevent N of that damage", "prevent all but 1 of it": each option named by the object with the effect. */
-    static final String STATIC_PARTIAL_PREVENTION = "StaticPartialPrevention";
+    static final String PARTIAL_PREVENTION = "PartialPrevention";
 
     private static final Set<String> SOURCE_SIDE_FAMILIES = Set.of(
             "GlobalDamageMultiplier", "SourceMultiplier", "SourceBonus", "AdditionalDamageBonus",
@@ -47,7 +47,7 @@ public final class RedirectedDamageRules {
      * Preventions whose option key names the one effect it is and that protect a player and their permanents alike, so
      * damage redirected between those is still damage the effect already affected.
      */
-    private static final Set<String> SHARED_PREVENTION_FAMILIES = Set.of(STATIC_PARTIAL_PREVENTION);
+    private static final Set<String> SHARED_PREVENTION_FAMILIES = Set.of(PARTIAL_PREVENTION);
 
     /** Shields against a source's next damage, whoever it is dealt to, each option named by the shield. */
     static final String NEXT_DAMAGE_SHIELD = "ChosenSourceNextDamageShield";

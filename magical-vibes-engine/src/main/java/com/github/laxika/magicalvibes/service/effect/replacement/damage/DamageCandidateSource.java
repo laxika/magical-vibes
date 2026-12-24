@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GlobalDamageMultiplyingEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventedAmount;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
@@ -96,6 +95,8 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
     /** Whether a rule is about each source's damage or about all the damage the recipient is dealt. */
     protected enum Scope {
         PER_SOURCE,
+        /** About one source's damage, once: which source's, when several deal damage at once, is the player's choice. */
+        ONE_SOURCE,
         /** About all of a recipient's combat damage, but about each source's part of other damage. */
         WHOLE_IN_COMBAT,
         WHOLE,
@@ -130,6 +131,11 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
         /** This rule, asked once about all the damage the recipient is dealt. */
         Rule<C> whole() {
             return new Rule<>(family, kind, pure, Scope.WHOLE, instances, label, transform, apply);
+        }
+
+        /** This rule, offered for each source's damage at the same time because it is used up by one. */
+        Rule<C> eachSourceOffered() {
+            return new Rule<>(family, kind, pure, Scope.ONE_SOURCE, instances, label, transform, apply);
         }
 
         /** This rule, asked once about all combat damage the recipient is dealt, and about each source's other damage. */
@@ -213,55 +219,6 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                         SaturatingMath.multiply(ctx.amount(), multiplier(multipliers.apply(ctx), instance).factor())),
                 (ctx, instance) -> new ApplyResult.Applied<>(ctx.event().withAmount(
                         SaturatingMath.multiply(ctx.amount(), multiplier(multipliers.apply(ctx), instance).factor()))));
-    }
-
-    /**
-     * The static preventions of this kind of recipient: one option for every effect that prevents all the damage, since
-     * nothing is left to choose between them, and one per effect that prevents part of each source's damage, so a second
-     * one still applies once a multiplier raised what the first left (CR 616.1f).
-     *
-     * @param allLabel    the label of the option that prevents all the damage
-     * @param preventions the effects that apply now
-     */
-    protected List<Rule<C>> staticPreventionRules(String allLabel,
-                                                  Function<C, List<StaticDamagePreventions.Applicable>> preventions) {
-        ReplacementOption.Kind prevention = ReplacementOption.Kind.PREVENTION;
-        return List.of(
-                new Rule<C>("StaticPrevention", prevention, true,
-                        ctx -> preventions.apply(ctx).stream().anyMatch(StaticDamagePreventions.Applicable::preventsAll)
-                                ? ONCE : List.of(),
-                        (ctx, instance) -> GameText.plain(allLabel),
-                        (ctx, instance) -> prevented(ctx),
-                        (ctx, instance) -> {
-                            logPrevented(ctx);
-                            return new ApplyResult.Applied<>(prevented(ctx));
-                        }),
-                new Rule<C>(RedirectedDamageRules.STATIC_PARTIAL_PREVENTION, prevention, true,
-                        ctx -> preventions.apply(ctx).stream().filter(found -> !found.preventsAll())
-                                .map(StaticDamagePreventions.Applicable::instance).toList(),
-                        (ctx, instance) -> partialLabel(find(preventions.apply(ctx), instance)),
-                        (ctx, instance) -> ctx.event().withAmount(
-                                ctx.amount() - find(preventions.apply(ctx), instance).prevented()),
-                        (ctx, instance) -> {
-                            int prevented = find(preventions.apply(ctx), instance).prevented();
-                            logPartPrevented(ctx, prevented);
-                            return new ApplyResult.Applied<>(ctx.event().withAmount(ctx.amount() - prevented));
-                        }));
-    }
-
-    private static StaticDamagePreventions.Applicable find(List<StaticDamagePreventions.Applicable> preventions,
-                                                           String instance) {
-        return preventions.stream().filter(found -> found.instance().equals(instance)).findFirst().orElseThrow();
-    }
-
-    private static GameText partialLabel(StaticDamagePreventions.Applicable prevention) {
-        String prevented = switch (prevention.amount()) {
-            case PreventedAmount.AllBut allBut -> "all but " + allBut.left() + " of";
-            case PreventedAmount.HalfRoundedUp ignored -> "half";
-            default -> prevention.prevented() + " of";
-        };
-        return GameText.builder().text("Prevent " + prevented + " the damage (").append(prevention.sourceName())
-                .text(")").build();
     }
 
     /**
@@ -440,7 +397,7 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
         for (Rule<C> rule : rules()) {
             if (!event.hasPortions()) {
                 collect(gameData, rule, event, "", options);
-            } else if (rule.scope() != Scope.PER_SOURCE
+            } else if (rule.scope() != Scope.PER_SOURCE && rule.scope() != Scope.ONE_SOURCE
                     && (event.combat() || rule.scope() != Scope.WHOLE_IN_COMBAT)) {
                 collect(gameData, rule, wholeView(gameData, event, rule), "", options);
             } else {
@@ -450,7 +407,7 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                         collect(gameData, rule, portionView(gameData, event, portion),
                                 PORTION_SEPARATOR + portion.sourceId(), options);
                     }
-                    if (options.size() > before) {
+                    if (options.size() > before && rule.scope() == Scope.PER_SOURCE) {
                         break;
                     }
                 }

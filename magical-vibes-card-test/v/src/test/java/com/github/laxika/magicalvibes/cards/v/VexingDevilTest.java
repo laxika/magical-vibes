@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.cards.v;
 
-import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.n.NecromancersMagemark;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -152,7 +153,7 @@ class VexingDevilTest extends BaseCardTest {
     @DisplayName("An opponent who chose the damage sacrifices the Devil even when the damage is prevented")
     void preventedDamageStillSacrificesTheDevil() {
         castAndResolveToChoice();
-        Prevention.addOnPlayer(gd, PreventDamageEffect.allToControllerAndCreatures(), player2.getId());
+        Prevention.addOnPlayer(gd, PreventDamageEffect.toYouAnd(Subjects.creaturesYouControl()), player2.getId());
 
         harness.handleMayAbilityChosen(player2, true);
 

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -20,9 +20,9 @@ public class SummonAlexander extends Card {
                 new PermanentControlledBySourceControllerPredicate()));
 
         addTrigger(Triggers.chapter(1),
-                PreventDamageEffect.allToControlledMatchingPermanents(creaturesYouControl));
+                PreventDamageEffect.to(Subjects.controlledBy(Subjects.you(), creaturesYouControl)));
         addTrigger(Triggers.chapter(2),
-                PreventDamageEffect.allToControlledMatchingPermanents(creaturesYouControl));
+                PreventDamageEffect.to(Subjects.controlledBy(Subjects.you(), creaturesYouControl)));
         addTrigger(Triggers.chapter(3), new TapPermanentsEffect(
                 Subjects.controlledBy(Subjects.eachPlayer(),
                         new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),

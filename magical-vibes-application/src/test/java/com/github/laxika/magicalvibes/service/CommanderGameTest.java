@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.rules.DepartureHistory;import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
-import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
@@ -144,7 +145,7 @@ class CommanderGameTest extends BaseCardTest {
         Card card = commander(); gd.playerCommandZones.get(player1.getId()).clear();
         Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
         permanent.setAttacking(true); permanent.setSummoningSick(false);
-        Prevention.add(gd, PreventDamageEffect.allCombatToPlayers());
+        Prevention.add(gd, PreventDamageEffect.to(Subjects.eachPlayer()).combatOnly());
         harness.resolveCombatDamage();
         assertThat(gd.commanderDamageReceived.getOrDefault(player2.getId(), Map.of()).getOrDefault(card.getId(), 0)).isZero();
     }

@@ -1,15 +1,15 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 @CardRegistration(set = "TSP", collectorNumber = "192")
 public class ChameleonBlur extends Card {
 
     public ChameleonBlur() {
-        addSpellEffect(PreventDamageEffect.allToPlayersFromMatchingSources(
-                new PermanentIsCreaturePredicate()));
+        addSpellEffect(PreventDamageEffect.to(Subjects.eachPlayer()).from(new PermanentIsCreaturePredicate()));
     }
 }

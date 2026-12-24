@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -11,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -46,7 +46,7 @@ public class GideonTheOathsworn extends Card {
                 List.of(
                         new AnimatePermanentsEffect(5, 5, List.of(CardSubtype.SOLDIER), Set.of(),
                                 CardColor.WHITE),
-                        PreventDamageEffect.allToSelf()),
+                        PreventDamageEffect.to(Subjects.source())),
                 "+2: Until end of turn, Gideon, the Oathsworn becomes a 5/5 white Soldier creature "
                         + "that's still a planeswalker. Prevent all damage that would be dealt to him this turn."));
 

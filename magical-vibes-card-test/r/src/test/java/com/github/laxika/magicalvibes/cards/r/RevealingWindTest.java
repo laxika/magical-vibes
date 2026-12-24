@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.r;
 
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.cards.g.GuardianShieldBearer;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -8,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -33,7 +33,7 @@ class RevealingWindTest extends BaseCardTest {
         harness.castFromHand(player1, new RevealingWind(), "{2}{G}");
         harness.passBothPriorities();
 
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
         assertThat(harness.getConn1().getMessagesContaining("REVEAL_PERMANENT")).hasSize(2);
         assertThat(harness.getConn2().getMessagesContaining("REVEAL_PERMANENT")).isEmpty();
     }

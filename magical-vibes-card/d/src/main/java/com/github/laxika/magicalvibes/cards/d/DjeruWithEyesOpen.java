@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -23,7 +23,7 @@ public class DjeruWithEyesOpen extends Card {
                         "Search your library for a planeswalker card?"));
 
         // "If a source would deal damage to a planeswalker you control, prevent 1 of that damage."
-        addStaticEffect(PreventDamageToRecipientsEffect.to(
+        addStaticEffect(PreventDamageEffect.to(
                 Subjects.controlledBy(Subjects.you(), new PermanentIsPlaneswalkerPredicate())).preventing(1));
     }
 }

@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -21,7 +21,7 @@ public class NewMasterOfArms extends Card {
 
     public NewMasterOfArms() {
         // Prevent all combat damage that would be dealt by blocking creatures that are tapped.
-        addStaticEffect(PreventDamageToRecipientsEffect.dealtBy(new PermanentAllOfPredicate(List.of(
+        addStaticEffect(PreventDamageEffect.dealtBy(new PermanentAllOfPredicate(List.of(
                 new PermanentIsBlockingPredicate(),
                 new PermanentIsTappedPredicate()
         ))).combatOnly());

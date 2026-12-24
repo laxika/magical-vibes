@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -12,7 +13,6 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -54,7 +54,7 @@ public class GideonChampionOfJustice extends Card {
                                 Duration.UNTIL_END_OF_TURN,
                                 null
                         ),
-                        PreventDamageEffect.allToSelf()
+                        PreventDamageEffect.to(Subjects.source())
                 ),
                 "0: Until end of turn, Gideon, Champion of Justice becomes an indestructible Human Soldier creature "
                         + "with power and toughness each equal to the number of loyalty counters on him. He's still "

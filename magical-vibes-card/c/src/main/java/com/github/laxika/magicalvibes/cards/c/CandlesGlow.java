@@ -1,16 +1,17 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventionRider;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
 
 @CardRegistration(set = "CHK", collectorNumber = "5")
 public class CandlesGlow extends Card {
 
     public CandlesGlow() {
-        addSpellEffect(PreventDamageEffect.nextToTargetAndGainLife(3));
+        addSpellEffect(PreventDamageEffect.nextToTarget(3).andThen(PreventionRider.YOU_GAIN_LIFE));
         addStaticEffect(new SpliceEffect(CardSubtype.ARCANE, "{1}{W}"));
     }
 }

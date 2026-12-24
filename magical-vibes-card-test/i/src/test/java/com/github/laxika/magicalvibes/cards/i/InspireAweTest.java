@@ -31,10 +31,10 @@ class InspireAweTest extends BaseCardTest {
 
         castInspireAwe();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, ordinaryCreature, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, enchantedCreature, true)).isFalse();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, enchantmentCreature, true)).isFalse();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, ordinaryCreature, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(ordinaryCreature, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(enchantedCreature, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(enchantmentCreature, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(ordinaryCreature, false)).isFalse();
     }
 
     @Test
@@ -43,13 +43,13 @@ class InspireAweTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new PheresBandBrawler());
         castInspireAwe();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, creature, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(creature, true)).isTrue();
 
         Permanent aura = attachAura(creature);
-        assertThat(gqs.isPreventedFromDealingDamage(gd, creature, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(creature, true)).isFalse();
 
         gd.playerBattlefields.get(player1.getId()).remove(aura);
-        assertThat(gqs.isPreventedFromDealingDamage(gd, creature, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(creature, true)).isTrue();
     }
 
     @Test
@@ -100,11 +100,11 @@ class InspireAweTest extends BaseCardTest {
         castInspireAwe();
         finishScry();
         Permanent creature = addCreatureReady(player2, new PheresBandBrawler());
-        assertThat(gqs.isPreventedFromDealingDamage(gd, creature, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(creature, true)).isTrue();
 
         attachAura(creature);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, creature, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(creature, true)).isFalse();
     }
 
     @Test
@@ -113,11 +113,11 @@ class InspireAweTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new PheresBandBrawler());
         castInspireAwe();
         finishScry();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, creature, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(creature, true)).isTrue();
 
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, creature, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(creature, true)).isFalse();
     }
 
     private void finishScry() {

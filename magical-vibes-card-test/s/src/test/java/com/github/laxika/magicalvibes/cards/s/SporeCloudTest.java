@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.cards.r.RiverMerfolk;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -9,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -36,7 +36,7 @@ class SporeCloudTest extends BaseCardTest {
         assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isEqualTo(1);
         assertThat(gd.nextUntapStepsSkipped(blocker.getId())).isEqualTo(1);
         assertThat(gd.nextUntapStepsSkipped(uninvolved.getId())).isZero();
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isTrue();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isTrue();
     }
 
     @Test
@@ -94,7 +94,7 @@ class SporeCloudTest extends BaseCardTest {
         assertThat(gd.nextUntapStepsSkipped(attacker.getId())).isZero();
 
         advanceToNextUpkeep(player2);
-        assertThat(gd.hasPrevention(PreventionScope.ALL_COMBAT)).isFalse();
+        assertThat(Prevention.allCombatDamagePrevented(gd)).isFalse();
         advanceToNextUpkeep(player1);
         assertThat(attacker.isTapped()).isFalse();
     }

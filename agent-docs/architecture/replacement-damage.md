@@ -95,10 +95,15 @@ Never give combat damage a result of its own in `CombatDamageService`: it only g
 Owner: `DamageSupport` (`finishPermanentDamage`, `finishPlayerDamage`, `dealCombatDamage`, `endCombatDamageEvent`), `CombatDamageService` (`finishCombatDamageStep`, `dealStepDamage`).
 Why: a rule about what damage does then holds for both kinds.
 
-### A static "prevent damage" is data a matcher judges
-A static prevention is one `PreventDamageToRecipientsEffect`: a `DamageMatch` (which damage) and a `PreventedAmount` (how much of it). Never add an effect class, a pool rule or a `GameQueryService` query for another combination of recipients, sources and combat/noncombat; add a field to `DamageMatch` only when no `PermanentSubject`, `PlayerSubject` or source filter can say it.
-Owner: `DamageMatcher` (judges the match as the damage would be dealt, CR 615.1), `StaticDamagePreventions` (finds the effects in force), `DamageCandidateSource.staticPreventionRules` (their options).
+### A "prevent damage" is data a matcher judges
+Every prevention, static or resolved, is one `PreventDamageEffect`: a `DamageMatch` (which damage), a `PreventedAmount` (how much of it) and a `PreventionRider` (what else it does). Never add an effect class, a pool rule, a flag on `GameData` or a `GameQueryService` query for another combination of recipients, sources and combat/noncombat; add a field to `DamageMatch` only when no `PermanentSubject`, `PlayerSubject` or source filter can say it.
+Owner: `PreventDamageEffectHandler` (floats a resolved one with what it named written in), `DamagePreventions` (finds the effects in force), `DamageMatcher` (judges the match as the damage would be dealt, CR 615.1), `DamagePreventionRules` (their options).
 Why: every such ability then works for players, permanents, combat, noncombat damage and last-known sources alike.
+
+### A prevention is an option of its own only when it can matter which applies
+All that prevent everything and do nothing else are one option. One that prevents a part, is used up, or has a rider is an option per effect; of floating ones that are equal in every way (`Applicable.interchangeableWith`) only the oldest is offered, so two activations of one card ask nothing.
+Owner: `DamagePreventionRules`.
+Why: `ReplacementOrderService` asks whenever several options that aren't pure are left.
 
 ### Which source's damage a limited shield prevents is chosen (CR 615.7)
 When a whole-event prevention prevents only part of several sources' damage, the event stays `undivided` until its chooser divided the prevented amount, one source at a time, before anything else applies.

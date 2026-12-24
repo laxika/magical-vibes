@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.cards.a.AjanisPridemate;
 import com.github.laxika.magicalvibes.cards.f.FungusSliver;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -20,7 +22,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -241,7 +242,7 @@ class SetDamageTest extends BaseCardTest {
         }
 
         private Permanent blueRedCreature() {
-            Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
+            Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
             Permanent dealer = addCreatureReady(player1, new ProdigalPyromancer());
             resolveFrom(dealer, null, BecomeColorsEffect.of(CardColor.BLUE, Subjects.source(), Duration.UNTIL_END_OF_TURN));
             return dealer;

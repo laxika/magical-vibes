@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -28,7 +28,7 @@ public class PalliationAccord extends Card {
                 null,
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.PALLIATION),
-                        PreventDamageEffect.nextToController(1)
+                        PreventDamageEffect.toYou().preventingNext(1)
                 ),
                 "Remove a palliation counter from this enchantment: Prevent the next 1 damage that would be dealt to you this turn."
         ));

@@ -28,8 +28,8 @@ class VineSnareTest extends BaseCardTest {
 
         castVineSnare();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, elemental, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(bears, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(elemental, true)).isTrue();
         harness.assertInGraveyard(player1, "Vine Snare");
     }
 
@@ -40,7 +40,7 @@ class VineSnareTest extends BaseCardTest {
 
         castVineSnare();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bears, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bears, false)).isFalse();
     }
 
     @Test
@@ -50,7 +50,7 @@ class VineSnareTest extends BaseCardTest {
 
         castVineSnare();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, avatar, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(avatar, true)).isFalse();
     }
 
     @Test

@@ -1,5 +1,13 @@
 package com.github.laxika.magicalvibes.testutil;
 
+import com.github.laxika.magicalvibes.model.effect.DamageMatch;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventedAmount;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentPredicate;
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.DamageLifeFloorEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -7,13 +15,12 @@ import com.github.laxika.magicalvibes.model.PlayerSourceDamagePrevention;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Puts floating damage-prevention effects (CR 615) in force for a test, and reads back whom they apply to, as the
@@ -40,29 +47,43 @@ public final class Prevention {
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, playerId, effect, playerId, duration));
     }
 
-    /** Puts {@code effect} in force on the permanent {@code permanentId} until end of turn. */
+    /** Puts {@code effect} in force until end of turn, its target the permanent {@code permanentId}. */
     public static void addOnPermanent(GameData gd, PreventDamageEffect effect, UUID permanentId) {
-        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, null, effect, permanentId,
-                Duration.UNTIL_END_OF_TURN));
+        DamageMatch damage = effect.damage();
+        DamageMatch named = damage.dealers() != null
+                ? damage.withDealersNamed(new PermanentIsSpecificPermanentPredicate(permanentId))
+                : damage.withRecipients(Subjects.named(permanentId), null);
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, null, effect.inForceAs(named),
+                permanentId, Duration.UNTIL_END_OF_TURN));
     }
 
-    /** The players the floating prevention effects of any of {@code scopes} name. */
-    public static Set<UUID> players(GameData gd, PreventionScope... scopes) {
+    private static Stream<PreventDamageEffect> allDamage(GameData gd, DamageMatch.DamageKind kind) {
+        return gd.shields(PreventDamageEffect.class).stream()
+                .filter(prevention -> prevention.amount() instanceof PreventedAmount.All
+                        && prevention.damage().damage() == kind);
+    }
+
+    /** Whether a "prevent all combat damage that would be dealt this turn" is in force. */
+    public static boolean allCombatDamagePrevented(GameData gd) {
+        DamageMatch allCombat = PreventDamageEffect.allCombat().damage();
+        return allDamage(gd, DamageMatch.DamageKind.COMBAT).anyMatch(prevention -> prevention.damage().equals(allCombat));
+    }
+
+    private static Set<UUID> dealers(GameData gd, DamageMatch.DamageKind kind) {
         Set<UUID> result = new HashSet<>();
-        gd.preventionEffects(scopes).forEach(fe -> {
-            if (fe.affectedPlayerId() != null) {
-                result.add(fe.affectedPlayerId());
+        allDamage(gd, kind).forEach(prevention -> {
+            if (prevention.damage().sources() instanceof PermanentIsSpecificPermanentPredicate(UUID permanentId)) {
+                result.add(permanentId);
             }
         });
         return result;
     }
 
-    /** The permanents the floating prevention effects of any of {@code scopes} with that combat flag name. */
-    public static Set<UUID> permanents(GameData gd, boolean combatOnly, PreventionScope... scopes) {
+    private static Set<UUID> recipients(GameData gd, DamageMatch.DamageKind kind) {
         Set<UUID> result = new HashSet<>();
-        gd.preventionEffects(scopes).forEach(fe -> {
-            if (fe.affectedPermanentId() != null && ((PreventDamageEffect) fe.effect()).combatOnly() == combatOnly) {
-                result.add(fe.affectedPermanentId());
+        allDamage(gd, kind).forEach(prevention -> {
+            if (prevention.damage().permanents() instanceof PermanentSubject.Named(UUID permanentId)) {
+                result.add(permanentId);
             }
         });
         return result;
@@ -95,37 +116,45 @@ public final class Prevention {
     /** The colors of every floating "prevent all damage from [colors] sources" effect. */
     public static Set<CardColor> sourceColors(GameData gd) {
         Set<CardColor> result = new HashSet<>();
-        gd.preventionEffects(PreventionScope.ALL_FROM_COLORS)
-                .forEach(fe -> result.addAll(((PreventDamageEffect) fe.effect()).sourceColors()));
+        allDamage(gd, DamageMatch.DamageKind.ALL).forEach(prevention -> {
+            if (prevention.damage().sources() instanceof PermanentColorInPredicate(Set<CardColor> colors)) {
+                result.addAll(colors);
+            }
+        });
         return result;
     }
 
-    /** The players all damage to which (and to their creatures or permanents) is prevented. */
+    /** The players all damage to which is prevented, whoever deals it. */
     public static Set<UUID> playersWithAllDamagePrevented(GameData gd) {
-        return players(gd, PreventionScope.ALL_TO_CONTROLLER_AND_PERMANENTS,
-                PreventionScope.ALL_TO_CONTROLLER_AND_CREATURES);
+        Set<UUID> result = new HashSet<>();
+        for (FloatingContinuousEffect floating : gd.shieldEffects(PreventDamageEffect.class)) {
+            PreventDamageEffect prevention = (PreventDamageEffect) floating.effect();
+            if (prevention.amount() instanceof PreventedAmount.All && prevention.damage().coversAnySource()
+                    && prevention.damage().damage() == DamageMatch.DamageKind.ALL
+                    && prevention.damage().players() instanceof PlayerSubject.You) {
+                result.add(floating.controllerId());
+            }
+        }
+        return result;
     }
 
     /** Permanents prevented from dealing damage this turn. */
     public static Set<UUID> preventedFromDealing(GameData gd) {
-        return permanents(gd, false, PreventionScope.ALL_BY_TARGET_CREATURES, PreventionScope.ALL_BY_PERMANENTS,
-                PreventionScope.ALL_BY_SELF);
+        return dealers(gd, DamageMatch.DamageKind.ALL);
     }
 
     /** Permanents prevented from dealing combat damage. */
     public static Set<UUID> preventedFromDealingCombat(GameData gd) {
-        return permanents(gd, true, PreventionScope.ALL_BY_TARGET_CREATURES, PreventionScope.ALL_BY_PERMANENTS,
-                PreventionScope.ALL_BY_SELF);
+        return dealers(gd, DamageMatch.DamageKind.COMBAT);
     }
 
     /** Permanents all damage to which is prevented this turn. */
     public static Set<UUID> allDamagePrevented(GameData gd) {
-        return permanents(gd, false, PreventionScope.ALL_TO_TARGET_CREATURES, PreventionScope.ALL_TO_SELF,
-                PreventionScope.ALL_TO_CONTROLLED_MATCHING_PERMANENTS_AT_RESOLUTION);
+        return recipients(gd, DamageMatch.DamageKind.ALL);
     }
 
     /** Permanents all combat damage to which is prevented. */
     public static Set<UUID> combatDamagePrevented(GameData gd) {
-        return permanents(gd, true, PreventionScope.ALL_TO_TARGET_CREATURES, PreventionScope.ALL_TO_SELF);
+        return recipients(gd, DamageMatch.DamageKind.COMBAT);
     }
 }

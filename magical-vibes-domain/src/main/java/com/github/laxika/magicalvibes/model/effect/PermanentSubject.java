@@ -346,11 +346,6 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
         public Named {
             Objects.requireNonNull(permanentId, "permanentId");
         }
-
-        @Override
-        public boolean needsStackEntry() {
-            return true;
-        }
     }
 
     /**

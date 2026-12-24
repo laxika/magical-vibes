@@ -51,8 +51,8 @@ class HornOfDeafeningTest extends BaseCardTest {
 
         activateHorn(target);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, target, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, target, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(target, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(target, false)).isFalse();
     }
 
     @Test
@@ -63,13 +63,13 @@ class HornOfDeafeningTest extends BaseCardTest {
 
         activateHorn(target);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, target, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(target, true)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, target, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(target, true)).isFalse();
     }
 
     @Test

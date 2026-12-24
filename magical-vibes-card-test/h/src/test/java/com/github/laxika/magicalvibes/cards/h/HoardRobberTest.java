@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.d.DireWolfProwler;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -72,7 +73,7 @@ class HoardRobberTest extends BaseCardTest {
     @DisplayName("Prevented combat damage does not create a Treasure")
     void doesNotTriggerWhenCombatDamageIsPrevented() {
         addReadyHoardRobber().setAttacking(true);
-        Prevention.add(gd, PreventDamageEffect.allCombatToPlayers());
+        Prevention.add(gd, PreventDamageEffect.to(Subjects.eachPlayer()).combatOnly());
 
         resolveCombat();
         resolveAllTriggers();

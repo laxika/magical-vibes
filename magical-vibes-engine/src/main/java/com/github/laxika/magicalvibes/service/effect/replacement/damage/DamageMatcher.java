@@ -9,6 +9,10 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.DamageMatch;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
@@ -31,10 +35,11 @@ public class DamageMatcher {
      * The ability a match belongs to.
      *
      * @param permanent    the permanent with it, or {@code null} for an emblem's or a plane's
+     * @param permanentId  that permanent's id, kept once a resolved effect's source left the battlefield, or {@code null}
      * @param card         the permanent's, plane's or emblem's card, or {@code null}
      * @param controllerId "you"
      */
-    public record Holder(Permanent permanent, Card card, UUID controllerId) {
+    public record Holder(Permanent permanent, UUID permanentId, Card card, UUID controllerId) {
     }
 
     /**
@@ -63,7 +68,7 @@ public class DamageMatcher {
                 && coversRecipient(gameData, holder, match, damage)
                 && coversSourceKind(match, damage)
                 && (!match.sourceOfChosenColor() || isOfChosenColor(holder, damage))
-                && (match.sourceControllers() == null || SubjectResolutionService.namesPlayer(holder.permanent(),
+                && (match.sourceControllers() == null || SubjectResolutionService.namesPlayer(gameData, holder.permanent(),
                 holder.controllerId(), damage.sourceControllerId(), match.sourceControllers()))
                 && relates(gameData, match.relation(), damage)
                 && coversSource(gameData, holder, match, damage);
@@ -71,7 +76,7 @@ public class DamageMatcher {
 
     private boolean coversRecipient(GameData gameData, Holder holder, DamageMatch match, Damage damage) {
         if (damage.permanent() == null) {
-            return match.players() != null && SubjectResolutionService.namesPlayer(holder.permanent(),
+            return match.players() != null && SubjectResolutionService.namesPlayer(gameData, holder.permanent(),
                     holder.controllerId(), damage.playerId(), match.players());
         }
         return match.permanents() != null && gameQueryService.staticSubjectNames(gameData, holder.permanent(),
@@ -121,16 +126,17 @@ public class DamageMatcher {
             return true;
         }
         if (damage.sourceCard() != null && damage.sourceCard().getType() == CardType.EMBLEM) {
-            // CR 114.3: an emblem has no characteristics but its abilities, so no source filter names it.
-            return false;
+            return matchesNoCharacteristics(match.sources());
         }
         FilterContext context = FilterContext.of(gameData).withSourceControllerId(holder.controllerId());
         if (holder.card() != null) {
             context = context.withSourceCardId(holder.card().getId());
         }
+        if (holder.permanentId() != null) {
+            context = context.withSourcePermanentId(holder.permanentId());
+        }
         if (holder.permanent() != null) {
-            context = context.withSourcePermanentId(holder.permanent().getId())
-                    .withSourcePermanentSnapshot(holder.permanent());
+            context = context.withSourcePermanentSnapshot(holder.permanent());
         }
         if (anotherObjectDealsEntryDamage(gameData, damage)) {
             // The entry's permanent isn't what deals the damage (Blazing Torch, granted to the creature it equips, deals
@@ -140,6 +146,19 @@ public class DamageMatcher {
         }
         return gameQueryService.matchesDamageSourcePredicate(gameData, damage.entry(), damage.sourceCard(),
                 damage.explicitSource(), match.sources(), context, context);
+    }
+
+    /**
+     * Whether {@code filter} matches an emblem, which has no characteristics but its abilities (CR 114.3): only what it
+     * is not ("non-Human sources") can say so.
+     */
+    private static boolean matchesNoCharacteristics(PermanentPredicate filter) {
+        return switch (filter) {
+            case PermanentNotPredicate not -> !matchesNoCharacteristics(not.predicate());
+            case PermanentAllOfPredicate all -> all.predicates().stream().allMatch(DamageMatcher::matchesNoCharacteristics);
+            case PermanentAnyOfPredicate any -> any.predicates().stream().anyMatch(DamageMatcher::matchesNoCharacteristics);
+            default -> false;
+        };
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
@@ -9,7 +10,6 @@ import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 
@@ -48,7 +48,7 @@ public class HedronFieldPurists extends Card {
         return new ConditionalEffect(new SourceCounterThreshold(level, CounterType.LEVEL), prevention(amount));
     }
 
-    private static PreventDamageToRecipientsEffect prevention(int amount) {
-        return PreventDamageToRecipientsEffect.toYouAnd(Subjects.creaturesYouControl()).preventing(amount);
+    private static PreventDamageEffect prevention(int amount) {
+        return PreventDamageEffect.toYouAnd(Subjects.creaturesYouControl()).preventing(amount);
     }
 }

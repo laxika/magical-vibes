@@ -42,9 +42,9 @@ class ArachnogenesisTestMarRegression extends BaseCardTest {
 
         castArachnogenesis(player1);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bear, true)).isTrue();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, spider, true)).isFalse();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bear, false)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bear, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(spider, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bear, false)).isFalse();
     }
 
     @Test
@@ -66,7 +66,7 @@ class ArachnogenesisTestMarRegression extends BaseCardTest {
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());
         castArachnogenesis(player1);
         assertThat(findPermanents(player1, "Spider")).isEmpty();
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bear, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(bear, true)).isTrue();
     }
 
     @Test
@@ -148,11 +148,11 @@ class ArachnogenesisTestMarRegression extends BaseCardTest {
     void preventionExpiresAfterTheTurn() {
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());
         castArachnogenesis(player1);
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bear, true)).isTrue();
+        assertThat(harness.isDamagePreventedFrom(bear, true)).isTrue();
 
         harness.passUntil(player1, TurnStep.UPKEEP);
 
-        assertThat(gqs.isPreventedFromDealingDamage(gd, bear, true)).isFalse();
+        assertThat(harness.isDamagePreventedFrom(bear, true)).isFalse();
     }
 
     private void castArachnogenesis(Player controller) {

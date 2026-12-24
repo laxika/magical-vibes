@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.r;
 
-import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.cards.f.FieldCreeper;
 import com.github.laxika.magicalvibes.cards.g.GalvanicBombardment;
 import com.github.laxika.magicalvibes.cards.h.HamletCaptain;
@@ -10,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.t.ThermoAlchemist;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -74,7 +74,7 @@ class RepelTheAbominableTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.hasPrevention(PreventionScope.ALL_FROM_NON_HUMAN_SOURCES)).isFalse();
+        assertThat(gd.hasShields(PreventDamageEffect.class)).isFalse();
     }
 
     @Test

@@ -85,16 +85,6 @@ public sealed interface ChoiceContext {
         }
     }
 
-
-    /** The affected player chooses one overlapping creature-damage prevention shield. */
-    record CreaturePreventionLifeGainChoice(int preventedDamage, List<UUID> shieldControllers)
-            implements ChoiceContext {
-        public CreaturePreventionLifeGainChoice {
-            shieldControllers = List.copyOf(shieldControllers);
-        }
-    }
-
-
     /** The resolving mutating spell's controller chooses its position in the merged creature. */
     record MutateOrderChoice(StackEntry entry) implements ChoiceContext {
         public MutateOrderChoice {
