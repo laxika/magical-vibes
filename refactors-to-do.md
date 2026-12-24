@@ -953,6 +953,13 @@ whether one change did it.
 
 ---
 
+## 109. A restarted turn is restored field by field with a list of names
+`GameData.restoreMutableStateFrom` walks `GameData`'s fields by reflection and keeps about 45 of them by name (`preservedDuringTurnRestart`), a
+string list nothing checks: a renamed or new field that must survive a restarted turn is silently rolled back. The reason could stand on the field, as
+`@InCopies` does for copies, with a test that every named field exists.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

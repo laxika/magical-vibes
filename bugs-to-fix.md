@@ -123,10 +123,3 @@ it; the handler reads the entry's controller. No ruling of the plane speaks of h
 
 `CurseOfLeechesTest.enchantedPlayerLosesLifeAndControllerGainsLifeOnUpkeep` expects a life total of 21 and gets 20: the upkeep
 ability seems not to resolve, or not to trigger. Not investigated. Check first whether the card or the test is wrong.
-
----
-
-## 683. ## refactors-to-do: a restarted turn is restored field by field with a list of names
-`GameData.restoreMutableStateFrom` walks `GameData`'s fields by reflection and keeps about 45 of them by name (`preservedDuringTurnRestart`), a
-string list nothing checks: a renamed or new field that must survive a restarted turn is silently rolled back. The reason could stand on the field, as
-`@InCopies` does for copies, with a test that every named field exists.
