@@ -4306,7 +4306,8 @@ public class SpellCastingService {
      * target, a chosen mode's target and the minimum and distinct targets, sorts the target list into optional target
      * groups, then checks the target groups, a flagbearer's redirection and a flash permission that depends on
      * the targets, and that the graveyard holds enough cards for the X or exact-count graveyard targets. An instant or
-     * sorcery whose graveyard targets the server picks asks for them here and stops the cast with {@link CastStoppedForGraveyardTargets}.
+     * sorcery whose graveyard targets the server picks asks for them here and stops the cast with
+     * {@link CastStoppedForGraveyardTargets}.
      *
      * @param targets the shaped targets, whose target list may be reordered into its groups and which records what
      *                the check learns
