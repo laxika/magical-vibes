@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.networking.model.CastInProgressView;
 import com.github.laxika.magicalvibes.networking.model.CombatDamageTargetView;
 import com.github.laxika.magicalvibes.networking.model.InteractionShape;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
+import com.github.laxika.magicalvibes.service.GameViewProjectionFactory;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
@@ -320,7 +321,7 @@ public class InteractionPromptProjectionRegistry {
         }
         Card physical = question.physicalCard(gameData);
         CardView card = physical == null ? null
-                : maySee(gameData, recipientId, physical) ? cardViewFactory.create(question.spell(gameData))
+                : maySee(gameData, recipientId, physical) ? cardView(gameData, question.spell(gameData))
                 : faceDownCardView(gameData, recipientId, physical);
         return new CastInProgressView(card, question.step(), question.cancellable());
     }
@@ -388,7 +389,7 @@ public class InteractionPromptProjectionRegistry {
                             : "Put cards on the top or bottom of " + library + ".";
         }
         return InteractionPromptMessage.scryOrder(
-                cardViews(interaction.cards()), prompt, interaction.toGraveyard(), interaction.scrycastCardIndices());
+                cardViews(gameData, interaction.cards()), prompt, interaction.toGraveyard(), interaction.scrycastCardIndices());
     }
 
     private InteractionPromptMessage projectLookedAtCardsDistribution(
@@ -428,19 +429,19 @@ public class InteractionPromptProjectionRegistry {
                     .append(i > 0 && last ? "and " : "").append("one ").append(placements.get(i))
                     .append(last ? "." : "");
         }
-        return InteractionPromptMessage.cardDistribution(cardViews(interaction.cards()), labels, prompt.toString());
+        return InteractionPromptMessage.cardDistribution(cardViews(gameData, interaction.cards()), labels, prompt.toString());
     }
 
     private InteractionPromptMessage projectLibraryReorder(
             GameData gameData, PendingInteraction.LibraryReorder interaction) {
         return InteractionPromptMessage.cardOrder(
-                cardViews(interaction.cards()), interaction.prompt());
+                cardViews(gameData, interaction.cards()), interaction.prompt());
     }
 
     private InteractionPromptMessage projectTargetPlayerHandOrderChoice(
             GameData gameData, PendingInteraction.TargetPlayerHandOrderChoice interaction) {
         return InteractionPromptMessage.cardOrder(
-                cardViews(interaction.cards()), interaction.prompt());
+                cardViews(gameData, interaction.cards()), interaction.prompt());
     }
 
     private InteractionPromptMessage projectPlanarCardChoice(
@@ -449,7 +450,7 @@ public class InteractionPromptProjectionRegistry {
                 .collect(Collectors.toMap(Card::getId, Function.identity(), (left, right) -> left));
         List<CardView> cardViews = interaction.validPlaneCardIds().stream()
                 .map(cardsById::get)
-                .map(cardViewFactory::create)
+                .map(card -> cardView(gameData, card))
                 .toList();
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validPlaneCardIds()), cardViews, 1, interaction.prompt());
@@ -464,27 +465,27 @@ public class InteractionPromptProjectionRegistry {
     private InteractionPromptMessage projectSpellbookDraftChoice(
             GameData gameData, PendingInteraction.SpellbookDraftChoice interaction, UUID recipientId) {
         return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(interaction.cards()), 1,
+                interaction.validCardIds(), cardViews(gameData, interaction.cards()), 1,
                 "Choose a card from " + interaction.sourceCardName().renderFor(recipientId) + "'s spellbook.");
     }
 
     private InteractionPromptMessage projectSpellbookDraftToExileChoice(
             GameData gameData, PendingInteraction.SpellbookDraftToExileChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(interaction.cards()), 1,
+                interaction.validCardIds(), cardViews(gameData, interaction.cards()), 1,
                 "Choose a card from " + interaction.sourceCardName() + "'s spellbook.");
     }
 
     private InteractionPromptMessage projectRevealedMatchingHandCardChoice(
             GameData gameData, PendingInteraction.RevealedMatchingHandCardChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(interaction.cards()), 1, interaction.prompt());
+                interaction.validCardIds(), cardViews(gameData, interaction.cards()), 1, interaction.prompt());
     }
 
     private InteractionPromptMessage projectStingingStudyCommanderChoice(
             GameData gameData, PendingInteraction.StingingStudyCommanderChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(interaction.commanders()), 1,
+                interaction.validCardIds(), cardViews(gameData, interaction.commanders()), 1,
                 "Choose a commander to determine X for Stinging Study.");
     }
 
@@ -592,7 +593,7 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.HeistCardChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()),
-                cardViews(interaction.cards()),
+                cardViews(gameData, interaction.cards()),
                 1,
                 "Choose one nonland card to exile face down and cast for as long as it remains exiled.");
     }
@@ -601,7 +602,7 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.LudevicCopyChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()),
-                cardViews(interaction.cards()),
+                cardViews(gameData, interaction.cards()),
                 1,
                 "Choose a creature card exiled with Ludevic to copy.");
     }
@@ -620,7 +621,7 @@ public class InteractionPromptProjectionRegistry {
         List<CardView> cards = gameData.stack.stream()
                 .filter(entry -> interaction.validCardIds().contains(entry.getCard().getId()))
                 .map(StackEntry::getCard)
-                .map(cardViewFactory::create)
+                .map(card -> cardView(gameData, card))
                 .toList();
         return InteractionPromptMessage.multiCardPick(
                 interaction.validCardIds(), cards, 1,
@@ -708,7 +709,7 @@ public class InteractionPromptProjectionRegistry {
         List<Card> hand = gameData.playerHands.get(interaction.playerId());
         List<CardView> cardViews = hand == null ? List.of() : hand.stream()
                 .filter(card -> interaction.validCardIds().contains(card.getId()))
-                .map(cardViewFactory::create)
+                .map(card -> cardView(gameData, card))
                 .toList();
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()), cardViews,
@@ -732,7 +733,7 @@ public class InteractionPromptProjectionRegistry {
         List<Card> hand = gameData.playerHands.get(interaction.playerId());
         List<CardView> cardViews = hand == null ? List.of() : hand.stream()
                 .filter(card -> interaction.validCardIds().contains(card.getId()))
-                .map(cardViewFactory::create)
+                .map(card -> cardView(gameData, card))
                 .toList();
         if (interaction.duplicateManaValueRevealContext() != null) {
             return InteractionPromptMessage.multiCardPick(
@@ -758,7 +759,7 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.DoomsdayChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()),
-                cardViews(interaction.pool()),
+                cardViews(gameData, interaction.pool()),
                 interaction.maxCount(),
                 "Choose up to five cards from your library and graveyard to put on top of your "
                         + "library. The rest are exiled.");
@@ -790,7 +791,7 @@ public class InteractionPromptProjectionRegistry {
                 : String.join(", ", sources.subList(0, sources.size() - 1)) + ", or " + sources.getLast();
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()),
-                cardViews(interaction.pool()),
+                cardViews(gameData, interaction.pool()),
                 1,
                 (interaction.optional() ? "You may choose a " : "Choose a ") + interaction.cardLabel() + " from "
                         + source + " to put " + (toBattlefield ? "onto the battlefield." : "into your hand."));
@@ -821,7 +822,7 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.SearchLibraryToTopChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()),
-                cardViews(interaction.pool()),
+                cardViews(gameData, interaction.pool()),
                 interaction.maximumSelectionCount(),
                 interaction.requiredCount() < 0
                         ? "Choose " + (interaction.maximumSelectionCount() < interaction.pool().size()
@@ -835,7 +836,7 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.IntuitionSearchChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()),
-                cardViews(interaction.pool()),
+                cardViews(gameData, interaction.pool()),
                 interaction.count(),
                 "Search your library" + (interaction.graveyardCardIds().isEmpty() ? "" : " and graveyard")
                         + " for " + (interaction.upTo() ? "up to " : interaction.requireDifferentNames()
@@ -849,7 +850,7 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.TurtlesForeverSearchChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()),
-                cardViews(interaction.pool()),
+                cardViews(gameData, interaction.pool()),
                 4,
                 "Choose up to four legendary creature cards with different names from your library "
                         + "and outside the game to reveal.");
@@ -859,7 +860,7 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.TurtlesForeverOpponentChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()),
-                cardViews(interaction.cards()),
+                cardViews(gameData, interaction.cards()),
                 2,
                 "Choose two cards to put into "
                         + gameData.playerIdToName.get(interaction.controllerId())
@@ -870,7 +871,7 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.VerdantMasterySearchChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()),
-                cardViews(interaction.pool()),
+                cardViews(gameData, interaction.pool()),
                 Math.min(4, interaction.pool().size()),
                 "Choose up to four basic land cards to reveal for Verdant Mastery.");
     }
@@ -880,13 +881,13 @@ public class InteractionPromptProjectionRegistry {
         if (interaction.chooseForOpponent()) {
             return InteractionPromptMessage.multiCardPick(
                     new ArrayList<>(interaction.validCardIds()),
-                    cardViews(interaction.cards()),
+                    cardViews(gameData, interaction.cards()),
                     1,
                     "Choose one basic land card to put onto the battlefield tapped under an opponent's control.");
         }
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()),
-                cardViews(interaction.cards()),
+                cardViews(gameData, interaction.cards()),
                 2,
                 "Choose two basic land cards to put onto the battlefield tapped under your control.");
     }
@@ -895,7 +896,7 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.PermanentAuctionChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
                 interaction.validCardIds(),
-                cardViews(interaction.pool()),
+                cardViews(gameData, interaction.pool()),
                 1,
                 "Choose one of the auctioned cards to put onto the battlefield tapped under "
                         + "your control.");
@@ -970,7 +971,7 @@ public class InteractionPromptProjectionRegistry {
             }
             for (List<Card> zone : shown) {
                 for (Card card : zone) {
-                    searchedViews.add(cardViewFactory.create(card));
+                    searchedViews.add(cardView(gameData, card));
                     pickableIds.add(interaction.validCardIds().contains(card.getId()) ? card.getId() : null);
                 }
             }
@@ -978,15 +979,15 @@ public class InteractionPromptProjectionRegistry {
         }
         List<CardView> cardViews = new ArrayList<>();
         addMatchingCardViews(
-                cardViews,
+                gameData, cardViews,
                 gameData.playerHands.getOrDefault(targetPlayerId, List.of()),
                 interaction.validCardIds());
         addMatchingCardViews(
-                cardViews,
+                gameData, cardViews,
                 gameData.playerGraveyards.getOrDefault(targetPlayerId, List.of()),
                 interaction.validCardIds());
         addMatchingCardViews(
-                cardViews,
+                gameData, cardViews,
                 gameData.playerDecks.getOrDefault(targetPlayerId, List.of()),
                 interaction.validCardIds());
         return InteractionPromptMessage.multiCardPick(
@@ -998,11 +999,11 @@ public class InteractionPromptProjectionRegistry {
         List<Card> hand = gameData.playerHands.get(interaction.playerId());
         List<CardView> cardViews = hand == null ? List.of() : hand.stream()
                 .filter(card -> interaction.validCardIds().contains(card.getId()))
-                .map(cardViewFactory::create)
+                .map(card -> cardView(gameData, card))
                 .toList();
         if (interaction.includeGraveyard()) {
             cardViews = new ArrayList<>(cardViews);
-            addMatchingCardViews(cardViews,
+            addMatchingCardViews(gameData, cardViews,
                     gameData.playerGraveyards.getOrDefault(interaction.playerId(), List.of()),
                     interaction.validCardIds());
         }
@@ -1019,10 +1020,10 @@ public class InteractionPromptProjectionRegistry {
     private InteractionPromptMessage projectPutCardFromHandOrGraveyardChoice(
             GameData gameData, PendingInteraction.PutCardFromHandOrGraveyardChoice interaction) {
         List<CardView> cardViews = new ArrayList<>();
-        addMatchingCardViews(cardViews,
+        addMatchingCardViews(gameData, cardViews,
                 gameData.playerHands.getOrDefault(interaction.playerId(), List.of()),
                 interaction.validCardIds());
-        addMatchingCardViews(cardViews,
+        addMatchingCardViews(gameData, cardViews,
                 gameData.playerGraveyards.getOrDefault(interaction.playerId(), List.of()),
                 interaction.validCardIds());
         return InteractionPromptMessage.multiCardPick(
@@ -1040,10 +1041,10 @@ public class InteractionPromptProjectionRegistry {
     private InteractionPromptMessage projectWerewhatOnEnterChoice(
             GameData gameData, PendingInteraction.WerewhatOnEnterChoice interaction) {
         List<CardView> cardViews = new ArrayList<>();
-        addMatchingCardViews(cardViews,
+        addMatchingCardViews(gameData, cardViews,
                 gameData.playerHands.getOrDefault(interaction.playerId(), List.of()),
                 interaction.validCardIds());
-        addMatchingCardViews(cardViews,
+        addMatchingCardViews(gameData, cardViews,
                 gameData.playerGraveyards.getOrDefault(interaction.playerId(), List.of()),
                 interaction.validCardIds());
         return InteractionPromptMessage.multiCardPick(
@@ -1055,9 +1056,9 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice interaction) {
         UUID targetPlayerId = interaction.targetPlayerId();
         List<CardView> cardViews = new ArrayList<>();
-        addMatchingCardViews(cardViews,
+        addMatchingCardViews(gameData, cardViews,
                 gameData.playerHands.getOrDefault(targetPlayerId, List.of()), interaction.validCardIds());
-        addMatchingCardViews(cardViews,
+        addMatchingCardViews(gameData, cardViews,
                 gameData.playerGraveyards.getOrDefault(targetPlayerId, List.of()), interaction.validCardIds());
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()), cardViews, 1,
@@ -1068,10 +1069,10 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.ArtifactPermanentOrGraveyardCardChoice interaction) {
         UUID playerId = interaction.playerId();
         List<CardView> cardViews = new ArrayList<>();
-        addMatchingCardViews(cardViews,
+        addMatchingCardViews(gameData, cardViews,
                 gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                         .map(Permanent::getCard).toList(), interaction.validCardIds());
-        addMatchingCardViews(cardViews,
+        addMatchingCardViews(gameData, cardViews,
                 gameData.playerGraveyards.getOrDefault(playerId, List.of()), interaction.validCardIds());
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()), cardViews, 1, interaction.prompt());
@@ -1081,10 +1082,10 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.BeholdChoice interaction) {
         UUID playerId = interaction.playerId();
         List<CardView> cardViews = new ArrayList<>();
-        addMatchingCardViews(cardViews,
+        addMatchingCardViews(gameData, cardViews,
                 gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                         .map(Permanent::getCard).toList(), interaction.validCardIds());
-        addMatchingCardViews(cardViews,
+        addMatchingCardViews(gameData, cardViews,
                 gameData.playerHands.getOrDefault(playerId, List.of()), interaction.validCardIds());
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()), cardViews, 1, interaction.prompt());
@@ -1094,10 +1095,10 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.PerpetualCreatureCardOrPermanentChoice interaction) {
         UUID playerId = interaction.playerId();
         List<CardView> cardViews = new ArrayList<>();
-        addMatchingCardViews(cardViews,
+        addMatchingCardViews(gameData, cardViews,
                 gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                         .map(Permanent::getCard).toList(), interaction.validCardIds());
-        addMatchingCardViews(cardViews,
+        addMatchingCardViews(gameData, cardViews,
                 gameData.playerHands.getOrDefault(playerId, List.of()), interaction.validCardIds());
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()), cardViews, 1, 1, interaction.prompt());
@@ -1109,12 +1110,12 @@ public class InteractionPromptProjectionRegistry {
         List<CardView> cardViews = new ArrayList<>();
         List<Card> battlefieldCards = new ArrayList<>();
         gameData.forEachPermanent((owner, permanent) -> battlefieldCards.add(permanent.getCard()));
-        addMatchingCardViews(cardViews, battlefieldCards, interaction.validCardIds());
-        addMatchingCardViews(cardViews,
+        addMatchingCardViews(gameData, cardViews, battlefieldCards, interaction.validCardIds());
+        addMatchingCardViews(gameData, cardViews,
                 gameData.playerGraveyards.getOrDefault(playerId, List.of()), interaction.validCardIds());
-        addMatchingCardViews(cardViews,
+        addMatchingCardViews(gameData, cardViews,
                 gameData.playerHands.getOrDefault(playerId, List.of()), interaction.validCardIds());
-        addMatchingCardViews(cardViews,
+        addMatchingCardViews(gameData, cardViews,
                 gameData.playerDecks.getOrDefault(playerId, List.of()), interaction.validCardIds());
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()), cardViews, interaction.maxCount(),
@@ -1129,7 +1130,7 @@ public class InteractionPromptProjectionRegistry {
     private InteractionPromptMessage projectReturnAurasFromGraveyardChoice(
             GameData gameData, PendingInteraction.ReturnAurasFromGraveyardChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(interaction.cards()), interaction.validCardIds().size(),
+                interaction.validCardIds(), cardViews(gameData, interaction.cards()), interaction.validCardIds().size(),
                 "Choose any number of Auras to return attached to creatures you control.");
     }
 
@@ -1142,7 +1143,7 @@ public class InteractionPromptProjectionRegistry {
         List<Card> cards = cardsByIds(gameData, interaction.validCardIds(), recipientId);
         return InteractionPromptMessage.multiPermanentPick(
                 new ArrayList<>(interaction.validIds()), new ArrayList<>(interaction.validPlayerIds()),
-                new ArrayList<>(interaction.validCardIds()), cardViews(cards),
+                new ArrayList<>(interaction.validCardIds()), cardViews(gameData, cards),
                 interaction.maxCount(), interaction.prompt().renderFor(recipientId));
     }
 
@@ -1165,7 +1166,7 @@ public class InteractionPromptProjectionRegistry {
                 .filter(card -> interaction.validCardIds().contains(card.getId()))
                 .toList();
         return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews(commandZone), 1, interaction.prompt());
+                new ArrayList<>(interaction.validCardIds()), cardViews(gameData, commandZone), 1, interaction.prompt());
     }
 
     private InteractionPromptMessage projectRemoveTimeCounterCostChoice(
@@ -1178,7 +1179,7 @@ public class InteractionPromptProjectionRegistry {
                         com.github.laxika.magicalvibes.model.CounterType.TIME) > 0)
                 .map(Permanent::getCard)
                 .toList();
-        addMatchingCardViews(cardViews, battlefieldCards, interaction.validCardIds());
+        addMatchingCardViews(gameData, cardViews, battlefieldCards, interaction.validCardIds());
         synchronized (gameData.exiledCards) {
             gameData.exiledCards.stream()
                     .filter(entry -> interaction.playerId().equals(entry.ownerId()))
@@ -1225,7 +1226,7 @@ public class InteractionPromptProjectionRegistry {
     private InteractionPromptMessage projectRevealedHandChoice(
             GameData gameData, PendingInteraction.RevealedHandChoice interaction) {
         List<CardView> cardViews =
-                cardViews(gameData.playerHands.getOrDefault(interaction.targetPlayerId(), List.of()));
+                cardViews(gameData, gameData.playerHands.getOrDefault(interaction.targetPlayerId(), List.of()));
         return InteractionPromptMessage.cardIndexPick(
                 cardViews,
                 interaction.validIndices(),
@@ -1236,14 +1237,14 @@ public class InteractionPromptProjectionRegistry {
     private InteractionPromptMessage projectWordOfCommandCardChoice(
             GameData gameData, PendingInteraction.WordOfCommandCardChoice interaction) {
         return InteractionPromptMessage.cardIndexPick(
-                cardViews(gameData.playerHands.getOrDefault(interaction.targetPlayerId(), List.of())),
+                cardViews(gameData, gameData.playerHands.getOrDefault(interaction.targetPlayerId(), List.of())),
                 interaction.validIndices(), interaction.prompt(), false);
     }
 
     private InteractionPromptMessage projectAlternatingHandExileChoice(
             GameData gameData, PendingInteraction.AlternatingHandExileChoice interaction) {
         List<CardView> cardViews =
-                cardViews(gameData.playerHands.getOrDefault(interaction.targetPlayerId(), List.of()));
+                cardViews(gameData, gameData.playerHands.getOrDefault(interaction.targetPlayerId(), List.of()));
         boolean choosingOwnHand = interaction.decidingPlayerId().equals(interaction.targetPlayerId());
         String prompt = choosingOwnHand
                 ? "Exile a card from your hand (you will return the cards you exile this way)."
@@ -1260,14 +1261,14 @@ public class InteractionPromptProjectionRegistry {
                 gameData.playerHands.getOrDefault(interaction.targetPlayerId(), List.of());
         List<CardView> cardViews;
         if (interaction.revealStage()) {
-            cardViews = cardViews(targetHand);
+            cardViews = cardViews(gameData, targetHand);
         } else {
             Map<UUID, Card> handById = targetHand.stream()
                     .collect(Collectors.toMap(Card::getId, Function.identity(), (left, right) -> left));
             cardViews = interaction.revealedCardIds().stream()
                     .map(handById::get)
                     .filter(java.util.Objects::nonNull)
-                    .map(cardViewFactory::create)
+                    .map(card -> cardView(gameData, card))
                     .toList();
         }
         return InteractionPromptMessage.cardIndexPick(
@@ -1298,7 +1299,7 @@ public class InteractionPromptProjectionRegistry {
                 .anyMatch(graveyard -> graveyard.stream().anyMatch(c -> c.getId().equals(card.getId())));
         boolean exiledInView = gameData.findExiledCard(card.getId()) != null && maySee(gameData, viewerId, card);
         return inSomeGraveyard || exiledInView
-                ? cardViewFactory.create(card)
+                ? cardView(gameData, card)
                 : faceDownCardView(gameData, viewerId, card);
     }
 
@@ -1311,7 +1312,7 @@ public class InteractionPromptProjectionRegistry {
     private InteractionPromptMessage projectActivatedAbilityGraveyardExileCostChoice(
             GameData gameData, PendingInteraction.ActivatedAbilityGraveyardExileCostChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(interaction.cards()), interaction.minimumCards(),
+                interaction.validCardIds(), cardViews(gameData, interaction.cards()), interaction.minimumCards(),
                 interaction.maximumCards(), interaction.prompt());
     }
 
@@ -1319,14 +1320,14 @@ public class InteractionPromptProjectionRegistry {
     private InteractionPromptMessage projectCraftMaterialChoice(
             GameData gameData, PendingInteraction.CraftMaterialChoice interaction, UUID recipientId) {
         return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(interaction.cards()), interaction.minimumCards(),
+                interaction.validCardIds(), cardViews(gameData, interaction.cards()), interaction.minimumCards(),
                 interaction.maximumCards(), renderFor(interaction.prompt(), recipientId));
     }
 
     private InteractionPromptMessage projectActivatedAbilityGraveyardLibraryCostChoice(
             GameData gameData, PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(interaction.cards()), interaction.cards().size(), interaction.prompt());
+                interaction.validCardIds(), cardViews(gameData, interaction.cards()), interaction.cards().size(), interaction.prompt());
     }
 
     private InteractionPromptMessage projectHandChoice(
@@ -1338,7 +1339,7 @@ public class InteractionPromptProjectionRegistry {
     private InteractionPromptMessage projectPerpetualHandOrGraveyardCardChoice(
             GameData gameData, PendingInteraction.PerpetualHandOrGraveyardCardChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews(interaction.cards()), 1, 1,
+                new ArrayList<>(interaction.validCardIds()), cardViews(gameData, interaction.cards()), 1, 1,
                 interaction.prompt());
     }
 
@@ -1359,7 +1360,7 @@ public class InteractionPromptProjectionRegistry {
         }
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()),
-                cardViews(interaction.cards()),
+                cardViews(gameData, interaction.cards()),
                 interaction.maxCount(),
                 prompt);
     }
@@ -1416,7 +1417,7 @@ public class InteractionPromptProjectionRegistry {
                 .toList();
         List<CardView> cardViews = validIds.stream()
                 .map(handById::get)
-                .map(cardViewFactory::create)
+                .map(card -> cardView(gameData, card))
                 .toList();
         return InteractionPromptMessage.multiCardPick(
                 validIds,
@@ -1434,7 +1435,7 @@ public class InteractionPromptProjectionRegistry {
         }
         Map<UUID, Card> cardsById = interaction.allCards().stream()
                 .collect(Collectors.toMap(Card::getId, Function.identity(), (left, right) -> left));
-        List<CardView> cardViews = cardViews(interaction.allCards());
+        List<CardView> cardViews = cardViews(gameData, interaction.allCards());
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()),
                 cardViews,
@@ -1445,7 +1446,7 @@ public class InteractionPromptProjectionRegistry {
     private InteractionPromptMessage projectSpellbookCardChoice(
             GameData gameData, PendingInteraction.SpellbookCardChoice interaction, UUID recipientId) {
         return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews(interaction.cards()),
+                new ArrayList<>(interaction.validCardIds()), cardViews(gameData, interaction.cards()),
                 interaction.minCount(), interaction.maxCount(),
                 interaction.prompt().renderFor(recipientId));
     }
@@ -1453,7 +1454,7 @@ public class InteractionPromptProjectionRegistry {
     private InteractionPromptMessage projectApplejackToyChoice(
             GameData gameData, PendingInteraction.ApplejackToyChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews(interaction.toys()), 1,
+                new ArrayList<>(interaction.validCardIds()), cardViews(gameData, interaction.toys()), 1,
                 "Choose a toy.");
     }
 
@@ -1468,7 +1469,7 @@ public class InteractionPromptProjectionRegistry {
             lookedAt.stream().filter(card -> !offered.contains(card)).forEach(shown::add);
         }
         return InteractionPromptMessage.libraryIndexPick(
-                cardViews(shown), offered.size(),
+                cardViews(gameData, shown), offered.size(),
                 renderFor(interaction.messagePrompt(), recipientId),
                 interaction.messageCanFailToFind());
     }
@@ -1480,7 +1481,7 @@ public class InteractionPromptProjectionRegistry {
             cardDescription += " card";
         }
         return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews(interaction.cards()), 1,
+                new ArrayList<>(interaction.validCardIds()), cardViews(gameData, interaction.cards()), 1,
                 "You may reveal a " + cardDescription
                         + " you own from outside the game to exchange with a card in your hand.");
     }
@@ -1557,9 +1558,11 @@ public class InteractionPromptProjectionRegistry {
                     .or(() -> spellCastThisTurnGone(gameData, id))
                     .or(() -> Optional.ofNullable(gameData.findFaceUpCommandZoneObject(id))
                             .map(GameData.CommandZoneObject::card))
+                    // A spell cast this turn may be a hidden card by now, whose later changes aren't public.
+                    .map(card -> GameViewProjectionFactory.withPublicCharacteristics(gameData, card,
+                            cardViewFactory.create(card)))
                     // A further cast of a card already cast this turn, and a scheme, have an id of their own.
-                    .ifPresent(card -> cards.add(card.getId().equals(id) ? cardViewFactory.create(card)
-                            : cardViewFactory.create(card).toBuilder().id(id).build()));
+                    .ifPresent(view -> cards.add(view.id().equals(id) ? view : view.toBuilder().id(id).build()));
         }
         return InteractionPromptMessage.permanentPick(
                 shownIds, cards, interaction.validPlayerIds(),
@@ -1630,7 +1633,7 @@ public class InteractionPromptProjectionRegistry {
     private InteractionPromptMessage projectLimDulsVaultOrderChoice(
             GameData gameData, PendingInteraction.LimDulsVaultOrderChoice interaction) {
         return InteractionPromptMessage.cardOrder(
-                cardViews(interaction.cards()),
+                cardViews(gameData, interaction.cards()),
                 interaction.toBottom()
                         ? "Put these cards on the bottom of your library in any order"
                         : "Put these cards on top of your library in any order");
@@ -1750,7 +1753,7 @@ public class InteractionPromptProjectionRegistry {
     /** {@code card} as {@code viewerId} may see it, if it is in exile face down without its characteristics. */
     private CardView exiledCardView(GameData gameData, UUID viewerId, Card card) {
         return maySee(gameData, viewerId, card)
-                ? cardViewFactory.create(card)
+                ? cardView(gameData, card)
                 : faceDownCardView(gameData, viewerId, card);
     }
 
@@ -1767,8 +1770,16 @@ public class InteractionPromptProjectionRegistry {
         return exiled == null || !exiled.faceDown() || FaceDownVisibility.mayLookAtExiledCard(gameData, card.getId(), viewerId);
     }
 
-    private List<CardView> cardViews(List<Card> cards) {
-        return cards.stream().map(cardViewFactory::create).toList();
+    private List<CardView> cardViews(GameData gameData, List<Card> cards) {
+        return cards.stream().map(card -> cardView(gameData, card)).toList();
+    }
+
+    /**
+     * {@code card} as it is in the game, with its perpetual changes and the color chosen for it as a commander. Every
+     * card a prompt shows its reader goes through here; a card they may not look at gets {@link #faceDownCardView}.
+     */
+    private CardView cardView(GameData gameData, Card card) {
+        return GameViewProjectionFactory.withPerpetualCharacteristics(gameData, card, cardViewFactory.create(card));
     }
 
     /**
@@ -1792,10 +1803,10 @@ public class InteractionPromptProjectionRegistry {
     }
 
     private void addMatchingCardViews(
-            List<CardView> target, List<Card> cards, List<UUID> validCardIds) {
+            GameData gameData, List<CardView> target, List<Card> cards, List<UUID> validCardIds) {
         cards.stream()
                 .filter(card -> validCardIds.contains(card.getId()))
-                .map(cardViewFactory::create)
+                .map(card -> cardView(gameData, card))
                 .forEach(target::add);
     }
 

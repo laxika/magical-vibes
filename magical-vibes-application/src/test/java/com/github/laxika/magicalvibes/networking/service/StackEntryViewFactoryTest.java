@@ -103,7 +103,7 @@ class StackEntryViewFactoryTest extends BaseCardTest {
         dealDamageTo(hulk);
 
         StackEntry trigger = gd.stack.getLast();
-        CardView card = factory.create(trigger, List.of(), hulk).card();
+        CardView card = factory.create(trigger, List.of(), hulk, (shown, view) -> view).card();
         assertThat(card.name()).isEqualTo("The Incredible Hulk");
         assertThat(card.backFaceUp()).isTrue();
     }
@@ -130,7 +130,7 @@ class StackEntryViewFactoryTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, 1, null);
 
-        CardView card = factory.create(gd.stack.getLast(), List.of(), bruce).card();
+        CardView card = factory.create(gd.stack.getLast(), List.of(), bruce, (shown, view) -> view).card();
         assertThat(card.name()).isEqualTo("Bruce Banner");
         assertThat(card.backFaceUp()).isFalse();
     }

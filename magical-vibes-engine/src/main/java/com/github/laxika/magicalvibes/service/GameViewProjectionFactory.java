@@ -73,6 +73,7 @@ import com.github.laxika.magicalvibes.service.effect.GrantedEffectAttribution;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.spell.SplitCards;
 import java.util.*;
+import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -177,7 +178,8 @@ public class GameViewProjectionFactory {
                     hand, opponentHand, mulliganCount, manaPool, autoStopSteps, offers.playableCardIndices(),
                     offers.playableForetellIndices(),
                     offers.playableGraveyardLandIndices(), offers.playableExileCards(),
-                    gameLogViewFactory.createAll(newLogEntries, playerId), searchTaxCost,
+                    gameLogViewFactory.createAll(newLogEntries, playerId,
+                            (card, view) -> withPublicCharacteristics(gameData, card, view)), searchTaxCost,
                     gameData.mindControlledPlayerId(), revealedLibraryTopCards, offers.playableFlashbackIndices(),
                     offers.playableLibraryTopCards(), offers.potentialPlayableCardIndices(), offers.potentialManaTotal(),
                     offers.potentialPayableAbilityIndices(), speeds, gameData.dayNight,
@@ -260,7 +262,8 @@ public class GameViewProjectionFactory {
             List<CardSubtype> granted = gameQueryService.computeGrantedSubtypesForOwnedCreatureCard(
                     gameData, entry.getControllerId());
             if (FaceDownVisibility.maySeeOnStack(gameData, entry, null)) {
-                return stackEntryViewFactory.create(entry, granted, abilitySource(gameData, entry));
+                return stackEntryViewFactory.create(entry, granted, abilitySource(gameData, entry),
+                        stackCharacteristics(gameData, entry));
             }
             return entry.isCastFaceDown()
                     ? stackEntryViewFactory.createFaceDownSpell(entry, granted)
@@ -288,10 +291,21 @@ public class GameViewProjectionFactory {
                     || source != null && revealedPermanentIds.contains(source.getId())) {
                 views.set(i, stackEntryViewFactory.create(entry,
                         gameQueryService.computeGrantedSubtypesForOwnedCreatureCard(
-                                gameData, entry.getControllerId()), abilitySource(gameData, entry)));
+                                gameData, entry.getControllerId()), abilitySource(gameData, entry),
+                        stackCharacteristics(gameData, entry)));
             }
         }
         return List.copyOf(views);
+    }
+
+    /**
+     * What the game adds to the printed view of the card {@code entry} is shown as: everything a spell perpetually has,
+     * and what is public of an ability's source, which may be a hidden card by now.
+     */
+    private static BiFunction<Card, CardView, CardView> stackCharacteristics(GameData gameData, StackEntry entry) {
+        return entry.getEntryType().isAbility()
+                ? (card, view) -> withPublicCharacteristics(gameData, card, view)
+                : (card, view) -> withPerpetualCharacteristics(gameData, card, view);
     }
 
     /**
@@ -373,13 +387,13 @@ public class GameViewProjectionFactory {
                     List<ActivatedAbility> present = new ArrayList<>(p.getCard().getActivatedAbilities(Zone.BATTLEFIELD));
                     present.addAll(allGrantedAbilities);
                     allGrantedAbilities.addAll(gameQueryService.missingIntrinsicManaAbilities(data, p, present));
-                    List<Card> faceUpExiledWith = new ArrayList<>();
+                    List<CardView> faceUpExiledWith = new ArrayList<>();
                     int faceDownExiledCount = 0;
                     for (ExiledCardEntry exiledWith : data.getExiledWithPermanentEntries(p.getId(), p.getCard().getId())) {
                         if (exiledWith.faceDown()) {
                             faceDownExiledCount++;
                         } else {
-                            faceUpExiledWith.add(exiledWith.card());
+                            faceUpExiledWith.add(inGameCardView(data, exiledWith.card()));
                         }
                     }
                     Set<CardSubtype> removedSubtypes = new HashSet<>(p.getCard().getSubtypes());
@@ -398,7 +412,7 @@ public class GameViewProjectionFactory {
                             || grantedAbilities.stream().anyMatch(ability -> !ability.isSameForEveryone())) {
                         privateText.put(p.getId(), new PrivateBoardText(explained.lines(), grantedAbilities));
                     }
-                    views.add(withPerpetualManaCostAndSupertypes(data, p,
+                    views.add(withPerpetualColorsManaCostAndSupertypes(data, p,
                             view.withGrantedAbilities(GrantedAbilityViewFactory.render(grantedAbilities, null))));
                 }
                 battlefields.add(views);
@@ -426,10 +440,11 @@ public class GameViewProjectionFactory {
     }
 
     /**
-     * {@code view} of the face-up permanent {@code permanent} with the mana cost and supertypes its card perpetually
-     * has; its colours already come from the layered permanent. A supertype an effect removes stays removed.
+     * {@code view} of the face-up permanent {@code permanent} with the colours, mana cost and supertypes its card
+     * perpetually has or was given by the choice of a commander's color: the static bonus the view was built from names
+     * only the colours effects grant. A supertype an effect removes stays removed.
      */
-    private PermanentView withPerpetualManaCostAndSupertypes(GameData data, Permanent permanent, PermanentView view) {
+    private PermanentView withPerpetualColorsManaCostAndSupertypes(GameData data, Permanent permanent, PermanentView view) {
         if (permanent.isFaceDown() || permanent.getOriginalCard() == null) {
             return view;
         }
@@ -437,10 +452,18 @@ public class GameViewProjectionFactory {
         boolean manaCostChanged = data.perpetualManaCostIncreases.containsKey(cardId)
                 || data.perpetualCardManaCosts.containsKey(cardId);
         Set<CardSupertype> perpetualSupertypes = data.perpetualCardSupertypes.getOrDefault(cardId, Set.of());
-        if (!manaCostChanged && perpetualSupertypes.isEmpty()) {
+        boolean colorsChanged = data.perpetualManaCostIncreases.containsKey(cardId)
+                || data.colorsInPlaceOfPrinted(permanent.getCard(), cardId) != null;
+        if (!colorsChanged && !manaCostChanged && perpetualSupertypes.isEmpty()) {
             return view;
         }
         CardView.CardViewBuilder card = view.card().toBuilder();
+        if (colorsChanged) {
+            List<CardColor> colors = gameQueryService.getEffectiveColors(data, permanent).stream().sorted().toList();
+            CardColor primary = view.card().color();
+            card.colors(colors)
+                    .color(primary != null && colors.contains(primary) ? primary : colors.isEmpty() ? null : colors.getFirst());
+        }
         if (manaCostChanged) {
             ManaCost cost = data.manaCostOf(permanent);
             card.manaCost(cost == null ? null : cost.toManaCostString())
@@ -596,7 +619,7 @@ public class GameViewProjectionFactory {
         }
         Set<String> prototypedRoutes = availableRoutes.getOrDefault(CastOption.Face.PROTOTYPED, Set.of());
         return prototypedRoutes.isEmpty() ? cardView : withPrototyped(card, cardView, prototyped ->
-                withGraveyardCastPermissions(data, viewerId, prototyped, cardViewFactory.create(prototyped),
+                withGraveyardCastPermissions(data, viewerId, prototyped, inGameCardView(data, prototyped),
                         prototypedRoutes, false));
     }
 
@@ -753,7 +776,7 @@ public class GameViewProjectionFactory {
                         .map(c -> withPrototyped(c, withAdventure(gameData, playerId, c, null,
                                 withPerpetualCharacteristics(gameData, c, cardViewFactory.create(c, granted, List.of(),
                                         gameQueryService.computeGrantedHandAbilitiesForOwnedCard(
-                                                gameData, opponentId, c)))), cardViewFactory::create))
+                                                gameData, opponentId, c)))), prototyped -> inGameCardView(gameData, prototyped)))
                         .toList();
             }
         }
@@ -992,7 +1015,7 @@ public class GameViewProjectionFactory {
     private CardView exileAdventureView(GameData gameData, UUID playerId, Card card) {
         Card adventure = CastingPermissionService.adventureSpellCharacteristics(card);
         CardView view = withAdditionalCostAlternatives(gameData, playerId, adventure,
-                cardViewFactory.create(adventure).toBuilder().castAsAdventure(true).build());
+                inGameCardView(gameData, adventure).toBuilder().castAsAdventure(true).build());
         int counterCost = castingPermissionService.findAdditionalCounterCostFromSource(
                 gameData, playerId, card.getId(), adventure).orElse(0);
         return counterCost == 0 ? view : view.toBuilder().exileCastCounterCost(counterCost).build();
@@ -1119,7 +1142,7 @@ public class GameViewProjectionFactory {
                 }
                 if (casts.containsKey(CastOption.Face.PROTOTYPED)) {
                     view = withPrototyped(topCard, view, prototyped -> libraryTopSpellView(gameData, playerId,
-                            libraryOwnerId, prototyped, prototyped, cardViewFactory.create(prototyped), false));
+                            libraryOwnerId, prototyped, prototyped, inGameCardView(gameData, prototyped), false));
                 }
                 playable.add(view.toBuilder().libraryOwnerId(libraryOwnerId).build());
             }
@@ -1127,7 +1150,7 @@ public class GameViewProjectionFactory {
             if (adventureCast != null) {
                 Card adventure = adventureCast.getValue();
                 playable.add(libraryTopSpellView(gameData, playerId, libraryOwnerId, adventure, adventure,
-                        cardViewFactory.create(adventure).toBuilder().castAsAdventure(true).build(), false)
+                        inGameCardView(gameData, adventure).toBuilder().castAsAdventure(true).build(), false)
                         .toBuilder().libraryOwnerId(libraryOwnerId).build());
             }
         });
@@ -1195,13 +1218,16 @@ public class GameViewProjectionFactory {
      * of them, so an ordinary card's view stays the shared one. A perpetually granted offspring is offered as its
      * kicker, as a printed one is (CR 702.175a), and a further one as a repeatable cost's payment (CR 702.175b).
      */
-    static CardView withPerpetualCharacteristics(GameData gameData, Card card, CardView view) {
+    public static CardView withPerpetualCharacteristics(GameData gameData, Card card, CardView view) {
         UUID cardId = card.getId();
         boolean incorporated = gameData.perpetualManaCostIncreases.containsKey(cardId);
         boolean colorsChanged = incorporated || gameData.colorsInPlaceOfPrinted(card, cardId) != null;
         boolean manaCostChanged = incorporated || gameData.perpetualCardManaCosts.containsKey(cardId);
         boolean supertypesChanged = gameData.perpetualCardSupertypes.containsKey(cardId);
-        GameData.PerpetualBasePowerToughness basePowerToughness = gameData.perpetualCardBasePowerToughness.get(cardId);
+        // An Adventure or another instant or sorcery face of the card has no power and toughness.
+        GameData.PerpetualBasePowerToughness basePowerToughness =
+                card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY) ? null
+                        : gameData.perpetualCardBasePowerToughness.get(cardId);
         CardPowerToughnessModifier powerToughnessModifier = gameData.perpetualCardPowerToughnessModifiers.get(cardId);
         boolean keywordsChanged = gameData.perpetualCardKeywords.containsKey(cardId)
                 || gameData.perpetualCardRemovedKeywords.containsKey(cardId);
@@ -1263,6 +1289,34 @@ public class GameViewProjectionFactory {
             builder.repeatableCostOptions(CardViewFactory.repeatableCostOptions(card, repeatableCosts));
         }
         return builder.build();
+    }
+
+    /**
+     * {@code view} of {@code card} for a place that names a card which may have moved to a hidden zone since (a log line,
+     * the source of an ability): {@link #withPerpetualCharacteristics} unless the card is hidden now, whose perpetual
+     * changes not every player knows. The color chosen for a commander was revealed (CR 903.4b), so it always shows.
+     */
+    public static CardView withPublicCharacteristics(GameData gameData, Card card, CardView view) {
+        CardView changed = withPerpetualCharacteristics(gameData, card, view);
+        UUID cardId = card.getId();
+        if (changed == view || !isHiddenNow(gameData, cardId)) {
+            return changed;
+        }
+        CardColor chosen = card.choosesColorAsCommander() ? gameData.commanderColorChoices.get(cardId) : null;
+        return chosen == null ? view : view.toBuilder().colors(List.of(chosen)).color(chosen)
+                .colorIdentity(gameData.colorIdentityOf(card).stream().sorted().toList()).build();
+    }
+
+    /** Whether the card {@code cardId} is in a hand or library, or face down in exile, on the battlefield or on the stack. */
+    private static boolean isHiddenNow(GameData gameData, UUID cardId) {
+        ExiledCardEntry exiled = gameData.findExiledCard(cardId);
+        return exiled != null && exiled.faceDown()
+                || gameData.stack.stream().anyMatch(entry -> entry.isCastFaceDown() && entry.getCard().getId().equals(cardId))
+                || gameData.playerBattlefields.values().stream().flatMap(List::stream).anyMatch(permanent ->
+                        permanent.isFaceDown() && permanent.getOriginalCard() != null
+                                && permanent.getOriginalCard().getId().equals(cardId))
+                || Stream.of(gameData.playerHands, gameData.playerDecks).flatMap(zone -> zone.values().stream())
+                        .flatMap(List::stream).anyMatch(card -> card.getId().equals(cardId));
     }
 
     /** A perpetual base value in place of the printed one, then the perpetual modifier; none with no value at all. */
@@ -1389,7 +1443,7 @@ public class GameViewProjectionFactory {
      */
     private CardView spellFaceView(GameData gameData, UUID playerId, Card spell, Zone zone) {
         return withFreeCastOffer(gameData, playerId, spell, zone,
-                withAdditionalCostAlternatives(gameData, playerId, spell, cardViewFactory.create(spell)));
+                withAdditionalCostAlternatives(gameData, playerId, spell, inGameCardView(gameData, spell)));
     }
 
     /**
@@ -1404,7 +1458,7 @@ public class GameViewProjectionFactory {
         if (adventure == null) {
             return null;
         }
-        CardView view = withAdditionalCostAlternatives(gameData, playerId, adventure, cardViewFactory.create(adventure));
+        CardView view = withAdditionalCostAlternatives(gameData, playerId, adventure, inGameCardView(gameData, adventure));
         return freeCastZone == null ? view : withFreeCastOffer(gameData, playerId, adventure, freeCastZone, view);
     }
 
@@ -1588,7 +1642,8 @@ public class GameViewProjectionFactory {
                 data.status,
                 new ArrayList<>(data.playerNames),
                 data.seatingOrder(),
-                gameLogViewFactory.createAll(data.gameLog, playerId),
+                gameLogViewFactory.createAll(data.gameLog, playerId,
+                        (card, view) -> withPublicCharacteristics(data, card, view)),
                 data.currentStep,
                 data.activePlayerId,
                 data.turnNumber,
@@ -1626,8 +1681,7 @@ public class GameViewProjectionFactory {
         game.playerCommandZones.forEach((id, cards) -> zones.put(id, cards.stream()
                 .map(card -> id.equals(actingPlayerId) && game.isCommander(card.getId())
                         ? withPrototyped(card, withAdventure(game, actingPlayerId, card, Zone.COMMAND,
-                                withPerpetualCharacteristics(game, card,
-                                        spellFaceView(game, actingPlayerId, card, Zone.COMMAND))),
+                                spellFaceView(game, actingPlayerId, card, Zone.COMMAND)),
                                 prototyped -> spellFaceView(game, actingPlayerId, prototyped, Zone.COMMAND))
                         : inGameCardView(game, card))
                 .toList()));

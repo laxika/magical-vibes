@@ -68,7 +68,7 @@ public class PermanentViewFactory {
         return create(p, bonusPower, bonusToughness, bonusKeywords, animatedCreature, grantedActivatedAbilities, staticGrantedColors, staticGrantedSubtypes, staticGrantedCardTypes, colorOverriding, subtypeOverriding, landSubtypeOverriding, false, staticRemovedKeywords, losesAllAbilities, staticGrantedSupertypes, modifierLines, List.of(), 0);
     }
 
-    public PermanentView create(Permanent p, int bonusPower, int bonusToughness, Set<Keyword> bonusKeywords, boolean animatedCreature, List<ActivatedAbility> grantedActivatedAbilities, Set<CardColor> staticGrantedColors, List<CardSubtype> staticGrantedSubtypes, Set<CardType> staticGrantedCardTypes, boolean colorOverriding, boolean subtypeOverriding, boolean landSubtypeOverriding, boolean cardTypeOverriding, Set<Keyword> staticRemovedKeywords, boolean losesAllAbilities, Set<CardSupertype> staticGrantedSupertypes, List<ModifierLine> modifierLines, List<Card> faceUpExiledWithCards, int faceDownExiledCount) {
+    public PermanentView create(Permanent p, int bonusPower, int bonusToughness, Set<Keyword> bonusKeywords, boolean animatedCreature, List<ActivatedAbility> grantedActivatedAbilities, Set<CardColor> staticGrantedColors, List<CardSubtype> staticGrantedSubtypes, Set<CardType> staticGrantedCardTypes, boolean colorOverriding, boolean subtypeOverriding, boolean landSubtypeOverriding, boolean cardTypeOverriding, Set<Keyword> staticRemovedKeywords, boolean losesAllAbilities, Set<CardSupertype> staticGrantedSupertypes, List<ModifierLine> modifierLines, List<CardView> faceUpExiledWithCards, int faceDownExiledCount) {
         return create(p, bonusPower, bonusToughness, bonusKeywords, animatedCreature, grantedActivatedAbilities,
                 staticGrantedColors, staticGrantedSubtypes, staticGrantedCardTypes, colorOverriding,
                 subtypeOverriding, landSubtypeOverriding, cardTypeOverriding, staticRemovedKeywords,
@@ -76,7 +76,7 @@ public class PermanentViewFactory {
                 faceDownExiledCount, null);
     }
 
-    public PermanentView create(Permanent p, int bonusPower, int bonusToughness, Set<Keyword> bonusKeywords, boolean animatedCreature, List<ActivatedAbility> grantedActivatedAbilities, Set<CardColor> staticGrantedColors, List<CardSubtype> staticGrantedSubtypes, Set<CardType> staticGrantedCardTypes, boolean colorOverriding, boolean subtypeOverriding, boolean landSubtypeOverriding, boolean cardTypeOverriding, Set<Keyword> staticRemovedKeywords, boolean losesAllAbilities, Set<CardSupertype> staticGrantedSupertypes, List<ModifierLine> modifierLines, List<Card> faceUpExiledWithCards, int faceDownExiledCount, String staticName) {
+    public PermanentView create(Permanent p, int bonusPower, int bonusToughness, Set<Keyword> bonusKeywords, boolean animatedCreature, List<ActivatedAbility> grantedActivatedAbilities, Set<CardColor> staticGrantedColors, List<CardSubtype> staticGrantedSubtypes, Set<CardType> staticGrantedCardTypes, boolean colorOverriding, boolean subtypeOverriding, boolean landSubtypeOverriding, boolean cardTypeOverriding, Set<Keyword> staticRemovedKeywords, boolean losesAllAbilities, Set<CardSupertype> staticGrantedSupertypes, List<ModifierLine> modifierLines, List<CardView> faceUpExiledWithCards, int faceDownExiledCount, String staticName) {
         return create(p, bonusPower, bonusToughness, bonusKeywords, animatedCreature, grantedActivatedAbilities,
                 staticGrantedColors, staticGrantedSubtypes, staticGrantedCardTypes, colorOverriding,
                 subtypeOverriding, landSubtypeOverriding, cardTypeOverriding, staticRemovedKeywords,
@@ -84,7 +84,7 @@ public class PermanentViewFactory {
                 faceDownExiledCount, staticName);
     }
 
-    public PermanentView create(Permanent p, int bonusPower, int bonusToughness, Set<Keyword> bonusKeywords, boolean animatedCreature, List<ActivatedAbility> grantedActivatedAbilities, Set<CardColor> staticGrantedColors, List<CardSubtype> staticGrantedSubtypes, Set<CardType> staticGrantedCardTypes, boolean colorOverriding, boolean subtypeOverriding, boolean landSubtypeOverriding, boolean cardTypeOverriding, Set<Keyword> staticRemovedKeywords, boolean losesAllAbilities, boolean losesAllNonManaAbilities, Set<CardSupertype> staticGrantedSupertypes, List<ModifierLine> modifierLines, List<Card> faceUpExiledWithCards, int faceDownExiledCount, String staticName) {
+    public PermanentView create(Permanent p, int bonusPower, int bonusToughness, Set<Keyword> bonusKeywords, boolean animatedCreature, List<ActivatedAbility> grantedActivatedAbilities, Set<CardColor> staticGrantedColors, List<CardSubtype> staticGrantedSubtypes, Set<CardType> staticGrantedCardTypes, boolean colorOverriding, boolean subtypeOverriding, boolean landSubtypeOverriding, boolean cardTypeOverriding, Set<Keyword> staticRemovedKeywords, boolean losesAllAbilities, boolean losesAllNonManaAbilities, Set<CardSupertype> staticGrantedSupertypes, List<ModifierLine> modifierLines, List<CardView> faceUpExiledWithCards, int faceDownExiledCount, String staticName) {
         return create(p, bonusPower, bonusToughness, bonusKeywords, animatedCreature, grantedActivatedAbilities,
                 staticGrantedColors, staticGrantedSubtypes, staticGrantedCardTypes, colorOverriding,
                 subtypeOverriding, landSubtypeOverriding, cardTypeOverriding, staticRemovedKeywords,
@@ -92,7 +92,7 @@ public class PermanentViewFactory {
                 faceUpExiledWithCards, faceDownExiledCount, staticName, Set.of());
     }
 
-    public PermanentView create(Permanent p, int bonusPower, int bonusToughness, Set<Keyword> bonusKeywords, boolean animatedCreature, List<ActivatedAbility> grantedActivatedAbilities, Set<CardColor> staticGrantedColors, List<CardSubtype> staticGrantedSubtypes, Set<CardType> staticGrantedCardTypes, boolean colorOverriding, boolean subtypeOverriding, boolean landSubtypeOverriding, boolean cardTypeOverriding, Set<Keyword> staticRemovedKeywords, boolean losesAllAbilities, boolean losesAllNonManaAbilities, Set<CardSupertype> staticGrantedSupertypes, List<ModifierLine> modifierLines, List<Card> faceUpExiledWithCards, int faceDownExiledCount, String staticName, Set<CardSubtype> removedSubtypes) {
+    public PermanentView create(Permanent p, int bonusPower, int bonusToughness, Set<Keyword> bonusKeywords, boolean animatedCreature, List<ActivatedAbility> grantedActivatedAbilities, Set<CardColor> staticGrantedColors, List<CardSubtype> staticGrantedSubtypes, Set<CardType> staticGrantedCardTypes, boolean colorOverriding, boolean subtypeOverriding, boolean landSubtypeOverriding, boolean cardTypeOverriding, Set<Keyword> staticRemovedKeywords, boolean losesAllAbilities, boolean losesAllNonManaAbilities, Set<CardSupertype> staticGrantedSupertypes, List<ModifierLine> modifierLines, List<CardView> faceUpExiledWithCards, int faceDownExiledCount, String staticName, Set<CardSubtype> removedSubtypes) {
         return create(p, bonusPower, bonusToughness, bonusKeywords, animatedCreature, grantedActivatedAbilities,
                 staticGrantedColors, staticGrantedSubtypes, staticGrantedCardTypes, colorOverriding,
                 subtypeOverriding, landSubtypeOverriding, cardTypeOverriding, staticRemovedKeywords,
@@ -123,7 +123,7 @@ public class PermanentViewFactory {
      * {@code modifierLines} are rendered as every player reads them; the copy sent to a player who may look at a
      * face-down source they name is rendered for that player by the engine's projection.
      */
-    public PermanentView create(Permanent p, int bonusPower, int bonusToughness, Set<Keyword> bonusKeywords, boolean animatedCreature, List<ActivatedAbility> grantedActivatedAbilities, Set<CardColor> staticGrantedColors, List<CardSubtype> staticGrantedSubtypes, Set<CardType> staticGrantedCardTypes, boolean colorOverriding, boolean subtypeOverriding, boolean landSubtypeOverriding, boolean cardTypeOverriding, Set<Keyword> staticRemovedKeywords, boolean losesAllAbilities, boolean losesAllNonManaAbilities, Set<CardSupertype> staticGrantedSupertypes, List<ModifierLine> modifierLines, List<Card> faceUpExiledWithCards, int faceDownExiledCount, String staticName, Set<CardSubtype> removedSubtypes, int regenerationShields, List<ActivatedAbility> lostActivatedAbilities, List<TextReplacement> textReplacements) {
+    public PermanentView create(Permanent p, int bonusPower, int bonusToughness, Set<Keyword> bonusKeywords, boolean animatedCreature, List<ActivatedAbility> grantedActivatedAbilities, Set<CardColor> staticGrantedColors, List<CardSubtype> staticGrantedSubtypes, Set<CardType> staticGrantedCardTypes, boolean colorOverriding, boolean subtypeOverriding, boolean landSubtypeOverriding, boolean cardTypeOverriding, Set<Keyword> staticRemovedKeywords, boolean losesAllAbilities, boolean losesAllNonManaAbilities, Set<CardSupertype> staticGrantedSupertypes, List<ModifierLine> modifierLines, List<CardView> faceUpExiledWithCards, int faceDownExiledCount, String staticName, Set<CardSubtype> removedSubtypes, int regenerationShields, List<ActivatedAbility> lostActivatedAbilities, List<TextReplacement> textReplacements) {
         Set<Keyword> allKeywords = new HashSet<>(bonusKeywords);
         Set<Keyword> allRemovedKeywords = new HashSet<>(staticRemovedKeywords);
         // When creature loses all abilities, add card's own keywords to removed set
@@ -177,7 +177,7 @@ public class PermanentViewFactory {
                 p.isTransformed() || p.isShowingFlippedHalf(),
                 p.isPrepared(),
                 modifierLines.stream().map(line -> ModifierLineView.of(line, null)).toList(),
-                faceUpExiledWithCards.stream().map(cardViewFactory::create).toList(),
+                List.copyOf(faceUpExiledWithCards),
                 faceDownExiledCount,
                 List.of(),
                 null

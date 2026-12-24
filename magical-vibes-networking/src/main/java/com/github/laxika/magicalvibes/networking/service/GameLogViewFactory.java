@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.networking.service;
 
+import com.github.laxika.magicalvibes.networking.model.CardView;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.GameLogSegment;
 import com.github.laxika.magicalvibes.networking.model.GameLogEntryView;
@@ -7,6 +9,7 @@ import com.github.laxika.magicalvibes.networking.model.GameLogSegmentView;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.function.BiFunction;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -24,20 +27,30 @@ public class GameLogViewFactory {
 
     /** {@code entry} as {@code viewerId} reads it; a null viewer, such as a spectator, reads the public form. */
     public GameLogEntryView create(GameLogEntry entry, UUID viewerId) {
+        return create(entry, viewerId, (card, view) -> view);
+    }
+
+    /** {@link #create(GameLogEntry, UUID)} with {@code characteristics} adding what is public of each card in the game. */
+    private GameLogEntryView create(GameLogEntry entry, UUID viewerId, BiFunction<Card, CardView, CardView> characteristics) {
         List<GameLogSegmentView> segments = new ArrayList<>(entry.segments().size());
         for (int i = 0; i < entry.segments().size(); i++) {
             segments.add(switch (entry.segments().get(i)) {
                 case GameLogSegment.Text text -> GameLogSegmentView.text(text.value());
                 case GameLogSegment.CardSegment card -> card.showsCardTo(viewerId)
-                        ? GameLogSegmentView.card(cardViewFactory.create(card.card()))
+                        ? GameLogSegmentView.card(
+                                characteristics.apply(card.card(), cardViewFactory.create(card.card())))
                         : GameLogSegmentView.text(entry.cardTextFor(i, viewerId));
             });
         }
         return new GameLogEntryView(List.copyOf(segments));
     }
 
-    /** Each of {@code entries} as {@code viewerId} reads it, see {@link #create}. */
-    public List<GameLogEntryView> createAll(List<GameLogEntry> entries, UUID viewerId) {
-        return entries.stream().map(entry -> create(entry, viewerId)).toList();
+    /**
+     * Each of {@code entries} as {@code viewerId} reads it, see {@link #create}; {@code characteristics} adds to a card's
+     * printed view what is public of it in the game, such as its perpetual changes.
+     */
+    public List<GameLogEntryView> createAll(List<GameLogEntry> entries, UUID viewerId,
+                                            BiFunction<Card, CardView, CardView> characteristics) {
+        return entries.stream().map(entry -> create(entry, viewerId, characteristics)).toList();
     }
 }

@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
 /**
  * Direct interaction-handler test boundary: records the decision fact after mutation and exposes
@@ -32,7 +31,7 @@ final class InteractionProjectionTestSupport {
     private final InteractionHandlerRegistry registry;
 
     InteractionProjectionTestSupport() {
-        this(mock(CardViewFactory.class));
+        this(new CardViewFactory());
     }
 
     InteractionProjectionTestSupport(CardViewFactory cardViewFactory) {

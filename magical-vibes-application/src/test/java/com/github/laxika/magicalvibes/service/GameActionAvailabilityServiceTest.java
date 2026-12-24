@@ -1583,15 +1583,18 @@ class GameActionAvailabilityServiceTest {
                     anyBoolean(), anyBoolean(), any(), anyList(), anyList(), eq(1), any(), any(), anyInt(), any(), any()))
                     .thenReturn(permanentView(sourcePermanent.getId(), 1));
 
+            CardView faceUpView = org.mockito.Mockito.mock(CardView.class);
+            when(cardViewFactory.create(faceUpCard)).thenReturn(faceUpView);
+
             projectionFactory.getBattlefields(gd);
 
             @SuppressWarnings("unchecked")
-            ArgumentCaptor<List<Card>> faceUpCaptor = ArgumentCaptor.forClass(List.class);
+            ArgumentCaptor<List<CardView>> faceUpCaptor = ArgumentCaptor.forClass(List.class);
             verify(permanentViewFactory).create(same(sourcePermanent), anyInt(), anyInt(), any(), anyBoolean(),
                     anyList(), any(), anyList(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), any(),
                     anyBoolean(), anyBoolean(), any(), anyList(), faceUpCaptor.capture(), eq(1), any(), any(), anyInt(), any(),
                     any());
-            assertThat(faceUpCaptor.getValue()).containsExactly(faceUpCard);
+            assertThat(faceUpCaptor.getValue()).containsExactly(faceUpView);
         }
     }
 

@@ -119,8 +119,8 @@ class GameLogViewFactoryTest {
         Card angel = card("Exalted Angel");
         List<GameLogEntry> log = List.of(GameLogEntry.text("Turn 1."), hidden("Player2 targets ", angel, "."));
 
-        List<GameLogEntryView> opponentLog = factory.createAll(log, opponentId);
-        List<GameLogEntryView> controllerLog = factory.createAll(log, controllerId);
+        List<GameLogEntryView> opponentLog = factory.createAll(log, opponentId, (card, view) -> view);
+        List<GameLogEntryView> controllerLog = factory.createAll(log, controllerId, (card, view) -> view);
 
         assertThat(opponentLog).containsExactly(factory.create(log.get(0), opponentId),
                 factory.create(log.get(1), opponentId));

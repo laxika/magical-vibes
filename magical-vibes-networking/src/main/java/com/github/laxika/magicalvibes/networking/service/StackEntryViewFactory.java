@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.networking.model.StackEntryView;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.function.BiFunction;
 import java.util.List;
 import java.util.Set;
 
@@ -31,7 +32,7 @@ public class StackEntryViewFactory {
     private final CardViewFactory cardViewFactory;
 
     public StackEntryView create(StackEntry entry) {
-        return create(entry, List.of(), null);
+        return create(entry, List.of(), null, (card, view) -> view);
     }
 
     /**
@@ -39,14 +40,19 @@ public class StackEntryViewFactory {
      *
      * @param abilitySource the permanent an ability on the stack comes from, or its last-known information once it has
      *                      left the battlefield; null for a spell or for an ability with no source permanent
+     * @param characteristics what the game adds to the printed view of the card shown, such as its perpetual changes
      */
-    public StackEntryView create(StackEntry entry, List<CardSubtype> grantedSubtypes, Permanent abilitySource) {
+    public StackEntryView create(StackEntry entry, List<CardSubtype> grantedSubtypes, Permanent abilitySource,
+                                 BiFunction<Card, CardView, CardView> characteristics) {
         Card backFace = SPELL_TYPES.contains(entry.getEntryType())
                 ? castBackFace(entry) : abilitySourceBackFace(entry, abilitySource);
         Card card = shownCard(entry, backFace);
         CardView cardView = card == null ? null : grantedSubtypes.isEmpty()
                 ? cardViewFactory.create(card)
                 : cardViewFactory.create(card, grantedSubtypes);
+        if (cardView != null) {
+            cardView = characteristics.apply(card, cardView);
+        }
         if (cardView != null && backFace != null) {
             cardView = cardView.toBuilder().backFaceUp(true).build();
         }

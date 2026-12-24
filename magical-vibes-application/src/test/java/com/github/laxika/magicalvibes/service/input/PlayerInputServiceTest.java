@@ -91,7 +91,7 @@ class PlayerInputServiceTest {
                 .isEqualTo(PLAYER1_ID);
     }
 
-    @Mock private CardViewFactory cardViewFactory;
+    @org.mockito.Spy private CardViewFactory cardViewFactory = new CardViewFactory();
     @Mock private GameQueryService gameQueryService;
     @Mock private com.github.laxika.magicalvibes.service.cast.CastingCostService castingCostService;
 

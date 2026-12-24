@@ -24,7 +24,6 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
 class SpecializedInteractionProjectionTest {
 
@@ -43,7 +42,7 @@ class SpecializedInteractionProjectionTest {
         gameData.orderedPlayerIds.add(opponentId);
         gameData.playerIdToName.put(opponentId, "Bob");
         gameData.playerHands.put(opponentId, new ArrayList<>());
-        projections = new InteractionPromptProjectionRegistry(mock(CardViewFactory.class));
+        projections = new InteractionPromptProjectionRegistry(new CardViewFactory());
     }
 
     @Test

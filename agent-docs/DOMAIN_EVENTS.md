@@ -105,7 +105,11 @@ validation, AI planning, and the human view projector all ask it, and it builds 
 `PrivateInformationProjectionFactory` creates reveal DTOs from authorized immutable snapshots.
 `InteractionPromptProjectionRegistry` uses exact `PendingInteraction` class registration and has
 one projector for every promptable subtype, including attacker declaration, blocker declaration,
-and combat-damage assignment.
+and combat-damage assignment. A card a prompt shows goes through its `cardView`, never the plain
+`CardViewFactory.create`, which knows only the printed card: perpetual changes and the color chosen for a
+commander are added by `GameViewProjectionFactory.withPerpetualCharacteristics`, or by
+`withPublicCharacteristics` where the card may have moved to a hidden zone since (log lines, an ability's
+source), so its changes there stay secret (`InGameCardViewArchTest`).
 
 ## Decisions, visibility, and reconnect
 
