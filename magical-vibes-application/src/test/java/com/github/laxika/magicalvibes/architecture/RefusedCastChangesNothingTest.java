@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.architecture;
 
 import com.github.laxika.magicalvibes.cards.c.Capsize;
+import com.github.laxika.magicalvibes.cards.d.DarksteelIngot;
 import com.github.laxika.magicalvibes.cards.d.DreamHalls;
 import com.github.laxika.magicalvibes.cards.f.Fireball;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.n.NahirisSacrifice;
 import com.github.laxika.magicalvibes.cards.o.Opt;
+import com.github.laxika.magicalvibes.cards.p.Pyrotechnics;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SnuffOut;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,7 +36,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * A cast whose costs can't all be paid is an illegal action that is reversed as a whole (CR 601.2h, 734.1): no part of
  * its costs was paid. Compares the game by its values with a copy made before the cast.
  */
-@CardUsed({Capsize.class, DreamHalls.class, Fireball.class, GrizzlyBears.class, Opt.class, Shock.class,
+@CardUsed({Capsize.class, DarksteelIngot.class, DreamHalls.class, Fireball.class, GrizzlyBears.class,
+        NahirisSacrifice.class, Opt.class, Pyrotechnics.class, Shock.class,
         SnuffOut.class, Swamp.class, TerrorOfThePeaks.class})
 @DisplayName("A refused cast changes nothing")
 class RefusedCastChangesNothingTest extends BaseCardTest {
@@ -105,5 +110,35 @@ class RefusedCastChangesNothingTest extends BaseCardTest {
         harness.setLife(player1, 8);
         cast.run();
         harness.assertLife(player1, 1);
+    }
+
+    @Test
+    @DisplayName("No mana is paid for a spell whose damage isn't divided completely")
+    void damageNotDividedCompletely() {
+        UUID target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId();
+        harness.setHand(player1, List.of(new Pyrotechnics()));
+        harness.addMana(player1, ManaColor.RED, 5);
+
+        assertRefused("Damage assignments must sum to 4",
+                () -> harness.castSorcery(player1, 0, Map.of(target, 3)));
+
+        harness.castSorcery(player1, 0, Map.of(target, 4));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("Nothing is sacrificed for a spell that divides another amount than the sacrifice sets")
+    void damageNotTheSacrificedManaValue() {
+        UUID sacrifice = harness.addToBattlefieldAndReturn(player1, new DarksteelIngot()).getId();
+        UUID target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId();
+        harness.setHand(player1, List.of(new NahirisSacrifice()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        CastRequest cast = CastRequest.forCard(0).damageAssignments(Map.of(target, 2))
+                .pay(CostPayment.permanent(CostKey.additional(0), sacrifice)).build();
+
+        assertRefused("Damage assignments must sum to 3", () -> gs.playCard(gd, player1, cast));
+
+        gs.playCard(gd, player1, cast.toBuilder().damageAssignments(Map.of(target, 3)).build());
+        harness.assertInGraveyard(player1, "Darksteel Ingot");
     }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.t.TerrorOfThePeaks;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -108,5 +110,23 @@ class SonicSeizureTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed(TerrorOfThePeaks.class)
+    @DisplayName("The random discard is paid after every other cost (CR 601.2h)")
+    void randomDiscardIsPaidLast() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new TerrorOfThePeaks());
+        harness.setHand(player1, List.of(new SonicSeizure(), new SengirVampire()));
+        harness.setLife(player1, 20);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, target.getId());
+
+        harness.assertLife(player1, 17);
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)
+                .filter(line -> line.contains("3 life") || line.contains("at random")).toList())
+                .satisfiesExactly(line -> assertThat(line).contains("3 life"),
+                        line -> assertThat(line).contains("at random"));
     }
 }

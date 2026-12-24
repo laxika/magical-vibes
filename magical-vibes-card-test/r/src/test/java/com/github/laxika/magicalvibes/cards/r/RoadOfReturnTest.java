@@ -84,13 +84,20 @@ class RoadOfReturnTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entwine's mana is owed once the target is chosen; without it the cast is reversed (CR 601.2f, 734.1)")
     void entwineRequiresAdditionalMana() {
-        harness.setGraveyard(player1, List.of(new AinokSurvivalist()));
+        Card permanent = new AinokSurvivalist();
+        harness.setGraveyard(player1, List.of(permanent));
         prepareCard(2);
 
-        assertThatThrownBy(() -> harness.castModalSorceryWithModes(
-                player1, 0, 1, 2, new int[]{0, 1}, List.of(), null))
-                .isInstanceOf(IllegalStateException.class);
+        harness.castModalSorceryWithModes(player1, 0, 1, 2, new int[]{0, 1}, List.of(), null);
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(permanent.getId())))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Not enough mana");
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+        harness.assertInHand(player1, "Road of Return");
+        harness.assertInGraveyard(player1, "Ainok Survivalist");
     }
 
     @Test

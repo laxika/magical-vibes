@@ -177,13 +177,17 @@ class WildestDreamsTest extends BaseCardTest {
     @Test
     @DisplayName("X=2 requires four generic mana in addition to green")
     void requiresPaymentForBothXSymbols() {
-        harness.setGraveyard(player1, List.of(new KujarSeedsculptor(), new RiparianTiger()));
+        KujarSeedsculptor first = new KujarSeedsculptor();
+        RiparianTiger second = new RiparianTiger();
+        harness.setGraveyard(player1, List.of(first, second));
         harness.setHand(player1, List.of(new WildestDreams()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 2))
-                .isInstanceOf(IllegalStateException.class);
+        // The total cost is determined and paid only after the targets are chosen (CR 601.2c, 601.2f, 601.2h).
+        harness.castSorcery(player1, 0, 2);
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId())))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Not enough mana");
 
         harness.assertInHand(player1, "Wildest Dreams");
         assertThat(gd.stack).isEmpty();
