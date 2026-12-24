@@ -51,7 +51,7 @@ public class ResolvingEntryChoiceContinuation implements PermanentChoiceContinua
             // A card cast twice was two spells (CR 400.7), each with an id of its own.
             Map<UUID, SpellEvent.Cast> casts = CastHistory.castsById(gameData.turnHistory(), chosenId);
             List<UUID> sorceries = casts.entrySet().stream()
-                    .filter(cast -> cast.getValue().spellCard().hasType(CardType.SORCERY))
+                    .filter(cast -> cast.getValue().wasOfType(CardType.SORCERY))
                     .map(Map.Entry::getKey).toList();
             if (sorceries.size() > 1) {
                 boolean castAgain = sorceries.stream().map(id -> casts.get(id).spellCard().getId()).distinct().count()
