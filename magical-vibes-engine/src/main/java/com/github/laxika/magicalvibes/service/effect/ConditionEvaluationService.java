@@ -946,7 +946,7 @@ public class ConditionEvaluationService {
                     ctx.targetId() != null
                             && gameData.getCastsThisTurn(ctx.targetId()).stream()
                                     .noneMatch(cast -> c.spellType() == null || cast.wasOfType(c.spellType()));
-            case ExtraTurn ignored -> gameData.currentTurnIsExtraTurn;
+            case ExtraTurn ignored -> gameData.isExtraTurn();
             case EventValueAtLeast c ->
                     (eventValue != null ? eventValue : ctx.eventValue()) >= c.minimum();
             case AmountAtLeast c -> amountAtLeast(gameData, c, ctx);

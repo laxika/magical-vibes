@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -40,7 +41,7 @@ class AlrundsEpiphanyTest extends BaseCardTest {
             assertThat(gqs.getEffectiveToughness(gd, bird)).isEqualTo(1);
             assertThat(gqs.hasKeyword(gd, bird, Keyword.FLYING)).isTrue();
         });
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(epiphany.getId()));
         harness.assertNotInGraveyard(player1, "Alrund's Epiphany");
@@ -66,7 +67,7 @@ class AlrundsEpiphanyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Bird")).hasSize(2);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(epiphany.getId()));
     }
@@ -104,7 +105,7 @@ class AlrundsEpiphanyTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.findExiledCard(second.getId()).faceDown()).isTrue();
         harness.passBothPriorities();
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
         advanceTurn();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());

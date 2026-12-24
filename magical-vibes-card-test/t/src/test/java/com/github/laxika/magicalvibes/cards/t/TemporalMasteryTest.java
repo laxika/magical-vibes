@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TemporalMastery.class, Island.class, Cancel.class})
@@ -32,7 +33,7 @@ class TemporalMasteryTest extends BaseCardTest {
     void resolvingQueuesExtraTurnAndExiles() {
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, this::castNormally);
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(c -> c.getName().equals("Temporal Mastery"));
         harness.assertNotInGraveyard(player1, "Temporal Mastery");
@@ -86,7 +87,7 @@ class TemporalMasteryTest extends BaseCardTest {
             harness.handleMayAbilityChosen(player1, true); // cast for miracle cost
             harness.passBothPriorities(); // resolve Temporal Mastery
 
-            assertThat(gd.extraTurns).containsExactly(player1.getId());
+            assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
             assertThat(gd.getPlayerExiledCards(player1.getId()))
                     .anyMatch(c -> c.getName().equals("Temporal Mastery"));
             assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -149,7 +150,7 @@ class TemporalMasteryTest extends BaseCardTest {
                     harness.handleMayAbilityChosen(player1, true);
                     harness.passBothPriorities();
 
-                    assertThat(gd.extraTurns).containsExactly(player1.getId());
+                    assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
                 }));
     }
 

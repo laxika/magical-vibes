@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -93,7 +94,7 @@ class TeferiMasterOfTimeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(teferi);
-        assertThat(gd.extraTurns).containsExactly(player1.getId(), player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
     }
 
     @Test
@@ -227,7 +228,7 @@ class TeferiMasterOfTimeTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(null, TurnStep.UPKEEP);
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passUntilWithNoAttackers(null, TurnStep.UPKEEP);
 

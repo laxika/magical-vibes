@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -69,7 +70,7 @@ class MuYanlingTest extends BaseCardTest {
 
         assertThat(opposingCreature.isTapped()).isTrue();
         assertThat(ownCreature.isTapped()).isFalse();
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(muYanling.getCounterCount(CounterType.LOYALTY)).isZero();
     }
 
@@ -99,7 +100,7 @@ class MuYanlingTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(ownCreature.isTapped()).isFalse();
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         harness.assertNotOnBattlefield(player1, "Mu Yanling");
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player1, TurnStep.UPKEEP);

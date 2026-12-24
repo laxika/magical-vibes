@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -28,7 +29,7 @@ class EonFrolickerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
         assertThat(gqs.playerHasProtectionFromOpponents(gd, player1.getId(), player2.getId())).isTrue();
         assertThat(gqs.hasProtectionFromOpponents(gd, jace, player2.getId())).isTrue();
 
@@ -134,7 +135,7 @@ class EonFrolickerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
     }
 
     @Test

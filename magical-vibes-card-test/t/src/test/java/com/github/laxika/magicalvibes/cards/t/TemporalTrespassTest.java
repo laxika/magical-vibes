@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -34,7 +35,7 @@ class TemporalTrespassTest extends BaseCardTest {
     void resolvingQueuesExtraTurnAndExiles() {
         castTemporalTrespass();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Temporal Trespass"));
         harness.assertNotInGraveyard(player1, "Temporal Trespass");
@@ -84,7 +85,7 @@ class TemporalTrespassTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         harness.assertNotInGraveyard(player1, "Temporal Trespass");
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(9);
     }
@@ -119,7 +120,7 @@ class TemporalTrespassTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactlyInAnyOrder(graveyard.get(0), graveyard.get(2), graveyard.get(4));
         harness.passBothPriorities();
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         harness.assertNotInGraveyard(player1, "Temporal Trespass");
     }
 

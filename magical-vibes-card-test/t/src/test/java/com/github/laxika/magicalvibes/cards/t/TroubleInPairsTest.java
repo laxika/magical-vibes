@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TroubleInPairs.class, CaptureOfJingzhou.class, Forest.class, GrizzlyBears.class,
@@ -32,7 +33,7 @@ class TroubleInPairsTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.castAndResolveSorcery(player2, 0, 0);
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
 
         harness.forceStep(TurnStep.CLEANUP);
         harness.clearPriorityPassed();
@@ -52,14 +53,14 @@ class TroubleInPairsTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
         harness.forceStep(TurnStep.CLEANUP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.currentTurnIsExtraTurn).isTrue();
+        assertThat(gd.isExtraTurn()).isTrue();
     }
 
     @Test
@@ -339,7 +340,7 @@ class TroubleInPairsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.currentTurnIsExtraTurn).isTrue();
+        assertThat(gd.isExtraTurn()).isTrue();
     }
 
     @Test

@@ -180,7 +180,7 @@ class BlazingCrescendoTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castAndResolveInstant(player1, 0, creature.getId());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
-        gd.queueExtraTurnFirst(player1.getId(), false);
+        gd.addExtraTurn(player1.getId());
         gd.playerBattlefields.get(player1.getId()).clear();
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());

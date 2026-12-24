@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -38,7 +39,7 @@ class MagistratesScepterTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
         assertThat(scepter.getCounterCount(CounterType.CHARGE)).isZero();
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -75,7 +76,7 @@ class MagistratesScepterTest extends BaseCardTest {
 
         assertThat(scepter.getCounterCount(CounterType.CHARGE)).isEqualTo(1);
         assertThat(scepter.isTapped()).isTrue();
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -110,7 +111,7 @@ class MagistratesScepterTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -143,7 +144,7 @@ class MagistratesScepterTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());

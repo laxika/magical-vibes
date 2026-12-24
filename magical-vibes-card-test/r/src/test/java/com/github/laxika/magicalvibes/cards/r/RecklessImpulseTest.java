@@ -212,7 +212,7 @@ class RecklessImpulseTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
-        gd.queueExtraTurnFirst(player1.getId(), false);
+        gd.addExtraTurn(player1.getId());
 
         harness.passUntil(player1, TurnStep.END_STEP);
         int currentTurn = gd.turnNumber;

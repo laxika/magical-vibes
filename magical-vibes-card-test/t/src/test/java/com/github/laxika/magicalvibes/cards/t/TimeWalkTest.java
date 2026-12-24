@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TimeWalk.class})
@@ -36,7 +37,7 @@ class TimeWalkTest extends BaseCardTest {
         cast();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -44,7 +45,7 @@ class TimeWalkTest extends BaseCardTest {
     void casterReceivesExtraTurn() {
         cast(player2);
 
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
     }
 
     @Test
@@ -83,7 +84,7 @@ class TimeWalkTest extends BaseCardTest {
         advanceTurn();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
         advanceTurn();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());

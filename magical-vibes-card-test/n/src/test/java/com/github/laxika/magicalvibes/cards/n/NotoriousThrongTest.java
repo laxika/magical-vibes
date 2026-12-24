@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -107,7 +108,7 @@ class NotoriousThrongTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(faerieRogueTokens()).hasSize(2);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -219,7 +220,7 @@ class NotoriousThrongTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(faerieRogueTokens()).hasSize(1);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -241,7 +242,7 @@ class NotoriousThrongTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(faerieRogueTokens()).hasSize(1);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -256,8 +257,8 @@ class NotoriousThrongTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, throng.getId());
 
         harness.passBothPriorities();
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         harness.passBothPriorities();
-        assertThat(gd.extraTurns).containsExactly(player1.getId(), player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
     }
 }

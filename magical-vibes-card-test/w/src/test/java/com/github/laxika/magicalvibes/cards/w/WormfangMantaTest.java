@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({WormfangManta.class})
@@ -30,7 +31,7 @@ class WormfangMantaTest extends BaseCardTest {
                 .removePermanentToGraveyard(gd, manta));
         resolveAllTriggers();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -44,7 +45,7 @@ class WormfangMantaTest extends BaseCardTest {
                 .removePermanentToGraveyard(gd, manta));
 
         harness.passBothPriorities();
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
 
         harness.passBothPriorities();
@@ -85,7 +86,7 @@ class WormfangMantaTest extends BaseCardTest {
 
         advanceTurnForJudReview();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.currentTurnIsExtraTurn).isFalse();
+        assertThat(gd.isExtraTurn()).isFalse();
     }
 
     @Test
@@ -99,10 +100,10 @@ class WormfangMantaTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Wormfang Manta");
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
         advanceTurnForJudReview();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.currentTurnIsExtraTurn).isTrue();
+        assertThat(gd.isExtraTurn()).isTrue();
     }
 
     @Test
@@ -114,13 +115,13 @@ class WormfangMantaTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Wormfang Manta");
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         advanceTurnForJudReview();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.currentTurnIsExtraTurn).isTrue();
+        assertThat(gd.isExtraTurn()).isTrue();
         advanceTurnForJudReview();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.currentTurnIsExtraTurn).isFalse();
+        assertThat(gd.isExtraTurn()).isFalse();
     }
 
     @Test

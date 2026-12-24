@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -145,7 +146,7 @@ class EmrakulThePromisedEndTest extends BaseCardTest {
             assertThat(gd.activePlayerId).isEqualTo(opponentId);
             assertThat(gd.mindControlledPlayerId()).isEqualTo(opponentId);
             assertThat(gd.mindControllerPlayerId()).isEqualTo(player1.getId());
-            assertThat(gd.extraTurns).containsExactly(opponentId);
+            assertThat(extraTurnPlayers(gd)).containsExactly(opponentId);
             assertThat(gd.pendingTurnControl()).isEmpty();
             assertThat(gd.pendingTurnControlExtraTurns()).isEmpty();
 

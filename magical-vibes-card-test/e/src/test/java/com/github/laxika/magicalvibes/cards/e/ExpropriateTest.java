@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({Expropriate.class, GrizzlyBears.class})
@@ -26,7 +27,7 @@ class ExpropriateTest extends BaseCardTest {
         harness.handleListChoice(player1, Expropriate.TIME);
         harness.handleListChoice(player2, Expropriate.TIME);
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId(), player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
     }
 
@@ -88,7 +89,7 @@ class ExpropriateTest extends BaseCardTest {
         harness.handleListChoice(player1, Expropriate.TIME);
         harness.handleListChoice(player2, Expropriate.MONEY);
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(permanent);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(permanent);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
@@ -123,7 +124,7 @@ class ExpropriateTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(borrowedPermanent);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentPermanent)
                 .doesNotContain(borrowedPermanent);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
     }
 

@@ -12,6 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({NexusOfFate.class, Counterspell.class, Forest.class, MindRot.class, ThoughtScour.class})
@@ -28,7 +29,7 @@ class NexusOfFateTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0);
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckSizeBefore + 1);
         assertThat(gd.playerDecks.get(player1.getId())).contains(nexus);
         harness.assertNotInGraveyard(player1, "Nexus of Fate");
@@ -104,7 +105,7 @@ class NexusOfFateTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player2, 0);
 
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
         assertThat(gd.playerDecks.get(player2.getId())).contains(nexus);
         harness.assertNotInGraveyard(player2, "Nexus of Fate");
     }

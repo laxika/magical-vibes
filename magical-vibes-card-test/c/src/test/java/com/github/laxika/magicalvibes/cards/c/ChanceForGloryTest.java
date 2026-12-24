@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
@@ -54,7 +55,7 @@ class ChanceForGloryTest extends BaseCardTest {
 
         castChanceForGlory();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         List<TemporaryGlobalTriggeredAbility> pending = gd.delayedStepAbilities(StepTrigger.Moment.END_STEP);
         assertThat(pending).hasSize(1);
         assertThat(pending.getFirst().controllerId()).isEqualTo(player1.getId());
@@ -146,7 +147,7 @@ class ChanceForGloryTest extends BaseCardTest {
             assertThat(gd.stack).isEmpty();
             assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
             harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-            assertThat(gd.currentTurnIsExtraTurn).isTrue();
+            assertThat(gd.isExtraTurn()).isTrue();
             harness.passUntil(player1, TurnStep.END_STEP);
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);

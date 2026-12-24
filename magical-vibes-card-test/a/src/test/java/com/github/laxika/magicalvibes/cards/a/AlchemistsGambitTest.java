@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 
@@ -44,7 +45,7 @@ class AlchemistsGambitTest extends BaseCardTest {
     void normalCastQueuesExtraTurnAndDelayedLossAndExilesSpell() {
         AlchemistsGambit card = castNormally();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
     }
@@ -54,7 +55,7 @@ class AlchemistsGambitTest extends BaseCardTest {
     void cleaveCastQueuesExtraTurnWithoutDelayedLossAndExilesSpell() {
         AlchemistsGambit card = castCleaved();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
     }
@@ -197,7 +198,7 @@ class AlchemistsGambitTest extends BaseCardTest {
         harness.passBothPriorities(); // the original
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.extraTurns).containsExactly(player1.getId(), player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
         assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(card);
     }

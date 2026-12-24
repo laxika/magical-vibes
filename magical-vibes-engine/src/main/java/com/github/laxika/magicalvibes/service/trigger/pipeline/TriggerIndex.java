@@ -544,7 +544,7 @@ public class TriggerIndex {
     private static boolean inItsTurn(GameData gameData, TemporaryGlobalTriggeredAbility delayed) {
         long sequence = delayed.referents().extraTurnSequence();
         return sequence < 0
-                || gameData.currentExtraTurnSequence != null && gameData.currentExtraTurnSequence == sequence;
+                || gameData.isExtraTurn() && gameData.currentExtraTurn.sequence() == sequence;
     }
 
     /** Whether the combat phase {@code delayed} is about, if it names one, is the current one (CR 500.8). */

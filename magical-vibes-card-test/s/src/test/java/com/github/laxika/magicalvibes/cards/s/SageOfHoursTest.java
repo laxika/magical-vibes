@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.UUID;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SageOfHours.class, GiantGrowth.class, Shock.class, Hubris.class})
@@ -72,7 +73,7 @@ class SageOfHoursTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId(), player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
     }
 
     @Test
@@ -113,7 +114,7 @@ class SageOfHoursTest extends BaseCardTest {
         assertThat(sage.getCounterCount(CounterType.CHARGE)).isEqualTo(2);
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -131,7 +132,7 @@ class SageOfHoursTest extends BaseCardTest {
         assertThat(gd.extraTurns).isEmpty();
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -150,6 +151,6 @@ class SageOfHoursTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(sage.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 }

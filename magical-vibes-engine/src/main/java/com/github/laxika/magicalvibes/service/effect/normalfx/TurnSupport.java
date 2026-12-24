@@ -95,8 +95,8 @@ public class TurnSupport {
     }
 
     public void skipToCleanupStep(GameData gameData) {
-        if (gameData.currentExtraTurnSequence != null) {
-            gameData.endDelayedAbilitiesOfExtraTurn(gameData.currentExtraTurnSequence);
+        if (gameData.isExtraTurn()) {
+            gameData.endDelayedAbilitiesOf(gameData.currentExtraTurn);
         }
         // The current phase ends before the cleanup step begins (CR 725.1d), so unspent mana empties (CR 500.5).
         turnCleanupService.drainManaPools(gameData);

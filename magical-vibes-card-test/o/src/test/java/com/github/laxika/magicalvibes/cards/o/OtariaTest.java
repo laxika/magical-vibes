@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -82,7 +83,7 @@ class OtariaTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -138,7 +139,7 @@ class OtariaTest extends BaseCardTest {
         gd.planechase.controllerId = player2.getId();
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -148,6 +149,6 @@ class OtariaTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId(), player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
     }
 }

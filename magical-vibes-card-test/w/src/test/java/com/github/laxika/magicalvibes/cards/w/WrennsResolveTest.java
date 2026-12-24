@@ -185,7 +185,7 @@ class WrennsResolveTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(top, new Forest(), new Forest(), new Forest()));
         harness.castFromHand(player1, new WrennsResolve(), "{1}{R}");
         harness.passBothPriorities();
-        gd.queueExtraTurnFirst(player1.getId(), false);
+        gd.addExtraTurn(player1.getId());
 
         harness.passUntil(player1, TurnStep.END_STEP);
         int currentTurn = gd.turnNumber;

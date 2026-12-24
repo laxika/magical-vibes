@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -60,7 +61,7 @@ class MagosiTheWaterveilTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(magosi);
         assertThat(gd.playerHands.get(player1.getId())).contains(magosi.getCard());
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -116,7 +117,7 @@ class MagosiTheWaterveilTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -153,7 +154,7 @@ class MagosiTheWaterveilTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(magosi);
         assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isEqualTo(1);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -176,7 +177,7 @@ class MagosiTheWaterveilTest extends BaseCardTest {
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.skipNextCount(player1.getId(), SkipKind.TURN)).isZero();
         assertThat(gd.extraTurns).isEmpty();
-        assertThat(gd.currentTurnIsExtraTurn).isFalse();
+        assertThat(gd.isExtraTurn()).isFalse();
     }
 
     private Permanent addReadyMagosi() {

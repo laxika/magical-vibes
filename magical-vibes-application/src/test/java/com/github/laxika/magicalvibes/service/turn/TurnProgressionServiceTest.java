@@ -56,6 +56,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -631,9 +632,9 @@ class TurnProgressionServiceTest {
 
         @Test
         void extraTurnRestrictionsStayWithTheirQueuedTurn() {
-            gd.queueExtraTurnFirst(player1Id, false, false, true);
-            gd.queueExtraTurnFirst(player1Id, false, true);
-            gd.queueExtraTurnFirst(player1Id, false);
+            gd.addExtraTurn(player1Id, false, false, true);
+            gd.addExtraTurn(player1Id, false, true, false);
+            gd.addExtraTurn(player1Id);
 
             turnProgressionService.advanceTurn(gd);
             assertThat(gd.powerUpAbilitiesCantBeActivatedThisTurn()).isFalse();
@@ -668,7 +669,7 @@ class TurnProgressionServiceTest {
         @DisplayName("Uses extra turn queue when available")
         void usesExtraTurnQueue() {
             gd.activePlayerId = player1Id;
-            gd.extraTurns.addLast(player1Id);
+            gd.addExtraTurn(player1Id);
 
             turnProgressionService.advanceTurn(gd);
 
@@ -682,7 +683,7 @@ class TurnProgressionServiceTest {
             Card nexus = new Card();
             nexus.addStaticEffect(new UginNexusReplacementEffect());
             gd.playerBattlefields.get(player1Id).add(new Permanent(nexus));
-            gd.extraTurns.addLast(player1Id);
+            gd.addExtraTurn(player1Id);
             int turnBefore = gd.turnNumber;
 
             turnProgressionService.advanceTurn(gd);
@@ -693,12 +694,28 @@ class TurnProgressionServiceTest {
         }
 
         @Test
+        @DisplayName("A waiting skip is used up by an extra turn that is skipped anyway")
+        void waitingSkipIsUsedUpByAnExtraTurnSkippedAnyway() {
+            Card nexus = new Card();
+            nexus.addStaticEffect(new UginNexusReplacementEffect());
+            gd.playerBattlefields.get(player1Id).add(new Permanent(nexus));
+            gd.addExtraTurn(player2Id);
+            FloatingCombatRules.skipNext(gd, player2Id, SkipKind.TURN, 1);
+
+            turnProgressionService.advanceTurn(gd);
+
+            assertThat(gd.activePlayerId).isEqualTo(player2Id);
+            assertThat(gd.isExtraTurn()).isFalse();
+            assertThat(gd.skipNextCount(player2Id, SkipKind.TURN)).isZero();
+        }
+
+        @Test
         @DisplayName("Skips an opponent's extra turn with an opponent-only replacement")
         void skipsOpponentsExtraTurnWithOpponentOnlyReplacement() {
             Card stranglehold = new Card();
             stranglehold.addStaticEffect(SkipAllExtraTurnsReplacementEffect.opponents());
             gd.playerBattlefields.get(player1Id).add(new Permanent(stranglehold));
-            gd.extraTurns.addLast(player2Id);
+            gd.addExtraTurn(player2Id);
             int turnBefore = gd.turnNumber;
 
             turnProgressionService.advanceTurn(gd);
@@ -714,7 +731,7 @@ class TurnProgressionServiceTest {
             Card stranglehold = new Card();
             stranglehold.addStaticEffect(SkipAllExtraTurnsReplacementEffect.opponents());
             gd.playerBattlefields.get(player1Id).add(new Permanent(stranglehold));
-            gd.extraTurns.addLast(player1Id);
+            gd.addExtraTurn(player1Id);
 
             turnProgressionService.advanceTurn(gd);
 
@@ -747,7 +764,7 @@ class TurnProgressionServiceTest {
         @DisplayName("An extra turn counts toward its taker's own turn count")
         void extraTurnCountsTowardTurnsTaken() {
             gd.turnsTakenByPlayer.put(player1Id, 2);
-            gd.extraTurns.addLast(player1Id);
+            gd.addExtraTurn(player1Id);
 
             turnProgressionService.advanceTurn(gd);
 
@@ -771,6 +788,58 @@ class TurnProgressionServiceTest {
             assertThat(gd.turnsTakenByPlayer.get(player2Id)).isEqualTo(1);
             assertThat(gd.turnsTakenByPlayer.get(player1Id)).isEqualTo(2);
             assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
+        }
+
+        @Test
+        @DisplayName("A skipped turn is not the turn before the one that begins, nor its player's last turn")
+        void skippedTurnIsNotTheLastTurn() {
+            gd.activePlayerId = player1Id;
+            Permanent attackedInPlayer2sLastTurn = new Permanent(new Card());
+            attackedInPlayer2sLastTurn.setAttackedThisTurn(true);
+            attackedInPlayer2sLastTurn.recordTurnEnded(player2Id);
+            attackedInPlayer2sLastTurn.setAttackedThisTurn(false);
+            gd.playerBattlefields.get(player2Id).add(attackedInPlayer2sLastTurn);
+            FloatingCombatRules.skipNext(gd, player2Id, SkipKind.TURN, 1);
+
+            turnProgressionService.advanceTurn(gd);
+
+            assertThat(gd.activePlayerId).isEqualTo(player1Id);
+            assertThat(gd.previousTurnActivePlayerId).isEqualTo(player1Id);
+            assertThat(attackedInPlayer2sLastTurn.attackedDuringLastTurnOf(player2Id)).isTrue();
+        }
+
+        @Test
+        @DisplayName("The most recently created extra turn is taken first, and the normal turn order goes on after them")
+        void mostRecentExtraTurnFirst() {
+            gd.activePlayerId = player1Id;
+            gd.addExtraTurn(player1Id);
+            gd.addExtraTurn(player2Id);
+
+            turnProgressionService.advanceTurn(gd);
+            assertThat(gd.activePlayerId).isEqualTo(player2Id);
+            turnProgressionService.advanceTurn(gd);
+            assertThat(gd.activePlayerId).isEqualTo(player1Id);
+            assertThat(gd.isExtraTurn()).isTrue();
+            turnProgressionService.advanceTurn(gd);
+            assertThat(gd.activePlayerId).isEqualTo(player2Id);
+            assertThat(gd.isExtraTurn()).isFalse();
+        }
+
+        @Test
+        @DisplayName("What an extra turn brings with it does not carry over to another turn when it is skipped")
+        void skippedExtraTurnTakesItsRidersAlong() {
+            gd.activePlayerId = player1Id;
+            FloatingCombatRules.skipNext(gd, player1Id, SkipKind.TURN, 1);
+            gd.addExtraTurn(player1Id, true, true, true);
+
+            turnProgressionService.advanceTurn(gd);
+
+            assertThat(gd.activePlayerId).isEqualTo(player2Id);
+            assertThat(gd.extraTurns).isEmpty();
+            assertThat(gd.isExtraTurn()).isFalse();
+            assertThat(gd.turnUntapStepSkipped).isFalse();
+            assertThat(gd.damageCantBePreventedThisTurn()).isFalse();
+            assertThat(gd.powerUpAbilitiesCantBeActivatedThisTurn()).isFalse();
         }
 
         @Test
@@ -1041,8 +1110,8 @@ class TurnProgressionServiceTest {
             turnProgressionService.advanceTurn(gd);
 
             assertThat(gd.mindControlledPlayerId()).isEqualTo(player2Id);
-            assertThat(gd.extraTurns).containsExactly(player2Id);
-            assertThat(gd.extraTurnSkipsUntap).containsExactly(false);
+            assertThat(extraTurnPlayers(gd)).containsExactly(player2Id);
+            assertThat(gd.extraTurns.getFirst().skipsUntapStep()).isFalse();
             assertThat(gd.pendingTurnControlExtraTurns()).isEmpty();
         }
 

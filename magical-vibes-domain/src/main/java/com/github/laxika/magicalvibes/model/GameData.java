@@ -254,23 +254,15 @@ public class GameData {
     public final Map<UUID, Integer> mainPhasesBegunByPlayerThisTurn = new ConcurrentHashMap<>();
     /** Greatest number of distinct spell or ability sources simultaneously on the stack this turn. */
     private int greatestStackSourceCountThisTurn;
-    /** Whether the turn currently in progress was taken from the extra-turn queue. */
-    public boolean currentTurnIsExtraTurn;
+    /** The extra turn in progress, {@code null} during a normal turn. */
+    public ExtraTurnGrant currentExtraTurn;
 
     /** Most recent normal turn, used to resume turn order after extra turns. */
     public UUID lastNormalTurnPlayerId;
     /** Whether the current turn's untap step was skipped by an extra-turn or similar effect. */
     public boolean turnUntapStepSkipped;
-    /**
-     * The current extra turn skips every untap step it has (Savor the Moment's "skip the untap step of
-     * that turn"), including the untap step of an additional beginning phase (Sphinx of the Second Sun).
-     * No official ruling covers a turn with two untap steps; the engine reads the skip as covering the
-     * whole turn, matching the card's intent.
-     */
-    public boolean extraTurnSkipsAllUntapSteps;
     /** Whether the draw step most recently entered was skipped, so it offers no priority window (rule 500.11). */
     public boolean drawStepSkippedThisStep;
-    public Long currentExtraTurnSequence;
     public long nextExtraTurnSequence = 1;
     /**
      * Number of turns each player has taken so far this game, including the turn currently in progress
@@ -1238,48 +1230,35 @@ public class GameData {
      */
     public boolean discardPaidAsCost;
     public PendingConnive pendingConnive;
-    public final Deque<UUID> extraTurns = new ArrayDeque<>();
-    /**
-     * Parallel to {@link #extraTurns}: whether the correspondingly-positioned extra turn skips its
-     * untap step (e.g. Savor the Moment). Maintained in lockstep — every push/poll of {@link #extraTurns}
-     * in engine code pushes/polls this deque at the same end.
-     */
-    public final Deque<Boolean> extraTurnSkipsUntap = new ArrayDeque<>();
-    /** Parallel to {@link #extraTurns}: whether each queued extra turn prohibits Power-up abilities. */
-    public final Deque<Boolean> extraTurnPowerUpAbilitiesDisabled = new ArrayDeque<>();
-    /**
-     * Parallel to {@link #extraTurns}: whether the correspondingly-positioned extra turn makes
-     * damage unpreventable. Maintained in lockstep with the other extra-turn queues.
-     */
-    public final Deque<Boolean> extraTurnDamageCantBePrevented = new ArrayDeque<>();
-    public final Deque<Long> extraTurnSequences = new ArrayDeque<>();
+    /** The extra turns to come, soonest first: the most recently created one (CR 500.7). */
+    public final Deque<ExtraTurnGrant> extraTurns = new ArrayDeque<>();
 
     /**
-     * Ends the delayed triggered abilities that wait for the end step of the extra turn {@code sequence} ("at the
-     * beginning of that turn's end step"): the turn was skipped or ended without its end step, so the event they
-     * wait for never happens and they can't trigger in another turn (CR 603.7).
+     * Ends the delayed triggered abilities that wait for the end step of {@code turn} ("at the beginning of that turn's
+     * end step"): the turn was skipped or ended without its end step, so the event they wait for never happens and they
+     * can't trigger in another turn (CR 603.7).
      */
-    public void endDelayedAbilitiesOfExtraTurn(long sequence) {
-        temporaryGlobalTriggeredAbilities.removeIf(delayed -> delayed.referents().extraTurnSequence() == sequence);
+    public void endDelayedAbilitiesOf(ExtraTurnGrant turn) {
+        temporaryGlobalTriggeredAbilities.removeIf(delayed -> delayed.referents().extraTurnSequence() == turn.sequence());
     }
 
-    public long queueExtraTurnFirst(UUID playerId, boolean skipsUntap) {
-        return queueExtraTurnFirst(playerId, skipsUntap, false);
+    /** Whether the turn in progress is an extra turn. */
+    public boolean isExtraTurn() {
+        return currentExtraTurn != null;
     }
 
-    public long queueExtraTurnFirst(UUID playerId, boolean skipsUntap, boolean damageCantBePrevented) {
-        return queueExtraTurnFirst(playerId, skipsUntap, damageCantBePrevented, false);
+    /** Gives {@code playerId} an extra turn, taken before the extra turns already waiting (CR 500.7). */
+    public void addExtraTurn(UUID playerId) {
+        addExtraTurn(playerId, false, false, false);
     }
 
-    public long queueExtraTurnFirst(UUID playerId, boolean skipsUntap, boolean damageCantBePrevented, boolean powerUpAbilitiesDisabled) {
-        extraTurnPowerUpAbilitiesDisabled.addFirst(powerUpAbilitiesDisabled);
-        long sequence = nextExtraTurnSequence++;
-        extraTurnDamageCantBePrevented.addFirst(damageCantBePrevented);
-        extraTurns.addFirst(playerId);
-        extraTurnSkipsUntap.addFirst(skipsUntap);
-        extraTurnSequences.addFirst(sequence);
-        return sequence;
+    /** Like {@link #addExtraTurn(UUID)}, with what the effect says about that turn ({@link ExtraTurnGrant}). */
+    public void addExtraTurn(UUID playerId, boolean skipsUntapStep, boolean damageCantBePrevented,
+                             boolean powerUpAbilitiesDisabled) {
+        extraTurns.addFirst(new ExtraTurnGrant(nextExtraTurnSequence++, playerId, skipsUntapStep,
+                damageCantBePrevented, powerUpAbilitiesDisabled));
     }
+
     /** Additional upkeep steps still to be taken during the active player's current turn. */
     public int additionalUpkeepsRemaining;
     /** Whether the current upkeep step was inserted after the turn's first upkeep. */

@@ -232,7 +232,7 @@ class HasteMagicTest extends BaseCardTest {
     @Test
     void opponentsExtraTurnDoesNotExpirePermissionBeforeYourNextTurn() {
         harness.forceActivePlayer(player2);
-        gd.queueExtraTurnFirst(player2.getId(), false);
+        gd.addExtraTurn(player2.getId());
         Permanent creature = addCreatureReady(player2, new IronGiant());
         Card topCard = putOnTop();
         harness.setHand(player1, List.of(new HasteMagic()));

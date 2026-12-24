@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({PleaForPower.class, Forest.class})
@@ -26,7 +27,7 @@ class PleaForPowerTest extends BaseCardTest {
 
         harness.handleListChoice(player2, PleaForPower.TIME);
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 
@@ -84,7 +85,7 @@ class PleaForPowerTest extends BaseCardTest {
         assertThat(activeVote().playerId()).isEqualTo(player1.getId());
         harness.handleListChoice(player1, PleaForPower.TIME);
 
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         harness.assertInGraveyard(player2, "Plea for Power");
     }

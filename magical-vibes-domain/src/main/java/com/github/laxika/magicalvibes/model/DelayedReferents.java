@@ -24,7 +24,7 @@ import java.util.UUID;
  * @param afterTurn        the turn it waits past: "at the beginning of the next turn's upkeep" made during turn N can
  *                         trigger only in a later turn; {@code -1} for none
  * @param extraTurnSequence the extra turn it is about ("at the beginning of that turn's end step" after "take an extra
- *                         turn after this one", {@code GameData.currentExtraTurnSequence}): it can trigger only in
+ *                         turn after this one", {@link ExtraTurnGrant#sequence}): it can trigger only in
  *                         that turn; {@code -1} for none
  * @param permanentAttachments the Auras and Equipment attached to its first permanent just before that permanent left
  *                         the battlefield (CR 608.2h), recorded by its departure and kept in its entry for "destroy

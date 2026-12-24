@@ -98,7 +98,7 @@ class HexMagicTest extends BaseCardTest {
     @Test
     void extraTurnIsTheNextTurnForPermissionExpiry() {
         Card land = resolveWithExiledLand();
-        gd.queueExtraTurnFirst(player1.getId(), false);
+        gd.addExtraTurn(player1.getId());
         harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         assertThat(gd.exilePlayPermissionHolders()).containsEntry(land.getId(), player1.getId());

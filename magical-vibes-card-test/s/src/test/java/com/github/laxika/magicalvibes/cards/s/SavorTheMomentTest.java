@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SavorTheMoment.class, SafeholdSentry.class, YoseiTheMorningStar.class, RendSpirit.class,
@@ -37,7 +38,7 @@ class SavorTheMomentTest extends BaseCardTest {
         cast();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -35,7 +36,7 @@ class RiseOfTheEldraziTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(gd.playerHands.get(player2.getId())).hasSize(4);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         harness.assertNotInGraveyard(player1, "Rise of the Eldrazi");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Rise of the Eldrazi"));
@@ -77,7 +78,7 @@ class RiseOfTheEldraziTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Counterspell");
-        assertThat(harness.getGameData().extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(harness.getGameData())).containsExactly(player1.getId());
     }
 
     @Test
@@ -99,7 +100,7 @@ class RiseOfTheEldraziTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Grizzly Bears");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Rise of the Eldrazi"));
     }
@@ -123,7 +124,7 @@ class RiseOfTheEldraziTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(4);
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         harness.assertNotInGraveyard(player1, "Rise of the Eldrazi");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Rise of the Eldrazi"));

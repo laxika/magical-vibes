@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -89,7 +90,7 @@ class TeferiTimebenderTest extends BaseCardTest {
         // Teferi should have 0 loyalty (9 - 9) and be in graveyard
         harness.assertNotOnBattlefield(player1, "Teferi, Timebender");
         // Controller should have an extra turn queued
-        assertThat(gd.extraTurns).contains(player1.getId());
+        assertThat(extraTurnPlayers(gd)).contains(player1.getId());
     }
 
     @Test

@@ -64,7 +64,7 @@ public class TimesifterEffectHandler implements NormalEffectHandlerBean {
 
             if (tiedPlayers.size() == 1) {
                 UUID winnerId = tiedPlayers.getFirst();
-                gameData.queueExtraTurnFirst(winnerId, false);
+                gameData.addExtraTurn(winnerId);
                 String winnerName = gameData.playerIdToName.get(winnerId);
                 gameLogService.append(gameData,
                         GameLog.text(winnerName + " takes an extra turn after this one (Timesifter)."));

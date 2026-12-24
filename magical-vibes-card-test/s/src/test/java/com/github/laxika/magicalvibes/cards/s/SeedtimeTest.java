@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -28,7 +29,7 @@ class SeedtimeTest extends BaseCardTest {
         harness.castFromHand(player1, new Seedtime(), "{1}{G}");
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
     }
@@ -42,7 +43,7 @@ class SeedtimeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -57,7 +58,7 @@ class SeedtimeTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.currentTurnIsExtraTurn).isTrue();
+        assertThat(gd.isExtraTurn()).isTrue();
         assertThat(gd.extraTurns).isEmpty();
         harness.castFromHand(player1, new Seedtime(), "{1}{G}");
         harness.passBothPriorities();
@@ -77,7 +78,7 @@ class SeedtimeTest extends BaseCardTest {
         harness.castFromHand(player1, new Seedtime(), "{1}{G}");
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -90,7 +91,7 @@ class SeedtimeTest extends BaseCardTest {
         harness.castFromHand(player1, new Seedtime(), "{1}{G}");
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test

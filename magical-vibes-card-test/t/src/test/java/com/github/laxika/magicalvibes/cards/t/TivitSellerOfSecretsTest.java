@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TivitSellerOfSecrets.class, SwordsToPlowshares.class, PleaForPower.class, MarneusCalgar.class, ModelOfUnity.class})
@@ -112,7 +113,7 @@ class TivitSellerOfSecretsTest extends BaseCardTest {
         harness.handleListChoice(player1, PleaForPower.TIME);
         harness.handleListChoice(player2, PleaForPower.KNOWLEDGE);
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 

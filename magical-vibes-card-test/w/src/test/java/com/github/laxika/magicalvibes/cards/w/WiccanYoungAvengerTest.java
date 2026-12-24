@@ -169,7 +169,7 @@ class WiccanYoungAvengerTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, player2.getId());
         resolveAllTriggers();
-        gd.queueExtraTurnFirst(player2.getId(), false);
+        gd.addExtraTurn(player2.getId());
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castFromExile(player1, topCard.getId(), player2.getId());

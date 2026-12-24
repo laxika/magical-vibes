@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -57,7 +58,7 @@ class TimeSieveTest extends BaseCardTest {
             harness.activateAbility(player1, 0, null, null);
             harness.passBothPriorities();
 
-            assertThat(gd.extraTurns).containsExactly(player1.getId());
+            assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         });
     }
 
@@ -126,7 +127,7 @@ class TimeSieveTest extends BaseCardTest {
             assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(5);
             assertThat(gd.extraTurns).isEmpty();
             harness.passBothPriorities();
-            assertThat(gd.extraTurns).containsExactly(player1.getId());
+            assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         });
     }
 
@@ -162,7 +163,7 @@ class TimeSieveTest extends BaseCardTest {
             harness.activateAbility(player1, 0, null, null);
             harness.passBothPriorities();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-            assertThat(gd.extraTurns).containsExactly(player1.getId());
+            assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
             advanceTurn();
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());

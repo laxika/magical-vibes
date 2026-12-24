@@ -11,6 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({Timesifter.class, Forest.class, AlphaMyr.class, MyrEnforcer.class})
@@ -39,7 +40,7 @@ class TimesifterTest extends BaseCardTest {
 
         resolveTimesifter(List.of(player1Card), List.of(player2Card));
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.exiledCards).extracting(entry -> entry.card())
                 .containsExactly(player1Card, player2Card);
     }
@@ -56,7 +57,7 @@ class TimesifterTest extends BaseCardTest {
                 List.of(firstPlayer1Card, secondPlayer1Card),
                 List.of(firstPlayer2Card, secondPlayer2Card));
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.exiledCards).extracting(entry -> entry.card())
                 .containsExactly(firstPlayer1Card, firstPlayer2Card, secondPlayer1Card, secondPlayer2Card);
     }
@@ -68,7 +69,7 @@ class TimesifterTest extends BaseCardTest {
 
         resolveTimesifter(List.of(), List.of(player2Card));
 
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
         assertThat(gd.exiledCards).extracting(entry -> entry.card()).containsExactly(player2Card);
     }
 
@@ -81,7 +82,7 @@ class TimesifterTest extends BaseCardTest {
 
         resolveTimesifter(List.of(firstPlayer1Card), List.of(firstPlayer2Card, secondPlayer2Card));
 
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
         assertThat(gd.exiledCards).extracting(entry -> entry.card())
                 .containsExactly(firstPlayer1Card, firstPlayer2Card, secondPlayer2Card);
     }
@@ -103,7 +104,7 @@ class TimesifterTest extends BaseCardTest {
 
         resolveTimesifter(player2, List.of(player1Card), List.of(player2Card));
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.exiledCards).extracting(entry -> entry.card())
                 .containsExactly(player1Card, player2Card);
     }
@@ -115,7 +116,7 @@ class TimesifterTest extends BaseCardTest {
 
         resolveTimesifter(List.of(), List.of(land));
 
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
         assertThat(gd.exiledCards).extracting(entry -> entry.card()).containsExactly(land);
     }
 
@@ -149,7 +150,7 @@ class TimesifterTest extends BaseCardTest {
         advanceToUpkeep(player1);
         resolveAllTriggers();
 
-        assertThat(gd.extraTurns).containsExactly(player2.getId(), player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId(), player1.getId());
         assertThat(gd.exiledCards).extracting(entry -> entry.card())
                 .containsExactly(firstPlayer1Card, firstPlayer2Card, secondPlayer1Card, secondPlayer2Card);
     }

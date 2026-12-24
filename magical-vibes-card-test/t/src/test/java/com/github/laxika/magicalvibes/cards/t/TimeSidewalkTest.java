@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed(TimeSidewalk.class)
@@ -26,7 +27,7 @@ class TimeSidewalkTest extends BaseCardTest {
         harness.castFromHand(player1, timeSidewalk, "{4}{U}{U}{U}{U}");
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         harness.assertInGraveyard(player1, "Time Sidewalk");
     }
 
@@ -105,7 +106,7 @@ class TimeSidewalkTest extends BaseCardTest {
         openingHarness.castFromHand(openingPlayer, timeWalk, "{1}{U}");
         openingHarness.passBothPriorities();
 
-        assertThat(openingGame.extraTurns).containsExactly(openingPlayer.getId());
+        assertThat(extraTurnPlayers(openingGame)).containsExactly(openingPlayer.getId());
         openingHarness.assertInGraveyard(openingPlayer, "Time Walk");
         assertThat(openingGame.playerGraveyards.get(openingPlayer.getId())).contains(timeWalk);
         assertThat(openingGame.playerDecks.get(openingPlayer.getId())).hasSize(3);

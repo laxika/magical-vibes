@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 import com.github.laxika.magicalvibes.model.DelayedReferents;
+import com.github.laxika.magicalvibes.model.ExtraTurnGrant;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
@@ -28,19 +29,19 @@ public class RegisterLoseGameAtEndStepEffectHandler implements NormalEffectHandl
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         UUID controllerId = entry.getControllerId();
-        Long extraTurnSequence = entry.getCard().getSpellEffects()
+        ExtraTurnGrant extraTurn = entry.getCard().getSpellEffects()
                 .stream()
                 .anyMatch(ControllerExtraTurnEffect.class::isInstance)
-                ? gameData.extraTurnSequences.peekFirst()
+                ? gameData.extraTurns.peekFirst()
                 : null;
         // "At the beginning of that turn's end step" is the extra turn's own; "at the beginning of your next end step"
         // is the controller's, past the turn the spell was cast in.
-        DelayedReferents referents = extraTurnSequence != null
-                ? DelayedReferents.NONE.duringExtraTurn(extraTurnSequence)
+        DelayedReferents referents = extraTurn != null
+                ? DelayedReferents.NONE.duringExtraTurn(extraTurn.sequence())
                 : DelayedReferents.NONE.afterTurn(gameData.turnNumber);
         gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
                 controllerId, entry.getCard(),
-                new TriggeredAbility(Triggers.endStep(extraTurnSequence != null ? ActivePlayer.ANY : ActivePlayer.YOU),
+                new TriggeredAbility(Triggers.endStep(extraTurn != null ? ActivePlayer.ANY : ActivePlayer.YOU),
                         new ControllerLosesGameEffect()),
                 entry.getSourcePermanentId(), null, null, referents));
 

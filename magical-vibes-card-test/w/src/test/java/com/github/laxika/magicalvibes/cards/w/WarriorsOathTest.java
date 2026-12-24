@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
@@ -32,7 +33,7 @@ class WarriorsOathTest extends BaseCardTest {
     void resolvingQueuesExtraTurnAndDelayedLoss() {
         castWarriorsOath();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         List<TemporaryGlobalTriggeredAbility> pending = gd.delayedStepAbilities(StepTrigger.Moment.END_STEP);
         assertThat(pending).hasSize(1);
         assertThat(pending.getFirst().controllerId()).isEqualTo(player1.getId());
@@ -100,7 +101,7 @@ class WarriorsOathTest extends BaseCardTest {
         castWarriorsOath();
         castWarriorsOath();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId(), player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
         assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(2);
 
         harness.forceStep(TurnStep.CLEANUP);
@@ -159,7 +160,7 @@ class WarriorsOathTest extends BaseCardTest {
         harness.castFromHand(player2, new WarriorsOath(), "{R}{R}");
         harness.withAutoStop(gd.currentStep, harness::passBothPriorities);
 
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
         harness.forceStep(TurnStep.CLEANUP);
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());

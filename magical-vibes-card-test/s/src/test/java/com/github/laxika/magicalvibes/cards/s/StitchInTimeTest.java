@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed(StitchInTime.class)
@@ -21,7 +22,7 @@ class StitchInTimeTest extends BaseCardTest {
 
         boolean won = gameLogContains("wins the coin flip");
         if (won) {
-            assertThat(gd.extraTurns).containsExactly(player1.getId());
+            assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         } else {
             assertThat(gameLogContains("loses the coin flip")).isTrue();
             assertThat(gd.extraTurns).isEmpty();
@@ -34,22 +35,22 @@ class StitchInTimeTest extends BaseCardTest {
     void resolvingForSecondPlayerPreservesQueuedTurns() {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        gd.queueExtraTurnFirst(player1.getId(), false);
+        gd.addExtraTurn(player1.getId());
 
         harness.castFromHand(player2, new StitchInTime(), "{1}{U}{R}");
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gameLogContains("wins the coin flip")).isFalse();
         assertThat(gameLogContains("loses the coin flip")).isFalse();
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
         harness.passBothPriorities();
 
         if (gameLogContains("wins the coin flip")) {
-            assertThat(gd.extraTurns).containsExactly(player2.getId(), player1.getId());
+            assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId(), player1.getId());
         } else {
             assertThat(gameLogContains("loses the coin flip")).isTrue();
-            assertThat(gd.extraTurns).containsExactly(player1.getId());
+            assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         }
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.stack).isEmpty();

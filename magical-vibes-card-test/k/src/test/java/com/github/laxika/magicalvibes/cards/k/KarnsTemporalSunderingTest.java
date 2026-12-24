@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.UUID;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -50,7 +51,7 @@ class KarnsTemporalSunderingTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, List.of(player1.getId()));
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(c -> c instanceof KarnsTemporalSundering);
     }
@@ -100,7 +101,7 @@ class KarnsTemporalSunderingTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Arvad the Cursed");
         harness.assertInHand(player1, "Arvad the Cursed");
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(c -> c instanceof KarnsTemporalSundering);
     }
@@ -117,7 +118,7 @@ class KarnsTemporalSunderingTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Mox Amber");
         harness.assertInHand(player2, "Mox Amber");
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -130,7 +131,7 @@ class KarnsTemporalSunderingTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).clear();
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(c -> c instanceof KarnsTemporalSundering);
     }
@@ -180,7 +181,7 @@ class KarnsTemporalSunderingTest extends BaseCardTest {
 
             GameData gd = harness.getGameData();
             assertThat(gd.extraTurns).hasSize(1);
-            assertThat(gd.extraTurns).containsExactly(player1.getId());
+            assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         });
     }
 
@@ -220,7 +221,7 @@ class KarnsTemporalSunderingTest extends BaseCardTest {
             harness.castAndResolveSorcery(player1, 0, List.of(player2.getId()));
 
             GameData gd = harness.getGameData();
-            assertThat(gd.extraTurns).containsExactly(player2.getId());
+            assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
         });
     }
 
@@ -256,7 +257,7 @@ class KarnsTemporalSunderingTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         // Should still resolve — extra turn granted, no bounce
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -282,7 +283,7 @@ class KarnsTemporalSunderingTest extends BaseCardTest {
 
             GameData gd = harness.getGameData();
             // Extra turn still granted even though bounce target is gone
-            assertThat(gd.extraTurns).containsExactly(player1.getId());
+            assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         });
     }
 
@@ -322,7 +323,7 @@ class KarnsTemporalSunderingTest extends BaseCardTest {
             GameData gd = harness.getGameData();
 
             // Extra turn granted
-            assertThat(gd.extraTurns).containsExactly(player1.getId());
+            assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
             // Creature bounced to hand
             harness.assertNotOnBattlefield(player2, "Baloth Gorger");

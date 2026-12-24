@@ -15,6 +15,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({Stranglehold.class, DiabolicTutor.class, Forest.class, GrizzlyBears.class, CaptureOfJingzhou.class, SongOfTheDryads.class})
@@ -64,7 +65,7 @@ class StrangleholdTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.castAndResolveSorcery(player2, 0, 0);
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
 
         harness.forceStep(TurnStep.CLEANUP);
         harness.clearPriorityPassed();
@@ -84,14 +85,14 @@ class StrangleholdTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
         harness.forceStep(TurnStep.CLEANUP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.currentTurnIsExtraTurn).isTrue();
+        assertThat(gd.isExtraTurn()).isTrue();
     }
 
     @Test
@@ -136,7 +137,7 @@ class StrangleholdTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.currentTurnIsExtraTurn).isTrue();
+        assertThat(gd.isExtraTurn()).isTrue();
         assertThat(gd.extraTurns).isEmpty();
     }
 
@@ -151,14 +152,14 @@ class StrangleholdTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player2, 0, 0);
         harness.castAndResolveSorcery(player2, 0, 0);
-        assertThat(gd.extraTurns).containsExactly(player2.getId(), player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId(), player2.getId());
 
         harness.forceStep(TurnStep.CLEANUP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.currentTurnIsExtraTurn).isFalse();
+        assertThat(gd.isExtraTurn()).isFalse();
         assertThat(gd.extraTurns).isEmpty();
     }
 }

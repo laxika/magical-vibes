@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -45,7 +46,7 @@ class IchormoonGauntletTest extends BaseCardTest {
         harness.activateAbility(player1, teferiIndex, 4, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).contains(player1.getId());
+        assertThat(extraTurnPlayers(gd)).contains(player1.getId());
     }
 
     @Test
@@ -134,7 +135,7 @@ class IchormoonGauntletTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Jace, the Perfected Mind");
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test

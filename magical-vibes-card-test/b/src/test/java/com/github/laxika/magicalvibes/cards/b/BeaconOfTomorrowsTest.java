@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -71,7 +72,7 @@ class BeaconOfTomorrowsTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-        assertThat(harness.getGameData().extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(harness.getGameData())).containsExactly(player2.getId());
     }
 
     @Test
@@ -106,7 +107,7 @@ class BeaconOfTomorrowsTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(beacon);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(beacon);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -120,11 +121,11 @@ class BeaconOfTomorrowsTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player1.getId());
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-        assertThat(gd.extraTurns).containsExactly(player2.getId(), player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId(), player1.getId());
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.currentTurnIsExtraTurn).isTrue();
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(gd.isExtraTurn()).isTrue();
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -143,7 +144,7 @@ class BeaconOfTomorrowsTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckSizeBefore);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(beacon);
         assertThat(gd.stack).hasSize(2);

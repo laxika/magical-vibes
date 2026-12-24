@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TemporalExtortion.class, PlatinumAngel.class})
@@ -24,7 +25,7 @@ class TemporalExtortionTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, false);
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         harness.assertInGraveyard(player1, "Temporal Extortion");
     }
 

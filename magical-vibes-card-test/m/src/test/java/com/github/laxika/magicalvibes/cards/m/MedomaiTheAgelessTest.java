@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -30,11 +31,11 @@ class MedomaiTheAgelessTest extends BaseCardTest {
             declareAttackers(player1, List.of(0));
             resolveAllTriggers();
 
-            assertThat(gd.extraTurns).containsExactly(player1.getId());
+            assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
             advanceTurn();
 
-            assertThat(gd.currentTurnIsExtraTurn).isTrue();
+            assertThat(gd.isExtraTurn()).isTrue();
             assertThat(medomai.isTapped()).isFalse();
             assertThatThrownBy(() -> declareAttackers(player1, List.of(0)))
                     .isInstanceOf(IllegalStateException.class)
@@ -51,10 +52,10 @@ class MedomaiTheAgelessTest extends BaseCardTest {
             declareAttackers(player2, List.of(0));
             resolveAllTriggers();
 
-            assertThat(gd.extraTurns).containsExactly(player2.getId());
+            assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
             advanceTurn();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-            assertThat(gd.currentTurnIsExtraTurn).isTrue();
+            assertThat(gd.isExtraTurn()).isTrue();
         });
     }
 
@@ -85,17 +86,17 @@ class MedomaiTheAgelessTest extends BaseCardTest {
             resolveAllTriggers();
 
             advanceTurn();
-            assertThat(gd.currentTurnIsExtraTurn).isTrue();
+            assertThat(gd.isExtraTurn()).isTrue();
             advanceTurn();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-            assertThat(gd.currentTurnIsExtraTurn).isFalse();
+            assertThat(gd.isExtraTurn()).isFalse();
             advanceTurn();
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-            assertThat(gd.currentTurnIsExtraTurn).isFalse();
+            assertThat(gd.isExtraTurn()).isFalse();
 
             declareAttackers(player1, List.of(0));
             resolveAllTriggers();
-            assertThat(gd.extraTurns).containsExactly(player1.getId());
+            assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         });
     }
 }

@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
+import com.github.laxika.magicalvibes.model.ExtraTurnGrant;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -354,7 +355,7 @@ public class TurnProgressionService {
             if (activePlayerId.equals(control.affectedPlayerId())
                     && control.duration().start() == Duration.Start.AFFECTED_PLAYERS_NEXT_TURN
                     && ((ControlPlayerEffect) control.effect()).extraTurnAfter()) {
-                gameData.queueExtraTurnFirst(activePlayerId, false);
+                gameData.addExtraTurn(activePlayerId);
                 gameLogService.append(gameData, GameLog.text(activeName + " takes an extra turn after this one."));
                 log.info("Game {} - {} granted an extra turn after the controlled turn", gameData.id, activeName);
             }
@@ -508,10 +509,6 @@ public class TurnProgressionService {
         advanceTurn(gameData, true, true);
     }
 
-    private void advanceTurn(GameData gameData, boolean snapshotEndingPlayer) {
-        advanceTurn(gameData, snapshotEndingPlayer, true);
-    }
-
     /** Completes Time Vault's turn-start replacement choice and resumes turn progression. */
     public void completeTimeVaultChoice(GameData gameData, UUID controllerId,
                                          UUID sourcePermanentId, boolean accepted) {
@@ -528,90 +525,42 @@ public class TurnProgressionService {
         }
     }
 
-    private void advanceTurn(GameData gameData, boolean snapshotEndingPlayer,
-                             boolean offerTimeVaultChoice) {
-        if (snapshotEndingPlayer) {
+    /**
+     * Ends the turn and begins the next one.
+     *
+     * @param turnEnds             whether the turn ends just now, rather than having waited for a Time Vault choice
+     * @param offerTimeVaultChoice whether the player whose turn is next may still skip it with a Time Vault
+     */
+    private void advanceTurn(GameData gameData, boolean turnEnds, boolean offerTimeVaultChoice) {
+        if (turnEnds) {
             // Under sequential phases every player was active for a part of the turn that ends now.
             for (UUID playerId : gameData.playersActiveThisTurn()) {
                 gameData.snapshotPlayerActionsForLastTurn(playerId);
                 gameData.snapshotPlayerAttacksForLastTurn(playerId);
             }
+            gameData.snapshotPlayerAttacksForLastTurn(gameData.activePlayerId);
+            if (!gameData.isExtraTurn()) gameData.lastNormalTurnPlayerId = gameData.activePlayerId;
         }
-        gameData.snapshotPlayerAttacksForLastTurn(gameData.activePlayerId);
         UUID endingActivePlayerId = gameData.activePlayerId;
+        if (!chooseNextTurn(gameData, offerTimeVaultChoice)) {
+            return;
+        }
         gameData.forEachPermanent((controllerId, permanent) -> permanent.recordTurnEnded(endingActivePlayerId));
         gameData.phasedOutPermanents.values().forEach(
                 battlefield -> battlefield.forEach(permanent -> permanent.recordTurnEnded(endingActivePlayerId)));
 
-        UUID nextActive;
-        Long extraTurnSequence = null;
-        boolean currentTurnIsExtraTurn = false;
-        boolean skipUntapStep = false;
-        boolean powerUpAbilitiesDisabled = false;
-        boolean damageCantBePrevented = false;
-        if (!gameData.currentTurnIsExtraTurn) gameData.lastNormalTurnPlayerId = gameData.activePlayerId;
-        UUID nextTurnPlayer = !gameData.extraTurns.isEmpty()
-                ? gameData.extraTurns.peekFirst()
-                : nextPlayerInTurnOrder(gameData);
-        if (offerTimeVaultChoice) {
-            Permanent timeVault = findTappedTimeVault(gameData, nextTurnPlayer,
-                    gameData.timeVaultsDeclinedThisTurnStart);
-            if (timeVault != null) {
-                queueTimeVaultChoice(gameData, nextTurnPlayer, timeVault);
-                return;
-            }
-        }
-        gameData.timeVaultsDeclinedThisTurnStart.clear();
-        if (!gameData.extraTurns.isEmpty()) {
-            nextActive = gameData.extraTurns.pollFirst();
-            currentTurnIsExtraTurn = true;
-            skipUntapStep = Boolean.TRUE.equals(gameData.extraTurnSkipsUntap.pollFirst());
-            powerUpAbilitiesDisabled = Boolean.TRUE.equals(gameData.extraTurnPowerUpAbilitiesDisabled.pollFirst());
-            damageCantBePrevented = Boolean.TRUE.equals(gameData.extraTurnDamageCantBePrevented.pollFirst());
-            extraTurnSequence = gameData.extraTurnSequences.isEmpty()
-                    ? null : gameData.extraTurnSequences.pollFirst();
-            if (hasApplicableExtraTurnSkipReplacement(gameData, nextActive)) {
-                if (extraTurnSequence != null) {
-                    gameData.endDelayedAbilitiesOfExtraTurn(extraTurnSequence);
-                }
-                String skippedName = gameData.playerIdToName.get(nextActive);
-                gameLogService.append(gameData, GameLog.text(skippedName + " skips their extra turn."));
-                log.info("Game {} - {} skips their extra turn", gameData.id, skippedName);
-                advanceTurn(gameData, false);
-                return;
-            }
-        } else {
-            nextActive = nextTurnPlayer;
-        }
-
-        // Chronatog: skip the turn entirely (CR 500.11 / 614.10). Pending Mindslaver waits (CR 724.1b).
-        if (gameData.applySkipNext(nextActive, SkipKind.TURN)) {
-            String skippedName = gameData.playerIdToName.get(nextActive);
-            if (currentTurnIsExtraTurn && extraTurnSequence != null) {
-                gameData.endDelayedAbilitiesOfExtraTurn(extraTurnSequence);
-            }
-            gameLogService.append(gameData, GameLog.text(skippedName + " skips their turn."));
-            log.info("Game {} - {} skips their turn", gameData.id, skippedName);
-            // Advance turn order past the skipped player so the next selection is correct.
-            gameData.activePlayerId = nextActive;
-            gameData.currentTurnIsExtraTurn = currentTurnIsExtraTurn;
-            if (!currentTurnIsExtraTurn) gameData.lastNormalTurnPlayerId = nextActive;
-            if (gameData.planechase != null) gameData.planechase.controllerId = nextActive;
-            advanceTurn(gameData, false);
-            return;
-        }
-
-        gameData.currentTurnIsExtraTurn = currentTurnIsExtraTurn;
-        if (powerUpAbilitiesDisabled) {
+        ExtraTurnGrant extraTurn = gameData.extraTurns.pollFirst();
+        UUID nextActive = extraTurn != null ? extraTurn.playerId() : nextPlayerInTurnOrder(gameData);
+        boolean skipUntapStep = extraTurn != null && extraTurn.skipsUntapStep();
+        gameData.currentExtraTurn = extraTurn;
+        if (extraTurn != null && extraTurn.powerUpAbilitiesDisabled()) {
             gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer("", null, nextActive,
                     new PowerUpAbilitiesCantBeActivatedEffect(), null, Duration.UNTIL_END_OF_TURN));
         }
-        if (damageCantBePrevented) {
+        if (extraTurn != null && extraTurn.damageCantBePrevented()) {
             gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer("", null, nextActive,
                     new DamageCantBePreventedThisTurnEffect(), null, Duration.UNTIL_END_OF_TURN));
         }
-        gameData.currentExtraTurnSequence = extraTurnSequence;
-        gameData.extraTurnSkipsAllUntapSteps = skipUntapStep;
 
         gameData.previousTurnActivePlayerId = gameData.activePlayerId;
         gameData.activePlayerId = nextActive;
@@ -715,6 +664,46 @@ public class TurnProgressionService {
         }
 
         completeTurnAdvance(gameData);
+    }
+
+    /**
+     * Passes over the turns that are skipped, as though they didn't exist (CR 500.11), up to the one that begins: the
+     * first of the extra turns or, without one, the next player's in turn order. A skipped extra turn takes what waits
+     * for it along; what waits for a player's next turn goes on waiting (CR 614.10a).
+     *
+     * @return whether the next turn can begin, {@code false} while a player is asked whether to skip it with a Time
+     *         Vault
+     */
+    private boolean chooseNextTurn(GameData gameData, boolean offerTimeVaultChoice) {
+        boolean offers = offerTimeVaultChoice;
+        while (true) {
+            ExtraTurnGrant extraTurn = gameData.extraTurns.peekFirst();
+            UUID playerId = extraTurn != null ? extraTurn.playerId() : nextPlayerInTurnOrder(gameData);
+            Permanent timeVault = offers
+                    ? findTappedTimeVault(gameData, playerId, gameData.timeVaultsDeclinedThisTurnStart) : null;
+            if (timeVault != null) {
+                queueTimeVaultChoice(gameData, playerId, timeVault);
+                return false;
+            }
+            gameData.timeVaultsDeclinedThisTurnStart.clear();
+            // Of several effects that would skip the turn one does; that player is taken to choose a waiting skip,
+            // just made by a Time Vault or not, over one that would leave it for their next turn (CR 616.1, 614.10a).
+            boolean waitingSkip = gameData.applySkipNext(playerId, SkipKind.TURN);
+            if (!waitingSkip && !(extraTurn != null && hasApplicableExtraTurnSkipReplacement(gameData, playerId))) {
+                return true;
+            }
+            if (extraTurn != null) {
+                gameData.extraTurns.removeFirst();
+                gameData.endDelayedAbilitiesOf(extraTurn);
+            } else {
+                gameData.lastNormalTurnPlayerId = playerId;
+            }
+            String playerName = gameData.playerIdToName.get(playerId);
+            String skipped = waitingSkip ? " skips their turn" : " skips their extra turn";
+            gameLogService.append(gameData, GameLog.text(playerName + skipped + "."));
+            log.info("Game {} - {}{}", gameData.id, playerName, skipped);
+            offers = true;
+        }
     }
 
     private boolean hasApplicableExtraTurnSkipReplacement(GameData gameData, UUID extraTurnPlayerId) {
@@ -822,9 +811,9 @@ public class TurnProgressionService {
     private void beginAdditionalBeginningPhase(GameData gameData) {
         gameData.additionalBeginningPhaseUntapInProgress = true;
         UUID activePlayerId = gameData.activePlayerId;
-        // Savor the Moment's extra turn skips this additional untap step too (see
-        // GameData.extraTurnSkipsAllUntapSteps); a queued Yosei skip then waits for a later untap step.
-        boolean skipUntapStep = gameData.extraTurnSkipsAllUntapSteps;
+        // Savor the Moment's extra turn skips this additional untap step too (see ExtraTurnGrant); a queued Yosei
+        // skip then waits for a later untap step.
+        boolean skipUntapStep = gameData.isExtraTurn() && gameData.currentExtraTurn.skipsUntapStep();
         if (skipUntapStep || untapStepService.playersSkipUntapStepApplies(gameData)
                 || applyQueuedUntapStepSkip(gameData)) {
             untapStepService.untapPermanents(gameData, activePlayerId, null, true);
@@ -981,7 +970,7 @@ public class TurnProgressionService {
 
     private UUID nextPlayerInTurnOrder(GameData gameData) {
         List<UUID> ids = new ArrayList<>(gameData.orderedPlayerIds);
-        UUID currentActive = gameData.currentTurnIsExtraTurn && gameData.lastNormalTurnPlayerId != null
+        UUID currentActive = gameData.lastNormalTurnPlayerId != null
                 ? gameData.lastNormalTurnPlayerId : gameData.activePlayerId;
         int currentIndex = ids.indexOf(currentActive);
         if (currentIndex < 0 || ids.isEmpty()) {

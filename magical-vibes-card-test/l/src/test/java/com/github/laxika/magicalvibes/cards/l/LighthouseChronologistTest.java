@@ -46,7 +46,7 @@ class LighthouseChronologistTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.currentTurnIsExtraTurn).isTrue();
+        assertThat(gd.isExtraTurn()).isTrue();
     }
 
     @Test
@@ -75,7 +75,7 @@ class LighthouseChronologistTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.extraTurns).hasSize(1);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.currentTurnIsExtraTurn).isTrue();
+        assertThat(gd.isExtraTurn()).isTrue();
     }
 
     @Test
@@ -146,7 +146,7 @@ class LighthouseChronologistTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         advanceToEndStep(player2);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.currentTurnIsExtraTurn).isTrue();
+        assertThat(gd.isExtraTurn()).isTrue();
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -154,7 +154,7 @@ class LighthouseChronologistTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.currentTurnIsExtraTurn).isFalse();
+        assertThat(gd.isExtraTurn()).isFalse();
     }
 
     @Test

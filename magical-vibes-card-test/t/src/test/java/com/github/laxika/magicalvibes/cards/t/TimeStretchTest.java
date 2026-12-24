@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TimeStretch.class})
@@ -90,7 +91,7 @@ class TimeStretchTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.extraTurns).hasSize(2);
-        assertThat(gd.extraTurns).containsExactly(player1.getId(), player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
     }
 
     @Test
@@ -191,7 +192,7 @@ class TimeStretchTest extends BaseCardTest {
         advanceTurn(player2);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 3);
-        assertThat(gd.currentTurnIsExtraTurn).isFalse();
+        assertThat(gd.isExtraTurn()).isFalse();
 
         advanceTurn(player1);
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
@@ -288,7 +289,7 @@ class TimeStretchTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player1.getId());
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-        assertThat(gd.extraTurns).containsExactly(
+        assertThat(extraTurnPlayers(gd)).containsExactly(
                 player2.getId(), player2.getId(), player1.getId(), player1.getId());
         advanceTurn(player2);
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
@@ -300,7 +301,7 @@ class TimeStretchTest extends BaseCardTest {
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 4);
         advanceTurn(player2);
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 5);
-        assertThat(gd.currentTurnIsExtraTurn).isFalse();
+        assertThat(gd.isExtraTurn()).isFalse();
         assertThat(gd.extraTurns).isEmpty();
     }
 }

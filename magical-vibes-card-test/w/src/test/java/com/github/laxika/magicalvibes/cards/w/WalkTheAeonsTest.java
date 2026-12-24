@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -25,7 +26,7 @@ class WalkTheAeonsTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
         harness.assertInGraveyard(player1, "Walk the Aeons");
     }
 
@@ -42,7 +43,7 @@ class WalkTheAeonsTest extends BaseCardTest {
         assertThat(gd.stack.getFirst().isBuyback()).isTrue();
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
         harness.assertInHand(player1, "Walk the Aeons");
         harness.assertNotInGraveyard(player1, "Walk the Aeons");
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -98,7 +99,7 @@ class WalkTheAeonsTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player1.getId());
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(3);
         harness.assertInGraveyard(player1, "Walk the Aeons");
         harness.assertNotInHand(player1, "Walk the Aeons");
@@ -124,7 +125,7 @@ class WalkTheAeonsTest extends BaseCardTest {
         assertThat(gd.extraTurns).isEmpty();
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         harness.assertInHand(player1, "Walk the Aeons");
         harness.assertNotInGraveyard(player1, "Walk the Aeons");
     }

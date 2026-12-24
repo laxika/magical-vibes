@@ -523,6 +523,22 @@ class KarnLiberatedTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Restarting the game in an extra turn leaves no extra turn in the new game")
+        void restartedGameHasNoExtraTurn() {
+            Permanent karn = addReadyKarn(player1);
+            karn.setCounterCount(CounterType.LOYALTY, 14);
+            gd.addExtraTurn(player1.getId());
+            gd.currentExtraTurn = gd.extraTurns.pollFirst();
+
+            harness.activateAbility(player1, 0, 2, null, null);
+            harness.passBothPriorities();
+            harness.skipMulligan();
+
+            assertThat(gd.isExtraTurn()).isFalse();
+            assertThat(gd.extraTurns).isEmpty();
+        }
+
+        @Test
         @DisplayName("A sacrifice of the turn Karn restarted the game in is not one of the new game's first turn")
         void restartedGameForgetsTheRestartingTurnsSacrifices() {
             Permanent karn = addReadyKarn(player1);

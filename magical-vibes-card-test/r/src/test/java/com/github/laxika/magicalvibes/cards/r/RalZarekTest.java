@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -104,7 +105,7 @@ class RalZarekTest extends BaseCardTest {
 
         assertThat(heads).isBetween(0, 5);
         assertThat(gd.extraTurns).hasSize(heads);
-        assertThat(gd.extraTurns).allMatch(id -> id.equals(player1.getId()));
+        assertThat(extraTurnPlayers(gd)).allMatch(id -> id.equals(player1.getId()));
     }
 
     @Test

@@ -179,12 +179,7 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
         gameData.emblems.clear();
         gameData.ringStates.clear();
         gameData.extraTurns.clear();
-        gameData.extraTurnSkipsUntap.clear();
-        gameData.extraTurnSkipsAllUntapSteps = false;
-        gameData.extraTurnPowerUpAbilitiesDisabled.clear();
-        gameData.extraTurnDamageCantBePrevented.clear();
-        gameData.extraTurnSequences.clear();
-        gameData.currentExtraTurnSequence = null;
+        gameData.currentExtraTurn = null;
         gameData.lastNormalTurnPlayerId = null;
         gameData.pendingLibraryBottomReorders.clear();
         gameData.legacyChosenWordsByCardId.clear();

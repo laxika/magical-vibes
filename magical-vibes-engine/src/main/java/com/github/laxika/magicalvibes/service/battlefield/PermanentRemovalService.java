@@ -437,7 +437,7 @@ public class PermanentRemovalService {
         for (MoveRider rider : outcome.riders()) {
             switch (rider) {
                 case MoveRider.ExtraTurn ignored -> {
-                    gameData.queueExtraTurnFirst(controllerId, false);
+                    gameData.addExtraTurn(controllerId);
                     gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(controllerId)
                             + " takes an extra turn after this one."));
                 }

@@ -89,7 +89,7 @@ class WillieLumpkinPostmanTest extends BaseCardTest {
     @DisplayName("An intervening extra turn for Willie's controller does not remove the restriction")
     void controllerExtraTurnDoesNotRemoveRestrictionBeforeDamagedPlayersNextTurn() {
         resolveAcceptedDraw();
-        gd.queueExtraTurnFirst(player1.getId(), false, false);
+        gd.addExtraTurn(player1.getId());
 
         harness.passUntil(player1, TurnStep.UPKEEP);
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
@@ -105,7 +105,7 @@ class WillieLumpkinPostmanTest extends BaseCardTest {
     void damagedPlayersSecondConsecutiveTurnIsNotRestricted() {
         resolveAcceptedDraw();
         harness.passUntil(player2, TurnStep.DECLARE_ATTACKERS);
-        gd.queueExtraTurnFirst(player2.getId(), false, false);
+        gd.addExtraTurn(player2.getId());
         declareAttackers(player2, List.of());
         harness.passUntil(player2, TurnStep.UPKEEP);
         harness.passUntil(player2, TurnStep.DECLARE_ATTACKERS);

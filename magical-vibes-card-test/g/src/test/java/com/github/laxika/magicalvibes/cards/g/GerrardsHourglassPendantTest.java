@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({GerrardsHourglassPendant.class, CaptureOfJingzhou.class, DoomBlade.class,
@@ -45,7 +46,7 @@ class GerrardsHourglassPendantTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
         harness.forceStep(TurnStep.CLEANUP);
         harness.clearPriorityPassed();

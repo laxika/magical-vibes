@@ -38,6 +38,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.DelayedReferents;
+import com.github.laxika.magicalvibes.model.ExtraTurnGrant;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
@@ -53,7 +54,7 @@ class EndTurnEffectHandlerTest {
         var thisTurn = loseGameAtEndStep(source, DelayedReferents.NONE.duringExtraTurn(7L));
         var laterTurn = loseGameAtEndStep(source, DelayedReferents.NONE.duringExtraTurn(8L));
         var nextEndStep = loseGameAtEndStep(source, DelayedReferents.NONE.afterTurn(1));
-        gd.currentExtraTurnSequence = 7L;
+        gd.currentExtraTurn = new ExtraTurnGrant(7L, player1Id, false, false, false);
         gd.temporaryGlobalTriggeredAbilities.add(thisTurn);
         gd.temporaryGlobalTriggeredAbilities.add(laterTurn);
         gd.temporaryGlobalTriggeredAbilities.add(nextEndStep);

@@ -9,6 +9,11 @@ After any number of extra turns, the next normal turn goes to the player after t
 Owner: `GameData.lastNormalTurnPlayerId`, read by `TurnProgressionService.nextPlayerInTurnOrder`.
 Why: an extra turn taken by another player would otherwise skip or repeat players.
 
+### An extra turn is one record, and a skipped turn never was a turn (CR 500.7, 500.11)
+`GameData.addExtraTurn` puts an `ExtraTurnGrant` (whose turn, and what the effect says about that turn: no untap step, unpreventable damage, no Power-up abilities) in front of `GameData.extraTurns`; the one in progress is `GameData.currentExtraTurn`, `null` in a normal turn (`isExtraTurn()`). The next turn is chosen before the old one's end is recorded: a skipped turn changes only the turn order, a skipped extra turn takes its record and the delayed abilities about it along, and one waiting "skips their next turn" is used up by each turn skipped.
+Owner: `TurnProgressionService.chooseNextTurn`; `ExtraTurnGrant`. Tests read the queue with `ExtraTurnFixtures`.
+Why: a skipped turn passed for its player's last turn, and for the previous turn day and night look at.
+
 ### Players get priority in the combat damage step even when the damage triggers nothing (CR 510.3)
 `CombatDamageService` never leaves the step itself: the auto-pass loop does once both players have passed, which it does for them when they have no stop on the step and are not an AI seat with something to play. An AI combat trick asks `AiUtils.combatDamageStillToCome`.
 Owner: `TurnProgressionService.handleCombatResult`, `AutoPassService.resolveAutoPass`.

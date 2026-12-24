@@ -46,7 +46,7 @@ public class ExtraTurnEffectHandler implements NormalEffectHandlerBean {
     private void grantExtraTurns(GameData gameData, UUID playerId, int count) {
         String playerName = gameData.playerIdToName.get(playerId);
         for (int i = 0; i < count; i++) {
-            gameData.queueExtraTurnFirst(playerId, false);
+            gameData.addExtraTurn(playerId);
         }
 
         String logEntry = playerName + " takes " + count + " extra "

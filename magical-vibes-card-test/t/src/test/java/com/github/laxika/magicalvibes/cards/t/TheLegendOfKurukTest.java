@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -161,7 +162,7 @@ class TheLegendOfKurukTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -281,7 +282,7 @@ class TheLegendOfKurukTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(avatar.isTapped()).isFalse();
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -294,7 +295,7 @@ class TheLegendOfKurukTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(avatar.isTapped()).isTrue();
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         harness.performUntapStep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 20);
 

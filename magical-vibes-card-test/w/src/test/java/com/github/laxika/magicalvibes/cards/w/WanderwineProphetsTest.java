@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({WanderwineProphets.class, DeeptreadMerrow.class, GoldmeadowHarrier.class})
@@ -102,7 +103,7 @@ class WanderwineProphetsTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.assertInGraveyard(player1, "Wanderwine Prophets");
-        assertThat(gd.extraTurns).contains(player1.getId());
+        assertThat(extraTurnPlayers(gd)).contains(player1.getId());
     }
 
     @Test
@@ -119,7 +120,7 @@ class WanderwineProphetsTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Wanderwine Prophets");
         harness.assertInGraveyard(player1, "Wanderwine Prophets");
-        assertThat(gd.extraTurns).contains(player1.getId());
+        assertThat(extraTurnPlayers(gd)).contains(player1.getId());
     }
 
     @Test
@@ -132,7 +133,7 @@ class WanderwineProphetsTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.extraTurns).doesNotContain(player1.getId());
+        assertThat(extraTurnPlayers(gd)).doesNotContain(player1.getId());
         harness.assertOnBattlefield(player1, "Wanderwine Prophets");
     }
 

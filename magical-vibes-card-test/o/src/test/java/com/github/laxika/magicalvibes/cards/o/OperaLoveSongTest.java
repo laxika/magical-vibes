@@ -190,7 +190,7 @@ class OperaLoveSongTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        gd.queueExtraTurnFirst(player2.getId(), false);
+        gd.addExtraTurn(player2.getId());
 
         cast(0, List.of());
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);

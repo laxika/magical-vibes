@@ -99,7 +99,7 @@ class PrematureBurialTest extends BaseCardTest {
         harness.passBothPriorities();
         UUID creatureId = harness.getPermanentId(player2, "Ashcoat Bear");
 
-        gd.queueExtraTurnFirst(player1.getId(), false);
+        gd.addExtraTurn(player1.getId());
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new PrematureBurial()));
@@ -121,7 +121,7 @@ class PrematureBurialTest extends BaseCardTest {
         harness.passBothPriorities();
         UUID creatureId = harness.getPermanentId(player2, "Ashcoat Bear");
 
-        gd.queueExtraTurnFirst(player2.getId(), false);
+        gd.addExtraTurn(player2.getId());
         harness.passUntilWithNoAttackers(player2, TurnStep.END_STEP);
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);

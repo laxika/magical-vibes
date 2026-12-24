@@ -110,14 +110,14 @@ class AeonEngineTest extends BaseCardTest {
         harness.forceStep(TurnStep.CLEANUP);
         harness.passUntil(TurnStep.UPKEEP);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        assertThat(gd.currentTurnIsExtraTurn).isTrue();
+        assertThat(gd.isExtraTurn()).isTrue();
 
         harness.activateAbility(player2, 0, 0, null, null);
         harness.passBothPriorities();
         harness.forceStep(TurnStep.CLEANUP);
         harness.passUntil(TurnStep.UPKEEP);
 
-        assertThat(gd.currentTurnIsExtraTurn).isFalse();
+        assertThat(gd.isExtraTurn()).isFalse();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
     }
 

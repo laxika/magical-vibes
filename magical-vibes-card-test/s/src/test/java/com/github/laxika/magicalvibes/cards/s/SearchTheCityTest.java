@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.UUID;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SearchTheCity.class, Forest.class, Island.class, Plains.class, DrudgeBeetle.class, SunderingGrowth.class})
@@ -118,7 +119,7 @@ class SearchTheCityTest extends BaseCardTest {
 
         assertThat(gd.getCardsExiledByPermanent(permId)).isEmpty();
         harness.assertNotOnBattlefield(player1, "Search the City");
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -210,6 +211,6 @@ class SearchTheCityTest extends BaseCardTest {
         harness.assertNotInHand(player2, "Forest");
         assertThat(gd.getCardsExiledByPermanent(permId)).isEmpty();
         harness.assertInGraveyard(player1, "Search the City");
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
     }
 }

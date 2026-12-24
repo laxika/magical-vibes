@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TemporalManipulation.class})
@@ -33,7 +34,7 @@ class TemporalManipulationTest extends BaseCardTest {
             cast();
 
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-            assertThat(gd.extraTurns).containsExactly(player1.getId());
+            assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         });
     }
 
@@ -87,17 +88,17 @@ class TemporalManipulationTest extends BaseCardTest {
 
             advanceTurn();
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-            assertThat(gd.currentTurnIsExtraTurn).isTrue();
-            assertThat(gd.extraTurns).containsExactly(player1.getId());
+            assertThat(gd.isExtraTurn()).isTrue();
+            assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
             advanceTurn();
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-            assertThat(gd.currentTurnIsExtraTurn).isTrue();
+            assertThat(gd.isExtraTurn()).isTrue();
             assertThat(gd.extraTurns).isEmpty();
 
             advanceTurn();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-            assertThat(gd.currentTurnIsExtraTurn).isFalse();
+            assertThat(gd.isExtraTurn()).isFalse();
         });
     }
 
@@ -107,16 +108,16 @@ class TemporalManipulationTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             cast();
             advanceTurn();
-            assertThat(gd.currentTurnIsExtraTurn).isTrue();
+            assertThat(gd.isExtraTurn()).isTrue();
 
             cast();
             advanceTurn();
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-            assertThat(gd.currentTurnIsExtraTurn).isTrue();
+            assertThat(gd.isExtraTurn()).isTrue();
 
             advanceTurn();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-            assertThat(gd.currentTurnIsExtraTurn).isFalse();
+            assertThat(gd.isExtraTurn()).isFalse();
         });
     }
 }

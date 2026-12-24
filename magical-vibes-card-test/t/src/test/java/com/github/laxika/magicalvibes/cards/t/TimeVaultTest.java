@@ -3,11 +3,14 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TimeVault.class})
@@ -70,7 +73,7 @@ class TimeVaultTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(vault.isTapped()).isTrue();
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -148,7 +151,24 @@ class TimeVaultTest extends BaseCardTest {
         assertThat(vault.isTapped()).isFalse();
         assertThat(gd.extraTurns).isEmpty();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.currentTurnIsExtraTurn).isFalse();
+        assertThat(gd.isExtraTurn()).isFalse();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+    }
+
+    @Test
+    @DisplayName("Declining after the opponent's turn was skipped starts the turn offered, not the skipped one again")
+    void decliningAfterASkippedTurn() {
+        putVaultOnBattlefield();
+        FloatingCombatRules.skipNext(gd, player2.getId(), SkipKind.TURN, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.passBothPriorities();
+        int turnBefore = gd.turnNumber;
+
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.activePlayerId).isEqualTo(player1.getId());
+        assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
+        assertThat(gd.skipNextCount(player2.getId(), SkipKind.TURN)).isZero();
     }
 }

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TimeWarp.class})
@@ -84,7 +85,7 @@ class TimeWarpTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.extraTurns).hasSize(1);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -155,7 +156,7 @@ class TimeWarpTest extends BaseCardTest {
         advanceTurn(player2);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
-        assertThat(gd.currentTurnIsExtraTurn).isFalse();
+        assertThat(gd.isExtraTurn()).isFalse();
     }
 
     @Test
@@ -174,13 +175,13 @@ class TimeWarpTest extends BaseCardTest {
 
         advanceTurn(player2);
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
-        assertThat(gd.currentTurnIsExtraTurn).isTrue();
+        assertThat(gd.isExtraTurn()).isTrue();
         advanceTurn(player1);
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
-        assertThat(gd.currentTurnIsExtraTurn).isTrue();
+        assertThat(gd.isExtraTurn()).isTrue();
         advanceTurn(player2);
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 3);
-        assertThat(gd.currentTurnIsExtraTurn).isFalse();
+        assertThat(gd.isExtraTurn()).isFalse();
         assertThat(gd.extraTurns).isEmpty();
     }
 
@@ -202,10 +203,10 @@ class TimeWarpTest extends BaseCardTest {
 
         advanceTurn(player2);
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
-        assertThat(gd.currentTurnIsExtraTurn).isTrue();
+        assertThat(gd.isExtraTurn()).isTrue();
         advanceTurn(player2);
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 3);
-        assertThat(gd.currentTurnIsExtraTurn).isFalse();
+        assertThat(gd.isExtraTurn()).isFalse();
         assertThat(gd.extraTurns).isEmpty();
     }
 }

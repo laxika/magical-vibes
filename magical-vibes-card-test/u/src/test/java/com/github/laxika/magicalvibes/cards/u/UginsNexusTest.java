@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({UginsNexus.class, CaptureOfJingzhou.class, KuldothaRebirth.class, OkoThiefOfCrowns.class})
@@ -59,7 +60,7 @@ class UginsNexusTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(nexus.getCard());
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(nexus.getCard().getId()));
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
         advanceTurn();
 
@@ -76,7 +77,7 @@ class UginsNexusTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 5);
         harness.castAndResolveSorcery(player2, 0, 0);
 
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
         advanceTurn();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
@@ -93,14 +94,14 @@ class UginsNexusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         harness.castSorceryWithSacrifice(player1, 0, nexus.getId());
         harness.passBothPriorities();
-        assertThat(gd.extraTurns).containsExactly(player1.getId(), player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
 
         advanceTurn();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         advanceTurn();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.extraTurns).isEmpty();

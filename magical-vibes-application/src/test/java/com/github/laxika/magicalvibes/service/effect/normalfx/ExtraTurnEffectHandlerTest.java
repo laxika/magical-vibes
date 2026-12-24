@@ -27,6 +27,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.any;
@@ -110,7 +111,7 @@ class ExtraTurnEffectHandlerTest {
 
                 extraTurnEffectHandler.resolve(gd, entry, effect);
 
-                assertThat(gd.extraTurns).containsExactly(player1Id);
+                assertThat(extraTurnPlayers(gd)).containsExactly(player1Id);
             }
 
             @Test
@@ -123,13 +124,13 @@ class ExtraTurnEffectHandlerTest {
                 extraTurnEffectHandler.resolve(gd, entry, effect);
 
                 assertThat(gd.extraTurns).hasSize(2);
-                assertThat(gd.extraTurns).containsOnly(player2Id);
+                assertThat(extraTurnPlayers(gd)).containsOnly(player2Id);
             }
 
             @Test
             @DisplayName("Extra turns are added to the front of the queue")
             void extraTurnsAddedToFront() {
-                gd.extraTurns.addLast(player2Id);
+                gd.addExtraTurn(player2Id);
 
                 Card card = createCard("Time Walk", CardType.SORCERY);
                 ExtraTurnEffect effect = new ExtraTurnEffect(1);
@@ -137,7 +138,7 @@ class ExtraTurnEffectHandlerTest {
 
                 extraTurnEffectHandler.resolve(gd, entry, effect);
 
-                assertThat(gd.extraTurns).containsExactly(player1Id, player2Id);
+                assertThat(extraTurnPlayers(gd)).containsExactly(player1Id, player2Id);
             }
 
             @Test
@@ -201,7 +202,7 @@ class ExtraTurnEffectHandlerTest {
 
                 extraTurnEffectHandler.resolve(gd, entry, effect);
 
-                assertThat(gd.extraTurns).containsExactly(player2Id);
+                assertThat(extraTurnPlayers(gd)).containsExactly(player2Id);
                 verify(gameLogService).append(eq(gd), eq(GameLog.text("Player2 takes 1 extra turn after this one.")));
             }
 }

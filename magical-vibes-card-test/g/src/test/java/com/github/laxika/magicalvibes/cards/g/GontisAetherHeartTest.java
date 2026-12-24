@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -52,7 +53,7 @@ class GontisAetherHeartTest extends BaseCardTest {
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isZero();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(heart);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(heart.getCard());
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -86,7 +87,7 @@ class GontisAetherHeartTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.END_STEP, this::resolveAllTriggers);
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test
@@ -100,7 +101,7 @@ class GontisAetherHeartTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(2);
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
     }
 
     @Test

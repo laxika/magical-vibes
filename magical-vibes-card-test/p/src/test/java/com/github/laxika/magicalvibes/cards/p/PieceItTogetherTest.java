@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({PieceItTogether.class, Forest.class})
@@ -45,13 +46,13 @@ class PieceItTogetherTest extends BaseCardTest {
             harness.passBothPriorities();
         }
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.getCardIntensity(spells.get(4).getId())).isEqualTo(6);
 
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
         assertThat(gd.getCardIntensity(spells.get(5).getId())).isEqualTo(7);
     }
 }

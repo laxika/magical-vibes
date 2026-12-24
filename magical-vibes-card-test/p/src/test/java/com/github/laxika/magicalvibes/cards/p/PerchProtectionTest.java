@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({PerchProtection.class, GrizzlyBears.class, LeylineOfSanctity.class})
@@ -61,7 +62,7 @@ class PerchProtectionTest extends BaseCardTest {
         assertThat(phasedOut).extracting(p -> p.getCard().getName())
                 .containsExactlyInAnyOrder("Grizzly Bears", "Bird", "Bird", "Bird", "Bird");
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
         assertThat(gqs.canPlayerLifeChange(gd, player1.getId())).isFalse();
         assertThat(gqs.playerHasProtectionFromEverything(gd, player1.getId())).isTrue();
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -79,6 +80,6 @@ class PerchProtectionTest extends BaseCardTest {
         harness.castInstantWithGift(player1, 0, null, List.of(), true);
         harness.passBothPriorities();
 
-        assertThat(gd.extraTurns).containsExactly(player2.getId());
+        assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
     }
 }
