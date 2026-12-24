@@ -43,6 +43,8 @@ class DefenderOfChaosTest extends BaseCardTest {
     @DisplayName("Protection from white prevents a white Aura spell from targeting Defender of Chaos")
     void protectionFromWhitePreventsWhiteAuraTargeting() {
         Permanent defender = addCreatureReady(player1, new DefenderOfChaos());
+        addCreatureReady(player1, new ExpendableTroops());
+        harness.forceActivePlayer(player2);
 
         harness.setHand(player2, List.of(new Cessation()));
         harness.addMana(player2, ManaColor.WHITE, 3);

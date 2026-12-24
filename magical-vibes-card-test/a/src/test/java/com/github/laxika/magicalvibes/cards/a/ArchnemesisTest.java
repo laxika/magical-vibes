@@ -190,7 +190,7 @@ class ArchnemesisTest extends BaseCardTest {
         declareAttackersAt(player2, List.of(0), Map.of(0, planeswalker.getId()));
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
     }
 
     @Test

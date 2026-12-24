@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.c.CripplingFatigue;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({MysticFamiliar.class, CripplingFatigue.class})
+@CardUsed({MysticFamiliar.class, CripplingFatigue.class, GrizzlyBears.class})
 class MysticFamiliarTest extends BaseCardTest {
 
     @Test
@@ -78,7 +79,8 @@ class MysticFamiliarTest extends BaseCardTest {
         harness.setHand(player2, List.of(new CripplingFatigue()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
-        harness.passPriority(player1);
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.forceActivePlayer(player2);
 
         assertThatThrownBy(() -> harness.castSorcery(player2, 0, familiar.getId()))
                 .isInstanceOf(IllegalStateException.class)

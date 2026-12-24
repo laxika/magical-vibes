@@ -132,7 +132,7 @@ class AgonizingDemiseTest extends BaseCardTest {
         YavimayaBarbarian card = new YavimayaBarbarian();
         card.setOwnerId(player1.getId());
         Permanent barbarian = harness.addToBattlefieldAndReturn(player2, card);
-        gd.stolenCreatures.put(barbarian.getId(), player1.getId());
+        setOwnerAndController(barbarian, player1, player2);
         cast(barbarian, true);
 
         harness.assertNotOnBattlefield(player2, "Yavimaya Barbarian");

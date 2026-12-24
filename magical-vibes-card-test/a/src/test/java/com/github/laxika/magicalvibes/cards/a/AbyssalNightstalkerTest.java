@@ -131,7 +131,7 @@ class AbyssalNightstalkerTest extends BaseCardTest {
         harness.handleCardChosen(player2, 0);
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.DiscardChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class)).isNull();
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
     }
 

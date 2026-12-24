@@ -134,6 +134,8 @@ class UnforgivingOvertakeTest extends BaseCardTest {
     @DisplayName("Cannot target a noncreature non-Vehicle permanent")
     void cannotTargetOtherPermanent() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.forceActivePlayer(player2);
         harness.setHand(player2, List.of(new UnforgivingOvertake()));
         harness.addMana(player2, ManaColor.BLACK, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);

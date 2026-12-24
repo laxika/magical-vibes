@@ -108,9 +108,11 @@ class AkroanSergeantTest extends BaseCardTest {
     void renownInFirstStrikeStepDoesNotAddRegularDamage() {
         Permanent sergeant = addCreatureReady(player1, new AkroanSergeant());
 
-        declareAttackers(player1, List.of(0));
-        resolveCombat();
-        harness.withAutoStop(TurnStep.END_OF_COMBAT, this::resolveAllTriggers);
+        harness.withAutoStop(TurnStep.END_OF_COMBAT, () -> {
+            declareAttackers(player1, List.of(0));
+            resolveCombat();
+            resolveAllTriggers();
+        });
         harness.passUntil(player1, TurnStep.END_OF_COMBAT);
 
         harness.assertLife(player2, 18);

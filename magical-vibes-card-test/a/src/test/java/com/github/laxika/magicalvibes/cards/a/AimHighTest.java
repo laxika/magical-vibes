@@ -122,11 +122,12 @@ class AimHighTest extends BaseCardTest {
     void untappedAttackerStaysInCombat() {
         Permanent attacker = addTappedCreature(player1);
         attacker.setAttacking(true);
+        attacker.setAttackTarget(player2.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
 
-        castAimHigh(attacker);
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> castAimHigh(attacker));
 
         assertThat(attacker.isTapped()).isFalse();
         assertThat(attacker.isAttacking()).isTrue();

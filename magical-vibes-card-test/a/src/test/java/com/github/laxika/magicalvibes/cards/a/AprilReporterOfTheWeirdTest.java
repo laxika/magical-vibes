@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -136,10 +137,12 @@ class AprilReporterOfTheWeirdTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(firstDraw, secondDraw, new Forest()));
         Permanent april = addAttackingApril();
 
-        resolveCombat();
-        assertThat(gd.stack).hasSize(1);
-        harness.addMana(player1, ManaColor.RED, 1);
-        harness.castAndResolveInstant(player1, 0, april.getId());
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
+            resolveCombat();
+            assertThat(gd.stack).hasSize(1);
+            harness.addMana(player1, ManaColor.RED, 1);
+            harness.castAndResolveInstant(player1, 0, april.getId());
+        });
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(april);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         resolveAllTriggers();

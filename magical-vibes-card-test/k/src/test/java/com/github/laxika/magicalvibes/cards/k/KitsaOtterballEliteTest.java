@@ -197,6 +197,7 @@ class KitsaOtterballEliteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Copying a spell cast with a promised gift copies the promise and its bonus")
     void copyPreservesPromisedGiftAndItsBonus() {
         Permanent kitsa = addReadyKitsa();
         PermanentGrants.setPowerBoost(gd, kitsa, 2);
@@ -210,6 +211,10 @@ class KitsaOtterballEliteTest extends BaseCardTest {
         harness.castWithGift(player1, 0, null, List.of(player2.getId(), kitsa.getId()), 1, true);
         harness.activateAbility(player1, 0, 1, null, brew.getId());
         harness.passBothPriorities();
+        // The copy may be given new targets; it keeps both.
+        while (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
+            harness.handleMayAbilityChosen(player1, false);
+        }
         resolveAllTriggers();
 
         assertThat(findPermanents(player2, "Fish")).hasSize(2);

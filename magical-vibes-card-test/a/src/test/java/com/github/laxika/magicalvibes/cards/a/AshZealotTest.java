@@ -53,7 +53,8 @@ class AshZealotTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.castFromGraveyard(player1, gravecrawler.getId());
+        harness.castFromGraveyardThrough("card-permission",
+                () -> harness.castFromGraveyard(player1, gravecrawler.getId()));
         resolveAllTriggers();
 
         harness.assertLife(player1, 17);

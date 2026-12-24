@@ -149,11 +149,13 @@ class ArtfulManeuverTest extends BaseCardTest {
         Permanent original = harness.addToBattlefieldAndReturn(player1, new DromokaWarrior());
         Permanent other = harness.addToBattlefieldAndReturn(player2, new DromokaWarrior());
         harness.setHand(player1, List.of(new ArtfulManeuver()));
+        harness.setHand(player2, List.of());
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.castAndResolveInstant(player1, 0, original.getId());
-        advanceToUpkeep(player2);
-        advanceToUpkeep(player1);
+        // Both turns really end, so "until end of turn" ends in the first one's cleanup step.
+        harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
+        harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, other.getId());

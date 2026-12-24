@@ -185,7 +185,7 @@ class ActOfAggressionTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         harness.assertLife(player1, 16);
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).as("only {3} was paid with mana").isEqualTo(2);
     }
 
     @Test

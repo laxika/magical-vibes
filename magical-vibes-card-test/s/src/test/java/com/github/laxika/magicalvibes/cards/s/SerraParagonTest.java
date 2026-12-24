@@ -196,13 +196,13 @@ class SerraParagonTest extends BaseCardTest {
 
     @Test
     void twoParagonsAllowTwoSpellsWithOneGrantedTriggerEach() {
-        harness.addToBattlefield(player1, new SerraParagon());
-        harness.addToBattlefield(player1, new SerraParagon());
+        Permanent firstParagon = harness.addToBattlefieldAndReturn(player1, new SerraParagon());
+        Permanent secondParagon = harness.addToBattlefieldAndReturn(player1, new SerraParagon());
         harness.setGraveyard(player1, List.of(new WalkingCorpse(), new WalkingCorpse()));
         harness.addMana(player1, ManaColor.BLACK, 4);
-        harness.castFromGraveyard(player1, 0);
+        harness.castFromGraveyardThrough(player1, 0, "filtered-permission:" + firstParagon.getId());
         harness.passBothPriorities();
-        harness.castFromGraveyard(player1, 0);
+        harness.castFromGraveyardThrough(player1, 0, "filtered-permission:" + secondParagon.getId());
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Walking Corpse")).isEqualTo(2);
@@ -321,19 +321,20 @@ class SerraParagonTest extends BaseCardTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void oldTriggerCannotFollowRecastCard(boolean counterRecast) {
-        harness.addToBattlefield(player1, new SerraParagon());
-        harness.addToBattlefield(player1, new SerraParagon());
+        Permanent firstParagon = harness.addToBattlefieldAndReturn(player1, new SerraParagon());
+        Permanent secondParagon = harness.addToBattlefieldAndReturn(player1, new SerraParagon());
         SpectralSailor sailor = new SpectralSailor();
         harness.setGraveyard(player1, List.of(sailor));
         harness.addMana(player1, ManaColor.BLUE, 2);
-        harness.castFromGraveyard(player1, 0);
+        harness.castFromGraveyardThrough(player1, 0, "filtered-permission:" + firstParagon.getId());
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, findPermanent(player1, "Spectral Sailor").getId());
         assertThat(gd.stack).hasSize(1);
-        harness.castFromGraveyard(player1, gd.playerGraveyards.get(player1.getId()).indexOf(sailor));
+        harness.castFromGraveyardThrough(player1, gd.playerGraveyards.get(player1.getId()).indexOf(sailor),
+                "filtered-permission:" + secondParagon.getId());
         if (counterRecast) {
             harness.setHand(player2, List.of(new EssenceScatter()));
             harness.addMana(player2, ManaColor.BLUE, 2);

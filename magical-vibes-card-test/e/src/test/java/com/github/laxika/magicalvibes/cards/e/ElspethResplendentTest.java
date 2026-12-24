@@ -181,6 +181,7 @@ class ElspethResplendentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-3 doesn't offer an Aura that could enchant nothing; it stays in the library with the rest")
     void minusThreeLeavesAuraInLibraryWhenThereIsNoLegalHost() {
         addReadyElspeth(4);
         Card aura = new WitnessProtection();
@@ -188,8 +189,8 @@ class ElspethResplendentTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
 
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertNotOnBattlefield(player1, "Witness Protection");
         harness.assertNotInGraveyard(player1, "Witness Protection");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(aura);

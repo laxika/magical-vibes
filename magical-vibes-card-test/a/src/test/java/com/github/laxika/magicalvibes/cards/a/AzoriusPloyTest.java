@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -139,7 +140,8 @@ class AzoriusPloyTest extends BaseCardTest {
         Permanent blocker = addCreature(player1, 2, 2);
         castAzoriusPloy(target);
 
-        harness.beginTurnOf(player2);
+        // The turn really ends, so "this turn" effects end in its cleanup step.
+        harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
         declareAttackersAndPrepareBlockers(player2, List.of(0));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0)));
         resolveCombat(player2);

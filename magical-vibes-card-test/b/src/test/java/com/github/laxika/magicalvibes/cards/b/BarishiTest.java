@@ -116,7 +116,7 @@ class BarishiTest extends BaseCardTest {
         Card barishi = new Barishi();
         barishi.setOwnerId(player2.getId());
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, barishi);
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         Card controllersBears = new GrizzlyBears();
         Card ownersGiant = new HillGiant();
         harness.setGraveyard(player1, List.of(controllersBears));

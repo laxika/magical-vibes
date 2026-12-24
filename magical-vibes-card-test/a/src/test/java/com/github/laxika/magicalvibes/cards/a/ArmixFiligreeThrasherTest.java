@@ -204,7 +204,7 @@ class ArmixFiligreeThrasherTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Mine Worker");
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(PermanentGrants.toughnessBoostOf(gd, armix)).isZero();
     }
 

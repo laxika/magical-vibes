@@ -219,13 +219,15 @@ class AzoriusJusticiarTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Can enter when no opponent controls a creature, and no ability goes on the stack")
+    @DisplayName("When no opponent controls a creature, its \"up to two\" ability goes on the stack with no targets")
     void entersWithoutLegalTargets() {
         harness.addToBattlefield(player1, new Brushstrider());
         castJusticiarSpell(List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Azorius Justiciar");
+        assertThat(gd.stack).singleElement().satisfies(ability -> assertThat(ability.getTargetIds()).isEmpty());
+        harness.passBothPriorities();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }

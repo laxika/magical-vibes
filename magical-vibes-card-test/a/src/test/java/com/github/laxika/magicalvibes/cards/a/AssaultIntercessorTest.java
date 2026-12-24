@@ -53,7 +53,7 @@ class AssaultIntercessorTest extends BaseCardTest {
     void controllerRatherThanOwnerLosesLife() {
         harness.addToBattlefield(player1, new AssaultIntercessor());
         var creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.stolenCreatures.put(creature.getId(), player1.getId());
+        setOwnerAndController(creature, player1, player2);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         harness.setHand(player1, List.of(new Shock()));

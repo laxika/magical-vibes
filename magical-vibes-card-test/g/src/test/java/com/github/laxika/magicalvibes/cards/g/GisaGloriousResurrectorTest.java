@@ -203,6 +203,7 @@ class GisaGloriousResurrectorTest extends BaseCardTest {
 
     @Test
     @CardUsed({GraveyardTrespasser.class, GraveyardGlutton.class})
+    @DisplayName("A returned creature's decayed and its own attack ability both trigger when it attacks")
     void decayedTriggersAlongsidePrintedAttackAbility() {
         harness.addToBattlefield(player1, new GisaGloriousResurrector());
         Permanent trespasser = harness.addToBattlefieldAndReturn(player2, new GraveyardTrespasser());
@@ -214,12 +215,13 @@ class GisaGloriousResurrectorTest extends BaseCardTest {
             harness.handleMultipleCardsChosen(player1, List.of());
             resolveAllTriggers();
         }
-        Permanent returned = findPermanents(player1, "Graveyard Trespasser").getFirst();
+        // No spell was cast in the turn before, so it is night and the daybound card returned with its back face up.
+        Permanent returned = findPermanents(player1, "Graveyard Glutton").getFirst();
         returned.setSummoningSick(false);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(1));
-            // The Trespasser's attack trigger chooses its graveyard target as it goes on the stack.
+            // The Glutton's attack trigger chooses its graveyard targets as it goes on the stack.
             var targetChoice = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
             harness.handleMultipleCardsChosen(player1, List.of(targetChoice.cards().getFirst().getId()));
         });

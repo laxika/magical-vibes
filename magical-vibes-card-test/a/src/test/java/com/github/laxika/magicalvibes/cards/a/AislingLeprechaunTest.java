@@ -115,9 +115,9 @@ class AislingLeprechaunTest extends BaseCardTest {
         Permanent leprechaun = addCreatureReady(player1, new AislingLeprechaun());
         Permanent bystander = addCreatureReady(player2, new KoboldsOfKherKeep());
         harness.setHand(player2, List.of(new CurtainOfLight()));
-        harness.addMana(player2, ManaColor.WHITE, 2);
 
         declareAttackers(List.of(0));
+        harness.addMana(player2, ManaColor.WHITE, 2);
         harness.castAndResolveInstant(player2, 0, leprechaun.getId());
 
         assertThat(leprechaun.isBlockedWithoutBlockers()).isTrue();

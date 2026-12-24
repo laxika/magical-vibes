@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -135,6 +136,7 @@ class GenesisUltimatumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Aura can't enchant a creature entering alongside it, so with no other host it goes to hand")
     void auraCannotEnchantACreatureEnteringAlongsideIt() {
         Card aura = new Pacifism();
         Card creature = new GrizzlyBears();
@@ -142,27 +144,28 @@ class GenesisUltimatumTest extends BaseCardTest {
         Card ultimatum = new GenesisUltimatum();
         cast(ultimatum);
 
-        harness.handleMultipleCardsChosen(player1, List.of(aura.getId(), creature.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class).validCardIds())
+                .containsExactly(creature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(permanent -> permanent.getCard())
                 .containsExactly(creature);
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(aura);
-        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(aura);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).contains(aura);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(aura);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(ultimatum);
     }
 
     @Test
-    void selectedAuraWithNoLegalHostRemainsInLibrary() {
+    @DisplayName("An Aura that could enchant nothing can't be put onto the battlefield and goes to hand with the rest")
+    void auraWithNoLegalHostGoesToHand() {
         Card aura = new Pacifism();
         harness.setLibrary(player1, List.of(aura));
         Card ultimatum = new GenesisUltimatum();
         cast(ultimatum);
 
-        harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
-
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(aura);
-        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(aura);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).contains(aura);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(aura);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(ultimatum);

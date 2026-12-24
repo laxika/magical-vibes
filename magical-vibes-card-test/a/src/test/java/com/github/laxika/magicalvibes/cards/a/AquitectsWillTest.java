@@ -47,7 +47,8 @@ class AquitectsWillTest extends BaseCardTest {
 
         int mountainIndex = gd.playerBattlefields.get(player1.getId())
                 .indexOf(gqs.findPermanentById(gd, mountainId));
-        harness.activateAbility(player1, mountainIndex, 0, null, null);
+        // Ability 0 is the Mountain's own {T}: Add {R}.
+        harness.activateAbility(player1, mountainIndex, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
     }

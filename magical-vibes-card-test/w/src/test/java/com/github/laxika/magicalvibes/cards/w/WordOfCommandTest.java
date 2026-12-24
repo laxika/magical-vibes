@@ -395,6 +395,7 @@ class WordOfCommandTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
         harness.handleMayAbilityChosen(player1, true);
+        harness.handleXValueChosen(player1, 1);
         harness.handlePermanentChosen(player1, bears.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();

@@ -80,6 +80,7 @@ class BaseCampTest extends BaseCardTest {
         harness.passPriority(player2);
         harness.castInstant(player1, 0, 0, banneret.getId());
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
 
         harness.assertInGraveyard(player2, "Sea Gate Banneret");
         harness.assertNotOnBattlefield(player2, "Sea Gate Banneret");

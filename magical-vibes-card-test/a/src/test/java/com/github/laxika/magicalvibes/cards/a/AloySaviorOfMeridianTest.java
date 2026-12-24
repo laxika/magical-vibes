@@ -80,7 +80,7 @@ class AloySaviorOfMeridianTest extends BaseCardTest {
     @DisplayName("Triggers for a creature that is an artifact only because of a static effect")
     void countsAttackersMadeArtifactsByAStaticEffect() {
         LodestoneGolem tooExpensive = new LodestoneGolem();
-        HillGiant discovered = new HillGiant();
+        GrizzlyBears discovered = new GrizzlyBears();
         harness.setLibrary(player1, List.of(tooExpensive, discovered));
         harness.addToBattlefield(player1, new AloySaviorOfMeridian());
         addCreatureReady(player1, new HillGiant());

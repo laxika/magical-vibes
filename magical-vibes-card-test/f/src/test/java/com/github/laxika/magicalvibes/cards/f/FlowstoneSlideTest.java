@@ -169,7 +169,8 @@ class FlowstoneSlideTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 2);
 
         GameData gd = harness.getGameData();
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("Flowstone Slide") && log.contains("creature"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .contains("Flowstone Slide gives +2/-2 to 1 permanent(s) until end of turn.");
     }
 
     // ===== Validation =====

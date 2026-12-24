@@ -201,9 +201,7 @@ class AgainstAllOddsTest extends BaseCardTest {
 
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(-3).targetId(creature.getId())
                 .targetIds(List.of(bears.getId())).build());
-        gd.playerBattlefields.get(player1.getId()).remove(bears);
-        gd.playerBattlefields.get(player2.getId()).add(bears);
-        gd.stolenCreatures.put(bears.getId(), player1.getId());
+        setOwnerAndController(bears, player1, player2);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Llanowar Elves");

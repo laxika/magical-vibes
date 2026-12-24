@@ -220,6 +220,8 @@ class AdrestiaTest extends BaseCardTest {
         Permanent assassin = addCreatureReady(player1, new AssassinInitiate());
         crewAdrestia();
         shock(assassin);
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
         harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
 

@@ -73,6 +73,9 @@ class SongOfStupefactionTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, vehicle.getId());
 
         assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, false);
+        assertThat(findPermanent(player1, "Song of Stupefaction").getAttachedTo()).isEqualTo(vehicle.getId());
 
         harness.setHand(player1, List.of(new SongOfStupefaction()));
         harness.addMana(player1, ManaColor.BLUE, 1);

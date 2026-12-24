@@ -204,7 +204,7 @@ class ArchonOfFallingStarsTest extends BaseCardTest {
         Card controllersEnchantment = new AuraOfSilence();
         Card ownersEnchantment = new AuraOfSilence();
         Permanent archon = harness.addToBattlefieldAndReturn(player1, new ArchonOfFallingStars());
-        gd.stolenCreatures.put(archon.getId(), player2.getId());
+        setOwnerAndController(archon, player2, player1);
         harness.setGraveyard(player1, List.of(controllersEnchantment));
         harness.setGraveyard(player2, List.of(ownersEnchantment));
 

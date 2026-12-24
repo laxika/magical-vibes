@@ -117,16 +117,19 @@ class AuronsInspirationTest extends BaseCardTest {
     void handCastAndFlashbackStack() {
         Permanent attacker = addCreatureReady(player1, new DwarvenCastleGuard());
         attacker.setAttacking(true);
+        attacker.setAttackTarget(player2.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         AuronsInspiration inspiration = new AuronsInspiration();
         harness.setHand(player1, List.of(inspiration));
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        harness.castAndResolveInstant(player1, 0);
-        harness.assertInGraveyard(player1, "Auron's Inspiration");
-        harness.addMana(player1, ManaColor.WHITE, 4);
-        harness.castAndResolveFlashback(player1, 0, null);
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            harness.castAndResolveInstant(player1, 0);
+            harness.assertInGraveyard(player1, "Auron's Inspiration");
+            harness.addMana(player1, ManaColor.WHITE, 4);
+            harness.castAndResolveFlashback(player1, 0, null);
+        });
 
         assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, attacker)).isEqualTo(1);
@@ -139,6 +142,7 @@ class AuronsInspirationTest extends BaseCardTest {
     void counteredFlashbackIsExiled() {
         Permanent attacker = addCreatureReady(player1, new DwarvenCastleGuard());
         attacker.setAttacking(true);
+        attacker.setAttackTarget(player2.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         AuronsInspiration inspiration = new AuronsInspiration();

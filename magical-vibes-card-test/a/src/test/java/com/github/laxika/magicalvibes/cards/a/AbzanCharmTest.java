@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.cards.d.DebilitatingInjury;
+import com.github.laxika.magicalvibes.cards.d.Disfigure;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -22,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbzanCharm.class, DebilitatingInjury.class, Forest.class, FountainOfYouth.class, GrizzlyBears.class,
+@CardUsed({AbzanCharm.class, Disfigure.class, Forest.class, FountainOfYouth.class, GrizzlyBears.class,
         HardenedScales.class, HillGiant.class, RangersGuile.class, SummitProwler.class})
 class AbzanCharmTest extends BaseCardTest {
 
@@ -34,7 +34,7 @@ class AbzanCharmTest extends BaseCardTest {
 
     @Nested
     @DisplayName("Mode 0: Exile target creature with power 3 or greater")
-    @CardUsed({AbzanCharm.class, DebilitatingInjury.class, GrizzlyBears.class, HillGiant.class, SummitProwler.class})
+    @CardUsed({AbzanCharm.class, Disfigure.class, GrizzlyBears.class, HillGiant.class, SummitProwler.class})
     class ExileMode {
 
         @Test
@@ -85,12 +85,12 @@ class AbzanCharmTest extends BaseCardTest {
         @DisplayName("Does not exile a creature whose power drops below 3 before resolution")
         void doesNotExileCreatureWhosePowerDropped() {
             Permanent prowler = harness.addToBattlefieldAndReturn(player2, new SummitProwler());
-            harness.setHand(player1, List.of(new AbzanCharm(), new DebilitatingInjury()));
+            harness.setHand(player1, List.of(new AbzanCharm(), new Disfigure()));
             addWBG();
-            harness.addMana(player1, ManaColor.BLACK, 2);
+            harness.addMana(player1, ManaColor.BLACK, 1);
 
             harness.castInstant(player1, 0, 0, prowler.getId());
-            harness.castEnchantment(player1, 0, prowler.getId());
+            harness.castInstant(player1, 0, prowler.getId());
             harness.passBothPriorities();
             assertThat(gqs.getEffectivePower(gd, prowler)).isEqualTo(2);
             harness.passBothPriorities();

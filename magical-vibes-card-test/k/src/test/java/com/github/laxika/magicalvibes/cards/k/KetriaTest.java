@@ -193,6 +193,7 @@ class KetriaTest extends BaseCardTest {
     @Test
     void chaosAuraEntersAttachedToChosenCreature() {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
         Card aura = new Pacifism();
         harness.setLibrary(player1, List.of(aura));
 

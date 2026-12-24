@@ -34,7 +34,7 @@ class BaneslayerAspirantTest extends BaseCardTest {
     @DisplayName("Having an emblem gives Baneslayer Aspirant +3/+3 and three keywords")
     void emblemGrantsBonus() {
         Permanent aspirant = addCreatureReady(player1, new BaneslayerAspirant());
-        gd.emblems.add(new Emblem(player1.getId(), List.of(), null));
+        gd.emblems.add(new Emblem(player1.getId(), List.of(), new BaneslayerAspirant()));
 
         assertThat(gqs.getEffectivePower(gd, aspirant)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, aspirant)).isEqualTo(5);
@@ -71,8 +71,8 @@ class BaneslayerAspirantTest extends BaseCardTest {
     @DisplayName("Multiple emblems grant the bonus only once")
     void multipleEmblemsDoNotMultiplyBonus() {
         Permanent aspirant = addCreatureReady(player1, new BaneslayerAspirant());
-        gd.emblems.add(new Emblem(player1.getId(), List.of(), null));
-        gd.emblems.add(new Emblem(player1.getId(), List.of(), null));
+        gd.emblems.add(new Emblem(player1.getId(), List.of(), new BaneslayerAspirant()));
+        gd.emblems.add(new Emblem(player1.getId(), List.of(), new BaneslayerAspirant()));
 
         assertThat(gqs.getEffectivePower(gd, aspirant)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, aspirant)).isEqualTo(5);
@@ -86,7 +86,7 @@ class BaneslayerAspirantTest extends BaseCardTest {
     void multipleAspirantsDoNotBoostEachOther() {
         Permanent first = addCreatureReady(player1, new BaneslayerAspirant());
         Permanent second = addCreatureReady(player1, new BaneslayerAspirant());
-        gd.emblems.add(new Emblem(player1.getId(), List.of(), null));
+        gd.emblems.add(new Emblem(player1.getId(), List.of(), new BaneslayerAspirant()));
 
         for (Permanent aspirant : List.of(first, second)) {
             assertThat(gqs.getEffectivePower(gd, aspirant)).isEqualTo(5);
@@ -98,7 +98,7 @@ class BaneslayerAspirantTest extends BaseCardTest {
     @DisplayName("With an emblem, unblocked combat damage from Baneslayer Aspirant is 5 and gains its controller 5 life")
     void boostedCombatDamageGainsLife() {
         addCreatureReady(player1, new BaneslayerAspirant());
-        gd.emblems.add(new Emblem(player1.getId(), List.of(), null));
+        gd.emblems.add(new Emblem(player1.getId(), List.of(), new BaneslayerAspirant()));
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
@@ -114,7 +114,7 @@ class BaneslayerAspirantTest extends BaseCardTest {
     @CardUsed({BaneslayerAspirant.class, TurnToFrog.class})
     void losingAllAbilitiesRemovesBonus() {
         Permanent aspirant = addCreatureReady(player1, new BaneslayerAspirant());
-        gd.emblems.add(new Emblem(player1.getId(), List.of(), null));
+        gd.emblems.add(new Emblem(player1.getId(), List.of(), new BaneslayerAspirant()));
         harness.setHand(player1, List.of(new TurnToFrog()));
         harness.addMana(player1, ManaColor.BLUE, 2);
 
@@ -131,7 +131,7 @@ class BaneslayerAspirantTest extends BaseCardTest {
     @DisplayName("The bonus follows the current controller's emblems")
     void changingControllerReevaluatesBonus() {
         Permanent aspirant = addCreatureReady(player1, new BaneslayerAspirant());
-        gd.emblems.add(new Emblem(player1.getId(), List.of(), null));
+        gd.emblems.add(new Emblem(player1.getId(), List.of(), new BaneslayerAspirant()));
         assertThat(gqs.getEffectivePower(gd, aspirant)).isEqualTo(5);
 
         gd.playerBattlefields.get(player1.getId()).remove(aspirant);

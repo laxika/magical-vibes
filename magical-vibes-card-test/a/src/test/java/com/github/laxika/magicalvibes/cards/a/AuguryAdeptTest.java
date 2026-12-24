@@ -158,7 +158,7 @@ class AuguryAdeptTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
 
-        resolveCombatAndTrigger();
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, this::resolveCombatAndTrigger);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(controllersCard);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();

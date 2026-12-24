@@ -277,7 +277,9 @@ class AstrologiansPlanisphereTest extends BaseCardTest {
         List<Permanent> heroes = findPermanents(player1, "Hero");
         Permanent planisphere = findPermanent(player1, "Astrologian's Planisphere");
         assertThat(heroes).hasSize(2);
-        assertThat(heroes).filteredOn(hero -> hero.getId().equals(planisphere.getAttachedTo())).hasSize(1);
+        // Its controller chooses which of them it is attached to.
+        harness.handlePermanentChosen(player1, heroes.getLast().getId());
+        assertThat(planisphere.getAttachedTo()).isEqualTo(heroes.getLast().getId());
         assertThat(heroes)
                 .filteredOn(hero -> gqs.effectiveCreatureSubtypes(gd, hero).contains(CardSubtype.WIZARD))
                 .hasSize(1);

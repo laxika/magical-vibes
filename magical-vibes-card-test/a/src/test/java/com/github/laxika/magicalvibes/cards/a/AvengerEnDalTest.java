@@ -193,7 +193,7 @@ class AvengerEnDalTest extends BaseCardTest {
     void controllerRatherThanOwnerGainsLife() {
         addReadyAvenger(player1);
         Permanent attacker = addAttacker(player2);
-        gd.stolenCreatures.put(attacker.getId(), player1.getId());
+        setOwnerAndController(attacker, player1, player2);
         harness.setLife(player1, 10);
         harness.setLife(player2, 10);
         harness.setHand(player1, List.of(new AccumulatedKnowledge()));

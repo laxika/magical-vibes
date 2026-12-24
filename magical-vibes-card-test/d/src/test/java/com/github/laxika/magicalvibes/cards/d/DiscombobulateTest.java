@@ -400,7 +400,7 @@ class DiscombobulateTest extends BaseCardTest {
         assertThatThrownBy(() ->
                 harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 1, 2, 3)))
         ).isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not your turn to reorder");
+                .hasMessageContaining("Not your turn to choose");
     }
 
     // ===== Game log =====

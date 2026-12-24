@@ -459,6 +459,7 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(launch.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
+        harness.handleXValueChosen(player1, 1);
         harness.handlePermanentChosen(player1, bears.getId());
         harness.handlePermanentChosen(player1, prospector.getId());
         List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
@@ -543,6 +544,7 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(launch.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
+        harness.handleXValueChosen(player1, 1);
         harness.handlePermanentChosen(player1, bears.getId());
         harness.handlePermanentChosen(player1, prospector.getId());
 
