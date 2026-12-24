@@ -32,4 +32,9 @@ public record WaterbendCost(int amount, boolean scalesWithX, boolean optional) i
     public int effectiveAmount(int announcedXValue) {
         return scalesWithX ? Math.max(0, announcedXValue) : amount;
     }
+
+    /** The generic mana this cost adds to the cost it is part of (CR 701.67b): {@code {N}}, or {@code {X}}. */
+    public String manaCost() {
+        return scalesWithX ? "{X}" : "{" + amount + "}";
+    }
 }

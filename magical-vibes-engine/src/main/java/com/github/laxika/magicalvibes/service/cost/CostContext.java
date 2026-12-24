@@ -87,10 +87,10 @@ public record CostContext(GameData gameData, Player payer, Card source, UUID sou
                 sourceTapsToo, ability);
     }
 
-    /** This context, for a cost of {@code ability}. */
+    /** This context, for a cost of {@code ability}, which may have {T} in its cost too. */
     public CostContext withAbility(ActivatedAbility ability) {
         return new CostContext(gameData, payer, source, sourcePermanentId, purpose, causeControllerId, entry,
-                sourceTapsToo, ability);
+                ability.isRequiresTap(), ability);
     }
 
     /** The paying player's id. */

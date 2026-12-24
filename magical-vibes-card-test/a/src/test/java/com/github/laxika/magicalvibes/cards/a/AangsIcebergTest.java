@@ -214,7 +214,7 @@ class AangsIcebergTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Not enough mana");
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Must tap at least 1 permanents");
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
                 creatures.stream().map(Permanent::getId).toList())).isInstanceOf(IllegalStateException.class);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();

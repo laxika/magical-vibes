@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaPayment;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
@@ -53,8 +54,10 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.function.UnaryOperator;
 
 /**
@@ -202,8 +205,9 @@ public class AbilityActivationPipeline {
         if (activationCosts.checkPayable(costContext, ability, costs, xValue).isPresent()) {
             return false;
         }
-        String manaCost = zeroRatherThanCost ? null : ability.getManaCost();
-        int costChange = totalCostChange(gameData, playerId, resolved, ability, manaCost, xValue);
+        String manaCost = zeroRatherThanCost ? null : ability.getTotalManaCost();
+        int costChange = totalCostChange(gameData, playerId, resolved, ability, manaCost, xValue)
+                - activationCosts.mostWaterbendTaps(costContext, costs, xValue);
         return manaCost == null && costChange <= 0
                 || abilityActivationService.checkManaCostFor(gameData, playerId, activating(resolved.card()), ability,
                 manaCost != null ? manaCost : "{0}", xValue, costChange, pool != null ? pool : new ManaPool()).isEmpty();
@@ -239,18 +243,24 @@ public class AbilityActivationPipeline {
         }
         CostContext costContext = CostContext.activation(gameData, player, source.card(), null).withAbility(ability);
         GameActionException.throwIfPresent(activationCosts.checkPayable(costContext, ability, costs, request.x()));
-        String manaCost = zeroRatherThanCost ? null : ability.getManaCost();
-        int costChange = totalCostChange(gameData, playerId, source, ability, manaCost, request.x());
-        boolean paysMana = manaCost != null || costChange > 0;
+        String manaCost = zeroRatherThanCost ? null : ability.getTotalManaCost();
+        int totalChange = totalCostChange(gameData, playerId, source, ability, manaCost, request.x());
+        boolean paysMana = manaCost != null || totalChange > 0;
+        IntFunction<Optional<GameText>> checkManaTapping = taps -> abilityActivationService.checkManaCostFor(gameData,
+                playerId, activating(source.card()), ability, manaCost != null ? manaCost : "{0}", request.x(),
+                totalChange - taps);
         if (paysMana) {
-            GameActionException.throwIfPresent(
-                    abilityActivationService.checkManaCostFor(gameData, playerId, activating(source.card()), ability,
-                    manaCost != null ? manaCost : "{0}", request.x(), costChange));
+            GameActionException.throwIfPresent(checkManaTapping.apply(
+                    activationCosts.mostWaterbendTaps(costContext, costs, request.x())));
         }
-        List<CostObjects> costObjects = activationCosts.chooseObjects(costContext, keyedCosts, request, request.x());
+        int genericMana = ActivationCosts.genericMana(manaCost == null ? null : new ManaCost(manaCost), request.x(),
+                totalChange);
+        List<CostObjects> costObjects = activationCosts.chooseObjects(costContext, keyedCosts, request, request.x(),
+                taps -> taps <= genericMana && checkManaTapping.apply(taps).isEmpty());
         if (costObjects == null) {
             return;
         }
+        int costChange = totalChange - ActivationCosts.waterbendTaps(costs, costObjects);
         Permanent attacker = ability.isNinjutsuAbility()
                 ? ninjutsuAttacker(gameData, playerId, source, ability, request.payment(CostKey.ability(0))) : null;
         if (manaCost != null && abilityActivationService.askPhyrexianLifeFor(gameData, playerId,

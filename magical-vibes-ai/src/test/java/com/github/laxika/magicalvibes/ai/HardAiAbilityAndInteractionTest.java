@@ -121,6 +121,34 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
     }
 
     @Test
+    @DisplayName("Hard AI taps its lands for a waterbend ability it has too few artifacts and creatures to pay")
+    void tapsLandsForAWaterbendAbility() {
+        pinLibrariesAndHands();
+        HardAiDecisionEngine ai = createHardAi(player1, 100);
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        gd.status = GameStatus.RUNNING;
+        gd.interaction.clearAwaitingInput();
+        gd.stack.clear();
+        gd.priorityPassedBy.add(player2.getId());
+
+        harness.addToBattlefield(player1, new com.github.laxika.magicalvibes.cards.k.KataraBendingProdigy());
+        givePlayerPlains(player1, 6);
+        harness.setHand(player1, List.of());
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+        if (gd.interaction.activeInteraction() != null) {
+            ai.handleEvent(AiDecisionKind.INTERACTION);
+        }
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerBattlefields.get(player1.getId()).stream().filter(Permanent::isTapped))
+                .hasSizeGreaterThanOrEqualTo(6);
+    }
+
+    @Test
     @DisplayName("Hard AI does not activate tap ability on summoning-sick creature")
     void doesNotActivateTapAbilityOnSummoningSickCreature() {
         HardAiDecisionEngine ai = createHardAi(player1);

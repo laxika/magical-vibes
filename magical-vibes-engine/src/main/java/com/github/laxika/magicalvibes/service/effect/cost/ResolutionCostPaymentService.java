@@ -87,7 +87,6 @@ import com.github.laxika.magicalvibes.model.effect.LandDropCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOnTopOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesWithTotalPowerCost;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.CounterCause;
@@ -104,7 +103,7 @@ import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.ability.ActivationSources;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
-import com.github.laxika.magicalvibes.service.effect.WaterbendPaymentService;
+import com.github.laxika.magicalvibes.service.cost.WaterbendCostHandler;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
@@ -123,6 +122,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -315,9 +315,6 @@ public class ResolutionCostPaymentService {
     private PlayerInteractionSupport playerInteractionSupport;
     @Autowired
     @Lazy
-    private WaterbendPaymentService waterbendPaymentService;
-    @Autowired
-    @Lazy
     private ManaSpendRules manaSpendRules;
     @Autowired
     @Lazy
@@ -422,7 +419,7 @@ public class ResolutionCostPaymentService {
             case ExileCardsFromGraveyardCost exile when exile.allForm() -> true;
             case GetPoisonCountersCost ignored -> gameQueryService.canPlayerGetPoisonCounters(gameData, payerId);
             case DamageFromSourceCost ignored -> true;
-            case WaterbendCost waterbend -> waterbendPaymentService.canPay(gameData, payerId, waterbend.amount());
+            case WaterbendCost waterbend -> waterbendTaps(gameData, payerId, waterbend, sourceCard).isPresent();
             case SacrificeSelfCost self -> handlerCanPay(gameData, payerId, self, sourceCard, entry);
             case ExileCardsFromGraveyardCost exile -> handlerCanPay(gameData, payerId, exile, sourceCard, entry);
             case TapMultiplePermanentsCost tap -> tapHandler().canPay(
@@ -728,22 +725,21 @@ public class ResolutionCostPaymentService {
             }
             case WaterbendCost waterbend -> {
                 int amount = waterbend.amount();
-                if (!waterbendPaymentService.canPay(gameData, payerId, amount)) {
+                WaterbendCostHandler.Taps taps =
+                        waterbendTaps(gameData, payerId, waterbend, payment.sourceCard()).orElse(null);
+                if (taps == null) {
                     yield Outcome.NOT_PAID;
                 }
-                List<UUID> choosable = waterbendPaymentService.untappedArtifactsAndCreatures(gameData, payerId);
-                int minimumTaps = waterbendPaymentService.minimumTaps(gameData, payerId, amount);
-                if (choosable.size() > minimumTaps) {
+                if (!taps.forced()) {
                     // The payer decides which permanents to tap (CR 701.67a); the cost is paid once they choose.
-                    playerInputService.beginMultiPermanentChoice(gameData, payerId, choosable,
-                            Math.min(amount, choosable.size()),
+                    playerInputService.beginMultiPermanentChoice(gameData, payerId, taps.candidates(), taps.most(),
                             new MultiPermanentChoiceContext.ResolutionCostPayment(waterbend, payerId,
-                                    payment.sourceCard(), payment.sourceControllerId(), minimumTaps),
+                                    payment.sourceCard(), payment.sourceControllerId(), taps.least()),
                             payment.sourceCard().getName() + " — Choose artifacts and creatures to tap for waterbend {"
                                     + amount + "}; the rest is paid with mana.");
                     yield Outcome.ASKING;
                 }
-                payWaterbend(gameData, payerId, waterbend, payment.sourceCard(), payment.sourceControllerId(), List.of());
+                payWaterbend(gameData, payer, waterbend, payment, taps.fewest());
                 yield afterImmediatePayment(gameData);
             }
             case SacrificeSelfCost self -> {
@@ -1339,10 +1335,13 @@ public class ResolutionCostPaymentService {
                     context.sourceCard(), gameData.pendingEffectResolutionEntry), toHand,
                     CostObjects.permanents(permanentIds));
             case WaterbendCost waterbend -> {
-                if (permanentIds.size() < context.minimum() || permanentIds.size() > waterbend.amount()) {
+                if (permanentIds.size() < context.minimum()) {
                     throw new IllegalStateException("Must tap at least " + context.minimum()
                             + " permanents (the rest of the cost is paid with mana)");
                 }
+                GameActionException.throwIfPresent(costHandlers().handlerFor(waterbend).check(
+                        tapContext(gameData, playerId, context.sourceCard(), null), waterbend, 0,
+                        CostObjects.permanents(permanentIds)));
             }
             default -> throw new IllegalStateException("No multi-permanent choice pays " + context.cost());
         }
@@ -1363,8 +1362,10 @@ public class ResolutionCostPaymentService {
                     context.sourceCard(), permanentIds);
             case ReturnPermanentToHandCost toHand -> returnToHand(gameData, playerId, toHand, context.sourceCard(),
                     gameData.pendingEffectResolutionEntry, permanentIds);
-            case WaterbendCost waterbend -> payWaterbend(gameData, playerId, waterbend, context.sourceCard(),
-                    context.sourceControllerId(), permanentIds);
+            case WaterbendCost waterbend -> payWaterbend(gameData,
+                    new Player(playerId, gameData.playerIdToName.get(playerId)), waterbend,
+                    new Payment(context.sourceCard(), context.sourceControllerId(), null,
+                            gameData.pendingEffectResolutionEntry), permanentIds);
             default -> throw new IllegalStateException("No multi-permanent choice pays " + context.cost());
         }
     }
@@ -1585,16 +1586,26 @@ public class ResolutionCostPaymentService {
     }
 
     /**
-     * Pays a waterbend: the chosen (or, with none chosen, the fewest needed) artifacts and creatures are tapped and
-     * the rest is paid with mana, which is a tax when the payment is for another player's spell or permanent.
+     * How many artifacts and creatures {@code payerId} may tap for {@code waterbend}, their mana pool paying the rest;
+     * empty when they can't pay it.
      */
-    private void payWaterbend(GameData gameData, UUID payerId, WaterbendCost waterbend, Card sourceCard,
-                              UUID sourceControllerId, List<UUID> tapped) {
-        ManaPool pool = gameData.playerManaPools.get(payerId);
-        int before = pool == null ? 0 : pool.getTotalAllMana();
-        waterbendPaymentService.pay(gameData, payerId, waterbend.amount(), sourceCard, tapped);
-        int after = pool == null ? 0 : pool.getTotalAllMana();
-        ActionEvents.taxPaid(gameData, payerId, sourceControllerId, before - after);
+    private Optional<WaterbendCostHandler.Taps> waterbendTaps(GameData gameData, UUID payerId,
+                                                              WaterbendCost waterbend, Card sourceCard) {
+        return ((WaterbendCostHandler) (CostHandler<?>) costHandlers().handlerFor(waterbend)).taps(
+                tapContext(gameData, payerId, sourceCard, null), waterbend, 0,
+                taps -> taps == waterbend.amount() || canPayManaNow(gameData, payerId,
+                        new ManaCost("{" + (waterbend.amount() - taps) + "}"), false));
+    }
+
+    /** Pays a waterbend: the artifacts and creatures {@code tapped} are tapped and the rest is paid with mana. */
+    private void payWaterbend(GameData gameData, Player payer, WaterbendCost waterbend, Payment payment,
+                              List<UUID> tapped) {
+        int rest = waterbend.amount() - tapped.size();
+        if (rest > 0 && payMana(gameData, payer, new PayManaCost("{" + rest + "}"), payment) == Outcome.NOT_PAID) {
+            throw new IllegalStateException("Not enough mana to pay the remaining waterbend cost");
+        }
+        costHandlers().handlerFor(waterbend).pay(CostContext.resolution(gameData, payer, payment.sourceCard(),
+                payment.sourceControllerId()), waterbend, 0, CostObjects.permanents(tapped));
     }
 
     /**

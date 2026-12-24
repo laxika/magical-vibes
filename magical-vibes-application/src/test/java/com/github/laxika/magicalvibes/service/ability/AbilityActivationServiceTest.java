@@ -206,10 +206,6 @@ class AbilityActivationServiceTest {
                 new ActivationCosts(costHandlers, null, null, playerInputService, interactionHandlerRegistry,
                         mutationCoordinator, gameQueryService, null,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport.class)));
-        // The real tap payment finds the permanents that could be tapped for waterbend.
-        org.springframework.test.util.ReflectionTestUtils.setField(service, "permanentTapPaymentSupport",
-                new com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport(gameQueryService,
-                        predicateEvaluationService, gameLogService, amountEvaluationService));
         // The real spend rules judge which restricted mana an activation may spend.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "manaSpendRules",
                 new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(gameQueryService,

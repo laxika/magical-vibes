@@ -37,6 +37,7 @@ import com.github.laxika.magicalvibes.service.cost.SacrificePermanentsSequenceCo
 import com.github.laxika.magicalvibes.service.cost.SacrificeSelfCostHandler;
 import com.github.laxika.magicalvibes.service.cost.TapMultiplePermanentsCostHandler;
 import com.github.laxika.magicalvibes.service.cost.TapAnyNumberOfPermanentsCostHandler;
+import com.github.laxika.magicalvibes.service.cost.WaterbendCostHandler;
 import com.github.laxika.magicalvibes.service.cost.TapCreaturesForManaCostHandler;
 import com.github.laxika.magicalvibes.service.cost.TapTwoCreaturesSharingTypeCostHandler;
 import com.github.laxika.magicalvibes.service.cost.UntapMultiplePermanentsCostHandler;
@@ -163,6 +164,7 @@ public final class TestCostHandlers {
                 new CasualtyCostHandler(sacrifice, gameQueryService),
                 new TapMultiplePermanentsCostHandler(tap, gameQueryService),
                 new TapAnyNumberOfPermanentsCostHandler(tap),
+                new WaterbendCostHandler(tap),
                 new TapCreaturesForManaCostHandler(tap, gameQueryService),
                 new TapTwoCreaturesSharingTypeCostHandler(tap, gameQueryService),
                 new UntapMultiplePermanentsCostHandler(gameQueryService, predicateEvaluationService, null, null),

@@ -1156,9 +1156,22 @@ public non-sealed class ActivatedAbility implements Ability {
      * chooses the value of, in its mana cost or its waterbend cost, or one its text defines (CR 107.3c).
      */
     public boolean hasXInActivationCost() {
-        return manaCost != null && new ManaCost(manaCost).hasX() || definesXInActivationCost()
-                || effects.stream().anyMatch(effect -> effect instanceof WaterbendCost waterbend
-                && waterbend.scalesWithX());
+        String mana = getTotalManaCost();
+        return mana != null && new ManaCost(mana).hasX() || definesXInActivationCost();
+    }
+
+    /**
+     * The mana part of this ability's activation cost: its mana cost and the generic mana of its waterbend cost, which
+     * its player may pay by tapping permanents instead (CR 701.67b); {@code null} when it has neither.
+     */
+    public String getTotalManaCost() {
+        String total = manaCost;
+        for (CardEffect effect : effects) {
+            if (effect instanceof WaterbendCost waterbend) {
+                total = (total == null ? "" : total) + waterbend.manaCost();
+            }
+        }
+        return total;
     }
 
     /** Whether this ability's text defines the value of an {X} in its activation cost (CR 107.3c). */

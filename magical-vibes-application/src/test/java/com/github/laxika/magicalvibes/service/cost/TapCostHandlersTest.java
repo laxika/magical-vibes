@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.r.RiverHeraldScout;
+import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -17,8 +18,10 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapTwoCreaturesSharingTypeCost;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
 import com.github.laxika.magicalvibes.model.effect.UntapMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
+import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.CrewEvent;
 import com.github.laxika.magicalvibes.model.rules.RulesEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
@@ -358,6 +361,85 @@ class TapCostHandlersTest extends BaseCardTest {
             assertThat(aura.isTapped()).isFalse();
             assertThat(handler(cost).canPay(activation(aura), cost, 0)).isFalse();
             assertThatThrownBy(() -> pay(cost, activation(aura), 0, List.of())).hasMessageContaining("already tapped");
+        }
+    }
+
+    @Nested
+    @DisplayName("Waterbend")
+    class Waterbend {
+
+        private final WaterbendCost three = new WaterbendCost(3);
+
+        private WaterbendCostHandler waterbend() {
+            return (WaterbendCostHandler) (CostHandler<?>) handler(three);
+        }
+
+        @Test
+        @DisplayName("Offers untapped artifacts and creatures, and not the source of an ability that taps for {T}")
+        void offersArtifactsAndCreatures() {
+            Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent sick = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+            sick.setSummoningSick(true);
+            Permanent tapped = addCreatureReady(player1, new GrizzlyBears());
+            tapped.tap();
+            harness.addToBattlefield(player1, new Forest());
+            harness.addToBattlefield(player2, new GrizzlyBears());
+
+            assertThat(waterbend().candidates(activation(source), three, 0).permanentIds())
+                    .containsExactly(source.getId(), sick.getId());
+            assertThat(waterbend().candidates(activation(source).withAbility(new ActivatedAbility(true, null,
+                    List.of(three), "Waterbend {3}, {T}")), three, 0).permanentIds()).containsExactly(sick.getId());
+        }
+
+        @Test
+        @DisplayName("Allows from the fewest taps the mana needs to the most the cost has mana for")
+        void tapsBetweenWhatTheManaNeedsAndTheCost() {
+            Permanent source = harness.addToBattlefieldAndReturn(player1, new Forest());
+            for (int i = 0; i < 4; i++) {
+                harness.addToBattlefield(player1, new GrizzlyBears());
+            }
+
+            WaterbendCostHandler.Taps taps = waterbend().taps(activation(source), three, 0, count -> count >= 2)
+                    .orElseThrow();
+
+            assertThat(taps.least()).isEqualTo(2);
+            assertThat(taps.most()).isEqualTo(3);
+            assertThat(taps.forced()).isFalse();
+            assertThat(taps.fewest()).hasSize(2);
+            assertThat(waterbend().taps(activation(source), three, 0, count -> count > 3)).isEmpty();
+            assertThat(waterbend().taps(activation(source), three, 0, count -> count == 0).orElseThrow().forced())
+                    .isTrue();
+        }
+
+        @Test
+        @DisplayName("Refuses more permanents than its generic mana, the same one twice and a land")
+        void refusesPermanentsThatPayNothing() {
+            Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+            WaterbendCost x = WaterbendCost.x();
+
+            assertThatThrownBy(() -> pay(x, activation(forest), 1, List.of(bears.getId(), giant.getId())))
+                    .hasMessageContaining("Cannot tap more than 1");
+            assertThatThrownBy(() -> pay(x, activation(forest), 2, List.of(bears.getId(), bears.getId())))
+                    .hasMessageContaining("Duplicate");
+            assertThatThrownBy(() -> pay(x, activation(forest), 2, List.of(forest.getId())))
+                    .hasMessageContaining("only artifacts or creatures");
+        }
+
+        @Test
+        @DisplayName("Its payer waterbends whether or not a permanent is tapped for it")
+        void payerWaterbendsHoweverItIsPaid() {
+            Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            RulesEventRecorder recorder = harness.getRulesEventRecorder();
+
+            assertThat(pay(three, activation(forest), 0, List.of(bears.getId())).permanentIds())
+                    .containsExactly(bears.getId());
+            pay(three, activation(forest), 0, List.of());
+
+            assertThat(bears.isTapped()).isTrue();
+            assertThat(events(recorder)).filteredOn(ActionEvent.Bent.class::isInstance).hasSize(2);
         }
     }
 }

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.GuardianAngelPermissionEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.BendingType;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -61,7 +60,6 @@ import com.github.laxika.magicalvibes.service.cost.ExileArtifactsWithTotalManaVa
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.PermanentMovePaymentSupport;
-import com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.SacrificePermanentCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
@@ -178,10 +176,6 @@ public class AbilityActivationService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private PermanentMovePaymentSupport permanentMovePaymentSupport;
-    /** The tap costs' payment action, which taps a waterbend's artifacts and creatures. */
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private PermanentTapPaymentSupport permanentTapPaymentSupport;
 
     private final GameQueryService gameQueryService;
 
@@ -1917,19 +1911,16 @@ public class AbilityActivationService {
         }
 
         // Every object its costs take is chosen and checked before anything is paid (CR 601.2h via 602.2b).
-        List<CostObjects> costObjects = activationCosts.chooseObjects(costContext, costs, request, permanentCostX);
+        ManaCost manaBeforeTaps = effectiveManaCost;
+        ManaPool payingFrom = gameData.playerManaPools.get(playerId);
+        int genericBeforeTaps = additionalGenericCost - creatureManaPaymentIds.size();
+        int genericMana = ActivationCosts.genericMana(manaBeforeTaps, permanentCostX, genericBeforeTaps);
+        List<CostObjects> costObjects = activationCosts.chooseObjects(costContext, costs, request, permanentCostX,
+                taps -> taps <= genericMana && (manaBeforeTaps == null || manaBeforeTaps.canPay(payingFrom,
+                        activationContext(gameData, playerId, permanent, ability),
+                        manaBeforeTaps.hasX() ? permanentCostX : 0, genericBeforeTaps - taps)));
         if (costObjects == null) {
             return;
-        }
-        List<UUID> waterbendTaps = List.of();
-        for (ActivationCosts.KeyedCost keyed : costs) {
-            if (keyed.cost() instanceof WaterbendCost waterbend) {
-                waterbendTaps = chooseWaterbendTaps(costContext, permanent, ability, waterbend, keyed.key(), request,
-                        permanentCostX);
-                if (waterbendTaps == null) {
-                    return;
-                }
-            }
         }
         for (int part = 0; part < costs.size(); part++) {
             if (!(costs.get(part).cost() instanceof ExileCardsFromGraveyardCost exile)) {
@@ -2009,7 +2000,8 @@ public class AbilityActivationService {
         // A Phyrexian life payment is asked about only while the activation has changed nothing yet (a target chosen
         // at random is logged), so that making it again doesn't choose anew.
         boolean nothingChanged = activationStart.equals(ActivationStartState.of(gameData, playerId));
-        int genericChange = additionalGenericCost - creatureManaPaymentIds.size();
+        int genericChange = genericBeforeTaps
+                - ActivationCosts.waterbendTaps(ActivationCosts.costsOf(costs), costObjects);
         if (effectiveManaCost != null && effectiveManaCost.hasPhyrexianMana()
                 && ability.getXColorRestrictions() == null
                 && (nothingChanged || request.phyrexianLifeCount() != null)) {
@@ -2063,8 +2055,7 @@ public class AbilityActivationService {
             deferActivatedAbilityCostTriggers(gameData, stackSizeBeforeLoyaltyCost);
         }
 
-        int creatureManaPaymentCount = creatureManaPaymentIds.size();
-        if (creatureManaPaymentCount > 0) {
+        if (!creatureManaPaymentIds.isEmpty()) {
             int stackBeforeCreatureTaps = gameData.stack.size();
             payCost(CostContext.activation(gameData, player, permanent.getCard(), permanent.getId()),
                     tapCreaturesForManaCost, effectiveXValue, CostObjects.permanents(creatureManaPaymentIds));
@@ -2072,14 +2063,6 @@ public class AbilityActivationService {
         }
 
         // Pay mana cost (including targeting tax if applicable)
-        WaterbendCost waterbendCost = abilityEffects.stream()
-                .filter(WaterbendCost.class::isInstance)
-                .map(WaterbendCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (waterbendCost != null) {
-            payWaterbendCost(gameData, playerId, permanent, ability, waterbendCost, effectiveXValue, waterbendTaps);
-        }
         activationCosts.payWithMana(costContext, ActivationCosts.costsOf(ability), effectiveXValue);
         if (abilityCost != null) {
             ManaPool payingPool = gameData.playerManaPools.get(playerId);
@@ -2088,17 +2071,17 @@ public class AbilityActivationService {
             ManaPayment unitsSpent;
             try {
                 payManaCost(effectiveManaCost, gameData, playerId, activationContext(gameData, playerId, permanent,
-                        ability), effectiveXValue, additionalGenericCost - creatureManaPaymentCount,
+                        ability), effectiveXValue, genericChange,
                         ability.getXColorRestrictions(), request.phyrexianLifeCount());
             } finally {
                 unitsSpent = payingPool.endSpendLog();
             }
             recordActivationManaSpent(gameData, permanent, manaBefore, payingPool.getAllManaTotals(),
                     unitsSpent.count(ManaSourceTrait.TREASURE));
-        } else if (additionalGenericCost - creatureManaPaymentCount > 0) {
+        } else if (genericChange > 0) {
             // No base mana cost but targeting tax applies — pay generic mana for the tax
             ManaPool pool = gameData.playerManaPools.get(playerId);
-            ManaCost taxCost = new ManaCost("{" + (additionalGenericCost - creatureManaPaymentCount) + "}");
+            ManaCost taxCost = new ManaCost("{" + genericChange + "}");
             ManaSpendContext taxContext = activationContext(gameData, playerId, permanent, ability);
             ManaPayment unitsSpent = pool.recordSpending(() -> taxCost.pay(pool, taxContext, 0, 0));
             gameData.abilityActivationUsedTreasureMana.put(permanent.getCard().getId(),
@@ -2221,7 +2204,7 @@ public class AbilityActivationService {
 
     private String effectiveAbilityManaCost(GameData gameData, Permanent permanent, ActivatedAbility ability) {
         if (!ability.isManaCostOfEnchantedPermanent()) {
-            return ability.getManaCost();
+            return ability.getTotalManaCost();
         }
         if (!permanent.isAttached()) {
             return null;
@@ -2564,24 +2547,20 @@ public class AbilityActivationService {
             return refusal;
         }
 
-        WaterbendCost waterbendCost = abilityEffects.stream()
-                .filter(WaterbendCost.class::isInstance)
-                .map(WaterbendCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (waterbendCost != null && minimumWaterbendTaps(
-                gameData, playerId, permanent, ability, waterbendCost.effectiveAmount(xValue)) < 0) {
-            return Optional.of(GameText.plain("Not enough mana or untapped artifacts and creatures to pay waterbend cost"));
-        }
-
-        // Mana affordability (CR 602.2b — checked before entering interactive cost choices)
+        // Mana affordability (CR 602.2b — checked before entering interactive cost choices), beside the mana {Z} takes
+        // and with as many of its generic mana as waterbend taps could pay.
         if (abilityEffects.stream().anyMatch(PayMulticoloredSourceManaCost.class::isInstance)) {
-            if (manaPool == null || manaPool.getSourceManaTotal(ManaSourceTrait.MULTICOLORED) < 1
-                    || manaPool.getTotalAllMana() < 2) {
+            if (manaPool == null || manaPool.getSourceManaTotal(ManaSourceTrait.MULTICOLORED) < 1) {
                 return Optional.of(GameText.plain(
                         "One mana must come from a source that could produce two or more colors"));
             }
+            manaPool = copyManaPool(manaPool);
+            manaPool.removeMulticoloredSourceMana();
         }
+        int waterbendTaps = activationCosts.mostWaterbendTaps(activationCostContext(gameData, playerId,
+                permanent.getCard(), permanent.getId()).withAbility(ability), ActivationCosts.costsOf(ability), xValue);
+        String notEnoughMana = abilityEffects.stream().anyMatch(WaterbendCost.class::isInstance)
+                ? ActivationCosts.CANNOT_WATERBEND : "Not enough mana to activate ability";
         if (abilityCost != null) {
             ManaCost preCheck = effectiveManaCost;
             if (preCheck != null && gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
@@ -2590,7 +2569,7 @@ public class AbilityActivationService {
             ManaPool affordabilityPool = manaPool;
             ManaSpendContext spendContext = manaPool == null ? ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY)
                     : activationContext(gameData, playerId, manaPool, permanent, ability);
-            int effectiveAdditionalGenericCost = additionalGenericCost - creatureManaPaymentCount;
+            int effectiveAdditionalGenericCost = additionalGenericCost - creatureManaPaymentCount - waterbendTaps;
             if (preCheck.hasPhyrexianMana()) {
                 int paidX = preCheck.hasX() ? xValue : 0;
                 Predicate<ManaCost> payable = settled -> settled.canPay(affordabilityPool, spendContext, paidX,
@@ -2607,11 +2586,11 @@ public class AbilityActivationService {
             if (preCheck.hasX() && ability.getXColorRestrictions() != null) {
                 if (!preCheck.canPay(affordabilityPool, spendContext, xValue, ability.getXColorRestrictions(),
                         effectiveAdditionalGenericCost)) {
-                    return Optional.of(GameText.plain("Not enough mana to activate ability"));
+                    return Optional.of(GameText.plain(notEnoughMana));
                 }
             } else {
                 if (!preCheck.canPay(affordabilityPool, spendContext, checkedX, effectiveAdditionalGenericCost)) {
-                    return Optional.of(GameText.plain("Not enough mana to activate ability"));
+                    return Optional.of(GameText.plain(notEnoughMana));
                 }
             }
         } else if (additionalGenericCost - creatureManaPaymentCount > 0) {
@@ -2772,124 +2751,6 @@ public class AbilityActivationService {
                 : sparkCost;
         gameData.playerSparkCounters.put(playerId,
                 gameData.playerSparkCounters.getOrDefault(playerId, 0) + change);
-    }
-
-    /**
-     * The untapped artifacts and creatures {@code playerId} could tap for the waterbend cost of {@code source}'s
-     * {@code ability} (CR 701.67a), without {@code source} when the ability taps it for its own {T}.
-     */
-    private List<UUID> waterbendCandidates(GameData gameData, UUID playerId, Permanent source,
-                                           ActivatedAbility ability) {
-        return permanentTapPaymentSupport.candidateIds(activationCostContext(gameData, playerId, source.getCard(),
-                source.getId()), permanent -> paysForWaterbend(gameData, permanent), ability.isRequiresTap());
-    }
-
-    private boolean paysForWaterbend(GameData gameData, Permanent permanent) {
-        return gameQueryService.isArtifact(gameData, permanent) || gameQueryService.isCreature(gameData, permanent);
-    }
-
-    /** The fewest permanents tapped for {@code amount} of waterbend that leave mana the pool can pay, or -1. */
-    private int minimumWaterbendTaps(GameData gameData, UUID playerId, Permanent source,
-                                     ActivatedAbility ability, int amount) {
-        int maxTaps = Math.min(amount, waterbendCandidates(gameData, playerId, source, ability).size());
-        for (int taps = 0; taps <= maxTaps; taps++) {
-            if (canPayWaterbendMana(gameData, playerId, source, ability, amount - taps)) {
-                return taps;
-            }
-        }
-        return -1;
-    }
-
-    /**
-     * The artifacts and creatures tapped for {@code cost}, the waterbend cost {@code key} of {@code ability}, each
-     * paying for one generic mana of it (CR 701.67a), chosen before anything is paid: those {@code request} names, or
-     * the only ones that can be when there is no choice.
-     *
-     * @return their ids, or {@code null} when the player is asked first
-     */
-    private List<UUID> chooseWaterbendTaps(CostContext context, Permanent source, ActivatedAbility ability,
-                                           WaterbendCost cost, CostKey key, ActivationRequest request, int xValue) {
-        if (request.names(key)) {
-            List<UUID> named = request.payment(key).permanentIds();
-            requireWaterbendTaps(context, source, ability, cost, xValue, named);
-            return named;
-        }
-        GameData gameData = context.gameData();
-        int amount = cost.effectiveAmount(xValue);
-        List<UUID> candidates = waterbendCandidates(gameData, context.payerId(), source, ability);
-        int minimum = minimumWaterbendTaps(gameData, context.payerId(), source, ability, amount);
-        if (minimum < 0) {
-            throw new IllegalStateException("Not enough mana or untapped artifacts and creatures to pay waterbend cost");
-        }
-        int maximum = Math.min(amount, candidates.size());
-        List<UUID> fewest = List.copyOf(candidates.subList(0, minimum));
-        if (maximum == 0 || minimum == candidates.size()) {
-            return fewest;
-        }
-        String count = minimum == maximum ? String.valueOf(minimum)
-                : minimum == 0 ? "up to " + maximum : minimum + " to " + maximum;
-        activationCosts.askForPermanents(context, request, key, candidates, maximum, fewest, " — choose " + count
-                + " untapped artifacts and creatures to tap for waterbend. Each pays for {1}.");
-        return null;
-    }
-
-    /**
-     * Refuses {@code permanentIds}, named to be tapped for the waterbend cost {@code cost}, unless each could be tapped
-     * for it, they are no more than its generic mana and the mana pool can pay the rest.
-     */
-    private void requireWaterbendTaps(CostContext context, Permanent source, ActivatedAbility ability,
-                                      WaterbendCost cost, int xValue, List<UUID> permanentIds) {
-        int amount = cost.effectiveAmount(xValue);
-        if (permanentIds.size() > amount) {
-            throw new IllegalStateException("Too many permanents chosen for the waterbend cost");
-        }
-        GameData gameData = context.gameData();
-        GameActionException.throwIfPresent(permanentTapPaymentSupport.check(context, permanentIds,
-                permanent -> paysForWaterbend(gameData, permanent), ability.isRequiresTap(),
-                "Waterbend can tap only artifacts or creatures"));
-        if (!canPayWaterbendMana(gameData, context.payerId(), source, ability, amount - permanentIds.size())) {
-            throw new IllegalStateException("Not enough mana to pay the remaining waterbend cost");
-        }
-    }
-
-    private boolean canPayWaterbendMana(GameData gameData, UUID playerId, Permanent source,
-                                        ActivatedAbility ability, int amount) {
-        if (amount <= 0) {
-            return true;
-        }
-        ManaPool manaPool = gameData.playerManaPools.get(playerId);
-        if (manaPool == null) {
-            return false;
-        }
-        return waterbendMana(ability, amount).canPay(manaPool,
-                activationContext(gameData, playerId, manaPool, source, ability), 0);
-    }
-
-    /** {@code amount} generic mana of {@code ability}'s waterbend cost, which may be the value of its {X}. */
-    private static ManaCost waterbendMana(ActivatedAbility ability, int amount) {
-        ManaCost mana = new ManaCost("{" + amount + "}");
-        return ability.hasXInActivationCost() ? mana.asAnnouncedXCost() : mana;
-    }
-
-    private void payWaterbendCost(GameData gameData, UUID playerId, Permanent source,
-                                  ActivatedAbility ability, WaterbendCost cost,
-                                  int announcedXValue, List<UUID> taps) {
-        int stackBeforeWaterbendTriggers = gameData.stack.size();
-        permanentTapPaymentSupport.tap(CostContext.activation(gameData,
-                        new Player(playerId, gameData.playerIdToName.get(playerId)), source.getCard(), source.getId()),
-                permanentTapPaymentSupport.permanents(gameData, taps), PermanentTapPaymentSupport.TapStep.WATERBEND);
-
-        int remaining = cost.effectiveAmount(announcedXValue) - taps.size();
-        if (remaining > 0) {
-            payManaCost(waterbendMana(ability, remaining), gameData, playerId,
-                    activationContext(gameData, playerId, source, ability), 0, 0, null, null);
-        }
-        ActionEvents.bent(gameData, playerId, BendingType.WATERBEND);
-        if (gameData.stack.size() > stackBeforeWaterbendTriggers) {
-            gameData.pendingActivatedAbilityCostTriggers.addAll(new ArrayList<>(
-                    gameData.stack.subList(stackBeforeWaterbendTriggers, gameData.stack.size())));
-            gameData.stack.subList(stackBeforeWaterbendTriggers, gameData.stack.size()).clear();
-        }
     }
 
     /**
@@ -3374,11 +3235,6 @@ public class AbilityActivationService {
                 ? gameQueryService.findPermanentById(gameData, onBattlefield.permanentId()) : null;
         ActivatedAbility ability = source == null ? null
                 : resolveAbility(gameData, source, pending.request().abilityIndex());
-        if (ability != null && costAt(ability.getEffects(), pending.costKey()) instanceof WaterbendCost waterbend) {
-            requireWaterbendTaps(activationCostContext(gameData, player.getId(), source.getCard(), source.getId()),
-                    source, ability, waterbend, pending.request().x(), permanentIds);
-            return;
-        }
         abilityActivationPipeline.requireAnswerPays(gameData, player, key -> CostPayment.permanents(key, permanentIds));
         if (ability == null) {
             return;

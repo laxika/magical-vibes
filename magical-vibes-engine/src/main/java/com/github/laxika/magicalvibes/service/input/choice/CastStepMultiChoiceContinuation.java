@@ -87,9 +87,14 @@ public class CastStepMultiChoiceContinuation implements MultiPermanentChoiceCont
             case MultiPermanentChoiceContext.CastStepConvoke convoke ->
                     castSessionService.getObject().validateConvoke(gameData, player.getId(), convoke, permanentIds);
             case MultiPermanentChoiceContext.CastStepCosts costs -> validateCosts(gameData, costs, permanentIds);
-            case MultiPermanentChoiceContext.ActivatedAbilityCostPermanents ignored ->
-                    abilityActivationService.getObject().validateActivatedAbilityCostPermanents(gameData, player,
-                            permanentIds);
+            case MultiPermanentChoiceContext.ActivatedAbilityCostPermanents cost -> {
+                if (cost.fewest() != null && permanentIds != null && permanentIds.size() < cost.fewest().size()) {
+                    throw new IllegalStateException("Must tap at least " + cost.fewest().size()
+                            + " permanents (the rest of the cost is paid with mana)");
+                }
+                abilityActivationService.getObject().validateActivatedAbilityCostPermanents(gameData, player,
+                        permanentIds);
+            }
             default -> {
             }
         }

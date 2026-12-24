@@ -67,16 +67,6 @@ public class PermanentTapPaymentSupport {
         /** The step of a cost that only taps, its line ending as {@link CostContext#endLogLine} ends it. */
         TapStep PLAIN = new TapStep() { };
 
-        /** The step of a waterbend's taps, each paying for one generic mana (CR 701.67a). */
-        TapStep WATERBEND = new TapStep() {
-            @Override
-            public GameLog.Builder endLogLine(CostContext context, Permanent tapped, GameLog.Builder line) {
-                return context.purpose() != CostPurpose.ACTIVATION && context.source() != null
-                        ? line.text(" as a waterbend cost for ").card(context.source()).text(".")
-                        : line.text(" as a waterbend cost.");
-            }
-        };
-
         /** Raised for {@code tapped} after it became tapped, before its "becomes tapped" event. */
         default void beforeBecameTapped(Permanent tapped) {
         }

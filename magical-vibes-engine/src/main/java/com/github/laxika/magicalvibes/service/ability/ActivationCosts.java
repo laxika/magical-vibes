@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.PendingActivation;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -97,6 +98,7 @@ import com.github.laxika.magicalvibes.service.cost.ForageCostHandler;
 import com.github.laxika.magicalvibes.service.cost.RevealTwoCardsSharingColorCostHandler;
 import com.github.laxika.magicalvibes.service.cost.ChosenCountersCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport;
+import com.github.laxika.magicalvibes.service.cost.WaterbendCostHandler;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
@@ -106,6 +108,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.function.IntPredicate;
 import java.util.stream.Stream;
 
 /**
@@ -122,6 +125,10 @@ import java.util.stream.Stream;
  */
 @Service
 public class ActivationCosts {
+
+    /** Why an ability whose mana neither mana nor waterbend taps can pay can't be activated. */
+    static final String CANNOT_WATERBEND =
+            "Not enough mana or untapped artifacts and creatures to pay waterbend cost";
 
     private final CostHandlerRegistry costHandlerRegistry;
     private final LifeSupport lifeSupport;
@@ -190,7 +197,7 @@ public class ActivationCosts {
      * whatever objects would be chosen for it, asked before any of them is chosen (CR 601.2h via 602.2b, 118.3); empty
      * when each can be. Every route asks this, a permanent's activation and the AI's dry run of one too:
      * {@code context} names the permanent whose ability it is, or none for an ability of a card in another zone.
-     * Waterbend, which no {@link CostHandler} pays, is checked by the permanent's route itself.
+     * Mana is asked apart from these, a waterbend's among it.
      */
     Optional<GameText> checkPayable(CostContext context, ActivatedAbility ability, List<CostEffect> costs,
                                     int xValue) {
@@ -333,9 +340,8 @@ public class ActivationCosts {
                                 "Players can't sacrifice creatures to activate abilities"));
                     }
                     ChosenPermanentsCostHandler<C> permanents = (ChosenPermanentsCostHandler<C>) chosen;
-                    CostContext judged = context.withSourceTapsToo(untapsAlongsideTap(cost, ability));
-                    yield permanents.canPay(judged, cost, xValue) ? Optional.empty()
-                            : Optional.of(GameText.plain(permanents.cannotPayMessage(judged, cost, xValue)));
+                    yield permanents.canPay(context, cost, xValue) ? Optional.empty()
+                            : Optional.of(GameText.plain(permanents.cannotPayMessage(context, cost, xValue)));
                 }
                 yield handler.canPay(context, cost, xValue) ? Optional.empty()
                         : handler.check(context, cost, xValue, CostObjects.NONE)
@@ -351,14 +357,6 @@ public class ActivationCosts {
 
     private static Optional<GameText> refuseUnless(boolean payable, String message) {
         return payable ? Optional.empty() : Optional.of(GameText.plain(message));
-    }
-
-    /**
-     * Whether {@code cost} untaps permanents for an ability whose cost has {T} too, so its source, tapped by the same
-     * payment, may be among them (CR 601.2h).
-     */
-    static boolean untapsAlongsideTap(CostEffect cost, ActivatedAbility ability) {
-        return cost instanceof UntapMultiplePermanentsCost && ability.isRequiresTap();
     }
 
     /**
@@ -419,11 +417,74 @@ public class ActivationCosts {
 
     /**
      * Whether its route pays {@code cost} as part of the ability's mana payment, with objects it names itself: the
-     * creatures a {@link TapCreaturesForManaCost} taps (named among the request's targets) and waterbend's taps, which
-     * depend on the mana the pool can pay. No object is chosen for it here and {@link #pay} skips it.
+     * creatures a {@link TapCreaturesForManaCost} taps (named among the request's targets). No object is chosen for it
+     * here and {@link #pay} skips it.
      */
     static boolean paidByRoute(CostEffect cost) {
-        return cost instanceof TapCreaturesForManaCost || cost instanceof WaterbendCost;
+        return cost instanceof TapCreaturesForManaCost;
+    }
+
+    /**
+     * The most generic mana of an ability's total cost taps could pay for its waterbend costs among {@code costs}
+     * (CR 701.67a), 0 when it has none.
+     */
+    int mostWaterbendTaps(CostContext context, List<CostEffect> costs, int xValue) {
+        int most = 0;
+        for (CostEffect cost : costs) {
+            if (cost instanceof WaterbendCost waterbend) {
+                most += waterbendHandler(waterbend).mostTaps(context, waterbend, xValue);
+            }
+        }
+        return most;
+    }
+
+    /** The generic mana the permanents {@code objects} names for the waterbend costs among {@code costs} pay. */
+    static int waterbendTaps(List<CostEffect> costs, List<CostObjects> objects) {
+        int taps = 0;
+        for (int part = 0; part < costs.size(); part++) {
+            if (costs.get(part) instanceof WaterbendCost) {
+                taps += objects.get(part).permanentIds().size();
+            }
+        }
+        return taps;
+    }
+
+    /**
+     * The generic mana of a total cost: that of {@code cost} ({@code null}: none) with the X {@code xValue}, and
+     * {@code change} more, less when negative. Waterbend taps pay no more than this, whatever reduced it.
+     */
+    static int genericMana(ManaCost cost, int xValue, int change) {
+        return Math.max(0, change + (cost == null ? 0
+                : cost.getGenericCost() - cost.getUnusedReduction() + xValue * cost.getXSymbolCount()));
+    }
+
+    private WaterbendCostHandler waterbendHandler(WaterbendCost cost) {
+        return (WaterbendCostHandler) (CostHandler<?>) costHandlerRegistry.handlerFor(cost);
+    }
+
+    /**
+     * The artifacts and creatures tapped for {@code cost}, each paying for one generic mana of it: those {@code request}
+     * names, or the only ones that can be when there is no choice; {@code null} once the player is asked.
+     */
+    private CostObjects chooseWaterbendTaps(CostContext context, WaterbendCost cost, CostKey key,
+                                            ActivationRequest request, int xValue, IntPredicate manaPayable) {
+        if (request.names(key)) {
+            CostObjects named = validated(context, cost, xValue,
+                    CostObjects.permanents(request.payment(key).permanentIds()));
+            if (!manaPayable.test(named.permanentIds().size())) {
+                throw new IllegalStateException("The mana left of the waterbend cost can't be paid with those taps");
+            }
+            return named;
+        }
+        WaterbendCostHandler.Taps taps = waterbendHandler(cost).taps(context, cost, xValue, manaPayable)
+                .orElseThrow(() -> new IllegalStateException(CANNOT_WATERBEND));
+        if (taps.forced()) {
+            return CostObjects.permanents(taps.fewest());
+        }
+        String count = taps.least() == taps.most() ? String.valueOf(taps.least())
+                : taps.least() == 0 ? "up to " + taps.most() : taps.least() + " to " + taps.most();
+        return askForPermanents(context, request, key, taps.candidates(), taps.most(), taps.fewest(), " — choose "
+                + count + " untapped artifacts and creatures to tap for waterbend. Each pays for {1}.");
     }
 
     /**
@@ -525,13 +586,17 @@ public class ActivationCosts {
      * chosen unasked where there is no choice; the objects of each are checked against it as soon as it has them all,
      * before anything is paid (CR 601.2h via 602.2b), and no permanent is sacrificed for two costs. A cost whose objects
      * the ability names itself, or that its route pays with the mana, takes {@link CostObjects#NONE} here.
+     *
+     * @param manaPayable whether the player can pay the ability's mana with that many of its generic mana paid by
+     *                    waterbend taps
      */
     List<CostObjects> chooseObjects(CostContext context, List<KeyedCost> costs, ActivationRequest request,
-                                    int xValue) {
+                                    int xValue, IntPredicate manaPayable) {
         CounterKinds counterKinds = new CounterKinds(request.chosenCounterTypes());
         List<CostObjects> objects = new ArrayList<>(costs.size());
         for (KeyedCost keyed : costs) {
-            CostObjects chosen = choose(context, keyed.cost(), keyed.key(), request, xValue, counterKinds);
+            CostObjects chosen = choose(context, keyed.cost(), keyed.key(), request, xValue, counterKinds,
+                    manaPayable);
             if (chosen == null) {
                 return null;
             }
@@ -544,7 +609,7 @@ public class ActivationCosts {
     @SuppressWarnings("unchecked")
     private <C extends CostEffect> CostObjects choose(CostContext context, C cost, CostKey key,
                                                       ActivationRequest request, int xValue,
-                                                      CounterKinds counterKinds) {
+                                                      CounterKinds counterKinds, IntPredicate manaPayable) {
         if (paidOutsideHandlers(cost) || paidWithMana(cost) || paidByRoute(cost)
                 || costHandlerRegistry.find(cost).isEmpty()) {
             return CostObjects.NONE;
@@ -553,6 +618,8 @@ public class ActivationCosts {
         CostPayment payment = request.payment(key);
         CostObjects objects = switch (cost) {
             case ForageCost forage -> chooseForage(context, forage, key, request, counterKinds);
+            case WaterbendCost waterbend ->
+                    chooseWaterbendTaps(context, waterbend, key, request, xValue, manaPayable);
             case ExileCardsFromGraveyardCost exile when exile.anyNumberForm() || exile.allForm() ->
                     throw new IllegalStateException(
                             "Exiling any number of graveyard cards or a whole graveyard is not an activation cost");
@@ -1018,35 +1085,33 @@ public class ActivationCosts {
                                                                 ActivationRequest request, int xValue,
                                                                 CounterKinds counterKinds, boolean neverForced) {
         GameData gameData = context.gameData();
-        CostContext judged = context.ability() == null ? context
-                : context.withSourceTapsToo(untapsAlongsideTap(cost, context.ability()));
         List<UUID> chosen = new ArrayList<>();
         List<CounterType> kinds = new ArrayList<>();
-        int remaining = handler.count(judged, cost, xValue);
+        int remaining = handler.count(context, cost, xValue);
         List<UUID> named = request.payment(key).permanentIds();
         for (UUID permanentId : named) {
             Permanent permanent = costPermanent(gameData, context.payerId(), cost, permanentId);
-            if (!pickPermanent(judged, handler, cost, key, xValue, chosen, kinds, permanent, request, counterKinds)) {
+            if (!pickPermanent(context, handler, cost, key, xValue, chosen, kinds, permanent, request, counterKinds)) {
                 return null;
             }
-            remaining -= handler.weight(judged, cost, permanent);
+            remaining -= handler.weight(context, cost, permanent);
         }
         while (remaining > 0) {
-            if (!handler.canFinish(judged, cost, xValue, chosen, remaining)) {
+            if (!handler.canFinish(context, cost, xValue, chosen, remaining)) {
                 throw new IllegalStateException("Not enough permanents remaining");
             }
-            List<UUID> choosable = handler.choosableNext(judged, cost, xValue, chosen);
+            List<UUID> choosable = handler.choosableNext(context, cost, xValue, chosen);
             // A counter cost whose payer chooses the kinds of counter removed asks for its permanents, unless one
             // permanent pays a one-pick cost alone, whose kinds are asked without asking for it first.
             boolean kindChoice = handler instanceof ChosenCountersCostHandler<?>
                     && choosable.stream().map(id -> gameQueryService.findPermanentById(gameData, id))
                     .filter(java.util.Objects::nonNull)
-                    .anyMatch(candidate -> !counterKindOptions(handler, judged, cost, xValue, chosen, kinds,
+                    .anyMatch(candidate -> !counterKindOptions(handler, context, cost, xValue, chosen, kinds,
                             candidate).isEmpty());
             boolean onlyPick = kindChoice && choosable.size() == 1 && chosen.isEmpty()
-                    && handler.count(judged, cost, xValue) == 1;
+                    && handler.count(context, cost, xValue) == 1;
             boolean forced = !neverForced
-                    && (onlyPick || !kindChoice && handler.forced(judged, cost, xValue, chosen, remaining));
+                    && (onlyPick || !kindChoice && handler.forced(context, cost, xValue, chosen, remaining));
             if (!forced) {
                 gameData.pendingActivation = new PendingActivation(context.payerId(), request, key);
                 gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ActivatedAbilityCostChoice(
@@ -1056,21 +1121,21 @@ public class ActivationCosts {
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
                 return null;
             }
-            List<UUID> forcedPicks = onlyPick ? choosable : handler.forcedPicks(judged, cost, xValue, chosen, remaining);
+            List<UUID> forcedPicks = onlyPick ? choosable : handler.forcedPicks(context, cost, xValue, chosen, remaining);
             if (forcedPicks.isEmpty()) {
                 throw new IllegalStateException("Not enough permanents remaining");
             }
             for (UUID permanentId : forcedPicks) {
                 Permanent permanent = costPermanent(gameData, context.payerId(), cost, permanentId);
-                if (!pickPermanent(judged, handler, cost, key, xValue, chosen, kinds, permanent, request,
+                if (!pickPermanent(context, handler, cost, key, xValue, chosen, kinds, permanent, request,
                         counterKinds)) {
                     return null;
                 }
-                remaining -= handler.weight(judged, cost, permanent);
+                remaining -= handler.weight(context, cost, permanent);
             }
         }
         if (cost instanceof PowerBasedTapCost && !named.isEmpty() && !request.closes(key)) {
-            List<UUID> extras = handler.choosableNext(judged, cost, xValue, chosen).stream()
+            List<UUID> extras = handler.choosableNext(context, cost, xValue, chosen).stream()
                     .filter(id -> {
                         Permanent candidate = gameQueryService.findPermanentById(gameData, id);
                         return candidate == null || !gameQueryService.cantBeChosen(gameData, candidate);
@@ -1209,8 +1274,8 @@ public class ActivationCosts {
      * As {@link #askForPermanents(CostContext, ActivationRequest, CostKey, List, int, String)}, {@code fewest} being an
      * answer with as few permanents as pay the cost.
      */
-    CostObjects askForPermanents(CostContext context, ActivationRequest request, CostKey key, List<UUID> candidates,
-                                 int maximum, List<UUID> fewest, String prompt) {
+    private CostObjects askForPermanents(CostContext context, ActivationRequest request, CostKey key,
+                                         List<UUID> candidates, int maximum, List<UUID> fewest, String prompt) {
         GameData gameData = context.gameData();
         gameData.pendingActivation = new PendingActivation(context.payerId(), request, key);
         playerInputService.beginMultiPermanentChoice(gameData, context.payerId(), candidates, maximum,

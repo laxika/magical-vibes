@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardGrantFreePlayUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.AlternativeCostKind;
-import com.github.laxika.magicalvibes.model.BendingType;
 import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -218,7 +217,6 @@ import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
-import com.github.laxika.magicalvibes.service.effect.WaterbendPaymentService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PerpetuallyBecomeCreatureEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
@@ -353,7 +351,6 @@ public class SpellCastingService {
 
     private final CastCosts castCosts;
 
-    private final WaterbendPaymentService waterbendPaymentService;
 
     private final GameMutationCoordinator mutationCoordinator;
 
@@ -388,7 +385,7 @@ public class SpellCastingService {
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private PermanentSacrificePaymentSupport permanentSacrificePaymentSupport;
-    /** The tap costs' payment action, which taps a waterbend's artifacts and creatures. */
+    /** The tap costs' payment action. */
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private PermanentTapPaymentSupport permanentTapPaymentSupport;
@@ -5804,12 +5801,16 @@ public class SpellCastingService {
         // The waterbend taps, the sacrifices and the counter removals that reduce the cost are checked and priced now
         // but paid only once the mana is: a cast its mana can't pay is reversed with none of them paid (CR 601.2h,
         // 734.1), and its total cost is locked in before any of them changes the game (CR 601.2f).
-        List<Permanent> waterbendTaps = waterbendTaps(gameData, player, card, additionalCosts.waterbendCost(),
-                // A permanent spell taps from its own cost selection (refactors entry 100).
-                (permanentSpell ? costSelection : paymentCostSelection).sacrificePermanentIds(),
-                resolvedXValue, waterbendCostPaid);
+        CostObjects waterbendTaps = CostObjects.NONE;
+        if (waterbendCostPaid) {
+            // A permanent spell taps from its own cost selection (refactors entry 100).
+            waterbendTaps = CostObjects.permanents(
+                    (permanentSpell ? costSelection : paymentCostSelection).sacrificePermanentIds());
+            checkCost(CostContext.spellCast(gameData, player, card), additionalCosts.waterbendCost(), resolvedXValue,
+                    waterbendTaps);
+        }
         convokeContributions = appendManaContributions(convokeContributions,
-                java.util.Collections.nCopies(waterbendTaps.size(), null));
+                java.util.Collections.nCopies(waterbendTaps.permanentIds().size(), null));
 
         List<Permanent> costReductionSacrifices = hasSacrificeForCostReduction
                 ? validateSacrificeCreaturesForCostReduction(
@@ -5941,7 +5942,10 @@ public class SpellCastingService {
         // The convoke, improvise, conspire and waterbend taps and the cost reductions' sacrifices and counter removals
         // are paid once the mana is: a cast its mana can't pay is reversed with none of them paid (CR 734.1).
         assistanceTaps.complete(gameData);
-        payWaterbendTaps(gameData, player, card, waterbendCostPaid, waterbendTaps);
+        if (waterbendCostPaid) {
+            payCost(CostContext.spellCast(gameData, player, card), additionalCosts.waterbendCost(), resolvedXValue,
+                    waterbendTaps);
+        }
         if (hasSacrificeForCostReduction) {
             sacrificeForSpellCost(gameData, player, card, costReductionSacrifices);
         }
@@ -8350,9 +8354,13 @@ public class SpellCastingService {
 
     /** Pays {@code cost} through its handler with {@code objects}, which the handler checks first. */
     private <C extends CostEffect> PaidCost payCost(CostContext context, C cost, int xValue, CostObjects objects) {
-        CostHandler<C> handler = costHandlerRegistry.handlerFor(cost);
-        GameActionException.throwIfPresent(handler.check(context, cost, xValue, objects));
-        return handler.pay(context, cost, xValue, objects);
+        checkCost(context, cost, xValue, objects);
+        return costHandlerRegistry.handlerFor(cost).pay(context, cost, xValue, objects);
+    }
+
+    /** Refuses {@code objects} that {@code cost} can't be paid with, as its handler checks them. */
+    private <C extends CostEffect> void checkCost(CostContext context, C cost, int xValue, CostObjects objects) {
+        GameActionException.throwIfPresent(costHandlerRegistry.handlerFor(cost).check(context, cost, xValue, objects));
     }
 
     /** Pays an escalate or entwine cost paid by sacrificing permanents, once per payment owed. */
@@ -8396,34 +8404,6 @@ public class SpellCastingService {
                                                       List<UUID> tapPermanentIds, int announcedXValue) {
         return payCost(CostContext.spellCast(gameData, player, card), cost, announcedXValue,
                 CostObjects.permanents(tapPermanentIds));
-    }
-
-    /**
-     * The artifacts and creatures {@code waterbendPermanentIds} names that the spell's waterbend cost taps, checked
-     * against the cost; none when the cast doesn't pay waterbend. Each pays one generic mana of it (CR 701.67a).
-     */
-    private List<Permanent> waterbendTaps(GameData gameData, Player player, Card card, WaterbendCost cost,
-                                          List<UUID> waterbendPermanentIds, int announcedXValue,
-                                          boolean waterbendPaid) {
-        if (cost == null || !waterbendPaid) {
-            return List.of();
-        }
-        return additionalSpellCostService.validateWaterbendCost(
-                gameData, player, card, cost, waterbendPermanentIds, announcedXValue);
-    }
-
-    /**
-     * Taps {@code taps} for the spell's waterbend cost when it pays one; its caster has then waterbent, however the
-     * cost was paid (CR 701.67c).
-     */
-    private void payWaterbendTaps(GameData gameData, Player player, Card card, boolean waterbendPaid,
-                                  List<Permanent> taps) {
-        if (!waterbendPaid) {
-            return;
-        }
-        permanentTapPaymentSupport.tap(CostContext.spellCast(gameData, player, card), taps,
-                PermanentTapPaymentSupport.TapStep.WATERBEND);
-        ActionEvents.bent(gameData, player.getId(), BendingType.WATERBEND);
     }
 
     private List<ManaColor> appendManaContributions(List<ManaColor> existing, List<ManaColor> additions) {
@@ -12355,7 +12335,8 @@ public class SpellCastingService {
         List<UUID> waterbendIds = waterbend ? CastCosts.objectsFor(CastCosts.alternativeCostParts(chosenAlternativeCost),
                 request.costPayments(), CostKey.Group.ALTERNATIVE, CostAction.TAP).permanents() : List.of();
         if (waterbend) {
-            validateExileWaterbendTaps(gameData, playerId, waterbendIds, gameData.manaValueOf(face));
+            checkCost(CostContext.spellCast(gameData, player, face), WaterbendCost.x(), gameData.manaValueOf(face),
+                    CostObjects.permanents(waterbendIds));
         }
         applyExileManaSpending(gameData, playerId, cardId, face);
         boolean preparedSpellCopy = gameData.playerBattlefields.values().stream().flatMap(List::stream)
@@ -12425,18 +12406,6 @@ public class SpellCastingService {
     }
 
     /**
-     * Checks the permanents {@code permanentIds} that waterbending {X}, X {@code amount}, taps for a cast from exile:
-     * untapped artifacts and creatures {@code playerId} controls, no more than X, each named once.
-     */
-    private void validateExileWaterbendTaps(GameData gameData, UUID playerId, List<UUID> permanentIds, int amount) {
-        List<UUID> eligible = waterbendPaymentService.untappedArtifactsAndCreatures(gameData, playerId);
-        if (permanentIds.size() > amount || permanentIds.stream().distinct().count() != permanentIds.size()
-                || !eligible.containsAll(permanentIds)) {
-            throw new IllegalStateException("Invalid permanents chosen for the waterbend cost");
-        }
-    }
-
-    /**
      * The mana a cast from exile pays for the foretell, flashforward or waterbend cost it names ({@code cost}): for
      * waterbend {X}, X less one for each artifact or creature it taps, which pay only the waterbend's generic mana, never
      * a kicker's or a cost increase's (CR 701.67a, 701.67b).
@@ -12447,14 +12416,6 @@ public class SpellCastingService {
             return "{" + Math.max(0, amount - use.waterbendPermanentIds().size()) + "}";
         }
         return cost.exileManaCost();
-    }
-
-    /** Taps the permanents a cast from exile's waterbend cost names ({@link #exileAlternativeManaCost}). */
-    private void tapExileWaterbendPermanents(GameData gameData, Player player, Card card, ExileCastUse use) {
-        permanentTapPaymentSupport.tap(CostContext.spellCast(gameData, player, card),
-                permanentTapPaymentSupport.permanents(gameData, use.waterbendPermanentIds()),
-                PermanentTapPaymentSupport.TapStep.WATERBEND);
-        ActionEvents.bent(gameData, player.getId(), BendingType.WATERBEND);
     }
 
     /**
@@ -12487,7 +12448,9 @@ public class SpellCastingService {
             sacrificeForSpellCost(gameData, player, card, toSacrifice);
         }
         if (use instanceof ExileCastUse exile && exile.waterbend()) {
-            tapExileWaterbendPermanents(gameData, player, card, exile);
+            List<UUID> taps = exile.waterbendPermanentIds();
+            payCost(CostContext.spellCast(gameData, player, card), WaterbendCost.x(), taps.size(),
+                    CostObjects.permanents(taps));
         }
         if (use instanceof GraveyardCastUse graveyard && graveyard.flashback() != null) {
             int stackBeforeFlashbackCosts = gameData.stack.size();

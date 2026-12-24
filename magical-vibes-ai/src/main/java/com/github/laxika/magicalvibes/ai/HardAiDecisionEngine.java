@@ -52,7 +52,6 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest;
 import com.github.laxika.magicalvibes.networking.message.DeclareBlockersRequest;
 import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -1841,9 +1840,9 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         int additionalGenericCost =
                 gameActions.getActivatedAbilityAdditionalGenericCost(
                         gameData, best.permanent(), best.abilityIndex(), best.targetId(), null);
-        if (best.ability().getManaCost() != null || additionalGenericCost > 0) {
+        if (best.ability().getTotalManaCost() != null || additionalGenericCost > 0) {
             manaManager.tapSourcesForAbilityCost(
-                    gameData, aiPlayer.getId(), best.ability().getManaCost(),
+                    gameData, aiPlayer.getId(), best.ability().getTotalManaCost(),
                     additionalGenericCost, manaTapAction(),
                     best.ability().isRequiresTap() ? best.permanent().getId() : null,
                     ManaPaidFor.ability(best.permanent(), best.ability()));
@@ -1891,8 +1890,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 return null;
             }
 
-            int abilityManaValue = ability.getManaCost() != null
-                    ? new ManaCost(ability.getManaCost()).getManaValue() : 0;
+            int abilityManaValue = ability.getTotalManaCost() != null
+                    ? new ManaCost(ability.getTotalManaCost()).getManaValue() : 0;
             double value = evaluateCounterspellValue(gameData, abilityManaValue, spellTargetId);
             value -= spellEvaluator.evaluateAbilityCosts(
                     gameData, ability, permanent, aiPlayer.getId());
@@ -1986,9 +1985,9 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         int additionalGenericCost =
                 gameActions.getActivatedAbilityAdditionalGenericCost(
                         gameData, permanent, action.abilityIndex(), action.targetId(), null);
-        if (ability.getManaCost() != null || additionalGenericCost > 0) {
+        if (ability.getTotalManaCost() != null || additionalGenericCost > 0) {
             manaManager.tapSourcesForAbilityCost(
-                    gameData, aiPlayer.getId(), ability.getManaCost(), additionalGenericCost,
+                    gameData, aiPlayer.getId(), ability.getTotalManaCost(), additionalGenericCost,
                     manaTapAction(),
                     ability.isRequiresTap() ? permanent.getId() : null,
                     ManaPaidFor.ability(permanent, ability));

@@ -756,9 +756,9 @@ public class GameSimulator {
                 gameService.getActivatedAbilityAdditionalGenericCost(
                         gd, player.getId(), source, action.abilityIndex(),
                         action.targetId(), null);
-        if (ability.getManaCost() != null || additionalGenericCost > 0) {
+        if (ability.getTotalManaCost() != null || additionalGenericCost > 0) {
             manaManager.tapSourcesForAbilityCost(
-                    gd, player.getId(), ability.getManaCost(), additionalGenericCost,
+                    gd, player.getId(), ability.getTotalManaCost(), additionalGenericCost,
                     CastStepPolicy.tapsIn(gameService, gd, player),
                     ability.isRequiresTap() ? source.getId() : null, ManaPaidFor.ability(source, ability));
             if (gd.interaction.isAwaitingInput()) {

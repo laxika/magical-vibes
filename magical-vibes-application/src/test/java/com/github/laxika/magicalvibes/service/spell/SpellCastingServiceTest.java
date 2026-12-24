@@ -80,7 +80,6 @@ import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.WaterbendPaymentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
@@ -194,9 +193,6 @@ class SpellCastingServiceTest {
 
     @Mock
     private ConditionEvaluationService conditionEvaluationService;
-
-    @Mock
-    private WaterbendPaymentService waterbendPaymentService;
 
     @Mock
     private GameMutationCoordinator mutationCoordinator;
@@ -473,7 +469,6 @@ class SpellCastingServiceTest {
                 handCardPaymentSupport,
                 graveyardCardPaymentSupport,
                 new CastCosts(castingPermissionService, additionalSpellCostService, castingCostService),
-                waterbendPaymentService,
                 mutationCoordinator, stateBasedActionService, lifeSupport,
                 new SpellCastFinalizer(gameQueryService, predicateEvaluationService,
                         gameLogService, spellEvents, targetTriggers),

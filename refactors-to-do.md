@@ -397,39 +397,6 @@ the records and cases. Update agent-docs that list them. Run the affected card t
 
 ---
 
-## 99. Waterbend is the one non-mana cost no `CostHandler` pays
-
-**Status:** open · **Found:** 2026-12-20, closing refactors entry 75 (one activation pipeline)
-
-**Problem.** Every other non-mana cost of a spell, an activated ability or a resolution is judged and paid by its
-`CostHandler`, and an activation pays them in one pass (`ActivationCosts.pay`). `WaterbendCost` ("tap any number of
-untapped artifacts and creatures you control; each pays for {1}") has none: `AbilityActivationService` checks and pays
-it itself (`chooseWaterbendTaps`, `requireWaterbendTaps`, `canPayWaterbendMana`, `payWaterbendCost`), asking its player
-which permanents to tap where there is a choice, and `ActivationCosts` skips it (`paidByRoute`). Casts pay it
-in `SpellCastingService` (`paysWaterbend`, `applyWaterbendCost`, `validateExileWaterbendTaps`,
-`tapExileWaterbendPermanents`) and resolutions in `ResolutionCostPaymentService.payWaterbend`, each its own way.
-`PayMulticoloredSourceManaCost`'s "total of two mana" check also stays in the ability's mana affordability.
-
-**Why it matters.** Four payers of one cost drift, as the other costs did before their handlers; a fix to one (summoning-sick creatures, "can't be tapped") has
-to be made four times.
-
-**Proposed direction.** A `WaterbendCostHandler` whose objects are the chosen artifacts and creatures and whose
-`validate` asks whether the mana left over is payable given the mana-spend context; ActivationCosts chooses the taps
-like any other tap cost (or the request names them), and the cast and resolution routes call the same handler.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 99: give WaterbendCost a CostHandler. Read AGENTS.md, agent-docs/ARCHITECTURE.md and
-agent-docs/architecture/casting-stack.md ("One handler per cost type", "Every cost is chosen and checked before any is
-paid"). Map the four payers (AbilityActivationService.payWaterbendCost and its checks, SpellCastingService's waterbend
-methods, ResolutionCostPaymentService.payWaterbend, ActivationCosts.paidByRoute) and the mana-spend context each needs,
-then propose the handler and how an activation chooses or is told the taps. Show me the design first. Run the
-waterbend card tests and the touched service tests by FQCN only. Don't commit.
-```
-
----
-
 ## 100. A permanent spell and an instant or sorcery still pay their costs differently
 
 **Status:** open · **Found:** 2026-12-20, refactors entry 76h (merging the two payment branches)

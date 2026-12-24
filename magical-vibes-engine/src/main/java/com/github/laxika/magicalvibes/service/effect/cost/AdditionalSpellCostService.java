@@ -77,9 +77,6 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
@@ -118,10 +115,6 @@ import java.util.function.Predicate;
 @Component
 @RequiredArgsConstructor(onConstructor_ = @org.springframework.beans.factory.annotation.Autowired)
 public class AdditionalSpellCostService {
-
-    /** What a waterbend may tap: an artifact or a creature (CR 701.67a). */
-    private static final PermanentAnyOfPredicate ARTIFACT_OR_CREATURE = new PermanentAnyOfPredicate(List.of(
-            new PermanentIsArtifactPredicate(), new PermanentIsCreaturePredicate()));
 
     /**
      * Every additional-cast-cost type this service knows how to check. A spell-slot
@@ -2203,27 +2196,11 @@ public class AdditionalSpellCostService {
         return validateTapThroughHandler(gameData, player, card, cost, 0, teamworkPermanentIds);
     }
 
-    /** Validates the selected artifacts and creatures paying a spell's Waterbend cost. */
-    public List<Permanent> validateWaterbendCost(GameData gameData, Player player, Card card,
-                                                  WaterbendCost cost, List<UUID> waterbendPermanentIds) {
-        return validateWaterbendCost(gameData, player, card, cost, waterbendPermanentIds, 0);
-    }
-
-    /**
-     * Validates a Waterbend cost using the spell's announced X value when it scales with X: no more untapped artifacts
-     * and creatures the caster controls than the generic mana they pay for (CR 701.67a).
-     */
-    public List<Permanent> validateWaterbendCost(GameData gameData, Player player, Card card,
-                                                  WaterbendCost cost, List<UUID> waterbendPermanentIds,
-                                                  int announcedXValue) {
-        List<UUID> ids = waterbendPermanentIds != null ? waterbendPermanentIds : List.of();
-        int amount = cost.effectiveAmount(announcedXValue);
-        if (ids.size() > amount) {
-            throw new IllegalStateException("Cannot tap more than " + amount
-                    + " permanents for the waterbend cost of " + card.getName());
-        }
-        return validateTapThroughHandler(gameData, player, card, new TapAnyNumberOfPermanentsCost(
-                ARTIFACT_OR_CREATURE), 0, ids);
+    /** Checks the artifacts and creatures named to tap for a spell's waterbend cost, X {@code announcedXValue}. */
+    private void validateWaterbendCost(GameData gameData, Player player, Card card, WaterbendCost cost,
+                                       List<UUID> permanentIds, int announcedXValue) {
+        validateTapThroughHandler(gameData, player, card, cost, announcedXValue,
+                permanentIds == null ? List.of() : permanentIds);
     }
 
     /**
@@ -2251,8 +2228,7 @@ public class AdditionalSpellCostService {
                     casualty.consumedPermanentFilter())
                     && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent);
             case TeamworkCost teamwork -> handlerCandidates(gameData, playerId, teamwork);
-            case WaterbendCost ignored -> handlerCandidates(gameData, playerId,
-                    new TapAnyNumberOfPermanentsCost(ARTIFACT_OR_CREATURE));
+            case WaterbendCost waterbend -> handlerCandidates(gameData, playerId, waterbend);
             case BeholdCost behold when !behold.chosenCreatureType() -> permanent -> predicateEvaluationService
                     .matchesPermanentPredicate(gameData, permanent, new PermanentHasSubtypePredicate(behold.subtype()))
                     && !gameQueryService.cantBeChosen(gameData, permanent);

@@ -1797,7 +1797,7 @@ public class CastLegality {
         if (!paysItsCosts) {
             return castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(
                     gameData, playerId, cardId, face)
-                    && canPayWaterbendFromExile(gameData, playerId, pool, manaValue, surcharge);
+                    && canPayWaterbendFromExile(gameData, playerId, face, pool, context, manaValue, surcharge);
         }
         ManaCost baseCost = foretold ? foretoldCost
                 : flashforward != null ? new ManaCost(flashforward.getCost(ManaCastingCost.class)
@@ -1821,29 +1821,19 @@ public class CastLegality {
         }
         return castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(
                     gameData, playerId, cardId, face)
-                && canPayWaterbendFromExile(gameData, playerId, pool, manaValue, surcharge);
+                && canPayWaterbendFromExile(gameData, playerId, face, pool, context, manaValue, surcharge);
     }
 
     /**
-     * Whether {@code pool} pays {@code surcharge} and, with the untapped artifacts and creatures {@code playerId} could
-     * tap, waterbend {X} for X {@code amount}: each tapped permanent pays one generic mana of it (CR 701.67a).
+     * Whether {@code pool} and the untapped artifacts and creatures {@code playerId} could tap pay to cast {@code face}
+     * from exile for waterbend {X}, X {@code amount}, with its cost changes and {@code surcharge}.
      */
-    private boolean canPayWaterbendFromExile(GameData gameData, UUID playerId, ManaPool pool, int amount,
-                                             int surcharge) {
-        int availableMana = (pool == null ? 0 : pool.getTotal()) - surcharge;
-        if (availableMana < 0) {
-            return false;
-        }
-        if (availableMana >= amount) {
-            return true;
-        }
-        long untappedEligible = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .filter(permanent -> !permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking())
-                .filter(permanent -> gameQueryService.isArtifact(gameData, permanent)
-                        || gameQueryService.isCreature(gameData, permanent))
-                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
-                .count();
-        return untappedEligible >= amount - availableMana;
+    private boolean canPayWaterbendFromExile(GameData gameData, UUID playerId, Card face, ManaPool pool,
+                                             ManaSpendContext context, int amount, int surcharge) {
+        int increases = castingCostService.getTotalCostChange(gameData, playerId, face, 0, Zone.EXILE, false, false,
+                "{" + amount + "}", surcharge);
+        return canPayWithWaterbendTaps(gameData, playerId, pool, context, new ManaCost("{0}"), increases,
+                WaterbendCost.x(), amount);
     }
 
     /**
@@ -2077,18 +2067,22 @@ public class CastLegality {
         if (waterbend.optional()) {
             return true;
         }
-        int amount = waterbend.effectiveAmount(0);
-        int eligibleCount = (int) gameData.playerBattlefields
-                .getOrDefault(playerId, List.of()).stream()
-                .filter(permanent -> !permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking())
-                .filter(permanent -> gameQueryService.isArtifact(gameData, permanent)
-                        || gameQueryService.isCreature(gameData, permanent))
-                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
-                .count();
-        List<ManaColor> contributions = Collections.nCopies(
-                Math.min(amount, eligibleCount), null);
-        return spellCost.canPayWithConvoke(pool, context,
-                additionalGenericCost + amount, contributions);
+        return canPayWithWaterbendTaps(gameData, playerId, pool, context, spellCost, additionalGenericCost,
+                waterbend, 0);
+    }
+
+    /**
+     * Whether {@code pool} and the untapped artifacts and creatures {@code playerId} could tap for {@code waterbend},
+     * each paying one generic mana of it and no other (CR 701.67b), pay {@code cost}, {@code additionalGenericCost}
+     * more generic mana and that waterbend.
+     */
+    private boolean canPayWithWaterbendTaps(GameData gameData, UUID playerId, ManaPool pool, ManaSpendContext context,
+                                            ManaCost cost, int additionalGenericCost, WaterbendCost waterbend,
+                                            int xValue) {
+        int amount = waterbend.effectiveAmount(xValue);
+        int taps = Math.min(amount, additionalSpellCostService.costPermanentCandidates(gameData, playerId, waterbend)
+                .size());
+        return cost.canPayWithConvoke(pool, context, additionalGenericCost + amount, Collections.nCopies(taps, null));
     }
 
     private boolean hasSpellCastingAbilityGrant(GameData gameData, UUID playerId, Card card,
