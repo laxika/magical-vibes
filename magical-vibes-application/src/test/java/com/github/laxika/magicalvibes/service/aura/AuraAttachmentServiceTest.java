@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicat
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -474,7 +475,7 @@ class AuraAttachmentServiceTest {
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
             when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(false);
             when(predicateEvaluationService.checkTargetFilter(eq(filter), eq(host), any()))
-                    .thenReturn(Optional.of("Target must be a creature"));
+                    .thenReturn(Optional.of(GameText.plain("Target must be a creature")));
             when(graveyardService.addCardToGraveyard(
                     gd, player1Id, aura.getOriginalCard(), Zone.BATTLEFIELD, player1Id, aura)).thenReturn(true);
 

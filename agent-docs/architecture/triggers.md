@@ -1000,7 +1000,7 @@ card's. Delayed graveyard returns use `CardIdSetPredicate` with entry versions.
   target only as `put` judges an event's object.
 - Reflexive "that player" (Dokuchi Silencer, CR 603.12) is the creating entry's triggering player: the combat damage
   matcher gives a non-targeted "you may" entry the damaged player, a `QueueReflexiveAbilityEffect` record copies it from its
-  maker, the target is validated with it (`validateActivatedAbilityTargeting`'s triggering-player
+  maker, the target is validated with it (`checkActivatedAbilityTargeting`'s triggering-player
   overload) and `MayAbilityTriggerTarget.withTriggeringPlayer` passes it on. Triggered modals and the reflexive effects
   (`QueueReflexiveAbilityEffect`) reuse it the same way.
 - No value is bound into a reflexive effect or picked by effect class: a number paid on resolution is the record's X

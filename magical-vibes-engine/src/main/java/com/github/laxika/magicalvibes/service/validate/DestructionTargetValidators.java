@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerSacrificesTwoDistinctPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyCreatureBlockingThisEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
@@ -11,6 +12,7 @@ import com.github.laxika.magicalvibes.service.effect.ValidatesTarget;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -32,28 +34,33 @@ public class DestructionTargetValidators {
     // target-player subject requires a targeted player; every other subject takes no target. The PLAYER TargetSpec category is a no-op in the interpreter, so
     // this guard cannot be expressed declaratively.
     @ValidatesTarget(SacrificePermanentsEffect.class)
-    public void validateSacrificePermanents(TargetValidationContext ctx, SacrificePermanentsEffect effect) {
+    public Optional<GameText> validateSacrificePermanents(TargetValidationContext ctx, SacrificePermanentsEffect effect) {
         if (effect.player().declaresTarget()) {
-            tvs.requireTargetPlayer(ctx);
+            return tvs.checkTargetPlayer(ctx);
         }
+        return Optional.empty();
     }
 
     @ValidatesTarget(TargetPlayerSacrificesTwoDistinctPermanentsEffect.class)
-    public void validateTargetPlayerSacrificesTwoDistinctPermanents(TargetValidationContext ctx) {
-        tvs.requireTargetPlayer(ctx);
+    public Optional<GameText> validateTargetPlayerSacrificesTwoDistinctPermanents(TargetValidationContext ctx) {
+        return tvs.checkTargetPlayer(ctx);
     }
 
     @ValidatesTarget(DestroyCreatureBlockingThisEffect.class)
-    public void validateDestroyCreatureBlockingThis(TargetValidationContext ctx) {
-        tvs.requireTarget(ctx);
+    public Optional<GameText> validateDestroyCreatureBlockingThis(TargetValidationContext ctx) {
+        Optional<GameText> refusal = tvs.checkTargetChosen(ctx);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
         Permanent target = gameQueryService.findPermanentById(ctx.gameData(), ctx.targetId());
         if (target == null || !gameQueryService.isCreature(ctx.gameData(), target) || !target.isBlocking()) {
-            throw new IllegalStateException("Target must be a creature blocking this creature");
+            return Optional.of(GameText.plain("Target must be a creature blocking this creature"));
         }
         UUID sourceId = tvs.findSourcePermanentId(ctx);
         boolean blockingThis = sourceId != null && target.getBlockingTargetIds().contains(sourceId);
         if (!blockingThis) {
-            throw new IllegalStateException("Target must be a creature blocking this creature");
+            return Optional.of(GameText.plain("Target must be a creature blocking this creature"));
         }
+        return Optional.empty();
     }
 }

@@ -399,12 +399,12 @@ Then do all of:
 - Structural targeting (category + predicate) needs NO validator — the `targetSpec()` interpreter handles it. Add a `@ValidatesTarget`-annotated method under `service/validate/` (see `EFFECTS_INDEX.md` target validator map) ONLY as an escape hatch for a non-structural rule the spec cannot express (opponent-relation, controller/owner compare, chosen-source, null-target tolerance) — and still declare the structural `targetSpec()`:
   ```java
   @ValidatesTarget(YourNewEffect.class)
-  public void validateYourNewEffect(TargetValidationContext ctx) { ... }
+  public Optional<GameText> validateYourNewEffect(TargetValidationContext ctx) { ... }
   // or with typed effect access:
   @ValidatesTarget(YourNewEffect.class)
-  public void validateYourNewEffect(TargetValidationContext ctx, YourNewEffect effect) { ... }
+  public Optional<GameText> validateYourNewEffect(TargetValidationContext ctx, YourNewEffect effect) { ... }
   ```
-  Use `TargetValidationService` helper methods: `requireTarget()`, `requireBattlefieldTarget()`, `requireCreature()`, `requireTargetPlayer()`. Shroud, hexproof, protection and "can't be the target of" are not theirs: `TargetabilityService` answers those for every target.
+  It returns why the target isn't legal, empty when it is, and never throws for an illegal target. Use `TargetValidationService` helper methods: `checkTargetChosen()`, `checkBattlefieldTarget()`, `checkCreatureTarget()`, `checkTargetPlayer()`. Shroud, hexproof, protection and "can't be the target of" are not theirs: `TargetabilityService` answers those for every target.
 - If the effect fits an AI-scored family, implement the matching **capability interface** in `model/effect/` (`DamageDealingEffect`, `RemovalEffect`, `ManaProducingEffect`, `CardDrawingEffect`, `LifeGainEffect`, `TokenCreatingEffect`, `CreatureBoostEffect`, `StaticCreatureBoostEffect`, `KeywordGrantingEffect`, `ControlStealingEffect`, `CounterSpellingEffect`, `RegenerationEffect`) so the AI reads a FACT about it instead of `instanceof`-ing the concrete type. Implementations return existing record components — purely additive. See `EFFECTS_QUICK_REFERENCE.md` § "Capability / marker interfaces". Do not reach for a new concrete-effect `instanceof` outside `service/effect/**` / `service/validate/**` — it is unenforced now, but still the pattern these interfaces replace.
 - Add test coverage for normal path + invalid/fizzle path if applicable
 

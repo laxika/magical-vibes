@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.model.effect.NinjutsuEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsUnblockedAttackingPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -224,7 +225,8 @@ public class AbilityActivationPipeline {
         activationLegality.validate(gameData, playerId, source, listed, abilityIndex, request.x());
         ActivatedAbility ability = asActivated(gameData, source, listed, request.x());
         if (activatedFromCardZone(source)) {
-            activationTargets.validateCardTargets(gameData, playerId, source.card(), ability, request);
+            GameActionException.throwIfPresent(
+                    activationTargets.checkCardTargets(gameData, playerId, source.card(), ability, request));
         } else if (fromHand && !ability.isNinjutsuAbility()) {
             activationTargets.validateHandTargets(gameData, playerId, source.card(), ability, request);
         }

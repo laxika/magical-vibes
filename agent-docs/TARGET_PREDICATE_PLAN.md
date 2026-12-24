@@ -250,7 +250,7 @@ mechanical high-churn. Phase 4 is deletion.
 |---|---|---|---|
 | 1 | Introduce `TargetPredicate` + `TargetPredicates` factories + adapter evaluator. `TargetSpec` gains a derived `targetPredicate()` computed from the existing `category`+`predicate`; **no call site changes**. Fix the stale Jackson javadoc. Add the equivalence harness: for each of the 14 factories, assert it accepts/rejects exactly the candidate set the category does. | LOW | **DONE** — see "Step 1 outcome" below. Two deliberate divergences found and pinned; `StackEntryTruePredicate` added. |
 | 2 | Move `TargetValidationService.validateSpec` and `ValidTargetService` enumeration onto `targetPredicate()`. Delete the inferred `allAnyTarget` block. **Confirm or refute defect 2** against Fire Juggler, Spoils of War, Blessings of Nature, Contagion before claiming a fix; record the finding here. **Also decide the two Step 1 divergences** (LAND / planeswalker layer-awareness) — they land the moment the interpreter moves. | MED | **DONE** — see "Step 2 outcome". Both divergences adopted. **Defect 2 refuted as written**: the `allAnyTarget` block was NOT deleted, and a new Step 2b owns that. |
-| 2b | **Delete the `allAnyTarget` inference for real.** Blocked on making eight cards' effects declare honestly instead of using `PLAYER_OR_PERMANENT` as an unchecked escape hatch — see "Step 2 outcome" for the list, the two tiers, and the two mechanisms that must be replaced first (null-target tolerance, and the fact that validators are skipped for multi-target positions). Also covers the ability twin of the same inference (`ValidTargetService.isAnyTargetAbility`, read by `TargetLegalityService.validateMultiTargetAbility:391`), which must change in the same step or enumeration and cast-time validation will disagree. | HIGH | **DONE** — see "Step 2b outcome". Inference and its ability twin deleted; null tolerance now comes from `EffectResolution.distributesAmountsAmongTargets`, not from the target count. |
+| 2b | **Delete the `allAnyTarget` inference for real.** Blocked on making eight cards' effects declare honestly instead of using `PLAYER_OR_PERMANENT` as an unchecked escape hatch — see "Step 2 outcome" for the list, the two tiers, and the two mechanisms that must be replaced first (null-target tolerance, and the fact that validators are skipped for multi-target positions). Also covers the ability twin of the same inference (`ValidTargetService.isAnyTargetAbility`, read by `TargetLegalityService.checkMultiTargetAbility:391`), which must change in the same step or enumeration and cast-time validation will disagree. | HIGH | **DONE** — see "Step 2b outcome". Inference and its ability twin deleted; null tolerance now comes from `EffectResolution.distributesAmountsAmongTargets`, not from the target count. |
 | 3 | Route `MayAbilityHandlerService` through the shared evaluator; delete both copies of the open-coded switch (defect 3). Add a regression test for a `LAND`-spec may-ability. | MED | **DONE** — see "Step 3 outcome". Defect 3 confirmed verbatim; both copies collapsed into one helper. No implemented card has a `LAND` may-ability, so that regression is a service test; `PLAYER_OR_PLANESWALKER` had a real card (Boggart Shenanigans) and got a card test. |
 | 4 | Migrate the ~400 effect records' `targetSpec()` to the factories. Mechanical and scriptable; the Step 1 equivalence harness is the safety net. Batch by category, smallest first (`EXILE_CARD` 2, `CONTROLLERS_GRAVEYARD_CARD` 2, `LAND` 4, `PLAYER_OR_PLANESWALKER` 4 … `PLAYER` 155 last). | MED | **DONE** — see "Step 4 outcome". Batching was unnecessary (one scripted sweep, no import churn); `TargetSpec` now *stores* the declared target and `category()` became a bridge. |
 | 5 | Collapse the three graveyard categories onto `GraveyardCards.scope`; delete the five hand-copied scope mappings. | LOW | **DONE** — see "Step 5 outcome". Not LOW and not five: there were **fourteen** copies and they disagreed, so six effects were declaring a scope they did not mean. Six rules-visible fixes. |
@@ -409,15 +409,15 @@ The comment at the call site says so and points here. *(Step 2b has since delete
 
 The inference is gone, in both its spell form (`ValidTargetService.isValidPermanentTarget`) and its
 ability form (`ValidTargetService.isAnyTargetAbility`, deleted, plus its reader
-`TargetLegalityService.validateMultiTargetAbility`). What replaced it:
+`TargetLegalityService.checkMultiTargetAbility`). What replaced it:
 
 **An unfiltered slot is restricted by what its effects declare.**
 `EffectResolution.declaredPermanentRestriction(List<CardEffect>)` conjoins every permanent
 restriction the slot's effects carry (skipping the ones that carry none — a bare `PERMANENT` spec
 and `PLAYER_OR_PERMANENT` both yield `PermanentTruePredicate`), and
 `EffectResolution.allowsPlayerTargets` answers the player half. Four call sites read them:
-enumeration for spells and for multi-target abilities, and validation in `validateMultiSpellTargets`
-and `validateMultiTargetAbility`. A slot no effect restricts keeps the pre-existing creature-only
+enumeration for spells and for multi-target abilities, and validation in `checkMultiSpellTargets`
+and `checkMultiTargetAbility`. A slot no effect restricts keeps the pre-existing creature-only
 default when it is multi-target — that default is a separate legacy heuristic, not the inference,
 and Karn's Temporal Sundering's bare "target player" group is its only live user.
 
@@ -463,7 +463,7 @@ Behaviour changes, all rules-correct:
 
 | Card(s) | Before | Now |
 |---|---|---|
-| Arc Trail, Cone of Flame, Fireball, Jaya's Immolating Inferno | enumeration offered a planeswalker but `validateMultiSpellTargets` then threw "is not a creature" | a planeswalker is legal (CR 115.4) |
+| Arc Trail, Cone of Flame, Fireball, Jaya's Immolating Inferno | enumeration offered a planeswalker but `checkMultiSpellTargets` then threw "is not a creature" | a planeswalker is legal (CR 115.4) |
 | Fire Covenant, Infernal Harvest, Pyrokinesis, Blessings of Nature, Bounty of the Hunt, Spoils of War | players and planeswalkers offered for a creatures-only spell | creatures only |
 | Hail of Arrows, Rock Slide | any creature/planeswalker + players offered | attacking (resp. attacking-or-blocking non-flying) creatures only |
 | Huatli, Warrior Poet −X | every permanent + players offered | creatures only |

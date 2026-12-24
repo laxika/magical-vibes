@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.filter.PlayerAttackedBySourceThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerControlsMostCreaturesPredicate;
@@ -222,7 +221,7 @@ public class TargetLegalityService {
     private final TargetGroupAssignmentService targetGroupAssignmentService;
     private final TargetabilityService targetabilityService;
 
-    public Optional<String> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter, UUID controllerId) {
+    public Optional<GameText> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter, UUID controllerId) {
         return checkSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, null, null, null);
     }
 
@@ -230,7 +229,7 @@ public class TargetLegalityService {
      * Same as {@link #checkSpellTargetOnStack(GameData, UUID, TargetFilter, UUID)} but with the source
      * permanent supplied, which source-dependent predicates (e.g. "with the chosen name") require.
      */
-    public Optional<String> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
+    public Optional<GameText> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
                                                     UUID controllerId, Permanent source) {
         return checkSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, source, null, null);
     }
@@ -241,12 +240,12 @@ public class TargetLegalityService {
      * {@code xValue} means X is not yet known (target enumeration) and such predicates match
      * permissively.
      */
-    public Optional<String> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
+    public Optional<GameText> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
                                                     UUID controllerId, Permanent source, Integer xValue) {
         return checkSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, source, xValue, null);
     }
 
-    public Optional<String> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
+    public Optional<GameText> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
                                                     UUID controllerId, Permanent source, Integer xValue, Boolean kicked) {
         return checkSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, source, xValue, kicked, null);
     }
@@ -256,11 +255,11 @@ public class TargetLegalityService {
      * through {@code gainLink} ({@code null}: one of its own or a spell), whose "the chosen name / number / player" is
      * what was chosen for that ability's linked abilities (CR 607.5a); empty when it is legal.
      */
-    public Optional<String> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
+    public Optional<GameText> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
                                                     UUID controllerId, Permanent source, Integer xValue, Boolean kicked,
                                                     String gainLink) {
         if (targetId == null) {
-            return Optional.of("Must target a spell on the stack");
+            return Optional.of(GameText.plain("Must target a spell on the stack"));
         }
         if (chosenBeforePayment(gameData, List.of(targetId))) {
             return Optional.empty();
@@ -276,21 +275,21 @@ public class TargetLegalityService {
             if (!includeAbilities && targetFilter instanceof StackEntryPredicateTargetFilter predicateFilter
                     && gameData.stack.stream().anyMatch(e -> e.isIdentifiedBy(targetId)
                     || e.getCard() != null && targetId.equals(e.getCard().getId()))) {
-                return Optional.of(predicateFilter.errorMessage());
+                return Optional.of(GameText.plain(predicateFilter.errorMessage()));
             }
-            return Optional.of(includeAbilities
+            return Optional.of(GameText.plain(includeAbilities
                     ? "Target must be a spell or ability on the stack"
-                    : "Target must be a spell on the stack");
+                    : "Target must be a spell on the stack"));
         }
 
         if (targetFilter != null && !(targetFilter instanceof StackEntryPredicateTargetFilter)) {
-            return Optional.of("Target filter does not allow a spell on the stack");
+            return Optional.of(GameText.plain("Target filter does not allow a spell on the stack"));
         }
 
         if (targetFilter instanceof StackEntryPredicateTargetFilter filter
                 && !matchesStackEntryPredicate(gameData, targetSpell, filter.predicateFor(Boolean.TRUE.equals(kicked)),
                 controllerId, source, xValue, null, gainLink)) {
-            return Optional.of(filter.errorMessage());
+            return Optional.of(GameText.plain(filter.errorMessage()));
         }
 
         return Optional.empty();
@@ -328,39 +327,11 @@ public class TargetLegalityService {
                 && gameData.castTargetsChosenBeforePayment.containsAll(targetIds);
     }
 
-    public void validateSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter, UUID controllerId) {
-        validateSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, null);
-    }
-
-    public void validateSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter, UUID controllerId, Permanent source) {
-        checkSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, source)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
-    }
-
-    /** {@link #checkSpellTargetOnStack(GameData, UUID, TargetFilter, UUID, Permanent, Integer)}, thrown; a {@code null} X is not yet known. */
-    public void validateSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
-                                           UUID controllerId, Permanent source, Integer xValue) {
-        checkSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, source, xValue)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
-    }
-
-    public void validateSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter, UUID controllerId, int xValue) {
-        checkSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, null, xValue)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
-    }
-
-    public void validateSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
-                                           UUID controllerId, int xValue, boolean kicked) {
-        checkSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, null, xValue, kicked)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
-    }
-
-    public void validateSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
+    public Optional<GameText> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
                                            UUID controllerId, int xValue, boolean kicked,
                                            boolean giftPromised) {
-        checkSpellTargetOnStack(gameData, targetId, targetFilterForCast(targetFilter, kicked, giftPromised),
-                controllerId, null, xValue, false)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
+        return checkSpellTargetOnStack(gameData, targetId, targetFilterForCast(targetFilter, kicked, giftPromised),
+                controllerId, null, xValue, false);
     }
 
     /**
@@ -373,45 +344,53 @@ public class TargetLegalityService {
      * that many; a non-modal "counter up to N target spells" (Double Negative: one 0..N group) has
      * {@code min == 0}, so 0..N targets are legal.</p>
      */
-    public void validateMultiSpellTargetsOnStack(GameData gameData, Card card, List<UUID> targetIds, UUID controllerId) {
-        validateMultiSpellTargetsOnStack(gameData, card, targetIds, controllerId, false);
+    public Optional<GameText> checkMultiSpellTargetsOnStack(GameData gameData, Card card, List<UUID> targetIds, UUID controllerId) {
+        return checkMultiSpellTargetsOnStack(gameData, card, targetIds, controllerId, false);
     }
 
-    public void validateMultiSpellTargetsOnStack(GameData gameData, Card card, List<UUID> targetIds,
-                                                 UUID controllerId, boolean kicked) {
-        validateMultiSpellTargetsOnStack(gameData, card, targetIds, controllerId, kicked, false);
+    public Optional<GameText> checkMultiSpellTargetsOnStack(GameData gameData, Card card, List<UUID> targetIds,
+                                                            UUID controllerId, boolean kicked) {
+        return checkMultiSpellTargetsOnStack(gameData, card, targetIds, controllerId, kicked, false);
     }
 
-    public void validateMultiSpellTargetsOnStack(GameData gameData, Card card, List<UUID> targetIds,
-                                                 UUID controllerId, boolean kicked,
-                                                 boolean giftPromised) {
-        validateMultiSpellStackTargetCounts(card, targetIds, kicked, giftPromised);
+    public Optional<GameText> checkMultiSpellTargetsOnStack(GameData gameData, Card card, List<UUID> targetIds,
+                                                            UUID controllerId, boolean kicked,
+                                                            boolean giftPromised) {
+        Optional<GameText> refusal = checkMultiSpellStackTargetCounts(card, targetIds, kicked, giftPromised);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
         List<TargetFilter> perPositionFilters = card.getMultiTargetFilters(kicked);
         for (int i = 0; i < targetIds.size(); i++) {
-            validateSpellTargetOnStack(gameData, targetIds.get(i), perPositionFilters.get(i), controllerId,
+            refusal = checkSpellTargetOnStack(gameData, targetIds.get(i), perPositionFilters.get(i), controllerId,
                     0, kicked, giftPromised);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         }
+        return Optional.empty();
     }
 
     /** The target count of a spell targeting several spells, and that the targets differ (CR 115.3). */
-    private void validateMultiSpellStackTargetCounts(Card card, List<UUID> targetIds, boolean kicked,
-                                                     boolean giftPromised) {
+    private Optional<GameText> checkMultiSpellStackTargetCounts(Card card, List<UUID> targetIds, boolean kicked,
+                                                                boolean giftPromised) {
         int maxTargets = card.getMultiTargetFilters(kicked).size();
         int minTargets = card.getEffectiveMinTargets(0, kicked, giftPromised);
         if (targetIds == null || targetIds.size() < minTargets || targetIds.size() > maxTargets) {
-            throw new IllegalStateException(minTargets == maxTargets
+            return Optional.of(GameText.plain(minTargets == maxTargets
                     ? "Must choose " + maxTargets + " target spells"
-                    : "Must choose up to " + maxTargets + " target spells");
+                    : "Must choose up to " + maxTargets + " target spells"));
         }
         if (!card.isAllowSharedTargets()) {
             for (int i = 0; i < targetIds.size(); i++) {
                 for (int j = i + 1; j < targetIds.size(); j++) {
                     if (targetIds.get(i).equals(targetIds.get(j))) {
-                        throw new IllegalStateException("Targets must be different spells");
+                        return Optional.of(GameText.plain("Targets must be different spells"));
                     }
                 }
             }
         }
+        return Optional.empty();
     }
 
     /**
@@ -419,13 +398,13 @@ public class TargetLegalityService {
      * The flat target list is partitioned before validation because the two groups may each have
      * fewer targets than their declared maximum.
      */
-    public void validateVariableMixedSpellAndPermanentTargets(GameData gameData, Card card,
-                                                               List<UUID> stackTargetIds,
-                                                               List<UUID> permanentTargetIds,
-                                                               UUID controllerId, int xValue,
-                                                               boolean kicked, boolean giftPromised) {
+    public Optional<GameText> checkVariableMixedSpellAndPermanentTargets(GameData gameData, Card card,
+                                                                          List<UUID> stackTargetIds,
+                                                                          List<UUID> permanentTargetIds,
+                                                                          UUID controllerId, int xValue,
+                                                                          boolean kicked, boolean giftPromised) {
         if (chosenBeforePayment(gameData, stackTargetIds) && chosenBeforePayment(gameData, permanentTargetIds)) {
-            return;
+            return Optional.empty();
         }
         if (card.getTargetGroups().size() != 2) {
             throw new IllegalArgumentException("Expected exactly two target groups");
@@ -439,54 +418,67 @@ public class TargetLegalityService {
         }
         int stackMaxTargets = effectiveGroupMaxTargets(
                 gameData, card, controllerId, null, stackGroup, xValue, kicked, giftPromised);
-        validateMultiTargetCount(stackTargetIds, stackMinTargets, stackMaxTargets);
+        Optional<GameText> refusal = checkMultiTargetCount(stackTargetIds, stackMinTargets, stackMaxTargets);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
         for (UUID targetId : stackTargetIds) {
-            validateSpellTargetOnStack(gameData, targetId, stackGroup.getFilter(), controllerId,
+            refusal = checkSpellTargetOnStack(gameData, targetId, stackGroup.getFilter(), controllerId,
                     xValue, kicked, giftPromised);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         }
 
-        validateSpellTargetGroup(gameData, card, 1, permanentTargetIds, controllerId, xValue, kicked);
+        refusal = checkSpellTargetGroup(gameData, card, 1, permanentTargetIds, controllerId, xValue, kicked);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
         if (!card.isAllowSharedTargets()) {
             List<UUID> allTargetIds = new ArrayList<>(stackTargetIds);
             allTargetIds.addAll(permanentTargetIds);
             if (new HashSet<>(allTargetIds).size() != allTargetIds.size()) {
-                throw new IllegalStateException("All targets must be different");
+                return Optional.of(GameText.plain("All targets must be different"));
             }
         }
+        return Optional.empty();
     }
 
     /**
      * Validates that the given graveyard card IDs are legal targets for a multi-target graveyard ability.
      * Each card must exist in an opponent's graveyard (not the controller's).
      */
-    public void validateMultiTargetGraveyardAbility(GameData gameData, UUID playerId,
-                                                     List<CardEffect> effects, List<UUID> targetCardIds) {
-        validateMultiTargetGraveyardAbility(gameData, playerId, effects, targetCardIds, null);
+    public Optional<GameText> checkMultiTargetGraveyardAbility(GameData gameData, UUID playerId,
+                                                                List<CardEffect> effects, List<UUID> targetCardIds) {
+        return checkMultiTargetGraveyardAbility(gameData, playerId, effects, targetCardIds, null);
     }
 
-    public void validateMultiTargetGraveyardAbility(GameData gameData, UUID playerId,
-                                                     List<CardEffect> effects, List<UUID> targetCardIds,
-                                                     UUID sourceCardId) {
-        validateMultiTargetGraveyardAbility(gameData, playerId, effects, targetCardIds, sourceCardId, null);
+    public Optional<GameText> checkMultiTargetGraveyardAbility(GameData gameData, UUID playerId,
+                                                                List<CardEffect> effects, List<UUID> targetCardIds,
+                                                                UUID sourceCardId) {
+        return checkMultiTargetGraveyardAbility(gameData, playerId, effects, targetCardIds, sourceCardId, null);
     }
 
     /**
-     * As {@link #validateMultiTargetGraveyardAbility(GameData, UUID, List, List, UUID, Integer, String)}, the targets
+     * As {@link #checkMultiTargetGraveyardAbility(GameData, UUID, List, List, UUID, Integer, String)}, the targets
      * also meeting {@code constraint}.
      */
-    public void validateMultiTargetGraveyardAbility(GameData gameData, UUID playerId,
-                                                     List<CardEffect> effects, List<UUID> targetCardIds,
-                                                     UUID sourceCardId, Integer xValue,
-                                                     MultiTargetConstraint constraint, String gainLink) {
-        validateMultiTargetGraveyardAbility(gameData, playerId, effects, targetCardIds,
+    public Optional<GameText> checkMultiTargetGraveyardAbility(GameData gameData, UUID playerId,
+                                                                List<CardEffect> effects, List<UUID> targetCardIds,
+                                                                UUID sourceCardId, Integer xValue,
+                                                                MultiTargetConstraint constraint, String gainLink) {
+        Optional<GameText> refusal = checkMultiTargetGraveyardAbility(gameData, playerId, effects, targetCardIds,
                 sourceCardId, xValue, gainLink);
-        validateMultiTargetConstraint(gameData, constraint, targetCardIds);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        return checkMultiTargetConstraint(gameData, constraint, targetCardIds);
     }
 
-    public void validateMultiTargetGraveyardAbility(GameData gameData, UUID playerId,
-                                                     List<CardEffect> effects, List<UUID> targetCardIds,
-                                                     UUID sourceCardId, Integer xValue) {
-        validateMultiTargetGraveyardAbility(gameData, playerId, effects, targetCardIds, sourceCardId, xValue, null);
+    public Optional<GameText> checkMultiTargetGraveyardAbility(GameData gameData, UUID playerId,
+                                                                List<CardEffect> effects, List<UUID> targetCardIds,
+                                                                UUID sourceCardId, Integer xValue) {
+        return checkMultiTargetGraveyardAbility(gameData, playerId, effects, targetCardIds, sourceCardId, xValue, null);
     }
 
     /**
@@ -494,21 +486,23 @@ public class TargetLegalityService {
      * {@code sourceCardId}. {@code gainLink} is the ability's ({@code null}: one of the source's own), so a filter's
      * "the chosen type / color / name" is what was chosen for that ability's linked abilities (CR 607.5a).
      */
-    public void validateMultiTargetGraveyardAbility(GameData gameData, UUID playerId,
-                                                     List<CardEffect> effects, List<UUID> targetCardIds,
-                                                     UUID sourceCardId, Integer xValue, String gainLink) {
+    public Optional<GameText> checkMultiTargetGraveyardAbility(GameData gameData, UUID playerId,
+                                                                List<CardEffect> effects, List<UUID> targetCardIds,
+                                                                UUID sourceCardId, Integer xValue, String gainLink) {
         if (targetCardIds == null) {
-            throw new IllegalStateException("Must select graveyard targets");
+            return Optional.of(GameText.plain("Must select graveyard targets"));
         }
         for (UUID targetCardId : targetCardIds) {
-            validateGraveyardCardTargetable(gameData, targetCardId, playerId);
+            Optional<GameText> refusal = checkGraveyardCardTargetable(gameData, targetCardId, playerId);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         }
         for (CardEffect effect : effects) {
             if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnEffect
                     && returnEffect.hasTotalManaValueCap()) {
-                validateTotalManaValueGraveyardTargets(gameData, playerId, returnEffect, targetCardIds,
+                return checkTotalManaValueGraveyardTargets(gameData, playerId, returnEffect, targetCardIds,
                         sourceCardId, xValue, gainLink);
-                return;
             }
         }
         // "Up to N target cards in graveyards" named by the ability's steps (Bow of Nylea).
@@ -532,45 +526,47 @@ public class TargetLegalityService {
                     .anyMatch(effect -> effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect
                             && ((ReturnTargetCardsFromGraveyardToBattlefieldEffect) effect).xScaled());
             if (!zeroTargetsAllowed) {
-                throw new IllegalStateException("Must select graveyard targets");
+                return Optional.of(GameText.plain("Must select graveyard targets"));
             }
         }
         if (targetGraveyardCards != null) {
             if (targetCardIds.size() < targetGraveyardCards.minTargets()) {
-                throw new IllegalStateException("Must target " + targetGraveyardCards.minTargets() + " cards");
+                return Optional.of(GameText.plain("Must target " + targetGraveyardCards.minTargets() + " cards"));
             }
-            validateTargetedGraveyardCards(gameData, playerId, targetGraveyardCards.maxTargets(),
+            return checkTargetedGraveyardCards(gameData, playerId, targetGraveyardCards.maxTargets(),
                     targetGraveyardCards.filter(), targetGraveyardCards.scope(),
                     targetGraveyardCards.singleGraveyard(), targetCardIds, sourceCardId, gainLink);
-            return;
         }
         for (CardEffect effect : effects) {
             if (effect instanceof TargetedGraveyardCardsEffect libraryEffect && !libraryEffect.targetPlayer()) {
-                validateTargetedGraveyardCards(gameData, playerId, libraryEffect.maxTargets(),
+                Optional<GameText> refusal = checkTargetedGraveyardCards(gameData, playerId, libraryEffect.maxTargets(),
                         libraryEffect.filter(), libraryEffect.source(), libraryEffect.fromOtherGraveyards(),
                         targetCardIds, sourceCardId, gainLink);
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
                 break;
             }
             if (effect instanceof ReturnCardFromGraveyardEffect returnEffect && returnEffect.targetGraveyard()) {
                 if (targetCardIds.size() > 1 || targetCardIds.isEmpty() && !returnEffect.upTo()) {
-                    throw new IllegalStateException("Must select "
-                            + (returnEffect.upTo() ? "up to one" : "one") + " graveyard target");
+                    return Optional.of(GameText.plain("Must select "
+                            + (returnEffect.upTo() ? "up to one" : "one") + " graveyard target"));
                 }
                 for (UUID cardId : targetCardIds) {
                     Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
                     if (card == null) {
-                        throw new IllegalStateException("Target card not found in any graveyard");
+                        return Optional.of(GameText.plain("Target card not found in any graveyard"));
                     }
                     if (!matchesReturnCardFilter(gameData, returnEffect, card, sourceCardId, gainLink)) {
-                        throw new IllegalStateException("Target card must be a "
+                        return Optional.of(GameText.plain("Target card must be a "
                                 + (returnEffect.filter() == null
                                 ? "card of the chosen type"
-                                : CardPredicateUtils.describeFilter(returnEffect.filter())));
+                                : CardPredicateUtils.describeFilter(returnEffect.filter()))));
                     }
                     if (returnEffect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD) {
                         UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
                         if (graveyardOwnerId != null && !graveyardOwnerId.equals(playerId)) {
-                            throw new IllegalStateException("Target must be in your graveyard");
+                            return Optional.of(GameText.plain("Target must be in your graveyard"));
                         }
                     }
                     UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
@@ -578,20 +574,20 @@ public class TargetLegalityService {
                             && (graveyardOwnerId == null
                             || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId,
                             cardId, move -> true))) {
-                        throw new IllegalStateException("Target must be a card put into a graveyard this turn");
+                        return Optional.of(GameText.plain("Target must be a card put into a graveyard this turn"));
                     }
                     if (returnEffect.targetPutIntoGraveyardFromLibraryThisTurn()
                             && (graveyardOwnerId == null
                             || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId,
                             cardId, ZoneMoveHistory.CardMove::fromLibrary))) {
-                        throw new IllegalStateException(
-                                "Target must be a card put into a graveyard from a library this turn");
+                        return Optional.of(GameText.plain(
+                                "Target must be a card put into a graveyard from a library this turn"));
                     }
                     if (returnEffect.targetMilledThisTurn()
                             && (graveyardOwnerId == null
                             || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId,
                             cardId, ZoneMoveHistory.CardMove::milled))) {
-                        throw new IllegalStateException("Target must be a card milled this turn");
+                        return Optional.of(GameText.plain("Target must be a card milled this turn"));
                     }
                     if (returnEffect.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()
                             && (graveyardOwnerId == null
@@ -599,8 +595,8 @@ public class TargetLegalityService {
                             cardId)
                             && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId,
                             cardId, ZoneMoveHistory.CardMove::fromLibrary)))) {
-                        throw new IllegalStateException(
-                                "Target must have been discarded or put into a graveyard from a library this turn");
+                        return Optional.of(GameText.plain(
+                                "Target must have been discarded or put into a graveyard from a library this turn"));
                     }
                 }
                 break;
@@ -611,33 +607,33 @@ public class TargetLegalityService {
                 // graveyard, at most N distinct cards, and all of them in the same graveyard.
                 if (anyGraveyardEffect.exactTargetCount()
                         && targetCardIds.size() != anyGraveyardEffect.count()) {
-                    throw new IllegalStateException("Must select exactly " + anyGraveyardEffect.count()
-                            + " target cards");
+                    return Optional.of(GameText.plain("Must select exactly " + anyGraveyardEffect.count()
+                            + " target cards"));
                 }
                 if (targetCardIds.size() > anyGraveyardEffect.count()) {
-                    throw new IllegalStateException("Cannot target more than " + anyGraveyardEffect.count() + " cards");
+                    return Optional.of(GameText.plain("Cannot target more than " + anyGraveyardEffect.count() + " cards"));
                 }
                 if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-                    throw new IllegalStateException("Cannot target the same card twice");
+                    return Optional.of(GameText.plain("Cannot target the same card twice"));
                 }
                 UUID sharedGraveyardOwnerId = null;
                 for (UUID cardId : targetCardIds) {
                     Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
                     if (card == null) {
-                        throw new IllegalStateException("Target card not found in any graveyard");
+                        return Optional.of(GameText.plain("Target card not found in any graveyard"));
                     }
                     if (anyGraveyardEffect.filter() != null
                             && !predicateEvaluationService.matchesCardPredicateForAbility(card,
                             anyGraveyardEffect.filter(), sourceCardId, gameData,
                             gameQueryService.findGraveyardOwnerById(gameData, cardId), xValue, gainLink)) {
-                        throw new IllegalStateException("Target card must be a "
-                                + CardPredicateUtils.describeFilter(anyGraveyardEffect.filter()));
+                        return Optional.of(GameText.plain("Target card must be a "
+                                + CardPredicateUtils.describeFilter(anyGraveyardEffect.filter())));
                     }
                     UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
                     if (sharedGraveyardOwnerId == null) {
                         sharedGraveyardOwnerId = graveyardOwnerId;
                     } else if (!sharedGraveyardOwnerId.equals(graveyardOwnerId)) {
-                        throw new IllegalStateException("All targets must be in a single graveyard");
+                        return Optional.of(GameText.plain("All targets must be in a single graveyard"));
                     }
                 }
                 break;
@@ -646,25 +642,25 @@ public class TargetLegalityService {
                     && graveyardEffect.scope() == GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD) {
                 if ((!graveyardEffect.allowZeroTargets() || !targetCardIds.isEmpty())
                         && targetCardIds.size() != graveyardEffect.count()) {
-                    throw new IllegalStateException("Must select exactly " + graveyardEffect.count() + " target cards");
+                    return Optional.of(GameText.plain("Must select exactly " + graveyardEffect.count() + " target cards"));
                 }
                 if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-                    throw new IllegalStateException("Cannot target the same card twice");
+                    return Optional.of(GameText.plain("Cannot target the same card twice"));
                 }
                 UUID sharedGraveyardOwnerId = null;
                 for (UUID cardId : targetCardIds) {
                     Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
                     if (card == null) {
-                        throw new IllegalStateException("Target card not found in any graveyard");
+                        return Optional.of(GameText.plain("Target card not found in any graveyard"));
                     }
                     UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
                     if (graveyardOwnerId != null && graveyardOwnerId.equals(playerId)) {
-                        throw new IllegalStateException("Target must be in an opponent's graveyard");
+                        return Optional.of(GameText.plain("Target must be in an opponent's graveyard"));
                     }
                     if (sharedGraveyardOwnerId == null) {
                         sharedGraveyardOwnerId = graveyardOwnerId;
                     } else if (!sharedGraveyardOwnerId.equals(graveyardOwnerId)) {
-                        throw new IllegalStateException("All targets must be in a single opponent's graveyard");
+                        return Optional.of(GameText.plain("All targets must be in a single opponent's graveyard"));
                     }
                 }
                 break;
@@ -672,29 +668,29 @@ public class TargetLegalityService {
             if (effect instanceof ExileCardsEffect graveyardEffect
                     && graveyardEffect.scope() == GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD) {
                 if (targetCardIds.size() > graveyardEffect.count()) {
-                    throw new IllegalStateException("Cannot target more than " + graveyardEffect.count() + " cards");
+                    return Optional.of(GameText.plain("Cannot target more than " + graveyardEffect.count() + " cards"));
                 }
                 if (graveyardEffect.exactTargetCount() && targetCardIds.size() != graveyardEffect.count()) {
-                    throw new IllegalStateException("Must select exactly " + graveyardEffect.count() + " target cards");
+                    return Optional.of(GameText.plain("Must select exactly " + graveyardEffect.count() + " target cards"));
                 }
                 if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-                    throw new IllegalStateException("Cannot target the same card twice");
+                    return Optional.of(GameText.plain("Cannot target the same card twice"));
                 }
                 for (UUID cardId : targetCardIds) {
                     Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
                     if (card == null) {
-                        throw new IllegalStateException("Target card not found in any graveyard");
+                        return Optional.of(GameText.plain("Target card not found in any graveyard"));
                     }
                     UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
                     if (graveyardOwnerId != null && !graveyardOwnerId.equals(playerId)) {
-                        throw new IllegalStateException("Target must be in your graveyard");
+                        return Optional.of(GameText.plain("Target must be in your graveyard"));
                     }
                     if (graveyardEffect.filter() != null
                             && !predicateEvaluationService.matchesCardPredicateForAbility(
                             card, graveyardEffect.filter(), sourceCardId, gameData, graveyardOwnerId,
                             xValue, gainLink)) {
-                        throw new IllegalStateException("Target card must be a "
-                                + CardPredicateUtils.describeFilter(graveyardEffect.filter()));
+                        return Optional.of(GameText.plain("Target card must be a "
+                                + CardPredicateUtils.describeFilter(graveyardEffect.filter())));
                     }
                 }
                 break;
@@ -703,25 +699,25 @@ public class TargetLegalityService {
                 // "Exile up to N target cards from graveyards" (e.g. Faerie Macabre) — any graveyard,
                 // no more than N distinct targets, each still present in a graveyard.
                 if (!exileEffect.xScaled() && targetCardIds.size() > exileEffect.maxTargets()) {
-                    throw new IllegalStateException("Cannot target more than " + exileEffect.maxTargets() + " cards");
+                    return Optional.of(GameText.plain("Cannot target more than " + exileEffect.maxTargets() + " cards"));
                 }
                 if (exileEffect.xScaled() && xValue != null && targetCardIds.size() > xValue) {
-                    throw new IllegalStateException("Cannot target more than " + xValue + " cards");
+                    return Optional.of(GameText.plain("Cannot target more than " + xValue + " cards"));
                 }
                 if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-                    throw new IllegalStateException("Cannot target the same card twice");
+                    return Optional.of(GameText.plain("Cannot target the same card twice"));
                 }
                 UUID sharedGraveyardOwnerId = null;
                 for (UUID cardId : targetCardIds) {
                     if (gameQueryService.findCardInGraveyardById(gameData, cardId) == null) {
-                        throw new IllegalStateException("Target card not found in any graveyard");
+                        return Optional.of(GameText.plain("Target card not found in any graveyard"));
                     }
                     if (exileEffect.singleGraveyard()) {
                         UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
                         if (sharedGraveyardOwnerId == null) {
                             sharedGraveyardOwnerId = graveyardOwnerId;
                         } else if (!sharedGraveyardOwnerId.equals(graveyardOwnerId)) {
-                            throw new IllegalStateException("All targets must be in a single graveyard");
+                            return Optional.of(GameText.plain("All targets must be in a single graveyard"));
                         }
                     }
                 }
@@ -736,33 +732,33 @@ public class TargetLegalityService {
                 if (returnCardsEffect.xScaled()) {
                     int effectiveXValue = xValue == null ? 0 : xValue;
                     if (targetCardIds.size() != effectiveXValue) {
-                        throw new IllegalStateException("Must target exactly " + effectiveXValue + " cards");
+                        return Optional.of(GameText.plain("Must target exactly " + effectiveXValue + " cards"));
                     }
                 } else if (returnCardsEffect.dynamicMaxTargets() == null
                         && targetCardIds.size() > returnCardsEffect.maxTargets()) {
-                    throw new IllegalStateException("Cannot target more than "
-                            + returnCardsEffect.maxTargets() + " cards");
+                    return Optional.of(GameText.plain("Cannot target more than "
+                            + returnCardsEffect.maxTargets() + " cards"));
                 }
                 if (returnCardsEffect.exactTargets()
                         && targetCardIds.size() != returnCardsEffect.maxTargets()) {
-                    throw new IllegalStateException("Must target exactly "
-                            + returnCardsEffect.maxTargets() + " cards");
+                    return Optional.of(GameText.plain("Must target exactly "
+                            + returnCardsEffect.maxTargets() + " cards"));
                 }
                 if (returnCardsEffect.maxOnePerCardType().isEmpty()
                         && new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-                    throw new IllegalStateException("Cannot target the same card twice");
+                    return Optional.of(GameText.plain("Cannot target the same card twice"));
                 }
                 for (UUID cardId : targetCardIds) {
                     Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
                     if (card == null) {
-                        throw new IllegalStateException("Target card not found in any graveyard");
+                        return Optional.of(GameText.plain("Target card not found in any graveyard"));
                     }
                     if (returnCardsEffect.filter() != null
                             && !predicateEvaluationService.matchesCardPredicateForAbility(
                             card, returnCardsEffect.filter(), sourceCardId, gameData, card.getOwnerId(), null,
                             gainLink)) {
-                        throw new IllegalStateException("Target card must be a "
-                                + CardPredicateUtils.describeFilter(returnCardsEffect.filter()));
+                        return Optional.of(GameText.plain("Target card must be a "
+                                + CardPredicateUtils.describeFilter(returnCardsEffect.filter())));
                     }
                 }
                 if (!returnCardsEffect.maxOnePerCardType().isEmpty()) {
@@ -776,15 +772,15 @@ public class TargetLegalityService {
                                 .filter(cardType -> targetedCards.stream()
                                         .filter(card -> gameQueryService.cardHasType(card, cardType, gameData)).count() > 1)
                                 .findFirst().orElse(null);
-                        throw new IllegalStateException(conflict == null
+                        return Optional.of(GameText.plain(conflict == null
                                 ? "Each targeted card must fill a different card type"
-                                : "Cannot target more than one " + conflict.name().toLowerCase() + " card");
+                                : "Cannot target more than one " + conflict.name().toLowerCase() + " card"));
                     }
                 }
                 for (UUID cardId : targetCardIds) {
                     UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
                     if (graveyardOwnerId != null && !graveyardOwnerId.equals(playerId)) {
-                        throw new IllegalStateException("Target must be in your graveyard");
+                        return Optional.of(GameText.plain("Target must be in your graveyard"));
                     }
                 }
                 break;
@@ -792,24 +788,24 @@ public class TargetLegalityService {
             if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnCardsEffect) {
                 if (!returnCardsEffect.xScaled()
                         && targetCardIds.size() < returnCardsEffect.minTargets()) {
-                    throw new IllegalStateException("Must target at least "
-                            + returnCardsEffect.minTargets() + " cards");
+                    return Optional.of(GameText.plain("Must target at least "
+                            + returnCardsEffect.minTargets() + " cards"));
                 }
                 if (returnCardsEffect.dynamicMaxTargets() != null && xValue != null) {
                     int dynamicMaxTargets = amountEvaluationService.evaluate(gameData,
                             returnCardsEffect.dynamicMaxTargets(),
                             new AmountContext(playerId, null, null, xValue, 0));
                     if (targetCardIds.size() > dynamicMaxTargets) {
-                        throw new IllegalStateException("Cannot target more than "
-                                + dynamicMaxTargets + " cards");
+                        return Optional.of(GameText.plain("Cannot target more than "
+                                + dynamicMaxTargets + " cards"));
                     }
                 } else if (!returnCardsEffect.xScaled() && targetCardIds.size() > returnCardsEffect.maxTargets()) {
-                    throw new IllegalStateException("Cannot target more than "
-                            + returnCardsEffect.maxTargets() + " cards");
+                    return Optional.of(GameText.plain("Cannot target more than "
+                            + returnCardsEffect.maxTargets() + " cards"));
                 }
                 if (returnCardsEffect.xScaled() && xValue != null) {
                     if (targetCardIds.size() > xValue) {
-                        throw new IllegalStateException("Cannot target more than " + xValue + " cards");
+                        return Optional.of(GameText.plain("Cannot target more than " + xValue + " cards"));
                     }
                     long matchingCards = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                             .filter(card -> predicateEvaluationService.matchesCardPredicateForAbility(
@@ -818,43 +814,43 @@ public class TargetLegalityService {
                             .count();
                     int requiredTargets = Math.min(xValue, (int) matchingCards);
                     if (targetCardIds.size() != requiredTargets) {
-                        throw new IllegalStateException("Must target exactly " + requiredTargets + " cards");
+                        return Optional.of(GameText.plain("Must target exactly " + requiredTargets + " cards"));
                     }
                 }
                 if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-                    throw new IllegalStateException("Cannot target the same card twice");
+                    return Optional.of(GameText.plain("Cannot target the same card twice"));
                 }
                 for (UUID cardId : targetCardIds) {
                     Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
                     if (card == null) {
-                        throw new IllegalStateException("Target card not found in any graveyard");
+                        return Optional.of(GameText.plain("Target card not found in any graveyard"));
                     }
                     if (!predicateEvaluationService.matchesCardPredicateForAbility(
                             card, returnCardsEffect.filter(), sourceCardId, gameData, playerId,
                             xValue, gainLink)) {
-                        throw new IllegalStateException("Target card must be a creature card");
+                        return Optional.of(GameText.plain("Target card must be a creature card"));
                     }
                     UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
                     if (returnCardsEffect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD
                             && graveyardOwnerId != null && !graveyardOwnerId.equals(playerId)) {
-                        throw new IllegalStateException("Target must be in your graveyard");
+                        return Optional.of(GameText.plain("Target must be in your graveyard"));
                     }
                 }
                 break;
             }
         }
-        validateDeclarativeGraveyardTargets(
+        return checkDeclarativeGraveyardTargets(
                 gameData, playerId, effects, targetCardIds, sourceCardId, xValue, gainLink);
     }
 
-    private void validateDeclarativeGraveyardTargets(GameData gameData, UUID playerId,
-                                                      List<CardEffect> effects, List<UUID> targetCardIds,
-                                                      UUID sourceCardId, Integer xValue, String gainLink) {
+    private Optional<GameText> checkDeclarativeGraveyardTargets(GameData gameData, UUID playerId,
+                                                                 List<CardEffect> effects, List<UUID> targetCardIds,
+                                                                 UUID sourceCardId, Integer xValue, String gainLink) {
         List<CardEffect> declarativeEffects = effects.stream()
                 .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
                 .toList();
         if (declarativeEffects.isEmpty()) {
-            return;
+            return Optional.empty();
         }
 
         Permanent sourcePermanent = sourceCardId == null ? null : gameData.playerBattlefields.values().stream()
@@ -885,10 +881,11 @@ public class TargetLegalityService {
                 }
             }
             if (!legalForAnEffect) {
-                throw new GameActionException(
+                return Optional.of(
                         rejection != null ? rejection : GameText.plain("Invalid graveyard target"));
             }
         }
+        return Optional.empty();
     }
 
     /**
@@ -897,26 +894,27 @@ public class TargetLegalityService {
      * (Ground Seal), or an opponent's protection of the land cards in graveyards. An ID of no card in a graveyard is
      * left to the caller.
      */
-    private void validateGraveyardCardTargetable(GameData gameData, UUID cardId, UUID controllerId) {
+    private Optional<GameText> checkGraveyardCardTargetable(GameData gameData, UUID cardId, UUID controllerId) {
         if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
-            throw new IllegalStateException("Cards in graveyards can't be the targets of spells or abilities");
+            return Optional.of(GameText.plain("Cards in graveyards can't be the targets of spells or abilities"));
         }
         if (gameQueryService.isLandCardTargetRestricted(gameData,
                 gameQueryService.findCardInGraveyardById(gameData, cardId), controllerId)) {
-            throw new IllegalStateException(
-                    "Land cards in graveyards can't be the targets of spells or abilities opponents control");
+            return Optional.of(GameText.plain(
+                    "Land cards in graveyards can't be the targets of spells or abilities opponents control"));
         }
+        return Optional.empty();
     }
 
-    private void validateTotalManaValueGraveyardTargets(
+    private Optional<GameText> checkTotalManaValueGraveyardTargets(
             GameData gameData, UUID playerId,
             ReturnTargetCardsFromGraveyardToBattlefieldEffect effect,
             List<UUID> targetCardIds, UUID sourceCardId, Integer xValue, String gainLink) {
         if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-            throw new IllegalStateException("Cannot target the same card twice");
+            return Optional.of(GameText.plain("Cannot target the same card twice"));
         }
         if (effect.maxTargets() > 0 && targetCardIds.size() > effect.maxTargets()) {
-            throw new IllegalStateException("Too many target cards selected");
+            return Optional.of(GameText.plain("Too many target cards selected"));
         }
 
         int maxTotalManaValue = effect.dynamicMaxTotalManaValue() == null
@@ -928,24 +926,25 @@ public class TargetLegalityService {
         for (UUID cardId : targetCardIds) {
             Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
             if (card == null) {
-                throw new IllegalStateException("Target card not found in any graveyard");
+                return Optional.of(GameText.plain("Target card not found in any graveyard"));
             }
             UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
             if (effect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD
                     && (graveyardOwnerId == null || !graveyardOwnerId.equals(playerId))) {
-                throw new IllegalStateException("Target must be in your graveyard");
+                return Optional.of(GameText.plain("Target must be in your graveyard"));
             }
             if (effect.filter() != null && !predicateEvaluationService.matchesCardPredicateForAbility(card,
                     effect.filter(), sourceCardId, gameData, card.getOwnerId(), null, gainLink)) {
-                throw new IllegalStateException("Target card must be a "
-                        + CardPredicateUtils.describeFilter(effect.filter()));
+                return Optional.of(GameText.plain("Target card must be a "
+                        + CardPredicateUtils.describeFilter(effect.filter())));
             }
             totalManaValue += gameData.manaValueOf(card);
             if (totalManaValue > maxTotalManaValue) {
-                throw new IllegalStateException("Target cards' total mana value cannot exceed "
-                        + maxTotalManaValue);
+                return Optional.of(GameText.plain("Target cards' total mana value cannot exceed "
+                        + maxTotalManaValue));
             }
         }
+        return Optional.empty();
     }
 
     private boolean matchesReturnCardFilter(GameData gameData, ReturnCardFromGraveyardEffect effect,
@@ -988,33 +987,33 @@ public class TargetLegalityService {
      * {@code sourceCardId} gained through {@code gainLink} ({@code null}: one of its own), all in one graveyard where
      * {@code singleGraveyard} says so.
      */
-    private void validateTargetedGraveyardCards(GameData gameData, UUID playerId, int maxTargets,
-                                                CardPredicate filter, GraveyardSearchScope scope,
-                                                boolean singleGraveyard, List<UUID> targetCardIds,
-                                                UUID sourceCardId, String gainLink) {
+    private Optional<GameText> checkTargetedGraveyardCards(GameData gameData, UUID playerId, int maxTargets,
+                                                           CardPredicate filter, GraveyardSearchScope scope,
+                                                           boolean singleGraveyard, List<UUID> targetCardIds,
+                                                           UUID sourceCardId, String gainLink) {
         if (maxTargets != 0 && targetCardIds.size() > maxTargets) {
-            throw new IllegalStateException("Cannot target more than " + maxTargets + " cards");
+            return Optional.of(GameText.plain("Cannot target more than " + maxTargets + " cards"));
         }
         if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
-            throw new IllegalStateException("Cannot target the same card twice");
+            return Optional.of(GameText.plain("Cannot target the same card twice"));
         }
 
         UUID sharedOwnerId = null;
         for (UUID cardId : targetCardIds) {
             Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
             if (card == null) {
-                throw new IllegalStateException("Target card not found in any graveyard");
+                return Optional.of(GameText.plain("Target card not found in any graveyard"));
             }
             if (filter != null && !predicateEvaluationService.matchesCardPredicateForAbility(card, filter, sourceCardId,
                     gameData, card.getOwnerId(), null, gainLink)) {
-                throw new IllegalStateException("Target card must be a " + CardPredicateUtils.describeFilter(filter));
+                return Optional.of(GameText.plain("Target card must be a " + CardPredicateUtils.describeFilter(filter)));
             }
             UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
             if (scope == GraveyardSearchScope.CONTROLLERS_GRAVEYARD && ownerId != null && !ownerId.equals(playerId)) {
-                throw new IllegalStateException("Target must be in your graveyard");
+                return Optional.of(GameText.plain("Target must be in your graveyard"));
             }
             if (scope == GraveyardSearchScope.OPPONENT_GRAVEYARD && ownerId != null && ownerId.equals(playerId)) {
-                throw new IllegalStateException("Target must be in an opponent's graveyard");
+                return Optional.of(GameText.plain("Target must be in an opponent's graveyard"));
             }
             if (!singleGraveyard) {
                 continue;
@@ -1022,9 +1021,10 @@ public class TargetLegalityService {
             if (sharedOwnerId == null) {
                 sharedOwnerId = ownerId;
             } else if (!sharedOwnerId.equals(ownerId)) {
-                throw new IllegalStateException("All targets must be in a single graveyard");
+                return Optional.of(GameText.plain("All targets must be in a single graveyard"));
             }
         }
+        return Optional.empty();
     }
 
     /** Returns an activated ability's target cap, including any amount evaluated at activation. */
@@ -1042,24 +1042,27 @@ public class TargetLegalityService {
         return ability.getEffectiveMaxTargets(xValue, dynamicMaxTargets);
     }
 
-    public void validateMultiTargetAbility(GameData gameData, UUID playerId, ActivatedAbility ability, List<UUID> targetIds, Card sourceCard) {
-        validateMultiTargetAbility(gameData, playerId, ability, targetIds, sourceCard, 0);
+    public Optional<GameText> checkMultiTargetAbility(GameData gameData, UUID playerId, ActivatedAbility ability, List<UUID> targetIds, Card sourceCard) {
+        return checkMultiTargetAbility(gameData, playerId, ability, targetIds, sourceCard, 0);
     }
 
     /**
      * Validates a multi-target ability's chosen targets. {@code xValue} is the X paid for the
      * ability's {@code {X}} cost and bounds the target count for X-scaled abilities (Runed Arch).
      */
-    public void validateMultiTargetAbility(GameData gameData, UUID playerId, ActivatedAbility ability, List<UUID> targetIds, Card sourceCard, int xValue) {
-        validateMultiTargetAbility(gameData, playerId, ability, targetIds, sourceCard, xValue, ability.getEffects());
+    public Optional<GameText> checkMultiTargetAbility(GameData gameData, UUID playerId, ActivatedAbility ability, List<UUID> targetIds, Card sourceCard, int xValue) {
+        return checkMultiTargetAbility(gameData, playerId, ability, targetIds, sourceCard, xValue, ability.getEffects());
     }
 
-    public void validateMultiTargetAbility(GameData gameData, UUID playerId, ActivatedAbility ability,
-                                           List<UUID> targetIds, Card sourceCard, int xValue,
-                                           List<CardEffect> abilityEffects) {
-        validateMultiTargetCount(targetIds, ability.getEffectiveMinTargets(xValue),
+    public Optional<GameText> checkMultiTargetAbility(GameData gameData, UUID playerId, ActivatedAbility ability,
+                                                      List<UUID> targetIds, Card sourceCard, int xValue,
+                                                      List<CardEffect> abilityEffects) {
+        Optional<GameText> refusal = checkMultiTargetCount(targetIds, ability.getEffectiveMinTargets(xValue),
                 getEffectiveMaxTargetsForAbility(gameData, playerId, ability, sourceCard, xValue),
                 null, ability.isAllowSharedTargets());
+        if (refusal.isPresent()) {
+            return refusal;
+        }
 
         List<TargetFilter> perPositionFilters = ability.getMultiTargetFilters();
         // An unfiltered position is restricted by what the ability's own effects declare, exactly
@@ -1088,24 +1091,34 @@ public class TargetLegalityService {
             // "Any target" position (Chandra, the Firebrand −6): players are legal alongside
             // creatures and planeswalkers, and no other permanent type is.
             if (positionFilter == null && allowsPlayers && gameData.playerIds.contains(targetId)) {
-                requirePlayerTargetable(gameData, targetId, source);
+                refusal = targetabilityService.playerReason(gameData, targetId, source);
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
                 continue;
             }
 
             // Player-targeting position
             if (positionFilter instanceof PlayerPredicateTargetFilter playerFilter) {
                 if (!gameData.playerIds.contains(targetId)) {
-                    throw new IllegalStateException("Invalid player target");
+                    return Optional.of(GameText.plain("Invalid player target"));
                 }
                 // Preacher: the player index only selects whose creature is chosen; the player is
                 // not a target, so shroud/hexproof/protection don't apply to it.
                 boolean opponentIsChooserOnly = i == 0 && ability.isControllerChoosesOpponentForTarget()
                         && ability.getOpponentChosenTargetIndex() == 1;
                 if (!opponentIsChooserOnly) {
-                    requirePlayerTargetable(gameData, targetId, source);
+                    refusal = targetabilityService.playerReason(gameData, targetId, source);
+                    if (refusal.isPresent()) {
+                        return refusal;
+                    }
                 }
-                validatePlayerPredicate(gameData, playerId, targetId, playerFilter.predicate(), playerFilter.errorMessage(),
+                refusal =
+                        checkPlayerPredicate(gameData, playerId, targetId, playerFilter.predicate(), playerFilter.errorMessage(),
                         findSourcePermanentIdByCardId(gameData, sourceCard.getId()), ability.getGainLink());
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
                 continue;
             }
 
@@ -1113,67 +1126,79 @@ public class TargetLegalityService {
             // checked against the filter's player predicate, the permanent side falls through below.
             if (positionFilter instanceof AnyTargetPredicateTargetFilter anyFilter
                     && gameData.playerIds.contains(targetId)) {
-                requirePlayerTargetable(gameData, targetId, source);
-                validatePlayerPredicate(gameData, playerId, targetId, anyFilter.playerPredicate(), anyFilter.errorMessage(),
+                refusal = targetabilityService.playerReason(gameData, targetId, source);
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
+                refusal =
+                        checkPlayerPredicate(gameData, playerId, targetId, anyFilter.playerPredicate(), anyFilter.errorMessage(),
                         findSourcePermanentIdByCardId(gameData, sourceCard.getId()), ability.getGainLink());
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
                 continue;
             }
 
             if (positionFilter instanceof GraveyardCardPredicateTargetFilter graveyardFilter) {
-                validateGraveyardCardTarget(gameData, sourceCard, graveyardFilter, targetId, playerId, xValue,
+                refusal = checkGraveyardCardTarget(gameData, sourceCard, graveyardFilter, targetId, playerId, xValue,
                         ability.getGainLink());
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
                 continue;
             }
 
             if (positionFilter instanceof ExiledCardPredicateTargetFilter exiledFilter) {
-                validateExiledCardTarget(gameData, sourceCard, abilityEffects, exiledFilter,
+                refusal = checkExiledCardTarget(gameData, sourceCard, abilityEffects, exiledFilter,
                         targetId, playerId, xValue, ability.getGainLink());
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
                 continue;
             }
 
             // Permanent-targeting position
             Permanent target = gameQueryService.findPermanentById(gameData, targetId);
             if (target == null) {
-                throw new IllegalStateException("Invalid target");
+                return Optional.of(GameText.plain("Invalid target"));
             }
 
-            requireTargetable(gameData, target, source);
+            refusal = targetabilityService.reason(gameData, target, source);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
             if (positionFilter == null && declaredRestriction != null
                     && !predicateEvaluationService.matchesPermanentPredicate(target, declaredRestriction,
                             abilityFilterContext(gameData, ability, sourceCard.getId(), playerId))) {
-                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
+                return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, target),
                         " is not a legal target"));
             }
             // Per-position filter
             if (positionFilter != null) {
                 var targetFilterContext = abilityFilterContext(gameData, ability, sourceCard.getId(), playerId);
-                Optional<String> wrongPosition = predicateEvaluationService.checkTargetFilter(positionFilter, target,
+                Optional<GameText> wrongPosition = predicateEvaluationService.checkTargetFilter(positionFilter, target,
                         targetFilterContext);
                 // "Up to one target X and up to one target Y": when every slot is optional, an
                 // omitted earlier slot shifts a later-slot target into an earlier list position.
                 if (wrongPosition.isPresent() && !skippedOptionalSlotAccepts(ability, xValue, perPositionFilters, i,
                         target, targetFilterContext)) {
-                    throw new IllegalStateException(wrongPosition.get());
+                    return wrongPosition;
                 }
             }
         }
 
         if (allSlotsOptional && optionalSlots == null && targetIds.size() <= perPositionFilters.size()) {
-            throw new IllegalStateException("Targets cannot fill the declared target slots");
+            return Optional.of(GameText.plain("Targets cannot fill the declared target slots"));
         }
-        validateTargetCardGroupConstraints(gameData, abilityEffects, targetIds);
-        validateMultiTargetConstraint(gameData, ability.getMultiTargetConstraint(), targetIds);
-        validateFlagbearerTargetChoiceForMultiAbility(gameData, source, ability, targetIds, sourceCard, xValue);
-    }
-
-    private void requireTargetable(GameData gameData, Permanent target, TargetSource source) {
-        targetabilityService.reason(gameData, target, source)
-                .ifPresent(reason -> { throw new GameActionException(reason); });
-    }
-
-    private void requirePlayerTargetable(GameData gameData, UUID playerId, TargetSource source) {
-        targetabilityService.playerReason(gameData, playerId, source)
-                .ifPresent(reason -> { throw new GameActionException(reason); });
+        refusal = checkTargetCardGroupConstraints(gameData, abilityEffects, targetIds);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        refusal = checkMultiTargetConstraint(gameData, ability.getMultiTargetConstraint(), targetIds);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        return checkFlagbearerTargetChoiceForMultiAbility(gameData, source, ability, targetIds, sourceCard, xValue);
     }
 
     /** Whether the spell declares several target groups and each is an optional group of battlefield permanents. */
@@ -1219,8 +1244,8 @@ public class TargetLegalityService {
         return false;
     }
 
-    private void validateTargetCardGroupConstraints(GameData gameData, List<CardEffect> effects,
-                                                    List<UUID> targetIds) {
+    private Optional<GameText> checkTargetCardGroupConstraints(GameData gameData, List<CardEffect> effects,
+                                                               List<UUID> targetIds) {
         for (CardEffect effect : effects) {
             if (!(effect instanceof TargetCardGroupEffect groupedEffect)
                     || !groupedEffect.targetGroupsMustShareGraveyard()) {
@@ -1229,59 +1254,60 @@ public class TargetLegalityService {
             UUID sharedGraveyardOwnerId = null;
             for (int group : groupedEffect.targetGroups()) {
                 if (group < 0 || group >= targetIds.size()) {
-                    throw new IllegalStateException("Must select all targets for the effect");
+                    return Optional.of(GameText.plain("Must select all targets for the effect"));
                 }
                 UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, targetIds.get(group));
                 if (graveyardOwnerId == null) {
-                    throw new IllegalStateException("Target card not found in any graveyard");
+                    return Optional.of(GameText.plain("Target card not found in any graveyard"));
                 }
                 if (sharedGraveyardOwnerId == null) {
                     sharedGraveyardOwnerId = graveyardOwnerId;
                 } else if (!sharedGraveyardOwnerId.equals(graveyardOwnerId)) {
-                    throw new IllegalStateException("Those cards must be in the same graveyard");
+                    return Optional.of(GameText.plain("Those cards must be in the same graveyard"));
                 }
             }
         }
+        return Optional.empty();
     }
 
-    public void validateActivatedAbilityTargeting(GameData gameData,
-                                                  UUID playerId,
-                                                  ActivatedAbility ability,
-                                                  List<CardEffect> abilityEffects,
-                                                  UUID targetId,
-                                                  Zone targetZone,
-                                                  Card sourceCard,
-                                                  int xValue) {
-        validateAbilityTargeting(gameData, targetabilityService.activatedAbility(gameData, sourceCard, playerId, ability, abilityEffects),
+    public Optional<GameText> checkActivatedAbilityTargeting(GameData gameData,
+                                                             UUID playerId,
+                                                             ActivatedAbility ability,
+                                                             List<CardEffect> abilityEffects,
+                                                             UUID targetId,
+                                                             Zone targetZone,
+                                                             Card sourceCard,
+                                                             int xValue) {
+        return checkAbilityTargeting(gameData, targetabilityService.activatedAbility(gameData, sourceCard, playerId, ability, abilityEffects),
                 ability, targetId, targetZone, sourceCard, xValue, hasCostDerivedManaValueTarget(abilityEffects));
     }
 
-    public void validateActivatedAbilityTargetingAfterCostSelection(GameData gameData,
-                                                                     UUID playerId,
-                                                                     ActivatedAbility ability,
-                                                                     List<CardEffect> abilityEffects,
-                                                                     UUID targetId,
-                                                                     Zone targetZone,
-                                                                     Card sourceCard,
-                                                                     int xValue) {
-        validateAbilityTargeting(gameData, targetabilityService.activatedAbility(gameData, sourceCard, playerId, ability, abilityEffects),
+    public Optional<GameText> checkActivatedAbilityTargetingAfterCostSelection(GameData gameData,
+                                                                                UUID playerId,
+                                                                                ActivatedAbility ability,
+                                                                                List<CardEffect> abilityEffects,
+                                                                                UUID targetId,
+                                                                                Zone targetZone,
+                                                                                Card sourceCard,
+                                                                                int xValue) {
+        return checkAbilityTargeting(gameData, targetabilityService.activatedAbility(gameData, sourceCard, playerId, ability, abilityEffects),
                 ability, targetId, targetZone, sourceCard, xValue, false);
     }
 
     /** Validates the one target of {@code source}, an ability that {@code ability} declares the targets of. */
-    private void validateAbilityTargeting(GameData gameData,
-                                          TargetSource source,
-                                          ActivatedAbility ability,
-                                          UUID targetId,
-                                          Zone targetZone,
-                                          Card sourceCard,
-                                          int xValue,
-                                          boolean deferCostDerivedXValueChecks) {
+    private Optional<GameText> checkAbilityTargeting(GameData gameData,
+                                                     TargetSource source,
+                                                     ActivatedAbility ability,
+                                                     UUID targetId,
+                                                     Zone targetZone,
+                                                     Card sourceCard,
+                                                     int xValue,
+                                                     boolean deferCostDerivedXValueChecks) {
         UUID playerId = source.controllerId();
         List<CardEffect> abilityEffects = source.effects();
         // "Up to N" abilities (minTargets=0) allow choosing zero targets (CR 601.2c via 602.2b and 603.3d)
         if (ability.getMinTargets() == 0 && targetId == null) {
-            return;
+            return Optional.empty();
         }
         boolean targetsSomething = abilityEffects.stream()
                 .anyMatch(effect -> effect.targetSpec().declaredTarget() != null
@@ -1295,56 +1321,81 @@ public class TargetLegalityService {
                     .filter(effect -> effect.targetSpec().declaredTarget() != null)
                     .allMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PLAYER)
                             && !effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT));
-            throw new IllegalStateException(playerOnly
+            return Optional.of(GameText.plain(playerOnly
                     ? "Ability requires a target player"
-                    : "Ability requires a target");
+                    : "Ability requires a target"));
         }
 
         if (ability.getTargetFilter() != null && targetId != null) {
             Permanent target = gameQueryService.findPermanentById(gameData, targetId);
             if (target != null) {
-                predicateEvaluationService.validateTargetFilter(
+                Optional<GameText> refusal = predicateEvaluationService.checkTargetFilter(
                         ability.getTargetFilter(),
                         target,
                         abilityFilterContext(gameData, ability, sourceCard.getId(), playerId).withXValue(xValue));
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
             } else if (gameData.playerIds.contains(targetId)
                     && ability.getTargetFilter() instanceof PlayerPredicateTargetFilter playerFilter) {
-                validatePlayerPredicate(gameData, playerId, targetId, playerFilter.predicate(), playerFilter.errorMessage(),
+                Optional<GameText> refusal =
+                        checkPlayerPredicate(gameData, playerId, targetId, playerFilter.predicate(), playerFilter.errorMessage(),
                         findSourcePermanentIdByCardId(gameData, sourceCard.getId()), ability.getGainLink());
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
             } else if (gameData.playerIds.contains(targetId)
                     && ability.getTargetFilter() instanceof AnyTargetPredicateTargetFilter anyFilter) {
-                validatePlayerPredicate(gameData, playerId, targetId, anyFilter.playerPredicate(), anyFilter.errorMessage(),
+                Optional<GameText> refusal =
+                        checkPlayerPredicate(gameData, playerId, targetId, anyFilter.playerPredicate(), anyFilter.errorMessage(),
                         findSourcePermanentIdByCardId(gameData, sourceCard.getId()), ability.getGainLink());
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
             }
         } else if (!ability.getMultiTargetFilters().isEmpty()) {
             Permanent target = gameQueryService.findPermanentById(gameData, targetId);
             if (target != null) {
-                predicateEvaluationService.validateTargetFilter(ability.getMultiTargetFilters().getFirst(),
+                Optional<GameText> refusal =
+                        predicateEvaluationService.checkTargetFilter(ability.getMultiTargetFilters().getFirst(),
                         target,
                         abilityFilterContext(gameData, ability, sourceCard.getId(), playerId).withXValue(xValue));
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
             }
         }
 
         // Prefer the ability's printed target restriction when both it and an individual effect
         // reject the same target. The effect check still runs for all remaining restrictions.
-        targetValidationService.validateEffectTargets(abilityEffects,
+        Optional<GameText> refusal = targetValidationService.checkEffectTargets(abilityEffects,
                 new TargetValidationContext(gameData, targetId, targetZone, sourceCard, xValue,
                         playerId, null, deferCostDerivedXValueChecks,
                         findSourcePermanentIdByCardId(gameData, sourceCard.getId()), null)
                         .withGainLink(ability.getGainLink()));
+        if (refusal.isPresent()) {
+            return refusal;
+        }
 
         if (targetId != null && gameData.playerIds.contains(targetId)) {
-            requirePlayerTargetable(gameData, targetId, source);
+            refusal = targetabilityService.playerReason(gameData, targetId, source);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         } else if (targetId != null) {
             Permanent target = gameQueryService.findPermanentById(gameData, targetId);
             if (target != null) {
-                requireTargetable(gameData, target, source);
+                refusal = targetabilityService.reason(gameData, target, source);
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
             }
         }
 
         if (violatesFlagbearerTargetChoiceForAbility(gameData, source, ability, targetId, sourceCard, xValue)) {
-            throw new IllegalStateException("Must target a Flagbearer if able");
+            return Optional.of(GameText.plain("Must target a Flagbearer if able"));
         }
+        return Optional.empty();
     }
 
     private boolean hasCostDerivedManaValueTarget(List<CardEffect> effects) {
@@ -1355,135 +1406,41 @@ public class TargetLegalityService {
                         && (returnEffect.requiresManaValueEqualsX() || returnEffect.requiresManaValueAtMostX()));
     }
 
-    public void validateSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone, UUID controllerId) {
-        checkSpellTargeting(gameData, card, targetId, targetZone, controllerId, EffectResolution.needsTarget(card))
-                .ifPresent(reason -> { throw new GameActionException(reason); });
-    }
-
-    public void validateSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone, UUID controllerId, boolean needsTarget) {
-        checkSpellTargeting(gameData, card, targetId, targetZone, controllerId, needsTarget, 0)
-                .ifPresent(reason -> { throw new GameActionException(reason); });
-    }
-
-    public void validateSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone, UUID controllerId, boolean needsTarget, int xValue) {
-        checkSpellTargeting(gameData, card, targetId, targetZone, controllerId, needsTarget, xValue)
-                .ifPresent(reason -> { throw new GameActionException(reason); });
-    }
-
-    public void validateSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
-                                       UUID targetId, Zone targetZone, UUID controllerId,
-                                       boolean needsTarget, int xValue) {
-        checkSpellTargeting(gameData, card, spellEffects, targetId, targetZone, controllerId, needsTarget, xValue)
-                .ifPresent(reason -> { throw new GameActionException(reason); });
-    }
-
-    public void validateSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
-                                       UUID targetId, Zone targetZone, UUID controllerId,
-                                       boolean needsTarget, int xValue, boolean kicked) {
-        checkSpellTargeting(gameData, card, spellEffects, targetId, targetZone, controllerId,
-                needsTarget, xValue, kicked)
-                .ifPresent(reason -> { throw new GameActionException(reason); });
-    }
-
-    public void validateSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
-                                       UUID targetId, Zone targetZone, UUID controllerId,
-                                       boolean needsTarget, int xValue, boolean kicked,
-                                       boolean giftPromised) {
-        checkSpellTargeting(gameData, card, spellEffects, targetId, targetZone, controllerId,
-                needsTarget, xValue, kicked, false, giftPromised, false)
-                .ifPresent(reason -> { throw new GameActionException(reason); });
-    }
-
-    public void validateSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
-                                       UUID targetId, Zone targetZone, UUID controllerId,
-                                       boolean needsTarget, int xValue, boolean kicked,
-                                       boolean giftPromised, boolean teamworkCostPaid) {
-        checkSpellTargeting(gameData, card, spellEffects, targetId, targetZone, controllerId,
-                needsTarget, xValue, kicked, false, giftPromised, teamworkCostPaid)
-                .ifPresent(reason -> { throw new GameActionException(reason); });
-    }
-
-    public void validateSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone,
-                                       UUID controllerId, boolean needsTarget, int xValue, boolean kicked) {
-        checkSpellTargeting(gameData, card, targetId, targetZone, controllerId, needsTarget, xValue, kicked)
-                .ifPresent(reason -> { throw new GameActionException(reason); });
-    }
-
-    public void validateSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone,
-                                       UUID controllerId, boolean needsTarget, int xValue, boolean kicked,
-                                       boolean giftPromised) {
-        checkSpellTargeting(gameData, card, card.getCastingCostsAndSpellEffects(), targetId, targetZone,
-                controllerId, needsTarget, xValue, kicked, false, giftPromised, false)
-                .ifPresent(reason -> { throw new GameActionException(reason); });
-    }
-
-    public void validateSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone,
-                                       UUID controllerId, boolean needsTarget, int xValue, boolean kicked,
-                                       boolean giftPromised, boolean teamworkCostPaid) {
-        checkSpellTargeting(gameData, card, card.getCastingCostsAndSpellEffects(), targetId, targetZone,
-                controllerId, needsTarget, xValue, kicked, false, giftPromised, teamworkCostPaid)
-                .ifPresent(reason -> { throw new GameActionException(reason); });
-    }
-
+    /** Why {@code targetId} is no legal target of {@code card}, cast by {@code controllerId}; empty when it is legal. */
     public Optional<GameText> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone,
-                                                UUID controllerId, boolean needsTarget, int xValue,
-                                                boolean kicked, boolean castForMadnessCost) {
-        return checkSpellTargeting(gameData, card, card.getCastingCostsAndSpellEffects(), targetId, targetZone,
-                controllerId, needsTarget, xValue, kicked, castForMadnessCost);
-    }
-
-    public Optional<GameText> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone, UUID controllerId) {
+                                                  UUID controllerId) {
         return checkSpellTargeting(gameData, card, targetId, targetZone, controllerId, EffectResolution.needsTarget(card), 0);
     }
 
-    private Optional<GameText> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone, UUID controllerId, boolean needsTarget) {
-        return checkSpellTargeting(gameData, card, targetId, targetZone, controllerId, needsTarget, 0);
+    public Optional<GameText> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone,
+                                                  UUID controllerId, boolean needsTarget, int xValue) {
+        return checkSpellTargeting(gameData, card, targetId, targetZone, controllerId, needsTarget, xValue, false);
     }
 
-    private Optional<GameText> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone, UUID controllerId, boolean needsTarget, int xValue) {
+    public Optional<GameText> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone,
+                                                  UUID controllerId, boolean needsTarget, int xValue, boolean kicked) {
         return checkSpellTargeting(gameData, card, card.getCastingCostsAndSpellEffects(), targetId, targetZone,
-                controllerId, needsTarget, xValue);
+                controllerId, needsTarget, xValue, kicked, false, false);
     }
 
-    private Optional<GameText> checkSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
-                                                 UUID targetId, Zone targetZone, UUID controllerId,
-                                                 boolean needsTarget, int xValue) {
+    /** As above, for a spell whose targeting effects are {@code spellEffects} (the chosen modes'). */
+    public Optional<GameText> checkSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
+                                                  UUID targetId, Zone targetZone, UUID controllerId,
+                                                  boolean needsTarget, int xValue) {
         return checkSpellTargeting(gameData, card, spellEffects, targetId, targetZone, controllerId,
-                needsTarget, xValue, false, false, false, false);
+                needsTarget, xValue, false, false, false);
     }
 
-    private Optional<GameText> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone,
-                                                 UUID controllerId, boolean needsTarget, int xValue, boolean kicked) {
-        return checkSpellTargeting(gameData, card, card.getCastingCostsAndSpellEffects(), targetId, targetZone,
-                controllerId, needsTarget, xValue, kicked, false);
-    }
-
-    private Optional<GameText> checkSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
-                                                 UUID targetId, Zone targetZone, UUID controllerId,
-                                                 boolean needsTarget, int xValue, boolean kicked) {
-        return checkSpellTargeting(gameData, card, spellEffects, targetId, targetZone, controllerId,
-                needsTarget, xValue, kicked, false, false, false);
-    }
-
-    private Optional<GameText> checkSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
-                                                 UUID targetId, Zone targetZone, UUID controllerId,
-                                                 boolean needsTarget, int xValue, boolean kicked,
-                                                 boolean castForMadnessCost) {
-        return checkSpellTargeting(gameData, card, spellEffects, targetId, targetZone, controllerId,
-                needsTarget, xValue, kicked, castForMadnessCost, false, false);
-    }
-
-    private Optional<GameText> checkSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
-                                                 UUID targetId, Zone targetZone, UUID controllerId,
-                                                 boolean needsTarget, int xValue, boolean kicked,
-                                                 boolean castForMadnessCost, boolean giftPromised,
-                                                 boolean teamworkCostPaid) {
+    public Optional<GameText> checkSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
+                                                  UUID targetId, Zone targetZone, UUID controllerId,
+                                                  boolean needsTarget, int xValue, boolean kicked,
+                                                  boolean giftPromised, boolean teamworkCostPaid) {
         TargetFilter effectiveTargetFilter = targetFilterForCast(
                 card.getTargetFilter(kicked), kicked, giftPromised, teamworkCostPaid);
         effectiveTargetFilter = TextChangeTransformer.transformTargetFilter(
                 effectiveTargetFilter, TextChangeTransformer.globalColorWordReplacements(gameData));
         return checkSpellTargeting(gameData, card, spellEffects, targetId, targetZone, controllerId, needsTarget,
-                xValue, kicked, castForMadnessCost, effectiveTargetFilter);
+                xValue, kicked, false, effectiveTargetFilter);
     }
 
     /** As above, with the restriction the spell puts on this target ({@code null}: none but its effects'). */
@@ -1496,7 +1453,7 @@ public class TargetLegalityService {
         }
         if (effectiveTargetFilter instanceof StackEntryPredicateTargetFilter) {
             return checkSpellTargetOnStack(gameData, targetId, effectiveTargetFilter,
-                    controllerId, null, xValue, kicked).map(GameText::plain);
+                    controllerId, null, xValue, kicked);
         }
         if (targetZone == Zone.STACK
                 || (spellEffects.stream().anyMatch(EffectResolution::targetsSpellOnStack)
@@ -1507,7 +1464,7 @@ public class TargetLegalityService {
                     ? effectiveTargetFilter
                     : stackTargetFilter((TargetFilter) null, spellEffects);
             return checkSpellTargetOnStack(gameData, targetId, stackTargetFilter,
-                    controllerId, null, xValue, kicked).map(GameText::plain);
+                    controllerId, null, xValue, kicked);
         }
 
         Card handTarget = gameData.playerHands.getOrDefault(controllerId, List.of()).stream()
@@ -1602,11 +1559,11 @@ public class TargetLegalityService {
         }
 
         if (effectiveTargetFilter != null && target != null) {
-            Optional<String> filterReason = predicateEvaluationService.checkTargetFilter(effectiveTargetFilter,
+            Optional<GameText> filterReason = predicateEvaluationService.checkTargetFilter(effectiveTargetFilter,
                     target,
                     filterContext(gameData, card.getId(), controllerId).withXValue(xValue)
                             .withMadness(castForMadnessCost));
-            if (filterReason.isPresent()) return filterReason.map(GameText::plain);
+            if (filterReason.isPresent()) return filterReason;
         }
 
         Optional<GameText> effectReason = targetValidationService.checkEffectTargets(spellEffects,
@@ -1632,27 +1589,27 @@ public class TargetLegalityService {
         return targetFilter instanceof HandCardPredicateTargetFilter;
     }
 
-    public void validateFlagbearerTargetChoiceForSpellCast(GameData gameData, Card card,
-                                                            List<CardEffect> spellEffects,
-                                                            UUID targetId, List<UUID> targetIds,
-                                                            UUID controllerId, int xValue,
-                                                            boolean kicked) {
+    public Optional<GameText> checkFlagbearerTargetChoiceForSpellCast(GameData gameData, Card card,
+                                                                       List<CardEffect> spellEffects,
+                                                                       UUID targetId, List<UUID> targetIds,
+                                                                       UUID controllerId, int xValue,
+                                                                       boolean kicked) {
         if (!gameQueryService.hasFlagbearerTargetRequirementFromOpponent(gameData, controllerId)) {
-            return;
+            return Optional.empty();
         }
         if (containsFlagbearer(gameData, targetId, targetIds)) {
-            return;
+            return Optional.empty();
         }
         if (targetId == null && targetIds.isEmpty()) {
-            return;
+            return Optional.empty();
         }
 
         if (targetId != null && targetIds.isEmpty()) {
             TargetFilter targetFilter = targetFilterForKickedCast(card.getTargetFilter(kicked), kicked);
             if (hasLegalFlagbearerSpellTarget(gameData, card, spellEffects, controllerId, xValue, targetFilter)) {
-                throw new IllegalStateException("Must target a Flagbearer if able");
+                return Optional.of(GameText.plain("Must target a Flagbearer if able"));
             }
-            return;
+            return Optional.empty();
         }
 
         int firstGroupIndex = targetId == null || card.getTargetGroups().isEmpty() ? 0 : 1;
@@ -1661,10 +1618,10 @@ public class TargetLegalityService {
                     ? card.getTargetFilter(kicked) : card.getTargetGroups().getFirst().getFilter(kicked);
             if (hasLegalFlagbearerSpellTarget(gameData, card, spellEffects, controllerId, xValue,
                     targetFilterForKickedCast(targetFilter, kicked))) {
-                throw new IllegalStateException("Must target a Flagbearer if able");
+                return Optional.of(GameText.plain("Must target a Flagbearer if able"));
             }
         }
-        validateFlagbearerTargetChoiceForMultiSpell(gameData, card, spellEffects, targetIds,
+        return checkFlagbearerTargetChoiceForMultiSpell(gameData, card, spellEffects, targetIds,
                 controllerId, xValue, kicked, firstGroupIndex);
     }
 
@@ -1672,17 +1629,18 @@ public class TargetLegalityService {
      * Applies the Flagbearer requirement to a spell whose targets are chosen as divided amounts
      * (keys of {@code assignments}) rather than through the ordinary target lists.
      */
-    public void validateFlagbearerTargetChoiceForDividedAssignments(GameData gameData, Card card,
-                                                                     List<CardEffect> spellEffects,
-                                                                     java.util.Collection<UUID> assignedTargetIds,
-                                                                     UUID controllerId) {
+    public Optional<GameText> checkFlagbearerTargetChoiceForDividedAssignments(GameData gameData, Card card,
+                                                                                List<CardEffect> spellEffects,
+                                                                                java.util.Collection<UUID> assignedTargetIds,
+                                                                                UUID controllerId) {
         if (!gameQueryService.hasFlagbearerTargetRequirementFromOpponent(gameData, controllerId)
                 || containsFlagbearer(gameData, null, List.copyOf(assignedTargetIds))) {
-            return;
+            return Optional.empty();
         }
         if (hasLegalFlagbearerSpellTarget(gameData, card, spellEffects, controllerId, 0, null)) {
-            throw new IllegalStateException("Must target a Flagbearer if able");
+            return Optional.of(GameText.plain("Must target a Flagbearer if able"));
         }
+        return Optional.empty();
     }
 
     private boolean containsFlagbearer(GameData gameData, UUID targetId, List<UUID> targetIds) {
@@ -1782,15 +1740,15 @@ public class TargetLegalityService {
                         card, xValue, controllerId, null)).isEmpty();
     }
 
-    private void validateFlagbearerTargetChoiceForMultiSpell(GameData gameData, Card card,
-                                                              List<CardEffect> spellEffects,
-                                                              List<UUID> targetIds, UUID controllerId,
-                                                              int xValue, boolean kicked,
-                                                              int firstGroupIndex) {
+    private Optional<GameText> checkFlagbearerTargetChoiceForMultiSpell(GameData gameData, Card card,
+                                                                         List<CardEffect> spellEffects,
+                                                                         List<UUID> targetIds, UUID controllerId,
+                                                                         int xValue, boolean kicked,
+                                                                         int firstGroupIndex) {
         if (!gameQueryService.hasFlagbearerTargetRequirementFromOpponent(gameData, controllerId)
                 || targetIds.stream().map(id -> gameQueryService.findPermanentById(gameData, id))
                 .anyMatch(permanent -> permanent != null && gameQueryService.isFlagbearer(gameData, permanent))) {
-            return;
+            return Optional.empty();
         }
         List<TargetFilter> selectedPositionFilters = card.getTargetGroups().stream()
                 .filter(group -> group.getIndex() >= firstGroupIndex)
@@ -1818,8 +1776,9 @@ public class TargetLegalityService {
                                             : targetFilterForKickedCast(card.getTargetFilter(kicked), kicked))));
         }
         if (legalFlagbearer) {
-            throw new IllegalStateException("Must target a Flagbearer if able");
+            return Optional.of(GameText.plain("Must target a Flagbearer if able"));
         }
+        return Optional.empty();
     }
 
     private boolean violatesFlagbearerTargetChoiceForAbility(GameData gameData, TargetSource source,
@@ -1928,13 +1887,13 @@ public class TargetLegalityService {
                         .withGainLink(ability.getGainLink())).isEmpty();
     }
 
-    private void validateFlagbearerTargetChoiceForMultiAbility(GameData gameData, TargetSource source,
-                                                               ActivatedAbility ability,
-                                                               List<UUID> targetIds, Card sourceCard,
-                                                               int xValue) {
+    private Optional<GameText> checkFlagbearerTargetChoiceForMultiAbility(GameData gameData, TargetSource source,
+                                                                          ActivatedAbility ability,
+                                                                          List<UUID> targetIds, Card sourceCard,
+                                                                          int xValue) {
         if (!gameQueryService.hasFlagbearerTargetRequirementFromOpponent(gameData, source.controllerId())
                 || targetIds.stream().anyMatch(id -> isFlagbearerTarget(gameData, id))) {
-            return;
+            return Optional.empty();
         }
         int positionCount = targetIds.size();
         boolean legalFlagbearer = gameData.playerBattlefields.values().stream()
@@ -1956,8 +1915,9 @@ public class TargetLegalityService {
                                     positionFilter)));
         }
         if (legalFlagbearer) {
-            throw new IllegalStateException("Must target a Flagbearer if able");
+            return Optional.of(GameText.plain("Must target a Flagbearer if able"));
         }
+        return Optional.empty();
     }
 
     public List<UUID> computeValidOpponentChosenTargetPlayers(GameData gameData, Card card,
@@ -1991,7 +1951,7 @@ public class TargetLegalityService {
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(chosenOpponentId, List.of())) {
             if (gameQueryService.isCreature(gameData, permanent)
                     && checkSpellTargeting(gameData, card, permanent.getId(), null, controllerId,
-                    EffectResolution.needsTarget(card), xValue, kicked, false).isEmpty()) {
+                    EffectResolution.needsTarget(card), xValue, kicked).isEmpty()) {
                 validTargets.add(permanent.getId());
             }
         }
@@ -2036,12 +1996,9 @@ public class TargetLegalityService {
         List<UUID> validTargets = new ArrayList<>();
         for (UUID playerId : gameData.orderedPlayerIds) {
             for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-                try {
-                    validateSpellTargetGroup(gameData, card, groupIndex, List.of(permanent.getId()),
-                            controllerId, xValue, kicked);
+                if (checkSpellTargetGroup(gameData, card, groupIndex, List.of(permanent.getId()),
+                        controllerId, xValue, kicked).isEmpty()) {
                     validTargets.add(permanent.getId());
-                } catch (IllegalArgumentException | IllegalStateException ignored) {
-                    // The permanent simply does not satisfy this target group's filter.
                 }
             }
         }
@@ -2052,35 +2009,35 @@ public class TargetLegalityService {
      * Validates a battlefield target against an explicit target filter, such as the filter a modal
      * option declares for its own target. Non-permanent targets are left to the effect validation.
      */
-    public void validatePermanentTargetFilter(GameData gameData, TargetFilter filter, Card sourceCard,
-                                              UUID targetId, UUID controllerId) {
+    public Optional<GameText> checkPermanentTargetFilter(GameData gameData, TargetFilter filter, Card sourceCard,
+                                                         UUID targetId, UUID controllerId) {
         Permanent target = gameQueryService.findPermanentById(gameData, targetId);
         if (filter == null || target == null) {
-            return;
+            return Optional.empty();
         }
-        predicateEvaluationService.validateTargetFilter(filter, target,
+        return predicateEvaluationService.checkTargetFilter(filter, target,
                 filterContext(gameData, sourceCard.getId(), controllerId));
     }
 
-    public void validateEffectTargetInZone(GameData gameData, Card card, UUID targetId, Zone targetZone) {
-        targetValidationService.validateEffectTargets(card.getCastingCostsAndSpellEffects(),
+    public Optional<GameText> checkEffectTargetInZone(GameData gameData, Card card, UUID targetId, Zone targetZone) {
+        return targetValidationService.checkEffectTargets(card.getCastingCostsAndSpellEffects(),
                 new TargetValidationContext(gameData, targetId, targetZone, card));
     }
 
-    public void validateEffectTargetInZone(GameData gameData, Card card, UUID targetId, Zone targetZone,
-                                           UUID sourceControllerId) {
-        targetValidationService.validateEffectTargets(card.getCastingCostsAndSpellEffects(),
+    public Optional<GameText> checkEffectTargetInZone(GameData gameData, Card card, UUID targetId, Zone targetZone,
+                                                      UUID sourceControllerId) {
+        return targetValidationService.checkEffectTargets(card.getCastingCostsAndSpellEffects(),
                 new TargetValidationContext(gameData, targetId, targetZone, card, 0, sourceControllerId, null));
     }
 
-    public void validateEffectTargetInZone(GameData gameData, Card card, UUID targetId, Zone targetZone, int xValue) {
-        targetValidationService.validateEffectTargets(card.getCastingCostsAndSpellEffects(),
+    public Optional<GameText> checkEffectTargetInZone(GameData gameData, Card card, UUID targetId, Zone targetZone, int xValue) {
+        return targetValidationService.checkEffectTargets(card.getCastingCostsAndSpellEffects(),
                 new TargetValidationContext(gameData, targetId, targetZone, card, xValue));
     }
 
-    public void validateEffectTargetInZone(GameData gameData, Card card, UUID targetId, Zone targetZone,
-                                           int xValue, UUID sourceControllerId) {
-        targetValidationService.validateEffectTargets(card.getCastingCostsAndSpellEffects(),
+    public Optional<GameText> checkEffectTargetInZone(GameData gameData, Card card, UUID targetId, Zone targetZone,
+                                                      int xValue, UUID sourceControllerId) {
+        return targetValidationService.checkEffectTargets(card.getCastingCostsAndSpellEffects(),
                 new TargetValidationContext(gameData, targetId, targetZone, card, xValue,
                         sourceControllerId, null));
     }
@@ -2090,22 +2047,22 @@ public class TargetLegalityService {
      * SPELL slot. Used by modal spells, whose raw SPELL slot holds only the {@code ChooseOneEffect};
      * the chosen mode's unwrapped effects (and their target filters) must be validated instead.
      */
-    public void validateEffectTargetInZone(GameData gameData, Card card, List<CardEffect> effects,
-                                           UUID targetId, Zone targetZone) {
-        targetValidationService.validateEffectTargets(effects,
+    public Optional<GameText> checkEffectTargetInZone(GameData gameData, Card card, List<CardEffect> effects,
+                                                      UUID targetId, Zone targetZone) {
+        return targetValidationService.checkEffectTargets(effects,
                 new TargetValidationContext(gameData, targetId, targetZone, card));
     }
 
-    public void validateEffectTargetInZone(GameData gameData, Card card, List<CardEffect> effects,
-                                           UUID targetId, Zone targetZone, int xValue) {
-        targetValidationService.validateEffectTargets(effects,
+    public Optional<GameText> checkEffectTargetInZone(GameData gameData, Card card, List<CardEffect> effects,
+                                                      UUID targetId, Zone targetZone, int xValue) {
+        return targetValidationService.checkEffectTargets(effects,
                 new TargetValidationContext(gameData, targetId, targetZone, card, xValue));
     }
 
-    public void validateEffectTargetInZone(GameData gameData, Card card, List<CardEffect> effects,
-                                           UUID targetId, Zone targetZone, int xValue,
-                                           UUID sourceControllerId) {
-        targetValidationService.validateEffectTargets(effects,
+    public Optional<GameText> checkEffectTargetInZone(GameData gameData, Card card, List<CardEffect> effects,
+                                                      UUID targetId, Zone targetZone, int xValue,
+                                                      UUID sourceControllerId) {
+        return targetValidationService.checkEffectTargets(effects,
                 new TargetValidationContext(gameData, targetId, targetZone, card, xValue,
                         sourceControllerId, null));
     }
@@ -2115,57 +2072,57 @@ public class TargetLegalityService {
      * Used for spells with mixed graveyard + permanent targets (e.g. Yawgmoth's Vile Offering)
      * where each target type is validated separately.
      */
-    public void validateGraveyardEffectTargetOnly(GameData gameData, Card card, UUID targetId) {
-        validateGraveyardEffectTargetOnly(gameData, card, card.getCastingCostsAndSpellEffects(), targetId, 0);
+    public Optional<GameText> checkGraveyardEffectTargetOnly(GameData gameData, Card card, UUID targetId) {
+        return checkGraveyardEffectTargetOnly(gameData, card, card.getCastingCostsAndSpellEffects(), targetId, 0);
     }
 
     /**
      * Mixed graveyard + permanent validation against an explicit effect list (modal unwrap) and
      * the announced X (Profane Command's MV ≤ X reanimate mode).
      */
-    public void validateGraveyardEffectTargetOnly(GameData gameData, Card card, List<CardEffect> effects,
-                                                  UUID targetId, int xValue) {
-        validateGraveyardEffectTargetOnly(gameData, card, effects, targetId, xValue, null);
+    public Optional<GameText> checkGraveyardEffectTargetOnly(GameData gameData, Card card, List<CardEffect> effects,
+                                                             UUID targetId, int xValue) {
+        return checkGraveyardEffectTargetOnly(gameData, card, effects, targetId, xValue, null);
     }
 
-    public void validateGraveyardEffectTargetOnly(GameData gameData, Card card, List<CardEffect> effects,
-                                                  UUID targetId, int xValue, UUID sourceControllerId) {
+    public Optional<GameText> checkGraveyardEffectTargetOnly(GameData gameData, Card card, List<CardEffect> effects,
+                                                             UUID targetId, int xValue, UUID sourceControllerId) {
         List<CardEffect> graveyardEffects = effects.stream()
                 .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
                 // Unwrap conditional reanimation (e.g. Torrent of Souls' "if {B} was spent") so the
                 // inner effect's card-type filter is enforced when the graveyard target is chosen.
                 .map(e -> e instanceof ConditionalEffect conditional ? conditional.wrapped() : e)
                 .toList();
-        targetValidationService.validateEffectTargets(graveyardEffects,
+        return targetValidationService.checkEffectTargets(graveyardEffects,
                 new TargetValidationContext(gameData, targetId, Zone.GRAVEYARD, card, xValue,
                         sourceControllerId, null));
     }
 
-    public void validateMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds, UUID controllerId) {
-        validateMultiSpellTargets(gameData, card, targetIds, controllerId, 0, false);
+    public Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds, UUID controllerId) {
+        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, 0, false);
     }
 
-    public void validateMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds, UUID controllerId, int xValue) {
-        validateMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, false);
+    public Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds, UUID controllerId, int xValue) {
+        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, false);
     }
 
-    public void validateMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                          UUID controllerId, int xValue, boolean kicked) {
-        validateMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked, 0,
+    public Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
+                                                     UUID controllerId, int xValue, boolean kicked) {
+        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked, 0,
                 card.getCastingCostsAndSpellEffects());
     }
 
-    public void validateMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                          UUID controllerId, int xValue, boolean kicked,
-                                          List<CardEffect> selectedEffects) {
-        validateMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked, 0,
+    public Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
+                                                     UUID controllerId, int xValue, boolean kicked,
+                                                     List<CardEffect> selectedEffects) {
+        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked, 0,
                 selectedEffects, null, false);
     }
 
-    public void validateMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                          UUID controllerId, int xValue, boolean kicked,
-                                          boolean giftPromised, List<CardEffect> selectedEffects) {
-        validateMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked, 0,
+    public Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
+                                                     UUID controllerId, int xValue, boolean kicked,
+                                                     boolean giftPromised, List<CardEffect> selectedEffects) {
+        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked, 0,
                 selectedEffects, null, giftPromised);
     }
 
@@ -2173,19 +2130,19 @@ public class TargetLegalityService {
      * Validates multi-target spell targets when some groups have a separately recorded target
      * count, such as a divided-damage assignment map followed by ordinary target IDs.
      */
-    public void validateMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                          UUID controllerId, int xValue, boolean kicked,
-                                          List<CardEffect> selectedEffects,
-                                          List<Integer> targetGroupSizes) {
-        validateMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked, 0,
+    public Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
+                                                     UUID controllerId, int xValue, boolean kicked,
+                                                     List<CardEffect> selectedEffects,
+                                                     List<Integer> targetGroupSizes) {
+        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked, 0,
                 selectedEffects, targetGroupSizes, false);
     }
 
-    public void validateMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                          UUID controllerId, int xValue, boolean kicked,
-                                          boolean giftPromised, List<CardEffect> selectedEffects,
-                                          List<Integer> targetGroupSizes) {
-        validateMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked, 0,
+    public Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
+                                                     UUID controllerId, int xValue, boolean kicked,
+                                                     boolean giftPromised, List<CardEffect> selectedEffects,
+                                                     List<Integer> targetGroupSizes) {
+        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked, 0,
                 selectedEffects, targetGroupSizes, giftPromised);
     }
 
@@ -2193,11 +2150,11 @@ public class TargetLegalityService {
      * Validates the targets chosen for one spell target group when the number of targets in an
      * earlier group is supplied separately, such as a divided-damage assignment map.
      */
-    public void validateSpellTargetGroup(GameData gameData, Card card, int groupIndex,
-                                         List<UUID> targetIds, UUID controllerId,
-                                         int xValue, boolean kicked) {
+    public Optional<GameText> checkSpellTargetGroup(GameData gameData, Card card, int groupIndex,
+                                                    List<UUID> targetIds, UUID controllerId,
+                                                    int xValue, boolean kicked) {
         if (chosenBeforePayment(gameData, targetIds)) {
-            return;
+            return Optional.empty();
         }
         TargetGroup group = card.getTargetGroups().stream()
                 .filter(candidate -> candidate.getIndex() == groupIndex)
@@ -2206,7 +2163,10 @@ public class TargetLegalityService {
         int minTargets = kicked ? group.getKickedMinTargets() : group.getMinTargets();
         minTargets = xScaledMinTargets(group, minTargets, xValue);
         int maxTargets = effectiveGroupMaxTargets(gameData, card, controllerId, null, group, xValue, kicked);
-        validateMultiTargetCount(targetIds, minTargets, maxTargets);
+        Optional<GameText> refusal = checkMultiTargetCount(targetIds, minTargets, maxTargets);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
 
         int positionOffset = card.getTargetGroups().stream()
                 .filter(candidate -> candidate.getIndex() < groupIndex)
@@ -2216,13 +2176,16 @@ public class TargetLegalityService {
         PermanentPredicate declaredRestriction = EffectResolution
                 .declaredPermanentRestriction(card.getCastingCostsAndSpellEffects()).orElse(null);
         // Read-only per-target layered queries: one query scope for the group.
-        gameQueryService.withQueryScope(gameData, () -> {
+        return gameQueryService.withQueryScope(gameData, () -> {
             TargetSource source = targetabilityService.spell(gameData, card, controllerId);
             for (int i = 0; i < targetIds.size(); i++) {
-                validateMultiSpellTargetPosition(gameData, source, targetIds.get(i),
+                Optional<GameText> illegalTarget = checkMultiSpellTargetPosition(gameData, source, targetIds.get(i),
                         positionOffset + i, groupIndex, group.getFilter(kicked), declaredRestriction, kicked);
+                if (illegalTarget.isPresent()) {
+                    return illegalTarget;
+                }
             }
-            return null;
+            return Optional.empty();
         });
     }
 
@@ -2261,80 +2224,81 @@ public class TargetLegalityService {
         while (sizes.size() < card.getTargetGroups().size()) {
             sizes.add(0);
         }
-        return passes(gameData, () -> {
-            SpellTargetLayout layout = spellTargetLayout(card, targetGroups, targetIds.size(), controllerId, xValue,
-                    kicked, 0, selectedEffects, sizes, false);
-            if (layout.perPositionGroups().size() != targetIds.size()) {
-                throw new IllegalStateException("Target group sizes do not match the target list");
-            }
+        SpellTargetLayout layout = spellTargetLayout(card, targetGroups, targetIds.size(), controllerId, xValue,
+                kicked, 0, selectedEffects, sizes, false);
+        if (layout.perPositionGroups().size() != targetIds.size()) {
+            return false;
+        }
+        return gameQueryService.withQueryScope(gameData, () -> {
             TargetSource source = targetabilityService.spell(gameData, card, controllerId);
             for (int i = 0; i < targetIds.size(); i++) {
-                validateSpellTargetLayoutPosition(gameData, source, layout, i, targetIds.get(i));
+                if (checkSpellTargetLayoutPosition(gameData, source, layout, i, targetIds.get(i)).isPresent()) {
+                    return false;
+                }
             }
-            validateMultiTargetCount(targetIds, 0, Integer.MAX_VALUE, targetGroups, card.isAllowSharedTargets(),
-                    false, sizes);
-            if (constraintPairs(card.getMultiTargetConstraint()) != ConstraintPairs.NONE) {
-                validateMultiTargetConstraint(gameData, card.getMultiTargetConstraint(), targetIds);
-            }
+            return checkMultiTargetCount(targetIds, 0, Integer.MAX_VALUE, targetGroups, card.isAllowSharedTargets(),
+                    false, sizes).isEmpty()
+                    && (constraintPairs(card.getMultiTargetConstraint()) == ConstraintPairs.NONE
+                    || checkMultiTargetConstraint(gameData, card.getMultiTargetConstraint(), targetIds).isEmpty());
         });
     }
 
     /** Validates the permanent target groups that follow a separately stored primary target. */
-    public void validateMixedSpellAndPermanentTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                                       UUID controllerId, int xValue) {
-        validateMixedSpellAndPermanentTargets(
+    public Optional<GameText> checkMixedSpellAndPermanentTargets(GameData gameData, Card card, List<UUID> targetIds,
+                                                                  UUID controllerId, int xValue) {
+        return checkMixedSpellAndPermanentTargets(
                 gameData, card, targetIds, controllerId, xValue, card.getCastingCostsAndSpellEffects());
     }
 
-    public void validateMixedSpellAndPermanentTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                                       UUID controllerId, int xValue,
-                                                       List<CardEffect> selectedEffects) {
-        validateMixedSpellAndPermanentTargets(
+    public Optional<GameText> checkMixedSpellAndPermanentTargets(GameData gameData, Card card, List<UUID> targetIds,
+                                                                  UUID controllerId, int xValue,
+                                                                  List<CardEffect> selectedEffects) {
+        return checkMixedSpellAndPermanentTargets(
                 gameData, card, targetIds, controllerId, xValue, false, selectedEffects);
     }
 
-    public void validateMixedSpellAndPermanentTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                                       UUID controllerId, int xValue, boolean giftPromised,
-                                                       List<CardEffect> selectedEffects) {
+    public Optional<GameText> checkMixedSpellAndPermanentTargets(GameData gameData, Card card, List<UUID> targetIds,
+                                                                  UUID controllerId, int xValue, boolean giftPromised,
+                                                                  List<CardEffect> selectedEffects) {
         int firstPermanentGroupIndex = selectedEffects.stream()
                 .filter(effect -> card.getEffectTargetIndex(effect) == 0)
                 .anyMatch(EffectResolution::targetsSpellOnStack) ? 1 : 0;
-        validateMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, false,
+        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, false,
                 firstPermanentGroupIndex,
                 selectedEffects, null, giftPromised, true);
     }
 
-    public void validateSpellTargetGroupsAfterPrimary(GameData gameData, Card card,
-                                                       List<UUID> targetIds, UUID controllerId,
-                                                       int xValue, boolean kicked) {
-        validateMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked, 1);
+    public Optional<GameText> checkSpellTargetGroupsAfterPrimary(GameData gameData, Card card,
+                                                                  List<UUID> targetIds, UUID controllerId,
+                                                                  int xValue, boolean kicked) {
+        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked, 1);
     }
 
-    private void validateMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                           UUID controllerId, int xValue, boolean kicked, int firstGroupIndex) {
-        validateMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked,
+    private Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
+                                                      UUID controllerId, int xValue, boolean kicked, int firstGroupIndex) {
+        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked,
                 firstGroupIndex, card.getCastingCostsAndSpellEffects());
     }
 
-    private void validateMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                           UUID controllerId, int xValue, boolean kicked, int firstGroupIndex,
-                                           List<CardEffect> selectedEffects) {
-        validateMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked,
+    private Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
+                                                      UUID controllerId, int xValue, boolean kicked, int firstGroupIndex,
+                                                      List<CardEffect> selectedEffects) {
+        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked,
                 firstGroupIndex, selectedEffects, null, false);
     }
 
-    private void validateMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                           UUID controllerId, int xValue, boolean kicked, int firstGroupIndex,
-                                           List<CardEffect> selectedEffects, boolean giftPromised) {
-        validateMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked,
+    private Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
+                                                      UUID controllerId, int xValue, boolean kicked, int firstGroupIndex,
+                                                      List<CardEffect> selectedEffects, boolean giftPromised) {
+        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked,
                 firstGroupIndex, selectedEffects, null, giftPromised);
     }
 
-    private void validateMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                           UUID controllerId, int xValue, boolean kicked, int firstGroupIndex,
-                                           List<CardEffect> selectedEffects,
-                                           List<Integer> targetGroupSizes, boolean giftPromised) {
-        validateMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked,
+    private Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
+                                                      UUID controllerId, int xValue, boolean kicked, int firstGroupIndex,
+                                                      List<CardEffect> selectedEffects,
+                                                      List<Integer> targetGroupSizes, boolean giftPromised) {
+        return checkMultiSpellTargets(gameData, card, targetIds, controllerId, xValue, kicked,
                 firstGroupIndex, selectedEffects, targetGroupSizes, giftPromised, false);
     }
 
@@ -2342,37 +2306,42 @@ public class TargetLegalityService {
      * Every target's legality checks (protection, hexproof, "can't be the target of") are layered queries, so the
      * validation, which changes nothing, shares one query scope instead of re-fingerprinting the board per query.
      */
-    private void validateMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
-                                           UUID controllerId, int xValue, boolean kicked, int firstGroupIndex,
-                                           List<CardEffect> selectedEffects,
-                                           List<Integer> targetGroupSizes, boolean giftPromised,
-                                           boolean skipStackTargetGroups) {
+    private Optional<GameText> checkMultiSpellTargets(GameData gameData, Card card, List<UUID> targetIds,
+                                                      UUID controllerId, int xValue, boolean kicked, int firstGroupIndex,
+                                                      List<CardEffect> selectedEffects,
+                                                      List<Integer> targetGroupSizes, boolean giftPromised,
+                                                      boolean skipStackTargetGroups) {
         if (chosenBeforePayment(gameData, targetIds)) {
-            return;
+            return Optional.empty();
         }
-        gameQueryService.withQueryScope(gameData, () -> {
-            validateMultiSpellTargetsInScope(gameData, card, targetIds, controllerId, xValue, kicked,
-                    firstGroupIndex, selectedEffects, targetGroupSizes, giftPromised, skipStackTargetGroups);
-            return null;
-        });
+        return gameQueryService.withQueryScope(gameData, () -> checkMultiSpellTargetsInScope(gameData, card, targetIds,
+                controllerId, xValue, kicked, firstGroupIndex, selectedEffects, targetGroupSizes, giftPromised,
+                skipStackTargetGroups));
     }
 
-    private void validateMultiSpellTargetsInScope(GameData gameData, Card card, List<UUID> targetIds,
-                                                  UUID controllerId, int xValue, boolean kicked,
-                                                  int firstGroupIndex, List<CardEffect> selectedEffects,
-                                                  List<Integer> targetGroupSizes, boolean giftPromised,
-                                                  boolean skipStackTargetGroups) {
+    private Optional<GameText> checkMultiSpellTargetsInScope(GameData gameData, Card card, List<UUID> targetIds,
+                                                             UUID controllerId, int xValue, boolean kicked,
+                                                             int firstGroupIndex, List<CardEffect> selectedEffects,
+                                                             List<Integer> targetGroupSizes, boolean giftPromised,
+                                                             boolean skipStackTargetGroups) {
         List<TargetGroup> targetGroups = spellTargetGroups(card, firstGroupIndex, selectedEffects,
                 skipStackTargetGroups);
-        validateSpellTargetGroupCounts(gameData, card, targetGroups, targetIds, controllerId, xValue, kicked,
+        Optional<GameText> refusal =
+                checkSpellTargetGroupCounts(gameData, card, targetGroups, targetIds, controllerId, xValue, kicked,
                 targetGroupSizes, giftPromised);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
         SpellTargetLayout layout = spellTargetLayout(card, targetGroups, targetIds.size(), controllerId, xValue,
                 kicked, firstGroupIndex, selectedEffects, targetGroupSizes, giftPromised);
         TargetSource source = targetabilityService.spell(gameData, card, controllerId);
         for (int i = 0; i < targetIds.size(); i++) {
-            validateSpellTargetLayoutPosition(gameData, source, layout, i, targetIds.get(i));
+            refusal = checkSpellTargetLayoutPosition(gameData, source, layout, i, targetIds.get(i));
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         }
-        validateSpellTargetLayoutConstraints(gameData, card, layout, targetIds, true);
+        return checkSpellTargetLayoutConstraints(gameData, card, layout, targetIds, true);
     }
 
     /**
@@ -2393,12 +2362,12 @@ public class TargetLegalityService {
         ConstraintPairs pairs = constraintPairs(constraint);
         return new MultiSpellTargetLegality(
                 (position, targetId) -> isLegalNewTarget(gameData, entry, position, targetId),
-                targetIds -> passes(gameData, () -> validateNewTargetsTogether(gameData, entry, slots, targetIds,
-                        listStart, pairs == ConstraintPairs.NONE ? constraint : null)),
+                targetIds -> gameQueryService.withQueryScope(gameData, () -> checkNewTargetsTogether(gameData, entry,
+                        slots, targetIds, listStart, pairs == ConstraintPairs.NONE ? constraint : null).isEmpty()),
                 (first, firstTarget, second, secondTarget) -> pairs == ConstraintPairs.NONE || first < listStart
                         || (pairs == ConstraintPairs.WITH_FIRST_TARGET && first != listStart)
-                        || passes(gameData, () -> validateMultiTargetConstraint(
-                                gameData, constraint, List.of(firstTarget, secondTarget))),
+                        || gameQueryService.withQueryScope(gameData, () -> checkMultiTargetConstraint(
+                                gameData, constraint, List.of(firstTarget, secondTarget)).isEmpty()),
                 distinctTargetScopes(gameData, entry, slots, constraint));
     }
 
@@ -2407,8 +2376,8 @@ public class TargetLegalityService {
      * the card's constraints between its target groups, {@code constraint} when it isn't pairwise, and those the
      * effects put on the graveyard cards they target.
      */
-    private void validateNewTargetsTogether(GameData gameData, StackEntry entry, List<StackEntry.TargetSlot> slots,
-                                            List<UUID> targetIds, int listStart, MultiTargetConstraint constraint) {
+    private Optional<GameText> checkNewTargetsTogether(GameData gameData, StackEntry entry, List<StackEntry.TargetSlot> slots,
+                                                       List<UUID> targetIds, int listStart, MultiTargetConstraint constraint) {
         List<UUID> flatTargetIds = new ArrayList<>();
         List<UUID> graveyardCardIds = new ArrayList<>();
         for (int i = 0; i < targetIds.size(); i++) {
@@ -2430,16 +2399,26 @@ public class TargetLegalityService {
                     entry.getTargetGroupSizes().size() < card.getTargetGroups().size()
                             ? null : entry.getTargetGroupSizes(), entry.isGiftPromised());
             if (layout.perPositionGroups().size() == flatTargetIds.size()) {
-                validateSpellTargetLayoutConstraints(gameData, card, layout, flatTargetIds, false);
+                Optional<GameText> refusal = checkSpellTargetLayoutConstraints(gameData, card, layout, flatTargetIds, false);
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
             }
         }
         if (constraint != MultiTargetConstraint.AT_MOST_ONE_PER_COLOR) {
-            validateMultiTargetConstraint(gameData, constraint, targetIds.subList(listStart, targetIds.size()));
+            Optional<GameText> refusal =
+                    checkMultiTargetConstraint(gameData, constraint, targetIds.subList(listStart, targetIds.size()));
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         }
         if (isAbility(entry)) {
-            validateTargetCardGroupConstraints(gameData, entry.getEffectsToResolve(), targetIds);
+            Optional<GameText> refusal = checkTargetCardGroupConstraints(gameData, entry.getEffectsToResolve(), targetIds);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         }
-        validateNewGraveyardTargetsTogether(gameData, entry, targetIds, graveyardCardIds);
+        return checkNewGraveyardTargetsTogether(gameData, entry, targetIds, graveyardCardIds);
     }
 
     private static boolean isAbility(StackEntry entry) {
@@ -2460,15 +2439,15 @@ public class TargetLegalityService {
                 && entry.getEffectsToResolve().stream().anyMatch(effect -> card.getEffectTargetIndex(effect) >= 0);
     }
 
-    private void validateNewGraveyardTargetsTogether(GameData gameData, StackEntry entry, List<UUID> targetIds,
-                                                     List<UUID> graveyardCardIds) {
+    private Optional<GameText> checkNewGraveyardTargetsTogether(GameData gameData, StackEntry entry, List<UUID> targetIds,
+                                                                List<UUID> graveyardCardIds) {
         if (graveyardCardIds.isEmpty()) {
-            return;
+            return Optional.empty();
         }
         CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(entry.getEffectsToResolve());
         if (targets != null && targets.maxTotalPower() != null
                 && totalGraveyardCardPower(gameData, graveyardCardIds) > targets.maxTotalPower()) {
-            throw new IllegalStateException("Target cards' total power cannot exceed " + targets.maxTotalPower());
+            return Optional.of(GameText.plain("Target cards' total power cannot exceed " + targets.maxTotalPower()));
         }
         boolean singleGraveyard = targets != null && targets.singleGraveyard();
         for (CardEffect effect : entry.getEffectsToResolve()) {
@@ -2477,20 +2456,21 @@ public class TargetLegalityService {
                 if (returnTargets.hasTotalManaValueCap() && graveyardCardIds.stream()
                         .map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
                         .mapToInt(gameData::manaValueOf).sum() > returnTargets.maxTotalManaValue()) {
-                    throw new IllegalStateException("The total mana value of the targets cannot exceed "
-                            + returnTargets.maxTotalManaValue());
+                    return Optional.of(GameText.plain("The total mana value of the targets cannot exceed "
+                            + returnTargets.maxTotalManaValue()));
                 }
             }
             // "Target player shuffles up to three target cards from their graveyard": the cards are that player's.
             if (effect instanceof TargetedGraveyardCardsEffect fromPlayer && fromPlayer.targetPlayer()
                     && graveyardCardIds.stream().anyMatch(id -> !targetIds.contains(
                     gameQueryService.findGraveyardOwnerById(gameData, id)))) {
-                throw new IllegalStateException("Target cards must be in the target player's graveyard");
+                return Optional.of(GameText.plain("Target cards must be in the target player's graveyard"));
             }
         }
         if (singleGraveyard) {
-            validateMultiTargetConstraint(gameData, MultiTargetConstraint.SINGLE_GRAVEYARD, graveyardCardIds);
+            return checkMultiTargetConstraint(gameData, MultiTargetConstraint.SINGLE_GRAVEYARD, graveyardCardIds);
         }
+        return Optional.empty();
     }
 
     /**
@@ -2519,20 +2499,16 @@ public class TargetLegalityService {
             return false;
         }
         return gameQueryService.withQueryScope(gameData, () -> {
-            try {
-                if (isAbility(entry) && (slots.size() <= 1 || dividedDamage(entry) != null)) {
-                    return isLegalNewTargetOfAbility(gameData, entry, candidateId);
-                }
-                return switch (slot.store()) {
-                    case PRIMARY -> isAbility(entry)
-                            ? isLegalNewPrimaryTargetOfAbility(gameData, entry, candidateId)
-                            : isLegalNewPrimaryTarget(gameData, entry, slots.size(), candidateId);
-                    case FLAT -> isLegalNewFlatTarget(gameData, entry, slot.index(), candidateId);
-                    case CARD -> isLegalNewCardTarget(gameData, entry, slot.index(), candidateId);
-                };
-            } catch (IllegalStateException illegal) {
-                return false;
+            if (isAbility(entry) && (slots.size() <= 1 || dividedDamage(entry) != null)) {
+                return isLegalNewTargetOfAbility(gameData, entry, candidateId);
             }
+            return switch (slot.store()) {
+                case PRIMARY -> isAbility(entry)
+                        ? isLegalNewPrimaryTargetOfAbility(gameData, entry, candidateId)
+                        : isLegalNewPrimaryTarget(gameData, entry, slots.size(), candidateId);
+                case FLAT -> isLegalNewFlatTarget(gameData, entry, slot.index(), candidateId);
+                case CARD -> isLegalNewCardTarget(gameData, entry, slot.index(), candidateId);
+            };
         });
     }
 
@@ -2549,10 +2525,9 @@ public class TargetLegalityService {
                         divided.damagedPlayersCantCastNoncreatureSpells(), divided.canTargetPlaneswalkers()));
         TargetFilter filter = entry.getTargetFilter() == null && entry.getTargetFilters().size() == 1
                 ? entry.getTargetFilters().getFirst() : entry.getTargetFilter();
-        validateAbilityTargeting(gameData, targetabilityService.of(gameData, entry, filter).withEffects(effects),
+        return checkAbilityTargeting(gameData, targetabilityService.of(gameData, entry, filter).withEffects(effects),
                 new ActivatedAbility(false, null, effects, "new target", filter), candidateId,
-                entry.getTargetZone(), entry.getCard(), entry.getXValue(), hasCostDerivedManaValueTarget(effects));
-        return true;
+                entry.getTargetZone(), entry.getCard(), entry.getXValue(), hasCostDerivedManaValueTarget(effects)).isEmpty();
     }
 
     private static DealDividedDamageEffect dividedDamage(StackEntry entry) {
@@ -2683,9 +2658,8 @@ public class TargetLegalityService {
                 return false;
             }
             if (filter instanceof GraveyardCardPredicateTargetFilter graveyardFilter) {
-                validateGraveyardCardTarget(gameData, entry.getCard(), graveyardFilter, candidateId,
-                        entry.getControllerId(), entry.getXValue(), entry.getGainLink());
-                return true;
+                return checkGraveyardCardTarget(gameData, entry.getCard(), graveyardFilter, candidateId,
+                        entry.getControllerId(), entry.getXValue(), entry.getGainLink()).isEmpty();
             }
             return filter == null && (entry.getTargetCardIds().contains(targetIds.get(index))
                     || effects.stream().anyMatch(effect ->
@@ -2694,9 +2668,8 @@ public class TargetLegalityService {
         }
         if (exileTargetExists(gameData, entry, candidateId)) {
             if (filter instanceof ExiledCardPredicateTargetFilter exiledFilter) {
-                validateExiledCardTarget(gameData, entry.getCard(), effects, exiledFilter, candidateId,
-                        entry.getControllerId(), entry.getXValue(), entry.getGainLink());
-                return true;
+                return checkExiledCardTarget(gameData, entry.getCard(), effects, exiledFilter, candidateId,
+                        entry.getControllerId(), entry.getXValue(), entry.getGainLink()).isEmpty();
             }
             List<CardEffect> exiledTargetEffects = exiledCardTargetEffectsForDeclaredPosition(gameData, entry, index);
             return filter == null && !exiledTargetEffects.isEmpty()
@@ -2762,9 +2735,9 @@ public class TargetLegalityService {
             return false;
         }
         GraveyardCardPredicateTargetFilter groupFilter = graveyardGroupFilter(entry, index);
-        if (groupFilter != null) {
-            validateGraveyardCardTarget(gameData, entry.getCard(), groupFilter, candidateId, entry.getControllerId(),
-                    entry.getXValue(), entry.getGainLink());
+        if (groupFilter != null && checkGraveyardCardTarget(gameData, entry.getCard(), groupFilter, candidateId, entry.getControllerId(),
+                    entry.getXValue(), entry.getGainLink()).isPresent()) {
+            return false;
         }
         return isTargetCardLegal(gameData, entry, candidateId, index, effects);
     }
@@ -2797,7 +2770,7 @@ public class TargetLegalityService {
     }
 
     /**
-     * How {@code constraint}'s {@link #validateMultiTargetConstraint} check splits into pairs: it holds for a list
+     * How {@code constraint}'s {@link #checkMultiTargetConstraint} check splits into pairs: it holds for a list
      * exactly when it holds for every pair (or every pair with the first target). Type quotas a dual-typed permanent
      * can fill either way, and the "for each opponent" coverage judged beside it, are not pairwise.
      */
@@ -2819,19 +2792,8 @@ public class TargetLegalityService {
         };
     }
 
-    private boolean passes(GameData gameData, Runnable validation) {
-        return gameQueryService.withQueryScope(gameData, () -> {
-            try {
-                validation.run();
-                return true;
-            } catch (IllegalStateException illegal) {
-                return false;
-            }
-        });
-    }
-
     /**
-     * Which of the entry's targets must be different, as {@link #validateMultiTargetCount} enforces it as the targets are
+     * Which of the entry's targets must be different, as {@link #checkMultiTargetCount} enforces it as the targets are
      * chosen (CR 115.3): one scope for every position, one per target group (or per shared distinct scope) when the card
      * allows shared targets across groups, or none at all. The parts of a division are one instance of "target". An
      * activated ability says itself whether its targets can be shared.
@@ -2915,10 +2877,10 @@ public class TargetLegalityService {
     }
 
     /** The target count of each group and of the whole list, and which targets must differ (CR 115.3). */
-    private void validateSpellTargetGroupCounts(GameData gameData, Card card, List<TargetGroup> targetGroups,
-                                                List<UUID> targetIds, UUID controllerId, int xValue,
-                                                boolean kicked, List<Integer> targetGroupSizes,
-                                                boolean giftPromised) {
+    private Optional<GameText> checkSpellTargetGroupCounts(GameData gameData, Card card, List<TargetGroup> targetGroups,
+                                                           List<UUID> targetIds, UUID controllerId, int xValue,
+                                                           boolean kicked, List<Integer> targetGroupSizes,
+                                                           boolean giftPromised) {
         int minTargets = targetGroups.stream()
                 .mapToInt(group -> {
                     int min = giftPromised
@@ -2943,16 +2905,16 @@ public class TargetLegalityService {
                 int groupMaxTargets = effectiveGroupMaxTargets(
                         gameData, card, controllerId, null, group, xValue, kicked, giftPromised);
                 if (groupTargetCount < groupMinTargets || groupTargetCount > groupMaxTargets) {
-                    throw new IllegalStateException("Must target between " + groupMinTargets
-                            + " and " + groupMaxTargets + " targets in each target group");
+                    return Optional.of(GameText.plain("Must target between " + groupMinTargets
+                            + " and " + groupMaxTargets + " targets in each target group"));
                 }
                 expectedTargetCount += groupTargetCount;
             }
             if (targetIds == null || targetIds.size() != expectedTargetCount) {
-                throw new IllegalStateException("Target group sizes do not match the target list");
+                return Optional.of(GameText.plain("Target group sizes do not match the target list"));
             }
         }
-        validateMultiTargetCount(targetIds, minTargets, maxTargets, targetGroups, card.isAllowSharedTargets(),
+        return checkMultiTargetCount(targetIds, minTargets, maxTargets, targetGroups, card.isAllowSharedTargets(),
                 card.getMultiTargetConstraint()
                         == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_AND_ONE_PLANESWALKER
                         || card.getMultiTargetConstraint()
@@ -2961,8 +2923,8 @@ public class TargetLegalityService {
     }
 
     /** Whether {@code targetId} is legal at {@code position} on its own, apart from the other targets. */
-    private void validateSpellTargetLayoutPosition(GameData gameData, TargetSource source, SpellTargetLayout layout,
-                                                   int position, UUID targetId) {
+    private Optional<GameText> checkSpellTargetLayoutPosition(GameData gameData, TargetSource source, SpellTargetLayout layout,
+                                                              int position, UUID targetId) {
         Card card = source.card();
         UUID controllerId = layout.controllerId();
         int xValue = layout.xValue();
@@ -2971,10 +2933,9 @@ public class TargetLegalityService {
         List<CardEffect> selectedEffects = layout.selectedEffects();
         List<Integer> targetGroupSizes = layout.targetGroupSizes();
         if (card.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_ONE_PER_COLOR) {
-            validateGraveyardCardTarget(gameData, card, new GraveyardCardPredicateTargetFilter(null,
+            return checkGraveyardCardTarget(gameData, card, new GraveyardCardPredicateTargetFilter(null,
                             com.github.laxika.magicalvibes.model.GraveyardSearchScope.CONTROLLERS_GRAVEYARD),
                     targetId, controllerId, xValue);
-            return;
         }
         TargetGroup targetGroup = layout.perPositionGroups().get(position);
         List<CardEffect> groupEffects = selectedEffects.stream()
@@ -2994,42 +2955,44 @@ public class TargetLegalityService {
                     ? targetGroupAllowsPlayerTargets(targetGroup, groupEffects, kicked)
                     : card.doesPositionAllowPlayerTargets(layout.positionOffset() + position, kicked);
             if (!playerTargetAllowed) {
-                throw new IllegalStateException("This spell cannot target players");
+                return Optional.of(GameText.plain("This spell cannot target players"));
             }
             TargetFilter playerSlotFilter = getPositionFilter(layout.perPositionFilters(), position);
             if (playerSlotFilter instanceof AnyTargetPredicateTargetFilter anyFilter) {
-                requirePlayerTargetable(gameData, targetId, source);
-                validatePlayerPredicate(gameData, controllerId, targetId, anyFilter.playerPredicate(),
+                Optional<GameText> refusal = targetabilityService.playerReason(gameData, targetId, source);
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
+                return checkPlayerPredicate(gameData, controllerId, targetId, anyFilter.playerPredicate(),
                         anyFilter.errorMessage());
-                return;
             }
             if (playerSlotFilter instanceof PlayerPredicateTargetFilter playerFilter) {
-                requirePlayerTargetable(gameData, targetId, source);
-                validatePlayerPredicate(gameData, controllerId, targetId, playerFilter.predicate(),
+                Optional<GameText> refusal = targetabilityService.playerReason(gameData, targetId, source);
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
+                return checkPlayerPredicate(gameData, controllerId, targetId, playerFilter.predicate(),
                         playerFilter.errorMessage());
-                return;
             }
             if (EffectResolution.needsTarget(card)) {
-                requirePlayerTargetable(gameData, targetId, source);
+                return targetabilityService.playerReason(gameData, targetId, source);
             }
-            return;
+            return Optional.empty();
         }
 
         // Graveyard-targeting position (the group declares which graveyards and which cards)
         TargetFilter slotFilter = getPositionFilter(layout.perPositionFilters(), position);
         if (slotFilter instanceof GraveyardCardPredicateTargetFilter graveyardFilter) {
-            validateGraveyardCardTarget(gameData, card, graveyardFilter, targetId, controllerId, xValue);
-            return;
+            return checkGraveyardCardTarget(gameData, card, graveyardFilter, targetId, controllerId, xValue);
         }
 
         // Permanent-targeting position
         if (isSpellOnStack(gameData, targetId)) {
-            validateSpellTargetOnStack(gameData, targetId, slotFilter, controllerId);
-            return;
+            return checkSpellTargetOnStack(gameData, targetId, slotFilter, controllerId);
         }
         Permanent target = gameQueryService.findPermanentById(gameData, targetId);
         if (target == null) {
-            throw new IllegalStateException("Invalid target");
+            return Optional.of(GameText.plain("Invalid target"));
         }
 
         // Apply per-position target filter if available; otherwise fall back to the card-level
@@ -3039,27 +3002,34 @@ public class TargetLegalityService {
         // restricts.
         TargetFilter positionFilter = slotFilter;
         if (positionFilter != null) {
-            predicateEvaluationService.validateTargetFilter(
+            Optional<GameText> refusal = predicateEvaluationService.checkTargetFilter(
                     targetFilterForCast(positionFilter, kicked, giftPromised), target,
                     filterContext(gameData, card.getId(), controllerId).withXValue(xValue));
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         } else if (card.getTargetFilter(kicked) != null && !inheritsFirstGroupFilter(card, targetGroup, kicked)) {
-            predicateEvaluationService.validateTargetFilter(
+            Optional<GameText> refusal = predicateEvaluationService.checkTargetFilter(
                     targetFilterForCast(card.getTargetFilter(kicked), kicked, giftPromised), target,
                     filterContext(gameData, card.getId(), controllerId).withXValue(xValue));
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         } else if (declaredRestriction != null) {
             if (!predicateEvaluationService.matchesPermanentPredicate(target, declaredRestriction,
                     filterContext(gameData, card.getId(), controllerId))) {
-                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
+                return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, target),
                         " is not a legal target"));
             }
         } else if (!groupRequiresPermanent && !gameQueryService.isCreature(gameData, target)) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target), " is not a creature"));
+            return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, target), " is not a creature"));
         }
 
         if (EffectResolution.needsTarget(selectedEffects, List.of(),
                 card.isAuraThatRequiresAttachment(), card.isEnchantPlayer())) {
-            requireTargetable(gameData, target, source);
+            return targetabilityService.reason(gameData, target, source);
         }
+        return Optional.empty();
     }
 
     /**
@@ -3067,22 +3037,32 @@ public class TargetLegalityService {
      * {@code includeMultiTargetConstraint} the card's {@link MultiTargetConstraint} check is left to the caller, which
      * judges it pair by pair; the coverage of a "for each opponent" constraint is still checked here.
      */
-    private void validateSpellTargetLayoutConstraints(GameData gameData, Card card, SpellTargetLayout layout,
-                                                      List<UUID> targetIds, boolean includeMultiTargetConstraint) {
+    private Optional<GameText> checkSpellTargetLayoutConstraints(GameData gameData, Card card, SpellTargetLayout layout,
+                                                                 List<UUID> targetIds, boolean includeMultiTargetConstraint) {
         UUID controllerId = layout.controllerId();
         if (card.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_ONE_PER_COLOR) {
             if (targetGroupAssignmentService.assignDistinctColors(gameData, targetIds).isEmpty()) {
-                throw new IllegalStateException("Must choose at most one card for each color");
+                return Optional.of(GameText.plain("Must choose at most one card for each color"));
             }
-            return;
+            return Optional.empty();
         }
-        validateAggregateManaValueTargetGroups(gameData, card, targetIds, layout.perPositionGroups(),
+        Optional<GameText> refusal =
+                checkAggregateManaValueTargetGroups(gameData, card, targetIds, layout.perPositionGroups(),
                 controllerId, layout.xValue());
+        if (refusal.isPresent()) {
+            return refusal;
+        }
 
-        validateGraveyardChoicePowerLimit(gameData, card, targetIds, layout.selectedEffects(),
+        refusal = checkGraveyardChoicePowerLimit(gameData, card, targetIds, layout.selectedEffects(),
                 layout.targetGroups());
+        if (refusal.isPresent()) {
+            return refusal;
+        }
         if (includeMultiTargetConstraint) {
-            validateMultiTargetConstraint(gameData, card.getMultiTargetConstraint(), targetIds);
+            refusal = checkMultiTargetConstraint(gameData, card.getMultiTargetConstraint(), targetIds);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         }
         MultiTargetConstraint perControllerConstraint = card.getMultiTargetConstraint();
         if (perControllerConstraint == MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE
@@ -3099,22 +3079,23 @@ public class TargetLegalityService {
                         .anyMatch(permanent -> checkSpellTargeting(
                                 gameData, card, permanent.getId(), null, controllerId).isEmpty());
                 if (hasLegalTarget || mustTargetEvenIfUnable) {
-                    throw new IllegalStateException(includesController
+                    return Optional.of(GameText.plain(includesController
                             ? "Must target a permanent controlled by each player if able"
-                            : "Must target a permanent controlled by each opponent if able");
+                            : "Must target a permanent controlled by each opponent if able"));
                 }
             }
         }
+        return Optional.empty();
     }
 
-    private void validateGraveyardChoicePowerLimit(GameData gameData, Card card, List<UUID> targetIds,
-                                                   List<CardEffect> selectedEffects,
-                                                   List<TargetGroup> targetGroups) {
+    private Optional<GameText> checkGraveyardChoicePowerLimit(GameData gameData, Card card, List<UUID> targetIds,
+                                                              List<CardEffect> selectedEffects,
+                                                              List<TargetGroup> targetGroups) {
         if (targetGroups.size() != 1
                 || !(targetGroups.getFirst().getFilter() instanceof GraveyardCardPredicateTargetFilter)) {
-            return;
+            return Optional.empty();
         }
-        validateGraveyardChoicePowerLimit(gameData, card, targetIds, selectedEffects);
+        return checkGraveyardChoicePowerLimit(gameData, card, targetIds, selectedEffects);
     }
 
     /**
@@ -3148,8 +3129,8 @@ public class TargetLegalityService {
      * "Any number of target creature cards with total power 10 or less" ({@link CardSubject.TargetGraveyardCards} with a
      * total power cap): refuses targets whose powers, as the cards are in the graveyard, add up to more than the cap.
      */
-    public void validateGraveyardChoicePowerLimit(GameData gameData, Card card, List<UUID> targetIds,
-                                                  List<CardEffect> selectedEffects) {
+    public Optional<GameText> checkGraveyardChoicePowerLimit(GameData gameData, Card card, List<UUID> targetIds,
+                                                             List<CardEffect> selectedEffects) {
         List<CardEffect> effects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
         if (selectedEffects != null) {
             selectedEffects.stream()
@@ -3158,11 +3139,12 @@ public class TargetLegalityService {
         }
         CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(effects);
         if (targets == null || targets.maxTotalPower() == null) {
-            return;
+            return Optional.empty();
         }
         if (totalGraveyardCardPower(gameData, targetIds) > targets.maxTotalPower()) {
-            throw new IllegalStateException("Target cards' total power cannot exceed " + targets.maxTotalPower());
+            return Optional.of(GameText.plain("Target cards' total power cannot exceed " + targets.maxTotalPower()));
         }
+        return Optional.empty();
     }
 
     /** The powers of the cards {@code cardIds} names that are in a graveyard, as they are there, added up. */
@@ -3177,68 +3159,79 @@ public class TargetLegalityService {
                 .sum();
     }
 
-    private void validateMultiSpellTargetPosition(GameData gameData, TargetSource source, UUID targetId,
-                                                   int positionIndex,
-                                                   int groupIndex, TargetFilter positionFilter,
-                                                   PermanentPredicate declaredRestriction,
-                                                   boolean kicked) {
+    private Optional<GameText> checkMultiSpellTargetPosition(GameData gameData, TargetSource source, UUID targetId,
+                                                              int positionIndex,
+                                                              int groupIndex, TargetFilter positionFilter,
+                                                              PermanentPredicate declaredRestriction,
+                                                              boolean kicked) {
         Card card = source.card();
         UUID controllerId = source.controllerId();
         if (gameData.playerIds.contains(targetId)) {
             if (!card.doesPositionAllowPlayerTargets(positionIndex, kicked)) {
-                throw new IllegalStateException("This spell cannot target players");
+                return Optional.of(GameText.plain("This spell cannot target players"));
             }
             if (positionFilter instanceof AnyTargetPredicateTargetFilter anyFilter) {
-                requirePlayerTargetable(gameData, targetId, source);
-                validatePlayerPredicate(gameData, controllerId, targetId, anyFilter.playerPredicate(),
+                Optional<GameText> refusal = targetabilityService.playerReason(gameData, targetId, source);
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
+                return checkPlayerPredicate(gameData, controllerId, targetId, anyFilter.playerPredicate(),
                         anyFilter.errorMessage());
-                return;
             }
             if (positionFilter instanceof PlayerPredicateTargetFilter playerFilter) {
-                requirePlayerTargetable(gameData, targetId, source);
-                validatePlayerPredicate(gameData, controllerId, targetId, playerFilter.predicate(),
+                Optional<GameText> refusal = targetabilityService.playerReason(gameData, targetId, source);
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
+                return checkPlayerPredicate(gameData, controllerId, targetId, playerFilter.predicate(),
                         playerFilter.errorMessage());
-                return;
             }
             if (EffectResolution.needsTarget(card)) {
-                requirePlayerTargetable(gameData, targetId, source);
+                return targetabilityService.playerReason(gameData, targetId, source);
             }
-            return;
+            return Optional.empty();
         }
 
         if (positionFilter instanceof GraveyardCardPredicateTargetFilter graveyardFilter) {
-            validateGraveyardCardTarget(gameData, card, graveyardFilter, targetId, controllerId);
-            return;
+            return checkGraveyardCardTarget(gameData, card, graveyardFilter, targetId, controllerId);
         }
         if (isSpellOnStack(gameData, targetId)) {
-            validateSpellTargetOnStack(gameData, targetId, positionFilter, controllerId);
-            return;
+            return checkSpellTargetOnStack(gameData, targetId, positionFilter, controllerId);
         }
         Permanent target = gameQueryService.findPermanentById(gameData, targetId);
         if (target == null) {
-            throw new IllegalStateException("Invalid target");
+            return Optional.of(GameText.plain("Invalid target"));
         }
 
         if (positionFilter != null) {
-            predicateEvaluationService.validateTargetFilter(targetFilterForKickedCast(positionFilter, kicked), target,
+            Optional<GameText> refusal =
+                    predicateEvaluationService.checkTargetFilter(targetFilterForKickedCast(positionFilter, kicked), target,
                     filterContext(gameData, card.getId(), controllerId));
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         } else if (card.getTargetFilter(kicked) != null) {
-            predicateEvaluationService.validateTargetFilter(targetFilterForKickedCast(card.getTargetFilter(kicked), kicked), target,
+            Optional<GameText> refusal =
+                    predicateEvaluationService.checkTargetFilter(targetFilterForKickedCast(card.getTargetFilter(kicked), kicked), target,
                     filterContext(gameData, card.getId(), controllerId));
+            if (refusal.isPresent()) {
+                return refusal;
+            }
         } else if (declaredRestriction != null) {
             if (!predicateEvaluationService.matchesPermanentPredicate(target, declaredRestriction,
                     filterContext(gameData, card.getId(), controllerId))) {
-                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
+                return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, target),
                         " is not a legal target"));
             }
         } else if (!gameQueryService.isCreature(gameData, target)
                 && !targetGroupAllowsPlaneswalkers(card, groupIndex)) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target), " is not a creature"));
+            return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, target), " is not a creature"));
         }
 
         if (EffectResolution.needsTarget(card)) {
-            requireTargetable(gameData, target, source);
+            return targetabilityService.reason(gameData, target, source);
         }
+        return Optional.empty();
     }
 
     private boolean targetGroupAllowsPlaneswalkers(Card card, int groupIndex) {
@@ -3389,39 +3382,42 @@ public class TargetLegalityService {
                         sourceCard, xValue, controllerId, source, sourcePermanentId, null));
     }
 
-    private void validateGraveyardCardTarget(GameData gameData, Card card,
-                                             GraveyardCardPredicateTargetFilter filter,
-                                             UUID targetId, UUID controllerId) {
-        validateGraveyardCardTarget(gameData, card, filter, targetId, controllerId, null);
+    private Optional<GameText> checkGraveyardCardTarget(GameData gameData, Card card,
+                                                        GraveyardCardPredicateTargetFilter filter,
+                                                        UUID targetId, UUID controllerId) {
+        return checkGraveyardCardTarget(gameData, card, filter, targetId, controllerId, null);
     }
 
-    private void validateGraveyardCardTarget(GameData gameData, Card card,
-                                             GraveyardCardPredicateTargetFilter filter,
-                                             UUID targetId, UUID controllerId, Integer xValue) {
-        validateGraveyardCardTarget(gameData, card, filter, targetId, controllerId, xValue, null);
+    private Optional<GameText> checkGraveyardCardTarget(GameData gameData, Card card,
+                                                        GraveyardCardPredicateTargetFilter filter,
+                                                        UUID targetId, UUID controllerId, Integer xValue) {
+        return checkGraveyardCardTarget(gameData, card, filter, targetId, controllerId, xValue, null);
     }
 
     /** As above, for an ability the source gained through {@code gainLink} ({@code null}: its own or a spell). */
-    private void validateGraveyardCardTarget(GameData gameData, Card card,
-                                             GraveyardCardPredicateTargetFilter filter,
-                                             UUID targetId, UUID controllerId, Integer xValue, String gainLink) {
+    private Optional<GameText> checkGraveyardCardTarget(GameData gameData, Card card,
+                                                        GraveyardCardPredicateTargetFilter filter,
+                                                        UUID targetId, UUID controllerId, Integer xValue, String gainLink) {
         Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, targetId);
         UUID graveyardOwnerId = graveyardCard == null
                 ? null
                 : gameQueryService.findGraveyardOwnerById(gameData, targetId);
         if (graveyardOwnerId == null) {
-            throw new IllegalStateException("Target card not found in any graveyard");
+            return Optional.of(GameText.plain("Target card not found in any graveyard"));
         }
-        validateGraveyardCardTargetable(gameData, targetId, controllerId);
+        Optional<GameText> refusal = checkGraveyardCardTargetable(gameData, targetId, controllerId);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
         switch (filter.scope()) {
             case CONTROLLERS_GRAVEYARD -> {
                 if (!graveyardOwnerId.equals(controllerId)) {
-                    throw new IllegalStateException("Target must be in your graveyard");
+                    return Optional.of(GameText.plain("Target must be in your graveyard"));
                 }
             }
             case OPPONENT_GRAVEYARD -> {
                 if (graveyardOwnerId.equals(controllerId)) {
-                    throw new IllegalStateException("Target must be in an opponent's graveyard");
+                    return Optional.of(GameText.plain("Target must be in an opponent's graveyard"));
                 }
             }
             case ALL_GRAVEYARDS -> { }
@@ -3430,24 +3426,25 @@ public class TargetLegalityService {
                 && !graveyardOwnerId.equals(controllerId)
                 && gameData.playerPoisonCounters.getOrDefault(graveyardOwnerId, 0)
                 < filter.minimumPoisonCounters()) {
-            throw new IllegalStateException("Target opponent must have at least "
-                    + filter.minimumPoisonCounters() + " poison counters");
+            return Optional.of(GameText.plain("Target opponent must have at least "
+                    + filter.minimumPoisonCounters() + " poison counters"));
         }
         if (filter.predicate() != null
                 && !predicateEvaluationService.matchesCardPredicate(graveyardCard, filter.predicate(), card.getId(),
                 gameData, graveyardOwnerId, null, null, xValue, null, null, gainLink)) {
-            throw new IllegalStateException("Target must be a "
-                    + CardPredicateUtils.describeFilter(filter.predicate()));
+            return Optional.of(GameText.plain("Target must be a "
+                    + CardPredicateUtils.describeFilter(filter.predicate())));
         }
+        return Optional.empty();
     }
 
-    private void validateExiledCardTarget(GameData gameData, Card sourceCard,
-                                          List<CardEffect> abilityEffects,
-                                          ExiledCardPredicateTargetFilter filter,
-                                          UUID targetId, UUID controllerId, int xValue, String gainLink) {
+    private Optional<GameText> checkExiledCardTarget(GameData gameData, Card sourceCard,
+                                                     List<CardEffect> abilityEffects,
+                                                     ExiledCardPredicateTargetFilter filter,
+                                                     UUID targetId, UUID controllerId, int xValue, String gainLink) {
         ExiledCardEntry exiled = gameData.findExiledCard(targetId);
         if (exiled == null || exiled.faceDown()) {
-            throw new IllegalStateException("Target card not found face up in exile");
+            return Optional.of(GameText.plain("Target card not found face up in exile"));
         }
         UUID sourcePermanentId = findSourcePermanentIdByCardId(gameData, sourceCard.getId());
         Permanent sourcePermanent = sourcePermanentId == null
@@ -3456,7 +3453,7 @@ public class TargetLegalityService {
                 && !predicateEvaluationService.matchesCardPredicate(
                 exiled.card(), filter.predicate(), sourceCard.getId(), gameData,
                 exiled.ownerId(), sourcePermanentId, null, xValue, null, null, gainLink)) {
-            throw new IllegalStateException(filter.errorMessage());
+            return Optional.of(GameText.plain(filter.errorMessage()));
         }
 
         List<CardEffect> exiledEffects = abilityEffects.stream()
@@ -3466,23 +3463,28 @@ public class TargetLegalityService {
                 || targetValidationService.checkEffectTargets(exiledEffects,
                 new TargetValidationContext(gameData, targetId, Zone.EXILE, sourceCard, xValue,
                         controllerId, sourcePermanent, sourcePermanentId, null).withGainLink(gainLink)).isPresent()) {
-            throw new IllegalStateException(filter.errorMessage());
+            return Optional.of(GameText.plain(filter.errorMessage()));
         }
+        return Optional.empty();
+    }
+
+    private static Optional<GameText> refuseUnless(boolean legal, String reason) {
+        return legal ? Optional.empty() : Optional.of(GameText.plain(reason));
     }
 
     /**
      * Enforces a spell's cross-target restriction on the whole chosen set beyond the per-position
      * filters.
      */
-    private void validateMultiTargetConstraint(GameData gameData, MultiTargetConstraint constraint, List<UUID> targetIds) {
+    public Optional<GameText> checkMultiTargetConstraint(GameData gameData, MultiTargetConstraint constraint, List<UUID> targetIds) {
         if (constraint == null) {
-            return;
+            return Optional.empty();
         }
         if (constraint == MultiTargetConstraint.DISTINCT_TARGETS) {
             if (new HashSet<>(targetIds).size() != targetIds.size()) {
-                throw new IllegalStateException("Each target must be different");
+                return Optional.of(GameText.plain("Each target must be different"));
             }
-            return;
+            return Optional.empty();
         }
         if (constraint == MultiTargetConstraint.SINGLE_GRAVEYARD) {
             Set<UUID> graveyardOwners = new HashSet<>();
@@ -3492,9 +3494,9 @@ public class TargetLegalityService {
                 }
             }
             if (graveyardOwners.size() > 1) {
-                throw new IllegalStateException("All targets must be in a single graveyard");
+                return Optional.of(GameText.plain("All targets must be in a single graveyard"));
             }
-            return;
+            return Optional.empty();
         }
         if (constraint == MultiTargetConstraint.DIFFERENT_NAMES) {
             List<List<String>> names = new ArrayList<>();
@@ -3507,73 +3509,67 @@ public class TargetLegalityService {
             }
             // A single target has no other to differ from; of several, each needs a name (CR 201.2b).
             if (names.size() > 1 && !CardNames.allDifferent(names)) {
-                throw new IllegalStateException("Chosen targets must have different names");
+                return Optional.of(GameText.plain("Chosen targets must have different names"));
             }
-            return;
+            return Optional.empty();
         }
         if (constraint == MultiTargetConstraint.CONTROLLED_BY_FIRST_TARGET) {
-            validateControlledByFirstTarget(gameData, targetIds);
-            return;
+            return checkControlledByFirstTarget(gameData, targetIds);
         }
         if (constraint == MultiTargetConstraint.CONTROLLED_BY_PLAYER_DAMAGED_BY_FIRST_TARGET_THIS_COMBAT) {
-            validateControlledByPlayerDamagedByFirstTargetThisCombat(gameData, targetIds);
-            return;
+            return checkControlledByPlayerDamagedByFirstTargetThisCombat(gameData, targetIds);
         }
         if (constraint == MultiTargetConstraint.ATTACHED_TO_FIRST_TARGET) {
-            validateAttachedToFirstTarget(gameData, targetIds);
-            return;
+            return checkAttachedToFirstTarget(gameData, targetIds);
         }
         if (constraint == MultiTargetConstraint.BLOCKED_BY_FIRST_TARGET) {
-            validateBlockedByFirstTarget(gameData, targetIds);
-            return;
+            return checkBlockedByFirstTarget(gameData, targetIds);
         }
         if (constraint == MultiTargetConstraint.AT_MOST_TWO_CREATURES_AND_TWO_LANDS) {
-            validateAtMostTwoCreaturesAndTwoLands(gameData, targetIds);
-            return;
+            return refuseUnless(fitsAtMostTwoCreaturesAndTwoLands(gameData, targetIds),
+                    "Must target at most two creatures and at most two lands");
         }
         if (constraint == MultiTargetConstraint.AT_MOST_TWO_CREATURES_AND_TWO_PLAYERS) {
-            validateAtMostTwoCreaturesAndTwoPlayers(gameData, targetIds);
-            return;
+            return refuseUnless(fitsAtMostTwoCreaturesAndTwoPlayers(gameData, targetIds),
+                    "Must target at most two creatures and at most two players");
         }
         if (constraint == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_AND_ONE_LAND) {
-            validateAtMostOneArtifactOneCreatureAndOneLand(gameData, targetIds);
-            return;
+            return refuseUnless(fitsAtMostOneArtifactOneCreatureAndOneLand(gameData, targetIds),
+                    "Must target at most one artifact, at most one creature, and at most one land");
         }
         if (constraint == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_AND_ONE_PLANESWALKER) {
-            validateAtMostOneArtifactCreatureEnchantmentAndPlaneswalker(gameData, targetIds);
-            return;
+            return refuseUnless(fitsAtMostOneArtifactCreatureEnchantmentAndPlaneswalker(gameData, targetIds),
+                    "Must target at most one artifact, at most one creature, at most one enchantment, "
+                            + "and at most one planeswalker");
         }
         if (constraint == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_ONE_PLANESWALKER_AND_ONE_LAND) {
-            validateAtMostOneArtifactCreatureEnchantmentPlaneswalkerAndLand(gameData, targetIds);
-            return;
+            return refuseUnless(fitsAtMostOneArtifactCreatureEnchantmentPlaneswalkerAndLand(gameData, targetIds),
+                    "Must target at most one artifact, at most one creature, at most one enchantment, "
+                            + "at most one planeswalker, and at most one land");
         }
         if (constraint == MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER
                 || constraint == MultiTargetConstraint.DIFFERENT_CONTROLLERS
                 || constraint == MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE
                 || constraint == MultiTargetConstraint.ONE_PER_OPPONENT
                 || constraint == MultiTargetConstraint.ONE_PER_OPPONENT_IF_ABLE) {
-            validateAtMostOnePerController(gameData, targetIds);
-            return;
+            return checkAtMostOnePerController(gameData, targetIds);
         }
         if (constraint == MultiTargetConstraint.AT_MOST_ONE_INSTANT_AND_ONE_SORCERY) {
-            validateAtMostOneInstantAndOneSorcery(gameData, targetIds);
-            return;
+            return refuseUnless(fitsAtMostOneInstantAndOneSorcery(gameData, targetIds),
+                    "Must target at most one instant card and at most one sorcery card");
         }
         if (constraint == MultiTargetConstraint.AT_MOST_ONE_CREATURE_AND_ONE_LAND) {
-            validateAtMostOneCreatureAndOneLand(gameData, targetIds);
-            return;
+            return refuseUnless(fitsAtMostOneCreatureAndOneLand(gameData, targetIds),
+                    "Must target at most one creature and at most one land");
         }
         if (constraint == MultiTargetConstraint.DIFFERENT_MANA_VALUES) {
-            validateDifferentManaValues(gameData, targetIds);
-            return;
+            return checkDifferentManaValues(gameData, targetIds);
         }
         if (constraint == MultiTargetConstraint.SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST) {
-            validateSameCreatureOrLandTypeAsFirstAuraHost(gameData, targetIds);
-            return;
+            return checkSameCreatureOrLandTypeAsFirstAuraHost(gameData, targetIds);
         }
         if (constraint == MultiTargetConstraint.SHARE_TOUGHNESS) {
-            validateEqualToughness(gameData, targetIds);
-            return;
+            return checkEqualToughness(gameData, targetIds);
         }
         List<Permanent> targets = targetIds.stream()
                 .map(id -> gameQueryService.findPermanentById(gameData, id))
@@ -3586,39 +3582,39 @@ public class TargetLegalityService {
                 switch (constraint) {
                     case SHARE_CREATURE_TYPES -> {
                         if (!gameQueryService.shareCreatureType(gameData, a, b)) {
-                            throw new IllegalStateException("Chosen creatures must share a creature type");
+                            return Optional.of(GameText.plain("Chosen creatures must share a creature type"));
                         }
                     }
                     case SHARE_NO_CREATURE_TYPES -> {
                         if (gameQueryService.shareCreatureType(gameData, a, b)) {
-                            throw new IllegalStateException("Chosen creatures must share no creature types");
+                            return Optional.of(GameText.plain("Chosen creatures must share no creature types"));
                         }
                     }
                     case SHARE_TOUGHNESS -> {
                         if (!gameQueryService.haveEqualToughness(gameData, a, b)) {
-                            throw new IllegalStateException("Chosen creatures must have equal toughness");
+                            return Optional.of(GameText.plain("Chosen creatures must have equal toughness"));
                         }
                     }
                     case SHARE_ARTIFACT_CREATURE_OR_LAND_TYPE -> {
                         if (!gameQueryService.sharesArtifactCreatureOrLandType(gameData, a, b)) {
-                            throw new IllegalStateException(
-                                    "Chosen permanents must share an artifact, creature, or land type");
+                            return Optional.of(GameText.plain(
+                                    "Chosen permanents must share an artifact, creature, or land type"));
                         }
                     }
                     case SHARE_ARTIFACT_OR_CREATURE_TYPE -> {
                         if (!gameQueryService.sharesArtifactOrCreatureType(gameData, a, b)) {
-                            throw new IllegalStateException(
-                                    "Chosen permanents must share an artifact or creature type");
+                            return Optional.of(GameText.plain(
+                                    "Chosen permanents must share an artifact or creature type"));
                         }
                     }
                     case SHARE_PERMANENT_TYPE -> {
                         if (!gameQueryService.sharesPermanentType(gameData, a, b)) {
-                            throw new IllegalStateException("Chosen permanents must share a card type that is a permanent type");
+                            return Optional.of(GameText.plain("Chosen permanents must share a card type that is a permanent type"));
                         }
                     }
                     case SHARE_CARD_TYPE -> {
                         if (!gameQueryService.sharesCardType(gameData, a, b)) {
-                            throw new IllegalStateException("Chosen permanents must share a card type");
+                            return Optional.of(GameText.plain("Chosen permanents must share a card type"));
                         }
                     }
                     case CONTROLLED_BY_FIRST_TARGET,
@@ -3637,12 +3633,13 @@ public class TargetLegalityService {
                 }
             }
         }
+        return Optional.empty();
     }
 
-    private void validateAggregateManaValueTargetGroups(GameData gameData, Card card,
-                                                        List<UUID> targetIds,
-                                                        List<TargetGroup> perPositionGroups,
-                                                        UUID controllerId, int xValue) {
+    private Optional<GameText> checkAggregateManaValueTargetGroups(GameData gameData, Card card,
+                                                                   List<UUID> targetIds,
+                                                                   List<TargetGroup> perPositionGroups,
+                                                                   UUID controllerId, int xValue) {
         for (int groupIndex = 0; groupIndex < card.getTargetGroups().size(); groupIndex++) {
             TargetGroup group = card.getTargetGroups().get(groupIndex);
             List<AggregateManaValueTargetEffect> aggregateEffects = card
@@ -3674,9 +3671,10 @@ public class TargetLegalityService {
                 }
             }
             if (totalManaValue > limit) {
-                throw new IllegalStateException("The total mana value of the targets cannot exceed " + limit);
+                return Optional.of(GameText.plain("The total mana value of the targets cannot exceed " + limit));
             }
         }
+        return Optional.empty();
     }
 
     private int aggregateManaValueLimit(GameData gameData, AggregateManaValueTargetEffect effect,
@@ -3688,27 +3686,22 @@ public class TargetLegalityService {
                 AmountContext.forCasting(controllerId, xValue, sourceCard));
     }
 
-    private void validateEqualToughness(GameData gameData, List<UUID> targetIds) {
+    private Optional<GameText> checkEqualToughness(GameData gameData, List<UUID> targetIds) {
         List<Permanent> targets = targetIds.stream()
                 .map(id -> gameQueryService.findPermanentById(gameData, id))
                 .toList();
         if (targets.stream().anyMatch(java.util.Objects::isNull)) {
-            throw new IllegalStateException("Chosen creatures must have equal toughness");
+            return Optional.of(GameText.plain("Chosen creatures must have equal toughness"));
         }
         if (targets.size() < 2) {
-            return;
+            return Optional.empty();
         }
         int toughness = gameQueryService.getEffectiveToughness(gameData, targets.getFirst());
         if (targets.stream().skip(1)
                 .anyMatch(target -> gameQueryService.getEffectiveToughness(gameData, target) != toughness)) {
-            throw new IllegalStateException("Chosen creatures must have equal toughness");
+            return Optional.of(GameText.plain("Chosen creatures must have equal toughness"));
         }
-    }
-
-    private void validateAtMostOneInstantAndOneSorcery(GameData gameData, List<UUID> targetIds) {
-        if (!fitsAtMostOneInstantAndOneSorcery(gameData, targetIds)) {
-            throw new IllegalStateException("Must target at most one instant card and at most one sorcery card");
-        }
+        return Optional.empty();
     }
 
     /**
@@ -3716,7 +3709,7 @@ public class TargetLegalityService {
      * split instant and sorcery card, CR 709.4) fills whichever slot is free, and one chosen twice fills both (Finale
      * of Promise's ruling).
      */
-    public boolean fitsAtMostOneInstantAndOneSorcery(GameData gameData, List<UUID> targetIds) {
+    private boolean fitsAtMostOneInstantAndOneSorcery(GameData gameData, List<UUID> targetIds) {
         int pureInstants = 0;
         int pureSorceries = 0;
         int duals = 0;
@@ -3743,23 +3736,18 @@ public class TargetLegalityService {
         return duals <= (1 - pureInstants) + (1 - pureSorceries);
     }
 
-    private void validateDifferentManaValues(GameData gameData, List<UUID> targetIds) {
+    private Optional<GameText> checkDifferentManaValues(GameData gameData, List<UUID> targetIds) {
         Set<Integer> manaValues = new HashSet<>();
         for (UUID targetId : targetIds) {
             Card card = gameQueryService.findCardInGraveyardById(gameData, targetId);
             if (card != null && !manaValues.add(gameData.manaValueOf(card))) {
-                throw new IllegalStateException("Chosen cards must have different mana values");
+                return Optional.of(GameText.plain("Chosen cards must have different mana values"));
             }
         }
+        return Optional.empty();
     }
 
-    private void validateAtMostOneCreatureAndOneLand(GameData gameData, List<UUID> targetIds) {
-        if (!fitsAtMostOneCreatureAndOneLand(gameData, targetIds)) {
-            throw new IllegalStateException("Must target at most one creature and at most one land");
-        }
-    }
-
-    public boolean fitsAtMostOneCreatureAndOneLand(GameData gameData, List<UUID> targetIds) {
+    private boolean fitsAtMostOneCreatureAndOneLand(GameData gameData, List<UUID> targetIds) {
         int pureCreatures = 0;
         int pureLands = 0;
         int duals = 0;
@@ -3786,32 +3774,33 @@ public class TargetLegalityService {
         return duals <= (1 - pureCreatures) + (1 - pureLands);
     }
 
-    private void validateSameCreatureOrLandTypeAsFirstAuraHost(GameData gameData, List<UUID> targetIds) {
+    private Optional<GameText> checkSameCreatureOrLandTypeAsFirstAuraHost(GameData gameData, List<UUID> targetIds) {
         if (targetIds.size() < 2) {
-            throw new IllegalStateException("Two targets are required");
+            return Optional.of(GameText.plain("Two targets are required"));
         }
         Permanent aura = gameQueryService.findPermanentById(gameData, targetIds.getFirst());
         Permanent destination = gameQueryService.findPermanentById(gameData, targetIds.get(1));
         if (aura == null || destination == null || !aura.isAttached()) {
-            throw new IllegalStateException("The Aura must still be attached to a permanent");
+            return Optional.of(GameText.plain("The Aura must still be attached to a permanent"));
         }
         Permanent host = gameQueryService.findPermanentById(gameData, aura.getAttachedTo());
         if (host == null) {
-            throw new IllegalStateException("The Aura's attached permanent no longer exists");
+            return Optional.of(GameText.plain("The Aura's attached permanent no longer exists"));
         }
         if (destination.getId().equals(host.getId())) {
-            throw new IllegalStateException("The destination must be another permanent");
+            return Optional.of(GameText.plain("The destination must be another permanent"));
         }
         boolean sameCreatureType = gameQueryService.isCreature(gameData, host)
                 && gameQueryService.isCreature(gameData, destination);
         boolean sameLandType = gameQueryService.isLand(gameData, host)
                 && gameQueryService.isLand(gameData, destination);
         if (!sameCreatureType && !sameLandType) {
-            throw new IllegalStateException("The destination must be another permanent of the Aura's host type");
+            return Optional.of(GameText.plain("The destination must be another permanent of the Aura's host type"));
         }
+        return Optional.empty();
     }
 
-    private void validateAtMostOnePerController(GameData gameData, List<UUID> targetIds) {
+    private Optional<GameText> checkAtMostOnePerController(GameData gameData, List<UUID> targetIds) {
         Set<UUID> controllers = new HashSet<>();
         for (UUID targetId : targetIds) {
             UUID controllerId = gameQueryService.findPermanentController(gameData, targetId);
@@ -3819,23 +3808,17 @@ public class TargetLegalityService {
                 controllerId = gameQueryService.findGraveyardOwnerById(gameData, targetId);
             }
             if (controllerId != null && !controllers.add(controllerId)) {
-                throw new IllegalStateException("May target at most one permanent per controller");
+                return Optional.of(GameText.plain("May target at most one permanent per controller"));
             }
         }
+        return Optional.empty();
     }
 
     /**
      * "Up to two target creatures and up to two target lands" — each permanent consumes one target
      * slot; dual-typed permanents may be assigned to either quota.
      */
-    private void validateAtMostTwoCreaturesAndTwoLands(GameData gameData, List<UUID> targetIds) {
-        if (!fitsAtMostTwoCreaturesAndTwoLands(gameData, targetIds)) {
-            throw new IllegalStateException(
-                    "Must target at most two creatures and at most two lands");
-        }
-    }
-
-    public boolean fitsAtMostTwoCreaturesAndTwoLands(GameData gameData, List<UUID> targetIds) {
+    private boolean fitsAtMostTwoCreaturesAndTwoLands(GameData gameData, List<UUID> targetIds) {
         int pureCreatures = 0;
         int pureLands = 0;
         int duals = 0;
@@ -3874,14 +3857,7 @@ public class TargetLegalityService {
         return duals <= (2 - pureCreatures) + (2 - pureLands);
     }
 
-    private void validateAtMostTwoCreaturesAndTwoPlayers(GameData gameData, List<UUID> targetIds) {
-        if (!fitsAtMostTwoCreaturesAndTwoPlayers(gameData, targetIds)) {
-            throw new IllegalStateException(
-                    "Must target at most two creatures and at most two players");
-        }
-    }
-
-    public boolean fitsAtMostTwoCreaturesAndTwoPlayers(GameData gameData, List<UUID> targetIds) {
+    private boolean fitsAtMostTwoCreaturesAndTwoPlayers(GameData gameData, List<UUID> targetIds) {
         if (targetIds == null || targetIds.size() > 4) {
             return false;
         }
@@ -3902,14 +3878,7 @@ public class TargetLegalityService {
         return creatureCount <= 2 && playerCount <= 2;
     }
 
-    private void validateAtMostOneArtifactOneCreatureAndOneLand(GameData gameData, List<UUID> targetIds) {
-        if (!fitsAtMostOneArtifactOneCreatureAndOneLand(gameData, targetIds)) {
-            throw new IllegalStateException(
-                    "Must target at most one artifact, at most one creature, and at most one land");
-        }
-    }
-
-    public boolean fitsAtMostOneArtifactOneCreatureAndOneLand(GameData gameData, List<UUID> targetIds) {
+    private boolean fitsAtMostOneArtifactOneCreatureAndOneLand(GameData gameData, List<UUID> targetIds) {
         if (targetIds == null || targetIds.size() > 3) {
             return false;
         }
@@ -3946,16 +3915,7 @@ public class TargetLegalityService {
         return false;
     }
 
-    private void validateAtMostOneArtifactCreatureEnchantmentAndPlaneswalker(
-            GameData gameData, List<UUID> targetIds) {
-        if (!fitsAtMostOneArtifactCreatureEnchantmentAndPlaneswalker(gameData, targetIds)) {
-            throw new IllegalStateException(
-                    "Must target at most one artifact, at most one creature, at most one enchantment, "
-                            + "and at most one planeswalker");
-        }
-    }
-
-    public boolean fitsAtMostOneArtifactCreatureEnchantmentAndPlaneswalker(
+    private boolean fitsAtMostOneArtifactCreatureEnchantmentAndPlaneswalker(
             GameData gameData, List<UUID> targetIds) {
         if (targetIds == null || targetIds.size() > 4) {
             return false;
@@ -3994,16 +3954,7 @@ public class TargetLegalityService {
         return false;
     }
 
-    private void validateAtMostOneArtifactCreatureEnchantmentPlaneswalkerAndLand(
-            GameData gameData, List<UUID> targetIds) {
-        if (!fitsAtMostOneArtifactCreatureEnchantmentPlaneswalkerAndLand(gameData, targetIds)) {
-            throw new IllegalStateException(
-                    "Must target at most one artifact, at most one creature, at most one enchantment, "
-                            + "at most one planeswalker, and at most one land");
-        }
-    }
-
-    public boolean fitsAtMostOneArtifactCreatureEnchantmentPlaneswalkerAndLand(
+    private boolean fitsAtMostOneArtifactCreatureEnchantmentPlaneswalkerAndLand(
             GameData gameData, List<UUID> targetIds) {
         if (targetIds == null || targetIds.size() > 5) {
             return false;
@@ -4049,9 +4000,9 @@ public class TargetLegalityService {
      * target itself when it is a player, otherwise the controller of that permanent
      * (Chandra, Pyromaster +1).
      */
-    private void validateControlledByFirstTarget(GameData gameData, List<UUID> targetIds) {
+    private Optional<GameText> checkControlledByFirstTarget(GameData gameData, List<UUID> targetIds) {
         if (targetIds.size() < 2) {
-            return;
+            return Optional.empty();
         }
         UUID firstTargetId = targetIds.getFirst();
         UUID requiredControllerId = gameData.playerIds.contains(firstTargetId)
@@ -4063,26 +4014,28 @@ public class TargetLegalityService {
                 controllerOfTarget = gameQueryService.findGraveyardOwnerById(gameData, targetIds.get(i));
             }
             if (!java.util.Objects.equals(requiredControllerId, controllerOfTarget)) {
-                throw new IllegalStateException(
-                        "Target must be controlled by the player or planeswalker's controller you targeted");
+                return Optional.of(GameText.plain(
+                        "Target must be controlled by the player or planeswalker's controller you targeted"));
             }
         }
+        return Optional.empty();
     }
 
-    private void validateControlledByPlayerDamagedByFirstTargetThisCombat(
+    private Optional<GameText> checkControlledByPlayerDamagedByFirstTargetThisCombat(
             GameData gameData, List<UUID> targetIds) {
         if (targetIds.size() < 2) {
-            return;
+            return Optional.empty();
         }
         Set<UUID> damagedPlayerIds = gameData.combatDamageToPlayersThisCombat
                 .getOrDefault(targetIds.getFirst(), Set.of());
         for (int i = 1; i < targetIds.size(); i++) {
             UUID controllerId = gameQueryService.findPermanentController(gameData, targetIds.get(i));
             if (!damagedPlayerIds.contains(controllerId)) {
-                throw new IllegalStateException(
-                        "Target must be controlled by a player dealt combat damage by the first target this combat");
+                return Optional.of(GameText.plain(
+                        "Target must be controlled by a player dealt combat damage by the first target this combat"));
             }
         }
+        return Optional.empty();
     }
 
     private UUID controllerForMultiTargetConstraint(GameData gameData, UUID targetId) {
@@ -4133,31 +4086,33 @@ public class TargetLegalityService {
         return true;
     }
 
-    private void validateAttachedToFirstTarget(GameData gameData, List<UUID> targetIds) {
+    private Optional<GameText> checkAttachedToFirstTarget(GameData gameData, List<UUID> targetIds) {
         if (targetIds.size() < 2) {
-            return;
+            return Optional.empty();
         }
         Permanent firstTarget = gameQueryService.findPermanentById(gameData, targetIds.getFirst());
         for (int i = 1; i < targetIds.size(); i++) {
             Permanent target = gameQueryService.findPermanentById(gameData, targetIds.get(i));
             if (firstTarget == null || target == null
                     || !firstTarget.getId().equals(target.getAttachedTo())) {
-                throw new IllegalStateException("Target must be attached to the first target");
+                return Optional.of(GameText.plain("Target must be attached to the first target"));
             }
         }
+        return Optional.empty();
     }
 
-    private void validateBlockedByFirstTarget(GameData gameData, List<UUID> targetIds) {
+    private Optional<GameText> checkBlockedByFirstTarget(GameData gameData, List<UUID> targetIds) {
         if (targetIds.size() < 2) {
-            return;
+            return Optional.empty();
         }
         Set<UUID> blockedIds = BlockHistory.attackersBlockedBy(gameData.turnHistory(), targetIds.getFirst());
         for (int i = 1; i < targetIds.size(); i++) {
             if (!blockedIds.contains(targetIds.get(i))) {
-                throw new IllegalStateException(
-                        "Target must have been blocked by the first target this turn");
+                return Optional.of(GameText.plain(
+                        "Target must have been blocked by the first target this turn"));
             }
         }
+        return Optional.empty();
     }
 
     /**
@@ -5181,8 +5136,8 @@ public class TargetLegalityService {
         return false;
     }
 
-    private void validateMultiTargetCount(List<UUID> targetIds, int min, int max) {
-        validateMultiTargetCount(targetIds, min, max, null, false);
+    private Optional<GameText> checkMultiTargetCount(List<UUID> targetIds, int min, int max) {
+        return checkMultiTargetCount(targetIds, min, max, null, false);
     }
 
     /**
@@ -5194,34 +5149,34 @@ public class TargetLegalityService {
      * {@code allowSharedTargets = true} to opt in to the CR 601.2c rule that allows the same
      * permanent across different target groups (within-group uniqueness is still enforced).
      */
-    private void validateMultiTargetCount(List<UUID> targetIds, int min, int max,
-                                          List<TargetGroup> spellTargets, boolean allowSharedTargets) {
-        validateMultiTargetCount(targetIds, min, max, spellTargets, allowSharedTargets, false);
+    private Optional<GameText> checkMultiTargetCount(List<UUID> targetIds, int min, int max,
+                                                     List<TargetGroup> spellTargets, boolean allowSharedTargets) {
+        return checkMultiTargetCount(targetIds, min, max, spellTargets, allowSharedTargets, false);
     }
 
-    private void validateMultiTargetCount(List<UUID> targetIds, int min, int max,
-                                          List<TargetGroup> spellTargets, boolean allowSharedTargets,
-                                          boolean allowSharedTargetsWithinGroup) {
-        validateMultiTargetCount(targetIds, min, max, spellTargets, allowSharedTargets,
+    private Optional<GameText> checkMultiTargetCount(List<UUID> targetIds, int min, int max,
+                                                     List<TargetGroup> spellTargets, boolean allowSharedTargets,
+                                                     boolean allowSharedTargetsWithinGroup) {
+        return checkMultiTargetCount(targetIds, min, max, spellTargets, allowSharedTargets,
                 allowSharedTargetsWithinGroup, null);
     }
 
-    private void validateMultiTargetCount(List<UUID> targetIds, int min, int max,
-                                          List<TargetGroup> spellTargets, boolean allowSharedTargets,
-                                          boolean allowSharedTargetsWithinGroup,
-                                          List<Integer> targetGroupSizes) {
+    private Optional<GameText> checkMultiTargetCount(List<UUID> targetIds, int min, int max,
+                                                     List<TargetGroup> spellTargets, boolean allowSharedTargets,
+                                                     boolean allowSharedTargetsWithinGroup,
+                                                     List<Integer> targetGroupSizes) {
         if (targetIds == null || targetIds.size() < min || targetIds.size() > max) {
             if (min == max) {
-                throw new IllegalStateException("Must choose " + min + " targets. Must target between "
-                        + min + " and " + max + " targets");
+                return Optional.of(GameText.plain("Must choose " + min + " targets. Must target between "
+                        + min + " and " + max + " targets"));
             }
-            throw new IllegalStateException("Must target between " + min + " and " + max + " targets");
+            return Optional.of(GameText.plain("Must target between " + min + " and " + max + " targets"));
         }
         if (allowSharedTargets && spellTargets == null) {
-            return;
+            return Optional.empty();
         }
         if (allowSharedTargets && allowSharedTargetsWithinGroup) {
-            return;
+            return Optional.empty();
         }
         if (allowSharedTargets && spellTargets != null && spellTargets.size() > 1) {
             // Shared targets are legal across groups; enforce uniqueness within each target group.
@@ -5232,18 +5187,18 @@ public class TargetLegalityService {
                         ? targetGroupSizes.get(group.getIndex())
                         : Math.min(group.getMaxTargets(), targetIds.size() - consumed);
                 if (groupSize < 0 || consumed + groupSize > targetIds.size()) {
-                    throw new IllegalStateException("Target group sizes do not match the target list");
+                    return Optional.of(GameText.plain("Target group sizes do not match the target list"));
                 }
                 List<UUID> groupTargets = targetIds.subList(consumed, consumed + groupSize);
                 if (new HashSet<>(groupTargets).size() != groupTargets.size()) {
-                    throw new IllegalStateException("All targets must be different");
+                    return Optional.of(GameText.plain("All targets must be different"));
                 }
                 if (group.getDistinctScope() >= 0) {
                     Set<UUID> scopeTargets = targetsByScope.computeIfAbsent(group.getDistinctScope(),
                             ignored -> new HashSet<>());
                     for (UUID groupTarget : groupTargets) {
                         if (!scopeTargets.add(groupTarget)) {
-                            throw new IllegalStateException("All targets must be different");
+                            return Optional.of(GameText.plain("All targets must be different"));
                         }
                     }
                 }
@@ -5252,9 +5207,10 @@ public class TargetLegalityService {
         } else {
             // Default: global uniqueness across all targets
             if (new HashSet<>(targetIds).size() != targetIds.size()) {
-                throw new IllegalStateException("All targets must be different");
+                return Optional.of(GameText.plain("All targets must be different"));
             }
         }
+        return Optional.empty();
     }
 
     private int targetCountForGroup(TargetGroup group, List<Integer> targetGroupSizes) {
@@ -5285,24 +5241,25 @@ public class TargetLegalityService {
                 effect.targetSpec().admits(TargetPredicate.Kind.PLAYER));
     }
 
-    private void validatePlayerPredicate(GameData gameData, UUID controllerId, UUID targetPlayerId, PlayerPredicate predicate, String errorMessage) {
-        validatePlayerPredicate(gameData, controllerId, targetPlayerId, predicate, errorMessage, null);
+    private Optional<GameText> checkPlayerPredicate(GameData gameData, UUID controllerId, UUID targetPlayerId, PlayerPredicate predicate, String errorMessage) {
+        return checkPlayerPredicate(gameData, controllerId, targetPlayerId, predicate, errorMessage, null);
     }
 
-    private void validatePlayerPredicate(GameData gameData, UUID controllerId, UUID targetPlayerId,
-                                         PlayerPredicate predicate, String errorMessage, UUID sourcePermanentId) {
-        validatePlayerPredicate(gameData, controllerId, targetPlayerId, predicate, errorMessage, sourcePermanentId,
+    private Optional<GameText> checkPlayerPredicate(GameData gameData, UUID controllerId, UUID targetPlayerId,
+                                                    PlayerPredicate predicate, String errorMessage, UUID sourcePermanentId) {
+        return checkPlayerPredicate(gameData, controllerId, targetPlayerId, predicate, errorMessage, sourcePermanentId,
                 null);
     }
 
     /** As above, judged for an ability the source gained through {@code gainLink} (CR 607.5a). */
-    private void validatePlayerPredicate(GameData gameData, UUID controllerId, UUID targetPlayerId,
-                                         PlayerPredicate predicate, String errorMessage, UUID sourcePermanentId,
-                                         String gainLink) {
+    private Optional<GameText> checkPlayerPredicate(GameData gameData, UUID controllerId, UUID targetPlayerId,
+                                                    PlayerPredicate predicate, String errorMessage, UUID sourcePermanentId,
+                                                    String gainLink) {
         if (!matchesPlayerPredicate(gameData, controllerId, targetPlayerId, predicate, sourcePermanentId, null,
                 gainLink)) {
-            throw new IllegalStateException(errorMessage);
+            return Optional.of(GameText.plain(errorMessage));
         }
+        return Optional.empty();
     }
 
     private FilterContext filterContext(GameData gameData, UUID sourceCardId, UUID controllerId) {
@@ -6125,13 +6082,13 @@ public class TargetLegalityService {
      * target is a player matching the card's {@link PlayerPredicateTargetFilter} and that it is
      * targetable (shroud / hexproof).
      */
-    public void validateSpellPlayerTarget(GameData gameData, UUID targetPlayerId, UUID controllerId,
-                                          Card sourceCard, PlayerPredicateTargetFilter filter) {
+    public Optional<GameText> checkSpellPlayerTarget(GameData gameData, UUID targetPlayerId, UUID controllerId,
+                                                     Card sourceCard, PlayerPredicateTargetFilter filter) {
         if (targetPlayerId == null || !gameData.playerIds.contains(targetPlayerId)
                 || !matchesPlayerPredicate(gameData, controllerId, targetPlayerId, filter.predicate())) {
-            throw new IllegalStateException(filter.errorMessage());
+            return Optional.of(GameText.plain(filter.errorMessage()));
         }
-        requirePlayerTargetable(gameData, targetPlayerId,
+        return targetabilityService.playerReason(gameData, targetPlayerId,
                 targetabilityService.spell(gameData, sourceCard, controllerId));
     }
 

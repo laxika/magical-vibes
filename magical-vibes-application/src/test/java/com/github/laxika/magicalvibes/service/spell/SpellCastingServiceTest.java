@@ -127,7 +127,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -1336,7 +1336,7 @@ class SpellCastingServiceTest {
             svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
 
             // validateSpellTargeting is called with needsTarget=true (spell-level targeting)
-            verify(targetLegalityService).validateSpellTargeting(
+            verify(targetLegalityService).checkSpellTargeting(
                     eq(gd), eq(sorcery), anyList(), eq(player2Id), any(), eq(player1Id), eq(true), anyInt(), eq(false), eq(false), eq(false));
         }
 
@@ -1446,7 +1446,7 @@ class SpellCastingServiceTest {
             svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
 
             // validateSpellTargeting is called with needsTarget=true (spell-level targeting)
-            verify(targetLegalityService).validateSpellTargeting(
+            verify(targetLegalityService).checkSpellTargeting(
                     eq(gd), eq(instant), anyList(), eq(player2Id), any(), eq(player1Id), eq(true), anyInt(), eq(false), eq(false), eq(false));
         }
     }
@@ -1467,7 +1467,7 @@ class SpellCastingServiceTest {
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
-            verify(targetLegalityService).validateSpellTargeting(
+            verify(targetLegalityService).checkSpellTargeting(
                     eq(gd), eq(instant), anyList(), eq(player2Id), any(), eq(player1Id), anyBoolean(), anyInt(), eq(false), eq(false), eq(false));
             verify(spellEvents).cast(eq(gd), eq(instant), eq(player1Id), eq(Zone.HAND), isNull(), anyBoolean());
             verify(turnProgressionService).resolveAutoPass(gd);
@@ -2288,8 +2288,8 @@ class SpellCastingServiceTest {
             gd.grantExilePlayPermission(instant.getId(), player1Id, Duration.PERMANENT);
             when(castingPermissionService.exilePlayPermissionAdmits(gd, player1Id, instant.getId(), instant, false))
                     .thenReturn(true);
-            doThrow(new IllegalStateException("Invalid target")).when(targetLegalityService)
-                    .validateSpellTargeting(eq(gd), eq(instant), anyList(), eq(player2Id), isNull(), eq(player1Id),
+            doReturn(Optional.of(GameText.plain("Invalid target"))).when(targetLegalityService)
+                    .checkSpellTargeting(eq(gd), eq(instant), anyList(), eq(player2Id), isNull(), eq(player1Id),
                             eq(true), anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
             addMana(player1Id, ManaColor.RED, 1);
 

@@ -252,16 +252,13 @@ public class WarpWorldEffectHandler implements NormalEffectHandlerBean {
             if (gameQueryService.hasProtectionFromSourceSubtypes(gameData, candidate, auraCard)) {
                 return;
             }
-            if (auraCard.getTargetFilter() != null) {
-                try {
-                    predicateEvaluationService.validateTargetFilter(auraCard.getTargetFilter(),
-                            candidate,
-                            FilterContext.of(gameData)
-                                    .withSourceCardId(auraCard.getId())
-                                    .withSourceControllerId(auraControllerId));
-                } catch (IllegalStateException ignored) {
-                    return;
-                }
+            if (auraCard.getTargetFilter() != null
+                    && predicateEvaluationService.checkTargetFilter(auraCard.getTargetFilter(),
+                    candidate,
+                    FilterContext.of(gameData)
+                            .withSourceCardId(auraCard.getId())
+                            .withSourceControllerId(auraControllerId)).isPresent()) {
+                return;
             }
             validTargets.add(candidate.getId());
         });

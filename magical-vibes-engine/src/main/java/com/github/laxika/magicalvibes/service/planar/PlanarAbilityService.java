@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.ActivationCostCardReferenceEf
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.HandCardCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
@@ -131,8 +132,9 @@ public class PlanarAbilityService {
         if (x < 0 || !available(game, playerId, source, ability)) {
             throw new IllegalStateException("You cannot activate that planar ability now");
         }
-        targeting.validateActivatedAbilityTargeting(game, playerId, ability, ability.getEffects(), targetId,
-                zone, source.getCard(), x);
+        GameActionException.throwIfPresent(
+                targeting.checkActivatedAbilityTargeting(game, playerId, ability, ability.getEffects(), targetId,
+                zone, source.getCard(), x));
         ManaCost cost = new ManaCost(ability.getManaCost() == null ? "{0}" : ability.getManaCost());
         ManaPool pool = game.playerManaPools.get(playerId);
         com.github.laxika.magicalvibes.model.ManaSpendContext context = manaSpendRules.contextFor(game, playerId, pool,

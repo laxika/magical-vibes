@@ -2904,11 +2904,8 @@ public class CastAnnouncer {
     private void askMutateTarget(GameData gameData, UUID playerId, Card face, CastRequest request) {
         List<UUID> candidates = new ArrayList<>();
         gameData.forEachPermanent((ignored, permanent) -> {
-            try {
-                mutationSupport.validateCastTarget(gameData, face, playerId, permanent.getId());
+            if (mutationSupport.checkCastTarget(gameData, face, playerId, permanent.getId()).isEmpty()) {
                 candidates.add(permanent.getId());
-            } catch (IllegalStateException | IllegalArgumentException illegalTarget) {
-                // Not a creature the spell can mutate onto.
             }
         });
         if (candidates.isEmpty()) {

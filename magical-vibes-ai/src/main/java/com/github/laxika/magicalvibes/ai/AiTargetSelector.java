@@ -1102,25 +1102,13 @@ class AiTargetSelector {
         }
         Set<UUID> chosenSoFar = new HashSet<>(alreadyChosen);
         chosenSoFar.addAll(chosen);
-        if (constraint == MultiTargetConstraint.AT_MOST_TWO_CREATURES_AND_TWO_LANDS) {
+        if (constraint == MultiTargetConstraint.AT_MOST_TWO_CREATURES_AND_TWO_LANDS
+                || constraint == MultiTargetConstraint.AT_MOST_TWO_CREATURES_AND_TWO_PLAYERS
+                || constraint == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_AND_ONE_LAND
+                || constraint == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_AND_ONE_PLANESWALKER) {
             List<UUID> trial = new ArrayList<>(chosenSoFar);
             trial.add(candidate.getId());
-            return targetLegalityService.fitsAtMostTwoCreaturesAndTwoLands(gameData, trial);
-        }
-        if (constraint == MultiTargetConstraint.AT_MOST_TWO_CREATURES_AND_TWO_PLAYERS) {
-            List<UUID> trial = new ArrayList<>(chosenSoFar);
-            trial.add(candidate.getId());
-            return targetLegalityService.fitsAtMostTwoCreaturesAndTwoPlayers(gameData, trial);
-        }
-        if (constraint == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_AND_ONE_LAND) {
-            List<UUID> trial = new ArrayList<>(chosenSoFar);
-            trial.add(candidate.getId());
-            return targetLegalityService.fitsAtMostOneArtifactOneCreatureAndOneLand(gameData, trial);
-        }
-        if (constraint == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_AND_ONE_PLANESWALKER) {
-            List<UUID> trial = new ArrayList<>(chosenSoFar);
-            trial.add(candidate.getId());
-            return targetLegalityService.fitsAtMostOneArtifactCreatureEnchantmentAndPlaneswalker(gameData, trial);
+            return targetLegalityService.checkMultiTargetConstraint(gameData, constraint, trial).isEmpty();
         }
         if (constraint == MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER
                 || constraint == MultiTargetConstraint.DIFFERENT_CONTROLLERS
@@ -1244,7 +1232,7 @@ class AiTargetSelector {
     /**
      * Player-side counterpart of {@link #isValidPermanentTarget}: true when {@code card} could be
      * cast targeting {@code playerTargetId}, judged by the very check the cast path runs
-     * ({@code TargetLegalityService.validateSpellTargeting}) — hexproof/shroud, protection, player
+     * ({@code TargetLegalityService.checkSpellTargeting}) — hexproof/shroud, protection, player
      * predicates and the {@code @ValidatesTarget} validators.
      *
      * <p>An allowed-target set that merely <em>includes</em> players is not enough to offer one: a
@@ -1257,13 +1245,8 @@ class AiTargetSelector {
 
     boolean isValidModalTarget(GameData gameData, Card card, List<CardEffect> modeEffects,
                                UUID targetId, UUID aiPlayerId) {
-        try {
-            targetLegalityService.validateSpellTargeting(
-                    gameData, card, modeEffects, targetId, null, aiPlayerId, true, 0);
-            return true;
-        } catch (IllegalStateException e) {
-            return false;
-        }
+        return targetLegalityService.checkSpellTargeting(
+                gameData, card, modeEffects, targetId, null, aiPlayerId, true, 0).isEmpty();
     }
 
     /**
@@ -1865,12 +1848,7 @@ class AiTargetSelector {
     /** {@link #isValidAbilityPermanentTarget} for any target id, permanent or player. */
     private boolean isValidAbilityTarget(GameData gameData, ActivatedAbility ability,
                                          UUID targetId, UUID aiPlayerId, Permanent source) {
-        try {
-            targetLegalityService.validateActivatedAbilityTargeting(gameData, aiPlayerId, ability,
-                    ability.getEffects(), targetId, null, source.getCard(), 0);
-            return true;
-        } catch (IllegalStateException | IllegalArgumentException e) {
-            return false;
-        }
+        return targetLegalityService.checkActivatedAbilityTargeting(gameData, aiPlayerId, ability,
+                ability.getEffects(), targetId, null, source.getCard(), 0).isEmpty();
     }
 }

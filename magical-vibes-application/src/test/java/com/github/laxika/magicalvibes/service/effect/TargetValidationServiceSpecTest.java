@@ -34,6 +34,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
@@ -315,12 +316,37 @@ class TargetValidationServiceSpecTest {
         // Register a class validator that vetoes with a distinct message; the spec passes
         // (valid creature), so a non-empty result here proves the validator ran after the spec.
         registry.register(CreatureHarmfulEffect.class,
-                (ctx, effect) -> { throw new IllegalStateException("kept-validator veto"); });
+                (ctx, effect) -> Optional.of(GameText.plain("kept-validator veto")));
 
         Permanent creature = permanentOnBattlefield("Grizzly Bears", CardType.CREATURE);
         when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
 
         assertThat(check(new CreatureHarmfulEffect(), creature.getId()))
                 .contains("kept-validator veto");
+    }
+
+    @Test
+    @DisplayName("a defect in a class validator surfaces instead of reading as an illegal target")
+    void validatorDefectSurfaces() {
+        registry.register(CreatureHarmfulEffect.class,
+                (ctx, effect) -> { throw new IllegalStateException("broken validator"); });
+        Permanent creature = permanentOnBattlefield("Grizzly Bears", CardType.CREATURE);
+        when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
+
+        assertThatThrownBy(() -> check(new CreatureHarmfulEffect(), creature.getId()))
+                .hasMessage("broken validator");
+    }
+
+    private static final class VoidValidator {
+        @ValidatesTarget(CreatureHarmfulEffect.class)
+        public void validate(TargetValidationContext ctx) {
+        }
+    }
+
+    @Test
+    @DisplayName("a class validator that doesn't return its reason can't be registered")
+    void validatorWithoutAReasonIsRejected() {
+        assertThatThrownBy(() -> TargetValidatorRegistry.scanBean(new VoidValidator(), registry))
+                .hasMessageContaining("must return why the target isn't legal");
     }
 }

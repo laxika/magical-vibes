@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentFromSourceCo
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -43,6 +44,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -220,12 +222,10 @@ public class ActivationTargets {
         }
         boolean xFromDiscard = announcedX == null && ability.getEffects().stream()
                 .anyMatch(effect -> effect instanceof HandCardCost cost && cost.trackManaValue());
-        targetLegalityService.checkSpellTargetOnStack(gameData, targetId, TargetLegalityService.stackTargetFilter(
+        GameActionException.throwIfPresent(
+                targetLegalityService.checkSpellTargetOnStack(gameData, targetId, TargetLegalityService.stackTargetFilter(
                         ability.getTargetFilter(), ability.getEffects()), playerId,
-                        permanent, xFromDiscard ? null : Integer.valueOf(xValue), null, ability.getGainLink())
-                .ifPresent(reason -> {
-                    throw new IllegalStateException(reason);
-                });
+                        permanent, xFromDiscard ? null : Integer.valueOf(xValue), null, ability.getGainLink()));
     }
 
     /**
@@ -263,33 +263,40 @@ public class ActivationTargets {
             throw new IllegalStateException("Ability requires exactly X graveyard targets");
         }
         if (targetsGraveyard && !usesTargetCardGroups && (ability.isMultiTarget() || namesTargetIds)) {
-            targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
+            GameActionException.throwIfPresent(
+                    targetLegalityService.checkMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
                     targetIds != null ? targetIds : List.of(), card.getId(), xValue,
-                    ability.getMultiTargetConstraint(), ability.getGainLink());
+                    ability.getMultiTargetConstraint(), ability.getGainLink()));
         } else if (ability.isExactXTargets()) {
             List<UUID> exactTargets = namesTargetIds ? targetIds : targetId != null ? List.of(targetId) : List.of();
-            targetLegalityService.validateMultiTargetAbility(gameData, playerId, ability, exactTargets, card, xValue,
-                    activationEffects);
+            GameActionException.throwIfPresent(
+                    targetLegalityService.checkMultiTargetAbility(gameData, playerId, ability, exactTargets, card, xValue,
+                    activationEffects));
         } else if (ability.isMultiTarget() && ability.getMaxTargets() == 1 && !namesTargetIds) {
-            targetLegalityService.validateActivatedAbilityTargeting(gameData, playerId, ability, activationEffects,
-                    targetId, targetZone, card, xValue);
+            GameActionException.throwIfPresent(
+                    targetLegalityService.checkActivatedAbilityTargeting(gameData, playerId, ability, activationEffects,
+                    targetId, targetZone, card, xValue));
         } else if (ability.isMultiTarget() || (ability.getMaxTargets() > 1 && targetIds != null)) {
-            targetLegalityService.validateMultiTargetAbility(gameData, playerId, ability,
-                    targetIds != null ? targetIds : List.of(), card, xValue, activationEffects);
+            GameActionException.throwIfPresent(targetLegalityService.checkMultiTargetAbility(gameData, playerId, ability,
+                    targetIds != null ? targetIds : List.of(), card, xValue, activationEffects));
         } else if (targetZone == Zone.GRAVEYARD && namesTargetIds) {
-            targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
-                    targetIds, card.getId(), xValue, ability.getGainLink());
+            GameActionException.throwIfPresent(
+                    targetLegalityService.checkMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
+                    targetIds, card.getId(), xValue, ability.getGainLink()));
         } else if (targetsGraveyard && targetId == null && ability.getMaxTargets() > 1) {
             // "Up to N target cards in graveyards" announced with no card: the ability's own target count says
             // whether zero is a legal number of targets (CR 601.2c via 602.2b).
-            targetLegalityService.validateMultiTargetAbility(gameData, playerId, ability, List.of(), card, xValue,
-                    activationEffects);
+            GameActionException.throwIfPresent(
+                    targetLegalityService.checkMultiTargetAbility(gameData, playerId, ability, List.of(), card, xValue,
+                    activationEffects));
         } else if (targetsGraveyard && targetId == null) {
-            targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
-                    List.of(), card.getId(), xValue, ability.getGainLink());
+            GameActionException.throwIfPresent(
+                    targetLegalityService.checkMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
+                    List.of(), card.getId(), xValue, ability.getGainLink()));
         } else {
-            targetLegalityService.validateActivatedAbilityTargeting(gameData, playerId, ability, activationEffects,
-                    targetId, targetZone, card, xValue);
+            GameActionException.throwIfPresent(
+                    targetLegalityService.checkActivatedAbilityTargeting(gameData, playerId, ability, activationEffects,
+                    targetId, targetZone, card, xValue));
         }
     }
 
@@ -304,34 +311,37 @@ public class ActivationTargets {
     }
 
     /**
-     * Checks the targets {@code request} announces for {@code ability} of {@code card}, a card in a graveyard, in exile
-     * or in the command zone, before any cost is paid (CR 601.2c via 602.2b): a group of permanents or players, the
-     * cards in graveyards it targets ({@link ActivationRequest#targetIds()} with {@link Zone#GRAVEYARD}), or its one
-     * target (a spell on the stack, a permanent, a player). A self-exiling graveyard ability may target its own card,
-     * which is gone once its cost is paid.
+     * Why the targets {@code request} announces aren't legal for {@code ability} of {@code card}, a card in a graveyard,
+     * in exile or in the command zone (CR 601.2c via 602.2b); empty when they are. The targets are a group of permanents
+     * or players, the cards in graveyards it targets ({@link ActivationRequest#targetIds()} with {@link Zone#GRAVEYARD}),
+     * or its one target (a spell on the stack, a permanent, a player). A self-exiling graveyard ability may target its
+     * own card, which is gone once its cost is paid.
      */
-    public void validateCardTargets(GameData gameData, UUID playerId, Card card, ActivatedAbility ability,
-                                    ActivationRequest request) {
+    public Optional<GameText> checkCardTargets(GameData gameData, UUID playerId, Card card, ActivatedAbility ability,
+                                               ActivationRequest request) {
         List<CardEffect> effects = ability.getEffects();
         if (AbilityStackEntryFactory.announcesTargetGroup(ability)) {
-            targetLegalityService.validateMultiTargetAbility(gameData, playerId, ability, request.targetIds(), card,
+            return targetLegalityService.checkMultiTargetAbility(gameData, playerId, ability, request.targetIds(), card,
                     request.x(), effects);
-        } else if (request.targetZone() == Zone.GRAVEYARD) {
-            targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, effects,
-                    request.targetIds(), card.getId(), null, ability.getGainLink());
-        } else {
-            if (ability.targetsSpellOnStack(null)) {
-                targetLegalityService.validateSpellTargetOnStack(gameData, request.targetId(),
-                        TargetLegalityService.stackTargetFilter(ability.getTargetFilter(), effects), playerId);
-            }
-            targetLegalityService.validateActivatedAbilityTargeting(gameData, playerId, ability, effects,
-                    request.targetId(), null, card, request.x());
         }
+        if (request.targetZone() == Zone.GRAVEYARD) {
+            return targetLegalityService.checkMultiTargetGraveyardAbility(gameData, playerId, effects,
+                    request.targetIds(), card.getId(), null, ability.getGainLink());
+        }
+        if (ability.targetsSpellOnStack(null)) {
+            Optional<GameText> refusal = targetLegalityService.checkSpellTargetOnStack(gameData, request.targetId(),
+                    TargetLegalityService.stackTargetFilter(ability.getTargetFilter(), effects), playerId);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
+        }
+        return targetLegalityService.checkActivatedAbilityTargeting(gameData, playerId, ability, effects,
+                request.targetId(), null, card, request.x());
     }
 
     /**
      * Whether some choice of targets for {@code ability} of {@code card} at {@code source}, a card in a graveyard, in exile or in the
-     * command zone, would pass {@link #validateCardTargets} with the X {@code xValue}: none when it may target nothing
+     * command zone, would pass {@link #checkCardTargets} with the X {@code xValue}: none when it may target nothing
      * (CR 601.2c via 602.2b), else one of its legal targets for a single target, or at least its minimum number of
      * legal targets for a group or cards in graveyards. An estimate made before anything is announced; the activation
      * checks the targets it is given.
@@ -339,7 +349,7 @@ public class ActivationTargets {
     public boolean cardTargetsExist(GameData gameData, UUID playerId, ActivationSource source, Card card,
                                     ActivatedAbility ability, int xValue) {
         ActivationRequest.Builder untargeted = ActivationRequest.from(source).xValue(xValue);
-        if (acceptsTargets(gameData, playerId, card, ability, untargeted.build())) {
+        if (checkCardTargets(gameData, playerId, card, ability, untargeted.build()).isEmpty()) {
             return true;
         }
         ValidTargetsResponse valid = validTargetService.computeValidTargetsForAbility(
@@ -356,17 +366,7 @@ public class ActivationTargets {
             return !candidates.isEmpty() && candidates.size() >= valid.minTargets();
         }
         return candidates.stream().anyMatch(candidate ->
-                acceptsTargets(gameData, playerId, card, ability, untargeted.targetId(candidate).build()));
-    }
-
-    private boolean acceptsTargets(GameData gameData, UUID playerId, Card card, ActivatedAbility ability,
-                                   ActivationRequest request) {
-        try {
-            validateCardTargets(gameData, playerId, card, ability, request);
-            return true;
-        } catch (IllegalStateException | IllegalArgumentException e) {
-            return false;
-        }
+                checkCardTargets(gameData, playerId, card, ability, untargeted.targetId(candidate).build()).isEmpty());
     }
 
     /**
@@ -380,26 +380,29 @@ public class ActivationTargets {
                                     ActivationRequest request) {
         List<CardEffect> effects = ability.getEffects();
         if (request.targetZone() == Zone.GRAVEYARD) {
-            targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, effects,
+            GameActionException.throwIfPresent(
+                    targetLegalityService.checkMultiTargetGraveyardAbility(gameData, playerId, effects,
                     request.targetIds(), card.getId(), request.x(), ability.getMultiTargetConstraint(),
-                    ability.getGainLink());
+                    ability.getGainLink()));
             return;
         }
         if (!request.targetIds().isEmpty()) {
-            targetLegalityService.validateMultiTargetAbility(gameData, playerId, ability, request.targetIds(), card,
-                    request.x(), effects);
+            GameActionException.throwIfPresent(
+                    targetLegalityService.checkMultiTargetAbility(gameData, playerId, ability, request.targetIds(), card,
+                    request.x(), effects));
         } else if (ability.isExactXTargets()) {
-            targetLegalityService.validateMultiTargetAbility(gameData, playerId, ability,
-                    request.targetId() != null ? List.of(request.targetId()) : List.of(), card, request.x(), effects);
+            GameActionException.throwIfPresent(targetLegalityService.checkMultiTargetAbility(gameData, playerId, ability,
+                    request.targetId() != null ? List.of(request.targetId()) : List.of(), card, request.x(), effects));
         } else {
-            targetLegalityService.validateActivatedAbilityTargeting(gameData, playerId, ability, effects,
-                    request.targetId(), null, card, request.x());
+            GameActionException.throwIfPresent(
+                    targetLegalityService.checkActivatedAbilityTargeting(gameData, playerId, ability, effects,
+                    request.targetId(), null, card, request.x()));
         }
         // "Counter target spell or ability" (Nimble Obstructionist's cycling) with no target announced is the legal
         // choice of none for an ability that may target nothing (CR 601.2c).
         if (ability.isNeedsSpellTarget() && request.targetId() != null) {
-            targetLegalityService.validateSpellTargetOnStack(gameData, request.targetId(),
-                    TargetLegalityService.stackTargetFilter(ability.getTargetFilter(), effects), playerId);
+            GameActionException.throwIfPresent(targetLegalityService.checkSpellTargetOnStack(gameData, request.targetId(),
+                    TargetLegalityService.stackTargetFilter(ability.getTargetFilter(), effects), playerId));
         }
     }
 
@@ -433,8 +436,9 @@ public class ActivationTargets {
             if (assignment.getValue() == null || assignment.getValue() <= 0) {
                 throw new IllegalStateException("Each prevention assignment must be positive");
             }
-            targetLegalityService.validateActivatedAbilityTargeting(gameData, playerId, ability, abilityEffects,
-                    assignment.getKey(), null, sourcePermanent.getCard(), xValue);
+            GameActionException.throwIfPresent(
+                    targetLegalityService.checkActivatedAbilityTargeting(gameData, playerId, ability, abilityEffects,
+                    assignment.getKey(), null, sourcePermanent.getCard(), xValue));
         }
     }
 
@@ -519,8 +523,9 @@ public class ActivationTargets {
                     throw new IllegalStateException("Each counter assignment must be positive");
                 }
                 assignedAmount += assignment.getValue();
-                targetLegalityService.validateActivatedAbilityTargeting(gameData, playerId, ability,
-                        List.of(distribution), assignment.getKey(), null, sourcePermanent.getCard(), xValue);
+                GameActionException.throwIfPresent(
+                        targetLegalityService.checkActivatedAbilityTargeting(gameData, playerId, ability,
+                        List.of(distribution), assignment.getKey(), null, sourcePermanent.getCard(), xValue));
             }
             if (!deferAmountValidation && !(division.isEmpty() && distribution.allowsNoTargets())
                     && (distribution.allowsPartialDistribution()
@@ -558,9 +563,9 @@ public class ActivationTargets {
             if (assignment.getValue() == null || assignment.getValue() <= 0) {
                 throw new IllegalStateException("Each damage assignment must be positive");
             }
-            targetLegalityService.validateActivatedAbilityTargeting(
+            GameActionException.throwIfPresent(targetLegalityService.checkActivatedAbilityTargeting(
                     gameData, playerId, ability, List.of(dividedDamage), assignment.getKey(), null,
-                    sourcePermanent.getCard(), xValue);
+                    sourcePermanent.getCard(), xValue));
         }
     }
 }

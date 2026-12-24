@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect;
 
-import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EffectResolution;
@@ -75,19 +74,17 @@ public class TargetValidationService {
             // it as the escape hatch for logic the spec cannot express.
             TargetSpec spec = effectToValidate.targetSpec();
             TargetValidator validator = registry.getValidator(effectToValidate);
-            try {
-                boolean spellTargetPath = context.targetZone() == Zone.STACK
-                        && EffectResolution.targetsSpellOnStack(effectToValidate);
-                if (spec.targetPredicate() != null && !spellTargetPath) {
-                    validateSpec(context, spec, effectToValidate);
-                }
-                if (validator != null) {
-                    validator.validate(context, effectToValidate);
-                }
-            } catch (GameActionException e) {
-                return Optional.of(e.text());
-            } catch (IllegalStateException e) {
-                return Optional.of(GameText.plain(e.getMessage()));
+            boolean spellTargetPath = context.targetZone() == Zone.STACK
+                    && EffectResolution.targetsSpellOnStack(effectToValidate);
+            Optional<GameText> refusal = Optional.empty();
+            if (spec.targetPredicate() != null && !spellTargetPath) {
+                refusal = checkSpec(context, spec, effectToValidate);
+            }
+            if (refusal.isEmpty() && validator != null) {
+                refusal = validator.validate(context, effectToValidate);
+            }
+            if (refusal.isPresent()) {
+                return refusal;
             }
         }
         return Optional.empty();
@@ -157,7 +154,7 @@ public class TargetValidationService {
         return null;
     }
 
-    private void validateSpec(TargetValidationContext ctx, TargetSpec spec, CardEffect effect) {
+    private Optional<GameText> checkSpec(TargetValidationContext ctx, TargetSpec spec, CardEffect effect) {
         TargetPredicate predicate = spec.targetPredicate();
 
         boolean graveyardTarget = predicate.admits(TargetPredicate.Kind.GRAVEYARD_CARD)
@@ -166,41 +163,43 @@ public class TargetValidationService {
                 && ((effect instanceof ReturnCardFromGraveyardEffect returnEffect && returnEffect.upTo())
                 || (effect instanceof ExileCardsEffect exileEffect && exileEffect.allowZeroTargets()));
         if (omittedOptionalGraveyardTarget) {
-            return;
+            return Optional.empty();
         }
         if (graveyardTarget
                 && !gameQueryService.canGraveyardCardsBeTargeted(ctx.gameData())) {
-            throw new IllegalStateException("Cards in graveyards can't be the targets of spells or abilities");
+            return Optional.of(GameText.plain("Cards in graveyards can't be the targets of spells or abilities"));
         }
         if (graveyardTarget) {
-            validateGraveyardTarget(ctx, predicate);
-            return;
+            return checkGraveyardTarget(ctx, predicate);
         }
 
         boolean exiledCardTarget = predicate.admits(TargetPredicate.Kind.EXILED_CARD)
                 && ctx.targetZone() == Zone.EXILE;
         if (exiledCardTarget) {
-            requireTarget(ctx);
+            Optional<GameText> refusal = checkTargetChosen(ctx);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
             var exiled = ctx.gameData().findExiledCard(ctx.targetId());
             if (exiled == null || exiled.faceDown()) {
-                throw new IllegalStateException("Target card not found in exile");
+                return Optional.of(GameText.plain("Target card not found in exile"));
             }
             TargetPredicate.ExiledCards restriction = (TargetPredicate.ExiledCards)
                     predicate.leaf(TargetPredicate.Kind.EXILED_CARD).orElseThrow();
             if (!restriction.inAnte() && ctx.gameData().antedCardIds.contains(ctx.targetId())) {
-                throw new IllegalStateException("Target card not found in exile");
+                return Optional.of(GameText.plain("Target card not found in exile"));
             }
             if (restriction.exiledWithSource()) {
                 UUID sourceId = sourcePermanentId(ctx);
                 if (sourceId == null || !exiled.exiledWithUnderScope(sourceId,
                         LinkedCopyScope.readingScope(restriction.linkedScope(), ctx.sourceCard()))) {
-                    throw new IllegalStateException("Target card is not exiled with this permanent");
+                    return Optional.of(GameText.plain("Target card is not exiled with this permanent"));
                 }
             }
             boolean ownCard = Objects.equals(exiled.ownerId(), ctx.sourceControllerId());
             if (restriction.owner() == com.github.laxika.magicalvibes.model.filter.PlayerRelation.SELF && !ownCard
                     || restriction.owner() == com.github.laxika.magicalvibes.model.filter.PlayerRelation.OPPONENT && ownCard) {
-                throw new IllegalStateException("Target card doesn't have the required owner");
+                return Optional.of(GameText.plain("Target card doesn't have the required owner"));
             }
             UUID sourceCardId = ctx.sourceCard() == null ? null : ctx.sourceCard().getId();
             CardPredicate bound = PredicateEvaluationService.bindCardsThisWay(
@@ -209,15 +208,18 @@ public class TargetValidationService {
             if (!predicateEvaluationService.matchesCardPredicate(exiled.card(), bound, sourceCardId, ctx.gameData(),
                     exiled.ownerId(), ctx.sourcePermanentId(), ctx.sourcePowerAtTrigger(), ctx.xValue(),
                     ctx.sourcePermanentSnapshot(), null, ctx.gainLink())) {
-                throw new IllegalStateException("Target card does not match the required predicate ("
-                        + CardPredicateUtils.describeFilter(restriction.inner()) + ")");
+                return Optional.of(GameText.plain("Target card does not match the required predicate ("
+                        + CardPredicateUtils.describeFilter(restriction.inner()) + ")"));
             }
-            return;
+            return Optional.empty();
         }
 
         boolean handCardTarget = predicate.admits(TargetPredicate.Kind.HAND_CARD);
         if (handCardTarget) {
-            requireTarget(ctx);
+            Optional<GameText> refusal = checkTargetChosen(ctx);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
             UUID controllerId = ctx.sourceControllerId();
             Card target = controllerId == null ? null : gameDataHandCard(ctx, controllerId, ctx.targetId());
             if (target != null) {
@@ -228,43 +230,48 @@ public class TargetValidationService {
                         target, restriction.inner(), sourceCardId, ctx.gameData(), controllerId,
                         ctx.sourcePermanentId(), ctx.sourcePowerAtTrigger(), ctx.xValue(),
                         ctx.sourcePermanentSnapshot(), null, ctx.gainLink())) {
-                    throw new IllegalStateException("Target card does not match the required predicate");
+                    return Optional.of(GameText.plain("Target card does not match the required predicate"));
                 }
                 if (!predicate.admits(TargetPredicate.Kind.PERMANENT)
                         && !predicate.admits(TargetPredicate.Kind.PLAYER)) {
-                    return;
+                    return Optional.empty();
                 }
             } else if (!predicate.admits(TargetPredicate.Kind.PERMANENT)
                     && !predicate.admits(TargetPredicate.Kind.PLAYER)) {
-                throw new IllegalStateException("Target card is not in its controller's hand");
+                return Optional.of(GameText.plain("Target card is not in its controller's hand"));
             }
         }
 
         PermanentPredicate restriction = predicate.permanentRestriction().orElse(null);
         if (restriction != null && demandsPermanentTarget(predicate, restriction, effect)) {
-            requireTarget(ctx);
+            Optional<GameText> refusal = checkTargetChosen(ctx);
+            if (refusal.isPresent()) {
+                return refusal;
+            }
             boolean playerTarget = predicate.admits(TargetPredicate.Kind.PLAYER)
                     && ctx.gameData().playerIds.contains(ctx.targetId());
             if (!playerTarget) {
-                requireBattlefieldTarget(ctx);
+                refusal = checkBattlefieldTarget(ctx);
+                if (refusal.isPresent()) {
+                    return refusal;
+                }
             }
         }
 
-        Permanent target = ctx.targetId() == null
-                ? null
-                : gameQueryService.findPermanentById(ctx.gameData(), ctx.targetId());
+        Permanent target = findBattlefieldTarget(ctx);
         if (target == null) {
-            return;
+            return Optional.empty();
         }
         if (!predicate.admits(TargetPredicate.Kind.PERMANENT)) {
-            throw new IllegalStateException("Target must be a player");
+            return Optional.of(GameText.plain("Target must be a player"));
         }
         if (restriction != null) {
             FilterContext filterContext = sourceFilterContext(ctx);
             if (!predicateEvaluationService.matchesPermanentPredicate(target, restriction, filterContext)) {
-                throw new IllegalStateException(rejectionMessage(predicate, restriction, target, filterContext));
+                return Optional.of(GameText.plain(rejectionMessage(predicate, restriction, target, filterContext)));
             }
         }
+        return Optional.empty();
     }
 
     private Card gameDataHandCard(TargetValidationContext ctx, UUID controllerId, UUID targetId) {
@@ -274,20 +281,23 @@ public class TargetValidationService {
                 .orElse(null);
     }
 
-    private void validateGraveyardTarget(TargetValidationContext ctx, TargetPredicate predicate) {
-        requireTarget(ctx);
+    private Optional<GameText> checkGraveyardTarget(TargetValidationContext ctx, TargetPredicate predicate) {
+        Optional<GameText> refusal = checkTargetChosen(ctx);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
         if (ctx.targetZone() != Zone.GRAVEYARD) {
-            throw new IllegalStateException("Ability requires a graveyard target");
+            return Optional.of(GameText.plain("Ability requires a graveyard target"));
         }
         Card target = gameQueryService.findCardInGraveyardById(ctx.gameData(), ctx.targetId());
         if (target == null) {
-            throw new IllegalStateException("Target card not found in any graveyard");
+            return Optional.of(GameText.plain("Target card not found in any graveyard"));
         }
         UUID controllerId = ctx.sourceControllerId() != null
                 ? ctx.sourceControllerId() : findSourcePermanentController(ctx);
         if (gameQueryService.isLandCardTargetRestricted(ctx.gameData(), target, controllerId)) {
-            throw new IllegalStateException(
-                    "Land cards in graveyards can't be the targets of spells or abilities opponents control");
+            return Optional.of(GameText.plain(
+                    "Land cards in graveyards can't be the targets of spells or abilities opponents control"));
         }
 
         TargetPredicate.GraveyardCards restriction = (TargetPredicate.GraveyardCards)
@@ -297,9 +307,9 @@ public class TargetValidationService {
         if (controllerId != null && graveyardOwnerId != null
                 && !restriction.scope().graveyardOwners(
                         ctx.gameData().orderedPlayerIds, controllerId).contains(graveyardOwnerId)) {
-            throw new IllegalStateException("Target card is not in an allowed graveyard"
+            return Optional.of(GameText.plain("Target card is not in an allowed graveyard"
                     + (restriction.scope() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD
-                    ? " (your graveyard only)" : ""));
+                    ? " (your graveyard only)" : "")));
         }
         UUID sourceCardId = ctx.sourceCard() == null ? null : ctx.sourceCard().getId();
         if (ctx.sourceCard() != null && ctx.sourceCard().getTargetGroups().size() == 1
@@ -308,17 +318,18 @@ public class TargetValidationService {
                 sourceCardId, ctx.gameData(), graveyardOwnerId, ctx.sourcePermanentId(),
                 ctx.sourcePowerAtTrigger(), ctx.xValue(), ctx.sourcePermanentSnapshot(), ctx.eventValue(),
                 ctx.gainLink())) {
-            throw new IllegalStateException("Target card no longer matches the required predicate");
+            return Optional.of(GameText.plain("Target card no longer matches the required predicate"));
         }
         if (!predicateEvaluationService.matchesCardPredicate(
                 target, restriction.inner(), sourceCardId, ctx.gameData(), graveyardOwnerId,
                 ctx.sourcePermanentId(), ctx.sourcePowerAtTrigger(), ctx.xValue(), ctx.sourcePermanentSnapshot(),
                 ctx.eventValue(), ctx.gainLink())) {
             String description = CardPredicateUtils.describeFilter(restriction.inner());
-            throw new IllegalStateException(description.equals("card")
+            return Optional.of(GameText.plain(description.equals("card")
                     ? "Target card does not match the required predicate"
-                    : "Target card must be a " + description);
+                    : "Target card must be a " + description));
         }
+        return Optional.empty();
     }
 
     /**
@@ -437,39 +448,45 @@ public class TargetValidationService {
         return filterContext.withXValue(ctx.xValue()).withEventValue(ctx.eventValue()).withGainLink(ctx.gainLink());
     }
 
-    public void validateEffectTargets(List<CardEffect> effects, TargetValidationContext context) {
-        checkEffectTargets(effects, context)
-                .ifPresent(reason -> { throw new GameActionException(reason); });
-    }
-
-    public void requireTarget(TargetValidationContext ctx) {
+    public Optional<GameText> checkTargetChosen(TargetValidationContext ctx) {
         if (ctx.targetId() == null) {
-            throw new IllegalStateException("Ability requires a target");
+            return Optional.of(GameText.plain("Ability requires a target"));
         }
+        return Optional.empty();
     }
 
-    public Permanent requireBattlefieldTarget(TargetValidationContext ctx) {
-        requireTarget(ctx);
-        Permanent target = gameQueryService.findPermanentById(ctx.gameData(), ctx.targetId());
-        if (target == null) {
-            throw new IllegalStateException("Invalid target permanent");
-        }
-        return target;
+    /** The chosen target as a permanent on the battlefield, or {@code null} when it is none. */
+    public Permanent findBattlefieldTarget(TargetValidationContext ctx) {
+        return ctx.targetId() == null ? null : gameQueryService.findPermanentById(ctx.gameData(), ctx.targetId());
     }
 
-    public void requireCreature(TargetValidationContext ctx, Permanent target) {
-        if (!gameQueryService.isCreature(ctx.gameData(), target)) {
-            throw new IllegalStateException("Target must be a creature");
+    public Optional<GameText> checkBattlefieldTarget(TargetValidationContext ctx) {
+        Optional<GameText> refusal = checkTargetChosen(ctx);
+        if (refusal.isPresent()) {
+            return refusal;
         }
+        if (findBattlefieldTarget(ctx) == null) {
+            return Optional.of(GameText.plain("Invalid target permanent"));
+        }
+        return Optional.empty();
     }
 
-    public void requireTargetPlayer(TargetValidationContext ctx) {
+    public Optional<GameText> checkCreatureTarget(TargetValidationContext ctx) {
+        Optional<GameText> refusal = checkBattlefieldTarget(ctx);
+        if (refusal.isEmpty() && !gameQueryService.isCreature(ctx.gameData(), findBattlefieldTarget(ctx))) {
+            return Optional.of(GameText.plain("Target must be a creature"));
+        }
+        return refusal;
+    }
+
+    public Optional<GameText> checkTargetPlayer(TargetValidationContext ctx) {
         if (ctx.targetId() == null) {
-            throw new IllegalStateException("Ability requires a target player");
+            return Optional.of(GameText.plain("Ability requires a target player"));
         }
         if (!ctx.gameData().playerIds.contains(ctx.targetId())) {
-            throw new IllegalStateException("Target must be a player");
+            return Optional.of(GameText.plain("Target must be a player"));
         }
+        return Optional.empty();
     }
 
     public UUID findSourcePermanentId(TargetValidationContext ctx) {

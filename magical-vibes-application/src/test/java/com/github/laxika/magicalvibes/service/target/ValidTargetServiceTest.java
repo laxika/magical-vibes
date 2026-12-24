@@ -56,6 +56,7 @@ import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
@@ -336,7 +337,7 @@ class ValidTargetServiceTest {
             Permanent perm = new Permanent(creatureCard);
 
             when(predicateEvaluationService.checkTargetFilter(eq(filter), eq(perm), any(FilterContext.class)))
-                    .thenReturn(Optional.of("invalid target"));
+                    .thenReturn(Optional.of(GameText.plain("invalid target")));
 
             boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm,
                     targetabilityService.spell(gameData, spell, player1Id));
@@ -768,7 +769,7 @@ class ValidTargetServiceTest {
             Permanent enchantment = addEnchantmentToBattlefield(player2Id);
 
             lenient().when(predicateEvaluationService.checkTargetFilter(eq(mode0Filter), eq(enchantment), any(FilterContext.class)))
-                    .thenReturn(Optional.of("not a creature"));
+                    .thenReturn(Optional.of(GameText.plain("not a creature")));
 
             ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
                     gameData, spell, player1Id, List.of(), 0);
@@ -786,7 +787,7 @@ class ValidTargetServiceTest {
             Permanent enchantment = addEnchantmentToBattlefield(player2Id);
             lenient().when(predicateEvaluationService.checkTargetFilter(
                             eq(mode0Filter), eq(enchantment), any(FilterContext.class)))
-                    .thenReturn(Optional.of("not a creature"));
+                    .thenReturn(Optional.of(GameText.plain("not a creature")));
 
             ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
                     gameData, spell, player1Id, List.of(), 0);
@@ -804,7 +805,7 @@ class ValidTargetServiceTest {
             Permanent enchantment = addEnchantmentToBattlefield(player2Id);
 
             lenient().when(predicateEvaluationService.checkTargetFilter(eq(mode1Filter), eq(creature), any(FilterContext.class)))
-                    .thenReturn(Optional.of("not an enchantment"));
+                    .thenReturn(Optional.of(GameText.plain("not an enchantment")));
 
             ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
                     gameData, spell, player1Id, List.of(), 1);
@@ -973,7 +974,7 @@ class ValidTargetServiceTest {
             Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
             lenient().when(predicateEvaluationService.checkTargetFilter(any(), eq(creature), argThat(context -> context == null
                             || !Integer.valueOf(2).equals(context.xValue()))))
-                    .thenReturn(Optional.of("power too high"));
+                    .thenReturn(Optional.of(GameText.plain("power too high")));
 
             assertThat(validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0,
                     List.of(), 2).allTargetIds()).containsExactly(creature.getId());

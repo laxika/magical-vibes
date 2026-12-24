@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -25,6 +26,7 @@ import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -81,8 +83,9 @@ final class DeclaredEtbTargets {
         if (card != null && targetId == null && listed.size() > 1 && auraWithEtbTargetGroup(card)) {
             // An Aura's enchant target is its spell's own target; the rest belong to its ETB ability.
             List<UUID> etbTargets = List.copyOf(listed.subList(1, listed.size()));
-            targetLegalityService.validateSpellTargetGroup(gameData, card, 1, etbTargets, player.getId(),
-                    xValue, kicked);
+            GameActionException.throwIfPresent(
+                    targetLegalityService.checkSpellTargetGroup(gameData, card, 1, etbTargets, player.getId(),
+                    xValue, kicked));
             return new CastTargets(listed.getFirst(), List.of(), etbTargets);
         }
         if (card == null || targetId == null && targetIds == null
@@ -100,8 +103,9 @@ final class DeclaredEtbTargets {
                     && (card.getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_OPPONENT_IF_ABLE
                     || card.getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE)) {
                 // Declaring no targets is only legal when each player's constraint has nothing to target.
-                targetLegalityService.validateMultiSpellTargets(gameData, card, List.of(), player.getId(), xValue,
-                        kicked);
+                GameActionException.throwIfPresent(
+                        targetLegalityService.checkMultiSpellTargets(gameData, card, List.of(), player.getId(), xValue,
+                        kicked));
             }
             return new CastTargets(null, List.of(), List.of());
         }
@@ -113,26 +117,31 @@ final class DeclaredEtbTargets {
             // trigger), so only the ETB ability's groups are checked against the declared targets.
             int offset = 0;
             for (TargetGroup group : etbGroups) {
-                targetLegalityService.validateSpellTargetGroup(gameData, card, group.getIndex(),
-                        etbTargets.subList(offset, offset + group.getMaxTargets()), player.getId(), xValue, kicked);
+                GameActionException.throwIfPresent(
+                        targetLegalityService.checkSpellTargetGroup(gameData, card, group.getIndex(),
+                        etbTargets.subList(offset, offset + group.getMaxTargets()), player.getId(), xValue, kicked));
                 offset += group.getMaxTargets();
             }
         } else if (!listed.isEmpty() && card.getMaxTargets() > 0) {
-            targetLegalityService.validateMultiSpellTargets(gameData, card, etbTargets, player.getId(), xValue, kicked);
+            GameActionException.throwIfPresent(
+                    targetLegalityService.checkMultiSpellTargets(gameData, card, etbTargets, player.getId(), xValue, kicked));
             validateEtbPermanentsTargetable(card, etbTargets, player.getId());
         } else if (modalEtbOption(card, xValue) != null) {
             // The mode is chosen as the spell is cast (xValue), so the target is checked against it.
             ChooseOneEffect.ChooseOneOption option = modalEtbOption(card, xValue);
             for (UUID etbTarget : etbTargets) {
-                targetLegalityService.validateEffectTargetInZone(gameData, card, option.effects(),
-                        etbTarget, Zone.BATTLEFIELD, xValue, player.getId());
-                targetLegalityService.validatePermanentTargetFilter(gameData, option.targetFilter(), card,
-                        etbTarget, player.getId());
+                GameActionException.throwIfPresent(
+                        targetLegalityService.checkEffectTargetInZone(gameData, card, option.effects(),
+                        etbTarget, Zone.BATTLEFIELD, xValue, player.getId()));
+                GameActionException.throwIfPresent(
+                        targetLegalityService.checkPermanentTargetFilter(gameData, option.targetFilter(), card,
+                        etbTarget, player.getId()));
             }
         } else {
             for (UUID etbTarget : etbTargets) {
-                targetLegalityService.validateSpellTargeting(gameData, card, etbTarget, null, player.getId(),
-                        true, xValue, kicked);
+                GameActionException.throwIfPresent(
+                        targetLegalityService.checkSpellTargeting(gameData, card, etbTarget, null, player.getId(),
+                        true, xValue, kicked));
                 validateAgainstEtbEffects(card, etbTarget, player.getId(), xValue);
             }
         }
@@ -170,24 +179,21 @@ final class DeclaredEtbTargets {
         if (!onBattlefield && !gameData.playerIds.contains(target)) {
             return;
         }
-        IllegalStateException firstRejection = null;
+        Optional<GameText> firstRefusal = Optional.empty();
         for (CardEffect effect : card.getOwnEntryEffects()) {
             if (effect.targetSpec().targetPredicate() == null) {
                 continue;
             }
-            try {
-                targetLegalityService.validateEffectTargetInZone(gameData, card, List.of(effect), target,
-                        Zone.BATTLEFIELD, xValue, controllerId);
+            Optional<GameText> refusal = targetLegalityService.checkEffectTargetInZone(gameData, card, List.of(effect),
+                    target, Zone.BATTLEFIELD, xValue, controllerId);
+            if (refusal.isEmpty()) {
                 return;
-            } catch (IllegalStateException rejection) {
-                if (firstRejection == null) {
-                    firstRejection = rejection;
-                }
+            }
+            if (firstRefusal.isEmpty()) {
+                firstRefusal = refusal;
             }
         }
-        if (firstRejection != null) {
-            throw firstRejection;
-        }
+        GameActionException.throwIfPresent(firstRefusal);
     }
 
     /** The ETB mode a modal enters-the-battlefield ability picks at cast time via {@code mode}, or null. */

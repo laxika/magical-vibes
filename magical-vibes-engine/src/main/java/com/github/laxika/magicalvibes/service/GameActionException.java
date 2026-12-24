@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service;
 import com.github.laxika.magicalvibes.model.text.GameText;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -22,6 +23,13 @@ public class GameActionException extends IllegalStateException {
     public GameActionException(GameText text) {
         super(Objects.requireNonNull(text).renderPublic());
         this.text = text;
+    }
+
+    /** Refuses the action a rule gives a {@code reason} against; does nothing when it is empty, the action being legal. */
+    public static void throwIfPresent(Optional<GameText> reason) {
+        reason.ifPresent(text -> {
+            throw new GameActionException(text);
+        });
     }
 
     /** The reason, with its references. */

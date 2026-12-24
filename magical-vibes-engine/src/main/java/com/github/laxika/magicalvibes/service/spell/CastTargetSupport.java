@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyar
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -26,6 +27,7 @@ import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -423,26 +425,25 @@ public class CastTargetSupport {
 
         List<UUID> legal = new ArrayList<>();
         for (UUID candidate : candidates) {
-            try {
-                if (gameQueryService.findCardInGraveyardById(gameData, candidate) != null) {
-                    if (!preparedTargetTypes.contains(TargetType.GRAVEYARD)) {
-                        continue;
-                    }
-                    targetLegalityService.validateEffectTargetInZone(
-                            gameData, card, spellEffects, candidate, Zone.GRAVEYARD, xValue, controllerId);
-                } else if (gameQueryService.findCardInExileById(gameData, candidate) != null) {
-                    if (!preparedTargetTypes.contains(TargetType.EXILE)) {
-                        continue;
-                    }
-                    targetLegalityService.validateEffectTargetInZone(
-                            gameData, card, spellEffects, candidate, Zone.EXILE, xValue, controllerId);
-                } else {
-                    targetLegalityService.validateSpellTargeting(
-                            gameData, card, spellEffects, candidate, null, controllerId, true, xValue);
+            Optional<GameText> refusal;
+            if (gameQueryService.findCardInGraveyardById(gameData, candidate) != null) {
+                if (!preparedTargetTypes.contains(TargetType.GRAVEYARD)) {
+                    continue;
                 }
+                refusal = targetLegalityService.checkEffectTargetInZone(
+                        gameData, card, spellEffects, candidate, Zone.GRAVEYARD, xValue, controllerId);
+            } else if (gameQueryService.findCardInExileById(gameData, candidate) != null) {
+                if (!preparedTargetTypes.contains(TargetType.EXILE)) {
+                    continue;
+                }
+                refusal = targetLegalityService.checkEffectTargetInZone(
+                        gameData, card, spellEffects, candidate, Zone.EXILE, xValue, controllerId);
+            } else {
+                refusal = targetLegalityService.checkSpellTargeting(
+                        gameData, card, spellEffects, candidate, null, controllerId, true, xValue);
+            }
+            if (refusal.isEmpty()) {
                 legal.add(candidate);
-            } catch (IllegalStateException ignored) {
-                // This candidate does not satisfy the selected mode's target declaration.
             }
         }
         return legal;

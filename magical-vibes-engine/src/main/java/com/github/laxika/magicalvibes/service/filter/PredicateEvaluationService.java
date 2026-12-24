@@ -556,6 +556,7 @@ import java.util.regex.Pattern;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
+import com.github.laxika.magicalvibes.model.text.GameText;
 
 /**
  * The single evaluation point for the predicate and target-filter hierarchies
@@ -6000,46 +6001,14 @@ public class PredicateEvaluationService {
         return true;
     }
 
-    /**
-     * Validates that the target permanent passes the given filter.
-     * Returns the filter's error message if it does not.
-     */
-    public Optional<String> checkTargetFilter(TargetFilter filter, Permanent target) {
-        return checkTargetFilter(filter, target, FilterContext.empty());
-    }
-
-    public Optional<String> checkTargetFilter(TargetFilter filter,
-                                              Permanent target,
-                                              FilterContext filterContext) {
+    /** Why {@code target} doesn't pass {@code filter} (the filter's own message); empty when it does. */
+    public Optional<GameText> checkTargetFilter(TargetFilter filter,
+                                                Permanent target,
+                                                FilterContext filterContext) {
         if (!matchesSingleFilter(filter, target, filterContext)) {
-            return Optional.of(getFilterErrorMessage(filter));
+            return Optional.of(GameText.plain(getFilterErrorMessage(filter)));
         }
         return Optional.empty();
-    }
-
-    public void validateTargetFilter(TargetFilter filter, Permanent target) {
-        checkTargetFilter(filter, target).ifPresent(reason -> { throw new IllegalStateException(reason); });
-    }
-
-    /**
-     * Validates that the target permanent passes the given filter, using game data
-     * for source-aware checks. Throws {@link IllegalStateException} if it does not.
-     */
-    public void validateTargetFilter(GameData gameData, TargetFilter filter, Permanent target) {
-        checkTargetFilter(filter, target, FilterContext.of(gameData))
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
-    }
-
-    /**
-     * Validates that the target permanent passes the given filter, using the provided
-     * {@link FilterContext}. Throws {@link IllegalStateException} with the filter's
-     * error message if it does not.
-     */
-    public void validateTargetFilter(TargetFilter filter,
-                                     Permanent target,
-                                     FilterContext filterContext) {
-        checkTargetFilter(filter, target, filterContext)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
     }
 
     /**

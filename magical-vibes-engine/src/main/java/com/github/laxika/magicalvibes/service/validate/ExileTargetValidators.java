@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.AdjustTimeCountersOnTargetEff
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardFromExileToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
@@ -17,6 +18,7 @@ import com.github.laxika.magicalvibes.service.effect.ValidatesTarget;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -33,149 +35,155 @@ public class ExileTargetValidators {
     private final PredicateEvaluationService predicateEvaluationService;
 
     @ValidatesTarget(AdjustChosenCounterOnTargetEffect.class)
-    public void validateAdjustChosenCounterOnTarget(TargetValidationContext ctx,
-                                                     AdjustChosenCounterOnTargetEffect effect) {
+    public Optional<GameText> validateAdjustChosenCounterOnTarget(TargetValidationContext ctx,
+                                                                   AdjustChosenCounterOnTargetEffect effect) {
         if (ctx.targetZone() != Zone.EXILE) {
-            return;
+            return Optional.empty();
         }
         if (ctx.targetId() == null) {
-            throw new IllegalStateException("Effect requires a target card");
+            return Optional.of(GameText.plain("Effect requires a target card"));
         }
         ExiledCardEntry exiled = ctx.gameData().findExiledCard(ctx.targetId());
         if (exiled == null || exiled.faceDown()) {
-            throw new IllegalStateException("Target card must be face up in exile");
+            return Optional.of(GameText.plain("Target card must be face up in exile"));
         }
         if (!com.github.laxika.magicalvibes.service.effect.normalfx.RemoveTimeCounterFromExiledCardEffectHandler
                 .isSuspended(ctx.gameData(), exiled)) {
-            throw new IllegalStateException("Target card must be suspended");
+            return Optional.of(GameText.plain("Target card must be suspended"));
         }
         if (effect.suspendedCardOwnedOnly()) {
             UUID controllerId = ctx.sourceControllerId() != null
                     ? ctx.sourceControllerId() : findSourceController(ctx);
             if (controllerId == null || !controllerId.equals(exiled.ownerId())) {
-                throw new IllegalStateException("Target card must be owned by the ability controller");
+                return Optional.of(GameText.plain("Target card must be owned by the ability controller"));
             }
         }
+        return Optional.empty();
     }
 
     @ValidatesTarget(ReturnTargetCardFromExileToHandEffect.class)
-    public void validateReturnTargetCardFromExile(TargetValidationContext ctx, ReturnTargetCardFromExileToHandEffect effect) {
+    public Optional<GameText> validateReturnTargetCardFromExile(TargetValidationContext ctx, ReturnTargetCardFromExileToHandEffect effect) {
         if (ctx.targetZone() != Zone.EXILE) {
-            throw new IllegalStateException("Effect requires an exile target");
+            return Optional.of(GameText.plain("Effect requires an exile target"));
         }
         if (ctx.targetId() == null) {
-            throw new IllegalStateException("Effect requires a target card");
+            return Optional.of(GameText.plain("Effect requires a target card"));
         }
         Card exiledCard = gameQueryService.findCardInExileById(ctx.gameData(), ctx.targetId());
         if (exiledCard == null) {
-            throw new IllegalStateException("Target card not found in exile");
+            return Optional.of(GameText.plain("Target card not found in exile"));
         }
         if (effect.ownedOnly() && ctx.sourceControllerId() != null) {
             ExiledCardEntry exiledEntry = ctx.gameData().findExiledCard(ctx.targetId());
             if (exiledEntry == null || !ctx.sourceControllerId().equals(exiledEntry.ownerId())) {
-                throw new IllegalStateException("Target must be an exiled card you own");
+                return Optional.of(GameText.plain("Target must be an exiled card you own"));
             }
         }
         ExiledCardEntry exiled = ctx.gameData().findExiledCard(ctx.targetId());
         if (exiled == null || exiled.faceDown()) {
-            throw new IllegalStateException("Target card must be face up in exile");
+            return Optional.of(GameText.plain("Target card must be face up in exile"));
         }
         if (effect.ownedOnly() && ctx.sourceControllerId() != null
                 && !ctx.gameData().getPlayerExiledCards(ctx.sourceControllerId()).stream()
                 .anyMatch(card -> card.getId().equals(ctx.targetId()))) {
-            throw new IllegalStateException("Target card must be in the controller's exile");
+            return Optional.of(GameText.plain("Target card must be in the controller's exile"));
         }
         if (effect.filter() != null && !predicateEvaluationService.matchesCardPredicate(exiledCard, effect.filter(), null, ctx.gameData())) {
             String label = CardPredicateUtils.describeFilter(effect.filter());
-            throw new IllegalStateException("Target card must be a " + label);
+            return Optional.of(GameText.plain("Target card must be a " + label));
         }
+        return Optional.empty();
     }
 
     @ValidatesTarget(ReturnToHandEffect.class)
-    public void validateReturnToHandTarget(TargetValidationContext ctx, ReturnToHandEffect effect) {
+    public Optional<GameText> validateReturnToHandTarget(TargetValidationContext ctx, ReturnToHandEffect effect) {
         if (!effect.orSuspendedCard()
                 || ctx.targetZone() != Zone.EXILE) {
-            return;
+            return Optional.empty();
         }
         if (ctx.targetId() == null) {
-            throw new IllegalStateException("Effect requires a target card");
+            return Optional.of(GameText.plain("Effect requires a target card"));
         }
         ExiledCardEntry exiled = ctx.gameData().findExiledCard(ctx.targetId());
         if (exiled == null || !com.github.laxika.magicalvibes.service.effect.normalfx.RemoveTimeCounterFromExiledCardEffectHandler
                 .isSuspended(ctx.gameData(), exiled)) {
-            throw new IllegalStateException("Target card must be suspended");
+            return Optional.of(GameText.plain("Target card must be suspended"));
         }
+        return Optional.empty();
     }
 
     @ValidatesTarget(ReturnTargetCardFromGraveyardOrExileToHandEffect.class)
-    public void validateReturnTargetCardFromGraveyardOrExile(
-            TargetValidationContext ctx, ReturnTargetCardFromGraveyardOrExileToHandEffect effect) {
+    public Optional<GameText> validateReturnTargetCardFromGraveyardOrExile(
+                          TargetValidationContext ctx, ReturnTargetCardFromGraveyardOrExileToHandEffect effect) {
         if (ctx.targetZone() == Zone.GRAVEYARD) {
             Card targetCard = gameQueryService.findCardInGraveyardById(ctx.gameData(), ctx.targetId());
             if (targetCard == null) {
-                throw new IllegalStateException("Target card not found in your graveyard");
+                return Optional.of(GameText.plain("Target card not found in your graveyard"));
             }
             if (ctx.sourceControllerId() != null
                     && !ctx.sourceControllerId().equals(gameQueryService.findGraveyardOwnerById(ctx.gameData(), ctx.targetId()))) {
-                throw new IllegalStateException("Target card must be in your graveyard");
+                return Optional.of(GameText.plain("Target card must be in your graveyard"));
             }
             if (!predicateEvaluationService.matchesCardPredicate(targetCard, effect.graveyardFilter(), null, ctx.gameData())) {
-                throw new IllegalStateException("Target card must be a "
-                        + CardPredicateUtils.describeFilter(effect.graveyardFilter()));
+                return Optional.of(GameText.plain("Target card must be a "
+                        + CardPredicateUtils.describeFilter(effect.graveyardFilter())));
             }
-            return;
+            return Optional.empty();
         }
         if (ctx.targetZone() != Zone.EXILE) {
-            throw new IllegalStateException("Effect requires a graveyard or exile target");
+            return Optional.of(GameText.plain("Effect requires a graveyard or exile target"));
         }
         Card exiledCard = gameQueryService.findCardInExileById(ctx.gameData(), ctx.targetId());
         if (exiledCard == null) {
-            throw new IllegalStateException("Target card not found in exile");
+            return Optional.of(GameText.plain("Target card not found in exile"));
         }
         if (effect.exileOwnedOnly() && ctx.sourceControllerId() != null
                 && !ctx.sourceControllerId().equals(gameQueryService.findExileOwnerById(ctx.gameData(), ctx.targetId()))) {
-            throw new IllegalStateException("Target must be an exiled card you own");
+            return Optional.of(GameText.plain("Target must be an exiled card you own"));
         }
         if (!predicateEvaluationService.matchesCardPredicate(exiledCard, effect.exileFilter(), null, ctx.gameData())) {
-            throw new IllegalStateException("Target card must be a "
-                    + CardPredicateUtils.describeFilter(effect.exileFilter()));
+            return Optional.of(GameText.plain("Target card must be a "
+                    + CardPredicateUtils.describeFilter(effect.exileFilter())));
         }
+        return Optional.empty();
     }
 
     @ValidatesTarget(ExchangeTargetAnteCardWithTopOfLibraryEffect.class)
-    public void validateExchangeTargetAnteCard(TargetValidationContext ctx,
-                                               ExchangeTargetAnteCardWithTopOfLibraryEffect effect) {
+    public Optional<GameText> validateExchangeTargetAnteCard(TargetValidationContext ctx,
+                                                             ExchangeTargetAnteCardWithTopOfLibraryEffect effect) {
         if (ctx.targetZone() != Zone.EXILE) {
-            throw new IllegalStateException("Effect requires an ante target");
+            return Optional.of(GameText.plain("Effect requires an ante target"));
         }
         if (ctx.targetId() == null) {
-            throw new IllegalStateException("Effect requires a target card");
+            return Optional.of(GameText.plain("Effect requires a target card"));
         }
         ExiledCardEntry anteEntry = ctx.gameData().findExiledCard(ctx.targetId());
         if (anteEntry == null || !ctx.gameData().antedCardIds.contains(ctx.targetId())) {
-            throw new IllegalStateException("Target card must be in the ante");
+            return Optional.of(GameText.plain("Target card must be in the ante"));
         }
+        return Optional.empty();
     }
 
     @ValidatesTarget(AdjustTimeCountersOnTargetEffect.class)
-    public void validateAdjustTimeCountersOnTarget(TargetValidationContext ctx,
-                                                   AdjustTimeCountersOnTargetEffect effect) {
+    public Optional<GameText> validateAdjustTimeCountersOnTarget(TargetValidationContext ctx,
+                                                                 AdjustTimeCountersOnTargetEffect effect) {
         if (ctx.targetZone() != Zone.EXILE) {
             if (effect.add()) {
                 var target = gameQueryService.findPermanentById(ctx.gameData(), ctx.targetId());
                 if (target == null || target.getCounterCount(com.github.laxika.magicalvibes.model.CounterType.TIME) == 0) {
-                    throw new IllegalStateException("Target permanent must have a time counter");
+                    return Optional.of(GameText.plain("Target permanent must have a time counter"));
                 }
             }
-            return;
+            return Optional.empty();
         }
         if (ctx.targetId() == null) {
-            throw new IllegalStateException("Effect requires a target card");
+            return Optional.of(GameText.plain("Effect requires a target card"));
         }
         ExiledCardEntry exiled = ctx.gameData().findExiledCard(ctx.targetId());
         if (exiled == null || !ctx.gameData().isSuspended(ctx.targetId())) {
-            throw new IllegalStateException("Target card must be suspended");
+            return Optional.of(GameText.plain("Target card must be suspended"));
         }
+        return Optional.empty();
     }
 
     private UUID findSourceController(TargetValidationContext ctx) {

@@ -1996,9 +1996,9 @@ public class SpellCastingService {
             }
             int groupIndex = targetGroupIndexForPosition(attempted, positionIndex);
             UUID targetIdAtPosition = targetIds.get(casterTargetIndex++);
-            targetLegalityService.validateSpellTargetGroup(
+            GameActionException.throwIfPresent(targetLegalityService.checkSpellTargetGroup(
                     gameData, attempted, groupIndex, List.of(targetIdAtPosition),
-                    player.getId(), xValue != null ? xValue : 0, false);
+                    player.getId(), xValue != null ? xValue : 0, false));
             selectedTargets.put(positionIndex, targetIdAtPosition);
         }
 
@@ -3542,8 +3542,8 @@ public class SpellCastingService {
         Map<UUID, Long> graveyardCandidatesBeforeCosts = gameData.playerGraveyards
                 .getOrDefault(playerId, List.of()).stream().collect(java.util.stream.Collectors.toMap(
                         Card::getId, candidate -> gameData.graveyardEntryVersion(candidate.getId())));
-        targetLegalityService.validateGraveyardChoicePowerLimit(
-                gameData, physicalHandCard, targetIds, physicalHandCard.getCastingCostsAndSpellEffects());
+        GameActionException.throwIfPresent(targetLegalityService.checkGraveyardChoicePowerLimit(
+                gameData, physicalHandCard, targetIds, physicalHandCard.getCastingCostsAndSpellEffects()));
         if (casterPool != null && gameQueryService.canSpendManaAsAnyColorToCastCard(
                 gameData, playerId, physicalHandCard)) {
             manaSpendRules.allowForCast(gameData, playerId,
@@ -3817,7 +3817,7 @@ public class SpellCastingService {
                 if (!targetIds.isEmpty()) {
                     throw new IllegalStateException("Mutate requires exactly one target creature");
                 }
-                mutationSupport.validateCastTarget(gameData, card, playerId, targetId);
+                GameActionException.throwIfPresent(mutationSupport.checkCastTarget(gameData, card, playerId, targetId));
             }
         }
         if (mutatesFromGraveyard) {
@@ -3825,7 +3825,7 @@ public class SpellCastingService {
             if (!targetIds.isEmpty()) {
                 throw new IllegalStateException("Mutate requires exactly one target creature");
             }
-            mutationSupport.validateCastTarget(gameData, card, playerId, targetId);
+            GameActionException.throwIfPresent(mutationSupport.checkCastTarget(gameData, card, playerId, targetId));
         }
         if (!paysCardsOwnAlternativeCost && card.getSpellTargetGroups().stream()
                 .anyMatch(group -> card.isTargetGroupOnlyForAlternateCost(group.getIndex()))) {
@@ -4461,24 +4461,24 @@ public class SpellCastingService {
         // Validate spell target (targeting a spell on the stack)
         if (unwrappedNeedsSpellTarget && targetingSpellOnStack) {
             if (variableMixedTargetGroups) {
-                targetLegalityService.validateVariableMixedSpellAndPermanentTargets(
+                GameActionException.throwIfPresent(targetLegalityService.checkVariableMixedSpellAndPermanentTargets(
                         gameData, card,
                         targetIds.subList(0, variableMixedStackTargetCount),
                         targetIds.subList(variableMixedStackTargetCount, targetIds.size()),
-                        playerId, effectiveXValue, kicked, giftPromised);
+                        playerId, effectiveXValue, kicked, giftPromised));
             } else if (multipleSpellTargets) {
-                targetLegalityService.validateMultiSpellTargetsOnStack(
-                        gameData, card, targetIds, playerId, kicked, giftPromised);
+                GameActionException.throwIfPresent(targetLegalityService.checkMultiSpellTargetsOnStack(
+                        gameData, card, targetIds, playerId, kicked, giftPromised));
             } else if (targetId != null || hasRequiredSpellOnStackTargetGroup(card, targetingSpellEffects)) {
                 // An optional spell target ("up to one target creature spell") may be declined.
                 TargetFilter stackTargetFilter = card.getTargetFilter() instanceof StackEntryPredicateTargetFilter
                         ? card.getTargetFilter()
                         : card.getTargetGroups().stream().map(TargetGroup::getFilter)
                         .filter(StackEntryPredicateTargetFilter.class::isInstance).findFirst().orElse(null);
-                targetLegalityService.validateSpellTargetOnStack(
+                GameActionException.throwIfPresent(targetLegalityService.checkSpellTargetOnStack(
                         gameData, targetId,
                         TargetLegalityService.stackTargetFilter(stackTargetFilter, targetingSpellEffects),
-                        playerId, effectiveXValue, kicked, giftPromised);
+                        playerId, effectiveXValue, kicked, giftPromised));
             }
         }
 
@@ -4499,8 +4499,8 @@ public class SpellCastingService {
         boolean hasGraveyardTargetGroup = card.getTargetGroups().stream()
                 .anyMatch(group -> group.getFilter() instanceof GraveyardCardPredicateTargetFilter);
         if (!targetIds.isEmpty() && hasGraveyardTargetGroup) {
-            targetLegalityService.validateGraveyardChoicePowerLimit(
-                    gameData, card, targetIds, targetingSpellEffects);
+            GameActionException.throwIfPresent(targetLegalityService.checkGraveyardChoicePowerLimit(
+                    gameData, card, targetIds, targetingSpellEffects));
         }
         boolean needsSingleGraveyardTargeting = graveyardReturnEffect != null && !hasBoundGraveyardTargetGroup;
 
@@ -4582,8 +4582,8 @@ public class SpellCastingService {
                 if (graveyardOrExileTargetZone == null) {
                     throw new IllegalStateException("Target must be an instant or sorcery in your graveyard or an exiled card with flashback you own");
                 }
-                targetLegalityService.validateEffectTargetInZone(
-                        gameData, card, targetId, graveyardOrExileTargetZone);
+                GameActionException.throwIfPresent(targetLegalityService.checkEffectTargetInZone(
+                        gameData, card, targetId, graveyardOrExileTargetZone));
             } else if (needsExileTargeting && targetIsExiledCard) {
                 if (exileReturnEffect != null && exileReturnEffect.ownedOnly()) {
                     boolean inControllersExile = gameData.getPlayerExiledCards(playerId)
@@ -4593,8 +4593,9 @@ public class SpellCastingService {
                         throw new IllegalStateException("Target must be an exiled card you own");
                     }
                 }
-                targetLegalityService.validateEffectTargetInZone(gameData, card, targetingSpellEffects,
-                        targetId, Zone.EXILE, effectiveXValue, playerId);
+                GameActionException.throwIfPresent(
+                        targetLegalityService.checkEffectTargetInZone(gameData, card, targetingSpellEffects,
+                        targetId, Zone.EXILE, effectiveXValue, playerId));
             } else if (needsSingleGraveyardTargeting) {
                 String filterLabel = CardPredicateUtils.describeFilter(graveyardReturnEffect.filter());
                 if (graveyardReturnEffect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD) {
@@ -4617,11 +4618,12 @@ public class SpellCastingService {
                 if (card.getMaxTargets() > 0) {
                     // Mixed graveyard + permanent targeting: validate only graveyard effects
                     // (use the modal-unwrapped effect list + paid X so MV≤X / MV=X gates fire)
-                    targetLegalityService.validateGraveyardEffectTargetOnly(
-                            gameData, card, graveyardTargetingSource, targetId, effectiveXValue, playerId);
+                    GameActionException.throwIfPresent(targetLegalityService.checkGraveyardEffectTargetOnly(
+                            gameData, card, graveyardTargetingSource, targetId, effectiveXValue, playerId));
                 } else {
-                    targetLegalityService.validateEffectTargetInZone(gameData, card, graveyardTargetingSource,
-                            targetId, Zone.GRAVEYARD, effectiveXValue, playerId);
+                    GameActionException.throwIfPresent(
+                            targetLegalityService.checkEffectTargetInZone(gameData, card, graveyardTargetingSource,
+                            targetId, Zone.GRAVEYARD, effectiveXValue, playerId));
                 }
             } else if (needsGraveyardEffectTargeting && targetIsGraveyardCard) {
                 boolean inControllersGraveyard = gameData.playerGraveyards
@@ -4637,20 +4639,22 @@ public class SpellCastingService {
                 }
                 if (card.getMaxTargets() > 0) {
                     // Mixed graveyard + permanent targeting: validate only graveyard effects
-                    targetLegalityService.validateGraveyardEffectTargetOnly(
-                            gameData, card, graveyardTargetingSource, targetId, effectiveXValue, playerId);
+                    GameActionException.throwIfPresent(targetLegalityService.checkGraveyardEffectTargetOnly(
+                            gameData, card, graveyardTargetingSource, targetId, effectiveXValue, playerId));
                 } else {
-                    targetLegalityService.validateEffectTargetInZone(gameData, card, graveyardTargetingSource,
-                            targetId, Zone.GRAVEYARD, effectiveXValue, playerId);
+                    GameActionException.throwIfPresent(
+                            targetLegalityService.checkEffectTargetInZone(gameData, card, graveyardTargetingSource,
+                            targetId, Zone.GRAVEYARD, effectiveXValue, playerId));
                 }
             } else {
                 validateModalTargetKind(gameData, wasModal, card, filteredSpellEffects, targetId);
                 int primaryTargetPosition = mixedSpellAndPermanentTargets ? 0 : targetIds.size();
                 List<CardEffect> primaryTargetEffects = effectsForTargetPosition(
                         card, targetingSpellEffects, primaryTargetPosition);
-                targetLegalityService.validateSpellTargeting(gameData, card, primaryTargetEffects,
+                GameActionException.throwIfPresent(
+                        targetLegalityService.checkSpellTargeting(gameData, card, primaryTargetEffects,
                         targetId, null, playerId, unwrappedNeedsTarget, effectiveXValue, kicked,
-                        giftPromised, choices.teamworkCostPaid());
+                        giftPromised, choices.teamworkCostPaid()));
             }
         } else if (!castingFaceDown && unwrappedNeedsTarget && needsGraveyardOrExileTargeting) {
             throw new IllegalStateException("Must target an instant or sorcery in your graveyard or an exiled card with flashback you own");
@@ -4689,12 +4693,12 @@ public class SpellCastingService {
                 throw new IllegalStateException("The chosen mode requires exactly one target");
             }
             if (card.getCastTimeTargetFilter() instanceof GraveyardCardPredicateTargetFilter) {
-                targetLegalityService.validateGraveyardEffectTargetOnly(
-                        gameData, card, targetingSpellEffects, targetIds.getFirst(), effectiveXValue, playerId);
+                GameActionException.throwIfPresent(targetLegalityService.checkGraveyardEffectTargetOnly(
+                        gameData, card, targetingSpellEffects, targetIds.getFirst(), effectiveXValue, playerId));
             } else {
-                targetLegalityService.validateSpellTargeting(
+                GameActionException.throwIfPresent(targetLegalityService.checkSpellTargeting(
                         gameData, card, targetingSpellEffects, targetIds.getFirst(), null,
-                        playerId, true, effectiveXValue, kicked, giftPromised, choices.teamworkCostPaid());
+                        playerId, true, effectiveXValue, kicked, giftPromised, choices.teamworkCostPaid()));
             }
         }
 
@@ -4760,8 +4764,8 @@ public class SpellCastingService {
                 isBeholdCostPaid(additionalCosts, costSelection));
         if (!variableMixedTargetGroups && kicked && targetId != null && card.getTargetGroups().size() > 1
                 && !multipleSpellTargets) {
-            targetLegalityService.validateSpellTargetGroupsAfterPrimary(
-                    gameData, card, targetIds, playerId, effectiveXValue, true);
+            GameActionException.throwIfPresent(targetLegalityService.checkSpellTargetGroupsAfterPrimary(
+                    gameData, card, targetIds, playerId, effectiveXValue, true));
         } else if (!variableMixedTargetGroups && card.getMaxTargets() > 0 && !multipleSpellTargets
                 && (!targetIds.isEmpty() || (needsSingleGraveyardTargeting && targetId == null) || (targetId == null
                 && (card.getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE
@@ -4770,13 +4774,13 @@ public class SpellCastingService {
                 && card.getCastingCostsAndSpellEffects().stream().anyMatch(
                         effect -> effect.targetSpec().declaredTarget() != null)))) {
             if (!modalTargetGroupSizes.isEmpty()) {
-                targetLegalityService.validateMultiSpellTargets(
+                GameActionException.throwIfPresent(targetLegalityService.checkMultiSpellTargets(
                         gameData, card, targetIds, playerId, effectiveXValue, kicked, giftPromised,
-                        targetingSpellEffects, modalTargetGroupSizes);
+                        targetingSpellEffects, modalTargetGroupSizes));
             } else if (!choices.dividedDamageTargetGroupSizes().isEmpty()) {
-                targetLegalityService.validateMultiSpellTargets(
+                GameActionException.throwIfPresent(targetLegalityService.checkMultiSpellTargets(
                         gameData, card, targetIds, playerId, effectiveXValue, kicked,
-                        targetingSpellEffects, choices.dividedDamageTargetGroupSizes());
+                        targetingSpellEffects, choices.dividedDamageTargetGroupSizes()));
             } else if (mixedSpellAndPermanentTargets) {
                 List<UUID> permanentTargetIds = targetIds;
                 if (needsSingleGraveyardTargeting) {
@@ -4795,19 +4799,19 @@ public class SpellCastingService {
                                     + CardPredicateUtils.describeFilter(graveyardReturnEffect.filter())
                                     + " in your graveyard");
                         }
-                        targetLegalityService.validateGraveyardEffectTargetOnly(
-                                gameData, card, graveyardTargetingSource, candidateId, effectiveXValue, playerId);
+                        GameActionException.throwIfPresent(targetLegalityService.checkGraveyardEffectTargetOnly(
+                                gameData, card, graveyardTargetingSource, candidateId, effectiveXValue, playerId));
                     }
                 }
                 if (!permanentTargetIds.isEmpty()) {
-                    targetLegalityService.validateMixedSpellAndPermanentTargets(
+                    GameActionException.throwIfPresent(targetLegalityService.checkMixedSpellAndPermanentTargets(
                             gameData, card, permanentTargetIds, playerId, effectiveXValue, giftPromised,
-                            targetingSpellEffects);
+                            targetingSpellEffects));
                 }
             } else {
-                targetLegalityService.validateMultiSpellTargets(
+                GameActionException.throwIfPresent(targetLegalityService.checkMultiSpellTargets(
                         gameData, card, targetIds, playerId, effectiveXValue, kicked, giftPromised,
-                        targetingSpellEffects);
+                        targetingSpellEffects));
             }
         }
 
@@ -4815,13 +4819,14 @@ public class SpellCastingService {
         if (unwrappedNeedsSpellTarget && unwrappedNeedsTarget && !targetIds.isEmpty()
                 && !mixedSpellAndPermanentTargets && !variableMixedTargetGroups) {
             for (UUID permTargetId : targetIds) {
-                targetLegalityService.validateSpellTargeting(
-                        gameData, card, permTargetId, null, playerId, true, 0, false, giftPromised);
+                GameActionException.throwIfPresent(targetLegalityService.checkSpellTargeting(
+                        gameData, card, card.getCastingCostsAndSpellEffects(), permTargetId, null, playerId, true, 0, false,
+                        giftPromised, false));
             }
         }
 
-        targetLegalityService.validateFlagbearerTargetChoiceForSpellCast(
-                gameData, card, targetingSpellEffects, targetId, targetIds, playerId, effectiveXValue, kicked);
+        GameActionException.throwIfPresent(targetLegalityService.checkFlagbearerTargetChoiceForSpellCast(
+                gameData, card, targetingSpellEffects, targetId, targetIds, playerId, effectiveXValue, kicked));
 
         if (!castingPermissionService.isFlashCastTargetPermissionSatisfied(
                 gameData, playerId, card, targetId, targetIds)) {
@@ -6253,8 +6258,8 @@ public class SpellCastingService {
                     throw new IllegalStateException("All targets must be creatures");
                 }
                 if (card.getTargetFilter() != null) {
-                    predicateEvaluationService.validateTargetFilter(
-                            card.getTargetFilter(), target, assignmentContext);
+                    GameActionException.throwIfPresent(predicateEvaluationService.checkTargetFilter(
+                            card.getTargetFilter(), target, assignmentContext));
                 }
                 if (distributeCounters.targetRestriction() != null
                         && !predicateEvaluationService.matchesPermanentPredicate(
@@ -6342,7 +6347,8 @@ public class SpellCastingService {
                             }
                             if (card.getTargetFilter() != null
                                     && !(card.getTargetFilter() instanceof PlayerPredicateTargetFilter)) {
-                                predicateEvaluationService.validateTargetFilter(gameData, card.getTargetFilter(), target);
+                                GameActionException.throwIfPresent(
+                                        predicateEvaluationService.checkTargetFilter(card.getTargetFilter(), target, FilterContext.of(gameData)));
                             }
                             if (dividedEffect.targetRestriction() != null
                                     && !predicateEvaluationService.matchesPermanentPredicate(
@@ -6433,7 +6439,8 @@ public class SpellCastingService {
             // validated against the card's player filter here, and is carried on the stack
             // entry alongside the damage assignments.
             if (card.getTargetFilter() instanceof PlayerPredicateTargetFilter playerFilter) {
-                targetLegalityService.validateSpellPlayerTarget(gameData, targetId, playerId, card, playerFilter);
+                GameActionException.throwIfPresent(
+                        targetLegalityService.checkSpellPlayerTarget(gameData, targetId, playerId, card, playerFilter));
             }
             if (choices.dividedDamageTargetGroupSizes().isEmpty()) {
                 return new StackEntry(
@@ -13962,8 +13969,8 @@ public class SpellCastingService {
         if (damageAssignments.size() > expectedPrevention) {
             throw new IllegalStateException("Too many targets");
         }
-        targetLegalityService.validateFlagbearerTargetChoiceForDividedAssignments(
-                gameData, card, List.of(preventDivided), damageAssignments.keySet(), playerId);
+        GameActionException.throwIfPresent(targetLegalityService.checkFlagbearerTargetChoiceForDividedAssignments(
+                gameData, card, List.of(preventDivided), damageAssignments.keySet(), playerId));
         PermanentPredicate assignmentRestriction = preventDivided.targetSpec().targetPredicate()
                 .permanentRestriction().orElseThrow();
         FilterContext assignmentContext = new FilterContext(gameData, card.getId(), playerId, null, null);
@@ -14084,11 +14091,12 @@ public class SpellCastingService {
         TargetSource source = targetabilityService.spell(gameData, card, playerId, List.of(dividedEffect), null);
         for (UUID assignedTargetId : assignments.keySet()) {
             if (gameData.playerIds.contains(assignedTargetId)) {
-                targetLegalityService.validateSpellPlayerTarget(gameData, assignedTargetId, playerId, card,
+                GameActionException.throwIfPresent(
+                        targetLegalityService.checkSpellPlayerTarget(gameData, assignedTargetId, playerId, card,
                         new com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter(
                                 new com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate(
                                         com.github.laxika.magicalvibes.model.filter.PlayerRelation.ANY),
-                                "Target must be a player"));
+                                "Target must be a player")));
             }
             Permanent target = gameQueryService.findPermanentById(gameData, assignedTargetId);
             if (target != null) {
@@ -14135,7 +14143,8 @@ public class SpellCastingService {
                     }
                     if (card.getTargetFilter() != null
                             && !(card.getTargetFilter() instanceof PlayerPredicateTargetFilter)) {
-                        predicateEvaluationService.validateTargetFilter(gameData, card.getTargetFilter(), target);
+                        GameActionException.throwIfPresent(
+                                predicateEvaluationService.checkTargetFilter(card.getTargetFilter(), target, FilterContext.of(gameData)));
                     }
                     if (dividedEffect.targetRestriction() != null
                             && !predicateEvaluationService.matchesPermanentPredicate(
@@ -14206,7 +14215,8 @@ public class SpellCastingService {
             }
         }
         if (card.getTargetFilter() instanceof PlayerPredicateTargetFilter playerFilter) {
-            targetLegalityService.validateSpellPlayerTarget(gameData, targetId, playerId, card, playerFilter);
+            GameActionException.throwIfPresent(
+                    targetLegalityService.checkSpellPlayerTarget(gameData, targetId, playerId, card, playerFilter));
         }
     }
 

@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ChaosIsMyPlaything.class, GiantGrowth.class, GrizzlyBears.class, Pacifism.class, Clone.class})
 class ChaosIsMyPlaythingTest extends BaseCardTest {
@@ -123,9 +122,8 @@ class ChaosIsMyPlaythingTest extends BaseCardTest {
     void cannotChooseZeroTargetsWhenAnOpponentHasNoPermanent() {
         ChaosIsMyPlaything scheme = new ChaosIsMyPlaything();
 
-        assertThatThrownBy(() -> harness.getTargetLegalityService().validateMultiSpellTargets(
-                gd, scheme, List.of(), player1.getId()))
-                .isInstanceOf(IllegalStateException.class);
+        assertThat(harness.getTargetLegalityService().checkMultiSpellTargets(
+                gd, scheme, List.of(), player1.getId())).isPresent();
     }
 
     @Test

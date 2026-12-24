@@ -91,7 +91,7 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
                 gameData, context.cardToCast(), chosenId, null, context.caster().getId(),
                 EffectResolution.needsTarget(context.cardToCast()),
                 context.cast().request().xValue(),
-                false, false).isEmpty()) {
+                false).isEmpty()) {
             throw new IllegalStateException("Invalid creature target");
         }
     }

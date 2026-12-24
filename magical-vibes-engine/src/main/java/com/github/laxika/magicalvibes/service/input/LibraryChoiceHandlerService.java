@@ -5056,12 +5056,9 @@ public class LibraryChoiceHandlerService
         if (allowedTargets.contains(TargetType.GRAVEYARD)) {
             for (UUID pid : gameData.orderedPlayerIds) {
                 for (Card graveyardCard : gameData.playerGraveyards.getOrDefault(pid, List.of())) {
-                    try {
-                        targetLegalityService.validateGraveyardEffectTargetOnly(gameData, card,
-                                card.getCastingCostsAndSpellEffects(), graveyardCard.getId(), 0, controllerId);
+                    if (targetLegalityService.checkGraveyardEffectTargetOnly(gameData, card,
+                            card.getCastingCostsAndSpellEffects(), graveyardCard.getId(), 0, controllerId).isEmpty()) {
                         validTargets.add(graveyardCard.getId());
-                    } catch (IllegalStateException ignored) {
-                        // The graveyard card does not satisfy the spell's target restriction.
                     }
                 }
             }
@@ -5083,12 +5080,9 @@ public class LibraryChoiceHandlerService
         }
 
         for (UUID targetId : candidateTargets) {
-            try {
-                targetLegalityService.validateSpellTargeting(gameData, card, spellEffects, targetId, null,
-                        controllerId, true, 0);
+            if (targetLegalityService.checkSpellTargeting(gameData, card, spellEffects, targetId, null,
+                    controllerId, true, 0).isEmpty()) {
                 validTargets.add(targetId);
-            } catch (IllegalStateException ignored) {
-                // The mode's target filter or effect restrictions reject this candidate.
             }
         }
 

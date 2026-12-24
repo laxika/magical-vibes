@@ -6,12 +6,14 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoGraveyardCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -20,12 +22,12 @@ public class PutCardExiledWithSourceIntoGraveyardCostTargetValidator {
 
     private final PredicateEvaluationService predicateEvaluationService;
 
-    public void validate(TargetValidationContext ctx, PutCardExiledWithSourceIntoGraveyardCost effect) {
+    public Optional<GameText> validate(TargetValidationContext ctx, PutCardExiledWithSourceIntoGraveyardCost effect) {
         if (ctx.targetZone() != Zone.EXILE) {
-            throw new IllegalStateException("Cost requires an exile card");
+            return Optional.of(GameText.plain("Cost requires an exile card"));
         }
         if (ctx.targetId() == null) {
-            throw new IllegalStateException("Choose a card exiled with this permanent");
+            return Optional.of(GameText.plain("Choose a card exiled with this permanent"));
         }
 
         ExiledCardEntry exiled = ctx.gameData().findExiledCard(ctx.targetId());
@@ -33,12 +35,13 @@ public class PutCardExiledWithSourceIntoGraveyardCostTargetValidator {
                 ? ctx.sourcePermanentSnapshot()
                 : findSourcePermanent(ctx.gameData(), ctx.sourceCard());
         if (exiled == null || source == null || !exiled.exiledWith(source.getId(), ctx.sourceCard())) {
-            throw new IllegalStateException("Card was not exiled with this permanent");
+            return Optional.of(GameText.plain("Card was not exiled with this permanent"));
         }
         if (effect.filter() != null && !predicateEvaluationService.matchesCardPredicate(
                 exiled.card(), effect.filter(), source.getCard().getId(), ctx.gameData(), exiled.ownerId())) {
-            throw new IllegalStateException("Card does not match the cost restriction");
+            return Optional.of(GameText.plain("Card does not match the cost restriction"));
         }
+        return Optional.empty();
     }
 
     private Permanent findSourcePermanent(GameData gameData, Card sourceCard) {

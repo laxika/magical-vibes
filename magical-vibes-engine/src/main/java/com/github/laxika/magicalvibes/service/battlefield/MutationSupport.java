@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Service;
 import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -45,14 +47,14 @@ public class MutationSupport {
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final GameLogService gameLogService;
 
-    /** Validates the mutate target before any casting costs are paid. */
-    public void validateCastTarget(GameData gameData, Card spell, UUID controllerId, UUID targetId) {
+    /** Why {@code spell} can't be cast mutating onto {@code targetId}; empty when it can. */
+    public Optional<GameText> checkCastTarget(GameData gameData, Card spell, UUID controllerId, UUID targetId) {
         UUID ownerId = spell.getOwnerId() == null ? controllerId : spell.getOwnerId();
         Permanent target = gameQueryService.findPermanentById(gameData, targetId);
         if (!gameQueryService.isMutateTarget(gameData, target, ownerId)) {
-            throw new IllegalStateException("Mutate requires a non-Human creature with the spell's owner");
+            return Optional.of(GameText.plain("Mutate requires a non-Human creature with the spell's owner"));
         }
-        targetLegalityService.validateSpellTargeting(gameData, spell, targetId, null, controllerId, true);
+        return targetLegalityService.checkSpellTargeting(gameData, spell, targetId, null, controllerId, true, 0);
     }
 
     /** Returns false when the spell instead resolves as an ordinary creature spell. */
@@ -61,10 +63,8 @@ public class MutationSupport {
         if (!gameQueryService.isMutateTarget(gameData, target, entry.getOwnerId())) {
             return false;
         }
-        try {
-            targetLegalityService.validateSpellTargeting(gameData, entry.getCard(), entry.getTargetId(),
-                    null, entry.getControllerId(), true, entry.getXValue());
-        } catch (IllegalStateException | IllegalArgumentException illegalTarget) {
+        if (targetLegalityService.checkSpellTargeting(gameData, entry.getCard(), entry.getTargetId(),
+                null, entry.getControllerId(), true, entry.getXValue()).isPresent()) {
             return false;
         }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(

@@ -1,11 +1,14 @@
 package com.github.laxika.magicalvibes.service.validate;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import com.github.laxika.magicalvibes.service.effect.ValidatesTarget;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 
 /**
  * Escape-hatch target validator for divided damage-prevention. The purely structural prevention
@@ -26,13 +29,13 @@ public class PreventionTargetValidators {
     // StackEntry.damageAssignments (like DealDividedDamageEffect CHOSEN mode), so targetId is null on
     // that path — tolerate it, mirroring DealDividedDamage's validator.
     @ValidatesTarget(PreventDividedDamageEffect.class)
-    public void validatePreventDividedDamage(TargetValidationContext ctx) {
+    public Optional<GameText> validatePreventDividedDamage(TargetValidationContext ctx) {
         if (ctx.targetId() == null) {
-            return;
+            return Optional.empty();
         }
         if (ctx.gameData().playerIds.contains(ctx.targetId())) {
-            return;
+            return Optional.empty();
         }
-        tvs.requireBattlefieldTarget(ctx);
+        return tvs.checkBattlefieldTarget(ctx);
     }
 }

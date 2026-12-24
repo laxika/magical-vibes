@@ -1031,8 +1031,8 @@ collects again on every reuse and throws if the sources changed — a scope that
 fails the test instead of reading stale sources. The `bonusMemo` is keyed by
 object identity, not id: a dying permanent's LKI snapshot (`leavingTogether`) shares the
 live permanent's id but assembles on its own, so a scope that reads both never hands one the other's
-bonus. Target legality runs scoped as well: `TargetLegalityService.validateMultiSpellTargets` (every
-public overload funnels into the scoped one) and `validateSpellTargetGroup` at cast, and
+bonus. Target legality runs scoped as well: `TargetLegalityService.checkMultiSpellTargets` (every
+public overload funnels into the scoped one) and `checkSpellTargetGroup` at cast, and
 `isTargetIllegalOnResolution` as a spell or ability resolves (its only writes are the entry's
 illegal-target marks and a dropped primary target, which no layered read looks at) — each target's
 protection, hexproof and "can't be the target of" checks are layered queries. Within it the

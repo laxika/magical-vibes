@@ -62,6 +62,7 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromGrantingPerm
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsColorlessPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -89,6 +90,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -99,7 +101,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -1255,8 +1257,8 @@ class AbilityActivationServiceTest {
             gameData.currentStep = TurnStep.PRECOMBAT_MAIN;
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
-            doThrow(new IllegalStateException("Invalid target"))
-                    .when(targetLegalityService).validateActivatedAbilityTargeting(
+            doReturn(Optional.of(GameText.plain("Invalid target")))
+                    .when(targetLegalityService).checkActivatedAbilityTargeting(
                             any(), any(), any(), any(), any(), any(), any(), anyInt());
 
             assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))

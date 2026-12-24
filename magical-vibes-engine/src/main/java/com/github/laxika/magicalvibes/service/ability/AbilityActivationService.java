@@ -1954,15 +1954,15 @@ public class AbilityActivationService {
             List<UUID> permanentIds = costObjects.get(part).permanentIds();
             if (cost instanceof ExileArtifactsWithTotalManaValueCost) {
                 costDerivedXValue = exileArtifactsHandler().totalManaValue(gameData, permanentIds);
-                targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
+                GameActionException.throwIfPresent(targetLegalityService.checkActivatedAbilityTargetingAfterCostSelection(
                         gameData, playerId, ability, activationEffects, targetId, targetZone,
-                        permanent.getCard(), costDerivedXValue);
+                        permanent.getCard(), costDerivedXValue));
             } else if (cost instanceof SacrificePermanentCost sacrifice && sacrifice.anyNumberForm()) {
                 costDerivedXValue = sacrificedTotalValue(gameData, playerId, permanent, abilityEffects, sacrifice,
                         permanentIds);
-                targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
+                GameActionException.throwIfPresent(targetLegalityService.checkActivatedAbilityTargetingAfterCostSelection(
                         gameData, playerId, ability, abilityEffects, targetId, targetZone,
-                        permanent.getCard(), costDerivedXValue);
+                        permanent.getCard(), costDerivedXValue));
             }
         }
         for (int part = 0; part < costs.size(); part++) {
@@ -3155,9 +3155,9 @@ public class AbilityActivationService {
             }
             Integer costDerivedXValue = trackedSacrificedManaValue(gameData, costEffect, chosen);
             if (costDerivedXValue != null) {
-                targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
+                GameActionException.throwIfPresent(targetLegalityService.checkActivatedAbilityTargetingAfterCostSelection(
                         gameData, playerId, ability, activationEffects, targetId, targetZone, source.getCard(),
-                        costDerivedXValue);
+                        costDerivedXValue));
                 if (damageAssignments != null) {
                     activationTargets.validateDivision(gameData, playerId, source, ability, activationEffects,
                             costDerivedXValue, damageAssignments, false);
@@ -3335,9 +3335,10 @@ public class AbilityActivationService {
             return;
         }
         if (costAt(ability.getEffects(), pending.costKey()) instanceof ExileArtifactsWithTotalManaValueCost) {
-            targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(gameData, player.getId(),
+            GameActionException.throwIfPresent(
+                    targetLegalityService.checkActivatedAbilityTargetingAfterCostSelection(gameData, player.getId(),
                     ability, ability.getEffects(), pending.request().targetId(), pending.request().targetZone(),
-                    source.getCard(), exileArtifactsHandler().totalManaValue(gameData, permanentIds));
+                    source.getCard(), exileArtifactsHandler().totalManaValue(gameData, permanentIds)));
         }
     }
 

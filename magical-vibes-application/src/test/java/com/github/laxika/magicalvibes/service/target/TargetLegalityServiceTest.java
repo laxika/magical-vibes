@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.effect.PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect;
-import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -32,6 +31,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -114,11 +114,10 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -186,9 +185,8 @@ class TargetLegalityServiceTest {
         var filter = new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent");
 
-        assertThatThrownBy(() -> sut.validateSpellPlayerTarget(gd, player2Id, player1Id, source, filter))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("protection from black");
+        assertThat(sut.checkSpellPlayerTarget(gd, player2Id, player1Id, source, filter).map(GameText::renderPublic))
+                .hasValueSatisfying(reason -> assertThat(reason).contains("protection from black"));
     }
 
     @Mock
@@ -351,10 +349,9 @@ class TargetLegalityServiceTest {
         when(gameQueryService.findGraveyardOwnerById(gd, ownCard.getId())).thenReturn(player1Id);
         when(gameQueryService.findGraveyardOwnerById(gd, opponentCard.getId())).thenReturn(player2Id);
 
-        assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(
-                gd, player1Id, List.of(effect), List.of(ownCard.getId(), opponentCard.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("All targets must be in a single graveyard");
+        assertThat(sut.checkMultiTargetGraveyardAbility(
+                gd, player1Id, List.of(effect), List.of(ownCard.getId(), opponentCard.getId())).map(GameText::renderPublic))
+                .contains("All targets must be in a single graveyard");
     }
 
     @Test
@@ -370,10 +367,9 @@ class TargetLegalityServiceTest {
         when(gameQueryService.findGraveyardOwnerById(gd, firstOpponentCard.getId())).thenReturn(player2Id);
         when(gameQueryService.findGraveyardOwnerById(gd, secondOpponentCard.getId())).thenReturn(secondOpponentId);
 
-        assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(
-                gd, player1Id, List.of(effect), List.of(firstOpponentCard.getId(), secondOpponentCard.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("All targets must be in a single opponent's graveyard");
+        assertThat(sut.checkMultiTargetGraveyardAbility(
+                gd, player1Id, List.of(effect), List.of(firstOpponentCard.getId(), secondOpponentCard.getId())).map(GameText::renderPublic))
+                .contains("All targets must be in a single opponent's graveyard");
     }
 
     @Test
@@ -383,11 +379,10 @@ class TargetLegalityServiceTest {
         Card card = createCreature("Own card", CardColor.GREEN);
         ExileCardsFromGraveyardEffect effect = new ExileCardsFromGraveyardEffect(3, 0, true);
 
-        assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(
-                gd, player1Id, List.of(effect), List.of(card.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Cards in graveyards can't be the targets of spells or abilities");
-        sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of());
+        assertThat(sut.checkMultiTargetGraveyardAbility(
+                gd, player1Id, List.of(effect), List.of(card.getId())).map(GameText::renderPublic))
+                .contains("Cards in graveyards can't be the targets of spells or abilities");
+        assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of())).isEmpty();
     }
 
     @Test
@@ -398,10 +393,9 @@ class TargetLegalityServiceTest {
         when(gameQueryService.isLandCardTargetRestricted(gd, land, player1Id)).thenReturn(true);
         ExileCardsFromGraveyardEffect effect = new ExileCardsFromGraveyardEffect(3, 0, true);
 
-        assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(
-                gd, player1Id, List.of(effect), List.of(land.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Land cards in graveyards");
+        assertThat(sut.checkMultiTargetGraveyardAbility(
+                gd, player1Id, List.of(effect), List.of(land.getId())).map(GameText::renderPublic))
+                .hasValueSatisfying(reason -> assertThat(reason).contains("Land cards in graveyards"));
     }
 
     @Test
@@ -409,7 +403,7 @@ class TargetLegalityServiceTest {
     void allowsZeroTargetsForOptionalOpponentGraveyardExile() {
         ExileCardsEffect effect = ExileCardsEffect.upToOneTargetFromOpponentGraveyard();
 
-        sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of());
+        assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of())).isEmpty();
     }
 
     @Test
@@ -421,14 +415,14 @@ class TargetLegalityServiceTest {
                 null, false, false, false, null, false, true);
         ActivatedAbility ability = new ActivatedAbility(false, "{1}{B}", List.of(optional), "Exile up to two cards.");
 
-        sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
-                List.of(optional), null, Zone.GRAVEYARD, source, 0);
+        assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
+                List.of(optional), null, Zone.GRAVEYARD, source, 0)).isEmpty();
 
         ExileCardsEffect mandatory = new ExileCardsEffect(1,
                 GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD);
-        assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
-                List.of(mandatory), null, Zone.GRAVEYARD, source, 0))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("requires a target");
+        assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
+                List.of(mandatory), null, Zone.GRAVEYARD, source, 0).map(GameText::renderPublic))
+                .hasValueSatisfying(reason -> assertThat(reason).contains("requires a target"));
     }
 
     @Test
@@ -443,10 +437,9 @@ class TargetLegalityServiceTest {
                 target.getOwnerId(), null, null))
                 .thenReturn(false);
 
-        assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(
-                gd, player1Id, List.of(effect), List.of(target.getId()), source.getId()))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Target card must be a");
+        assertThat(sut.checkMultiTargetGraveyardAbility(
+                gd, player1Id, List.of(effect), List.of(target.getId()), source.getId()).map(GameText::renderPublic))
+                .hasValueSatisfying(reason -> assertThat(reason).contains("Target card must be a"));
     }
 
     @Test
@@ -462,8 +455,8 @@ class TargetLegalityServiceTest {
                 target.getOwnerId(), null, gainLink))
                 .thenReturn(true);
 
-        sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
-                source.getId(), null, gainLink);
+        assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
+                source.getId(), null, gainLink)).isEmpty();
 
         verify(predicateEvaluationService).matchesCardPredicateForAbility(target, effect.filter(), source.getId(), gd,
                 target.getOwnerId(), null, gainLink);
@@ -484,8 +477,8 @@ class TargetLegalityServiceTest {
             }
         };
 
-        sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
-                source.getId(), null, gainLink);
+        assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
+                source.getId(), null, gainLink)).isEmpty();
 
         verify(targetValidationService).checkEffectTargets(eq(List.of(effect)),
                 org.mockito.ArgumentMatchers.argThat(context -> gainLink.equals(context.gainLink())));
@@ -510,12 +503,11 @@ class TargetLegalityServiceTest {
         lenient().when(gameQueryService.cardHasSubtype(eq(target), any(CardSubtype.class), eq(gd), any()))
                 .thenAnswer(invocation -> invocation.getArgument(1) == CardSubtype.GOBLIN);
 
-        sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
-                sourceCard.getId(), null, gainLink);
-        assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
-                List.of(target.getId()), sourceCard.getId(), null, null))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("chosen type");
+        assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
+                sourceCard.getId(), null, gainLink)).isEmpty();
+        assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                List.of(target.getId()), sourceCard.getId(), null, null).map(GameText::renderPublic))
+                .hasValueSatisfying(reason -> assertThat(reason).contains("chosen type"));
     }
 
     @Nested
@@ -540,9 +532,9 @@ class TargetLegalityServiceTest {
             Card first = inGraveyard(player1Id);
             Card second = inGraveyard(player1Id);
 
-            sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of());
-            sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
-                    List.of(first.getId(), second.getId()));
+            assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of())).isEmpty();
+            assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of(first.getId(), second.getId()))).isEmpty();
         }
 
         @Test
@@ -554,15 +546,15 @@ class TargetLegalityServiceTest {
             Card third = inGraveyard(player1Id);
             Card foreign = inGraveyard(player2Id);
 
-            assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
-                    List.of(first.getId(), second.getId(), third.getId())))
-                    .isInstanceOf(IllegalStateException.class).hasMessage("Cannot target more than 2 cards");
-            assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
-                    List.of(first.getId(), first.getId())))
-                    .isInstanceOf(IllegalStateException.class).hasMessage("Cannot target the same card twice");
-            assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
-                    List.of(foreign.getId())))
-                    .isInstanceOf(IllegalStateException.class).hasMessage("Target must be in your graveyard");
+            assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of(first.getId(), second.getId(), third.getId())).map(GameText::renderPublic))
+                    .contains("Cannot target more than 2 cards");
+            assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of(first.getId(), first.getId())).map(GameText::renderPublic))
+                    .contains("Cannot target the same card twice");
+            assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of(foreign.getId())).map(GameText::renderPublic))
+                    .contains("Target must be in your graveyard");
         }
 
         @Test
@@ -573,9 +565,9 @@ class TargetLegalityServiceTest {
             Card own = inGraveyard(player1Id);
             Card foreign = inGraveyard(player2Id);
 
-            assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
-                    List.of(own.getId(), foreign.getId())))
-                    .isInstanceOf(IllegalStateException.class).hasMessage("All targets must be in a single graveyard");
+            assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of(own.getId(), foreign.getId())).map(GameText::renderPublic))
+                    .contains("All targets must be in a single graveyard");
         }
 
         @Test
@@ -586,14 +578,14 @@ class TargetLegalityServiceTest {
             Card first = inGraveyard(player1Id);
             Card second = inGraveyard(player1Id);
 
-            assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
-                    List.of()))
-                    .isInstanceOf(IllegalStateException.class).hasMessage("Must select graveyard targets");
-            assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
-                    List.of(first.getId())))
-                    .isInstanceOf(IllegalStateException.class).hasMessage("Must target 2 cards");
-            sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
-                    List.of(first.getId(), second.getId()));
+            assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of()).map(GameText::renderPublic))
+                    .contains("Must select graveyard targets");
+            assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of(first.getId())).map(GameText::renderPublic))
+                    .contains("Must target 2 cards");
+            assertThat(sut.checkMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of(first.getId(), second.getId()))).isEmpty();
         }
 
         @Test
@@ -657,9 +649,8 @@ class TargetLegalityServiceTest {
         @Test
         @DisplayName("throws when targetId is null")
         void throwsWhenTargetIdIsNull() {
-            assertThatThrownBy(() -> sut.validateSpellTargetOnStack(gd, null, null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Must target a spell on the stack");
+            assertThat(sut.checkSpellTargetOnStack(gd, null, null, player1Id).map(GameText::renderPublic))
+                    .contains("Must target a spell on the stack");
         }
 
         @Test
@@ -668,15 +659,14 @@ class TargetLegalityServiceTest {
             UUID goneSpell = UUID.randomUUID();
             gd.castTargetsChosenBeforePayment.add(goneSpell);
 
-            sut.validateSpellTargetOnStack(gd, goneSpell, null, player1Id);
+            assertThat(sut.checkSpellTargetOnStack(gd, goneSpell, null, player1Id)).isEmpty();
         }
 
         @Test
         @DisplayName("throws when spell is not on the stack")
         void throwsWhenSpellNotOnStack() {
-            assertThatThrownBy(() -> sut.validateSpellTargetOnStack(gd, UUID.randomUUID(), null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Target must be a spell on the stack");
+            assertThat(sut.checkSpellTargetOnStack(gd, UUID.randomUUID(), null, player1Id).map(GameText::renderPublic))
+                    .contains("Target must be a spell on the stack");
         }
 
         @Test
@@ -686,7 +676,7 @@ class TargetLegalityServiceTest {
             StackEntry entry = new StackEntry(spell, player2Id);
             gd.stack.add(entry);
 
-            sut.validateSpellTargetOnStack(gd, spell.getId(), null, player1Id);
+            assertThat(sut.checkSpellTargetOnStack(gd, spell.getId(), null, player1Id)).isEmpty();
         }
 
         @Test
@@ -696,9 +686,8 @@ class TargetLegalityServiceTest {
             StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source, player2Id, "test", List.of());
             gd.stack.add(entry);
 
-            assertThatThrownBy(() -> sut.validateSpellTargetOnStack(gd, entry.getTargetableId(), null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Target must be a spell on the stack");
+            assertThat(sut.checkSpellTargetOnStack(gd, entry.getTargetableId(), null, player1Id).map(GameText::renderPublic))
+                    .contains("Target must be a spell on the stack");
         }
 
         @Test
@@ -711,7 +700,7 @@ class TargetLegalityServiceTest {
             StackEntryPredicateTargetFilter filter = new StackEntryPredicateTargetFilter(
                     new StackEntryHasTargetPredicate(), "error");
 
-            sut.validateSpellTargetOnStack(gd, entry.getTargetableId(), filter, player1Id);
+            assertThat(sut.checkSpellTargetOnStack(gd, entry.getTargetableId(), filter, player1Id)).isEmpty();
         }
 
         @Test
@@ -725,9 +714,8 @@ class TargetLegalityServiceTest {
                     new StackEntryTypeInPredicate(Set.of(StackEntryType.INSTANT_SPELL)),
                     "Must target an instant spell");
 
-            assertThatThrownBy(() -> sut.validateSpellTargetOnStack(gd, spell.getId(), filter, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Must target an instant spell");
+            assertThat(sut.checkSpellTargetOnStack(gd, spell.getId(), filter, player1Id).map(GameText::renderPublic))
+                    .contains("Must target an instant spell");
         }
 
         @Test
@@ -741,7 +729,7 @@ class TargetLegalityServiceTest {
                     new StackEntryTypeInPredicate(Set.of(StackEntryType.CREATURE_SPELL)),
                     "Must target a creature spell");
 
-            sut.validateSpellTargetOnStack(gd, spell.getId(), filter, player1Id);
+            assertThat(sut.checkSpellTargetOnStack(gd, spell.getId(), filter, player1Id)).isEmpty();
         }
 
         @Test
@@ -751,9 +739,8 @@ class TargetLegalityServiceTest {
             StackEntry entry = TestStackDoor.triggered(source, player2Id, "test", List.of());
             gd.stack.add(entry);
 
-            assertThatThrownBy(() -> sut.validateSpellTargetOnStack(gd, entry.getTargetableId(), null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Target must be a spell on the stack");
+            assertThat(sut.checkSpellTargetOnStack(gd, entry.getTargetableId(), null, player1Id).map(GameText::renderPublic))
+                    .contains("Target must be a spell on the stack");
         }
 
         @Test
@@ -769,7 +756,7 @@ class TargetLegalityServiceTest {
                             new StackEntryTypeInPredicate(Set.of(StackEntryType.TRIGGERED_ABILITY))
                     )), "error");
 
-            sut.validateSpellTargetOnStack(gd, entry.getTargetableId(), filter, player1Id);
+            assertThat(sut.checkSpellTargetOnStack(gd, entry.getTargetableId(), filter, player1Id)).isEmpty();
         }
 
         @Test
@@ -784,7 +771,7 @@ class TargetLegalityServiceTest {
             StackEntryPredicateTargetFilter filter = new StackEntryPredicateTargetFilter(
                     new StackEntryTargetsPermanentPredicate(new PermanentIsCreaturePredicate()), "error");
 
-            sut.validateSpellTargetOnStack(gd, entry.getTargetableId(), filter, player1Id);
+            assertThat(sut.checkSpellTargetOnStack(gd, entry.getTargetableId(), filter, player1Id)).isEmpty();
         }
 
         @Test
@@ -793,9 +780,8 @@ class TargetLegalityServiceTest {
             StackEntryPredicateTargetFilter filter = new StackEntryPredicateTargetFilter(
                     new StackEntryHasTargetPredicate(), "error");
 
-            assertThatThrownBy(() -> sut.validateSpellTargetOnStack(gd, UUID.randomUUID(), filter, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Target must be a spell or ability on the stack");
+            assertThat(sut.checkSpellTargetOnStack(gd, UUID.randomUUID(), filter, player1Id).map(GameText::renderPublic))
+                    .contains("Target must be a spell or ability on the stack");
         }
 
         // ----- Ability-type filter admits abilities without a HasTarget predicate (Nimble Obstructionist) -----
@@ -816,7 +802,7 @@ class TargetLegalityServiceTest {
             StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source, player2Id, "test", List.of());
             gd.stack.add(entry);
 
-            sut.validateSpellTargetOnStack(gd, entry.getTargetableId(), counterOpponentAbilityFilter(), player1Id);
+            assertThat(sut.checkSpellTargetOnStack(gd, entry.getTargetableId(), counterOpponentAbilityFilter(), player1Id)).isEmpty();
         }
 
         @Test
@@ -826,9 +812,8 @@ class TargetLegalityServiceTest {
             StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source, player1Id, "test", List.of());
             gd.stack.add(entry);
 
-            assertThatThrownBy(() -> sut.validateSpellTargetOnStack(gd, entry.getTargetableId(), counterOpponentAbilityFilter(), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Target must be an activated or triggered ability you don't control.");
+            assertThat(sut.checkSpellTargetOnStack(gd, entry.getTargetableId(), counterOpponentAbilityFilter(), player1Id).map(GameText::renderPublic))
+                    .contains("Target must be an activated or triggered ability you don't control.");
         }
 
         @Test
@@ -838,9 +823,8 @@ class TargetLegalityServiceTest {
             StackEntry entry = new StackEntry(spell, player2Id);
             gd.stack.add(entry);
 
-            assertThatThrownBy(() -> sut.validateSpellTargetOnStack(gd, spell.getId(), counterOpponentAbilityFilter(), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Target must be an activated or triggered ability you don't control.");
+            assertThat(sut.checkSpellTargetOnStack(gd, spell.getId(), counterOpponentAbilityFilter(), player1Id).map(GameText::renderPublic))
+                    .contains("Target must be an activated or triggered ability you don't control.");
         }
     }
 
@@ -855,9 +839,8 @@ class TargetLegalityServiceTest {
         void throwsWhenTargetIsInvalid() {
             Card spell = createTargetingSpell("Burn", CardColor.RED);
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, UUID.randomUUID(), null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Invalid target");
+            assertThat(sut.checkSpellTargeting(gd, spell, UUID.randomUUID(), null, player1Id).map(GameText::renderPublic))
+                    .contains("Invalid target");
         }
 
         @Test
@@ -867,7 +850,7 @@ class TargetLegalityServiceTest {
             UUID goneTarget = UUID.randomUUID();
             gd.castTargetsChosenBeforePayment.add(goneTarget);
 
-            sut.validateSpellTargeting(gd, spell, goneTarget, null, player1Id);
+            assertThat(sut.checkSpellTargeting(gd, spell, goneTarget, null, player1Id)).isEmpty();
         }
 
         @Test
@@ -876,7 +859,7 @@ class TargetLegalityServiceTest {
             Permanent target = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
             Card spell = createTargetingSpell("Burn", CardColor.RED);
 
-            sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id);
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id)).isEmpty();
         }
 
         @Test
@@ -884,7 +867,7 @@ class TargetLegalityServiceTest {
         void passesWhenTargetingPlayer() {
             Card spell = createTargetingSpell("Burn", CardColor.RED);
 
-            sut.validateSpellTargeting(gd, spell, player2Id, null, player1Id);
+            assertThat(sut.checkSpellTargeting(gd, spell, player2Id, null, player1Id)).isEmpty();
         }
 
         @Test
@@ -895,9 +878,8 @@ class TargetLegalityServiceTest {
             Card spell = createTargetingSpell("Burn", CardColor.RED);
             when(gameQueryService.hasKeyword(gd, target, Keyword.SHROUD)).thenReturn(true);
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has shroud and can't be targeted");
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has shroud and can't be targeted"));
         }
 
         @Test
@@ -910,9 +892,8 @@ class TargetLegalityServiceTest {
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
             when(gameQueryService.hasKeyword(gd, target, Keyword.HEXPROOF)).thenReturn(true);
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has hexproof and can't be targeted");
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has hexproof and can't be targeted"));
         }
 
         @Test
@@ -923,7 +904,7 @@ class TargetLegalityServiceTest {
             Card spell = createTargetingSpell("Burn", CardColor.RED);
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player1Id);
 
-            sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id);
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id)).isEmpty();
         }
 
         @Test
@@ -933,9 +914,8 @@ class TargetLegalityServiceTest {
             Card spell = createTargetingSpell("Dark Bolt", CardColor.BLACK);
             protectFrom(target, CardColor.BLACK);
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has protection from black");
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has protection from black"));
         }
 
         @Test
@@ -945,9 +925,8 @@ class TargetLegalityServiceTest {
             Card spell = createTargetingSpell("Blue Bolt", CardColor.BLUE);
             restrict(target, TargetingRestrictionEffect.fromSpellColors(Set.of(CardColor.BLUE)));
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't be the target of blue spells");
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("can't be the target of blue spells"));
         }
 
         @Test
@@ -958,9 +937,8 @@ class TargetLegalityServiceTest {
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
             restrict(target, TargetingRestrictionEffect.opponentSpellsAndAbilities());
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't be the target of spells or abilities opponents control");
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("can't be the target of spells or abilities opponents control"));
         }
 
         @Test
@@ -970,7 +948,7 @@ class TargetLegalityServiceTest {
             Card spell = createTargetingSpell("Burn", CardColor.RED);
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player1Id);
 
-            sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id);
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id)).isEmpty();
         }
 
         @Test
@@ -979,9 +957,8 @@ class TargetLegalityServiceTest {
             Card spell = createTargetingSpell("Burn", CardColor.RED);
             when(gameQueryService.playerHasShroud(gd, player2Id)).thenReturn(true);
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, player2Id, null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has shroud and can't be targeted");
+            assertThat(sut.checkSpellTargeting(gd, spell, player2Id, null, player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has shroud and can't be targeted"));
         }
 
         @Test
@@ -991,9 +968,8 @@ class TargetLegalityServiceTest {
             spell.setCastTimeTargetFilter(new PlayerPredicateTargetFilter(
                     new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Must target an opponent"));
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, player1Id, null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Must target an opponent");
+            assertThat(sut.checkSpellTargeting(gd, spell, player1Id, null, player1Id).map(GameText::renderPublic))
+                    .contains("Must target an opponent");
         }
 
         @Test
@@ -1003,7 +979,7 @@ class TargetLegalityServiceTest {
             spell.setCastTimeTargetFilter(new PlayerPredicateTargetFilter(
                     new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Must target an opponent"));
 
-            sut.validateSpellTargeting(gd, spell, player2Id, null, player1Id);
+            assertThat(sut.checkSpellTargeting(gd, spell, player2Id, null, player1Id)).isEmpty();
         }
 
         @Test
@@ -1014,11 +990,10 @@ class TargetLegalityServiceTest {
             spell.setCastTimeTargetFilter(new PermanentPredicateTargetFilter(
                     new PermanentIsArtifactPredicate(), "Target must be an artifact"));
             when(predicateEvaluationService.checkTargetFilter(any(), eq(target), any()))
-                    .thenReturn(Optional.of("Target must be an artifact"));
+                    .thenReturn(Optional.of(GameText.plain("Target must be an artifact")));
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Target must be an artifact");
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id).map(GameText::renderPublic))
+                    .contains("Target must be an artifact");
         }
 
         @Test
@@ -1029,9 +1004,8 @@ class TargetLegalityServiceTest {
             when(gameQueryService.hasProtectionFromSource(gd, target, spell, player1Id)).thenReturn(true);
             when(gameQueryService.hasProtectionFromSourceCardTypes(gd, target, spell)).thenReturn(true);
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has protection from");
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has protection from"));
         }
 
         @Test
@@ -1041,9 +1015,8 @@ class TargetLegalityServiceTest {
             Card spell = createTargetingSpell("Burn", CardColor.RED);
             restrict(target, TargetingRestrictionEffect.fromNonColorSources(CardColor.GREEN));
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't be the target of non-green spells or abilities");
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("can't be the target of non-green spells or abilities"));
         }
 
         @Test
@@ -1054,13 +1027,13 @@ class TargetLegalityServiceTest {
             Card spell = createTargetingSpell("Burn", CardColor.RED);
             restrict(target, TargetingRestrictionEffect.fromNonColorSources(CardColor.GREEN));
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
-                    .isInstanceOfSatisfying(GameActionException.class, failure -> {
-                        assertThat(failure.messageFor(player1Id))
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id))
+                    .hasValueSatisfying(reason -> {
+                        assertThat(reason.renderFor(player1Id))
                                 .isEqualTo("Gaea's Revenge can't be the target of non-green spells or abilities");
-                        assertThat(failure.messageFor(player2Id))
+                        assertThat(reason.renderFor(player2Id))
                                 .isEqualTo("a face-down permanent can't be the target of non-green spells or abilities");
-                        assertThat(failure.getMessage())
+                        assertThat(reason.renderPublic())
                                 .isEqualTo("a face-down permanent can't be the target of non-green spells or abilities");
                     });
         }
@@ -1074,9 +1047,7 @@ class TargetLegalityServiceTest {
                     Set.of(player2Id)), " has protection from red");
             when(targetValidationService.checkEffectTargets(any(), any())).thenReturn(Optional.of(reason));
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
-                    .isInstanceOfSatisfying(GameActionException.class,
-                            failure -> assertThat(failure.text()).isEqualTo(reason));
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id)).contains(reason);
         }
 
         @Test
@@ -1085,9 +1056,8 @@ class TargetLegalityServiceTest {
             Card spell = createTargetingSpell("Burn", CardColor.RED);
             when(gameQueryService.playerHasHexproof(gd, player2Id)).thenReturn(true);
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, player2Id, null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has hexproof and can't be targeted");
+            assertThat(sut.checkSpellTargeting(gd, spell, player2Id, null, player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has hexproof and can't be targeted"));
         }
 
         @Test
@@ -1101,9 +1071,8 @@ class TargetLegalityServiceTest {
             spell.setColor(CardColor.BLUE);
             spell.addSpellEffect(new MillEffect(2, Subjects.targetPlayer()));
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("This spell can only target players");
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id).map(GameText::renderPublic))
+                    .contains("This spell can only target players");
         }
 
         @Test
@@ -1116,7 +1085,7 @@ class TargetLegalityServiceTest {
             spell.setColor(CardColor.BLUE);
             spell.addSpellEffect(new MillEffect(2, Subjects.targetPlayer()));
 
-            sut.validateSpellTargeting(gd, spell, player2Id, null, player1Id);
+            assertThat(sut.checkSpellTargeting(gd, spell, player2Id, null, player1Id)).isEmpty();
         }
 
         @Test
@@ -1129,9 +1098,8 @@ class TargetLegalityServiceTest {
             spell.setColor(CardColor.BLACK);
             spell.addSpellEffect(new DestroyTargetPermanentEffect());
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, player2Id, null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("This spell cannot target players");
+            assertThat(sut.checkSpellTargeting(gd, spell, player2Id, null, player1Id).map(GameText::renderPublic))
+                    .contains("This spell cannot target players");
         }
 
         @Test
@@ -1145,7 +1113,7 @@ class TargetLegalityServiceTest {
             spell.setColor(CardColor.BLACK);
             spell.addSpellEffect(new DestroyTargetPermanentEffect());
 
-            sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id);
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id)).isEmpty();
         }
 
         @Test
@@ -1154,7 +1122,7 @@ class TargetLegalityServiceTest {
             Permanent target = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
             Card spell = createTargetingSpell("Lightning Bolt", CardColor.RED);
 
-            sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id);
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id)).isEmpty();
         }
 
         @Test
@@ -1162,7 +1130,7 @@ class TargetLegalityServiceTest {
         void passesWhenAnyTargetSpellTargetsPlayer() {
             Card spell = createTargetingSpell("Lightning Bolt", CardColor.RED);
 
-            sut.validateSpellTargeting(gd, spell, player2Id, null, player1Id);
+            assertThat(sut.checkSpellTargeting(gd, spell, player2Id, null, player1Id)).isEmpty();
         }
 
         @Test
@@ -1172,9 +1140,8 @@ class TargetLegalityServiceTest {
             spell.target(new PermanentPredicateTargetFilter(
                     new PermanentIsCreaturePredicate(), "Target must be a creature"));
 
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, player2Id, null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("This spell cannot target players");
+            assertThat(sut.checkSpellTargeting(gd, spell, player2Id, null, player1Id).map(GameText::renderPublic))
+                    .contains("This spell cannot target players");
         }
 
         @Test
@@ -1184,7 +1151,7 @@ class TargetLegalityServiceTest {
             Card spell = createModalSpell("Crushing Canopy", CardColor.GREEN,
                     new DestroyTargetPermanentEffect(), new DestroyTargetPermanentEffect());
 
-            sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id, true);
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id, true, 0)).isEmpty();
         }
 
         @Test
@@ -1193,7 +1160,7 @@ class TargetLegalityServiceTest {
             Card spell = createModalSpell("Modal Burn", CardColor.RED,
                     new DestroyTargetPermanentEffect(), DealDamageEffect.to(Subjects.targetPlayer(), 3));
 
-            sut.validateSpellTargeting(gd, spell, player2Id, null, player1Id, true);
+            assertThat(sut.checkSpellTargeting(gd, spell, player2Id, null, player1Id, true, 0)).isEmpty();
         }
 
         @Test
@@ -1204,7 +1171,7 @@ class TargetLegalityServiceTest {
                     new CounterSpellEffect(), ReturnToHandEffect.target());
 
             // Bounce mode: needsTarget=true, targeting a permanent
-            sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id, true);
+            assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id, true, 0)).isEmpty();
         }
     }
 
@@ -1224,12 +1191,12 @@ class TargetLegalityServiceTest {
                     new PermanentPredicateTargetFilter(new PermanentIsCreaturePredicate(), "Creature"))
                     .withGainLink(gainLink);
 
-            sut.validateActivatedAbilityTargeting(gd, player1Id, ability, List.of(),
-                    target.getId(), null, sourceCard, 0);
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability, List.of(),
+                    target.getId(), null, sourceCard, 0)).isEmpty();
 
-            verify(predicateEvaluationService).validateTargetFilter(any(), eq(target),
+            verify(predicateEvaluationService).checkTargetFilter(any(), eq(target),
                     org.mockito.ArgumentMatchers.argThat(context -> gainLink.equals(context.gainLink())));
-            verify(targetValidationService).validateEffectTargets(eq(List.of()),
+            verify(targetValidationService).checkEffectTargets(eq(List.of()),
                     org.mockito.ArgumentMatchers.argThat(context -> gainLink.equals(context.gainLink())));
         }
 
@@ -1245,12 +1212,11 @@ class TargetLegalityServiceTest {
                     new com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter(
                             new PlayerChosenBySourcePredicate(), "Target must be the chosen player"));
 
-            sut.validateActivatedAbilityTargeting(gd, player1Id, ability, List.of(),
-                    player2Id, null, sourceCard, 0);
-            assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id,
-                    ability.withGainLink(gainLink), List.of(), player2Id, null, sourceCard, 0))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Target must be the chosen player");
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability, List.of(),
+                    player2Id, null, sourceCard, 0)).isEmpty();
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id,
+                    ability.withGainLink(gainLink), List.of(), player2Id, null, sourceCard, 0).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Target must be the chosen player"));
         }
 
         @Test
@@ -1260,8 +1226,8 @@ class TargetLegalityServiceTest {
             Card sourceCard = createCreature("Source", CardColor.RED);
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test");
 
-            sut.validateActivatedAbilityTargeting(gd, player1Id, ability, List.of(),
-                    target.getId(), null, sourceCard, 0);
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability, List.of(),
+                    target.getId(), null, sourceCard, 0)).isEmpty();
         }
 
         @Test
@@ -1273,10 +1239,9 @@ class TargetLegalityServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test");
             when(gameQueryService.hasKeyword(gd, target, Keyword.SHROUD)).thenReturn(true);
 
-            assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
-                    List.of(), target.getId(), null, sourceCard, 0))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has shroud and can't be targeted");
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
+                    List.of(), target.getId(), null, sourceCard, 0).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has shroud and can't be targeted"));
         }
 
         @Test
@@ -1290,10 +1255,9 @@ class TargetLegalityServiceTest {
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
             when(gameQueryService.hasKeyword(gd, target, Keyword.HEXPROOF)).thenReturn(true);
 
-            assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
-                    List.of(), target.getId(), null, sourceCard, 0))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has hexproof and can't be targeted");
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
+                    List.of(), target.getId(), null, sourceCard, 0).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has hexproof and can't be targeted"));
         }
 
         @Test
@@ -1305,8 +1269,8 @@ class TargetLegalityServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test");
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player1Id);
 
-            sut.validateActivatedAbilityTargeting(gd, player1Id, ability, List.of(),
-                    target.getId(), null, sourceCard, 0);
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability, List.of(),
+                    target.getId(), null, sourceCard, 0)).isEmpty();
         }
 
         @Test
@@ -1318,10 +1282,9 @@ class TargetLegalityServiceTest {
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
             restrict(target, TargetingRestrictionEffect.opponentSpellsAndAbilities());
 
-            assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
-                    List.of(), target.getId(), null, sourceCard, 0))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't be the target of spells or abilities opponents control");
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
+                    List.of(), target.getId(), null, sourceCard, 0).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("can't be the target of spells or abilities opponents control"));
         }
 
         @Test
@@ -1331,13 +1294,12 @@ class TargetLegalityServiceTest {
             Card sourceCard = createCreature("Source", CardColor.RED);
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test",
                     new PermanentPredicateTargetFilter(new PermanentIsArtifactPredicate(), "Target must be an artifact"));
-            doThrow(new IllegalStateException("Target must be an artifact"))
-                    .when(predicateEvaluationService).validateTargetFilter(any(), eq(target), any());
+            doReturn(Optional.of(GameText.plain("Target must be an artifact")))
+                    .when(predicateEvaluationService).checkTargetFilter(any(), eq(target), any());
 
-            assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
-                    List.of(), target.getId(), null, sourceCard, 0))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Target must be an artifact");
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
+                    List.of(), target.getId(), null, sourceCard, 0).map(GameText::renderPublic))
+                    .contains("Target must be an artifact");
         }
 
         @Test
@@ -1348,10 +1310,9 @@ class TargetLegalityServiceTest {
                     new PlayerPredicateTargetFilter(
                             new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Must target an opponent"));
 
-            assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
-                    List.of(), player1Id, null, sourceCard, 0))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Must target an opponent");
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
+                    List.of(), player1Id, null, sourceCard, 0).map(GameText::renderPublic))
+                    .contains("Must target an opponent");
         }
 
         @Test
@@ -1364,10 +1325,9 @@ class TargetLegalityServiceTest {
                             new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                             "Target must be an opponent or a permanent an opponent controls"));
 
-            assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
-                    List.of(), player1Id, null, sourceCard, 0))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Target must be an opponent or a permanent an opponent controls");
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
+                    List.of(), player1Id, null, sourceCard, 0).map(GameText::renderPublic))
+                    .contains("Target must be an opponent or a permanent an opponent controls");
         }
 
         @Test
@@ -1378,10 +1338,9 @@ class TargetLegalityServiceTest {
                     new PlayerPredicateTargetFilter(
                             new PlayerRelationPredicate(PlayerRelation.SELF), "Must target yourself"));
 
-            assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
-                    List.of(), player2Id, null, sourceCard, 0))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Must target yourself");
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
+                    List.of(), player2Id, null, sourceCard, 0).map(GameText::renderPublic))
+                    .contains("Must target yourself");
         }
 
         @Test
@@ -1391,10 +1350,9 @@ class TargetLegalityServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test");
             when(gameQueryService.playerHasShroud(gd, player2Id)).thenReturn(true);
 
-            assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
-                    List.of(), player2Id, null, sourceCard, 0))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has shroud and can't be targeted");
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
+                    List.of(), player2Id, null, sourceCard, 0).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has shroud and can't be targeted"));
         }
 
         @Test
@@ -1405,10 +1363,9 @@ class TargetLegalityServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test");
             restrict(target, TargetingRestrictionEffect.fromNonColorSources(CardColor.GREEN));
 
-            assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
-                    List.of(), target.getId(), null, sourceCard, 0))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't be the target of non-green spells or abilities");
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
+                    List.of(), target.getId(), null, sourceCard, 0).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("can't be the target of non-green spells or abilities"));
         }
 
         @Test
@@ -1417,8 +1374,8 @@ class TargetLegalityServiceTest {
             Card sourceCard = createCreature("Source", CardColor.RED);
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test");
 
-            sut.validateActivatedAbilityTargeting(gd, player1Id, ability, List.of(),
-                    null, null, sourceCard, 0);
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability, List.of(),
+                    null, null, sourceCard, 0)).isEmpty();
         }
 
         @Test
@@ -1428,10 +1385,9 @@ class TargetLegalityServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test");
             when(gameQueryService.playerHasHexproof(gd, player2Id)).thenReturn(true);
 
-            assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
-                    List.of(), player2Id, null, sourceCard, 0))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has hexproof and can't be targeted");
+            assertThat(sut.checkActivatedAbilityTargeting(gd, player1Id, ability,
+                    List.of(), player2Id, null, sourceCard, 0).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has hexproof and can't be targeted"));
         }
     }
 
@@ -1448,10 +1404,9 @@ class TargetLegalityServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test", List.of(), 2, 3);
             Permanent p1 = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(p1.getId()), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Must target between 2 and 3 targets");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(p1.getId()), source).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Must target between 2 and 3 targets"));
         }
 
         @Test
@@ -1463,10 +1418,9 @@ class TargetLegalityServiceTest {
             Permanent p2 = addPermanent(player2Id, createCreature("Bear2", CardColor.GREEN));
             Permanent p3 = addPermanent(player2Id, createCreature("Bear3", CardColor.GREEN));
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(p1.getId(), p2.getId(), p3.getId()), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Must target between 1 and 2 targets");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(p1.getId(), p2.getId(), p3.getId()), source).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Must target between 1 and 2 targets"));
         }
 
         @Test
@@ -1478,10 +1432,9 @@ class TargetLegalityServiceTest {
             Permanent p1 = addPermanent(player2Id, createCreature("Bear1", CardColor.GREEN));
             Permanent p2 = addPermanent(player2Id, createCreature("Bear2", CardColor.GREEN));
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(p1.getId(), p2.getId()), source, 1))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Must target between 0 and 1 targets");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(p1.getId(), p2.getId()), source, 1).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Must target between 0 and 1 targets"));
         }
 
         @Test
@@ -1493,7 +1446,7 @@ class TargetLegalityServiceTest {
             Permanent p1 = addPermanent(player2Id, createCreature("Bear1", CardColor.GREEN));
             Permanent p2 = addPermanent(player2Id, createCreature("Bear2", CardColor.GREEN));
 
-            sut.validateMultiTargetAbility(gd, player1Id, ability, List.of(p1.getId(), p2.getId()), source, 2);
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability, List.of(p1.getId(), p2.getId()), source, 2)).isEmpty();
         }
 
         @Test
@@ -1503,10 +1456,9 @@ class TargetLegalityServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test", List.of(), 1, 3);
             Permanent p1 = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(p1.getId(), p1.getId()), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("All targets must be different");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(p1.getId(), p1.getId()), source).map(GameText::renderPublic))
+                    .contains("All targets must be different");
         }
 
         @Test
@@ -1515,9 +1467,8 @@ class TargetLegalityServiceTest {
             Card source = createCreature("Source", CardColor.RED);
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test", List.of(), 1, 3);
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability, null, source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Must target between");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability, null, source).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Must target between"));
         }
 
         @Test
@@ -1528,8 +1479,8 @@ class TargetLegalityServiceTest {
             Permanent p1 = addPermanent(player2Id, createCreature("Bear1", CardColor.GREEN));
             Permanent p2 = addPermanent(player2Id, createCreature("Bear2", CardColor.GREEN));
 
-            sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(p1.getId(), p2.getId()), source);
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(p1.getId(), p2.getId()), source)).isEmpty();
         }
 
         @Test
@@ -1543,8 +1494,8 @@ class TargetLegalityServiceTest {
             Permanent second = addPermanent(player1Id, createCreature("Second", CardColor.GREEN));
             when(gameQueryService.shareCreatureType(gd, first, second)).thenReturn(true);
 
-            sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(first.getId(), second.getId()), source);
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(first.getId(), second.getId()), source)).isEmpty();
         }
 
         @Test
@@ -1557,10 +1508,9 @@ class TargetLegalityServiceTest {
             Permanent first = addPermanent(player1Id, createCreature("First", CardColor.GREEN));
             Permanent second = addPermanent(player1Id, createCreature("Second", CardColor.GREEN));
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(first.getId(), second.getId()), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Chosen creatures must share a creature type");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(first.getId(), second.getId()), source).map(GameText::renderPublic))
+                    .contains("Chosen creatures must share a creature type");
         }
 
         @Test
@@ -1580,8 +1530,8 @@ class TargetLegalityServiceTest {
                             com.github.laxika.magicalvibes.model.MultiTargetConstraint
                                     .AT_MOST_ONE_ARTIFACT_ONE_CREATURE_AND_ONE_LAND);
 
-            sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(land.getId(), creature.getId(), artifact.getId()), source);
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(land.getId(), creature.getId(), artifact.getId()), source)).isEmpty();
         }
 
         @Test
@@ -1602,10 +1552,9 @@ class TargetLegalityServiceTest {
                             com.github.laxika.magicalvibes.model.MultiTargetConstraint
                                     .AT_MOST_ONE_ARTIFACT_ONE_CREATURE_AND_ONE_LAND);
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(first.getId(), second.getId()), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("at most one artifact");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(first.getId(), second.getId()), source).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("at most one artifact"));
         }
 
         @Test
@@ -1617,10 +1566,9 @@ class TargetLegalityServiceTest {
                     createCreatureWithKeyword("Shrouded", CardColor.GREEN, Keyword.SHROUD));
             when(gameQueryService.hasKeyword(gd, p1, Keyword.SHROUD)).thenReturn(true);
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(p1.getId()), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has shroud and can't be targeted");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(p1.getId()), source).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has shroud and can't be targeted"));
         }
 
         @Test
@@ -1634,10 +1582,9 @@ class TargetLegalityServiceTest {
             when(gameQueryService.findPermanentController(gd, p1.getId())).thenReturn(player2Id);
             when(gameQueryService.hasKeyword(gd, p1, Keyword.HEXPROOF)).thenReturn(true);
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(p1.getId()), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has hexproof and can't be targeted");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(p1.getId()), source).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has hexproof and can't be targeted"));
         }
 
         @Test
@@ -1649,8 +1596,8 @@ class TargetLegalityServiceTest {
                     createCreatureWithKeyword("Hexproof Guy", CardColor.GREEN, Keyword.HEXPROOF));
             when(gameQueryService.findPermanentController(gd, p1.getId())).thenReturn(player1Id);
 
-            sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(p1.getId()), source);
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(p1.getId()), source)).isEmpty();
         }
 
         @Test
@@ -1659,10 +1606,9 @@ class TargetLegalityServiceTest {
             Card source = createCreature("Source", CardColor.RED);
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test", List.of(), 1, 2);
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(UUID.randomUUID()), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Invalid target");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(UUID.randomUUID()), source).map(GameText::renderPublic))
+                    .contains("Invalid target");
         }
 
         @Test
@@ -1675,10 +1621,9 @@ class TargetLegalityServiceTest {
                     1, 1);
             when(gameQueryService.playerHasShroud(gd, player2Id)).thenReturn(true);
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(player2Id), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has shroud and can't be targeted");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(player2Id), source).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has shroud and can't be targeted"));
         }
 
         @Test
@@ -1690,10 +1635,9 @@ class TargetLegalityServiceTest {
                             new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Must target an opponent")),
                     1, 1);
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(player1Id), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Must target an opponent");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(player1Id), source).map(GameText::renderPublic))
+                    .contains("Must target an opponent");
         }
 
         @Test
@@ -1705,10 +1649,9 @@ class TargetLegalityServiceTest {
                             new PlayerRelationPredicate(PlayerRelation.SELF), "Must target yourself")),
                     1, 1);
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(player2Id), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Must target yourself");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(player2Id), source).map(GameText::renderPublic))
+                    .contains("Must target yourself");
         }
 
         @Test
@@ -1720,10 +1663,9 @@ class TargetLegalityServiceTest {
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
             restrict(target, TargetingRestrictionEffect.opponentSpellsAndAbilities());
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(target.getId()), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't be the target of spells or abilities opponents control");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(target.getId()), source).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("can't be the target of spells or abilities opponents control"));
         }
 
         @Test
@@ -1736,12 +1678,11 @@ class TargetLegalityServiceTest {
                             new PermanentIsArtifactPredicate(), "Target must be an artifact")),
                     1, 1);
             when(predicateEvaluationService.checkTargetFilter(any(), eq(target), any()))
-                    .thenReturn(Optional.of("Target must be an artifact"));
+                    .thenReturn(Optional.of(GameText.plain("Target must be an artifact")));
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(target.getId()), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Target must be an artifact");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(target.getId()), source).map(GameText::renderPublic))
+                    .contains("Target must be an artifact");
         }
 
         @Test
@@ -1752,10 +1693,9 @@ class TargetLegalityServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test", List.of(), 1, 2);
             restrict(target, TargetingRestrictionEffect.fromNonColorSources(CardColor.GREEN));
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(target.getId()), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't be the target of non-green spells or abilities");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(target.getId()), source).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("can't be the target of non-green spells or abilities"));
         }
 
         @Test
@@ -1767,10 +1707,9 @@ class TargetLegalityServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test", List.of(), 1, 2);
             protectFrom(protectedTarget, CardColor.RED);
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(legal.getId(), protectedTarget.getId()), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has protection from red");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(legal.getId(), protectedTarget.getId()), source).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has protection from red"));
         }
 
         @Test
@@ -1782,10 +1721,9 @@ class TargetLegalityServiceTest {
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
             restrict(target, TargetingRestrictionEffect.opponentAbilities());
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(target.getId()), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't be the target of abilities opponents control");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(target.getId()), source).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("can't be the target of abilities opponents control"));
         }
 
         @Test
@@ -1797,10 +1735,9 @@ class TargetLegalityServiceTest {
                             new PlayerRelationPredicate(PlayerRelation.ANY), "target player")),
                     1, 1);
 
-            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
-                    List.of(UUID.randomUUID()), source))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Invalid player target");
+            assertThat(sut.checkMultiTargetAbility(gd, player1Id, ability,
+                    List.of(UUID.randomUUID()), source).map(GameText::renderPublic))
+                    .contains("Invalid player target");
         }
     }
 
@@ -1827,9 +1764,8 @@ class TargetLegalityServiceTest {
             Card spell = createMultiTargetSpell(2, 3);
             Permanent p1 = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
 
-            assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell, List.of(p1.getId()), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Must target between 2 and 3 targets");
+            assertThat(sut.checkMultiSpellTargets(gd, spell, List.of(p1.getId()), player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Must target between 2 and 3 targets"));
         }
 
         @Test
@@ -1840,10 +1776,9 @@ class TargetLegalityServiceTest {
             Permanent p2 = addPermanent(player2Id, createCreature("Bear2", CardColor.GREEN));
             Permanent p3 = addPermanent(player2Id, createCreature("Bear3", CardColor.GREEN));
 
-            assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell,
-                    List.of(p1.getId(), p2.getId(), p3.getId()), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Must target between 1 and 2 targets");
+            assertThat(sut.checkMultiSpellTargets(gd, spell,
+                    List.of(p1.getId(), p2.getId(), p3.getId()), player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Must target between 1 and 2 targets"));
         }
 
         @Test
@@ -1852,10 +1787,9 @@ class TargetLegalityServiceTest {
             Card spell = createMultiTargetSpell(1, 3);
             Permanent p1 = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
 
-            assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell,
-                    List.of(p1.getId(), p1.getId()), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("All targets must be different");
+            assertThat(sut.checkMultiSpellTargets(gd, spell,
+                    List.of(p1.getId(), p1.getId()), player1Id).map(GameText::renderPublic))
+                    .contains("All targets must be different");
         }
 
         @Test
@@ -1863,10 +1797,9 @@ class TargetLegalityServiceTest {
         void throwsWhenTargetNotOnBattlefield() {
             Card spell = createMultiTargetSpell(1, 2);
 
-            assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell,
-                    List.of(UUID.randomUUID()), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Invalid target");
+            assertThat(sut.checkMultiSpellTargets(gd, spell,
+                    List.of(UUID.randomUUID()), player1Id).map(GameText::renderPublic))
+                    .contains("Invalid target");
         }
 
         @Test
@@ -1879,10 +1812,9 @@ class TargetLegalityServiceTest {
             spell.setColor(CardColor.RED);
             spell.target(null, 1, 2);
 
-            assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell,
-                    List.of(player2Id), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("This spell cannot target players");
+            assertThat(sut.checkMultiSpellTargets(gd, spell,
+                    List.of(player2Id), player1Id).map(GameText::renderPublic))
+                    .contains("This spell cannot target players");
         }
 
         @Test
@@ -1894,7 +1826,7 @@ class TargetLegalityServiceTest {
             when(gameQueryService.isCreature(gd, p1)).thenReturn(true);
             when(gameQueryService.isCreature(gd, p2)).thenReturn(true);
 
-            sut.validateMultiSpellTargets(gd, spell, List.of(p1.getId(), p2.getId()), player1Id);
+            assertThat(sut.checkMultiSpellTargets(gd, spell, List.of(p1.getId(), p2.getId()), player1Id)).isEmpty();
         }
 
         @Test
@@ -1902,7 +1834,7 @@ class TargetLegalityServiceTest {
         void passesWhenTargetingPlayerWithAllowedSpell() {
             Card spell = createMultiTargetSpell(1, 2);
 
-            sut.validateMultiSpellTargets(gd, spell, List.of(player2Id), player1Id);
+            assertThat(sut.checkMultiSpellTargets(gd, spell, List.of(player2Id), player1Id)).isEmpty();
         }
 
         @Test
@@ -1915,11 +1847,10 @@ class TargetLegalityServiceTest {
                             new PermanentIsCreaturePredicate(), "Targets must be creatures"), 0, 3)
                     .addSpellEffect(DealDamageEffect.toEachTarget(new Fixed(1)));
 
-            assertThatThrownBy(() -> sut.validateMultiSpellTargets(
+            assertThat(sut.checkMultiSpellTargets(
                     gd, spell, List.of(player2Id), player1Id, 0, false,
-                    spell.getCastingCostsAndSpellEffects(), List.of(1)))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("This spell cannot target players");
+                    spell.getCastingCostsAndSpellEffects(), List.of(1)).map(GameText::renderPublic))
+                    .contains("This spell cannot target players");
         }
 
         @Test
@@ -1931,10 +1862,9 @@ class TargetLegalityServiceTest {
             when(gameQueryService.isCreature(gd, target)).thenReturn(true);
             when(gameQueryService.hasKeyword(gd, target, Keyword.SHROUD)).thenReturn(true);
 
-            assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell,
-                    List.of(target.getId()), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has shroud and can't be targeted");
+            assertThat(sut.checkMultiSpellTargets(gd, spell,
+                    List.of(target.getId()), player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has shroud and can't be targeted"));
         }
 
         @Test
@@ -1948,10 +1878,9 @@ class TargetLegalityServiceTest {
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
             when(gameQueryService.hasKeyword(gd, target, Keyword.HEXPROOF)).thenReturn(true);
 
-            assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell,
-                    List.of(target.getId()), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has hexproof and can't be targeted");
+            assertThat(sut.checkMultiSpellTargets(gd, spell,
+                    List.of(target.getId()), player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has hexproof and can't be targeted"));
         }
 
         @Test
@@ -1963,10 +1892,9 @@ class TargetLegalityServiceTest {
             when(gameQueryService.isCreature(gd, target)).thenReturn(true);
             protectFrom(target, CardColor.BLACK);
 
-            assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell,
-                    List.of(target.getId()), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has protection from black");
+            assertThat(sut.checkMultiSpellTargets(gd, spell,
+                    List.of(target.getId()), player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has protection from black"));
         }
 
         @Test
@@ -1978,10 +1906,9 @@ class TargetLegalityServiceTest {
             when(gameQueryService.isCreature(gd, target)).thenReturn(true);
             restrict(target, TargetingRestrictionEffect.fromSpellColors(Set.of(CardColor.BLUE)));
 
-            assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell,
-                    List.of(target.getId()), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't be the target of blue spells");
+            assertThat(sut.checkMultiSpellTargets(gd, spell,
+                    List.of(target.getId()), player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("can't be the target of blue spells"));
         }
 
         @Test
@@ -1990,10 +1917,9 @@ class TargetLegalityServiceTest {
             Card spell = createMultiTargetSpell(1, 2);
             Permanent target = addPermanent(player2Id, createArtifact());
 
-            assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell,
-                    List.of(target.getId()), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("is not a legal target");
+            assertThat(sut.checkMultiSpellTargets(gd, spell,
+                    List.of(target.getId()), player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("is not a legal target"));
         }
 
         @Test
@@ -2007,7 +1933,7 @@ class TargetLegalityServiceTest {
             Permanent walker = addPermanent(player2Id, walkerCard);
             when(gameQueryService.isPlaneswalker(gd, walker)).thenReturn(true);
 
-            sut.validateMultiSpellTargets(gd, spell, List.of(walker.getId()), player1Id);
+            assertThat(sut.checkMultiSpellTargets(gd, spell, List.of(walker.getId()), player1Id)).isEmpty();
         }
 
         @Test
@@ -2024,10 +1950,9 @@ class TargetLegalityServiceTest {
                     .addSpellEffect(new UntapPermanentsEffect(Subjects.allTargets()));
             Permanent target = addPermanent(player2Id, createArtifact());
 
-            assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell,
-                    List.of(target.getId()), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("is not a creature");
+            assertThat(sut.checkMultiSpellTargets(gd, spell,
+                    List.of(target.getId()), player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("is not a creature"));
         }
 
         private Card createArtifact() {
@@ -2044,10 +1969,9 @@ class TargetLegalityServiceTest {
             Card spell = createMultiTargetSpell(1, 2);
             when(gameQueryService.playerHasShroud(gd, player2Id)).thenReturn(true);
 
-            assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell,
-                    List.of(player2Id), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has shroud and can't be targeted");
+            assertThat(sut.checkMultiSpellTargets(gd, spell,
+                    List.of(player2Id), player1Id).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("has shroud and can't be targeted"));
         }
 
         @Test
@@ -2061,13 +1985,12 @@ class TargetLegalityServiceTest {
             artifact.setType(CardType.ARTIFACT);
             artifact.setManaCost("{1}");
             Permanent target = addPermanent(player2Id, artifact);
-            doThrow(new IllegalStateException("Target must be a creature"))
-                    .when(predicateEvaluationService).validateTargetFilter(any(), eq(target), any());
+            doReturn(Optional.of(GameText.plain("Target must be a creature")))
+                    .when(predicateEvaluationService).checkTargetFilter(any(), eq(target), any());
 
-            assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell,
-                    List.of(target.getId()), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Target must be a creature");
+            assertThat(sut.checkMultiSpellTargets(gd, spell,
+                    List.of(target.getId()), player1Id).map(GameText::renderPublic))
+                    .contains("Target must be a creature");
         }
 
         @Test
@@ -2084,13 +2007,12 @@ class TargetLegalityServiceTest {
                     new PermanentIsArtifactPredicate(), "Target must be an artifact"))
                     .addSpellEffect(DealDamageEffect.toAnyTarget(2));
             Permanent target = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
-            doThrow(new IllegalStateException("Target must be an artifact"))
-                    .when(predicateEvaluationService).validateTargetFilter(any(), eq(target), any());
+            doReturn(Optional.of(GameText.plain("Target must be an artifact")))
+                    .when(predicateEvaluationService).checkTargetFilter(any(), eq(target), any());
 
-            assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell,
-                    List.of(target.getId()), player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Target must be an artifact");
+            assertThat(sut.checkMultiSpellTargets(gd, spell,
+                    List.of(target.getId()), player1Id).map(GameText::renderPublic))
+                    .contains("Target must be an artifact");
         }
     }
 
@@ -2343,7 +2265,7 @@ class TargetLegalityServiceTest {
             StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, spell, player1Id, "Destroy",
                     spell.getCastingCostsAndSpellEffects(), 0, target.getId(), Map.of());
             when(predicateEvaluationService.checkTargetFilter(any(), eq(target), any()))
-                    .thenReturn(Optional.of("Target must be a creature"));
+                    .thenReturn(Optional.of(GameText.plain("Target must be a creature")));
 
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isTrue();
         }
@@ -2358,7 +2280,7 @@ class TargetLegalityServiceTest {
             entry.setTargetFilter(new PermanentPredicateTargetFilter(
                     new PermanentIsArtifactPredicate(), "Target must be an artifact"));
             when(predicateEvaluationService.checkTargetFilter(any(), eq(target), any()))
-                    .thenReturn(Optional.of("Target must be an artifact"));
+                    .thenReturn(Optional.of(GameText.plain("Target must be an artifact")));
 
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isTrue();
         }
@@ -3585,7 +3507,7 @@ class TargetLegalityServiceTest {
             card.setName("Vanilla");
             card.setType(CardType.SORCERY);
 
-            sut.validateEffectTargetInZone(gd, card, UUID.randomUUID(), Zone.BATTLEFIELD);
+            assertThat(sut.checkEffectTargetInZone(gd, card, UUID.randomUUID(), Zone.BATTLEFIELD)).isEmpty();
         }
 
         @Test
@@ -3595,13 +3517,13 @@ class TargetLegalityServiceTest {
             card.setName("Vanilla");
             card.setType(CardType.SORCERY);
 
-            sut.validateEffectTargetInZone(gd, card, UUID.randomUUID(), Zone.GRAVEYARD, 3);
+            assertThat(sut.checkEffectTargetInZone(gd, card, UUID.randomUUID(), Zone.GRAVEYARD, 3)).isEmpty();
         }
     }
 
     @Nested
-    @DisplayName("fitsAtMostOneInstantAndOneSorcery")
-    class FitsAtMostOneInstantAndOneSorcery {
+    @DisplayName("At most one instant card and at most one sorcery card")
+    class AtMostOneInstantAndOneSorcery {
 
         private Card graveyardCard(CardType type, CardType... additional) {
             Card card = new Card();
@@ -3612,13 +3534,17 @@ class TargetLegalityServiceTest {
             return card;
         }
 
+        private Optional<GameText> checkCards(List<UUID> cardIds) {
+            return sut.checkMultiTargetConstraint(gd, MultiTargetConstraint.AT_MOST_ONE_INSTANT_AND_ONE_SORCERY, cardIds);
+        }
+
         @Test
         @DisplayName("A split instant and sorcery card fills the instant slot beside a sorcery")
         void splitCardBesideASorcery() {
             Card split = graveyardCard(CardType.INSTANT, CardType.SORCERY);
             Card sorcery = graveyardCard(CardType.SORCERY);
 
-            assertThat(sut.fitsAtMostOneInstantAndOneSorcery(gd, List.of(split.getId(), sorcery.getId()))).isTrue();
+            assertThat(checkCards(List.of(split.getId(), sorcery.getId()))).isEmpty();
         }
 
         @Test
@@ -3627,9 +3553,8 @@ class TargetLegalityServiceTest {
             Card split = graveyardCard(CardType.INSTANT, CardType.SORCERY);
             Card instant = graveyardCard(CardType.INSTANT);
 
-            assertThat(sut.fitsAtMostOneInstantAndOneSorcery(gd, List.of(split.getId(), split.getId()))).isTrue();
-            assertThat(sut.fitsAtMostOneInstantAndOneSorcery(gd,
-                    List.of(split.getId(), split.getId(), instant.getId()))).isFalse();
+            assertThat(checkCards(List.of(split.getId(), split.getId()))).isEmpty();
+            assertThat(checkCards(List.of(split.getId(), split.getId(), instant.getId()))).isPresent();
         }
 
         @Test
@@ -3639,8 +3564,8 @@ class TargetLegalityServiceTest {
             Card second = graveyardCard(CardType.INSTANT);
             Card creature = graveyardCard(CardType.CREATURE);
 
-            assertThat(sut.fitsAtMostOneInstantAndOneSorcery(gd, List.of(first.getId(), second.getId()))).isFalse();
-            assertThat(sut.fitsAtMostOneInstantAndOneSorcery(gd, List.of(creature.getId()))).isFalse();
+            assertThat(checkCards(List.of(first.getId(), second.getId()))).isPresent();
+            assertThat(checkCards(List.of(creature.getId()))).isPresent();
         }
     }
 

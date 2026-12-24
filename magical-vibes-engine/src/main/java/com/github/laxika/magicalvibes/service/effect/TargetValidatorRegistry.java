@@ -1,12 +1,14 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 
 public class TargetValidatorRegistry {
 
@@ -42,6 +44,10 @@ public class TargetValidatorRegistry {
     private static void registerMethod(Object bean, Method method, Class<? extends CardEffect> effectClass,
                                        TargetValidatorRegistry registry) {
         method.setAccessible(true);
+        if (method.getReturnType() != Optional.class) {
+            throw new IllegalStateException("@ValidatesTarget method " + method.getDeclaringClass().getSimpleName()
+                    + "." + method.getName() + " must return why the target isn't legal (Optional<GameText>)");
+        }
         Class<?>[] params = method.getParameterTypes();
 
         try {
@@ -53,7 +59,7 @@ public class TargetValidatorRegistry {
                 Class<? extends CardEffect> effectParam = (Class<? extends CardEffect>) params[1];
                 registry.register(effectClass, (ctx, effect) -> {
                     try {
-                        handle.invoke(ctx, effectParam.cast(effect));
+                        return (Optional<GameText>) handle.invoke(ctx, effectParam.cast(effect));
                     } catch (Throwable t) {
                         throw wrapException(t, method);
                     }
@@ -62,7 +68,7 @@ public class TargetValidatorRegistry {
                     && params[0] == TargetValidationContext.class) {
                 registry.register(effectClass, (ctx, effect) -> {
                     try {
-                        handle.invoke(ctx);
+                        return (Optional<GameText>) handle.invoke(ctx);
                     } catch (Throwable t) {
                         throw wrapException(t, method);
                     }

@@ -63,6 +63,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -421,22 +422,12 @@ public class ValidTargetService {
             if (card.getMultiTargetConstraint()
                     == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_AND_ONE_PLANESWALKER
                     && alreadySelectedIds != null && !alreadySelectedIds.isEmpty()) {
-                validPermanentIds.removeIf(id -> {
-                    List<UUID> trialTargets = new ArrayList<>(alreadySelectedIds);
-                    trialTargets.add(id);
-                    return !targetLegalityService.fitsAtMostOneArtifactCreatureEnchantmentAndPlaneswalker(
-                            gameData, trialTargets);
-                });
+                validPermanentIds.removeIf(id -> !fitsConstraint(gameData, card.getMultiTargetConstraint(), alreadySelectedIds, id));
             }
             if (card.getMultiTargetConstraint()
                     == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_ONE_PLANESWALKER_AND_ONE_LAND
                     && alreadySelectedIds != null && !alreadySelectedIds.isEmpty()) {
-                validPermanentIds.removeIf(id -> {
-                    List<UUID> trialTargets = new ArrayList<>(alreadySelectedIds);
-                    trialTargets.add(id);
-                    return !targetLegalityService.fitsAtMostOneArtifactCreatureEnchantmentPlaneswalkerAndLand(
-                            gameData, trialTargets);
-                });
+                validPermanentIds.removeIf(id -> !fitsConstraint(gameData, card.getMultiTargetConstraint(), alreadySelectedIds, id));
             }
             // Cross-target restriction (Bioshift): later positions may only choose permanents
             // controlled by the first target's controller.
@@ -514,16 +505,8 @@ public class ValidTargetService {
 
         if (card.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_TWO_CREATURES_AND_TWO_PLAYERS) {
             List<UUID> already = alreadySelectedIds != null ? alreadySelectedIds : List.of();
-            validPermanentIds.removeIf(id -> {
-                List<UUID> trial = new ArrayList<>(already);
-                trial.add(id);
-                return !targetLegalityService.fitsAtMostTwoCreaturesAndTwoPlayers(gameData, trial);
-            });
-            validPlayerIds.removeIf(id -> {
-                List<UUID> trial = new ArrayList<>(already);
-                trial.add(id);
-                return !targetLegalityService.fitsAtMostTwoCreaturesAndTwoPlayers(gameData, trial);
-            });
+            validPermanentIds.removeIf(id -> !fitsConstraint(gameData, card.getMultiTargetConstraint(), already, id));
+            validPlayerIds.removeIf(id -> !fitsConstraint(gameData, card.getMultiTargetConstraint(), already, id));
         }
 
         if (allowedTargets.contains(TargetType.GRAVEYARD)) {
@@ -1122,24 +1105,12 @@ public class ValidTargetService {
             // that would make a legal assignment to the two quotas impossible.
             if (ability.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_TWO_CREATURES_AND_TWO_LANDS) {
                 List<UUID> already = alreadySelectedIds != null ? alreadySelectedIds : List.of();
-                validPermanentIds.removeIf(id -> {
-                    List<UUID> trial = new ArrayList<>(already);
-                    trial.add(id);
-                    return !targetLegalityService.fitsAtMostTwoCreaturesAndTwoLands(gameData, trial);
-                });
+                validPermanentIds.removeIf(id -> !fitsConstraint(gameData, ability.getMultiTargetConstraint(), already, id));
             }
             if (ability.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_TWO_CREATURES_AND_TWO_PLAYERS) {
                 List<UUID> already = alreadySelectedIds != null ? alreadySelectedIds : List.of();
-                validPermanentIds.removeIf(id -> {
-                    List<UUID> trial = new ArrayList<>(already);
-                    trial.add(id);
-                    return !targetLegalityService.fitsAtMostTwoCreaturesAndTwoPlayers(gameData, trial);
-                });
-                validPlayerIds.removeIf(id -> {
-                    List<UUID> trial = new ArrayList<>(already);
-                    trial.add(id);
-                    return !targetLegalityService.fitsAtMostTwoCreaturesAndTwoPlayers(gameData, trial);
-                });
+                validPermanentIds.removeIf(id -> !fitsConstraint(gameData, ability.getMultiTargetConstraint(), already, id));
+                validPlayerIds.removeIf(id -> !fitsConstraint(gameData, ability.getMultiTargetConstraint(), already, id));
             }
             if (isOnePerControllerConstraint(ability.getMultiTargetConstraint())
                     && alreadySelectedIds != null && !alreadySelectedIds.isEmpty()) {
@@ -1639,7 +1610,7 @@ public class ValidTargetService {
         }
 
         // Per-effect declarative TargetSpec + @ValidatesTarget checks — the same validation
-        // activation runs (TargetLegalityService.validateActivatedAbilityTargeting). Running them
+        // activation runs (TargetLegalityService.checkActivatedAbilityTargeting). Running them
         // here keeps UI/AI enumeration from offering a permanent that activation would reject:
         // without it an "any target" ability (Rod of Ruin) enumerated every permanent, so the
         // frontend highlighted artifacts and lands and the MCTS simulator searched an illegal
@@ -1872,11 +1843,11 @@ public class ValidTargetService {
                     continue;
                 }
                 if (constraint == MultiTargetConstraint.AT_MOST_ONE_INSTANT_AND_ONE_SORCERY
-                        && !isValidInstantAndSorceryTarget(gameData, c, excludeIds)) {
+                        && !fitsConstraint(gameData, MultiTargetConstraint.AT_MOST_ONE_INSTANT_AND_ONE_SORCERY, excludeIds, c.getId())) {
                     continue;
                 }
                 if (constraint == MultiTargetConstraint.AT_MOST_ONE_CREATURE_AND_ONE_LAND
-                        && !isValidCreatureAndLandTarget(gameData, c, excludeIds)) {
+                        && !fitsConstraint(gameData, MultiTargetConstraint.AT_MOST_ONE_CREATURE_AND_ONE_LAND, excludeIds, c.getId())) {
                     continue;
                 }
                 if (constraint == MultiTargetConstraint.DIFFERENT_NAMES
@@ -1907,16 +1878,12 @@ public class ValidTargetService {
                 .noneMatch(selected -> gameData.manaValueOf(selected) == gameData.manaValueOf(candidate));
     }
 
-    private boolean isValidInstantAndSorceryTarget(GameData gameData, Card candidate, Set<UUID> excludeIds) {
-        List<UUID> trial = new ArrayList<>(excludeIds);
-        trial.add(candidate.getId());
-        return targetLegalityService.fitsAtMostOneInstantAndOneSorcery(gameData, trial);
-    }
-
-    private boolean isValidCreatureAndLandTarget(GameData gameData, Card candidate, Set<UUID> excludeIds) {
-        List<UUID> trial = new ArrayList<>(excludeIds);
-        trial.add(candidate.getId());
-        return targetLegalityService.fitsAtMostOneCreatureAndOneLand(gameData, trial);
+    /** Whether {@code candidateId} may join the targets {@code chosen} so far under {@code constraint}. */
+    private boolean fitsConstraint(GameData gameData, MultiTargetConstraint constraint, Collection<UUID> chosen,
+                                   UUID candidateId) {
+        List<UUID> trial = new ArrayList<>(chosen);
+        trial.add(candidateId);
+        return targetLegalityService.checkMultiTargetConstraint(gameData, constraint, trial).isEmpty();
     }
 
     private boolean isOnePerControllerConstraint(MultiTargetConstraint constraint) {

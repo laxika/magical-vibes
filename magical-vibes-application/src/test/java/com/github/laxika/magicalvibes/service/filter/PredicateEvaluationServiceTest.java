@@ -227,6 +227,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -3043,9 +3044,9 @@ class PredicateEvaluationServiceTest {
         void permanentFilterPasses() {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            evaluator.validateTargetFilter(gd,
+            assertThat(evaluator.checkTargetFilter(
                     new PermanentPredicateTargetFilter(new PermanentIsCreaturePredicate(), "Must be creature"),
-                    perm);
+                    perm, FilterContext.of(gd))).isEmpty();
         }
 
         @Test
@@ -3053,11 +3054,10 @@ class PredicateEvaluationServiceTest {
         void permanentFilterThrows() {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThatThrownBy(() -> evaluator.validateTargetFilter(gd,
+            assertThat(evaluator.checkTargetFilter(
                     new PermanentPredicateTargetFilter(new PermanentIsArtifactPredicate(), "Must be artifact"),
-                    perm))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Must be artifact");
+                    perm, FilterContext.of(gd)).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Must be artifact"));
         }
 
         @Test
@@ -3066,9 +3066,9 @@ class PredicateEvaluationServiceTest {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
             FilterContext ctx = FilterContext.of(gd).withSourceControllerId(player1Id);
 
-            evaluator.validateTargetFilter(
+            assertThat(evaluator.checkTargetFilter(
                     new ControlledPermanentPredicateTargetFilter(new PermanentIsCreaturePredicate(), "Must be controlled creature"),
-                    perm, ctx);
+                    perm, ctx)).isEmpty();
         }
 
         @Test
@@ -3077,11 +3077,10 @@ class PredicateEvaluationServiceTest {
             Permanent perm = addPermanent(player2Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
             FilterContext ctx = FilterContext.of(gd).withSourceControllerId(player1Id);
 
-            assertThatThrownBy(() -> evaluator.validateTargetFilter(
+            assertThat(evaluator.checkTargetFilter(
                     new ControlledPermanentPredicateTargetFilter(new PermanentIsCreaturePredicate(), "Must be controlled creature"),
-                    perm, ctx))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Must be controlled creature");
+                    perm, ctx).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Must be controlled creature"));
         }
 
         @Test
@@ -3090,9 +3089,9 @@ class PredicateEvaluationServiceTest {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
             FilterContext ctx = FilterContext.of(gd).withSourceControllerId(player1Id);
 
-            evaluator.validateTargetFilter(
+            assertThat(evaluator.checkTargetFilter(
                     new OwnedPermanentPredicateTargetFilter(new PermanentIsCreaturePredicate(), "Must be owned creature"),
-                    perm, ctx);
+                    perm, ctx)).isEmpty();
         }
 
         @Test
@@ -3101,11 +3100,10 @@ class PredicateEvaluationServiceTest {
             Permanent perm = addPermanent(player2Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
             FilterContext ctx = FilterContext.of(gd).withSourceControllerId(player1Id);
 
-            assertThatThrownBy(() -> evaluator.validateTargetFilter(
+            assertThat(evaluator.checkTargetFilter(
                     new OwnedPermanentPredicateTargetFilter(new PermanentIsCreaturePredicate(), "Must be owned creature"),
-                    perm, ctx))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Must be owned creature");
+                    perm, ctx).map(GameText::renderPublic))
+                    .hasValueSatisfying(reason -> assertThat(reason).contains("Must be owned creature"));
         }
 
         @Test
@@ -3113,10 +3111,9 @@ class PredicateEvaluationServiceTest {
         void controlledFilterThrowsWithNullGameData() {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThatThrownBy(() -> evaluator.validateTargetFilter(
+            assertThat(evaluator.checkTargetFilter(
                     new ControlledPermanentPredicateTargetFilter(new PermanentIsCreaturePredicate(), "Error"),
-                    perm, FilterContext.empty()))
-                    .isInstanceOf(IllegalStateException.class);
+                    perm, FilterContext.empty())).isPresent();
         }
     }
 

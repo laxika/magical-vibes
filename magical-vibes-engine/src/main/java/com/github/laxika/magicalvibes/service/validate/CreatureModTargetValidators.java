@@ -1,13 +1,15 @@
 package com.github.laxika.magicalvibes.service.validate;
 
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.AttachedBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import com.github.laxika.magicalvibes.service.effect.ValidatesTarget;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 
 /**
  * Escape-hatch target validators for creature-modifying effects whose target is NOT chosen through
@@ -30,14 +32,12 @@ public class CreatureModTargetValidators {
     private final TargetValidationService tvs;
 
     @ValidatesTarget(StaticBoostEffect.class)
-    public void validateStaticBoost(TargetValidationContext ctx) {
-        Permanent target = tvs.requireBattlefieldTarget(ctx);
-        tvs.requireCreature(ctx, target);
+    public Optional<GameText> validateStaticBoost(TargetValidationContext ctx) {
+        return tvs.checkCreatureTarget(ctx);
     }
 
     @ValidatesTarget(AttachedBoostEffect.class)
-    public void validateAttachedBoost(TargetValidationContext ctx) {
-        Permanent target = tvs.requireBattlefieldTarget(ctx);
-        tvs.requireCreature(ctx, target);
+    public Optional<GameText> validateAttachedBoost(TargetValidationContext ctx) {
+        return tvs.checkCreatureTarget(ctx);
     }
 }
