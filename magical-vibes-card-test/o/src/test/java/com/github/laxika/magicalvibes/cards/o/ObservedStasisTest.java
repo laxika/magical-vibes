@@ -152,7 +152,7 @@ class ObservedStasisTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.castEnchantment(player1, 0, blocker.getId());
-        resolveAllTriggers();
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, this::resolveAllTriggers);
 
         assertThat(blocker.isBlocking()).isFalse();
         assertThat(blockedPositions(blocker)).isEmpty();

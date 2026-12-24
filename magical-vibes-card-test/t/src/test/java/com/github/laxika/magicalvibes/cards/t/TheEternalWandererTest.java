@@ -194,7 +194,7 @@ class TheEternalWandererTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         Permanent samurai = findPermanent(player1, "Samurai");
-        advanceToUpkeep(player1);
+        harness.beginTurnOf(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.activateAbility(player1, 0, 0, null, samurai.getId());

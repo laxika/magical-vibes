@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.e.ElvishBerserker;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -80,7 +81,7 @@ class PygmyTrollTest extends BaseCardTest {
                 .makeAttackingCreatureBlockedWithoutBlockers(gd, troll));
         harness.passBothPriorities();
 
-        assertThat(troll.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, troll)).isTrue();
         assertThat(PermanentGrants.powerBoostOf(gd, troll)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, troll)).isZero();
     }

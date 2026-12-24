@@ -325,8 +325,9 @@ class AngrathsMaraudersTest extends BaseCardTest {
         harness.handleCombatDamageAssigned(player1, 1, Map.of(
                 blocker.getId(), 2, player2.getId(), 4));
 
+        // 4 trample damage doubled, and 2 life gained from the blocker's lifelink
         harness.assertInGraveyard(player2, "Bishop's Soldier");
-        harness.assertLife(player2, 12);
+        harness.assertLife(player2, 14);
     }
 
     @Test

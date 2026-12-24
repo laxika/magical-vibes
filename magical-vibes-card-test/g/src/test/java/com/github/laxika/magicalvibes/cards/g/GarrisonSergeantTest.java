@@ -82,6 +82,8 @@ class GarrisonSergeantTest extends BaseCardTest {
     @DisplayName("Deals damage in both combat damage steps while controlling a Gate")
     void dealsDoubleStrikeCombatDamageWithGate() {
         harness.setLife(player2, 20);
+        // No instant to cast with the Gate's mana, so nobody stops between the damage steps.
+        harness.setHand(player1, List.of());
         addCreatureReady(player1, new GarrisonSergeant());
         harness.addToBattlefield(player1, new BorosGuildgate());
 

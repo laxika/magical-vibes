@@ -211,6 +211,7 @@ class ChandraAwakenedInfernoTest extends BaseCardTest {
         harness.assertLife(player2, secondLife);
         assertThat(gd.stack).isEmpty();
 
+        harness.beginTurnOf(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
