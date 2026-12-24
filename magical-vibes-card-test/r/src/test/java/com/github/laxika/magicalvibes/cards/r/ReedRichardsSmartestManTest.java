@@ -6,9 +6,11 @@ import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Python;
 import com.github.laxika.magicalvibes.cards.t.TeferisAgelessInsight;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -21,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ReedRichardsSmartestManTest extends BaseCardTest {
 
     @Test
+    @DisplayName("You have no maximum hand size")
     void hasNoMaximumHandSize() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_STEP);
@@ -36,6 +39,7 @@ class ReedRichardsSmartestManTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only the first draw of the turn becomes four cards")
     void replacesOnlyTheFirstEligibleDrawEachTurnWithFourCards() {
         harness.addToBattlefield(player1, new ReedRichardsSmartestMan());
         harness.setLibrary(player1, List.of(
@@ -52,6 +56,7 @@ class ReedRichardsSmartestManTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The first draw of its controller's draw step isn't replaced")
     void doesNotReplaceTheFirstDrawOfItsControllersDrawStep() {
         harness.addToBattlefield(player1, new ReedRichardsSmartestMan());
         harness.setLibrary(player1, List.of(
@@ -68,6 +73,7 @@ class ReedRichardsSmartestManTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's draw isn't replaced")
     void doesNotReplaceAnOpponentsDraw() {
         harness.addToBattlefield(player1, new ReedRichardsSmartestMan());
         harness.setLibrary(player2, List.of(new Forest(), new GrizzlyBears()));
@@ -80,7 +86,22 @@ class ReedRichardsSmartestManTest extends BaseCardTest {
     }
 
     @Test
-    void replacementDrawsAreAlsoAffectedByOtherDrawReplacements() {
+    @DisplayName("Applied before a draw doubler, the four cards are doubled to eight")
+    void appliedBeforeADrawDoubler() {
+        drawApplyingFirst("Reed Richards");
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(8);
+    }
+
+    @Test
+    @DisplayName("Applied after a draw doubler, only the first of the two draws becomes four")
+    void appliedAfterADrawDoubler() {
+        drawApplyingFirst("Teferi's Ageless Insight");
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(5);
+    }
+
+    private void drawApplyingFirst(String sourceName) {
         harness.addToBattlefield(player1, new ReedRichardsSmartestMan());
         harness.addToBattlefield(player1, new TeferisAgelessInsight());
         harness.forceActivePlayer(player1);
@@ -91,10 +112,14 @@ class ReedRichardsSmartestManTest extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
 
-        assertThat(gd.playerHands.get(player1.getId()).size()).isIn(5, 8);
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice).as("the choice between the two draw replacements").isNotNull();
+        harness.handleListChoice(player1, choice.options().stream()
+                .filter(option -> option.startsWith(sourceName)).findFirst().orElseThrow());
     }
 
     @Test
+    @DisplayName("Without its abilities it replaces no draw")
     void losingAllAbilitiesStopsTheDrawReplacement() {
         harness.addToBattlefield(player1, new ReedRichardsSmartestMan());
         harness.addToBattlefield(player2, new Humility());
@@ -109,6 +134,7 @@ class ReedRichardsSmartestManTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Without its abilities the maximum hand size is back")
     void losingAllAbilitiesRestoresTheMaximumHandSize() {
         harness.addToBattlefield(player1, new ReedRichardsSmartestMan());
         harness.addToBattlefield(player2, new Humility());
@@ -123,6 +149,7 @@ class ReedRichardsSmartestManTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The first draw of an additional draw step isn't replaced either")
     void excludesTheFirstDrawOfEachAdditionalDrawStep() {
         harness.addToBattlefield(player1, new ReedRichardsSmartestMan());
         harness.forceActivePlayer(player1);

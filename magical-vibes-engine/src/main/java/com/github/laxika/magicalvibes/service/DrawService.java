@@ -670,7 +670,7 @@ public class DrawService {
      * Every replacement effect that would modify {@code playerId}'s draw now, keyed by the option the drawing player
      * picks among them (CR 616.1) and answered by {@link #resolveChosenDrawReplacementSource}. With an empty library a
      * win-instead replacement (Laboratory Maniac) is one only when another applies too: alone it applies as the card is
-     * drawn. A draw doubler isn't one beside a first-non-draw-step replacement, whose draws it multiplies.
+     * drawn.
      */
     private Map<String, DrawOption> collectDrawReplacementOptions(GameData gameData, UUID playerId,
                                                                   boolean firstDrawStepDraw) {
@@ -695,8 +695,7 @@ public class DrawService {
         collectStaticDrawReplacementOptions(gameData, playerId).forEach(others::putIfAbsent);
         FirstNonDrawStepDrawReplacement firstNonDrawStep = firstDrawStepDraw ? null
                 : findFirstNonDrawStepDrawReplacement(gameData, playerId);
-        Permanent drawDoublerSource = firstNonDrawStep != null
-                ? null : findDrawDoublerSource(gameData, playerId, firstDrawStepDraw);
+        Permanent drawDoublerSource = findDrawDoublerSource(gameData, playerId, firstDrawStepDraw);
         if (drawDoublerSource != null) {
             putSourceOption(others, drawDoublerSource);
         }
