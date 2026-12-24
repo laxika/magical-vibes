@@ -43,6 +43,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
@@ -714,12 +715,9 @@ public class CastCostQuestions {
         UUID castCardId = cast.physicalCard().getId();
         List<Card> candidates = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                 .filter(card -> !card.getId().equals(castCardId)).toList();
-        int x = CastAnnouncer.announcedX(cast.physicalCard(), face, cast.request());
-        String paidManaCost = paidManaCost(gameData, playerId, cast.paysManaCost(), cast.xPrice());
-        int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, x, null,
-                cast.request().kicked(), false);
-        int most = Math.min(candidates.size(), castingCostService.maximumDelveReduction(gameData, playerId, face, x,
-                modifier, paidManaCost));
+        TotalCost total = totalCost(gameData, playerId, cast, "");
+        int most = Math.min(candidates.size(), castingCostService.maximumDelveReduction(gameData, playerId, face,
+                total.mana(), total.additionalGeneric() + total.x() * total.mana().getXSymbolCount()));
         if (most <= 0) {
             return null;
         }
@@ -931,26 +929,68 @@ public class CastCostQuestions {
 
     /**
      * Whether its caster's mana and mana abilities could pay the total cost of {@code cast}, with {@code extraMana}
-     * more to pay and {@code reduction} generic mana less (CR 601.2f, 601.2h): its mana cost or the price paid instead,
-     * its kicker, its repeated costs and the escalate or entwine mana its modes owe, with the cost changes that apply.
+     * more to pay and {@code reduction} generic mana less ({@link #totalCost}, CR 601.2h).
      */
     boolean totalPayable(GameData gameData, UUID playerId, Cast cast, String extraMana, int reduction) {
+        CastSource source = gameData.castSourceOf(playerId);
+        TotalCost total = totalCost(gameData, playerId, cast, extraMana);
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
+        ManaSpendContext context = spendContext(gameData, playerId, potential, cast.face(),
+                source == null ? null : source.resolution());
+        return total.mana().canPay(potential, context, total.x(), total.additionalGeneric() - reduction);
+    }
+
+    /** The {@code mana} of a total cost, its X {@code x}, with {@code additionalGeneric} more generic mana. */
+    private record TotalCost(ManaCost mana, int x, int additionalGeneric) {
+    }
+
+    /**
+     * The mana of the total cost of {@code cast} as announced so far, with {@code extraMana} more to pay (CR 601.2f): its
+     * mana cost or the price paid instead, its kicker, its buyback, its repeated costs, the cards spliced onto it, the
+     * escalate or entwine mana its modes owe and what further targets cost, with the changes its targets make and the
+     * cost changes that apply, a minimum total cost among them.
+     */
+    private TotalCost totalCost(GameData gameData, UUID playerId, Cast cast, String extraMana) {
         Card face = cast.face();
         CastRequest request = cast.request();
         int x = CastAnnouncer.announcedX(cast.physicalCard(), face, request);
-        CastSource source = gameData.castSourceOf(playerId);
-        int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, x, null, request.kicked(),
-                false);
-        String cost = (cast.paysManaCost() ? gameData.baseManaCostOf(face)
-                : paidManaCost(gameData, playerId, false, cast.xPrice()))
-                + (request.kicked() && gameData.kickerOf(face) != null && gameData.kickerOf(face).hasManaCost()
-                ? gameData.kickerOf(face).cost() : "")
-                + String.join("", request.repeatedAdditionalCosts()) + escalateMana(face, request) + extraMana;
-        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
-        ManaSpendContext context = spendContext(gameData, playerId, potential, face,
-                source == null ? null : source.resolution());
-        ManaCost total = new ManaCost(cost == null || cost.isBlank() ? "{0}" : cost);
-        return total.canPay(potential, context, x, modifier - reduction);
+        String price = paidManaCost(gameData, playerId, cast.paysManaCost(), cast.xPrice());
+        String ownManaCost = price != null ? price : gameData.baseManaCostOf(face);
+        KickerEffect kicker = request.kicked() ? gameData.kickerOf(face) : null;
+        BuybackEffect buyback = request.buyback() ? CastCosts.buybackOf(face) : null;
+        int furtherTargets = Math.max(0, request.targetIds().size() - 1);
+        String perTargetMana = face.getAdditionalManaCostPerExtraTarget();
+        String additionalMana = (kicker != null && kicker.hasManaCost() ? kicker.cost() : "")
+                + (buyback != null && buyback.hasManaCost()
+                ? castingCostService.buybackManaCost(gameData, playerId, face, buyback) : "")
+                + String.join("", request.repeatedAdditionalCosts()) + spliceMana(gameData, playerId, face, request)
+                + escalateMana(face, request) + (perTargetMana == null ? "" : perTargetMana.repeat(furtherTargets))
+                + extraMana;
+        int targetChange = castingCostService.getTargetingSpellCostModifier(gameData, playerId, face,
+                request.targetId(), request.targetIds())
+                + castingCostService.getTargetingStackEntryTax(gameData, request.targetId(), request.targetIds())
+                + face.getAdditionalCostPerExtraTarget() * furtherTargets
+                - castingCostService.computeTargetBasedCostReduction(gameData, playerId, face,
+                !request.targetIds().isEmpty() ? request.targetIds()
+                        : request.targetId() != null ? List.of(request.targetId()) : List.of());
+        // The additional costs' mana counts toward a minimum total cost, but is priced as mana of its own.
+        int additionalManaValue = new ManaCost(additionalMana).getManaValue();
+        int change = castingCostService.getTotalCostChange(gameData, playerId, face, x, cast.zone(), request.kicked(),
+                false, price, targetChange + additionalManaValue) - additionalManaValue;
+        String mana = (ownManaCost == null ? "" : ownManaCost) + additionalMana;
+        return new TotalCost(new ManaCost(mana.isBlank() ? "{0}" : mana), x, change);
+    }
+
+    /** The mana of the splice costs of the cards {@code request} splices onto {@code face} (CR 702.47a). */
+    private static String spliceMana(GameData gameData, UUID playerId, Card face, CastRequest request) {
+        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+        return request.payment(CastCosts.SPLICE_REVEAL).handCardIndices().stream()
+                .filter(index -> index >= 0 && index < hand.size())
+                .flatMap(index -> hand.get(index).getStaticEffects().stream()
+                        .filter(SpliceEffect.class::isInstance).map(SpliceEffect.class::cast)
+                        .filter(splice -> splice.appliesTo(face)).limit(1))
+                .map(SpliceEffect::cost)
+                .collect(Collectors.joining());
     }
 
     /**

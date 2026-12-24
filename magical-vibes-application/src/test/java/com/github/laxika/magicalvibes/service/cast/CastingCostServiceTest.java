@@ -2187,6 +2187,32 @@ class CastingCostServiceTest {
         }
 
         @Test
+        @DisplayName("Delve pays the generic mana of the total cost, X, additional costs and reductions counted")
+        void delvePaysTheTotalCost() {
+            Card spell = spellWith(new DelveCost());
+            spell.setManaCost("{X}{1}{U}");
+            for (int i = 0; i < 20; i++) {
+                gd.playerGraveyards.get(player1Id).add(graveyardCard("Card " + i, CardType.INSTANT));
+            }
+
+            assertThat(svc.maximumDelveReduction(gd, player1Id, spell, 3, 2)).isEqualTo(6);
+            assertThat(svc.maximumDelveReduction(gd, player1Id, spell, new ManaCost("{X}{1}{U}{4}"), 3)).isEqualTo(8);
+            assertThat(svc.maximumDelveReduction(gd, player1Id, spell, new ManaCost("{1}{U}{4}"), -7)).isZero();
+        }
+
+        @Test
+        @DisplayName("Delve can't exile the spell itself from the graveyard it is cast from, and pays nothing for no cost")
+        void delveLeavesTheSpellItself() {
+            Card spell = spellWith(new DelveCost());
+            spell.setManaCost("{6}{U}");
+            gd.playerGraveyards.get(player1Id).add(spell);
+            gd.playerGraveyards.get(player1Id).add(graveyardCard("Other", CardType.INSTANT));
+
+            assertThat(svc.maximumDelveReduction(gd, player1Id, spell, 0, 0)).isEqualTo(1);
+            assertThat(svc.maximumDelveReduction(gd, player1Id, spell, null, 5)).isZero();
+        }
+
+        @Test
         @DisplayName("DiscardCardTypeCost — needs a card in hand other than the spell itself")
         void discardCardTypeCost() {
             Card spell = spellWith(new com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost(null, null));

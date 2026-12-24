@@ -191,3 +191,19 @@ effect does next. Where the discard is a choice that is followed at once by "dra
 the draws of that choice wait for the order like the rest of the spell does.
 
 ---
+
+## 693. A cast creature's enters trigger asks for its target before state-based actions are checked
+
+**Found:** 2026-12-24, splicing a card onto an instant creature.
+
+State-based actions are performed first, and only then are triggered abilities put on the stack and their targets chosen (CR 603.3b, 603.3d, 704.3). `StackResolutionService.resolveTopOfStack` resolves a creature spell, whose own enters ability asks for its target at once; the awaited answer makes it return before `performStateBasedActions`. A creature that dies as the spell resolves (dealt lethal damage by the text spliced onto the spell; probably also one that a static "-1/-1" of the entering permanent kills) is still on the battlefield, offered as a target, while the question is open. It dies once the question is answered.
+
+Likely fix: queue the entering permanent's targeted triggers and begin their choices after the state-based actions of the resolution, as the triggers collected by the event pipeline do.
+
+---
+
+## 694. A card can't be spliced onto a creature spell that an effect makes an instant
+
+**Found:** 2026-12-24, by reading `SpliceEffect.SpliceHost.appliesTo`.
+
+"Splice onto instant or sorcery" looks for a spell with that type (CR 702.47a). `appliesTo`, `SpellCastingService.resolveAndAppendSpliceEffects` and `CastCosts.spliceCosts` read the host card's own types only, so a creature card with flash that Visitor from Planet Q makes an instant isn't offered splice and refuses it. Likely fix: ask `GameQueryService.cardHasType` for the host's types in all three places. What the spliced text then does on a creature spell already works (Lightning Colt).

@@ -1371,7 +1371,7 @@ public class CastLegality {
                 ? (card.hasKeyword(Keyword.CONVOKE)
                 || hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.CONVOKE, Zone.GRAVEYARD))
                 && cost.canPayWithConvoke(new ManaPool(), additionalCost
-                - maximumDelveReductionForGraveyardCast(gameData, playerId, card, cost, additionalCost),
+                - castingCostService.maximumDelveReduction(gameData, playerId, card, cost, additionalCost),
                 availableConvokeContributions(gameData,
                         gameData.playerBattlefields.getOrDefault(playerId, List.of()), 0))
                 : cost.canPay(paymentPool, graveyardContext, 0, additionalCost));
@@ -1417,22 +1417,6 @@ public class CastLegality {
         // Aftermath / flashback halves may carry additional cast costs (e.g. Finish's sacrifice a creature) on the
         // cast half, not the parent split card.
         return castingCostService.canPayAdditionalSpellCostsFromGraveyard(gameData, playerId, castHalf);
-    }
-
-    /**
-     * The most generic mana delve could pay for {@code card}, cast from its caster's graveyard for {@code cost} with
-     * {@code additionalCost} more (CR 702.66a): one for each other card in that graveyard, up to the generic demand.
-     */
-    private int maximumDelveReductionForGraveyardCast(GameData gameData, UUID playerId, Card card,
-                                                      ManaCost cost, int additionalCost) {
-        if (castingCostService.maximumDelveReduction(gameData, playerId, card, 0, additionalCost) == 0) {
-            return 0;
-        }
-        int genericDemand = cost.getGenericCost() - cost.getUnusedReduction() + additionalCost;
-        long availableCards = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                .filter(graveyardCard -> !graveyardCard.getId().equals(card.getId()))
-                .count();
-        return Math.min((int) availableCards, Math.max(0, genericDemand));
     }
 
     /**

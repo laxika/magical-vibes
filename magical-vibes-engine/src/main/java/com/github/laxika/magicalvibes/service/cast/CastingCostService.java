@@ -3589,33 +3589,35 @@ public class CastingCostService {
         return true;
     }
 
-    /** Returns the maximum generic mana reduction currently available from delve, if present. */
+    /**
+     * The most generic mana delve can pay for {@code card} cast for its mana cost, X {@code effectiveXValue}, with
+     * {@code additionalGenericCost} more generic mana.
+     */
     public int maximumDelveReduction(GameData gameData, UUID playerId, Card card,
                                      int effectiveXValue, int additionalGenericCost) {
-        return maximumDelveReduction(gameData, playerId, card, effectiveXValue, additionalGenericCost, null);
+        ManaCost manaCost = gameData.manaCostOf(card);
+        return maximumDelveReduction(gameData, playerId, card, manaCost, additionalGenericCost
+                + (manaCost != null && manaCost.hasX() ? effectiveXValue * manaCost.getXSymbolCount() : 0));
     }
 
     /**
-     * The maximum generic mana reduction delve can give now, the cast paying {@code paidManaCost} rather than the
-     * card's mana cost (an alternative cost's mana: flashback, foretell) when it isn't {@code null}: delve pays the
-     * total cost, whichever cost it starts from (CR 702.66a, 601.2f).
+     * The most generic mana delve can pay for {@code card} (CR 702.66a): one for each other card in its caster's
+     * graveyard, up to the generic mana of its total cost, the {@code mana} of that cost with
+     * {@code additionalGenericCost} more, its X among it (CR 601.2f, 702.66b). 0 without delve, or for {@code null}
+     * {@code mana}, a spell with nothing to pay.
      */
-    public int maximumDelveReduction(GameData gameData, UUID playerId, Card card,
-                                     int effectiveXValue, int additionalGenericCost, String paidManaCost) {
-        if (additionalSpellCostService.peek(card).delveCost() == null
+    public int maximumDelveReduction(GameData gameData, UUID playerId, Card card, ManaCost mana,
+                                     int additionalGenericCost) {
+        if (mana == null || additionalSpellCostService.peek(card).delveCost() == null
                 && !gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card,
                 com.github.laxika.magicalvibes.model.Keyword.DELVE)) {
             return 0;
         }
-        ManaCost manaCost = paidManaCost != null ? new ManaCost(paidManaCost) : gameData.manaCostOf(card);
-        if (manaCost == null) {
-            return 0;
-        }
-        int genericDemand = manaCost.getGenericCost()
-                + (manaCost.hasX() ? effectiveXValue * manaCost.getXSymbolCount() : 0)
-                + additionalGenericCost;
-        int graveyardSize = gameData.playerGraveyards.getOrDefault(playerId, List.of()).size();
-        return Math.min(graveyardSize, Math.max(0, genericDemand));
+        int genericDemand = mana.getGenericCost() - mana.getUnusedReduction() + additionalGenericCost;
+        int otherCards = (int) gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                .filter(graveyardCard -> !graveyardCard.getId().equals(card.getId()))
+                .count();
+        return Math.min(otherCards, Math.max(0, genericDemand));
     }
 
     /**
