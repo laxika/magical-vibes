@@ -3,15 +3,23 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
+import com.github.laxika.magicalvibes.cards.n.NowhereToRun;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.s.ShayCormac;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArmguardFamiliar.class, ArnoDorian.class, GrizzlyBears.class, HolyStrength.class, Naturalize.class,
+        NowhereToRun.class,
         ProdigalPyromancer.class, ShayCormac.class, Shock.class})
 class ArmguardFamiliarTest extends BaseCardTest {
 
@@ -342,6 +351,62 @@ class ArmguardFamiliarTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Armguard Familiar");
         assertThat(armguard.getAttachedTo()).isNull();
         assertThat(gqs.isCreature(gd, armguard)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Attached Armguard Familiar isn't a creature, so Nowhere to Run doesn't stop its ward")
+    void nowhereToRunDoesNotStopTheWardOfAttachedArmguard() {
+        Permanent armguard = addReadyArmguard(player1);
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        armguard.setAttachedTo(creature.getId());
+        harness.addToBattlefield(player2, new NowhereToRun());
+
+        castNaturalizeAtArmguard(armguard);
+
+        assertThat(gd.stack).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Nowhere to Run stops the ward of an Armguard Familiar that is a creature")
+    void nowhereToRunStopsTheWardOfACreatureArmguard() {
+        Permanent armguard = addReadyArmguard(player1);
+        harness.addToBattlefield(player2, new NowhereToRun());
+
+        castNaturalizeAtArmguard(armguard);
+
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Ward an attached Armguard Familiar gained doesn't trigger when the equipped creature becomes a target")
+    void gainedWardOfAttachedArmguardIsAboutTheArmguardOnly() {
+        Permanent armguard = addReadyArmguard(player1);
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        armguard.setAttachedTo(creature.getId());
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, null,
+                new GrantTriggeredAbilityEffect(new TriggeredAbility(Triggers.becomesTargetOfOpponentSpellOrAbility(),
+                        UnlessPaysEffect.counterUnlessPays(3)), Subjects.source()),
+                armguard.getId(), Duration.UNTIL_END_OF_TURN));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.castInstant(player2, 0, creature.getId());
+
+        assertThat(gd.stack).hasSize(2);
+    }
+
+    private void castNaturalizeAtArmguard(Permanent armguard) {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new Naturalize()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        harness.castInstant(player2, 0, armguard.getId());
     }
 
     private void castShockAtCreature(Permanent creature, int mana) {

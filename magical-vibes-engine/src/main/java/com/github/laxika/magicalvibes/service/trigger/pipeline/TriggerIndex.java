@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveTimeCounterFromExiledCardEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersFromExiledCardsEffect;
@@ -52,6 +51,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -91,6 +91,14 @@ import java.util.UUID;
  */
 @Service
 public class TriggerIndex {
+
+    /**
+     * The ward {2} of a face-down cloaked or disguised permanent (CR 701.58a, 702.168a): "Whenever this permanent becomes
+     * the target of a spell or ability an opponent controls, counter that spell or ability unless that player pays {2}"
+     * (CR 702.21a).
+     */
+    static final TriggeredAbility FACE_DOWN_WARD = new TriggeredAbility(
+            Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(2));
 
     private final GameQueryService gameQueryService;
     private final GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
@@ -686,46 +694,67 @@ public class TriggerIndex {
     }
 
     /**
-     * The costs of the "counter that spell or ability unless that player pays" abilities that would trigger if
-     * {@code permanent} became the target of a spell or ability {@code targetingPlayerId} controls: its ward (CR
-     * 702.21a), printed or granted, a cloaked or disguised permanent's ward {2} (CR 701.58a) and the other abilities
-     * written that way, one cost per ability. As the trigger pipeline ({@code TargetTriggers}) judges them: none when
-     * {@code targetingPlayerId} controls it, none of the ward an effect removed, and while {@code targetingPlayerId}
-     * stops opponents' creatures' ward from triggering, none of its ward (a creature's own non-ward ability still
-     * triggers). A pure read: nothing is written to {@code gameData}.
+     * {@code permanent}'s abilities that act on "that spell or ability" when a spell or ability {@code targetingPlayerId}
+     * controls targets it, under {@code controllerId}'s control: its ward (CR 702.21a), {@link #FACE_DOWN_WARD} among
+     * them, and its other "counter it unless" abilities. "This permanent becomes the target" is about this permanent
+     * only, attached or not. None when {@code targetingPlayerId} controls it; no ward an effect removed; and no ward of a
+     * creature while {@code targetingPlayerId} stops opponents' creatures' ward from triggering. A pure read, shared by
+     * the triggers and by what the AI expects targeting to cost ({@link #wardCosts}).
      */
-    public List<CostEffect> wardCosts(GameData gameData, Permanent permanent, UUID targetingPlayerId) {
-        UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-        boolean hasWard = gameQueryService.hasKeyword(gameData, permanent, Keyword.WARD);
+    List<TriggeredAbility> abilitiesOnTargetingObject(GameData gameData, Permanent permanent, UUID controllerId,
+                                                      UUID targetingPlayerId) {
         if (controllerId == null || controllerId.equals(targetingPlayerId)) {
             return List.of();
         }
         Trigger watch = Triggers.becomesTargetOfOpponentSpellOrAbility();
+        Card card = LayerSystemService.currentCard(gameData, permanent);
         Set<TriggeredAbility> own = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        own.addAll(permanent.getCard().getTriggeredAbilities());
-        // A card with printed ward writes it as its own "counter it unless" ability; without the keyword that ability
-        // isn't ward.
-        boolean ownIsWard = permanent.getCard().getKeywords().contains(Keyword.WARD);
-        boolean ownWardRemoved = ownIsWard
-                && !gameQueryService.hasPrintedKeywordAbility(gameData, permanent, Keyword.WARD);
-        List<TriggeredAbility> counters = permanentAbilities(gameData, permanent).stream()
-                .filter(ability -> ability.hasWatchedTrigger(watch) && counterRansom(ability) != null)
-                .filter(ability -> !ownWardRemoved || !own.contains(ability)).toList();
-        boolean faceDownWard = permanent.isFaceDown() && (permanent.isCloaked() || permanent.isFaceDownWard())
-                && hasWard;
-        boolean suppressed = gameQueryService.preventsOpponentCreatureWardTriggers(gameData, targetingPlayerId)
-                && (faceDownWard || gameQueryService.isCreature(gameData, permanent) && hasWard);
-        List<CostEffect> costs = new ArrayList<>();
-        if (faceDownWard && !suppressed) {
-            costs.add(new PayManaCost("{2}"));
+        own.addAll(card.getTriggeredAbilities());
+        List<TriggeredAbility> abilities = new ArrayList<>();
+        if (permanent.isFaceDown() && (permanent.isCloaked() || permanent.isFaceDownWard())) {
+            abilities.add(FACE_DOWN_WARD);
         }
-        for (TriggeredAbility ability : counters) {
-            if (!suppressed || own.contains(ability) && !ownIsWard) {
-                costs.add(counterRansom(own.contains(ability)
-                        ? TextChangeTransformer.readTriggeredAbility(gameData, permanent, ability) : ability));
+        for (TriggeredAbility ability : permanentAbilities(gameData, permanent)) {
+            // A granted ability functions where its object is; a card's own one where its condition says.
+            boolean functions = own.contains(ability) ? ability.hasWatchedTrigger(watch, Zone.BATTLEFIELD)
+                    : ability.hasWatchedTrigger(watch);
+            if (functions && TargetTriggers.actsOnASpell(ability)) {
+                abilities.add(ability);
             }
         }
-        return costs;
+        if (abilities.isEmpty()) {
+            return abilities;
+        }
+        // A card with printed ward writes it as its own "counter it unless" ability, which is gone once the permanent lost
+        // ward; without the keyword that ability isn't ward. A granted one is always ward, and the layered pass already
+        // dropped one older than an effect that removed ward (CR 613.7).
+        boolean printsWard = permanent.getCard().getKeywords().contains(Keyword.WARD);
+        boolean hasPrintedWard = printsWard
+                && gameQueryService.hasPrintedKeywordAbility(gameData, permanent, Keyword.WARD);
+        boolean hasFaceDownWard = gameQueryService.hasKeyword(gameData, permanent, Keyword.WARD);
+        boolean wardSuppressed = gameQueryService.isCreature(gameData, permanent)
+                && gameQueryService.preventsOpponentCreatureWardTriggers(gameData, targetingPlayerId);
+        abilities.removeIf(ability -> {
+            if (own.contains(ability)) {
+                return printsWard && (wardSuppressed || !hasPrintedWard);
+            }
+            return ability == FACE_DOWN_WARD ? wardSuppressed || !hasFaceDownWard
+                    : wardSuppressed && counterRansom(ability) != null;
+        });
+        abilities.replaceAll(ability -> own.contains(ability)
+                ? TextChangeTransformer.readTriggeredAbility(gameData, permanent, ability) : ability);
+        return abilities;
+    }
+
+    /**
+     * The costs of the "counter that spell or ability unless that player pays" abilities that would trigger if
+     * {@code permanent} became the target of a spell or ability {@code targetingPlayerId} controls, one cost per ability
+     * ({@link #abilitiesOnTargetingObject}).
+     */
+    public List<CostEffect> wardCosts(GameData gameData, Permanent permanent, UUID targetingPlayerId) {
+        return abilitiesOnTargetingObject(gameData, permanent,
+                gameQueryService.findPermanentController(gameData, permanent.getId()), targetingPlayerId).stream()
+                .map(TriggerIndex::counterRansom).filter(Objects::nonNull).toList();
     }
 
     /** The ransom of {@code ability}'s "counter that spell or ability unless that player pays", or null. */

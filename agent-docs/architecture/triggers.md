@@ -459,19 +459,18 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
 ### Becoming the target
 
 - `TargetTrigger` (CR 601.2c, 602.2b; ward, CR 702.21a). `TargetTriggers` reads abilities through
-  `EventAbilitySupport.abilities` and static grants (`grantedWatchedAbilities`), judges the filter on the targeted
+  `EventAbilitySupport.abilities`, judges the filter on the targeted
   permanent, `byController()` and the limit, and puts via `putTargetAbility`; `recordTargetingObject` names the
   targeting spell or ability as triggering spell (live, or as it last existed, CR 608.2h, `CopySupport.triggeringSpell`)
   and its controller as triggering player, plus "that creature" / "that player".
 - "You or a permanent you control becomes the target" triggers per target; "you and/or at least one permanent" is
   `TriggerOptions.ONE_OR_MORE` on it (Leyline of Combustion), the only target trigger allowing it.
-- Ward is any "of a spell or ability an opponent controls" ability on this permanent, whatever its effect; granted ones
-  are read too. The door aims an effect acting only on a spell or ability at it, untargeted, when the record names no
-  object but a player; ward is found by that rule, not by a counter class.
-- `TriggerIndex.wardCosts(gd, permanent, targetingPlayerId)` is the pure read of what targeting a permanent would cost:
-  the ransoms of its "counter that spell or ability unless that player pays" abilities (printed or granted ward, a
-  cloaked/disguised ward {2}), judged as `TargetTriggers` judges them (own controller, removed ward, ward
-  suppression). The AI's removal scoring asks it (`SpellEvaluator`).
+- An ability "of a spell or ability an opponent controls" that acts on that spell or ability (ward, any other "counter
+  it unless") is about this permanent only, attached or not. `TriggerIndex.abilitiesOnTargetingObject` is the one read of
+  them: it leaves out a removed ward and a suppressed one (Nowhere to Run, creatures only) and adds the face-down ward
+  {2}. `TargetTriggers` puts what it returns; `TriggerIndex.wardCosts(gd, permanent, targetingPlayerId)` is their
+  ransoms, a pure read for the AI's target estimates (`SpellEvaluator`). The door aims an effect acting only on a
+  spell or ability at the targeting one, untargeted, when the record names no object but a player.
 
 ### Counters, tapping and life
 

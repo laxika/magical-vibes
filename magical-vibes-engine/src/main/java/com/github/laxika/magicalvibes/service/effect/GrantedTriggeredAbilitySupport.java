@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import com.github.laxika.magicalvibes.model.trigger.PermanentChangeTrigger;
-import com.github.laxika.magicalvibes.model.trigger.Trigger;
 import com.github.laxika.magicalvibes.model.trigger.ZoneChangeTrigger;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.ArrayList;
@@ -35,26 +34,6 @@ public class GrantedTriggeredAbilitySupport {
     public List<TriggeredAbility> grantedOwnEntryAbilities(GameData gameData, Permanent permanent) {
         return grantedTriggeredAbilities(gameData, permanent,
                 gameQueryService.computeStaticBonus(gameData, permanent, (UUID) null), TriggeredAbility::hasOwnEntry);
-    }
-
-    /**
-     * The abilities other permanents' static abilities grant {@code permanent}, as it is now, with a trigger condition
-     * whose {@link com.github.laxika.magicalvibes.model.trigger.Trigger#watchKey()} is {@code watched}: for a collector
-     * that reads the abilities themselves.
-     */
-    public List<TriggeredAbility> grantedWatchedAbilities(GameData gameData, Permanent permanent, Trigger watched) {
-        return grantedTriggeredAbilities(gameData, permanent, null, ability -> ability.hasWatchedTrigger(watched));
-    }
-
-    /**
-     * Controller-aware form of {@link #grantedWatchedAbilities(GameData, Permanent, Trigger)}, for a permanent
-     * snapshot after it has left the battlefield.
-     */
-    public List<TriggeredAbility> grantedWatchedAbilities(GameData gameData, Permanent permanent, UUID controllerId,
-                                                          Trigger watched) {
-        return grantedTriggeredAbilities(gameData, permanent,
-                gameQueryService.computeStaticBonus(gameData, permanent, controllerId),
-                ability -> ability.hasWatchedTrigger(watched));
     }
 
     /**
@@ -87,14 +66,6 @@ public class GrantedTriggeredAbilitySupport {
      */
     public List<TriggeredAbility> abilitiesGrantedByEffects(GameData gameData, Permanent permanent) {
         return WatchedAbilities.grantedByEffects(gameData, permanent);
-    }
-
-    /**
-     * Whether {@code ability} is one a resolved effect granted {@code permanent} or its card perpetually gained, rather
-     * than one another permanent's static ability grants it.
-     */
-    public boolean isGrantedByAnEffect(GameData gameData, Permanent permanent, TriggeredAbility ability) {
-        return abilitiesGrantedByEffects(gameData, permanent).contains(ability);
     }
 
     /**

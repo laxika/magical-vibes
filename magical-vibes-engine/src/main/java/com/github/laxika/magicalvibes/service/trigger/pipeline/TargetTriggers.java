@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseTargetsAtRandomEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
@@ -40,7 +39,6 @@ import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TargetRedirectionSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest.TriggerRecord;
@@ -75,7 +73,7 @@ public class TargetTriggers {
     private final PredicateEvaluationService predicateEvaluationService;
     private final ConditionEvaluationService conditionEvaluationService;
     private final GameLogService gameLogService;
-    private final GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
+    private final TriggerIndex triggerIndex;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
     private final ETBTokenTargetService etbTokenTargetService;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
@@ -86,7 +84,7 @@ public class TargetTriggers {
                           @Lazy PredicateEvaluationService predicateEvaluationService,
                           @Lazy ConditionEvaluationService conditionEvaluationService,
                           @Lazy GameLogService gameLogService,
-                          @Lazy GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport,
+                          @Lazy TriggerIndex triggerIndex,
                           @Lazy TriggeredAbilityStackService triggeredAbilityStackService,
                           @Lazy ETBTokenTargetService etbTokenTargetService,
                           @Lazy TriggeredAbilityQueueService triggeredAbilityQueueService,
@@ -96,7 +94,7 @@ public class TargetTriggers {
         this.predicateEvaluationService = predicateEvaluationService;
         this.conditionEvaluationService = conditionEvaluationService;
         this.gameLogService = gameLogService;
-        this.grantedTriggeredAbilitySupport = grantedTriggeredAbilitySupport;
+        this.triggerIndex = triggerIndex;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
         this.etbTokenTargetService = etbTokenTargetService;
         this.triggeredAbilityQueueService = triggeredAbilityQueueService;
@@ -143,13 +141,6 @@ public class TargetTriggers {
      */
     private static final TriggeredAbility MANNEQUIN_ABILITY = new TriggeredAbility(
             Triggers.becomesTargetOfSpellOrAbility(), new SacrificeSelfEffect());
-
-    /**
-     * The ward {2} of a cloaked permanent (CR 701.58a): "Whenever this permanent becomes the target of a spell or
-     * ability an opponent controls, counter that spell or ability unless that player pays {2}" (CR 702.21a).
-     */
-    private static final TriggeredAbility CLOAKED_WARD_ABILITY = new TriggeredAbility(
-            Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(2));
 
     /**
      * Detects every becomes-the-target trigger of one spell's targeting event. All of them trigger
@@ -230,15 +221,11 @@ public class TargetTriggers {
                             gameData, targetPermanent, controllerId, spellEntry);
             collectAllyPermanentBecomesTargetOfInstantOrSorceryTriggers(
                             gameData, targetPermanent, controllerId, spellEntry);
+            collectBecomesTargetOfOpponentCounterTriggers(gameData, targetPermanent, controllerId, spellEntry);
             // Check the targeted permanent itself for "when this becomes the target" triggers.
             // Attached permanents (auras/equipment) use the loop below instead — their triggers
             // monitor the enchanted/equipped creature, not themselves (Spectral Prison is not
             // sacrificed when a spell targets the Aura rather than the enchanted creature).
-            if (targetPermanent.isAttached() && (targetPermanent.getCard().getKeywords().contains(Keyword.WARD)
-                    || hasGrantedCounterUnlessTrigger(gameData, targetPermanent))) {
-                collectBecomesTargetOfOpponentCounterTriggers(
-                                gameData, targetPermanent, controllerId, spellEntry);
-            }
             // A bestowed permanent (Crystalline Nautilus) is still "this permanent" while attached as an Aura, so its
             // own printed becomes-target abilities apply to it, unlike an ordinary Aura's (see the loop below).
             if (controllerId != null && (!targetPermanent.isAttached() || targetPermanent.isBestow())) {
@@ -249,8 +236,6 @@ public class TargetTriggers {
                 collectBecomesTargetTriggers(
                                 gameData, targetPermanent, controllerId, targetPermanent, spellEntry);
                 collectBecomesTargetOfAuraSpellTriggers(
-                                gameData, targetPermanent, controllerId, spellEntry);
-                collectBecomesTargetOfOpponentCounterTriggers(
                                 gameData, targetPermanent, controllerId, spellEntry);
                 collectBecomesTargetOfOpponentSpellOnlyTriggers(
                                 gameData, targetPermanent, controllerId, spellEntry);
@@ -274,18 +259,8 @@ public class TargetTriggers {
                             collectBecomesTargetOfSpellOrAbilityTriggers(
                                             gameData, attached, playerId, spellEntry);
                         }
-                        if (playerId.equals(controllerId)) {
-                            collectBecomesTargetTriggers(
-                                            gameData, attached, playerId, targetPermanent, spellEntry);
-                            collectBecomesTargetOfAuraSpellTriggers(
-                                            gameData, attached, playerId, spellEntry);
-                            collectBecomesTargetOfOpponentCounterTriggers(
-                                            gameData, attached, playerId, spellEntry);
-                        } else {
-                            collectBecomesTargetTriggers(gameData, attached, playerId, targetPermanent, spellEntry);
-                            collectBecomesTargetOfAuraSpellTriggers(gameData, attached, playerId, spellEntry);
-                            collectBecomesTargetOfOpponentCounterTriggers(gameData, attached, playerId, spellEntry);
-                        }
+                        collectBecomesTargetTriggers(gameData, attached, playerId, targetPermanent, spellEntry);
+                        collectBecomesTargetOfAuraSpellTriggers(gameData, attached, playerId, spellEntry);
                     }
                 }
             }
@@ -365,21 +340,16 @@ public class TargetTriggers {
                                 gameData, targetPermanent, controllerId, abilityEntry);
             }
 
+            if (controllerId != null) {
+                collectBecomesTargetOfOpponentCounterTriggers(gameData, targetPermanent, controllerId, abilityEntry);
+            }
             // Check the targeted permanent itself for "when this becomes the target" triggers.
             // Attached permanents (auras/equipment) use the loop below instead.
-            if (targetPermanent.isAttached() && controllerId != null
-                    && (targetPermanent.getCard().getKeywords().contains(Keyword.WARD)
-                    || hasGrantedCounterUnlessTrigger(gameData, targetPermanent))) {
-                collectBecomesTargetOfOpponentCounterTriggers(
-                                gameData, targetPermanent, controllerId, abilityEntry);
-            }
             if (controllerId != null && (!targetPermanent.isAttached() || targetPermanent.isBestow())) {
                 collectBecomesTargetOfSpellOrAbilityTriggers(
                                 gameData, targetPermanent, controllerId, abilityEntry);
             }
             if (!targetPermanent.isAttached() && controllerId != null) {
-                collectBecomesTargetOfOpponentCounterTriggers(
-                                gameData, targetPermanent, controllerId, abilityEntry);
                 collectBecomesTargetOfOpponentSpellOrAbilityNonCounterTriggers(
                                 gameData, targetPermanent, controllerId, abilityEntry);
             }
@@ -411,12 +381,6 @@ public class TargetTriggers {
                         if (!attached.isBestow()) {
                             collectBecomesTargetOfSpellOrAbilityTriggers(
                                             gameData, attached, playerId, abilityEntry);
-                        }
-                        if (playerId.equals(controllerId)) {
-                            collectBecomesTargetOfOpponentCounterTriggers(
-                                            gameData, attached, playerId, abilityEntry);
-                        } else {
-                            collectBecomesTargetOfOpponentCounterTriggers(gameData, attached, playerId, abilityEntry);
                         }
                     }
                 }
@@ -624,7 +588,7 @@ public class TargetTriggers {
      * Whether {@code ability} acts on "that spell or ability": one of its effects acts only on a spell or ability on the
      * stack ("counter it unless that player pays", ward). The ability goes on the stack whole either way (CR 603.3).
      */
-    private static boolean actsOnASpell(TriggeredAbility ability) {
+    static boolean actsOnASpell(TriggeredAbility ability) {
         return ability.effects().stream().map(EffectRegistration::effect)
                 .anyMatch(TargetTriggers::actsOnASpell);
     }
@@ -780,82 +744,38 @@ public class TargetTriggers {
     }
 
 
-    private void collectBecomesTargetOfOpponentCounterTriggers(GameData gameData, Permanent source, UUID controllerId, StackEntry triggeringEntry) {
-        // Only trigger if the spell/ability is controlled by an opponent
-        if (controllerId.equals(triggeringEntry.getControllerId())) return;
-
-        boolean wardSuppressed = gameQueryService.preventsOpponentCreatureWardTriggers(
-                gameData, triggeringEntry.getControllerId())
-                && hasWardAbility(gameData, source);
-        if (source.isFaceDown()
-                && (source.isCloaked() || source.isFaceDownWard())
-                && gameQueryService.hasKeyword(gameData, source, Keyword.WARD)) {
-            if (wardSuppressed) return;
-            enqueueCloakedWardTrigger(gameData, source, controllerId, triggeringEntry);
-        }
-
-        Trigger watch = Triggers.becomesTargetOfOpponentSpellOrAbility();
-        // Each ability whole (CR 603.3): the source's own (printed, and granted to it for a duration), then those
-        // other permanents' static abilities grant it.
-        List<TriggeredAbility> abilities = new ArrayList<>();
-        boolean sourceIsTarget = source.getId().equals(triggeringEntry.getTargetId())
-                || source.getCard().getId().equals(triggeringEntry.getTargetId())
-                || triggeringEntry.getDeclaredTargetIds().contains(source.getId())
-                || triggeringEntry.getDeclaredTargetIds().contains(source.getCard().getId())
-                || triggeringEntry.getMixedZoneTargetPermanentIds().containsValue(source.getId());
-        if (sourceIsTarget || !source.getCard().getKeywords().contains(Keyword.WARD)) {
-            abilities.addAll(unjudgedTargetAbilities(eventAbilitySupport.ownAbilities(gameData, source, watch),
-                    watch));
-        }
-        // Those granted it for a duration or until it leaves, then those other permanents' static abilities grant it:
-        // granted ward ("each legendary permanent you control has ward {2}") is a "this permanent becomes the target"
-        // trigger, so an attached permanent only gets it when it is itself the target.
-        List<TriggeredAbility> grantedAbilities = new ArrayList<>();
-        for (TriggeredAbility ability : unjudgedTargetAbilities(
-                eventAbilitySupport.grantedAbilities(gameData, source, watch), watch)) {
-            if (sourceIsTarget || !actsOnASpell(ability)
-                    || grantedTriggeredAbilitySupport.isGrantedByAnEffect(gameData, source, ability)) {
-                grantedAbilities.add(ability);
+    /**
+     * Hands {@code target}'s abilities that act on "that spell or ability", ward and the other "counter it unless"
+     * abilities ({@link TriggerIndex#abilitiesOnTargetingObject}), to the stack door, each whole (CR 603.3), which aims
+     * it at that spell or ability; the others of the watch are
+     * {@link #collectBecomesTargetOfOpponentSpellOrAbilityNonCounterTriggers}'s.
+     */
+    private void collectBecomesTargetOfOpponentCounterTriggers(GameData gameData, Permanent target, UUID controllerId,
+                                                               StackEntry triggeringEntry) {
+        List<TriggeredAbility> abilities = triggerIndex.abilitiesOnTargetingObject(gameData, target, controllerId,
+                triggeringEntry.getControllerId());
+        for (TriggeredAbility ability : unjudgedTargetAbilities(abilities,
+                Triggers.becomesTargetOfOpponentSpellOrAbility())) {
+            if (ability == TriggerIndex.FACE_DOWN_WARD) {
+                enqueueFaceDownWardTrigger(gameData, target, controllerId, triggeringEntry);
+                continue;
             }
-        }
-        // A printed ward has a printed "counter it unless" ability; it is gone once an effect made the permanent lose ward
-        // ("permanents your opponents control lose ward"), and doesn't trigger while ward is suppressed. A creature's
-        // own "counter it unless" ability that isn't ward stays (CR 702.21a).
-        if (source.getCard().getKeywords().contains(Keyword.WARD)
-                && (wardSuppressed || !gameQueryService.hasPrintedKeywordAbility(gameData, source, Keyword.WARD))) {
-            abilities.removeIf(TargetTriggers::actsOnASpell);
-        }
-        // The layered pass already dropped a granted ward older than an effect that removed ward (CR 613.7).
-        if (wardSuppressed) {
-            grantedAbilities.removeIf(TargetTriggers::actsOnASpell);
-        }
-        abilities.addAll(grantedAbilities);
-
-        // The abilities that act on "that spell or ability" (ward and the other "counter it unless" abilities), each
-        // handed to the stack door whole, which aims it at that spell or ability; the others of the watch are
-        // collectBecomesTargetOfOpponentSpellOrAbilityNonCounterTriggers's.
-        Permanent targeted = sourceIsTarget || !source.isAttached() ? source
-                : gameQueryService.findPermanentById(gameData, source.getAttachedTo());
-        UUID targetedControllerId = targeted == null ? null
-                : gameQueryService.findPermanentController(gameData, targeted.getId());
-        for (TriggeredAbility ability : abilities) {
-            if (!actsOnASpell(ability)) continue;
-            putTargetAbility(gameData, ability, source, controllerId, "'s ability", triggeringEntry, targeted,
-                    targetedControllerId, entry -> entry.setSourcePermanentSnapshot(new Permanent(source)));
+            putTargetAbility(gameData, ability, target, controllerId, "'s ability", triggeringEntry, target,
+                    controllerId, entry -> entry.setSourcePermanentSnapshot(new Permanent(target)));
         }
     }
 
 
     /**
-     * Hands a face-down cloaked permanent's ward {2} (CR 701.58a, 702.21a) to the stack door, which aims it at the
+     * Hands a face-down permanent's ward {2} (CR 701.58a, 702.21a) to the stack door, which aims it at the
      * spell or ability that targeted it, its triggering spell, which it counters unless that player pays. Its source is
      * a placeholder that names no face-down characteristic.
      */
-    private void enqueueCloakedWardTrigger(GameData gameData, Permanent source, UUID controllerId,
+    private void enqueueFaceDownWardTrigger(GameData gameData, Permanent source, UUID controllerId,
                                            StackEntry triggeringEntry) {
         Card wardSourceCard = Card.namedRuntimePlaceholder("Cloaked creature");
         Permanent snapshot = new Permanent(source);
-        triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(CLOAKED_WARD_ABILITY, wardSourceCard,
+        triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(TriggerIndex.FACE_DOWN_WARD, wardSourceCard,
                 source, controllerId, wardSourceCard.getName() + "'s ward ability",
                 ConditionContext.forPermanent(source, controllerId).withTriggeringSpell(triggeringEntry), entry -> {
                     entry.setSourcePermanentSnapshot(snapshot);
@@ -1196,21 +1116,6 @@ public class TargetTriggers {
                 effect.filter(), watcherFilterContext(gameData, watcher, watcherControllerId));
     }
 
-    /** The becomes-the-target abilities other permanents' static abilities grant {@code source} that {@code watch} reads. */
-    private List<TriggeredAbility> grantedTargetAbilities(GameData gameData, Permanent source, Trigger watch) {
-        return grantedTriggeredAbilitySupport.grantedWatchedAbilities(gameData, source, watch);
-    }
-
-    /**
-     * Whether a static ability of another permanent grants {@code source} a "becomes the target of a spell or ability
-     * an opponent controls" ability that acts on "that spell or ability" (a granted ward, CR 702.21a).
-     */
-    private boolean hasGrantedCounterUnlessTrigger(GameData gameData, Permanent source) {
-        Trigger watch = Triggers.becomesTargetOfOpponentSpellOrAbility();
-        return unjudgedTargetAbilities(grantedTargetAbilities(gameData, source, watch), watch).stream()
-                .anyMatch(TargetTriggers::actsOnASpell);
-    }
-
     private void collectAllyCreatureBecomesTargetOfBackupAbilityTriggers(
             GameData gameData, Permanent targetPermanent, UUID creatureControllerId, StackEntry triggeringEntry) {
         if (!gameQueryService.isCreature(gameData, targetPermanent)
@@ -1275,27 +1180,6 @@ public class TargetTriggers {
                         triggeringEntry, null, creatureControllerId, NO_EXTRA_RECORD);
             }
         }
-    }
-
-
-    private boolean hasWardAbility(GameData gameData, Permanent source) {
-        if (source.isFaceDown()
-                && (source.isCloaked() || source.isFaceDownWard())
-                && gameQueryService.hasKeyword(gameData, source, Keyword.WARD)) {
-            return true;
-        }
-        if (gameQueryService.isCreature(gameData, source)
-                && (gameQueryService.hasKeyword(gameData, source, Keyword.WARD)
-                || hasGrantedCounterUnlessTrigger(gameData, source))) {
-            return true;
-        }
-        if (source.isAttached() && source.getAttachedTo() != null) {
-            Permanent attachedTo = gameQueryService.findPermanentById(gameData, source.getAttachedTo());
-            return attachedTo != null && (attachedTo.isCloaked()
-                    || (gameQueryService.isCreature(gameData, attachedTo)
-                    && gameQueryService.hasKeyword(gameData, attachedTo, Keyword.WARD)));
-        }
-        return false;
     }
 
 
