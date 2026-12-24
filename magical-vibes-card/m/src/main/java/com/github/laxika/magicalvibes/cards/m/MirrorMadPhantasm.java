@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
@@ -26,7 +27,7 @@ public class MirrorMadPhantasm extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false, "{1}{U}",
                 List.of(ShuffleTargetPermanentIntoLibraryEffect.of(Subjects.source()),
-                        new ConditionalEffect(new HappenedThisWay(StepKind.SHUFFLE_INTO_LIBRARY), SequenceEffect.of(
+                        new ConditionalEffect(HappenedThisWay.toAPlayer(StepKind.SHUFFLE_INTO_LIBRARY, PlayerRelation.ANY), SequenceEffect.of(
                                 new RevealCardsFromTopUntilEffect(thatPlayer, named),
                                 new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(named))
                                         .underControlOf(thatPlayer),

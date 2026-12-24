@@ -146,8 +146,7 @@ class ComeBackWrongTest extends BaseCardTest {
         Permanent target = addSurvivor(player2);
         castComeBackWrong(target);
         Permanent returned = findPermanent(player1, "Cautious Survivor");
-        gd.playerBattlefields.get(player1.getId()).remove(returned);
-        gd.playerBattlefields.get(player2.getId()).add(returned);
+        setOwnerAndController(returned, player2, player2);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         if (!gd.stack.isEmpty()) {

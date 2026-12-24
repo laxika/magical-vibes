@@ -135,9 +135,10 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
                 LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
             }
         }
-        if (!shuffledIn.isEmpty()) {
+        if (!owners.isEmpty()) {
+            // An owner whose permanent went elsewhere instead still carried out the instruction (CR 118.12).
             entry.recordStep(StepKind.SHUFFLE_INTO_LIBRARY, StepOutcome
-                    .ofObjects(shuffledIds, List.copyOf(shuffledIn.keySet()), intoLibraries)
+                    .ofObjects(shuffledIds, owners.stream().distinct().toList(), intoLibraries)
                     .withAmountByPlayer(shuffledIn));
         }
 
