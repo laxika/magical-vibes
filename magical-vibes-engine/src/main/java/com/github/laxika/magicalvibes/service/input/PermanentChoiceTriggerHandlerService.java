@@ -153,10 +153,8 @@ public class PermanentChoiceTriggerHandlerService {
             return Epilogue.NONE;
         }
 
-        if (etbMtt.resumePendingMayResolution()) {
-            gameData.resolvedMayAccepted = true;
-            inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
-            return Epilogue.NONE;
+        if (etbMtt.resumesParkedResolution()) {
+            return Epilogue.FINISH;
         }
 
         return queueSupport.continueQueuedChoices(gameData, true, Epilogue.FINISH,

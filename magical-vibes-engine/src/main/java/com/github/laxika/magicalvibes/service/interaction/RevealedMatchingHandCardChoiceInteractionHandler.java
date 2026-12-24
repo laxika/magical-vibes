@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
-import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -104,6 +103,6 @@ public class RevealedMatchingHandCardChoiceInteractionHandler
             pendingEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex,
                     List.of(interaction.thenEffect()));
         }
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
+        inputCompletionService.finish(gameData);
     }
 }

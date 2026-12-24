@@ -39,7 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>The same files may not resume a parked resolution by calling {@code resolveEffectsFrom(} either:
  * an answer that goes on with the rest of the resolving spell or ability before its epilogue does so
- * through {@code InputCompletionService.resumeParkedResolutionThen}. Only
+ * through {@code InputCompletionService.finish}. Only
  * {@code EffectResolutionService}, which defines it, is exempt.
  *
  * <p>The scan originally covered {@code service/input/} alone, which is exactly why the dangling
@@ -112,8 +112,7 @@ class InputHandlerEpilogueRatchetTest {
                 messages.add(String.format(
                         "%s gained a direct resolveAutoPass call (was %d, now %d). Do NOT hand-roll a "
                                 + "completion epilogue: end the handler with InputCompletionService."
-                                + "finish / finish, "
-                                + "which resume the stack entry parked in GameData.pendingEffectResolutionEntry. "
+                                + "finish, which resumes the stack entry parked in GameData.pendingEffectResolutionEntry. "
                                 + "A bare resolveAutoPass tail leaves the parked entry dangling: the spell's "
                                 + "remaining effects are silently dropped and deferPlayerLossCheck stays wedged.",
                         file, was, now));
@@ -140,7 +139,7 @@ class InputHandlerEpilogueRatchetTest {
             }
             if (RESOLVE_EFFECTS_FROM_RE.matcher(Files.readString(path, StandardCharsets.UTF_8)).find()) {
                 failures.add(path.getFileName() + " calls resolveEffectsFrom directly; resume the parked resolution "
-                        + "through InputCompletionService.resumeParkedResolutionThen");
+                        + "through InputCompletionService.finish");
             }
         }
 

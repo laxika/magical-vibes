@@ -20,13 +20,6 @@ public enum Epilogue {
     NEXT_PROMPT,
 
     /**
-     * {@link InputCompletionService#sbaThenAutoPassWithoutResumingParkedResolution}: state-based actions and auto-pass
-     * without resuming the parked resolution. Only for a mana ability's choice inside a "you may pay" flow, which
-     * resumes that resolution itself.
-     */
-    WITHOUT_RESUMING_PARKED,
-
-    /**
      * {@link InputCompletionService#completeDeathReplayOrSba}: when a death replacement was chosen for an effect or a
      * choice answer stopped to ask about it (CR 616.1) and nothing more is asked first, completes that effect or
      * answer again; otherwise {@link #FINISH}. Only for answers to a death or destruction replacement question.
@@ -43,9 +36,8 @@ public enum Epilogue {
 
     /**
      * Nothing: the continuation handed the answer to a pipeline that ends itself (a cast or activation made again
-     * with the answer), began the next prompt and ended it there, or went on with the parked resolution at once
-     * through {@link InputCompletionService#resumeParkedResolutionThen}, which ended it. Passed to that method, a
-     * bare resume whose caller names its own ending.
+     * with the answer), began the next prompt and ended it there, or went on with the effect that asked
+     * through {@link InputCompletionService#finishAskingEffect}.
      */
     NONE
 }

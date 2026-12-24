@@ -28,11 +28,9 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
  *
  * <p>When an effect begins an interaction in the middle of a resolution, {@code EffectResolutionService} parks the
  * stack entry in {@code GameData.pendingEffectResolutionEntry}. The handler that completes the interaction must end
- * through an epilogue of this service, which is the only code that resumes the parked entry correctly. A handler that calls {@code resolveAutoPass} itself leaves the entry parked: the
- * rest of the spell's effects never happen and {@code GameData.deferPlayerLossCheck} stays set, so no player can
- * lose. A handler that resumes the entry before the epilogue does so through {@link #resumeParkedResolutionThen}
- * (or {@link #resumeParkedResolutionThenAskQueuedMay}), never by calling {@code resolveEffectsFrom} itself. The one
- * exception is {@link #sbaThenAutoPassWithoutResumingParkedResolution}. {@code InputHandlerEpilogueRatchetTest} allows
+ * through this service, the only code that resumes the parked entry correctly. A handler that calls
+ * {@code resolveAutoPass} itself leaves the entry parked: the rest of the spell's effects never happen and
+ * {@code GameData.deferPlayerLossCheck} stays set, so no player can lose. {@code InputHandlerEpilogueRatchetTest} allows
  * no direct {@code resolveAutoPass} or {@code resolveEffectsFrom} call in the input-answering packages, and
  * {@code BaseCardTest} fails any card test that ends, not at a prompt, with an entry still parked.
  */
@@ -114,7 +112,6 @@ public class InputCompletionService {
         switch (epilogue) {
             case FINISH -> finish(gameData);
             case NEXT_PROMPT -> publishStateAfterInput(gameData);
-            case WITHOUT_RESUMING_PARKED -> sbaThenAutoPassWithoutResumingParkedResolution(gameData);
             case DEATH_REPLAY_OR_SBA -> completeDeathReplayOrSba(gameData);
             case START_GAME -> continueStartGameAfterChoice(gameData);
             case NONE -> {
@@ -123,46 +120,18 @@ public class InputCompletionService {
     }
 
     /**
-     * Resumes the resolution parked for the answer just completed ({@link GameData#pendingEffectResolutionEntry}, from
-     * its {@link GameData#pendingEffectResolutionIndex}) at once, then ends through {@code epilogue} unless the resumed
-     * effects opened a prompt. With nothing parked it only ends. {@link Epilogue#NONE} makes it a bare resume, for a
-     * caller that names its ending itself.
-     *
-     * <p>This is how an answer that finishes the effect it was asked for goes on with the rest of that spell or
-     * ability before anything else: unlike ending through the epilogue alone, it doesn't first present queued may
-     * abilities or the other queued work the epilogue checks before it resumes. Whether a given answer should instead wait for the epilogue is a question
-     * about when triggered abilities and queued choices are dealt with (CR 603.3), answered per answer.
+     * Ends an answer that is part of the effect that asked it, not of an event the answer caused: whether an effect's
+     * "you may" was accepted, and which creature becomes the Ring-bearer. The rest of that effect goes on before
+     * anything else, then the answer ends with {@link #finish}. With {@code finish} alone, a "you may" of another
+     * effect in the queue would be asked first and its answer taken for this one ({@code resolvedMayAccepted}), or
+     * another object's instruction would come between the halves of this one (CR 608.2c).
      */
-    public void resumeParkedResolutionThen(GameData gameData, Epilogue epilogue) {
-        resumeParkedResolution(gameData);
-        if (!gameData.interaction.isAwaitingInput()) {
-            end(gameData, epilogue);
-        }
-    }
-
-    /**
-     * {@link #resumeParkedResolutionThen}, except that a "you may" waiting once the resumed effects stop is asked at
-     * once instead of ending through {@code epilogue} (a discard's resumed "counter unless that player pays", Frightful
-     * Delusion; the may abilities a finished library search's resumed effects queued).
-     */
-    public void resumeParkedResolutionThenAskQueuedMay(GameData gameData, Epilogue epilogue) {
-        resumeParkedResolution(gameData);
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-        if (!gameData.pendingMayAbilities.isEmpty()) {
-            playerInputService.processNextMayAbility(gameData);
-            return;
-        }
-        end(gameData, epilogue);
-    }
-
-    /** Resolves the rest of the parked resolution, if one is parked, from the index it resumes at. */
-    private void resumeParkedResolution(GameData gameData) {
+    public void finishAskingEffect(GameData gameData) {
         StackEntry parked = gameData.pendingEffectResolutionEntry;
         if (parked != null) {
             resumeResolution(gameData, parked);
         }
+        finish(gameData);
     }
 
     /**
@@ -527,22 +496,5 @@ public class InputCompletionService {
     private static boolean awaitsDamageDeparture(GameData gameData) {
         return gameData.suspendedDamageDepartureStep != null
                 || gameData.askedLifeLossDeparture != null && gameData.askedLifeLossDeparture.suspended();
-    }
-
-    /**
-     * Complete a mana-ability recipient choice without resuming a parked effect resolution.
-     *
-     * <p>The choice is part of mana-ability activation and retains the legacy priority semantics.
-     * A concurrently parked entry belongs to the surrounding may-pay workflow, which resumes it
-     * itself. State is still observed only after SBA and auto-pass reach their stable point.
-     */
-    public void sbaThenAutoPassWithoutResumingParkedResolution(GameData gameData) {
-        if (resumeSuspendedInteraction(gameData)) return;
-        stateBasedActionService.performStateBasedActions(gameData);
-        if (gameData.status == GameStatus.FINISHED) return;
-        if (gameData.interaction.isAwaitingInput()) return;
-        gameData.priorityPassedBy.clear();
-        turnProgressionService.resolveAutoPass(gameData);
-        publishStateAfterInput(gameData);
     }
 }

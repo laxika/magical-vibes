@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
-import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.MovedCard;
@@ -2572,16 +2571,6 @@ public class LibraryChoiceHandlerService
     }
 
     /**
-     * Shared completion tail for every flow in this handler that finishes a choice begun
-     * mid-resolution: resume the stack entry parked in {@code pendingEffectResolutionEntry}
-     * (e.g. Shefet Monitor's "search ... then draw", where the cycling draw follows the land
-     * search), then auto-pass. The resume must run even when the choice was the effect list's
-     * last effect — the past-the-end drain in {@code resolveEffectsFrom} is what clears the
-     * parked entry, releases the deferred player-loss check, and runs the post-resolution
-     * state-based actions; skipping it leaves the entry dangling. When nothing is parked this
-     * behaves exactly like {@code resolveAutoPass}.
-     */
-    /**
      * Gifts Ungiven: the search is over ("Then shuffle" — the found cards are already out of the
      * library, so shuffling now is equivalent to shuffling at the end of resolution). The pool is
      * handed to the opponent recorded on the {@link PendingPileSeparation} queued when the search
@@ -2872,19 +2861,10 @@ public class LibraryChoiceHandlerService
         return gameData.pendingEffectResolutionEntry != null ? gameData.pendingEffectResolutionEntry.getCard() : null;
     }
 
+    /** Ends a search: its batch of exiled cards is closed, then the resolution it was part of goes on. */
     private void finishSearchAndResume(GameData gameData) {
         gameData.closeLibraryExileBatch();
-        if (gameData.pendingEffectResolutionEntry == null) {
-            inputCompletionService.finish(gameData);
-            return;
-        }
-        // A found card's entry choice (e.g. "enter as a copy") is still open; answering it finishes
-        // that entry and then resumes the rest of the effect.
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-        inputCompletionService.resumeParkedResolutionThenAskQueuedMay(gameData,
-                Epilogue.FINISH);
+        inputCompletionService.finish(gameData);
     }
 
     /**

@@ -49,7 +49,6 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.DrawService;
-import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.MulliganService;
@@ -1269,8 +1268,7 @@ public class CardChoiceHandlerService {
             if (hasPreboundTarget && thenEffect instanceof MayEffect && gameData.pendingEffectResolutionEntry != null) {
                 gameData.pendingEffectResolutionEntry.insertEffectsToResolve(
                         gameData.pendingEffectResolutionIndex, List.of(thenEffect));
-                inputCompletionService.resumeParkedResolutionThenAskQueuedMay(gameData,
-                        Epilogue.FINISH);
+                inputCompletionService.finish(gameData);
                 return;
             }
             // "When you do" is an ability of its own (CR 603.12): it records what the resolving entry was about and
@@ -1357,19 +1355,7 @@ public class CardChoiceHandlerService {
      * input through {@link InputCompletionService}.
      */
     private void resumeRemainingEffectsAfterDiscard(GameData gameData) {
-        // The discarded cards are first ordered in the library (CR 401.4); that answer resumes the rest.
-        if (gameData.interaction.activeInteraction() instanceof PendingInteraction.LibraryReorder) {
-            return;
-        }
-        if (gameData.hasPendingInteraction(PendingInteraction.LibraryReorder.class)) {
-            inputCompletionService.finish(gameData);
-            return;
-        }
-        // Resume resolving remaining effects on the same spell/ability ("Target player discards a card, then mills a
-        // card."); a "you may" a resumed effect made is asked next (Frightful Delusion: discard, then counter unless
-        // that player pays).
-        inputCompletionService.resumeParkedResolutionThenAskQueuedMay(gameData,
-                Epilogue.FINISH);
+        inputCompletionService.finish(gameData);
     }
 
     /** Answers EXILE_FROM_HAND_CHOICE, including the multi-pick countdown carried on the record. */
@@ -1439,7 +1425,7 @@ public class CardChoiceHandlerService {
                 return;
             }
 
-            inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
+            inputCompletionService.finish(gameData);
         }
     }
 
@@ -1787,7 +1773,7 @@ public class CardChoiceHandlerService {
 
         // Resume resolving remaining effects on the same spell/ability
         // (e.g. Thoughtseize: choose + discard a nonland card, then "you lose 2 life")
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
+        inputCompletionService.finish(gameData);
     }
 
     private String ordinal(int zeroBasedPosition) {
@@ -1832,7 +1818,7 @@ public class CardChoiceHandlerService {
         }
 
         // Resume resolving remaining effects on the same spell/ability.
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -1874,8 +1860,7 @@ public class CardChoiceHandlerService {
                 boolean hasChoice = playerInteractionSupport.beginRevealCardsDiscardStage(gameData, targetPlayerId,
                         choice.controllerId(), revealed, choice.discardCount());
                 if (!hasChoice) {
-                    inputCompletionService.resumeParkedResolutionThen(gameData,
-                            Epilogue.FINISH);
+                    inputCompletionService.finish(gameData);
                 }
             }
             return;
@@ -1913,7 +1898,7 @@ public class CardChoiceHandlerService {
         }
 
         // Resume any remaining effects on the same spell/ability.
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -1988,7 +1973,7 @@ public class CardChoiceHandlerService {
         log.info("Game {} - alternating hand exile finished: {} cards returned, {} to graveyard",
                 gameData.id, targetExiled.size(), controllerExiled.size());
 
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
+        inputCompletionService.finish(gameData);
     }
 
     /** Appends {@code cards} as comma-separated card segments (each hoverable) to {@code builder}. */

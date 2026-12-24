@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
-import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
@@ -80,6 +79,6 @@ public class SpellbookDraftToExileChoiceInteractionHandler
         gameData.interaction.clearAwaitingInput();
         pendingEntry.setTargetId(chosenId);
         gameData.rerunCurrentEffectAfterInteraction = false;
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
+        inputCompletionService.finish(gameData);
     }
 }

@@ -256,7 +256,7 @@ class KillingRequestAndAuraContinuationsTest {
             Epilogue ending = continuation.apply(gameData, alice, context, bob.getId());
 
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(3);
-            assertThat(ending).isEqualTo(Epilogue.WITHOUT_RESUMING_PARKED);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
         }
 
         @Test

@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import org.springframework.beans.factory.ObjectProvider;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
@@ -195,7 +194,7 @@ class ModeChoiceContinuationsTest {
             battlefieldEntryService = mock(BattlefieldEntryService.class);
             continuation = new ChooseModeChoiceContinuation(gameQueryService, mock(GameLogService.class),
                     playerInputService, mock(TriggerTargetCollector.class), mock(ETBTokenTargetService.class),
-                    mock(ObjectProvider.class), battlefieldEntryService);
+                    battlefieldEntryService);
         }
 
         private ChoiceContext.ChooseModeChoice choice(ChooseOneEffect effect, List<String> chosen,

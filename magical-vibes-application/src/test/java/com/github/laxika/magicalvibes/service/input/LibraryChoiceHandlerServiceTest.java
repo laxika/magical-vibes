@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.CardPileDisposition;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
@@ -888,7 +887,7 @@ class LibraryChoiceHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Successful pick resumes the paused stack entry's remaining effects, then auto-passes")
+        @DisplayName("A successful pick ends by going on with the resolution")
         void successfulPickResumesRemainingEffects() {
             stubCardViewFactory();
             Card plains = createBasicLand("Plains");
@@ -901,11 +900,11 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
-            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.FINISH);
+            verify(inputCompletionService).finish(gd);
         }
 
         @Test
-        @DisplayName("Fail-to-find still resumes the paused stack entry's remaining effects")
+        @DisplayName("Failing to find ends by going on with the resolution")
         void failToFindResumesRemainingEffects() {
             stubCardViewFactory();
             Card plains = createBasicLand("Plains");
@@ -918,20 +917,6 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, -1);
 
-            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.FINISH);
-        }
-
-        @Test
-        @DisplayName("Search-only spell (no pending entry) does not attempt a resume")
-        void noPendingEntryDoesNotResume() {
-            stubCardViewFactory();
-            Card plains = createBasicLand("Plains");
-            gd.playerDecks.get(player1Id).add(plains);
-            beginBasicLandBattlefieldSearch(player1Id, List.of(plains));
-
-            service.handleLibraryCardChosen(gd, player1, 0);
-
-            verify(inputCompletionService, never()).resumeParkedResolutionThenAskQueuedMay(any(), any());
             verify(inputCompletionService).finish(gd);
         }
 
@@ -1143,7 +1128,7 @@ class LibraryChoiceHandlerServiceTest {
             assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds())
                     .containsExactly(chosen.getId());
             assertThat(gd.playerHands.get(player1Id)).containsExactly(firstRest, secondRest);
-            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.FINISH);
+            verify(inputCompletionService).finish(gd);
         }
 
         @Test
@@ -1190,7 +1175,7 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
-            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.FINISH);
+            verify(inputCompletionService).finish(gd);
         }
 
         @Test
@@ -1212,7 +1197,7 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
-            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.FINISH);
+            verify(inputCompletionService).finish(gd);
         }
 
         @Test
@@ -1234,7 +1219,7 @@ class LibraryChoiceHandlerServiceTest {
 
             service.handleLibraryCardChosen(gd, player1, 0);
 
-            verify(inputCompletionService).resumeParkedResolutionThenAskQueuedMay(gd, Epilogue.FINISH);
+            verify(inputCompletionService).finish(gd);
         }
     }
     @Nested

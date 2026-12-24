@@ -20,8 +20,7 @@ import java.util.UUID;
 
 /**
  * The player a mana ability adds its mana to (Valleymaker): the mana goes into the chosen player's pool and the answer
- * ends with {@link Epilogue#WITHOUT_RESUMING_PARKED}, as a mana ability doesn't change who has priority and resumes
- * nothing. Mana of any one color asks the chosen player that color first ({@link Epilogue#NONE}).
+ * ends with {@link Epilogue#FINISH}, which returns to the payment the ability was activated during. Mana of any one color asks the chosen player that color first ({@link Epilogue#NONE}).
  */
 @Component
 @RequiredArgsConstructor
@@ -64,6 +63,6 @@ public class ManaRecipientChoiceContinuation
         String playerName = gameData.playerIdToName.get(chosenPlayerId);
         gameLogService.append(gameData, GameLog.text(playerName + " adds " + context.amount() + " "
                 + color.getCode() + " from " + context.sourceCardName() + "."));
-        return Epilogue.WITHOUT_RESUMING_PARKED;
+        return Epilogue.FINISH;
     }
 }

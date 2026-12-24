@@ -195,3 +195,24 @@ or a payment the caster can't pay beside that cost. The payment itself is right:
 
 **Likely fix:** read the named alternative cost's mana from `CastingCostService.alternativeManaCost`, as the hand cast's
 questions already do.
+
+---
+
+## 696. A mana ability without a choice leaves the other players' passes standing
+
+**Found:** 2026-12-24, refactor of the choice endings (R106).
+
+CR 117.4: a step ends, or the top object of the stack resolves, only if all players pass in succession, that is, without
+taking any actions in between. Activating a mana ability is an action. The engine: player A passes, B gets priority,
+taps a land for mana and then passes; the step ends (or the stack resolves) without A getting priority again.
+`ActivatedAbilityExecutionService` even says so in a comment ("mana abilities don't affect priority", under CR 605.3b).
+When the mana ability asks for a colour, the answer ends through `InputCompletionService.finish`, which clears the
+passes, so the same action is treated in two ways.
+
+**Fix.** Clearing itself has one place: `GameService.act`, after an action whose guard `PRIORITY_OR_MANA_PAYMENT`
+needed priority. It wasn't made there because more than the clear has to change:
+- `AutoPassService.resolveAutoPass` would ask A again: it stops for an available action and for every step in
+  `playerAutoStopSteps`, and doesn't know that A already passed here and only mana was made since.
+- a cancelled activation (`AbilityActivationService.revertManaActivations`) never happened, so A's pass has to come
+  back; the passes would have to be kept with `revertableManaActivations`.
+- the AI's search gets an extra pass node after each mana activation; measure it.

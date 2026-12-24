@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.model.CardNames;
-import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.interaction.TwoOpponentOwnedExiledCardsToGraveyardChoiceInteractionHandler;
@@ -636,7 +635,7 @@ public class GraveyardChoiceHandlerService {
                         pendingEntry.setTargetId(card.getId());
                         targetTriggers.checkTargetChoiceTriggers(gameData, pendingEntry);
                         // The choosing effect parked this entry as it began the choice.
-                        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
+                        inputCompletionService.finish(gameData);
                         return;
                     }
                     throw new IllegalStateException("A may ability's graveyard target is chosen as it resolves");
@@ -681,7 +680,7 @@ public class GraveyardChoiceHandlerService {
         // spuriously from a later, unrelated interaction completion (e.g. Beacon of Unrest
         // getting shuffled into the library a second time).
         if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
+            inputCompletionService.finish(gameData);
         }
     }
 
@@ -1040,8 +1039,7 @@ public class GraveyardChoiceHandlerService {
                     .toList();
             graveyardReturnSupport.returnOwnGraveyardCardsTogether(gameData, player.getId(), cardsToReturn, false, null);
             if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.resumeParkedResolutionThen(gameData,
-                        Epilogue.FINISH);
+                inputCompletionService.finish(gameData);
             }
             return;
         }
@@ -1232,8 +1230,7 @@ public class GraveyardChoiceHandlerService {
             boolean librarySearchStarted = exileMatchingCardsSupport.completeGraveyardChoice(gameData,
                     exileMatchingContext.controllerId(), exileMatchingContext.filter(), cardIds);
             if (!librarySearchStarted && !gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.resumeParkedResolutionThen(gameData,
-                        Epilogue.FINISH);
+                inputCompletionService.finish(gameData);
             }
             return;
         }
@@ -1319,8 +1316,7 @@ public class GraveyardChoiceHandlerService {
                 graveyardReturnSupport.completeGiftsUngivenChoice(gameData, cardIds,
                         pileSeparation.disposition() == CardPileDisposition.GIFTS_UNGIVEN_BATTLEFIELD_TAPPED);
                 if (!gameData.interaction.isAwaitingInput()) {
-                    inputCompletionService.resumeParkedResolutionThen(gameData,
-                            Epilogue.FINISH);
+                    inputCompletionService.finish(gameData);
                 }
             } else {
                 // HAND (Unesh) and the other card-pile dispositions share step 1; step 2 branches.

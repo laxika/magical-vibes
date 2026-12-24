@@ -491,24 +491,6 @@ class InputCompletionServiceTest {
     }
 
     @Test
-    void manaAbilityCompletionPublishesAfterSbaAndAutoPassWithoutResumingAnUnrelatedPark() {
-        StackEntry parked = parkResolution();
-        doAnswer(invocation -> {
-            assertThat(gameData.pendingEffectResolutionEntry).isSameAs(parked);
-            return null;
-        }).when(turnProgressionService).resolveAutoPass(gameData);
-
-        mutate(() -> service.sbaThenAutoPassWithoutResumingParkedResolution(gameData));
-
-        assertThat(lastKinds()).containsExactly(GameEventKind.STATE_INVALIDATED);
-        assertThat(gameData.pendingEffectResolutionEntry).isSameAs(parked);
-        InOrder order = inOrder(stateBasedActionService, turnProgressionService);
-        order.verify(stateBasedActionService).performStateBasedActions(gameData);
-        order.verify(turnProgressionService).resolveAutoPass(gameData);
-        verifyNoInteractions(effectResolutionService);
-    }
-
-    @Test
     @DisplayName("An answered mana ability parked mid-steps finishes before the payment prompt it was activated under returns")
     void parkedManaAbilityFinishesBeforeTheOuterPromptReturns() {
         InteractionHandlerRegistry registry = new InteractionHandlerRegistry(() -> coordinator);
@@ -652,7 +634,6 @@ class InputCompletionServiceTest {
         InputCompletionService ending = spy(service);
         lenient().doNothing().when(ending).finish(gameData);
         lenient().doNothing().when(ending).publishStateAfterInput(gameData);
-        lenient().doNothing().when(ending).sbaThenAutoPassWithoutResumingParkedResolution(gameData);
         lenient().doNothing().when(ending).completeDeathReplayOrSba(gameData);
         lenient().doNothing().when(ending).continueStartGameAfterChoice(gameData);
 
@@ -662,7 +643,6 @@ class InputCompletionServiceTest {
         switch (epilogue) {
             case FINISH -> verify(ending).finish(gameData);
             case NEXT_PROMPT -> verify(ending).publishStateAfterInput(gameData);
-            case WITHOUT_RESUMING_PARKED -> verify(ending).sbaThenAutoPassWithoutResumingParkedResolution(gameData);
             case DEATH_REPLAY_OR_SBA -> verify(ending).completeDeathReplayOrSba(gameData);
             case START_GAME -> verify(ending).continueStartGameAfterChoice(gameData);
             case NONE -> {
@@ -672,88 +652,31 @@ class InputCompletionServiceTest {
     }
 
     @Test
-    @DisplayName("A direct resume resolves the parked entry from its index at once, then ends with the named epilogue")
-    void resumeThenEndsWithTheNamedEpilogue() {
+    @DisplayName("The effect that asked goes on before another effect's queued \"you may\", which is asked next")
+    void askingEffectGoesOnBeforeAQueuedMay() {
         StackEntry parked = parkResolution();
-        InputCompletionService ending = spy(service);
-        doNothing().when(ending).finish(gameData);
+        gameData.pendingMayAbilities.add(pendingMayAbility());
 
-        ending.resumeParkedResolutionThen(gameData, com.github.laxika.magicalvibes.service.input.choice.Epilogue
-                .FINISH);
+        mutate(() -> service.finishAskingEffect(gameData));
 
-        InOrder order = inOrder(effectResolutionService, ending);
+        InOrder order = inOrder(effectResolutionService, playerInputService);
         order.verify(effectResolutionService).resolveEffectsFrom(gameData, parked, 2);
-        order.verify(ending).finish(gameData);
+        order.verify(playerInputService).processNextMayAbility(gameData);
     }
 
     @Test
-    @DisplayName("A direct resume whose resumed effects open a prompt stops there without the epilogue")
-    void resumeThatAsksSkipsTheEpilogue() {
+    @DisplayName("The effect that asked stops the ending when it opens a prompt")
+    void askingEffectThatAsksStopsTheEnding() {
         StackEntry parked = parkResolution();
         doAnswer(invocation -> {
             gameData.interaction.beginInteraction(new PendingInteraction.ColorChoice(playerId, null, null, null,
                     List.of("A"), "Next"));
             return null;
         }).when(effectResolutionService).resolveEffectsFrom(gameData, parked, 2);
-        InputCompletionService ending = spy(service);
 
-        ending.resumeParkedResolutionThen(gameData, com.github.laxika.magicalvibes.service.input.choice.Epilogue
-                .FINISH);
+        mutate(() -> service.finishAskingEffect(gameData));
 
-        verify(ending, never()).end(any(), any());
-        verify(ending, never()).finish(any());
-    }
-
-    @Test
-    @DisplayName("A direct resume with nothing parked only ends, and with no epilogue named only resumes")
-    void resumeWithNothingParkedOnlyEnds() {
-        InputCompletionService ending = spy(service);
-        doNothing().when(ending).finish(gameData);
-
-        ending.resumeParkedResolutionThen(gameData, com.github.laxika.magicalvibes.service.input.choice.Epilogue
-                .FINISH);
-        StackEntry parked = parkResolution();
-        ending.resumeParkedResolutionThen(gameData, com.github.laxika.magicalvibes.service.input.choice.Epilogue.NONE);
-
-        verify(ending).finish(gameData);
-        verify(effectResolutionService).resolveEffectsFrom(gameData, parked, 2);
-        verifyNoMoreInteractions(effectResolutionService);
-    }
-
-    @Test
-    @DisplayName("A direct resume that asks a queued \"you may\" asks it at once instead of ending")
-    void resumeAsksAQueuedMayInsteadOfEnding() {
-        StackEntry parked = parkResolution();
-        doAnswer(invocation -> {
-            gameData.pendingMayAbilities.add(pendingMayAbility());
-            return null;
-        }).when(effectResolutionService).resolveEffectsFrom(gameData, parked, 2);
-        InputCompletionService ending = spy(service);
-
-        ending.resumeParkedResolutionThenAskQueuedMay(gameData,
-                com.github.laxika.magicalvibes.service.input.choice.Epilogue.FINISH);
-
-        verify(playerInputService).processNextMayAbility(gameData);
-        verify(ending, never()).end(any(), any());
-    }
-
-    @Test
-    @DisplayName("A direct resume that asks a queued \"you may\" ends with the epilogue when none is queued, and with nothing when a prompt opened")
-    void resumeAskingQueuedMayEndsOrStops() {
-        StackEntry parked = parkResolution();
-        InputCompletionService ending = spy(service);
-        doNothing().when(ending).finish(gameData);
-
-        ending.resumeParkedResolutionThenAskQueuedMay(gameData,
-                com.github.laxika.magicalvibes.service.input.choice.Epilogue.FINISH);
-        gameData.pendingMayAbilities.add(pendingMayAbility());
-        gameData.interaction.beginInteraction(new PendingInteraction.ColorChoice(playerId, null, null, null,
-                List.of("A"), "Open"));
-        ending.resumeParkedResolutionThenAskQueuedMay(gameData,
-                com.github.laxika.magicalvibes.service.input.choice.Epilogue.FINISH);
-
-        verify(effectResolutionService, org.mockito.Mockito.times(2)).resolveEffectsFrom(gameData, parked, 2);
-        verify(ending).finish(gameData);
+        verify(turnProgressionService, never()).resolveAutoPass(gameData);
         verifyNoInteractions(playerInputService);
     }
 

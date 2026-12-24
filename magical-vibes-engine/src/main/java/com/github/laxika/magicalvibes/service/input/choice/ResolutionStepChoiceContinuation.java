@@ -120,8 +120,8 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
                     kathrilEffectHandler.completeChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.RingBearerChoice ctx -> {
                 ringTemptsYouEffectHandler.completeChoice(gameData, chosenId, ctx);
-                // The tempting effect goes on at once; the ending below then finds it finished, or stopped again.
-                inputCompletionService.getObject().resumeParkedResolutionThen(gameData, Epilogue.NONE);
+                inputCompletionService.getObject().finishAskingEffect(gameData);
+                return Epilogue.NONE;
             }
             case PermanentChoiceContext.CreateTokenCopyOfOneOfTriggeringPermanents ignored ->
                     createTokenCopyOfTargetPermanentEffectHandler.completeTriggeringPermanentChoice(gameData, chosenId);

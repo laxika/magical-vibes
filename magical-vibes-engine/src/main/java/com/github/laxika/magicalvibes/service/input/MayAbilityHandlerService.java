@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -394,7 +393,7 @@ public class MayAbilityHandlerService {
     }
 
     private void resumeAfterResolutionTimeMayChoice(GameData gameData) {
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
+        inputCompletionService.finishAskingEffect(gameData);
     }
 
     /** The permanent of {@code ability}'s source card on its controller's battlefield, or {@code null}. */

@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.input.choice.TriggerTargetQueueSupport.TriggerTargetQueue;
@@ -24,7 +23,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.List;
 import java.util.UUID;
@@ -320,16 +318,11 @@ class TriggerTargetChoiceContinuationsTest {
     @DisplayName("A parked resolution's target chosen as it resolves")
     class ParkedResolutionTargets {
 
-        private InputCompletionService inputCompletionService;
         private ParkedResolutionTargetContinuation continuation;
 
         @BeforeEach
-        @SuppressWarnings("unchecked")
         void setUp() {
-            inputCompletionService = mock(InputCompletionService.class);
-            ObjectProvider<InputCompletionService> provider = mock(ObjectProvider.class);
-            when(provider.getObject()).thenReturn(inputCompletionService);
-            continuation = new ParkedResolutionTargetContinuation(provider, queueSupport,
+            continuation = new ParkedResolutionTargetContinuation(queueSupport,
                     gameQueryService, mock(GameLogService.class));
         }
 
@@ -344,7 +337,7 @@ class TriggerTargetChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("The chosen target goes on the parked entry, which resumes at once and then ends by going on with the game")
+        @DisplayName("The chosen target goes on the parked entry, which the ending then resumes")
         void targetsParkedEntryAndResumes() {
             StackEntry entry = new StackEntry(new Card(), alice.getId());
             gameData.pendingEffectResolutionEntry = entry;
@@ -355,9 +348,8 @@ class TriggerTargetChoiceContinuationsTest {
             Epilogue ending = continuation.apply(gameData, alice,
                     new PermanentChoiceContext.ResolvingModalTarget(card("Source"), alice.getId()), bob.getId());
 
-            assertThat(ending).isEqualTo(Epilogue.NONE);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             assertThat(entry.getTargetId()).isEqualTo(bob.getId());
-            verify(inputCompletionService).resumeParkedResolutionThen(gameData, Epilogue.FINISH);
         }
 
         @Test

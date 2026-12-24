@@ -1106,7 +1106,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                       int currentGroupIndex, int chosenInCurrentGroup,
                                       List<Integer> groupSizes, int xValue,
                                       List<String> repeatedAdditionalCosts,
-                                      boolean resumePendingMayResolution,
+                                      boolean resumesParkedResolution,
                                       UUID triggeringCardId,
                                       UUID triggeringPermanentId,
                                       int eventValue,
@@ -1135,12 +1135,12 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                           int currentGroupIndex, int chosenInCurrentGroup,
                                           List<Integer> groupSizes, int xValue,
                                           List<String> repeatedAdditionalCosts,
-                                          boolean resumePendingMayResolution,
+                                          boolean resumesParkedResolution,
                                           UUID triggeringCardId,
                                           UUID triggeringPermanentId) {
             this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
                     currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumePendingMayResolution, triggeringCardId,
+                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
                     triggeringPermanentId, 0, null, -1);
         }
 
@@ -1149,13 +1149,13 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                           int currentGroupIndex, int chosenInCurrentGroup,
                                           List<Integer> groupSizes, int xValue,
                                           List<String> repeatedAdditionalCosts,
-                                          boolean resumePendingMayResolution,
+                                          boolean resumesParkedResolution,
                                           UUID triggeringCardId,
                                           UUID triggeringPermanentId,
                                           int eventValue) {
             this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
                     currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumePendingMayResolution, triggeringCardId,
+                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
                     triggeringPermanentId, eventValue, null, -1);
         }
 
@@ -1164,14 +1164,14 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                           int currentGroupIndex, int chosenInCurrentGroup,
                                           List<Integer> groupSizes, int xValue,
                                           List<String> repeatedAdditionalCosts,
-                                          boolean resumePendingMayResolution,
+                                          boolean resumesParkedResolution,
                                           UUID triggeringCardId,
                                           UUID triggeringPermanentId,
                                           int eventValue,
                                           com.github.laxika.magicalvibes.model.planar.PlanarObject planarSource) {
             this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
                     currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumePendingMayResolution, triggeringCardId,
+                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
                     triggeringPermanentId, eventValue, planarSource, -1);
         }
 
@@ -1180,7 +1180,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                           int currentGroupIndex, int chosenInCurrentGroup,
                                           List<Integer> groupSizes, int xValue,
                                           List<String> repeatedAdditionalCosts,
-                                          boolean resumePendingMayResolution,
+                                          boolean resumesParkedResolution,
                                           UUID triggeringCardId,
                                           UUID triggeringPermanentId,
                                           int eventValue,
@@ -1188,7 +1188,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                           int stateTriggerEffectIndex) {
             this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
                     currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumePendingMayResolution, triggeringCardId,
+                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
                     triggeringPermanentId, eventValue, planarSource, stateTriggerEffectIndex, null);
         }
 
@@ -1197,7 +1197,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                           int currentGroupIndex, int chosenInCurrentGroup,
                                           List<Integer> groupSizes, int xValue,
                                           List<String> repeatedAdditionalCosts,
-                                          boolean resumePendingMayResolution,
+                                          boolean resumesParkedResolution,
                                           UUID triggeringCardId,
                                           UUID triggeringPermanentId,
                                           int eventValue,
@@ -1206,7 +1206,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                           StackEntry triggerRecord) {
             this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
                     currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumePendingMayResolution, triggeringCardId,
+                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
                     triggeringPermanentId, eventValue, planarSource, stateTriggerEffectIndex, triggerRecord, null);
         }
 
@@ -1215,7 +1215,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                           int currentGroupIndex, int chosenInCurrentGroup,
                                           List<Integer> groupSizes, int xValue,
                                           List<String> repeatedAdditionalCosts,
-                                          boolean resumePendingMayResolution,
+                                          boolean resumesParkedResolution,
                                           UUID triggeringCardId,
                                           UUID triggeringPermanentId,
                                           int eventValue,
@@ -1233,7 +1233,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             this.groupSizes = List.copyOf(groupSizes);
             this.xValue = xValue;
             this.repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
-            this.resumePendingMayResolution = resumePendingMayResolution;
+            this.resumesParkedResolution = resumesParkedResolution;
             this.triggeringCardId = triggeringCardId;
             this.triggeringPermanentId = triggeringPermanentId;
             this.eventValue = eventValue;
@@ -1248,7 +1248,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             return new ETBTokenMultiTargetTrigger(
                     sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
                     currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumePendingMayResolution, triggeringCardId,
+                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
                     triggeringPermanentId, eventValue, planarSource, stateTriggerEffectIndex, triggerRecord,
                     candidates);
         }
@@ -1261,7 +1261,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             return new ETBTokenMultiTargetTrigger(
                     sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
                     currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumePendingMayResolution, triggeringCardId,
+                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
                     triggeringPermanentId, eventValue, planarSource, stateTriggerEffectIndex,
                     record, groupCandidates);
         }
@@ -1277,7 +1277,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             return new ETBTokenMultiTargetTrigger(
                     sourceCard, controllerId, effects, sourcePermanentId, chosenTargets,
                     groupIndex, chosenInGroup, finishedGroupSizes, xValue,
-                    repeatedAdditionalCosts, resumePendingMayResolution, triggeringCardId,
+                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
                     triggeringPermanentId, eventValue, planarSource, stateTriggerEffectIndex, triggerRecord,
                     groupIndex == currentGroupIndex ? groupCandidates : null);
         }
@@ -1287,7 +1287,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             return new ETBTokenMultiTargetTrigger(
                     sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
                     currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumePendingMayResolution, triggeringCardId,
+                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
                     triggeringPermanentId, eventValue, planarSource, stateTriggerEffectIndex, triggerRecord,
                     groupCandidates);
         }
@@ -1319,10 +1319,10 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                           UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
                                           int currentGroupIndex, int chosenInCurrentGroup,
                                           List<Integer> groupSizes, int xValue,
-                                          boolean resumePendingMayResolution) {
+                                          boolean resumesParkedResolution) {
             this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
                     currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue, List.of(),
-                    resumePendingMayResolution, null, null);
+                    resumesParkedResolution, null, null);
         }
 
         public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
@@ -1340,10 +1340,10 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                           int currentGroupIndex, int chosenInCurrentGroup,
                                           List<Integer> groupSizes, int xValue,
                                           List<String> repeatedAdditionalCosts,
-                                          boolean resumePendingMayResolution) {
+                                          boolean resumesParkedResolution) {
             this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
                     currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumePendingMayResolution, null, null);
+                    repeatedAdditionalCosts, resumesParkedResolution, null, null);
         }
 
         public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
@@ -1351,11 +1351,11 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                           int currentGroupIndex, int chosenInCurrentGroup,
                                           List<Integer> groupSizes, int xValue,
                                           List<String> repeatedAdditionalCosts,
-                                          boolean resumePendingMayResolution,
+                                          boolean resumesParkedResolution,
                                           UUID triggeringCardId) {
             this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
                     currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumePendingMayResolution, triggeringCardId, null);
+                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId, null);
         }
     }
 

@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -67,6 +66,6 @@ public class ExiledCreatureCopyChoiceInteractionHandler
         }
         pendingEntry.setTargetId(chosenIds.getFirst());
         gameData.rerunCurrentEffectAfterInteraction = false;
-        inputCompletionService.resumeParkedResolutionThen(gameData, Epilogue.FINISH);
+        inputCompletionService.finish(gameData);
     }
 }

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -167,7 +166,7 @@ class MayAbilityHandlerServiceTest {
         assertThat(gd.resolvedMayAccepted).isTrue();
         assertThat(pendingEntry.getTargetId()).isNull();
         assertThat(pendingEntry.getTargetIds()).isEmpty();
-        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.FINISH);
+        verify(inputCompletionService).finishAskingEffect(gd);
     }
 
     @Test
@@ -178,7 +177,7 @@ class MayAbilityHandlerServiceTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.resolvedMayAccepted).isTrue();
         assertThat(pendingEntry.getTargetId()).isNull();
-        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.FINISH);
+        verify(inputCompletionService).finishAskingEffect(gd);
     }
 
     @Test
@@ -207,7 +206,7 @@ class MayAbilityHandlerServiceTest {
 
         svc.handleMayAbilityChosen(gd, player1, true);
 
-        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.FINISH);
+        verify(inputCompletionService).finishAskingEffect(gd);
         verify(mayEffectHandlerRegistry, org.mockito.Mockito.never()).getHandler(any());
     }
 
@@ -227,7 +226,7 @@ class MayAbilityHandlerServiceTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(pendingEntry.getTargetId()).isNull();
         assertThat(pendingEntry.getTargetCardIds()).isEmpty();
-        verify(inputCompletionService).resumeParkedResolutionThen(gd, Epilogue.FINISH);
+        verify(inputCompletionService).finishAskingEffect(gd);
     }
 
     @Test
@@ -356,7 +355,7 @@ class MayAbilityHandlerServiceTest {
         verify(manaHandler).handle(gd, player1, true, question);
         assertThat(gd.resolvingMayEffectFromStack).isTrue();
         assertThat(gd.pendingMayAbilities).hasSize(1);
-        verify(inputCompletionService, org.mockito.Mockito.never()).resumeParkedResolutionThen(any(), any());
+        verify(inputCompletionService, org.mockito.Mockito.never()).finishAskingEffect(any());
     }
 
     @Test

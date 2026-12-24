@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -10,7 +9,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.Set;
@@ -19,15 +17,14 @@ import java.util.UUID;
 /**
  * The permanent or player the resolving stack entry acts on, chosen as it resolves: the permanent a spell targeted
  * that a token copies, a resolving modal's target, or the randomly selected opponent or one of their planeswalkers.
- * The choice becomes the parked entry's target and the entry resumes right away; when nothing more is asked the
- * answer ends with {@link Epilogue#FINISH}. A resolution must still be parked for it, else the answer
+ * The choice becomes the parked entry's target and the answer ends with {@link Epilogue#FINISH}, which resumes
+ * it. A resolution must still be parked for it, else the answer
  * is refused and the prompt stays.
  */
 @Component
 @RequiredArgsConstructor
 public class ParkedResolutionTargetContinuation implements PermanentChoiceContinuation<PermanentChoiceContext> {
 
-    private final ObjectProvider<InputCompletionService> inputCompletionService;
     private final TriggerTargetQueueSupport queueSupport;
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
@@ -59,8 +56,7 @@ public class ParkedResolutionTargetContinuation implements PermanentChoiceContin
             case PermanentChoiceContext.ResolvingModalTarget modal -> logModalTarget(gameData, chosenId, modal);
             default -> throw new IllegalStateException("Not a parked resolution's target choice: " + context);
         }
-        inputCompletionService.getObject().resumeParkedResolutionThen(gameData, Epilogue.FINISH);
-        return Epilogue.NONE;
+        return Epilogue.FINISH;
     }
 
     private void logModalTarget(GameData gameData, UUID chosenId, PermanentChoiceContext.ResolvingModalTarget context) {

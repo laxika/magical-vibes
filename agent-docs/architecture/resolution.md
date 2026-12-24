@@ -54,10 +54,10 @@ A handler answering an interaction ends via an `InputCompletionService` epilogue
 Owner: `InputCompletionService` (`InputHandlerEpilogueRatchetTest`, `BaseCardTest`).
 Why: else `GameData.pendingEffectResolutionEntry` stays parked: remaining effects are dropped, no player can lose.
 
-### A direct resume goes through ICS.resumeParkedResolutionThen
-An answer that goes on with the parked spell or ability at once, before the epilogue's queued work and "you may"s, calls `InputCompletionService.resumeParkedResolutionThen(gameData, epilogue)` (resume, then the epilogue unless a prompt opened; `Epilogue.NONE` for a bare resume whose caller ends itself) or `resumeParkedResolutionThenAskQueuedMay` (a "you may" the resumed effects queued is asked instead of the epilogue). A continuation that does so returns `Epilogue.NONE`.
+### The effect that asked goes on first only through ICS.finishAskingEffect
+Every answer goes through `finish`, which asks the queued work and "you may"s before it resumes the parked resolution. Two answers are themselves half of the effect that asked, so that effect goes on first, then `finish`: an effect's "you may" (`resolvedMayAccepted` is read by the next effect that resolves) and the Ring-bearer. They call `finishAskingEffect`; a continuation that does so returns `Epilogue.NONE`.
 Owner: `InputCompletionService` (`InputHandlerEpilogueRatchetTest`: no `resolveEffectsFrom(` in `service/input`, `service/interaction` or `service/effect` outside it and `EffectResolutionService`).
-Why: hand-rolled resumes drifted in when they asked queued "you may"s and whether they ended at all. Which answers should resume directly rather than through the plain epilogue is a per-answer ordering question (CR 603.3), not settled here.
+Why: what an answer's own event queued belongs to that instruction and comes before the next one (CR 608.2c).
 
 ### A choice answer is validated, cleared, applied and ended in one place
 A list, permanent or multi-permanent choice answer goes through `ChoiceContinuationRegistry` (decider, shape, `validate`, clear, `apply`, `ICS.end`); a new context gets a `ChoiceContinuation` that names its `Epilogue`, not a branch in the handler chains.

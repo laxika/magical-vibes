@@ -398,7 +398,7 @@ class PermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("The Ring-bearer is chosen, the tempting effect goes on at once, the answer ends by going on with the game")
+        @DisplayName("The Ring-bearer is chosen, and the tempting effect goes on first")
         void ringBearerResumesThenEnds() {
             var context = new PermanentChoiceContext.RingBearerChoice(alice.getId());
             UUID chosenId = UUID.randomUUID();
@@ -407,8 +407,8 @@ class PermanentChoiceContinuationsTest {
 
             var order = org.mockito.Mockito.inOrder(ringTemptsYouEffectHandler, inputCompletionService);
             order.verify(ringTemptsYouEffectHandler).completeChoice(gameData, chosenId, context);
-            order.verify(inputCompletionService).resumeParkedResolutionThen(gameData, Epilogue.NONE);
-            assertThat(ending).isEqualTo(Epilogue.FINISH);
+            order.verify(inputCompletionService).finishAskingEffect(gameData);
+            assertThat(ending).isEqualTo(Epilogue.NONE);
         }
 
         @Test

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -24,7 +23,6 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -57,7 +55,6 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
     private final PlayerInputService playerInputService;
     private final TriggerTargetCollector triggerTargetCollector;
     private final ETBTokenTargetService etbTokenTargetService;
-    private final ObjectProvider<InputCompletionService> inputCompletionService;
     private final BattlefieldEntryService battlefieldEntryService;
 
     @Override
@@ -231,8 +228,7 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
 
     /**
      * One pick of a "choose two" or "choose one or more" as it resolves. Ends with nothing while the next mode or a
-     * target is asked; once targets chosen as a target group let the paused resolution go on, it is resumed here and
-     * ends with state-based actions; else the answer ends as the default does.
+     * target is asked, else as the default does.
      */
     private Epilogue applyMultipleModes(GameData gameData, Player player, String chosenLabel,
             ChoiceContext.ChooseModeChoice ctx) {
@@ -287,8 +283,6 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
             if (gameData.interaction.isAwaitingInput()) {
                 return Epilogue.NONE;
             }
-            inputCompletionService.getObject().resumeParkedResolutionThen(gameData, Epilogue.FINISH);
-            return Epilogue.NONE;
         }
 
         return Epilogue.FINISH;
