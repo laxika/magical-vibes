@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -58,10 +59,10 @@ class SuspiciousStowawayTest extends BaseCardTest {
     @DisplayName("Transforms during untap when the previous active player cast no spells")
     void transformsToBackWhenNoSpellsWereCast() {
         Permanent stowaway = addCreatureReady(player1, new SuspiciousStowaway());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         gd.dayNight = DayNight.DAY;
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         harness.performUntapStep(player1);
 
@@ -96,8 +97,8 @@ class SuspiciousStowawayTest extends BaseCardTest {
         Permanent stowaway = addCreatureReady(player1, new SuspiciousStowaway());
         transformToBack(stowaway);
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         gd.previousTurnActivePlayerId = player2.getId();
         harness.performUntapStep(player1);
 
@@ -148,7 +149,7 @@ class SuspiciousStowawayTest extends BaseCardTest {
     void dayboundDoesNotCreateAnUpkeepTrigger() {
         Permanent stowaway = harness.enterBattlefieldAndReturn(player1, new SuspiciousStowaway());
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -162,8 +163,8 @@ class SuspiciousStowawayTest extends BaseCardTest {
         gd.dayNight = DayNight.NIGHT;
         Permanent stowaway = harness.enterBattlefieldAndReturn(player1, new SuspiciousStowaway());
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
 
         advanceToUpkeep(player1);
 
@@ -189,7 +190,7 @@ class SuspiciousStowawayTest extends BaseCardTest {
     }
 
     private void transformToBack(Permanent stowaway) {
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         gd.dayNight = DayNight.DAY;
         gd.previousTurnActivePlayerId = player2.getId();
         harness.performUntapStep(player1);

@@ -4427,8 +4427,9 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            total += (int) Stream.concat(gameData.getCastsLastTurn(playerId).stream(),
-                            gameData.getCastsThisTurn(playerId).stream())
+            total += (int) Stream.concat(gameData.pastTurns.sinceLastTurnOfBegan(ctx.controllerId()).stream(),
+                            Stream.of(gameData.turnHistory()))
+                    .flatMap(turn -> CastHistory.castsBy(turn, playerId))
                     .filter(cast -> predicateEvaluationService.matchesCast(cast, count.filter(), null, gameData))
                     .count();
         }

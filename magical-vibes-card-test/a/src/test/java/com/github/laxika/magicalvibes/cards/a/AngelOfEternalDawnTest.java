@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -71,7 +72,7 @@ class AngelOfEternalDawnTest extends BaseCardTest {
     void cannotBecomeNightOnControllersTurnAfterNoSpellsWereCast() {
         harness.addToBattlefield(player1, new AngelOfEternalDawn());
         gd.dayNight = DayNight.DAY;
-        gd.spellsCastLastTurn.put(player1.getId(), 0);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 0);
 
         harness.performUntapStep(player1);
 
@@ -83,7 +84,7 @@ class AngelOfEternalDawnTest extends BaseCardTest {
     void cannotBecomeNightOnOpponentsTurnAfterNoSpellsWereCast() {
         harness.addToBattlefield(player1, new AngelOfEternalDawn());
         gd.dayNight = DayNight.DAY;
-        gd.spellsCastLastTurn.put(player2.getId(), 0);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 0);
 
         harness.performUntapStep(player2);
 
@@ -95,7 +96,7 @@ class AngelOfEternalDawnTest extends BaseCardTest {
     void canBecomeNightAfterAngelLeaves() {
         Permanent angel = harness.addToBattlefieldAndReturn(player1, new AngelOfEternalDawn());
         gd.dayNight = DayNight.DAY;
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player2);
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
 

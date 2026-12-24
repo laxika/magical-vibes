@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -83,12 +84,12 @@ class GraveyardTrespasserTest extends BaseCardTest {
         Permanent trespasser = harness.addToBattlefieldAndReturn(player1, new GraveyardTrespasser());
 
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player1);
         assertThat(trespasser.isTransformed()).isTrue();
 
         gd.previousTurnActivePlayerId = player1.getId();
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
         harness.performUntapStep(player2);
         assertThat(trespasser.isTransformed()).isFalse();
     }
@@ -214,7 +215,7 @@ class GraveyardTrespasserTest extends BaseCardTest {
     void dayboundDoesNotCreateAnAdditionalUpkeepTrigger() {
         gd.dayNight = DayNight.DAY;
         harness.addToBattlefield(player1, new GraveyardTrespasser());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceStep(TurnStep.UPKEEP);
         gd.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
 
@@ -231,8 +232,8 @@ class GraveyardTrespasserTest extends BaseCardTest {
         castTrespasser();
         resolveAllTriggers();
         gd.previousTurnActivePlayerId = player1.getId();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         harness.performUntapStep(player2);
         harness.forceStep(TurnStep.UNTAP);
 

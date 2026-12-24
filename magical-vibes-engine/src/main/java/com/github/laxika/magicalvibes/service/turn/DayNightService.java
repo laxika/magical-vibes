@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.turn;
 
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.model.rules.DayNightEvent;
 import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -56,11 +57,12 @@ public class DayNightService {
     public void checkAtUntap(GameData gameData, UUID activePlayerId) {
         UUID previousPlayerId = gameData.previousTurnActivePlayerId != null
                 ? gameData.previousTurnActivePlayerId : activePlayerId;
+        int spellsCast = CastHistory.countCastBy(gameData.pastTurns.lastTurn(), previousPlayerId);
         DayNight next = switch (gameData.dayNight) {
             case NEITHER -> DayNight.NEITHER;
-            case DAY -> gameData.spellsCastLastTurn.getOrDefault(previousPlayerId, 0) == 0
+            case DAY -> spellsCast == 0
                     ? DayNight.NIGHT : DayNight.DAY;
-            case NIGHT -> gameData.spellsCastLastTurn.getOrDefault(previousPlayerId, 0) >= 2
+            case NIGHT -> spellsCast >= 2
                     ? DayNight.DAY : DayNight.NIGHT;
         };
         if (next != gameData.dayNight) {

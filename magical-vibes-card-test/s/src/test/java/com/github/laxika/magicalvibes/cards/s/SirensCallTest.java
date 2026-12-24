@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -148,7 +149,7 @@ class SirensCallTest extends BaseCardTest {
     @DisplayName("Cannot be cast before attackers in a later combat phase")
     void cannotCastDuringAdditionalCombat() {
         primeCall();
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0))
                 .isInstanceOf(IllegalStateException.class)

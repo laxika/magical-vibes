@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -172,7 +173,7 @@ class HeavyMattockTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, human)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, human)).isEqualTo(3);
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();

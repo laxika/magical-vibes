@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,7 @@ class KessigForgemasterTest extends BaseCardTest {
     @DisplayName("Transforms when no spells were cast last turn")
     void transformsWhenNoSpellsWereCastLastTurn() {
         Permanent forgemaster = addForgemaster(player1);
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeepAndResolve(player1);
 
@@ -31,7 +32,7 @@ class KessigForgemasterTest extends BaseCardTest {
     @DisplayName("Does not transform when a spell was cast last turn")
     void doesNotTransformWhenASpellWasCastLastTurn() {
         Permanent forgemaster = addForgemaster(player1);
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -42,12 +43,12 @@ class KessigForgemasterTest extends BaseCardTest {
     @DisplayName("Transforms back when a player cast two or more spells last turn")
     void transformsBackWhenTwoOrMoreSpellsWereCastLastTurn() {
         Permanent forgemaster = addForgemaster(player1);
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeepAndResolve(player1);
         assertThat(forgemaster.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         advanceToUpkeepAndResolve(player2);
 
         assertThat(forgemaster.isTransformed()).isFalse();
@@ -85,7 +86,7 @@ class KessigForgemasterTest extends BaseCardTest {
     @DisplayName("The transformed face deals two damage to the creature it blocks")
     void transformedFaceDealsTwoDamageWhenBlocking() {
         Permanent forgemaster = addForgemaster(player1);
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeepAndResolve(player1);
         assertThat(forgemaster.isTransformed()).isTrue();
 
@@ -103,12 +104,12 @@ class KessigForgemasterTest extends BaseCardTest {
     @DisplayName("One spell from each player does not transform the reverse face")
     void oneSpellFromEachPlayerDoesNotTransformBack() {
         Permanent forgemaster = addForgemaster(player1);
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeepAndResolve(player1);
         assertThat(forgemaster.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
         advanceToUpkeepAndResolve(player2);
 
         assertThat(forgemaster.isTransformed()).isTrue();
@@ -118,7 +119,7 @@ class KessigForgemasterTest extends BaseCardTest {
     @DisplayName("The reverse face stays transformed after a turn with no spells")
     void reverseFaceStaysTransformedWithoutSpells() {
         Permanent forgemaster = addForgemaster(player1);
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeepAndResolve(player1);
         assertThat(forgemaster.isTransformed()).isTrue();
 
@@ -147,7 +148,7 @@ class KessigForgemasterTest extends BaseCardTest {
     @DisplayName("The reverse face deals two damage to each blocker")
     void transformedFaceDealsDamageToMultipleBlockers() {
         Permanent forgemaster = addForgemaster(player1);
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeepAndResolve(player1);
         assertThat(forgemaster.isTransformed()).isTrue();
         forgemaster.setAttacking(true);
@@ -166,7 +167,7 @@ class KessigForgemasterTest extends BaseCardTest {
     @DisplayName("Transforms at the opponent's upkeep when no spells were cast")
     void transformsAtOpponentsUpkeep() {
         Permanent forgemaster = addForgemaster(player1);
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeepAndResolve(player2);
 
@@ -177,7 +178,7 @@ class KessigForgemasterTest extends BaseCardTest {
     @DisplayName("An opponent's spell prevents the front face from transforming")
     void opponentsSpellPreventsTransformation() {
         Permanent forgemaster = addForgemaster(player1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeepAndResolve(player1);
 

@@ -264,11 +264,11 @@ class RelentlessAssaultTest extends BaseCardTest {
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_OF_COMBAT);
         gs.advanceStep(gd);
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
 
         gs.advanceStep(gd);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 }

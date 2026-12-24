@@ -78,11 +78,6 @@ public final class UpcomingPhases {
                 && (current.firstStep() == TurnStep.UNTAP || current.upkeepOnly());
     }
 
-    /** Whether an effect added the step the game is in, alone or with the phase it belongs to. */
-    public boolean inAddedStep() {
-        return stepBeforeAdded != null || current != null && current.added();
-    }
-
     /** The steps still to come that were added after the current one, soonest first. */
     public List<TurnStep> addedSteps() {
         return List.copyOf(addedSteps);

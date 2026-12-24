@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,7 @@ class HinterlandHermitTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HinterlandHermit());
         Permanent hermit = findPermanent(player1, "Hinterland Hermit");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
 
@@ -38,7 +39,7 @@ class HinterlandHermitTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HinterlandHermit());
         Permanent hermit = findPermanent(player1, "Hinterland Hermit");
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
         assertThat(gd.stack).isEmpty();
@@ -53,13 +54,13 @@ class HinterlandHermitTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HinterlandHermit());
         Permanent hermit = findPermanent(player1, "Hinterland Hermit");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(hermit.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
@@ -76,14 +77,14 @@ class HinterlandHermitTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HinterlandHermit());
         Permanent hermit = findPermanent(player1, "Hinterland Hermit");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(hermit.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player2);
         assertThat(gd.stack).isEmpty();
@@ -139,7 +140,7 @@ class HinterlandHermitTest extends BaseCardTest {
     @DisplayName("Hermit transforms during the opponent's upkeep after a spell-free turn")
     void transformsOnOpponentsUpkeep() {
         Permanent hermit = harness.addToBattlefieldAndReturn(player1, new HinterlandHermit());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
@@ -152,7 +153,7 @@ class HinterlandHermitTest extends BaseCardTest {
     @DisplayName("An opponent's spell also prevents the Hermit upkeep trigger")
     void opponentsSpellPreventsTransformation() {
         Permanent hermit = harness.addToBattlefieldAndReturn(player1, new HinterlandHermit());
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -164,12 +165,12 @@ class HinterlandHermitTest extends BaseCardTest {
     @DisplayName("Scourge transforms back when its controller cast more than two spells")
     void controllersThreeSpellsTransformScourgeBack() {
         Permanent hermit = harness.addToBattlefieldAndReturn(player1, new HinterlandHermit());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player2);
         resolveAllTriggers();
         assertThat(hermit.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.put(player1.getId(), 3);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 3);
         advanceToUpkeep(player1);
         resolveAllTriggers();
 
@@ -181,7 +182,7 @@ class HinterlandHermitTest extends BaseCardTest {
     @DisplayName("A spell-free turn leaves Scourge transformed without an upkeep trigger")
     void scourgeStaysTransformedAfterSpellFreeTurn() {
         Permanent hermit = harness.addToBattlefieldAndReturn(player1, new HinterlandHermit());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(hermit.isTransformed()).isTrue();
@@ -233,7 +234,7 @@ class HinterlandHermitTest extends BaseCardTest {
     void transformationGrantsBlockingRequirement() {
         Permanent hermit = addCreatureReady(player1, new HinterlandHermit());
         addCreatureReady(player2, new DawntreaderElk());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(hermit.isTransformed()).isTrue();
@@ -250,12 +251,12 @@ class HinterlandHermitTest extends BaseCardTest {
     void transformingBackRemovesBlockingRequirement() {
         Permanent hermit = addCreatureReady(player1, new HinterlandHermit());
         addCreatureReady(player2, new DawntreaderElk());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(hermit.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(hermit.isTransformed()).isFalse();

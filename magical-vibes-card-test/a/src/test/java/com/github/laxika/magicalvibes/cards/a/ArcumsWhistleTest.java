@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -216,7 +217,7 @@ class ArcumsWhistleTest extends BaseCardTest {
     void cannotActivateInSecondCombat() {
         addReadyWhistle();
         Permanent bears = setUpTargetForPlayer2();
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class)

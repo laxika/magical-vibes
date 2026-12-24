@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -190,7 +191,7 @@ class LudevicNecrogeniusTest extends BaseCardTest {
         harness.passBothPriorities();
         int transformationSequence = ludevic.getTransformationSequence();
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         gd.previousTurnActivePlayerId = player2.getId();
         harness.performUntapStep(player1);
 

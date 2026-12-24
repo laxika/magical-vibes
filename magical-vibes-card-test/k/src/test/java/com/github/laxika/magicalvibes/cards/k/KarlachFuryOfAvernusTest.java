@@ -34,7 +34,7 @@ class KarlachFuryOfAvernusTest extends BaseCardTest {
         assertThat(bear.isTapped()).isFalse();
         assertThat(gqs.hasKeyword(gd, karlach, Keyword.FIRST_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, bear, Keyword.FIRST_STRIKE)).isTrue();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
     }
 
@@ -79,7 +79,7 @@ class KarlachFuryOfAvernusTest extends BaseCardTest {
         assertThat(opponent.isTapped()).isTrue();
         assertThat(gqs.hasKeyword(gd, opponent, Keyword.FIRST_STRIKE)).isFalse();
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
     }
 
     @Test
@@ -104,7 +104,7 @@ class KarlachFuryOfAvernusTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
         declareAttackers(player1, List.of(0, 1), 1);
         harness.passBothPriorities();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
@@ -124,7 +124,7 @@ class KarlachFuryOfAvernusTest extends BaseCardTest {
     }
 
     private void declareAttackers(Player player, List<Integer> attackerIndices, int combatPhaseNumber) {
-        gd.combatPhasesThisTurn = combatPhaseNumber;
+        PhaseFixtures.setCombatPhasesBegun(gd, combatPhaseNumber);
         declareAttackers(player, attackerIndices);
     }
 }

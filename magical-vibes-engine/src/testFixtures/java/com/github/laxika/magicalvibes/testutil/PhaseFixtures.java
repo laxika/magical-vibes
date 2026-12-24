@@ -3,24 +3,60 @@ package com.github.laxika.magicalvibes.testutil;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.UpcomingPhase;
+import com.github.laxika.magicalvibes.model.rules.StepEvent;
+import com.github.laxika.magicalvibes.model.rules.StepHistory;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Adds phases to the current turn as an effect does, reads the added phases still to come, and sets how many main phases
- * the turn has had.
+ * Adds phases to the current turn as an effect does, reads the added phases still to come, and sets how many main and
+ * combat phases the turn has had.
  */
 public final class PhaseFixtures {
 
     private PhaseFixtures() {
     }
 
-    /** Makes it a turn in which {@code count} main phases have begun, all of them the active player's. */
+    /**
+     * Makes it a turn in which {@code count} main phases of the active player have begun, a new one when more already
+     * have.
+     */
     public static void setMainPhasesBegun(GameData gameData, int count) {
-        gameData.mainPhasesBegunByPlayerThisTurn.clear();
-        gameData.mainPhasesBegunThisTurn = count;
+        if (StepHistory.countMainPhases(gameData.turnHistory(), gameData.activePlayerId) > count) {
+            gameData.beginTurnRecords();
+        }
+        for (int begun = StepHistory.countMainPhases(gameData.turnHistory(), gameData.activePlayerId); begun < count;
+             begun++) {
+            begin(gameData, begun == 0 ? StepTrigger.Moment.PRECOMBAT_MAIN_PHASE
+                    : StepTrigger.Moment.POSTCOMBAT_MAIN_PHASE);
+        }
+    }
+
+    /**
+     * Makes it a turn in which {@code count} combat phases have begun, a new one when more already have; the ones added
+     * are the active player's.
+     */
+    public static void setCombatPhasesBegun(GameData gameData, int count) {
+        if (gameData.combatPhasesThisTurn() > count) {
+            gameData.beginTurnRecords();
+        }
+        for (int begun = gameData.combatPhasesThisTurn(); begun < count; begun++) {
+            begin(gameData, StepTrigger.Moment.BEGINNING_OF_COMBAT);
+        }
+    }
+
+    /** Records that {@code moment} began as the active player's step or phase, after what already happened. */
+    public static void begin(GameData gameData, StepTrigger.Moment moment) {
+        gameData.drainRulesEvents();
+        gameData.recordEarlierThisTurn(new StepEvent(moment, gameData.activePlayerId));
+    }
+
+    /** How many end steps of the active player have begun this turn. */
+    public static int endStepsBegun(GameData gameData) {
+        return StepHistory.count(gameData.turnHistory(), StepTrigger.Moment.END_STEP, gameData.activePlayerId);
     }
 
     /** Adds {@code count} combat phases after the current phase, with no main phase between them. */

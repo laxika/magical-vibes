@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -44,7 +45,7 @@ class BrimstoneVandalTest extends BaseCardTest {
     @Test
     void dealsDamageToEachOpponentWhenNightBecomesDay() {
         gd.dayNight = DayNight.NIGHT;
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
         harness.addToBattlefield(player1, new BrimstoneVandal());
 
         makeItDay();

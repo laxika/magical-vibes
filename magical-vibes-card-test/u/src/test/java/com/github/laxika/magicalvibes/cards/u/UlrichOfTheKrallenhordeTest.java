@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +43,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
     @DisplayName("Transforms to Ulrich, Uncontested Alpha when no spells were cast last turn")
     void transformsToBackFaceWhenNoSpellsWereCast() {
         Permanent ulrich = addReadyUlrich(player1);
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeepAndResolveTransform(player1);
 
@@ -55,7 +56,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
     void backFaceTransformTriggerFightsTarget() {
         Permanent ulrich = addReadyUlrich(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeepAndResolveTransform(player1);
         harness.handlePermanentChosen(player1, target.getId());
@@ -71,7 +72,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
     void backFaceTransformTriggerCanBeDeclined() {
         Permanent ulrich = addReadyUlrich(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeepAndResolveTransform(player1);
         harness.handlePermanentChosen(player1, target.getId());
@@ -89,7 +90,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
         Permanent werewolf = harness.addToBattlefieldAndReturn(player2, new KrallenhordeWantons());
         Permanent legalTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeepAndResolveTransform(player1);
 
@@ -106,7 +107,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
     @DisplayName("Transforms back to Ulrich of the Krallenhorde when a player cast two or more spells last turn")
     void transformsBackWhenTwoSpellsWereCast() {
         Permanent ulrich = addReadyBackFaceUlrich(player1);
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceToUpkeepAndResolveTransform(player2);
 
@@ -119,7 +120,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
     void frontFaceTransformTriggerBoostsTargetCreature() {
         Permanent ulrich = addReadyBackFaceUlrich(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceToUpkeepAndResolveTransform(player2);
         harness.handlePermanentChosen(player1, target.getId());
@@ -134,7 +135,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
     @DisplayName("Does not transform back when only one spell was cast last turn")
     void doesNotTransformBackAfterOnlyOneSpell() {
         Permanent ulrich = addReadyBackFaceUlrich(player1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -172,8 +173,8 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
     @Test
     void frontFaceDoesNotTransformAfterOneSpellOnOpponentsUpkeep() {
         Permanent ulrich = addReadyUlrich(player1);
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -187,9 +188,9 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
     @Test
     void oneSpellFromEachPlayerDoesNotTransformBack() {
         Permanent ulrich = addReadyBackFaceUlrich(player1);
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -204,7 +205,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
     void fightDealsNoDamageIfUlrichLeavesBeforeResolution() {
         Permanent ulrich = addReadyUlrich(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeepAndResolveTransform(player1);
         harness.handlePermanentChosen(player1, target.getId());
@@ -220,7 +221,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
     @Test
     void transformsOnOpponentsUpkeepWithoutAnyLegalFightTarget() {
         Permanent ulrich = addReadyUlrich(player1);
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeepAndResolveTransform(player2);
 

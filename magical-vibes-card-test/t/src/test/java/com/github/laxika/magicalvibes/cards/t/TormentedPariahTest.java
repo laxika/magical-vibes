@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +18,7 @@ class TormentedPariahTest extends BaseCardTest {
     void transformsWhenNoSpellsCastLastTurn() {
         Permanent pariah = harness.addToBattlefieldAndReturn(player1, new TormentedPariah());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
@@ -36,7 +37,7 @@ class TormentedPariahTest extends BaseCardTest {
     void doesNotTransformWhenSpellCastLastTurn() {
         Permanent pariah = harness.addToBattlefieldAndReturn(player1, new TormentedPariah());
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
@@ -53,7 +54,7 @@ class TormentedPariahTest extends BaseCardTest {
         Permanent pariah = harness.addToBattlefieldAndReturn(player1, new TormentedPariah());
 
         // Transform to Rampaging Werewolf first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -62,8 +63,8 @@ class TormentedPariahTest extends BaseCardTest {
         assertThat(pariah.isTransformed()).isTrue();
 
         // Now simulate that a player cast 2+ spells last turn
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -83,7 +84,7 @@ class TormentedPariahTest extends BaseCardTest {
         Permanent pariah = harness.addToBattlefieldAndReturn(player1, new TormentedPariah());
 
         // Transform to Rampaging Werewolf first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -92,9 +93,9 @@ class TormentedPariahTest extends BaseCardTest {
         assertThat(pariah.isTransformed()).isTrue();
 
         // Only 1 spell cast last turn by each player
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -110,7 +111,7 @@ class TormentedPariahTest extends BaseCardTest {
     void transformTriggersOnOpponentUpkeep() {
         Permanent pariah = harness.addToBattlefieldAndReturn(player1, new TormentedPariah());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -126,7 +127,7 @@ class TormentedPariahTest extends BaseCardTest {
     @DisplayName("An opponent's spell prevents the front face from transforming")
     void opponentSpellPreventsTransformation() {
         Permanent pariah = harness.addToBattlefieldAndReturn(player1, new TormentedPariah());
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
@@ -141,7 +142,7 @@ class TormentedPariahTest extends BaseCardTest {
     @DisplayName("Rampaging Werewolf stays transformed when no spells were cast")
     void werewolfStaysTransformedWhenNoSpellsCast() {
         Permanent pariah = harness.addToBattlefieldAndReturn(player1, new TormentedPariah());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -162,7 +163,7 @@ class TormentedPariahTest extends BaseCardTest {
     @DisplayName("The controller casting more than two spells transforms the back face on their upkeep")
     void controllerThreeSpellsTransformBackOnControllerUpkeep() {
         Permanent pariah = harness.addToBattlefieldAndReturn(player1, new TormentedPariah());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -170,7 +171,7 @@ class TormentedPariahTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(pariah.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.put(player1.getId(), 3);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 3);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();

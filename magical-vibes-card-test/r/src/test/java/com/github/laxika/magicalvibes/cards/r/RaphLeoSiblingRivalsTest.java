@@ -35,7 +35,7 @@ class RaphLeoSiblingRivalsTest extends BaseCardTest {
         assertThat(raphLeo.isTapped()).isFalse();
         assertThat(ninja.isTapped()).isFalse();
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -62,7 +62,7 @@ class RaphLeoSiblingRivalsTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(raphLeo.isTapped()).isTrue();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -82,7 +82,7 @@ class RaphLeoSiblingRivalsTest extends BaseCardTest {
         assertThat(ninja.isAttacking()).isTrue();
         assertThat(raphLeo.isAttacking()).isTrue();
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
     }
 
     @Test
@@ -142,7 +142,7 @@ class RaphLeoSiblingRivalsTest extends BaseCardTest {
     }
 
     private void declareAttackers(Player player, List<Integer> attackerIndices, int combatPhaseNumber) {
-        gd.combatPhasesThisTurn = combatPhaseNumber;
+        PhaseFixtures.setCombatPhasesBegun(gd, combatPhaseNumber);
         declareAttackers(player, attackerIndices);
     }
 }

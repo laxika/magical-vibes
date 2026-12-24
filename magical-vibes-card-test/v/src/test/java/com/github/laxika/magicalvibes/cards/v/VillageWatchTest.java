@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -37,12 +38,12 @@ class VillageWatchTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent watch = harness.enterBattlefieldAndReturn(player1, new VillageWatch());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player1);
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(watch.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         harness.performUntapStep(player2);
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
         assertThat(watch.isTransformed()).isFalse();
@@ -70,7 +71,7 @@ class VillageWatchTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, wolf, Keyword.HASTE)).isTrue();
 
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         harness.performUntapStep(player1);
 
         assertThat(watch.isTransformed()).isFalse();
@@ -100,8 +101,8 @@ class VillageWatchTest extends BaseCardTest {
         gd.dayNight = DayNight.NIGHT;
         Permanent watch = harness.enterBattlefieldAndReturn(player1, new VillageWatch());
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
 
         harness.performUntapStep(player1);
 
@@ -115,8 +116,8 @@ class VillageWatchTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent watch = harness.enterBattlefieldAndReturn(player1, new VillageWatch());
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.put(player2.getId(), 0);
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 0);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
 
         harness.performUntapStep(player1);
 

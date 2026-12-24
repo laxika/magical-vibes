@@ -40,7 +40,7 @@ class DesertWereWormTest extends BaseCardTest {
         addMountains(3);
 
         assertThat(gqs.getEffectivePower(gd, worm)).isEqualTo(6);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(List.of(0, 1, 2));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Desert Were-Worm"));
@@ -54,7 +54,7 @@ class DesertWereWormTest extends BaseCardTest {
         assertThat(elemental.isTapped()).isFalse();
         assertThat(giant.isTapped()).isFalse();
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -78,14 +78,14 @@ class DesertWereWormTest extends BaseCardTest {
         addCreatureReady(player1, new HillGiant());
         addMountains(3);
 
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(List.of(0, 1, 2));
         harness.passBothPriorities();
 
         declareAttackers(List.of(0, 1, 2));
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Desert Were-Worm"));
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -157,10 +157,10 @@ class DesertWereWormTest extends BaseCardTest {
     void newlyEnteredSourceDoesNotTriggerOnLaterQualifyingAttack() {
         addCreatureReady(player1, new DesertWereWorm());
         addMountains(6);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
 
         harness.addToBattlefield(player1, new DesertWereWorm());
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,

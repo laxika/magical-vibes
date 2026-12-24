@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
+import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
@@ -113,7 +115,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.model.effect.CantLoseGameEffect;
@@ -430,8 +431,8 @@ class RunedTerrorTest extends BaseCardTest {
 
     /** Player1's first main phase begins as phases do, after player2's beginning phase. */
     private void beginPlayer1sFirstMainPhase() {
-        PhaseFixtures.setMainPhasesBegun(gd, 0);
         harness.forceActivePlayer(player1);
+        PhaseFixtures.setMainPhasesBegun(gd, 0);
         harness.forceStep(TurnStep.DRAW);
         assertNextPhase(player2, TurnStep.UNTAP);
         harness.forceStep(TurnStep.DRAW);
@@ -1742,10 +1743,11 @@ class RunedTerrorTest extends BaseCardTest {
         gs.advanceStep(gd);
 
         assertThat(gd.turnNumber).isEqualTo(turn + 1);
-        assertThat(gd.spellsCastLastTurn)
-                .containsExactlyInAnyOrderEntriesOf(Map.of(player1.getId(), 1, player2.getId(), 2));
-        assertThat(gd.lifeLostLastTurn)
-                .containsExactlyInAnyOrderEntriesOf(Map.of(player1.getId(), 4, player2.getId(), 2));
+        TurnHistory lastTurn = gd.pastTurns.lastTurn();
+        assertThat(CastHistory.countCastBy(lastTurn, player1.getId())).isEqualTo(1);
+        assertThat(CastHistory.countCastBy(lastTurn, player2.getId())).isEqualTo(2);
+        assertThat(LifeHistory.lifeLost(lastTurn, player1.getId())).isEqualTo(4);
+        assertThat(LifeHistory.lifeLost(lastTurn, player2.getId())).isEqualTo(2);
     }
 
     @Test

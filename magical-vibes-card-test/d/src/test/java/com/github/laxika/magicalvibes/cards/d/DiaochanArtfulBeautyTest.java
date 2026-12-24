@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -112,7 +113,7 @@ class DiaochanArtfulBeautyTest extends BaseCardTest {
     @DisplayName("Cannot activate during a later combat phase")
     void cannotActivateDuringLaterCombatPhase() {
         setupDiaochanOnMyTurn(TurnStep.BEGINNING_OF_COMBAT);
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
         Permanent target = addCreatureReady(player2, new ForestBear());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
@@ -136,7 +137,7 @@ class DiaochanArtfulBeautyTest extends BaseCardTest {
     @DisplayName("Can activate in the beginning of the first combat phase")
     void canActivateAtBeginningOfFirstCombat() {
         Permanent diaochan = setupDiaochanOnMyTurn(TurnStep.BEGINNING_OF_COMBAT);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         Permanent target = addCreatureReady(player2, new ForestBear());
 
         harness.activateAbility(player1, 0, null, target.getId());

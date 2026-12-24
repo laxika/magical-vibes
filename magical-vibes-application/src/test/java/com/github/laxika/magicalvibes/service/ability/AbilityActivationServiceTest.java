@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.ability;
 
 import com.github.laxika.magicalvibes.model.rules.TapEvent.ProducedMana;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.effect.MotivateEffect;
@@ -263,7 +264,7 @@ class AbilityActivationServiceTest {
         Permanent permanent = addReadyPermanent(player1Id, card);
         gameData.activePlayerId = player1Id;
         gameData.currentStep = TurnStep.BEGINNING_OF_COMBAT;
-        gameData.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gameData, 2);
         when(gameQueryService.computeStaticBonus(gameData, permanent)).thenReturn(EMPTY_BONUS);
 
         assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))

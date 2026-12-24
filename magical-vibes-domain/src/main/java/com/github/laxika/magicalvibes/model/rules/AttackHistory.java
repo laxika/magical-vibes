@@ -2,8 +2,12 @@ package com.github.laxika.magicalvibes.model.rules;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -22,6 +26,50 @@ import java.util.stream.Stream;
  * later change of control or type, or the attacker leaving the battlefield, does not undo the attack.
  */
 public final class AttackHistory {
+
+    /** The creatures declared as attackers. */
+    private static final TurnHistory.Fold<Set<UUID>> ATTACKERS = new TurnHistory.Fold<>() {
+        @Override
+        public Set<UUID> empty() {
+            return new HashSet<>();
+        }
+
+        @Override
+        public Set<UUID> copy(Set<UUID> answer) {
+            return new HashSet<>(answer);
+        }
+
+        @Override
+        public void add(Set<UUID> answer, TurnHistory.Entry entry) {
+            if (entry.event() instanceof AttackEvent declaration) {
+                answer.addAll(declaration.attackerIds());
+            }
+        }
+    };
+
+    /** The players who attacked each player itself, by the player attacked. */
+    private static final TurnHistory.Fold<Map<UUID, Set<UUID>>> ATTACKING_PLAYERS = new TurnHistory.Fold<>() {
+        @Override
+        public Map<UUID, Set<UUID>> empty() {
+            return new HashMap<>();
+        }
+
+        @Override
+        public Map<UUID, Set<UUID>> copy(Map<UUID, Set<UUID>> answer) {
+            Map<UUID, Set<UUID>> copy = new HashMap<>();
+            answer.forEach((attackedId, attackingIds) -> copy.put(attackedId, new LinkedHashSet<>(attackingIds)));
+            return copy;
+        }
+
+        @Override
+        public void add(Map<UUID, Set<UUID>> answer, TurnHistory.Entry entry) {
+            if (entry.event() instanceof AttackEvent declaration) {
+                attacksOf(declaration).filter(Attack::attackedPlayer).forEach(attack ->
+                        answer.computeIfAbsent(attack.targetId(), ignored -> new LinkedHashSet<>())
+                                .add(attack.attackingPlayerId()));
+            }
+        }
+    };
 
     private AttackHistory() {
     }
@@ -101,6 +149,11 @@ public final class AttackHistory {
         return attacks(history).filter(attack -> attackerId.equals(attack.attackerId()));
     }
 
+    /** Whether {@code attackerId} was declared as an attacker. */
+    public static boolean creatureAttacked(TurnHistory history, UUID attackerId) {
+        return history.fold(ATTACKERS).contains(attackerId);
+    }
+
     /** The distinct creatures {@code playerId} attacked with: one that attacked in two combats counts once. */
     public static Set<UUID> creaturesAttackedWith(TurnHistory history, UUID playerId) {
         return attacksBy(history, playerId).map(Attack::attackerId)
@@ -139,8 +192,8 @@ public final class AttackHistory {
 
     /** The players who attacked the player {@code defendingPlayerId} itself with a creature. */
     public static Set<UUID> playersWhoAttackedPlayer(TurnHistory history, UUID defendingPlayerId) {
-        return attacks(history).filter(attack -> attack.attackedPlayer(defendingPlayerId))
-                .map(Attack::attackingPlayerId).collect(Collectors.toCollection(LinkedHashSet::new));
+        return defendingPlayerId == null ? Set.of() : Collections.unmodifiableSet(
+                history.fold(ATTACKING_PLAYERS).getOrDefault(defendingPlayerId, Set.of()));
     }
 
     /** The players who attacked {@code defendingPlayerId} or a planeswalker that player controlled. */

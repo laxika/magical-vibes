@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class MondronenShamanTest extends BaseCardTest {
     void transformsWhenNoSpellsCastLastTurn() {
         Permanent shaman = harness.addToBattlefieldAndReturn(player1, new MondronenShaman());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player1);
         resolveAllTriggers();
@@ -39,7 +40,7 @@ class MondronenShamanTest extends BaseCardTest {
     void doesNotTransformWhenSpellCastLastTurn() {
         Permanent shaman = harness.addToBattlefieldAndReturn(player1, new MondronenShaman());
 
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -52,8 +53,8 @@ class MondronenShamanTest extends BaseCardTest {
     void magehunterTransformsBackWhenTwoSpellsCast() {
         Permanent shaman = addTransformedMagehunter();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
@@ -67,9 +68,9 @@ class MondronenShamanTest extends BaseCardTest {
     void magehunterDoesNotTransformBackWhenOnlyOneSpellEach() {
         Permanent shaman = addTransformedMagehunter();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player2);
 
@@ -166,7 +167,7 @@ class MondronenShamanTest extends BaseCardTest {
     @DisplayName("Shaman also transforms at an opponent's upkeep")
     void transformsAtOpponentsUpkeep() {
         Permanent shaman = harness.addToBattlefieldAndReturn(player1, new MondronenShaman());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
@@ -196,8 +197,8 @@ class MondronenShamanTest extends BaseCardTest {
     @DisplayName("Magehunter transforms at its controller's upkeep when that controller cast more than two spells")
     void magehunterTransformsForControllersSpellsAtOwnUpkeep() {
         Permanent shaman = addTransformedMagehunter();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 3);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 3);
 
         advanceToUpkeep(player1);
         resolveAllTriggers();
@@ -209,7 +210,7 @@ class MondronenShamanTest extends BaseCardTest {
     @DisplayName("Magehunter stays transformed when no spells were cast last turn")
     void magehunterStaysTransformedWhenNoSpellsWereCast() {
         Permanent shaman = addTransformedMagehunter();
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player1);
 

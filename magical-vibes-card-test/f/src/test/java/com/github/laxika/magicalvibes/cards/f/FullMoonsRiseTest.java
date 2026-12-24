@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -180,7 +181,7 @@ class FullMoonsRiseTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FullMoonsRise());
         Permanent ranger = harness.addToBattlefieldAndReturn(player1, new DaybreakRanger());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 

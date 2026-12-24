@@ -26,7 +26,9 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
+import com.github.laxika.magicalvibes.model.rules.StepHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -444,7 +446,8 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
 
         if (e.addAdditionalEndStepIfFirst()
                 && gameData.currentStep == TurnStep.END_STEP
-                && gameData.endStepsThisTurn == 1) {
+                && StepHistory.count(gameData.turnHistory(), StepTrigger.Moment.END_STEP,
+                        gameData.activePlayerId) == 1) {
             gameData.upcomingPhases.addAfterThisStep(TurnStep.END_STEP);
             gameLogService.append(gameData, GameLog.text("There is an additional end step after this step."));
         }

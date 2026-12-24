@@ -33,7 +33,7 @@ class ScourgeOfTheThroneTest extends BaseCardTest {
         assertThat(scourge.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(scourge.isTapped()).isFalse();
         assertThat(bear.isTapped()).isFalse();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -45,7 +45,7 @@ class ScourgeOfTheThroneTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
 
         assertThat(scourge.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
@@ -64,7 +64,7 @@ class ScourgeOfTheThroneTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(scourge.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -80,7 +80,7 @@ class ScourgeOfTheThroneTest extends BaseCardTest {
         assertThat(scourge.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(scourge.isTapped()).isTrue();
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
     }
 
     @Test
@@ -143,7 +143,7 @@ class ScourgeOfTheThroneTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
 
         super.declareAttackers(player1, List.of(0));
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, this::resolveAllTriggers);
@@ -151,12 +151,12 @@ class ScourgeOfTheThroneTest extends BaseCardTest {
         assertThat(scourge.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(scourge.isTapped()).isTrue();
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Override
     protected void declareAttackers(Player player, List<Integer> attackerIndices) {
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         super.declareAttackers(player, attackerIndices);
     }
 }

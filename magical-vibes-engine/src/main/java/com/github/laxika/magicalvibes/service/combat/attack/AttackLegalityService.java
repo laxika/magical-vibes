@@ -40,6 +40,7 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.OnlyMatchingCreaturesCanAttackThisCombatEffect;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -181,9 +182,7 @@ public class AttackLegalityService {
         if (controllerId == null) {
             return false;
         }
-        Set<UUID> attackingPlayers = gameData.playersWhoAttackedPlayersLastTurn
-                .getOrDefault(controllerId, Set.of());
-        if (!attackingPlayers.contains(targetId)) {
+        if (!attackedDuringLastTurn(gameData, targetId, controllerId)) {
             return false;
         }
         return ownStaticAbilities(gameData, creature).stream()
@@ -279,12 +278,14 @@ public class AttackLegalityService {
         if (!hasPermission) {
             return false;
         }
-        Set<UUID> players = gameData.playersWhoAttackedPlayersLastTurn.get(controllerId);
-        if (players == null) {
-            return false;
-        }
-        Set<UUID> validTargetIds = getValidAttackTargetIds(gameData, controllerId);
-        return players.stream().anyMatch(validTargetIds::contains);
+        return getValidAttackTargetIds(gameData, controllerId).stream()
+                .anyMatch(targetId -> attackedDuringLastTurn(gameData, targetId, controllerId));
+    }
+
+    /** Whether {@code attackingPlayerId} attacked the player {@code defendingPlayerId} during their own last turn. */
+    private static boolean attackedDuringLastTurn(GameData gameData, UUID attackingPlayerId, UUID defendingPlayerId) {
+        return AttackHistory.playersWhoAttackedPlayer(gameData.pastTurns.lastTurnOf(attackingPlayerId),
+                defendingPlayerId).contains(attackingPlayerId);
     }
 
     /**
@@ -374,7 +375,7 @@ public class AttackLegalityService {
         }
         boolean targetIsPlayer = gameData.playerIds.contains(targetId);
         if (targetIsPlayer
-                && !gameData.playersWhoActedDuringTheirLastTurn.contains(targetId)
+                && !CastHistory.castOrPutPermanentWhileActive(gameData.pastTurns.lastTurnOf(targetId), targetId)
                 && gameData.anyPermanentMatches(permanent -> !permanent.isFaceDown()
                 && gameQueryService.asTextChanged(gameData, permanent,
                     LayerSystemService.currentCard(gameData, permanent).getStaticEffects()).stream()
@@ -453,8 +454,7 @@ public class AttackLegalityService {
         if (!hasPermission) {
             return false;
         }
-        Set<UUID> attackers = gameData.playersWhoAttackedPlayersLastTurn.get(controllerId);
-        return attackers != null && attackers.contains(targetId);
+        return attackedDuringLastTurn(gameData, targetId, controllerId);
     }
 
     private boolean isRestrictedByAttackTargetDirection(GameData gameData, Permanent attacker,

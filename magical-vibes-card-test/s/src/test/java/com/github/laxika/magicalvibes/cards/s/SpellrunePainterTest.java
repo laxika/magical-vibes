@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.d.Duress;
@@ -49,7 +50,7 @@ class SpellrunePainterTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent painter = addPainter();
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
@@ -180,7 +181,7 @@ class SpellrunePainterTest extends BaseCardTest {
         gd.dayNight = DayNight.NIGHT;
         Permanent painter = harness.enterBattlefieldAndReturn(player1, new SpellrunePainter());
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         harness.performUntapStep(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -202,7 +203,7 @@ class SpellrunePainterTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent painter = addPainter();
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
         harness.performUntapStep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
@@ -214,8 +215,8 @@ class SpellrunePainterTest extends BaseCardTest {
         gd.dayNight = DayNight.NIGHT;
         Permanent painter = harness.enterBattlefieldAndReturn(player1, new SpellrunePainter());
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
         harness.performUntapStep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);

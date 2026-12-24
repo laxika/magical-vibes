@@ -80,10 +80,9 @@ class FireglassMentorTest extends BaseCardTest {
     void doesNotTriggerInPrecombatMain() {
         harness.addToBattlefield(player1, new FireglassMentor());
         harness.setLibrary(player1, List.of(new Island(), new Shock()));
-        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
-
-        harness.inMutationScope(() -> PhaseFixtures.setMainPhasesBegun(gd, 0));
         harness.forceActivePlayer(player1);
+        harness.inMutationScope(() -> PhaseFixtures.setMainPhasesBegun(gd, 0));
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.forceStep(TurnStep.DRAW);
         harness.passUntil(TurnStep.PRECOMBAT_MAIN);
 

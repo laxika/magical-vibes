@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,8 +20,8 @@ class HanweirWatchkeepTest extends BaseCardTest {
     void transformsWhenNoSpellsCastLastTurn() {
         Permanent watchkeep = harness.addToBattlefieldAndReturn(player1, new HanweirWatchkeep());
 
-        // spellsCastLastTurn is empty (no spells cast)
-        gd.spellsCastLastTurn.clear();
+        // No spells were cast last turn
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve triggered ability
@@ -37,7 +38,7 @@ class HanweirWatchkeepTest extends BaseCardTest {
         Permanent watchkeep = harness.addToBattlefieldAndReturn(player1, new HanweirWatchkeep());
 
         // Simulate that a spell was cast last turn
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -51,14 +52,14 @@ class HanweirWatchkeepTest extends BaseCardTest {
         Permanent watchkeep = harness.addToBattlefieldAndReturn(player1, new HanweirWatchkeep());
 
         // Transform to Bane of Hanweir first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve transform
         assertThat(watchkeep.isTransformed()).isTrue();
 
         // Now simulate that a player cast 2+ spells last turn
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities(); // resolve transform back
@@ -75,15 +76,15 @@ class HanweirWatchkeepTest extends BaseCardTest {
         Permanent watchkeep = harness.addToBattlefieldAndReturn(player1, new HanweirWatchkeep());
 
         // Transform to Bane of Hanweir first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(watchkeep.isTransformed()).isTrue();
 
         // Only 1 spell cast last turn by each player
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player2);
 
@@ -97,7 +98,7 @@ class HanweirWatchkeepTest extends BaseCardTest {
         Permanent watchkeep = harness.addToBattlefieldAndReturn(player1, new HanweirWatchkeep());
 
         // No spells cast last turn
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         // Trigger on opponent's upkeep (not player1's)
         advanceToUpkeep(player2);
@@ -177,7 +178,7 @@ class HanweirWatchkeepTest extends BaseCardTest {
     @DisplayName("A spell cast by the opponent prevents the front face from transforming")
     void opponentsSpellPreventsTransform() {
         Permanent watchkeep = harness.addToBattlefieldAndReturn(player1, new HanweirWatchkeep());
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 

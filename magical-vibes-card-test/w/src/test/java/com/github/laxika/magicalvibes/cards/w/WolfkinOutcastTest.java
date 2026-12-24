@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -43,13 +44,13 @@ class WolfkinOutcastTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent outcast = harness.enterBattlefieldAndReturn(player1, new WolfkinOutcast());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(outcast.getCard()).isInstanceOf(WeddingCrasher.class);
 
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
         harness.performUntapStep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);

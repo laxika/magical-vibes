@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.mockito.InOrder;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -150,6 +151,7 @@ import static org.mockito.Mockito.when;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 
 @ExtendWith(MockitoExtension.class)
 class StepTriggerServiceTest {
@@ -1154,7 +1156,7 @@ class StepTriggerServiceTest {
             card.addTrigger(Triggers.upkeep(ActivePlayer.ANY), TriggerOptions.DEFAULT.withInterveningIf(new NoSpellsCastLastTurn()), new GainLifeEffect(1));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
 
-            gd.spellsCastLastTurn.put(player1Id, 1);
+            LastTurnFixtures.spellsCast(gd, player1Id, 1);
 
             sut.handleUpkeepTriggers(gd);
 
@@ -1170,7 +1172,7 @@ class StepTriggerServiceTest {
                     new ConditionalEffect(new TwoOrMoreSpellsCastLastTurn(), new GainLifeEffect(1)));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
 
-            gd.spellsCastLastTurn.put(player1Id, 2);
+            LastTurnFixtures.spellsCast(gd, player1Id, 2);
 
             sut.handleUpkeepTriggers(gd);
 
@@ -1185,8 +1187,8 @@ class StepTriggerServiceTest {
             card.addTrigger(Triggers.upkeep(ActivePlayer.ANY), TriggerOptions.DEFAULT.withInterveningIf(new TwoOrMoreSpellsCastLastTurn()), new GainLifeEffect(1));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
 
-            gd.spellsCastLastTurn.put(player1Id, 1);
-            gd.spellsCastLastTurn.put(player2Id, 0);
+            LastTurnFixtures.spellsCast(gd, player1Id, 1);
+            LastTurnFixtures.spellsCast(gd, player2Id, 0);
 
             sut.handleUpkeepTriggers(gd);
 
@@ -1201,11 +1203,11 @@ class StepTriggerServiceTest {
             card.addTrigger(Triggers.upkeep(ActivePlayer.ANY), TriggerOptions.DEFAULT.withInterveningIf(new OpponentLostLifeLastTurn()), new GainLifeEffect(1));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
 
-            gd.lifeLostLastTurn.put(player1Id, 2);
+            LastTurnFixtures.lifeLost(gd, player1Id, 2);
             sut.handleUpkeepTriggers(gd);
             assertThat(gd.stack).isEmpty();
 
-            gd.lifeLostLastTurn.put(player2Id, 2);
+            LastTurnFixtures.lifeLost(gd, player2Id, 2);
             sut.handleUpkeepTriggers(gd);
             assertThat(gd.stack).hasSize(1);
         }
@@ -1219,12 +1221,12 @@ class StepTriggerServiceTest {
                     TriggerOptions.DEFAULT.withInterveningIf(new OpponentDealtNoncombatDamageLastTurn()), new GainLifeEffect(1));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
 
-            gd.noncombatDamageDealtToPlayersLastTurn.put(player1Id, 2);
-            gd.lifeLostLastTurn.put(player2Id, 2);
+            LastTurnFixtures.noncombatDamage(gd, player1Id, 2);
+            LastTurnFixtures.lifeLost(gd, player2Id, 2);
             sut.handleUpkeepTriggers(gd);
             assertThat(gd.stack).isEmpty();
 
-            gd.noncombatDamageDealtToPlayersLastTurn.put(player2Id, 2);
+            LastTurnFixtures.noncombatDamage(gd, player2Id, 2);
             sut.handleUpkeepTriggers(gd);
             assertThat(gd.stack).hasSize(1);
         }
@@ -2785,7 +2787,7 @@ class StepTriggerServiceTest {
             Permanent perm = new Permanent(card);
             perm.tap();
             gd.playerBattlefields.get(player1Id).add(perm);
-            gd.mainPhasesBegunThisTurn = 1;
+            PhaseFixtures.setMainPhasesBegun(gd, 1);
 
             sut.handlePostcombatMainTriggers(gd);
             assertThat(gd.stack).hasSize(1);

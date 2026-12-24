@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -38,8 +39,7 @@ class HallsOfMistTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new BalduvianBears());
 
         harness.forceActivePlayer(player1);
-        bear.setAttacking(true);
-        bear.clearCombatState();
+        CombatHistoryFixtures.attackedWith(gd, player1.getId(), bear);
 
         // player1 -> player2 -> player1: back on the bear's controller's turn.
         advanceToNextUpkeep(player2);
@@ -71,8 +71,7 @@ class HallsOfMistTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new BalduvianBears());
 
         harness.forceActivePlayer(player1);
-        bear.setAttacking(true);
-        bear.clearCombatState();
+        CombatHistoryFixtures.attackedWith(gd, player1.getId(), bear);
 
         advanceToNextUpkeep(player2);
         advanceToNextUpkeep(player1);
@@ -96,8 +95,7 @@ class HallsOfMistTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new BalduvianBears());
 
         harness.forceActivePlayer(player1);
-        bear.setAttacking(true);
-        bear.clearCombatState();
+        CombatHistoryFixtures.attackedWith(gd, player1.getId(), bear);
 
         advanceToNextUpkeep(player2);
         advanceToNextUpkeep(player1);
@@ -112,8 +110,7 @@ class HallsOfMistTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new BalduvianBears());
 
         harness.forceActivePlayer(player1);
-        bear.setAttacking(true);
-        bear.clearCombatState();
+        CombatHistoryFixtures.attackedWith(gd, player1.getId(), bear);
 
         advanceToNextUpkeep(player2);
         advanceToNextUpkeep(player1);
@@ -158,8 +155,7 @@ class HallsOfMistTest extends BaseCardTest {
     void stolenCreatureCanAttackIfItDidNotAttackDuringNewControllersLastTurn() {
         Permanent bear = addCreatureReady(player2, new BalduvianBears());
         harness.forceActivePlayer(player2);
-        bear.setAttacking(true);
-        bear.clearCombatState();
+        CombatHistoryFixtures.attackedWith(gd, player1.getId(), bear);
 
         advanceToNextUpkeep(player1);
         advanceToNextUpkeep(player2);

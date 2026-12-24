@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -34,7 +35,7 @@ class CurseOfLeechesTest extends BaseCardTest {
     void transformsIntoLeechingLurkerAtNight() {
         Permanent curse = placeCurse(player1, player2);
         gd.dayNight = DayNight.DAY;
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player1);
 
@@ -52,7 +53,7 @@ class CurseOfLeechesTest extends BaseCardTest {
         curse.setAttachedTo(null);
         gd.dayNight = DayNight.NIGHT;
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         harness.performUntapStep(player1);
 
@@ -119,7 +120,7 @@ class CurseOfLeechesTest extends BaseCardTest {
         Permanent curse = placeCurse(player1, player2);
         gd.dayNight = DayNight.DAY;
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         harness.performUntapStep(player1);
 
@@ -132,7 +133,7 @@ class CurseOfLeechesTest extends BaseCardTest {
     void lurkerGainsLifeFromCombatDamage() {
         Permanent curse = placeCurse(player1, player2);
         gd.dayNight = DayNight.DAY;
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player1);
 
         declareAttackers(List.of(0));

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -79,7 +80,7 @@ class WolfbittenCaptiveTest extends BaseCardTest {
     void transformsWhenNoSpellsCastLastTurn() {
         Permanent captive = harness.addToBattlefieldAndReturn(player1, new WolfbittenCaptive());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player1);
 
         assertThat(captive.isTransformed()).isTrue();
@@ -93,7 +94,7 @@ class WolfbittenCaptiveTest extends BaseCardTest {
     void doesNotTransformWhenSpellCastLastTurn() {
         Permanent captive = harness.addToBattlefieldAndReturn(player1, new WolfbittenCaptive());
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
@@ -109,12 +110,12 @@ class WolfbittenCaptiveTest extends BaseCardTest {
     void transformsBackWhenTwoSpellsCastLastTurn() {
         Permanent captive = harness.addToBattlefieldAndReturn(player1, new WolfbittenCaptive());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player1);
         assertThat(captive.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceFromUntapToResolveUpkeepTrigger(player2);
 
@@ -129,13 +130,13 @@ class WolfbittenCaptiveTest extends BaseCardTest {
     void doesNotTransformBackWithOnlyOneSpellCastLastTurn() {
         Permanent captive = harness.addToBattlefieldAndReturn(player1, new WolfbittenCaptive());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player1);
         assertThat(captive.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -151,7 +152,7 @@ class WolfbittenCaptiveTest extends BaseCardTest {
     void transformTriggersOnOpponentUpkeep() {
         Permanent captive = harness.addToBattlefieldAndReturn(player1, new WolfbittenCaptive());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player2);
 
         assertThat(captive.isTransformed()).isTrue();
@@ -162,7 +163,7 @@ class WolfbittenCaptiveTest extends BaseCardTest {
     @DisplayName("Both faces can be pumped in the same upkeep, front face first")
     void bothFacesCanBeActivatedInSameTurnFrontFirst() {
         Permanent captive = addReadyWolfbittenCaptive(player1);
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.withAutoStop(TurnStep.UPKEEP, () -> {
             harness.forceStep(TurnStep.UNTAP);
             harness.passBothPriorities();
@@ -187,7 +188,7 @@ class WolfbittenCaptiveTest extends BaseCardTest {
     @DisplayName("Both faces can be pumped in the same upkeep, back face first")
     void bothFacesCanBeActivatedInSameTurnBackFirst() {
         Permanent captive = addReadyKrallenhordeKiller(player1);
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         harness.withAutoStop(TurnStep.UPKEEP, () -> {
             harness.forceStep(TurnStep.UNTAP);
             harness.passBothPriorities();

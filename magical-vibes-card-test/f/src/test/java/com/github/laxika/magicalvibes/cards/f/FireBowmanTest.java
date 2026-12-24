@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -79,7 +80,7 @@ class FireBowmanTest extends BaseCardTest {
     @DisplayName("Cannot activate during a later combat phase")
     void cannotActivateDuringLaterCombatPhase() {
         setupOnMyTurn(TurnStep.BEGINNING_OF_COMBAT);
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)

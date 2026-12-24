@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -39,13 +40,13 @@ class WearyPrisonerTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent prisoner = harness.enterBattlefieldAndReturn(player1, new WearyPrisoner());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(prisoner.getCard()).isInstanceOf(WrathfulJailbreaker.class);
 
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
         harness.performUntapStep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
@@ -113,8 +114,8 @@ class WearyPrisonerTest extends BaseCardTest {
         gd.dayNight = DayNight.NIGHT;
         Permanent prisoner = harness.enterBattlefieldAndReturn(player1, new WearyPrisoner());
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
 
         harness.performUntapStep(player1);
 

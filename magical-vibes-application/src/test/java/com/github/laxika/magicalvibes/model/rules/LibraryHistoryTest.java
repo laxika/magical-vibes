@@ -30,7 +30,6 @@ class LibraryHistoryTest {
         assertThat(LibraryHistory.cardsDrawn(history, null)).isZero();
         assertThat(LibraryHistory.drawnCardIds(history, player)).containsExactly(first.getId(), second.getId());
         assertThat(LibraryHistory.drawnCardIds(history, opponent)).isEmpty();
-        assertThat(LibraryHistory.cardsDrawnByPlayer(history)).containsEntry(player, 2).containsEntry(opponent, 1);
     }
 
     @Test

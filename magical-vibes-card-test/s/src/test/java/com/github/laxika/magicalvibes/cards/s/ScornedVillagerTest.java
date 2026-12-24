@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Player;
 
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -48,7 +49,7 @@ class ScornedVillagerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ScornedVillager());
         Permanent villager = findPermanent(player1, "Scorned Villager");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player1);
 
         assertThat(villager.isTransformed()).isTrue();
@@ -63,7 +64,7 @@ class ScornedVillagerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ScornedVillager());
         Permanent villager = findPermanent(player1, "Scorned Villager");
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -77,12 +78,12 @@ class ScornedVillagerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ScornedVillager());
         Permanent villager = findPermanent(player1, "Scorned Villager");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player1);
         assertThat(villager.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceFromUntapToResolveUpkeepTrigger(player2);
 
@@ -98,13 +99,13 @@ class ScornedVillagerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ScornedVillager());
         Permanent villager = findPermanent(player1, "Scorned Villager");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player1);
         assertThat(villager.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player2);
 
@@ -118,7 +119,7 @@ class ScornedVillagerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ScornedVillager());
         Permanent villager = findPermanent(player1, "Scorned Villager");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player2);
 
         assertThat(villager.isTransformed()).isTrue();
@@ -131,7 +132,7 @@ class ScornedVillagerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ScornedVillager());
         Permanent villager = findPermanent(player1, "Scorned Villager");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player1);
 
         assertThat(villager.isTransformed()).isTrue();

@@ -57,7 +57,7 @@ class FearOfMissingOutTest extends BaseCardTest {
 
         assertThat(target.isTapped()).isFalse();
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -89,7 +89,7 @@ class FearOfMissingOutTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
     }
 
     @Test
@@ -106,7 +106,7 @@ class FearOfMissingOutTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
     }
 
     @Test
@@ -138,7 +138,7 @@ class FearOfMissingOutTest extends BaseCardTest {
 
         assertThat(fear.isTapped()).isFalse();
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(fear)));
 
@@ -160,7 +160,7 @@ class FearOfMissingOutTest extends BaseCardTest {
 
         setDelirium();
         fear.untap();
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(fear)));
 
         assertThat(gd.stack).isEmpty();
@@ -183,7 +183,7 @@ class FearOfMissingOutTest extends BaseCardTest {
         assertThat(target.isTapped()).isFalse();
         assertThat(fear.isTapped()).isTrue();
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
     }
 
     @Test
@@ -201,7 +201,7 @@ class FearOfMissingOutTest extends BaseCardTest {
     }
 
     private void declareAttack(Permanent fear) {
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(fear)));
     }
 

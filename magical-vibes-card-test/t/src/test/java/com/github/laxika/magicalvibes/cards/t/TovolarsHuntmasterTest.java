@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class TovolarsHuntmasterTest extends BaseCardTest {
     void transformsWhenNoSpellsWereCast() {
         Permanent huntmaster = harness.enterBattlefieldAndReturn(player1, new TovolarsHuntmaster());
         resolveAllTriggers();
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         gd.previousTurnActivePlayerId = player2.getId();
 
         advanceToUpkeep(player1);
@@ -55,8 +56,8 @@ class TovolarsHuntmasterTest extends BaseCardTest {
     @DisplayName("Transforms back when the previous active player cast two or more spells")
     void transformsBackWhenTwoSpellsWereCast() {
         Permanent packleader = addTransformedPackleader(player1);
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         gd.previousTurnActivePlayerId = player2.getId();
         advanceToUpkeep(player1);
@@ -132,8 +133,8 @@ class TovolarsHuntmasterTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent huntmaster = addCreatureReady(player1, new TovolarsHuntmaster());
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -147,9 +148,9 @@ class TovolarsHuntmasterTest extends BaseCardTest {
     void nonactivePlayersTwoSpellsDoNotCreateAnUpkeepAbility() {
         Permanent packleader = addTransformedPackleader(player1);
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
 
         advanceToUpkeep(player1);
 
@@ -163,8 +164,8 @@ class TovolarsHuntmasterTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent huntmaster = addCreatureReady(player1, new TovolarsHuntmaster());
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,7 @@ class AfflictedDeserterTest extends BaseCardTest {
     void transformsWhenNoSpellsCastLastTurn() {
         harness.addToBattlefield(player1, new AfflictedDeserter());
         Permanent deserter = findPermanent(player1, "Afflicted Deserter");
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player1);
         resolveAllTriggers();
@@ -36,7 +37,7 @@ class AfflictedDeserterTest extends BaseCardTest {
     void doesNotTransformWhenSpellCastLastTurn() {
         harness.addToBattlefield(player1, new AfflictedDeserter());
         Permanent deserter = findPermanent(player1, "Afflicted Deserter");
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
         resolveAllTriggers();
@@ -94,13 +95,13 @@ class AfflictedDeserterTest extends BaseCardTest {
     void werewolfTransformsBackWhenTwoSpellsCast() {
         harness.addToBattlefield(player1, new AfflictedDeserter());
         Permanent deserter = findPermanent(player1, "Afflicted Deserter");
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(deserter.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         advanceToUpkeep(player2);
         resolveAllTriggers();
 
@@ -112,14 +113,14 @@ class AfflictedDeserterTest extends BaseCardTest {
     void werewolfDoesNotTransformWhenOneSpellCast() {
         harness.addToBattlefield(player1, new AfflictedDeserter());
         Permanent deserter = findPermanent(player1, "Afflicted Deserter");
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(deserter.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
         advanceToUpkeep(player2);
         resolveAllTriggers();
 
@@ -131,7 +132,7 @@ class AfflictedDeserterTest extends BaseCardTest {
     void transformTriggerNoArtifacts() {
         harness.addToBattlefield(player1, new AfflictedDeserter());
         Permanent deserter = findPermanent(player1, "Afflicted Deserter");
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
@@ -215,7 +216,7 @@ class AfflictedDeserterTest extends BaseCardTest {
     void cannotTargetNonartifactPermanent() {
         harness.addToBattlefield(player2, new Ornithopter());
         Permanent deserter = harness.addToBattlefieldAndReturn(player1, new AfflictedDeserter());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
@@ -226,7 +227,7 @@ class AfflictedDeserterTest extends BaseCardTest {
 
     private void transformAndChooseArtifact(Permanent artifact) {
         harness.addToBattlefield(player1, new AfflictedDeserter());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 

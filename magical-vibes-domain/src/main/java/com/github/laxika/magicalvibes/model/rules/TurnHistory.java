@@ -180,6 +180,24 @@ public final class TurnHistory implements Iterable<TurnHistory.Entry> {
     }
 
     /**
+     * This history to keep after its turn, with a view's pending entries ({@link #withPending}) copied like drained ones:
+     * the events of a turn's end that were not drained before it ended still happened in it.
+     */
+    public TurnHistory settled() {
+        Deque<Entry> pending = new ArrayDeque<>();
+        TurnHistory node = this;
+        while (node.pendingView) {
+            pending.push(node.head);
+            node = node.tail;
+        }
+        TurnHistory history = node;
+        for (Entry entry : pending) {
+            history = history.append(entry.event(), entry.activePlayerId());
+        }
+        return history;
+    }
+
+    /**
      * The answer of {@code fold} for this history. A drained history keeps it, so the next question folds only the
      * entries appended since the newest history that has one; a view folds its pending entries on top of its drained
      * history's answer. The answer is shared: never change it.

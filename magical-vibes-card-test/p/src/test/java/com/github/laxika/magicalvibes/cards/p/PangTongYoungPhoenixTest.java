@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -85,7 +86,7 @@ class PangTongYoungPhoenixTest extends BaseCardTest {
     @DisplayName("Cannot activate before attackers in a second combat phase")
     void cannotActivateInSecondCombatPhase() {
         setupOnMyTurn(TurnStep.BEGINNING_OF_COMBAT);
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
         UUID targetId = harness.getPermanentId(player1, "Alert Shu Infantry");
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, targetId))

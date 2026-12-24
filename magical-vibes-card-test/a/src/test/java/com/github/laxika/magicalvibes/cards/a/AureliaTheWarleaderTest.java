@@ -44,7 +44,7 @@ class AureliaTheWarleaderTest extends BaseCardTest {
         // The additional combat phase followed directly, with no postcombat main phase between.
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -84,7 +84,7 @@ class AureliaTheWarleaderTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
 
         harness.assertLife(player2, 14);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         String postcombatMain = "Step: " + TurnStep.POSTCOMBAT_MAIN.getDisplayName();
         assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().equals(postcombatMain)).hasSize(1);
     }
@@ -125,7 +125,7 @@ class AureliaTheWarleaderTest extends BaseCardTest {
     }
 
     private void declareAttackers(Player player, List<Integer> attackerIndices, int combatPhaseNumber) {
-        gd.combatPhasesThisTurn = combatPhaseNumber;
+        PhaseFixtures.setCombatPhasesBegun(gd, combatPhaseNumber);
         declareAttackers(player, attackerIndices);
     }
 

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.ForestBear;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -83,7 +84,7 @@ class LadySunTest extends BaseCardTest {
     @DisplayName("Cannot activate before attackers in a second combat phase")
     void cannotActivateInSecondCombatPhase() {
         setupLadySunOnMyTurn(TurnStep.BEGINNING_OF_COMBAT);
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
         harness.addToBattlefield(player1, new ForestBear());
         UUID targetId = harness.getPermanentId(player1, "Forest Bear");
 

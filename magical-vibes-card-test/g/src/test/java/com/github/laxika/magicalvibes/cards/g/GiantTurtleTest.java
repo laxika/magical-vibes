@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,8 +23,7 @@ class GiantTurtleTest extends BaseCardTest {
         Permanent turtle = addCreatureReady(player1, new GiantTurtle());
 
         harness.forceActivePlayer(player1);
-        turtle.setAttacking(true);
-        turtle.clearCombatState();
+        CombatHistoryFixtures.attackedWith(gd, player1.getId(), turtle);
         advanceToNextUpkeep(player2);
         advanceToNextUpkeep(player1);
 
@@ -51,8 +51,7 @@ class GiantTurtleTest extends BaseCardTest {
         addCreatureReady(player1, new GiantTurtle());
 
         harness.forceActivePlayer(player1);
-        attacker.setAttacking(true);
-        attacker.clearCombatState();
+        CombatHistoryFixtures.attackedWith(gd, player1.getId(), attacker);
         advanceToNextUpkeep(player2);
         advanceToNextUpkeep(player1);
 
@@ -70,8 +69,7 @@ class GiantTurtleTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         advanceToNextUpkeep(player2);
-        opponentTurtle.setAttacking(true);
-        opponentTurtle.clearCombatState();
+        CombatHistoryFixtures.attackedWith(gd, player2.getId(), opponentTurtle);
         advanceToNextUpkeep(player1);
 
         assertThat(harness.getCombatAttackService()
@@ -84,8 +82,7 @@ class GiantTurtleTest extends BaseCardTest {
         Permanent turtle = addCreatureReady(player1, new GiantTurtle());
 
         harness.forceActivePlayer(player1);
-        turtle.setAttacking(true);
-        turtle.clearCombatState();
+        CombatHistoryFixtures.attackedWith(gd, player1.getId(), turtle);
         advanceToNextUpkeep(player2);
         advanceToNextUpkeep(player1);
         assertThat(harness.getCombatAttackService()
@@ -103,8 +100,7 @@ class GiantTurtleTest extends BaseCardTest {
     void canAttackAgainDuringTheSameTurn() {
         Permanent turtle = addCreatureReady(player1, new GiantTurtle());
         harness.forceActivePlayer(player1);
-        turtle.setAttacking(true);
-        turtle.clearCombatState();
+        CombatHistoryFixtures.attackedWith(gd, player1.getId(), turtle);
 
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId())).contains(0);
@@ -119,8 +115,7 @@ class GiantTurtleTest extends BaseCardTest {
         addCreatureReady(player2, new RubiniaSoulsinger());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        turtle.setAttacking(true);
-        turtle.clearCombatState();
+        CombatHistoryFixtures.attackedWith(gd, player1.getId(), turtle);
 
         harness.activateAbility(player2, 0, null, turtle.getId());
         harness.passBothPriorities();

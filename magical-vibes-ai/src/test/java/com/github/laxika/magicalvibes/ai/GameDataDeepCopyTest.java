@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
@@ -2627,22 +2628,18 @@ class GameDataDeepCopyTest {
     @DisplayName("Deep copy keeps which phases of the turn each player took independently")
     void deepCopyKeepsPhasesOfEachPlayer() {
         gd.activePlayerId = player1.getId();
-        gd.countMainPhase();
-        gd.countCombatPhase();
+        PhaseFixtures.begin(gd, StepTrigger.Moment.BEGINNING_OF_COMBAT);
         gd.activePlayerId = player2.getId();
-        gd.countMainPhase();
-        gd.countMainPhase();
-        gd.countCombatPhase();
+        PhaseFixtures.begin(gd, StepTrigger.Moment.BEGINNING_OF_COMBAT);
 
         GameData copy = gd.simulationCopy();
         assertThat(copy.isFirstCombatPhase()).isTrue();
-        assertThat(copy.isSecondMainPhase()).isTrue();
-        copy.countMainPhase();
-        copy.countCombatPhase();
+        assertThat(copy.combatPhasesThisTurn()).isEqualTo(2);
+        PhaseFixtures.begin(copy, StepTrigger.Moment.BEGINNING_OF_COMBAT);
 
         assertThat(copy.isFirstCombatPhase()).isFalse();
         assertThat(gd.isFirstCombatPhase()).isTrue();
-        assertThat(gd.isSecondMainPhase()).isTrue();
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test

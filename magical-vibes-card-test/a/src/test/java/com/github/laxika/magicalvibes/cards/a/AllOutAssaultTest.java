@@ -204,13 +204,13 @@ class AllOutAssaultTest extends BaseCardTest {
     @DisplayName("Entering postcombat gives one more combat, then a main phase, then the end step")
     void enteringPostcombatAddsExactlyOneCombatAndMainPhase() {
         castFromPostcombatMainPhase();
-        int combatsBefore = gd.combatPhasesThisTurn;
+        int combatsBefore = gd.combatPhasesThisTurn();
 
         harness.passUntilWithNoAttackers(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
 
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(combatsBefore + 1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(combatsBefore + 1);
     }
 
     private void castFromPostcombatMainPhase() {

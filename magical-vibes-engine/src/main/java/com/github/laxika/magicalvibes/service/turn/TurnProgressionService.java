@@ -1,7 +1,5 @@
 package com.github.laxika.magicalvibes.service.turn;
 
-import com.github.laxika.magicalvibes.model.rules.DamageHistory;
-import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.effect.ControlPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.effect.SkipNextEffect;
@@ -10,9 +8,6 @@ import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.OnlyMatchingCreaturesCanAttackThisCombatEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
-import com.github.laxika.magicalvibes.model.rules.EntryHistory;
-import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
-import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
@@ -43,7 +38,6 @@ import com.github.laxika.magicalvibes.service.combat.CombatService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -167,19 +161,11 @@ public class TurnProgressionService {
         // necessarily the player's whose combat just ended. enterNextPhase restores the original active player
         // after the inserted combat has finished.
         if (additionalCombatPhase) {
-            UUID combatPlayerId = onlySourceCanAttackController(gameData, gameData.combatPhasesThisTurn + 1);
+            UUID combatPlayerId = onlySourceCanAttackController(gameData, gameData.combatPhasesThisTurn() + 1);
             if (combatPlayerId != null && !combatPlayerId.equals(gameData.activePlayerId)) {
                 gameData.additionalCombatReturnActivePlayerId = gameData.activePlayerId;
                 gameData.activePlayerId = combatPlayerId;
             }
-        }
-
-        if (next == TurnStep.END_STEP) {
-            if (gameData.upcomingPhases.isSequential() && gameData.currentStep != TurnStep.END_STEP) {
-                // Each player's own ending phase begins with the first end step of their turn.
-                gameData.endStepsThisTurn = 0;
-            }
-            gameData.endStepsThisTurn++;
         }
 
         turnCleanupService.drainManaPools(gameData);
@@ -362,7 +348,6 @@ public class TurnProgressionService {
 
     private void beginCombatPhase(GameData gameData) {
         gameData.playersAttackedThisCombat.clear();
-        gameData.countCombatPhase();
         gameData.declareBlockersStepThisCombat = false;
         gameData.cardsPutIntoGraveyardThisCombat.clear();
         gameData.declaredAttackerIdsThisCombat.clear();
@@ -528,22 +513,13 @@ public class TurnProgressionService {
      * @param offerTimeVaultChoice whether the player whose turn is next may still skip it with a Time Vault
      */
     private void advanceTurn(GameData gameData, boolean turnEnds, boolean offerTimeVaultChoice) {
-        if (turnEnds) {
-            // Under sequential phases every player was active for a part of the turn that ends now.
-            for (UUID playerId : gameData.playersActiveThisTurn()) {
-                gameData.snapshotPlayerActionsForLastTurn(playerId);
-                gameData.snapshotPlayerAttacksForLastTurn(playerId);
-            }
-            gameData.snapshotPlayerAttacksForLastTurn(gameData.activePlayerId);
-            if (!gameData.isExtraTurn()) gameData.lastNormalTurnPlayerId = gameData.activePlayerId;
+        if (turnEnds && !gameData.isExtraTurn()) {
+            gameData.lastNormalTurnPlayerId = gameData.activePlayerId;
         }
-        UUID endingActivePlayerId = gameData.activePlayerId;
         if (!chooseNextTurn(gameData, offerTimeVaultChoice)) {
             return;
         }
-        gameData.forEachPermanent((controllerId, permanent) -> permanent.recordTurnEnded(endingActivePlayerId));
-        gameData.phasedOutPermanents.values().forEach(
-                battlefield -> battlefield.forEach(permanent -> permanent.recordTurnEnded(endingActivePlayerId)));
+        gameData.recordTurnEnded();
 
         ExtraTurnGrant extraTurn = gameData.extraTurns.pollFirst();
         UUID nextActive = extraTurn != null ? extraTurn.playerId() : nextPlayerInTurnOrder(gameData);
@@ -573,38 +549,9 @@ public class TurnProgressionService {
         gameData.currentStep = TurnStep.first();
         gameData.interaction.clearAwaitingInput();
         gameData.resetPriorityToActivePlayer();
-        gameData.permanentsEnteredSincePlayerLastTurnEnded.remove(endingActivePlayerId);
-        gameData.permanentsEnteredBattlefieldLastTurn.clear();
-        EntryHistory.cardsEnteredByController(gameData.wholeTurnHistory()).forEach((playerId, entered) ->
-                gameData.permanentsEnteredBattlefieldLastTurn.put(playerId, new ArrayList<>(entered)));
-        gameData.recordSpellCastsAsLastTurn();
-        gameData.cardsDrawnLastTurn.clear();
-        gameData.cardsDrawnLastTurn.putAll(LibraryHistory.cardsDrawnByPlayer(gameData.wholeTurnHistory()));
-        gameData.lifeLostLastTurn.clear();
-        gameData.lifeLostLastTurn.putAll(LifeHistory.lifeLostByPlayer(gameData.wholeTurnHistory()));
-        gameData.playersDealtCombatDamageLastTurn.clear();
-        if (gameData.playersDealtCombatDamageSinceTheirLastTurn.remove(nextActive)) {
-            gameData.playersDealtCombatDamageLastTurn.add(nextActive);
-        }
-        gameData.permanentDamageSourceNamesToPlayersLastTurn.clear();
-        gameData.noncombatDamageDealtToPlayersLastTurn.clear();
-        TurnHistory turnHistory = gameData.wholeTurnHistory();
-        DamageHistory.playersDealtDamage(turnHistory, damage -> true).forEach(playerId -> {
-            Set<String> sourceNames = DamageHistory.sourceNames(turnHistory, DamageHistory.toPlayer(playerId)
-                    .and(DamageHistory.byPermanent()));
-            if (!sourceNames.isEmpty()) {
-                gameData.permanentDamageSourceNamesToPlayersLastTurn.put(playerId, new HashSet<>(sourceNames));
-            }
-            int noncombat = DamageHistory.sum(turnHistory, DamageHistory.noncombat()
-                    .and(DamageHistory.toPlayer(playerId)));
-            if (noncombat > 0) {
-                gameData.noncombatDamageDealtToPlayersLastTurn.put(playerId, noncombat);
-            }
-        });
         gameData.handSizeAtTurnStart.clear();
         List<Card> handAtTurnStart = gameData.playerHands.get(nextActive);
         gameData.handSizeAtTurnStart.put(nextActive, handAtTurnStart == null ? 0 : handAtTurnStart.size());
-        // The "last turn" records above are kept before the new turn's records begin.
         gameData.beginTurnRecords();
 
         turnCleanupService.drainManaPools(gameData);

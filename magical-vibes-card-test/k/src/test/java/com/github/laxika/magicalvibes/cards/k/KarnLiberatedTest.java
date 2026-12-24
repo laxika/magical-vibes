@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.LifeEvent;
 import com.github.laxika.magicalvibes.model.trigger.AbilityTrigger;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -44,6 +45,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 
 @CardUsed({KarnLiberated.class, GrizzlyBears.class, Forest.class})
 class KarnLiberatedTest extends BaseCardTest {
@@ -500,8 +502,8 @@ class KarnLiberatedTest extends BaseCardTest {
         void restartedGameStartsWithFreshTurnRecords() {
             Permanent karn = addReadyKarn(player1);
             karn.setCounterCount(CounterType.LOYALTY, 14);
-            gd.combatPhasesThisTurn = 1;
-            gd.endStepsThisTurn = 1;
+            PhaseFixtures.setCombatPhasesBegun(gd, 1);
+            PhaseFixtures.begin(gd, StepTrigger.Moment.END_STEP);
             LifeHistoryFixtures.lostLife(gd, player2.getId(), 3);
             LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
             castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
@@ -514,12 +516,12 @@ class KarnLiberatedTest extends BaseCardTest {
 
             assertThat(gd.turnNumber).isEqualTo(1);
             assertThat(ActivationHistory.activations(gd.turnHistory())).isEmpty();
-            assertThat(gd.combatPhasesThisTurn).isZero();
-            assertThat(gd.endStepsThisTurn).isZero();
+            assertThat(gd.combatPhasesThisTurn()).isZero();
+            assertThat(PhaseFixtures.endStepsBegun(gd)).isZero();
             assertThat(gd.turnHistory().events(LifeEvent.Lost.class)).isEmpty();
             assertThat(gd.turnHistory().events(LifeEvent.Gained.class)).isEmpty();
             assertThat(gd.getSpellsCastThisTurnCount(player1.getId())).isZero();
-            assertThat(gd.spellsCastLastTurn).isEmpty();
+            assertThat(gd.pastTurns.newestFirst()).isEmpty();
         }
 
         @Test

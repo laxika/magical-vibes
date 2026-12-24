@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
@@ -200,8 +202,9 @@ class FlickerEffectHandlerTest {
             StackEntry entry = TestStackDoor.triggered(sourceCard, player1Id, sourceCard.getName(),
                     List.of(effect), 0, target.getId(), null);
 
+            gd.activePlayerId = player1Id;
             gd.currentStep = TurnStep.END_STEP;
-            gd.endStepsThisTurn = 1;
+            PhaseFixtures.begin(gd, StepTrigger.Moment.END_STEP);
             when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player1Id);
 
@@ -219,8 +222,10 @@ class FlickerEffectHandlerTest {
             StackEntry entry = TestStackDoor.triggered(sourceCard, player1Id, sourceCard.getName(),
                     List.of(effect), 0, target.getId(), null);
 
+            gd.activePlayerId = player1Id;
             gd.currentStep = TurnStep.END_STEP;
-            gd.endStepsThisTurn = 2;
+            PhaseFixtures.begin(gd, StepTrigger.Moment.END_STEP);
+            PhaseFixtures.begin(gd, StepTrigger.Moment.END_STEP);
             when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player1Id);
 

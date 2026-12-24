@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -69,7 +70,7 @@ class ThroatWolfTest extends BaseCardTest {
         Permanent wolf = addCreatureReady(player1, new ThroatWolf());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.clearPriorityPassed();
 
         harness.passUntil(TurnStep.DECLARE_ATTACKERS);

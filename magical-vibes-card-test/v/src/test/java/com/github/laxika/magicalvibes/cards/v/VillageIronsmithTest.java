@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +22,7 @@ class VillageIronsmithTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VillageIronsmith());
         Permanent ironsmith = findPermanent(player1, "Village Ironsmith");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve triggered ability
@@ -38,7 +39,7 @@ class VillageIronsmithTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VillageIronsmith());
         Permanent ironsmith = findPermanent(player1, "Village Ironsmith");
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -53,14 +54,14 @@ class VillageIronsmithTest extends BaseCardTest {
         Permanent ironsmith = findPermanent(player1, "Village Ironsmith");
 
         // Transform to Ironfang first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(ironsmith.isTransformed()).isTrue();
 
         // Now simulate that a player cast 2+ spells last turn
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities(); // resolve transform back
@@ -78,15 +79,15 @@ class VillageIronsmithTest extends BaseCardTest {
         Permanent ironsmith = findPermanent(player1, "Village Ironsmith");
 
         // Transform to Ironfang first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(ironsmith.isTransformed()).isTrue();
 
         // Only 1 spell cast last turn by each player
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player2);
 
@@ -100,7 +101,7 @@ class VillageIronsmithTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VillageIronsmith());
         Permanent ironsmith = findPermanent(player1, "Village Ironsmith");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities(); // resolve
@@ -114,7 +115,7 @@ class VillageIronsmithTest extends BaseCardTest {
     void opponentSpellPreventsTransformation() {
         harness.addToBattlefield(player1, new VillageIronsmith());
         Permanent ironsmith = findPermanent(player1, "Village Ironsmith");
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -127,7 +128,7 @@ class VillageIronsmithTest extends BaseCardTest {
     void ironfangStaysTransformedWhenNoSpellsCast() {
         harness.addToBattlefield(player1, new VillageIronsmith());
         Permanent ironsmith = findPermanent(player1, "Village Ironsmith");
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(ironsmith.isTransformed()).isTrue();
@@ -143,12 +144,12 @@ class VillageIronsmithTest extends BaseCardTest {
     void controllerSpellsTransformIronfangBack() {
         harness.addToBattlefield(player1, new VillageIronsmith());
         Permanent ironsmith = findPermanent(player1, "Village Ironsmith");
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player2);
         harness.passBothPriorities();
         assertThat(ironsmith.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.put(player1.getId(), 3);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 3);
         advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -160,7 +161,7 @@ class VillageIronsmithTest extends BaseCardTest {
     @DisplayName("Ironfang kills a blocker with first strike before it can deal damage")
     void ironfangDealsFirstStrikeDamage() {
         Permanent ironsmith = addCreatureReady(player1, new VillageIronsmith());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(ironsmith.isTransformed()).isTrue();

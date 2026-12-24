@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -206,14 +207,13 @@ class GameDataTurnHistoryTest {
     @Test
     @DisplayName("A new game's records keep nothing of the game before as this turn or last turn")
     void beginGameRecordsClearsLastTurnRecords() {
-        gd.spellsCastLastTurn.put(playerId, 2);
-        gd.lifeLostLastTurn.put(playerId, 3);
+        LastTurnFixtures.spellsCast(gd, playerId, 2);
+        LastTurnFixtures.lifeLost(gd, playerId, 3);
         sacrifice(new Card());
 
         gd.beginGameRecords();
 
-        assertThat(gd.spellsCastLastTurn).isEmpty();
-        assertThat(gd.lifeLostLastTurn).isEmpty();
+        assertThat(gd.pastTurns.newestFirst()).isEmpty();
         assertThat(gd.turnHistory().isEmpty()).isTrue();
     }
 

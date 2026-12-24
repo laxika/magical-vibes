@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -194,7 +195,7 @@ class MeleeTest extends BaseCardTest {
 
         // Second combat, same setup: the defending player is prompted again. It is another combat phase of the
         // turn, which the harness doesn't count as it forces the steps.
-        gd.combatPhasesThisTurn++;
+        PhaseFixtures.setCombatPhasesBegun(gd, gd.combatPhasesThisTurn() + 1);
         attacker.setAttacking(true);
         attacker.tap();
         enterDeclareAttackers();

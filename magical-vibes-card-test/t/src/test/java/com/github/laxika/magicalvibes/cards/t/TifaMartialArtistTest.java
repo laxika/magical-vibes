@@ -29,11 +29,11 @@ class TifaMartialArtistTest extends BaseCardTest {
         tappedCreature.tap();
         attacker.setAttacking(true);
 
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         resolveCombatDamage();
 
         assertThat(tappedCreature.isTapped()).isFalse();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -60,7 +60,7 @@ class TifaMartialArtistTest extends BaseCardTest {
         tappedCreature.tap();
         attacker.setAttacking(true);
 
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
         resolveCombatDamage();
 
         assertThat(tappedCreature.isTapped()).isFalse();
@@ -92,7 +92,7 @@ class TifaMartialArtistTest extends BaseCardTest {
         opponentCreature.tap();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
 
         harness.resolveCombatDamage();
         assertThat(gd.stack).hasSize(1);
@@ -113,7 +113,7 @@ class TifaMartialArtistTest extends BaseCardTest {
         second.setAttacking(true);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
 
         harness.resolveCombatDamage();
 
@@ -133,7 +133,7 @@ class TifaMartialArtistTest extends BaseCardTest {
         blockAttackerAt(orgg, 0);
         Permanent tappedCreature = addCreatureReady(player2, new GrizzlyBears());
         tappedCreature.tap();
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         resolveCombat(player1);
 
         harness.handleCombatDamageAssigned(player2, 1, Map.of(player2.getId(), 7));
@@ -141,7 +141,7 @@ class TifaMartialArtistTest extends BaseCardTest {
 
         assertThat(tappedCreature.isTapped()).isFalse();
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
     }
 
     private void resolveCombatDamage() {

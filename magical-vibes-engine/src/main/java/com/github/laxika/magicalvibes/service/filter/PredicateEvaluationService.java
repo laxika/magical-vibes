@@ -3092,14 +3092,12 @@ public class PredicateEvaluationService {
                         && sourcePermanent.getCreaturesThatCrewedThisTurn().contains(permanent.getId());
             }
             case PermanentEnteredBattlefieldThisOrLastTurnPredicate ignored -> {
-                if (gameData == null || sourceControllerId == null
-                        || gameData.turnsTakenByPlayer.getOrDefault(sourceControllerId, 0) < 2) {
+                if (gameData == null || !gameData.pastTurns.hasTurnOf(sourceControllerId)) {
                     yield false;
                 }
-                Set<UUID> enteredSinceLastTurnEnded = gameData.permanentsEnteredSincePlayerLastTurnEnded
-                        .getOrDefault(sourceControllerId, Set.of());
-                yield enteredSinceLastTurnEnded.contains(permanent.getCard().getId())
-                        || enteredSinceLastTurnEnded.contains(permanent.getOriginalCard().getId());
+                yield EntryHistory.permanentEntered(gameData.turnHistory(), permanent)
+                        || gameData.pastTurns.afterLastTurnOf(sourceControllerId).stream()
+                        .anyMatch(turn -> EntryHistory.permanentEntered(turn, permanent));
             }
             case PermanentFoughtThisTurnPredicate ignored ->
                     gameData != null
@@ -3633,8 +3631,8 @@ public class PredicateEvaluationService {
                     yield false;
                 }
                 List<String> names = names(permanent, filterContext);
-                yield CardNames.share(names, gameData.permanentDamageSourceNamesToPlayersLastTurn
-                        .getOrDefault(sourceControllerId, Set.of()));
+                yield CardNames.share(names, DamageHistory.sourceNames(gameData.pastTurns.lastTurn(),
+                        DamageHistory.toPlayer(sourceControllerId).and(DamageHistory.byPermanent())));
             }
             case PermanentAttackedSourceControllerThisTurnPredicate ignored -> {
                 if (sourceControllerId == null || gameData == null) {
@@ -4562,8 +4560,8 @@ public class PredicateEvaluationService {
     }
 
     private boolean attackedDuringControllersLastTurn(GameData gameData, Permanent permanent) {
-        return gameData != null && permanent.attackedDuringLastTurnOf(
-                gameQueryService.findPermanentController(gameData, permanent.getId()));
+        return gameData != null && AttackHistory.creatureAttacked(gameData.pastTurns.lastTurnOf(
+                gameQueryService.findPermanentController(gameData, permanent.getId())), permanent.getId());
     }
 
     public boolean matchesStaticLeaf(Permanent permanent, PermanentPredicate predicate) {

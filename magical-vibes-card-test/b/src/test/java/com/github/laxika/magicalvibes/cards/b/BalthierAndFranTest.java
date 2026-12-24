@@ -77,7 +77,7 @@ class BalthierAndFranTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -150,7 +150,7 @@ class BalthierAndFranTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
     }
 
     private Permanent crewVehicle() {
@@ -166,7 +166,7 @@ class BalthierAndFranTest extends BaseCardTest {
     }
 
     private void declareAttackers(Player player, List<Integer> attackerIndices, int combatPhaseNumber) {
-        gd.combatPhasesThisTurn = combatPhaseNumber;
+        PhaseFixtures.setCombatPhasesBegun(gd, combatPhaseNumber);
         declareAttackers(player, attackerIndices);
     }
 

@@ -1696,7 +1696,7 @@ sealed interface `model/amount/DynamicAmount` has one small record per derivatio
   library: Put X +1/+1 counters on this creature, where X is the exiled card's mana value"
   (Phyrexian Devourer)
 - `SpellsCastThisTurn(CountScope scope)` — number of spells cast this turn, summed over the players
-- `SpellsCastSinceBeginningOfLastTurn(CardPredicate filter, CountScope scope)` — number of matching spells cast during the immediately preceding and current turns, summed over the players in scope; used by Concert Kaboomist (YMKM 14)
+- `SpellsCastSinceBeginningOfLastTurn(CardPredicate filter, CountScope scope)` — number of matching spells cast since the beginning of the controller's last turn, summed over the players in scope; used by Concert Kaboomist (YMKM 14)
 - `ColorsAmongControlledPermanentsAndSpellsCastThisTurn()` — number of distinct effective colors among the controller's permanents and spells cast this turn; the resolving spell is included.
   in scope, from `GameData.getCastsThisTurn` (over `CastHistory`, each judged as it was cast). Aetherflux Reservoir uses
   `GainLifeEffect(new SpellsCastThisTurn(CountScope.CONTROLLER))`; the amount is evaluated when its

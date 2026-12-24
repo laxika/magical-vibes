@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
+import com.github.laxika.magicalvibes.model.rules.StepHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
@@ -547,6 +548,7 @@ import com.github.laxika.magicalvibes.model.condition.WayBehind;
 import com.github.laxika.magicalvibes.model.condition.WonClash;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerJudge;
@@ -1236,11 +1238,10 @@ public class ConditionEvaluationService {
             case TargetPlayerAttackedControllerDuringLastTurn ignored ->
                 ctx.targetId() != null
                         && ctx.controllerId() != null
-                        && gameData.playersWhoAttackedPlayersLastTurn
-                        .getOrDefault(ctx.controllerId(), Set.of())
-                        .contains(gameData.playerIds.contains(ctx.targetId())
+                        && attackedDuringLastTurn(gameData, gameData.playerIds.contains(ctx.targetId())
                                 ? ctx.targetId()
-                                : gameQueryService.findPermanentController(gameData, ctx.targetId()));
+                                : gameQueryService.findPermanentController(gameData, ctx.targetId()),
+                                ctx.controllerId());
             case TargetPlayerIsAfraidOfController ignored ->
                     targetPlayerIsAfraidOfController(gameData, ctx);
             case TargetPlayerTurn ignored ->
@@ -1462,10 +1463,9 @@ public class ConditionEvaluationService {
             case NoCreaturesAttackedThisTurn ignored ->
                     !AttackHistory.anyoneAttacked(gameData.turnHistory());
             case TwoOrMoreSpellsCastLastTurn ignored ->
-                    gameData.spellsCastLastTurn.values().stream().anyMatch(count -> count >= 2);
+                    CastHistory.anyPlayerCastAtLeast(gameData.pastTurns.lastTurn(), 2);
             case PreviousActivePlayerCastTwoOrMoreSpellsLastTurn ignored ->
-                    gameData.previousTurnActivePlayerId != null
-                            && gameData.spellsCastLastTurn.getOrDefault(gameData.previousTurnActivePlayerId, 0) >= 2;
+                    CastHistory.countCastBy(gameData.pastTurns.lastTurn(), gameData.previousTurnActivePlayerId) >= 2;
             case TwoOrMoreCreaturesDiedThisTurn ignored ->
                     DepartureHistory.creatureDeaths(gameData.turnHistory()).count() >= 2;
             case DefendingPlayerControlsPermanent c ->
@@ -1590,13 +1590,14 @@ public class ConditionEvaluationService {
                                     .and(DamageHistory.byController(ctx.controllerId()))
                                     .and(DamageHistory.byColor(CardColor.RED))) >= c.minimumAmount();
             case ControllerWasAttackedByPlayerLastTurn ignored ->
-                    ctx.controllerId() != null
-                            && !gameData.playersWhoAttackedPlayersLastTurn
-                                    .getOrDefault(ctx.controllerId(), Set.of()).isEmpty();
+                    ctx.controllerId() != null && gameData.orderedPlayerIds.stream()
+                            .anyMatch(playerId -> attackedDuringLastTurn(gameData, playerId, ctx.controllerId()));
             case ControllerWasNotDealtCombatDamageSinceLastTurn ignored ->
                     ctx.controllerId() != null
-                            && !gameData.playersDealtCombatDamageLastTurn.contains(ctx.controllerId())
-                            && !gameData.playersDealtCombatDamageSinceTheirLastTurn.contains(ctx.controllerId());
+                            && Stream.concat(Stream.of(gameData.turnHistory()),
+                                            gameData.pastTurns.sinceLastTurnOfBegan(ctx.controllerId()).stream())
+                                    .noneMatch(turn -> DamageHistory.any(turn, DamageHistory.combat()
+                                            .and(DamageHistory.toPlayer(ctx.controllerId()))));
             case ControllerWasNotStartingPlayer ignored ->
                     ctx.controllerId() != null
                             && gameData.startingPlayerId != null
@@ -1609,7 +1610,7 @@ public class ConditionEvaluationService {
                             && LibraryHistory.cardsDrawn(gameData.turnHistory(), ctx.controllerId()) >= c.minimum();
             case ControllerDrewAtLeastCardsLastTurn c ->
                     ctx.controllerId() != null
-                            && gameData.cardsDrawnLastTurn.getOrDefault(ctx.controllerId(), 0) >= c.minimum();
+                            && LibraryHistory.cardsDrawn(gameData.pastTurns.lastTurn(), ctx.controllerId()) >= c.minimum();
             case ControllerSacrificedPermanentSubtypeAtLeastThisTurn c ->
                     ctx.controllerId() != null && SacrificeHistory.countSacrificedBy(gameData.turnHistory(),
                             ctx.controllerId(), card -> card.getSubtypes().contains(c.subtype())) >= c.minimum();
@@ -1648,7 +1649,8 @@ public class ConditionEvaluationService {
             case AnyPlayerDealtCombatDamageBySubtypeThisTurn c ->
                     didAnyPlayerReceiveCombatDamageBySubtype(gameData, c.subtype());
             case OpponentDealtNoncombatDamageLastTurn ignored ->
-                    wasAnyOpponentDealtNoncombatDamage(gameData.noncombatDamageDealtToPlayersLastTurn, gameData, ctx.controllerId());
+                    ctx.controllerId() != null && DamageHistory.any(gameData.pastTurns.lastTurn(),
+                            DamageHistory.noncombat().and(DamageHistory.toPlayerOtherThan(ctx.controllerId())));
             case OpponentDealtNoncombatDamageThisTurn ignored ->
                     ctx.controllerId() != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.noncombat()
                             .and(DamageHistory.toPlayerOtherThan(ctx.controllerId())));
@@ -1663,7 +1665,7 @@ public class ConditionEvaluationService {
                             >= Math.max(1, c.minimumAmount());
             case ControllerLostLifeLastTurn ignored ->
                     ctx.controllerId() != null
-                            && gameData.lifeLostLastTurn.getOrDefault(ctx.controllerId(), 0) > 0;
+                            && LifeHistory.lifeLost(gameData.pastTurns.lastTurn(), ctx.controllerId()) > 0;
             case ActivationCount c ->
                     activationCountThisTurn(gameData, ctx, c.abilityIndex()) >= c.threshold();
             // Exact equality: "if this is the Nth time this ability has resolved this turn"
@@ -1989,8 +1991,8 @@ public class ConditionEvaluationService {
             }
             case SourceAttackedDuringControllersLastTurn ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.attackedDuringLastTurnOf(
-                        gameQueryService.findPermanentController(gameData, source.getId()));
+                yield source != null && AttackHistory.creatureAttacked(gameData.pastTurns.lastTurnOf(
+                        gameQueryService.findPermanentController(gameData, source.getId())), source.getId());
             }
             case SourceIsPaired ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
@@ -2365,7 +2367,8 @@ public class ConditionEvaluationService {
                     aPlayerHasMoreCardsInHandThanEachOtherPlayer(gameData);
             case APlayerHasMoreLifeThanEachOtherPlayer ignored ->
                     aPlayerHasMoreLifeThanEachOtherPlayer(gameData);
-            case FirstUpkeepThisTurn ignored -> !gameData.upcomingPhases.inAddedStep();
+            case FirstUpkeepThisTurn ignored -> StepHistory.count(
+                    gameData.turnHistory(), StepTrigger.Moment.UPKEEP, gameData.activePlayerId) == 1;
             case ActivePlayerIsMonarch ignored ->
                     gameData.activePlayerId != null && gameData.activePlayerId.equals(gameData.monarchPlayerId);
             case OpponentControlsMoreLands ignored ->
@@ -4863,8 +4866,13 @@ public class ConditionEvaluationService {
     }
 
     private boolean noSpellsCastLastTurn(GameData gameData) {
-        if (gameData.spellsCastLastTurn.isEmpty()) return true;
-        return gameData.spellsCastLastTurn.values().stream().mapToInt(Integer::intValue).sum() == 0;
+        return CastHistory.countCast(gameData.pastTurns.lastTurn()) == 0;
+    }
+
+    /** Whether {@code attackingPlayerId} attacked the player {@code defendingPlayerId} during their own last turn. */
+    private static boolean attackedDuringLastTurn(GameData gameData, UUID attackingPlayerId, UUID defendingPlayerId) {
+        return AttackHistory.playersWhoAttackedPlayer(gameData.pastTurns.lastTurnOf(attackingPlayerId),
+                defendingPlayerId).contains(attackingPlayerId);
     }
 
     private boolean isDefendingPlayerPoisoned(GameData gameData, UUID defendingPlayerId) {
@@ -5037,8 +5045,7 @@ public class ConditionEvaluationService {
             GameData gameData, ConditionContext ctx, AnotherPermanentEnteredLastTurn condition) {
         if (ctx.controllerId() == null || ctx.sourceCard() == null) return false;
         UUID sourceCardId = ctx.sourceCard().getId();
-        return gameData.permanentsEnteredBattlefieldLastTurn
-                .getOrDefault(ctx.controllerId(), List.of())
+        return EntryHistory.cardsEnteredUnder(gameData.pastTurns.lastTurn(), ctx.controllerId())
                 .stream()
                 .filter(card -> !card.getId().equals(sourceCardId))
                 .anyMatch(card -> predicateEvaluationService.matchesCardPredicate(
@@ -5123,19 +5130,7 @@ public class ConditionEvaluationService {
         if (controllerId == null) return false;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (playerId.equals(controllerId)) continue;
-            if (gameData.lifeLostLastTurn.getOrDefault(playerId, 0) > 0) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean wasAnyOpponentDealtNoncombatDamage(Map<UUID, Integer> noncombatDamageByPlayer,
-                                                        GameData gameData, UUID controllerId) {
-        if (controllerId == null) return false;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (playerId.equals(controllerId)) continue;
-            if (noncombatDamageByPlayer.getOrDefault(playerId, 0) > 0) {
+            if (LifeHistory.lifeLost(gameData.pastTurns.lastTurn(), playerId) > 0) {
                 return true;
             }
         }

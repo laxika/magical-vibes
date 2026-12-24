@@ -31,7 +31,7 @@ class RaiyuuStormsEdgeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(samurai.isTapped()).isFalse();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
     }
@@ -46,7 +46,7 @@ class RaiyuuStormsEdgeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(warrior.isTapped()).isFalse();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -59,7 +59,7 @@ class RaiyuuStormsEdgeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(samurai.isTapped()).isFalse();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -138,7 +138,7 @@ class RaiyuuStormsEdgeTest extends BaseCardTest {
     }
 
     private void declareAttackers(Player player, List<Integer> attackerIndices, int combatPhaseNumber) {
-        gd.combatPhasesThisTurn = combatPhaseNumber;
+        PhaseFixtures.setCombatPhasesBegun(gd, combatPhaseNumber);
         declareAttackers(player, attackerIndices);
     }
 }

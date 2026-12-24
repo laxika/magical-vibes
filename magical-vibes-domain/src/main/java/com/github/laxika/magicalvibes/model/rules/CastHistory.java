@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -82,6 +83,35 @@ public final class CastHistory {
         public void add(Map<UUID, SpellEvent.Cast> answer, TurnHistory.Entry entry) {
             if (entry.event() instanceof SpellEvent.Cast cast) {
                 answer.put(cast.spellCard().getId(), cast);
+            }
+        }
+    };
+
+    /**
+     * The players who, while they were the active player, cast a spell or put a nontoken permanent onto the battlefield.
+     */
+    private static final TurnHistory.Fold<Set<UUID>> ACTED_WHILE_ACTIVE = new TurnHistory.Fold<>() {
+        @Override
+        public Set<UUID> empty() {
+            return new HashSet<>();
+        }
+
+        @Override
+        public Set<UUID> copy(Set<UUID> answer) {
+            return new HashSet<>(answer);
+        }
+
+        @Override
+        public void add(Set<UUID> answer, TurnHistory.Entry entry) {
+            UUID actingPlayerId = switch (entry.event()) {
+                case SpellEvent.Cast cast -> cast.castingPlayerId();
+                case ZoneChangeEvent entered when entered.enteredBattlefield() && entered.permanent() != null
+                        && !entered.permanent().getCard().isToken() -> entered.permanent().getPutOntoBattlefieldBy() != null
+                        ? entered.permanent().getPutOntoBattlefieldBy() : entered.controllerId();
+                default -> null;
+            };
+            if (actingPlayerId != null && actingPlayerId.equals(entry.activePlayerId())) {
+                answer.add(actingPlayerId);
             }
         }
     };
@@ -215,6 +245,19 @@ public final class CastHistory {
     /** How many spells were cast, by every player. */
     public static int countCast(TurnHistory history) {
         return history.fold(SPELLS_BY_CASTER).values().stream().mapToInt(List::size).sum();
+    }
+
+    /** Whether one player cast {@code count} or more spells. */
+    public static boolean anyPlayerCastAtLeast(TurnHistory history, int count) {
+        return history.fold(SPELLS_BY_CASTER).values().stream().anyMatch(spells -> spells.size() >= count);
+    }
+
+    /**
+     * Whether {@code playerId}, while they were the active player, cast a spell or put a nontoken permanent onto the
+     * battlefield, whoever controlled it.
+     */
+    public static boolean castOrPutPermanentWhileActive(TurnHistory history, UUID playerId) {
+        return history.fold(ACTED_WHILE_ACTIVE).contains(playerId);
     }
 
     /** The cards of the spells {@code playerId} cast from their {@code zone} ({@link SpellEvent.Cast#wasCastFrom}). */

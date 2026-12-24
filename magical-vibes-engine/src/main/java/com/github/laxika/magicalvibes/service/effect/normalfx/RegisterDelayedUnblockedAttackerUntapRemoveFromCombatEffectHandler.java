@@ -30,6 +30,6 @@ public class RegisterDelayedUnblockedAttackerUntapRemoveFromCombatEffectHandler 
                         new UntapPermanentsEffect(Subjects.triggering()),
                         RemoveTargetFromCombatEffect.ofTriggeringPermanent()),
                 entry.getSourcePermanentId())
-                .withReferents(DelayedReferents.NONE.duringCombatPhase(gameData.combatPhasesThisTurn)));
+                .withReferents(DelayedReferents.NONE.duringCombatPhase(gameData.combatPhasesThisTurn())));
     }
 }

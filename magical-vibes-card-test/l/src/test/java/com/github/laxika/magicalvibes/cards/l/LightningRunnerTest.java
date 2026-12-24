@@ -26,7 +26,7 @@ class LightningRunnerTest extends BaseCardTest {
         opponentCreature.tap();
         gd.playerEnergyCounters.put(player1.getId(), 6);
 
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(List.of(0, 1));
         assertThat(runner.isTapped()).isTrue();
         assertThat(attacker.isTapped()).isTrue();
@@ -40,7 +40,7 @@ class LightningRunnerTest extends BaseCardTest {
         assertThat(nonAttacker.isTapped()).isFalse();
         assertThat(opponentCreature.isTapped()).isTrue();
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -49,7 +49,7 @@ class LightningRunnerTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new EnragedGiant());
         gd.playerEnergyCounters.put(player1.getId(), 6);
 
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(List.of(0, 1));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -65,7 +65,7 @@ class LightningRunnerTest extends BaseCardTest {
         Permanent runner = addCreatureReady(player1, new LightningRunner());
         gd.playerEnergyCounters.put(player1.getId(), 5);
 
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -79,7 +79,7 @@ class LightningRunnerTest extends BaseCardTest {
     void paymentLeavesExcessEnergyAndFinishesCurrentCombatBeforeTheExtraCombat() {
         Permanent runner = addCreatureReady(player1, new LightningRunner());
         gd.playerEnergyCounters.put(player1.getId(), 14);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(List.of(0));
         harness.passBothPriorities();
 
@@ -89,12 +89,12 @@ class LightningRunnerTest extends BaseCardTest {
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(8);
         assertThat(runner.isTapped()).isFalse();
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, harness::passBothPriorities);
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
 
@@ -114,7 +114,7 @@ class LightningRunnerTest extends BaseCardTest {
         Permanent otherCreature = addCreatureReady(player1, new EnragedGiant());
         otherCreature.tap();
         gd.playerEnergyCounters.put(player1.getId(), 6);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(List.of(0));
         gd.playerBattlefields.get(player1.getId()).remove(runner);
         gd.playerGraveyards.get(player1.getId()).add(runner.getCard());
@@ -135,7 +135,7 @@ class LightningRunnerTest extends BaseCardTest {
         opponentCreature.tap();
         gd.playerEnergyCounters.put(player2.getId(), 6);
         gd.playerEnergyCounters.put(player1.getId(), 3);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(player2, List.of(0));
         harness.passBothPriorities();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,

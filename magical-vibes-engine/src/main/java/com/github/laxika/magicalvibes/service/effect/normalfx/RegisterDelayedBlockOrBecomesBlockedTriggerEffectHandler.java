@@ -34,7 +34,7 @@ public class RegisterDelayedBlockOrBecomesBlockedTriggerEffectHandler implements
             return;
         }
         var e = (RegisterDelayedBlockOrBecomesBlockedTriggerEffect) effect;
-        DelayedReferents thisCombat = DelayedReferents.NONE.duringCombatPhase(gameData.combatPhasesThisTurn);
+        DelayedReferents thisCombat = DelayedReferents.NONE.duringCombatPhase(gameData.combatPhasesThisTurn());
         for (TriggeredAbility ability : new TriggeredAbility[] {
                 new TriggeredAbility(Triggers.blocks(), e.effect()),
                 new TriggeredAbility(Triggers.becomesBlocked(), TriggerOptions.EACH_BLOCKER, e.effect())}) {

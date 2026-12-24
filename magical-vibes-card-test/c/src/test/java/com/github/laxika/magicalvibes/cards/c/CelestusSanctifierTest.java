@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +34,7 @@ class CelestusSanctifierTest extends BaseCardTest {
         Card first = new CelestusSanctifier();
         Card second = new CelestusSanctifier();
         harness.setLibrary(player1, List.of(first, second));
-        gd.spellsCastLastTurn.put(player2.getId(), 0);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_STEP);

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -16,7 +17,7 @@ class SolitaryHunterTest extends BaseCardTest {
     @DisplayName("Solitary Hunter transforms when no spells were cast last turn")
     void transformsWhenNoSpellsCastLastTurn() {
         Permanent hunter = addCreatureReady(player1, new SolitaryHunter());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceFromUntapToResolveUpkeepTrigger(player1);
 
@@ -30,7 +31,7 @@ class SolitaryHunterTest extends BaseCardTest {
     @DisplayName("Solitary Hunter does not transform when a spell was cast last turn")
     void doesNotTransformWhenSpellCastLastTurn() {
         Permanent hunter = addCreatureReady(player1, new SolitaryHunter());
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceFromUntapToResolveUpkeepTrigger(player1);
 
@@ -42,11 +43,11 @@ class SolitaryHunterTest extends BaseCardTest {
     @DisplayName("One of the Pack transforms back when a player cast two or more spells last turn")
     void transformsBackWhenTwoSpellsCastLastTurn() {
         Permanent hunter = addCreatureReady(player1, new SolitaryHunter());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player1);
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         advanceFromUntapToResolveUpkeepTrigger(player2);
 
         assertThat(hunter.isTransformed()).isFalse();
@@ -59,12 +60,12 @@ class SolitaryHunterTest extends BaseCardTest {
     @DisplayName("One of the Pack does not transform back when no player cast two spells last turn")
     void doesNotTransformBackWhenFewerThanTwoSpellsCastLastTurn() {
         Permanent hunter = addCreatureReady(player1, new SolitaryHunter());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player1);
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
         advanceFromUntapToResolveUpkeepTrigger(player2);
 
         assertThat(hunter.isTransformed()).isTrue();
@@ -75,7 +76,7 @@ class SolitaryHunterTest extends BaseCardTest {
     @DisplayName("The transform ability triggers during an opponent's upkeep")
     void transformsDuringOpponentsUpkeep() {
         Permanent hunter = addCreatureReady(player1, new SolitaryHunter());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceFromUntapToResolveUpkeepTrigger(player2);
 
@@ -86,7 +87,7 @@ class SolitaryHunterTest extends BaseCardTest {
     @DisplayName("An opponent's spell prevents the front face from triggering")
     void opponentSpellPreventsTransformTrigger() {
         Permanent hunter = addCreatureReady(player1, new SolitaryHunter());
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -99,7 +100,7 @@ class SolitaryHunterTest extends BaseCardTest {
     void multipleHuntersTransformIndependently() {
         Permanent first = addCreatureReady(player1, new SolitaryHunter());
         Permanent second = addCreatureReady(player2, new SolitaryHunter());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(2);
@@ -114,7 +115,7 @@ class SolitaryHunterTest extends BaseCardTest {
     @DisplayName("The back face does not trigger when no spells were cast last turn")
     void noSpellsDoNotTransformBack() {
         Permanent hunter = addCreatureReady(player1, new SolitaryHunter());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player1);
         assertThat(hunter.isTransformed()).isTrue();
 
@@ -128,10 +129,10 @@ class SolitaryHunterTest extends BaseCardTest {
     @DisplayName("Two spells by the controller transform the back face on their upkeep")
     void controllerTwoSpellsTransformBack() {
         Permanent hunter = addCreatureReady(player1, new SolitaryHunter());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player1);
         assertThat(hunter.isTransformed()).isTrue();
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
 
         advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);

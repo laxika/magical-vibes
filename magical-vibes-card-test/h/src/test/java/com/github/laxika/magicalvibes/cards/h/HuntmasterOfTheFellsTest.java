@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -57,7 +58,7 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
         Permanent bear = findPermanent(player2, "Grizzly Bears");
         int player2LifeBefore = gd.getLife(player2.getId());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeepAndResolveTransform(player1);
 
         assertThat(huntmaster.isTransformed()).isTrue();
@@ -80,7 +81,7 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
         Permanent spider = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
         int player2LifeBefore = gd.getLife(player2.getId());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeepAndResolveTransform(player1);
 
         harness.handlePermanentChosen(player1, player2.getId());
@@ -101,7 +102,7 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
         Permanent ownBear = findPermanent(player1, "Grizzly Bears");
         Permanent opponentSpider = findPermanent(player2, "Giant Spider");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeepAndResolveTransform(player1);
 
         harness.handlePermanentChosen(player1, player2.getId());
@@ -117,7 +118,7 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
     void ravagerTransformsBackAndFrontTriggerResolves() {
         Permanent huntmaster = harness.addToBattlefieldAndReturn(player1, new HuntmasterOfTheFells());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeepAndResolveTransform(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -125,8 +126,8 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
 
         int lifeBefore = gd.getLife(player1.getId());
         long wolfCountBefore = wolfCount();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -146,7 +147,7 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
     void ravagerHasTrample() {
         Permanent huntmaster = harness.addToBattlefieldAndReturn(player1, new HuntmasterOfTheFells());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeepAndResolveTransform(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -163,7 +164,7 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
         ownSorin.setCounterCount(CounterType.LOYALTY, 3);
         opponentSorin.setCounterCount(CounterType.LOYALTY, 3);
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeepAndResolveTransform(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
@@ -175,8 +176,8 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
     @DisplayName("A spell cast by the opponent prevents Huntmaster's upkeep transformation")
     void oneSpellPreventsFrontTransformation() {
         Permanent huntmaster = harness.addToBattlefieldAndReturn(player1, new HuntmasterOfTheFells());
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -191,15 +192,15 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
     @DisplayName("One spell from each player does not transform Ravager back")
     void spellsFromDifferentPlayersAreNotCombined() {
         Permanent huntmaster = harness.addToBattlefieldAndReturn(player1, new HuntmasterOfTheFells());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeepAndResolveTransform(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         assertThat(huntmaster.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();

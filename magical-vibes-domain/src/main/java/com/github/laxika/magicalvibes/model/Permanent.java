@@ -138,11 +138,6 @@ public class Permanent {
     private final Set<UUID> playersAttackedLastCombat = new HashSet<>();
     /** Creatures that were tapped to pay this Vehicle's crew cost during the current turn. */
     private final Set<UUID> creaturesThatCrewedThisTurn = new HashSet<>();
-    /** Players during whose most recent turn this creature attacked, updated as each turn ends by
-     *  {@link #recordTurnEnded(UUID)}. Keyed by player rather than by controller so that "attacked
-     *  during its controller's last turn" (Halls of Mist, Giant Turtle, Tangle Kelp) follows the
-     *  current controller after a control change. */
-    private final Set<UUID> playersDuringWhoseLastTurnThisAttacked = new HashSet<>();
     private boolean blocking;
     /** Set when this creature is declared as a blocker; persists after combat ends (mirroring
      *  {@link #attackedThisTurn}) and is reset at each turn start. Read by
@@ -1024,25 +1019,6 @@ public class Permanent {
         if (creatureId != null) {
             creaturesThatCrewedThisTurn.add(creatureId);
         }
-    }
-
-    /**
-     * Records whether this creature attacked during the turn of {@code endingActivePlayerId}, which is
-     * ending. Only the active player's creatures can attack, so the turn's attack flag is that
-     * player's record until their next turn ends.
-     */
-    public void recordTurnEnded(UUID endingActivePlayerId) {
-        if (endingActivePlayerId == null) return;
-        if (attackedThisTurn) {
-            playersDuringWhoseLastTurnThisAttacked.add(endingActivePlayerId);
-        } else {
-            playersDuringWhoseLastTurnThisAttacked.remove(endingActivePlayerId);
-        }
-    }
-
-    /** Whether this creature attacked during {@code playerId}'s most recent completed turn. */
-    public boolean attackedDuringLastTurnOf(UUID playerId) {
-        return playerId != null && playersDuringWhoseLastTurnThisAttacked.contains(playerId);
     }
 
     /** Remembers the host in {@link #lastAttachedTo} so it survives the detach. */

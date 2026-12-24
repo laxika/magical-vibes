@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class GeierReachBanditTest extends BaseCardTest {
     void transformsWhenNoSpellsCastLastTurn() {
         Permanent bandit = harness.addToBattlefieldAndReturn(player1, new GeierReachBandit());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
@@ -42,7 +43,7 @@ class GeierReachBanditTest extends BaseCardTest {
     void doesNotTransformWhenSpellCastLastTurn() {
         Permanent bandit = harness.addToBattlefieldAndReturn(player1, new GeierReachBandit());
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
@@ -58,7 +59,7 @@ class GeierReachBanditTest extends BaseCardTest {
     void alphaTransformsBackWhenTwoSpellsCast() {
         Permanent bandit = harness.addToBattlefieldAndReturn(player1, new GeierReachBandit());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -66,8 +67,8 @@ class GeierReachBanditTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(bandit.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -84,7 +85,7 @@ class GeierReachBanditTest extends BaseCardTest {
     void alphaMayTransformEnteringWerewolf() {
         Permanent bandit = harness.addToBattlefieldAndReturn(player1, new GeierReachBandit());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -110,7 +111,7 @@ class GeierReachBanditTest extends BaseCardTest {
     void decliningAlphaLeaveWerewolfUntransformed() {
         harness.addToBattlefield(player1, new GeierReachBandit());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -135,7 +136,7 @@ class GeierReachBanditTest extends BaseCardTest {
     void alphaDoesNotTriggerForNonWerewolf() {
         harness.addToBattlefield(player1, new GeierReachBandit());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -155,7 +156,7 @@ class GeierReachBanditTest extends BaseCardTest {
     @DisplayName("Transforms during an opponent's upkeep when neither player cast spells")
     void transformsDuringOpponentsUpkeep() {
         Permanent bandit = harness.addToBattlefieldAndReturn(player1, new GeierReachBandit());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -170,8 +171,8 @@ class GeierReachBanditTest extends BaseCardTest {
     @DisplayName("One spell from each player does not transform Alpha back")
     void separatePlayersSpellsAreNotCombined() {
         Permanent bandit = createAlpha();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -220,7 +221,7 @@ class GeierReachBanditTest extends BaseCardTest {
 
     private Permanent createAlpha() {
         Permanent bandit = harness.addToBattlefieldAndReturn(player1, new GeierReachBandit());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();

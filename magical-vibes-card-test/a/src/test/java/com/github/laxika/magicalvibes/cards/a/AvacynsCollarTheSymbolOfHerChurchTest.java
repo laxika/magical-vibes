@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -94,7 +95,7 @@ class AvacynsCollarTheSymbolOfHerChurchTest extends BaseCardTest {
     void shackledCreatureCannotTransform() {
         Permanent creature = addCreatureReady(player2, new HinterlandHermit());
         attachCollar(creature);
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
@@ -138,7 +139,7 @@ class AvacynsCollarTheSymbolOfHerChurchTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent werewolf = harness.enterBattlefieldAndReturn(player2, new TavernRuffian());
         attachCollar(werewolf);
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         harness.performUntapStep(player2);
 
@@ -154,7 +155,7 @@ class AvacynsCollarTheSymbolOfHerChurchTest extends BaseCardTest {
         Permanent werewolf = harness.enterBattlefieldAndReturn(player2, new TavernRuffian());
         assertThat(werewolf.isTransformed()).isTrue();
         attachCollar(werewolf);
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         harness.performUntapStep(player2);
 

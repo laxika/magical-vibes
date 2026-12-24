@@ -41,7 +41,7 @@ class AkkiBattleSquadTest extends BaseCardTest {
         assertThat(modifiedHome.isTapped()).isFalse();
         assertThat(unmodifiedHome.isTapped()).isTrue();
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -53,7 +53,7 @@ class AkkiBattleSquadTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAkkiAttackers(List.of(1)));
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
         assertThat(attacker.isTapped()).isTrue();
     }
 
@@ -75,7 +75,7 @@ class AkkiBattleSquadTest extends BaseCardTest {
     }
 
     private void declareAkkiAttackers(List<Integer> attackerIndices) {
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(attackerIndices);
     }
 
@@ -271,12 +271,12 @@ class AkkiBattleSquadTest extends BaseCardTest {
 
         declareAkkiAttackers(List.of(1));
         harness.passBothPriorities();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test

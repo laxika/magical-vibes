@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,8 +23,8 @@ class GatstafShepherdTest extends BaseCardTest {
     void transformsWhenNoSpellsCastLastTurn() {
         Permanent shepherd = harness.addToBattlefieldAndReturn(player1, new GatstafShepherd());
 
-        // spellsCastLastTurn is empty (no spells cast)
-        gd.spellsCastLastTurn.clear();
+        // No spells were cast last turn
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve triggered ability
@@ -40,7 +41,7 @@ class GatstafShepherdTest extends BaseCardTest {
         Permanent shepherd = harness.addToBattlefieldAndReturn(player1, new GatstafShepherd());
 
         // Simulate that a spell was cast last turn
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -54,14 +55,14 @@ class GatstafShepherdTest extends BaseCardTest {
         Permanent shepherd = harness.addToBattlefieldAndReturn(player1, new GatstafShepherd());
 
         // Transform to Gatstaf Howler first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve transform
         assertThat(shepherd.isTransformed()).isTrue();
 
         // Now simulate that a player cast 2+ spells last turn
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities(); // resolve transform back
@@ -78,15 +79,15 @@ class GatstafShepherdTest extends BaseCardTest {
         Permanent shepherd = harness.addToBattlefieldAndReturn(player1, new GatstafShepherd());
 
         // Transform to Gatstaf Howler first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(shepherd.isTransformed()).isTrue();
 
         // Only 1 spell cast last turn by each player
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player2);
 
@@ -100,7 +101,7 @@ class GatstafShepherdTest extends BaseCardTest {
         Permanent shepherd = harness.addToBattlefieldAndReturn(player1, new GatstafShepherd());
 
         // No spells cast last turn
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         // Trigger on opponent's upkeep (not player1's)
         advanceToUpkeep(player2);
@@ -115,7 +116,7 @@ class GatstafShepherdTest extends BaseCardTest {
     @DisplayName("A spell cast by the opponent prevents the front-face trigger")
     void opponentSpellPreventsTransformation() {
         Permanent shepherd = harness.addToBattlefieldAndReturn(player1, new GatstafShepherd());
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -188,7 +189,7 @@ class GatstafShepherdTest extends BaseCardTest {
 
     private Permanent transformShepherd() {
         Permanent shepherd = addCreatureReady(player1, new GatstafShepherd());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(shepherd.isTransformed()).isTrue();

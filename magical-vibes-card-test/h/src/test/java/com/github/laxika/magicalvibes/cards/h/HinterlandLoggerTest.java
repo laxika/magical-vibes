@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -16,7 +17,7 @@ class HinterlandLoggerTest extends BaseCardTest {
     void transformsWhenNoSpellsCastLastTurn() {
         Permanent logger = harness.addToBattlefieldAndReturn(player1, new HinterlandLogger());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
 
@@ -31,7 +32,7 @@ class HinterlandLoggerTest extends BaseCardTest {
     void doesNotTransformWhenSpellCastLastTurn() {
         Permanent logger = harness.addToBattlefieldAndReturn(player1, new HinterlandLogger());
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
         assertThat(gd.stack).isEmpty();
@@ -45,13 +46,13 @@ class HinterlandLoggerTest extends BaseCardTest {
     void transformsBackWhenTwoSpellsCastLastTurn() {
         Permanent logger = harness.addToBattlefieldAndReturn(player1, new HinterlandLogger());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(logger.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
@@ -67,14 +68,14 @@ class HinterlandLoggerTest extends BaseCardTest {
     void doesNotTransformBackWithOnlyOneSpellCastLastTurn() {
         Permanent logger = harness.addToBattlefieldAndReturn(player1, new HinterlandLogger());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(logger.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player2);
         assertThat(gd.stack).isEmpty();
@@ -88,7 +89,7 @@ class HinterlandLoggerTest extends BaseCardTest {
     void transformTriggersOnOpponentUpkeep() {
         Permanent logger = harness.addToBattlefieldAndReturn(player1, new HinterlandLogger());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player2);
         resolveAllTriggers();
 
@@ -100,7 +101,7 @@ class HinterlandLoggerTest extends BaseCardTest {
     @DisplayName("A spell cast by the opponent prevents the front face from transforming")
     void opponentSpellPreventsTransformation() {
         Permanent logger = harness.addToBattlefieldAndReturn(player1, new HinterlandLogger());
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -112,7 +113,7 @@ class HinterlandLoggerTest extends BaseCardTest {
     @DisplayName("Timber Shredder stays transformed through another spell-free turn")
     void backFaceRemainsWhenNoSpellsWereCast() {
         Permanent logger = harness.addToBattlefieldAndReturn(player1, new HinterlandLogger());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(logger.isTransformed()).isTrue();
@@ -127,11 +128,11 @@ class HinterlandLoggerTest extends BaseCardTest {
     @DisplayName("Timber Shredder transforms back when its controller cast more than two spells")
     void controllerCastingThreeSpellsTransformsBack() {
         Permanent logger = harness.addToBattlefieldAndReturn(player1, new HinterlandLogger());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(logger.isTransformed()).isTrue();
-        gd.spellsCastLastTurn.put(player1.getId(), 3);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 3);
 
         advanceToUpkeep(player1);
         resolveAllTriggers();

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -80,7 +81,7 @@ class HowlpackPiperTest extends BaseCardTest {
                 new Forest(), wolf, new Forest(), new Forest(), new Forest(), new Forest()));
         Permanent howler = harness.enterBattlefieldAndReturn(player1, new HowlpackPiper());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player1);
         harness.passBothPriorities();
 
@@ -197,7 +198,7 @@ class HowlpackPiperTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         Permanent piper = harness.enterBattlefieldAndReturn(player1, new HowlpackPiper());
         harness.passBothPriorities();
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
 
         harness.performUntapStep(player1);
 

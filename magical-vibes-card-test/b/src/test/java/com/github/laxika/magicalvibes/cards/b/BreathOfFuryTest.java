@@ -53,7 +53,7 @@ class BreathOfFuryTest extends BaseCardTest {
                 .anyMatch(card -> card.getName().equals("Grayscaled Gharial"));
         assertThat(aura.getAttachedTo()).isEqualTo(nextAttacker.getId());
         assertThat(nextAttacker.isTapped()).isFalse();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -155,7 +155,7 @@ class BreathOfFuryTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(aura.getAttachedTo()).isEqualTo(legalCreature.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(aura).doesNotContain(attacker);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -207,7 +207,7 @@ class BreathOfFuryTest extends BaseCardTest {
     }
 
     private void queueCombatDamageTrigger(Permanent attacker) {
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         gd.playerAutoStopSteps.put(player1.getId(), Set.of(TurnStep.COMBAT_DAMAGE, TurnStep.END_OF_COMBAT));
         gd.playerAutoStopSteps.put(player2.getId(), Set.of(TurnStep.COMBAT_DAMAGE, TurnStep.END_OF_COMBAT));
         attacker.setAttacking(true);
@@ -231,7 +231,7 @@ class BreathOfFuryTest extends BaseCardTest {
      * end of combat must stop at the step they expect.
      */
     private void dealCombatDamage() {
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         gd.playerAutoStopSteps.put(player1.getId(), Set.of(TurnStep.END_OF_COMBAT));
         gd.playerAutoStopSteps.put(player2.getId(), Set.of(TurnStep.END_OF_COMBAT));
         declareAttackersAndPrepareBlockers(List.of(0));

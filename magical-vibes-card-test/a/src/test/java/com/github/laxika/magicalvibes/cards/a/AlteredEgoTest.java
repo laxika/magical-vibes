@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -169,7 +170,7 @@ class AlteredEgoTest extends BaseCardTest {
     @DisplayName("Copying the back face of a double-faced creature gives that face, which can't transform")
     void copiesBackFaceAndCannotTransform() {
         Permanent logger = harness.addToBattlefieldAndReturn(player1, new HinterlandLogger());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(logger.isTransformed()).isTrue();
@@ -185,8 +186,8 @@ class AlteredEgoTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, copy)).isEqualTo(3);
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         advanceToUpkeep(player2);
         resolveAllTriggers();
 

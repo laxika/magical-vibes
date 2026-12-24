@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -54,7 +55,7 @@ class LambholtPacifistTest extends BaseCardTest {
     void transformsWhenNoSpellsCastLastTurn() {
         harness.addToBattlefield(player1, new LambholtPacifist());
         Permanent pacifist = findPermanent(player1, "Lambholt Pacifist");
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
@@ -68,7 +69,7 @@ class LambholtPacifistTest extends BaseCardTest {
     void doesNotTransformWhenSpellWasCastLastTurn() {
         harness.addToBattlefield(player1, new LambholtPacifist());
         Permanent pacifist = findPermanent(player1, "Lambholt Pacifist");
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -81,13 +82,13 @@ class LambholtPacifistTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LambholtPacifist());
         Permanent pacifist = findPermanent(player1, "Lambholt Pacifist");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(pacifist.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         advanceToUpkeep(player2);
         harness.passBothPriorities();
 
@@ -108,7 +109,7 @@ class LambholtPacifistTest extends BaseCardTest {
     @Test
     void transformsOnOpponentsUpkeep() {
         Permanent pacifist = addCreatureReady(player1, new LambholtPacifist());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
@@ -119,12 +120,12 @@ class LambholtPacifistTest extends BaseCardTest {
     @Test
     void butcherDoesNotTransformWhenEachPlayerCastOneSpell() {
         Permanent pacifist = addCreatureReady(player1, new LambholtPacifist());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(pacifist.isTransformed()).isTrue();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player2);
 
@@ -135,7 +136,7 @@ class LambholtPacifistTest extends BaseCardTest {
     @Test
     void butcherCanAttackWithoutAnotherCreature() {
         Permanent pacifist = addCreatureReady(player1, new LambholtPacifist());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(pacifist.isTransformed()).isTrue();

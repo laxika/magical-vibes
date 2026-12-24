@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -53,7 +54,7 @@ class HexplateWallbreakerTest extends BaseCardTest {
 
         assertThat(attachedCreature.isTapped()).isFalse();
         assertThat(otherAttacker.isTapped()).isFalse();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
     }
 
@@ -68,7 +69,7 @@ class HexplateWallbreakerTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
 
         assertThat(creature.isTapped()).isTrue();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     private Permanent addWallbreakerReady(Player player) {
@@ -81,7 +82,7 @@ class HexplateWallbreakerTest extends BaseCardTest {
     private void declareAttackers(Player player, List<Integer> attackerIndices, int combatPhaseNumber) {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        gd.combatPhasesThisTurn = combatPhaseNumber;
+        PhaseFixtures.setCombatPhasesBegun(gd, combatPhaseNumber);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
         gs.declareAttackers(gd, player, attackerIndices);

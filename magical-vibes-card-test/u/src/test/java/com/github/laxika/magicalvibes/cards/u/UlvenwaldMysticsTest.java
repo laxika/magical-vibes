@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,7 +22,7 @@ class UlvenwaldMysticsTest extends BaseCardTest {
     void transformsWhenNoSpellsCastLastTurn() {
         Permanent mystics = harness.addToBattlefieldAndReturn(player1, new UlvenwaldMystics());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve triggered ability
@@ -37,7 +38,7 @@ class UlvenwaldMysticsTest extends BaseCardTest {
     void doesNotTransformWhenSpellCastLastTurn() {
         Permanent mystics = harness.addToBattlefieldAndReturn(player1, new UlvenwaldMystics());
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -51,14 +52,14 @@ class UlvenwaldMysticsTest extends BaseCardTest {
         Permanent mystics = harness.addToBattlefieldAndReturn(player1, new UlvenwaldMystics());
 
         // Transform to Ulvenwald Primordials first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve transform
         assertThat(mystics.isTransformed()).isTrue();
 
         // Now simulate that a player cast 2+ spells last turn
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities(); // resolve transform back
@@ -75,15 +76,15 @@ class UlvenwaldMysticsTest extends BaseCardTest {
         Permanent mystics = harness.addToBattlefieldAndReturn(player1, new UlvenwaldMystics());
 
         // Transform to Ulvenwald Primordials first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(mystics.isTransformed()).isTrue();
 
         // Only 1 spell cast last turn by each player
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player2);
 
@@ -96,7 +97,7 @@ class UlvenwaldMysticsTest extends BaseCardTest {
     void transformTriggersOnOpponentUpkeep() {
         Permanent mystics = harness.addToBattlefieldAndReturn(player1, new UlvenwaldMystics());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities(); // resolve
@@ -111,7 +112,7 @@ class UlvenwaldMysticsTest extends BaseCardTest {
         Permanent mystics = harness.addToBattlefieldAndReturn(player1, new UlvenwaldMystics());
 
         // Transform to Ulvenwald Primordials
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(mystics.isTransformed()).isTrue();
@@ -137,7 +138,7 @@ class UlvenwaldMysticsTest extends BaseCardTest {
         Permanent mystics = harness.addToBattlefieldAndReturn(player1, new UlvenwaldMystics());
 
         // Transform to Ulvenwald Primordials (5/5)
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(mystics.isTransformed()).isTrue();
@@ -168,8 +169,8 @@ class UlvenwaldMysticsTest extends BaseCardTest {
     @DisplayName("An opponent's spell prevents the front face from transforming")
     void opponentSpellPreventsTransform() {
         Permanent mystics = harness.addToBattlefieldAndReturn(player1, new UlvenwaldMystics());
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -181,7 +182,7 @@ class UlvenwaldMysticsTest extends BaseCardTest {
     @DisplayName("The back face stays transformed after a spell-free turn")
     void primordialStaysTransformedWhenNoSpellsCast() {
         Permanent mystics = harness.addToBattlefieldAndReturn(player1, new UlvenwaldMystics());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(mystics.isTransformed()).isTrue();
@@ -196,7 +197,7 @@ class UlvenwaldMysticsTest extends BaseCardTest {
     @DisplayName("A tapped Primordials can create multiple shields without regenerating immediately")
     void tappedPrimordialCanCreateMultipleShields() {
         Permanent mystics = harness.addToBattlefieldAndReturn(player1, new UlvenwaldMystics());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(mystics.isTransformed()).isTrue();

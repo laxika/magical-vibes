@@ -47,7 +47,7 @@ class EmptyCityRuseTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.POSTCOMBAT_MAIN);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.combatPhasesThisTurn).isZero();
+        assertThat(gd.combatPhasesThisTurn()).isZero();
     }
 
     @Test
@@ -93,16 +93,16 @@ class EmptyCityRuseTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.combatPhasesThisTurn).isZero();
+        assertThat(gd.combatPhasesThisTurn()).isZero();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.BEGINNING_OF_COMBAT);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
     }
 }

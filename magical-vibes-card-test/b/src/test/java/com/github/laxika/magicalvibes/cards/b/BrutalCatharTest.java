@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +56,7 @@ class BrutalCatharTest extends BaseCardTest {
     @DisplayName("Transforms into Moonrage Brute when no spells were cast last turn")
     void transformsWhenNoSpellsCastLastTurn() {
         Permanent cathar = addCathar();
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         gd.previousTurnActivePlayerId = player2.getId();
         harness.performUntapStep(player1);
@@ -67,7 +68,7 @@ class BrutalCatharTest extends BaseCardTest {
     @DisplayName("Does not transform when a spell was cast last turn")
     void doesNotTransformWhenSpellCastLastTurn() {
         Permanent cathar = addCathar();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         gd.previousTurnActivePlayerId = player1.getId();
         harness.performUntapStep(player2);
@@ -79,13 +80,13 @@ class BrutalCatharTest extends BaseCardTest {
     @DisplayName("Transforms back and exiles a new opposing creature")
     void transformsBackAndExilesCreature() {
         Permanent cathar = addCathar();
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         gd.previousTurnActivePlayerId = player2.getId();
         harness.performUntapStep(player1);
 
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new CandlegroveWitch());
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         gd.previousTurnActivePlayerId = player2.getId();
         harness.performUntapStep(player1);
         // An ability that triggers during the untap step goes on the stack, its target chosen, the next time a player
@@ -132,8 +133,8 @@ class BrutalCatharTest extends BaseCardTest {
     @Test
     void opponentsInstantDuringPreviousTurnDoesNotPreventNight() {
         Permanent cathar = addCathar();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         gd.previousTurnActivePlayerId = player1.getId();
         harness.performUntapStep(player2);
@@ -146,8 +147,8 @@ class BrutalCatharTest extends BaseCardTest {
     void twoInstantsByNonactivePlayerDoNotMakeItDay() {
         gd.dayNight = DayNight.NIGHT;
         Permanent cathar = harness.enterBattlefieldAndReturn(player1, new BrutalCathar());
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         gd.previousTurnActivePlayerId = player1.getId();
         harness.performUntapStep(player2);
@@ -176,9 +177,9 @@ class BrutalCatharTest extends BaseCardTest {
     void nightboundDoesNotCreateAnUpkeepTransformationTrigger() {
         gd.dayNight = DayNight.NIGHT;
         Permanent brute = harness.enterBattlefieldAndReturn(player1, new BrutalCathar());
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -227,7 +228,7 @@ class BrutalCatharTest extends BaseCardTest {
     void transformationDoesNotReturnExiledCreature() {
         Permanent witch = harness.addToBattlefieldAndReturn(player2, new CandlegroveWitch());
         Permanent cathar = castCathar(witch.getId());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         gd.previousTurnActivePlayerId = player1.getId();
         harness.performUntapStep(player2);
@@ -258,7 +259,7 @@ class BrutalCatharTest extends BaseCardTest {
     void leavingAsMoonrageBruteReturnsExiledCreatureWithoutWardForOwnSpells() {
         Permanent witch = harness.addToBattlefieldAndReturn(player2, new CandlegroveWitch());
         Permanent cathar = castCathar(witch.getId());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         gd.previousTurnActivePlayerId = player1.getId();
         harness.performUntapStep(player2);
         assertThat(cathar.isTransformed()).isTrue();

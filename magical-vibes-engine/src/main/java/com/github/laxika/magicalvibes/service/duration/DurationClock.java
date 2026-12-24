@@ -129,7 +129,7 @@ public class DurationClock {
                     ? step.activePlayerId().equals(
                     gameQueryService.findPermanentController(gameData, effect.affectedPermanentId()))
                     : step.activePlayerId().equals(effect.affectedPlayerId());
-            case COMBAT_PHASE_OF_THIS_TURN -> effect.duration().combatPhase() == gameData.combatPhasesThisTurn;
+            case COMBAT_PHASE_OF_THIS_TURN -> effect.duration().combatPhase() == gameData.combatPhasesThisTurn();
             default -> false;
         };
     }

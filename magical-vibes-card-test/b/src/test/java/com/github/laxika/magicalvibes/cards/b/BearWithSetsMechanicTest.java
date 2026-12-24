@@ -24,7 +24,7 @@ class BearWithSetsMechanicTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.clearPriorityPassed();
 
         gs.advanceStep(gd);
@@ -43,7 +43,7 @@ class BearWithSetsMechanicTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.clearPriorityPassed();
 
         gs.advanceStep(gd);
@@ -59,13 +59,13 @@ class BearWithSetsMechanicTest extends BaseCardTest {
         addCreatureReady(player1, new BearWithSetsMechanic());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.clearPriorityPassed();
 
         gs.advanceStep(gd);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player1.getId()))
                 .containsExactly(0, 1);
@@ -84,7 +84,7 @@ class BearWithSetsMechanicTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.clearPriorityPassed();
 
         gs.advanceStep(gd);
@@ -105,7 +105,7 @@ class BearWithSetsMechanicTest extends BaseCardTest {
         addCreatureReady(player2, new BearWithSetsMechanic());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.clearPriorityPassed();
 
         gs.advanceStep(gd);
@@ -117,7 +117,7 @@ class BearWithSetsMechanicTest extends BaseCardTest {
     void aggressiveCreatureEnteringAfterFirstCombatDoesNotCreateAdditionalCombat() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.clearPriorityPassed();
         gs.advanceStep(gd);
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
@@ -126,7 +126,7 @@ class BearWithSetsMechanicTest extends BaseCardTest {
         PhaseFixtures.addCombatMainPhasePairs(gd, 1);
         gs.advanceStep(gd);
         assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
 
         harness.forceStep(TurnStep.END_OF_COMBAT);
         gs.advanceStep(gd);
@@ -139,7 +139,7 @@ class BearWithSetsMechanicTest extends BaseCardTest {
         addCreatureReady(player1, new BearWithSetsMechanic()).setSummoningSick(true);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.clearPriorityPassed();
 
         gs.advanceStep(gd);
@@ -155,7 +155,7 @@ class BearWithSetsMechanicTest extends BaseCardTest {
         bear.tap();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.clearPriorityPassed();
 
         gs.advanceStep(gd);
@@ -169,7 +169,7 @@ class BearWithSetsMechanicTest extends BaseCardTest {
     @Test
     void vigilanceAllowsBearToAttackInBothCombats() {
         var bear = addCreatureReady(player1, new BearWithSetsMechanic());
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
         assertThat(bear.isTapped()).isFalse();

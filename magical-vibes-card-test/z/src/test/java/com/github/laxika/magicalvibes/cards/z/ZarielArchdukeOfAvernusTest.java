@@ -72,7 +72,7 @@ class ZarielArchdukeOfAvernusTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.passUntil(TurnStep.END_OF_COMBAT);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -81,7 +81,7 @@ class ZarielArchdukeOfAvernusTest extends BaseCardTest {
 
         assertThat(bears.isTapped()).isFalse();
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -153,7 +153,7 @@ class ZarielArchdukeOfAvernusTest extends BaseCardTest {
         creature.tap();
 
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
         harness.passUntil(TurnStep.END_OF_COMBAT);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -173,7 +173,7 @@ class ZarielArchdukeOfAvernusTest extends BaseCardTest {
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.passUntil(TurnStep.END_OF_COMBAT);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -191,7 +191,7 @@ class ZarielArchdukeOfAvernusTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.passUntil(TurnStep.END_OF_COMBAT);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -229,7 +229,7 @@ class ZarielArchdukeOfAvernusTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.passUntil(TurnStep.END_OF_COMBAT);
         PendingInteraction.PermanentChoice choice =
                 (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
@@ -255,7 +255,7 @@ class ZarielArchdukeOfAvernusTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BurningHands()));
 
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.passUntil(TurnStep.END_OF_COMBAT);
         harness.withAutoStop(TurnStep.END_OF_COMBAT, () -> {
             harness.handlePermanentChosen(player1, target.getId());

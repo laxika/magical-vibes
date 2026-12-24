@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -83,7 +84,7 @@ class DuskwatchRecruiterTest extends BaseCardTest {
     void transformsWhenNoSpellsCastLastTurn() {
         Permanent recruiter = harness.addToBattlefieldAndReturn(player1, new DuskwatchRecruiter());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
@@ -102,7 +103,7 @@ class DuskwatchRecruiterTest extends BaseCardTest {
     void doesNotTransformWhenSpellCastLastTurn() {
         Permanent recruiter = harness.addToBattlefieldAndReturn(player1, new DuskwatchRecruiter());
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
@@ -121,7 +122,7 @@ class DuskwatchRecruiterTest extends BaseCardTest {
         Permanent recruiter = harness.addToBattlefieldAndReturn(player1, new DuskwatchRecruiter());
 
         // Transform first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -145,7 +146,7 @@ class DuskwatchRecruiterTest extends BaseCardTest {
     void howlerDoesNotReduceNonCreatureCosts() {
         Permanent recruiter = harness.addToBattlefieldAndReturn(player1, new DuskwatchRecruiter());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -169,7 +170,7 @@ class DuskwatchRecruiterTest extends BaseCardTest {
     void howlerTransformsBackWhenTwoSpellsCast() {
         Permanent recruiter = harness.addToBattlefieldAndReturn(player1, new DuskwatchRecruiter());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -177,8 +178,8 @@ class DuskwatchRecruiterTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(recruiter.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -254,9 +255,9 @@ class DuskwatchRecruiterTest extends BaseCardTest {
     @DisplayName("One spell from each player does not transform the Howler back")
     void oneSpellEachDoesNotSatisfyTwoSpellsByOnePlayer() {
         Permanent recruiter = transformRecruiter();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -319,7 +320,7 @@ class DuskwatchRecruiterTest extends BaseCardTest {
     @DisplayName("Recruiter transforms at the opponent's upkeep too")
     void transformsOnOpponentsUpkeep() {
         Permanent recruiter = harness.addToBattlefieldAndReturn(player1, new DuskwatchRecruiter());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -340,7 +341,7 @@ class DuskwatchRecruiterTest extends BaseCardTest {
 
     private Permanent transformRecruiter() {
         Permanent recruiter = harness.addToBattlefieldAndReturn(player1, new DuskwatchRecruiter());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.m.Moonmist;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +19,7 @@ class GrizzledOutcastsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzledOutcasts());
         Permanent outcasts = findPermanent(player1, "Grizzled Outcasts");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve triggered ability
@@ -35,7 +36,7 @@ class GrizzledOutcastsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzledOutcasts());
         Permanent outcasts = findPermanent(player1, "Grizzled Outcasts");
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -50,14 +51,14 @@ class GrizzledOutcastsTest extends BaseCardTest {
         Permanent outcasts = findPermanent(player1, "Grizzled Outcasts");
 
         // Transform to Krallenhorde Wantons first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(outcasts.isTransformed()).isTrue();
 
         // Now simulate that a player cast 2+ spells last turn
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities(); // resolve transform back
@@ -75,15 +76,15 @@ class GrizzledOutcastsTest extends BaseCardTest {
         Permanent outcasts = findPermanent(player1, "Grizzled Outcasts");
 
         // Transform to Krallenhorde Wantons first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(outcasts.isTransformed()).isTrue();
 
         // Only 1 spell cast last turn by each player
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player2);
 
@@ -97,7 +98,7 @@ class GrizzledOutcastsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzledOutcasts());
         Permanent outcasts = findPermanent(player1, "Grizzled Outcasts");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
@@ -110,7 +111,7 @@ class GrizzledOutcastsTest extends BaseCardTest {
     @DisplayName("A spell cast by the opponent last turn prevents the front-face trigger")
     void opponentSpellPreventsTransformation() {
         Permanent outcasts = harness.addToBattlefieldAndReturn(player1, new GrizzledOutcasts());
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -122,7 +123,7 @@ class GrizzledOutcastsTest extends BaseCardTest {
     @DisplayName("The back face stays transformed when no spells were cast last turn")
     void wantonsStaysTransformedWhenNoSpellsCast() {
         Permanent outcasts = harness.addToBattlefieldAndReturn(player1, new GrizzledOutcasts());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(outcasts.isTransformed()).isTrue();
@@ -137,7 +138,7 @@ class GrizzledOutcastsTest extends BaseCardTest {
     @DisplayName("Moonmist in response prevents the pending ability from transforming the creature again")
     void pendingTriggerDoesNotUndoMoonmistTransformation() {
         Permanent outcasts = harness.addToBattlefieldAndReturn(player1, new GrizzledOutcasts());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
 
@@ -156,7 +157,7 @@ class GrizzledOutcastsTest extends BaseCardTest {
     @DisplayName("Two spells cast during the current upkeep do not transform the back face")
     void currentUpkeepSpellsDoNotCountAsLastTurn() {
         Permanent outcasts = harness.addToBattlefieldAndReturn(player1, new GrizzledOutcasts());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(outcasts.isTransformed()).isTrue();

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +19,7 @@ class RecklessWaifTest extends BaseCardTest {
     void transformsWhenNoSpellsCastLastTurn() {
         Permanent waif = harness.addToBattlefieldAndReturn(player1, new RecklessWaif());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
@@ -37,7 +38,7 @@ class RecklessWaifTest extends BaseCardTest {
     void doesNotTransformWhenSpellCastLastTurn() {
         Permanent waif = harness.addToBattlefieldAndReturn(player1, new RecklessWaif());
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
@@ -54,7 +55,7 @@ class RecklessWaifTest extends BaseCardTest {
         Permanent waif = harness.addToBattlefieldAndReturn(player1, new RecklessWaif());
 
         // Transform to Merciless Predator first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -63,8 +64,8 @@ class RecklessWaifTest extends BaseCardTest {
         assertThat(waif.isTransformed()).isTrue();
 
         // Now simulate that a player cast 2+ spells last turn
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -84,7 +85,7 @@ class RecklessWaifTest extends BaseCardTest {
         Permanent waif = harness.addToBattlefieldAndReturn(player1, new RecklessWaif());
 
         // Transform to Merciless Predator first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -93,9 +94,9 @@ class RecklessWaifTest extends BaseCardTest {
         assertThat(waif.isTransformed()).isTrue();
 
         // Only 1 spell cast last turn by each player
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -111,7 +112,7 @@ class RecklessWaifTest extends BaseCardTest {
     void transformTriggersOnOpponentUpkeep() {
         Permanent waif = harness.addToBattlefieldAndReturn(player1, new RecklessWaif());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -127,7 +128,7 @@ class RecklessWaifTest extends BaseCardTest {
     @DisplayName("A spell cast in response this upkeep does not prevent transforming")
     void currentTurnSpellDoesNotPreventTransform() {
         Permanent waif = harness.addToBattlefieldAndReturn(player1, new RecklessWaif());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -148,8 +149,8 @@ class RecklessWaifTest extends BaseCardTest {
     @DisplayName("An opponent's spell last turn prevents the front-face trigger")
     void opponentSpellLastTurnPreventsTransform() {
         Permanent waif = harness.addToBattlefieldAndReturn(player1, new RecklessWaif());
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -163,7 +164,7 @@ class RecklessWaifTest extends BaseCardTest {
     @DisplayName("Merciless Predator stays transformed on a subsequent spell-free upkeep")
     void predatorDoesNotTransformWhenNoSpellsCast() {
         Permanent waif = harness.addToBattlefieldAndReturn(player1, new RecklessWaif());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();

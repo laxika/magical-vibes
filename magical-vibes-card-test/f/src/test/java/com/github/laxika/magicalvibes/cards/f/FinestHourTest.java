@@ -34,7 +34,7 @@ class FinestHourTest extends BaseCardTest {
         // phase (declare-attackers) on the same player's turn, never stopping at a postcombat main
         // phase in between. "That creature" was untapped, so it is ready to attack again.
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
         assertThat(bear.isTapped()).isFalse();
     }
@@ -53,7 +53,7 @@ class FinestHourTest extends BaseCardTest {
         // back to another combat phase directly from End of Combat — no main phase in between.
         assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(0);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1); // entering combat bumped the counter
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1); // entering combat bumped the counter
     }
 
     @Test
@@ -66,7 +66,7 @@ class FinestHourTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve exalted; the extra-combat ability must not trigger
 
         assertThat(bear.isTapped()).isTrue();               // not untapped
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);   // no third combat phase was created
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);   // no third combat phase was created
     }
 
     @Test
@@ -119,7 +119,7 @@ class FinestHourTest extends BaseCardTest {
         declareAttackers(player1, List.of(0), 1);
         resolveAllTriggers();
 
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
         assertThat(bear.isTapped()).isFalse();
 
@@ -128,12 +128,12 @@ class FinestHourTest extends BaseCardTest {
 
         // The bear stays tapped into the third combat, so its declare-attackers step has no attacker
         // to offer and auto-passes; the third combat phase still happened.
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(3);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(3);
         assertThat(bear.isTapped()).isTrue();
     }
 
     private void declareAttackers(Player player, List<Integer> attackerIndices, int combatPhaseNumber) {
-        gd.combatPhasesThisTurn = combatPhaseNumber;
+        PhaseFixtures.setCombatPhasesBegun(gd, combatPhaseNumber);
         declareAttackers(player, attackerIndices);
     }
 }

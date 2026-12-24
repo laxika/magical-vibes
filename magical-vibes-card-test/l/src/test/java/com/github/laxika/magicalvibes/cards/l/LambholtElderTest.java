@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +56,7 @@ class LambholtElderTest extends BaseCardTest {
     void transformsWhenNoSpellsCastLastTurn() {
         Permanent elder = harness.addToBattlefieldAndReturn(player1, new LambholtElder());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         forceUpkeep(player2);
         harness.passBothPriorities();
@@ -71,7 +72,7 @@ class LambholtElderTest extends BaseCardTest {
     void doesNotTransformWhenSpellCastLastTurn() {
         Permanent elder = harness.addToBattlefieldAndReturn(player1, new LambholtElder());
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         forceUpkeep(player2);
 
@@ -104,8 +105,8 @@ class LambholtElderTest extends BaseCardTest {
         Permanent elder = harness.addToBattlefieldAndReturn(player1, new LambholtElder());
         transformToBackFace(elder);
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         forceUpkeep(player1);
         harness.passBothPriorities();
@@ -122,9 +123,9 @@ class LambholtElderTest extends BaseCardTest {
         Permanent elder = harness.addToBattlefieldAndReturn(player1, new LambholtElder());
         transformToBackFace(elder);
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         forceUpkeep(player1);
 
@@ -160,7 +161,7 @@ class LambholtElderTest extends BaseCardTest {
     void backFaceStaysTransformedWhenNoSpellsCast() {
         Permanent elder = harness.addToBattlefieldAndReturn(player1, new LambholtElder());
         transformToBackFace(elder);
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         forceUpkeep(player1);
         harness.passBothPriorities();
@@ -177,7 +178,7 @@ class LambholtElderTest extends BaseCardTest {
     }
 
     private void transformToBackFace(Permanent elder) {
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         forceUpkeep(player2);
         harness.passBothPriorities();
         elder.untap();

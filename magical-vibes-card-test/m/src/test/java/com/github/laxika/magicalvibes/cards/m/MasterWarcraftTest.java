@@ -218,7 +218,7 @@ class MasterWarcraftTest extends BaseCardTest {
     void cannotBeCastBeforeLaterCombatAttackers() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
         harness.clearPriorityPassed();
         harness.setHand(player1, List.of(new MasterWarcraft()));
         harness.addMana(player1, ManaColor.RED, 4);

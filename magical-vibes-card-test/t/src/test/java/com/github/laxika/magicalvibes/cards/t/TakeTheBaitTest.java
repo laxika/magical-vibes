@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,7 +32,7 @@ class TakeTheBaitTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         harness.forceActivePlayer(player1);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         attackerToPlayer.setAttacking(true);
         attackerToPlayer.setAttackTarget(player2.getId());
         attackerToPlayer.tap();
@@ -52,7 +53,7 @@ class TakeTheBaitTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
     }
 
@@ -97,7 +98,7 @@ class TakeTheBaitTest extends BaseCardTest {
     void addsCombatEvenWithoutAttackers(TurnStep step) {
         harness.forceActivePlayer(player1);
         harness.forceStep(step);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.clearPriorityPassed();
         harness.castFromHand(player2, new TakeTheBait(), "{2}{R}{W}");
         harness.withAutoStop(step, harness::passBothPriorities);
@@ -108,7 +109,7 @@ class TakeTheBaitTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -144,7 +145,7 @@ class TakeTheBaitTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         harness.setLife(player2, 20);
         harness.forceActivePlayer(player1);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
         attacker.tap();
@@ -159,7 +160,7 @@ class TakeTheBaitTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(gqs.isGoaded(gd, attacker)).isTrue();
 
         harness.passUntil(player2, TurnStep.UPKEEP);
@@ -171,7 +172,7 @@ class TakeTheBaitTest extends BaseCardTest {
     void doesNotPreventCombatDamageToCreatures() {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackersAndPrepareBlockers(player1, List.of(0));
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
                 () -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))));

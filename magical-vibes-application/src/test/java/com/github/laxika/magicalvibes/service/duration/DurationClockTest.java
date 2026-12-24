@@ -42,6 +42,7 @@ import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -462,10 +463,10 @@ class DurationClockTest extends BaseCardTest {
     void duringThatCombatBeginsAtItsCombatPhase() {
         FloatingContinuousEffect restriction = add(player1.getId(), Duration.duringCombatPhase(2));
 
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         advance(new StepEvent(StepTrigger.Moment.BEGINNING_OF_COMBAT, player1.getId()));
         assertThat(gd.floatingEffects).isEmpty();
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
         advance(new StepEvent(StepTrigger.Moment.BEGINNING_OF_COMBAT, player1.getId()));
         assertThat(gd.floatingEffects).containsExactly(restriction);
         assertThat(advance(new TurnEvent.StepEnded(TurnStep.END_OF_COMBAT, player1.getId())))
@@ -478,7 +479,7 @@ class DurationClockTest extends BaseCardTest {
         add(player1.getId(), Duration.duringCombatPhase(2));
 
         advance(new TurnEvent.Began(player2.getId()));
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
         advance(new StepEvent(StepTrigger.Moment.BEGINNING_OF_COMBAT, player2.getId()));
 
         assertThat(gd.scheduledFloatingEffects).isEmpty();

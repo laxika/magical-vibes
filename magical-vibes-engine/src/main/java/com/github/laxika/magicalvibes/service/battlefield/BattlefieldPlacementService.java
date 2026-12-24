@@ -113,7 +113,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.AsEntersGraveyardExileEffect;
@@ -525,6 +524,9 @@ public class BattlefieldPlacementService {
                 .filter(keyword -> gameQueryService.hasKeyword(gameData, permanent, keyword))
                 .collect(java.util.stream.Collectors.toCollection(() -> EnumSet.noneOf(Keyword.class))));
         enteredCharacteristics.freeze();
+        if (permanent.getPutOntoBattlefieldBy() == null) {
+            permanent.setPutOntoBattlefieldBy(puttingPlayerId);
+        }
         boolean token = permanent.getCard().isToken();
         // A copy of a permanent spell becomes a token but is never "created" (CR 608.3f).
         boolean copiedPermanentSpellToken = token && request.sourceStackEntry() != null
@@ -559,15 +561,6 @@ public class BattlefieldPlacementService {
         putByPlayer.forEach((placingPlayerId, counters) -> permanentCounterSupport.announceCountersPut(
                 gameData, permanent, counters, placingPlayerId, simultaneouslyEntered));
         permanent.setEnteredBattlefieldTurnNumber(gameData.turnNumber);
-        for (UUID playerId : gameData.playerIds) {
-            Set<UUID> enteredSinceTurnEnded = gameData.permanentsEnteredSincePlayerLastTurnEnded
-                    .computeIfAbsent(playerId, k -> ConcurrentHashMap.newKeySet());
-            enteredSinceTurnEnded.add(enteredCharacteristics.getId());
-            enteredSinceTurnEnded.add(permanent.getCard().getId());
-            enteredSinceTurnEnded.add(permanent.getOriginalCard().getId());
-        }
-        gameData.recordNontokenPermanentPutOntoBattlefield(permanent.getPutOntoBattlefieldBy() != null
-                ? permanent.getPutOntoBattlefieldBy() : puttingPlayerId, permanent.getCard());
         // CR 702.152a — a spell cast for a blitz cost creates the delayed "sacrifice at the beginning of the next
         // end step" trigger as it resolves, independent of any ETB trigger.
         if (permanent.isBlitzCostPaid()) {

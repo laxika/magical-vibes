@@ -177,7 +177,8 @@ class StonehornDignitaryTest extends BaseCardTest {
         addCreatureReady(player2, new RuneclawBear());
         harness.addToBattlefield(player2, new FinestHour());
         harness.addToBattlefield(player2, new FinestHour());
-        gd.combatPhasesThisTurn = 1;
+        harness.forceActivePlayer(player2);
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(player2, List.of(0));
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, this::resolveAllTriggers);
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(2);

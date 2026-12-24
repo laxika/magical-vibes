@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -37,8 +38,8 @@ class CallOfTheFullMoonTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new TimberpackWolf());
         castAuraOn(bears);
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         runUpkeep();
         harness.passBothPriorities(); // resolve the sacrifice trigger
@@ -54,9 +55,9 @@ class CallOfTheFullMoonTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new TimberpackWolf());
         castAuraOn(bears);
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         runUpkeep();
 
@@ -69,7 +70,7 @@ class CallOfTheFullMoonTest extends BaseCardTest {
     void noTriggerWhenNoSpellsCastLastTurn() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new TimberpackWolf());
         castAuraOn(creature);
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         runUpkeep();
 
@@ -82,8 +83,8 @@ class CallOfTheFullMoonTest extends BaseCardTest {
     void sacrificedOnControllersUpkeep() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new TimberpackWolf());
         castAuraOn(creature);
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 3);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 3);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UNTAP);
 
@@ -108,8 +109,8 @@ class CallOfTheFullMoonTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.TRAMPLE)).isTrue();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
 
         runUpkeep();
         harness.passBothPriorities();

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.AbbeyGriffin;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -51,8 +52,8 @@ class DaybreakRangerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DaybreakRanger());
         Permanent ranger = findPermanent(player1, "Daybreak Ranger");
 
-        // spellsCastLastTurn is empty (no spells cast)
-        gd.spellsCastLastTurn.clear();
+        // No spells were cast last turn
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve triggered ability
@@ -70,7 +71,7 @@ class DaybreakRangerTest extends BaseCardTest {
         Permanent ranger = findPermanent(player1, "Daybreak Ranger");
 
         // Simulate that a spell was cast last turn
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -85,14 +86,14 @@ class DaybreakRangerTest extends BaseCardTest {
         Permanent ranger = findPermanent(player1, "Daybreak Ranger");
 
         // Transform to Nightfall Predator first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve transform
         assertThat(ranger.isTransformed()).isTrue();
 
         // Now simulate that a player cast 2+ spells last turn
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities(); // resolve transform back
@@ -110,15 +111,15 @@ class DaybreakRangerTest extends BaseCardTest {
         Permanent ranger = findPermanent(player1, "Daybreak Ranger");
 
         // Transform to Nightfall Predator first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(ranger.isTransformed()).isTrue();
 
         // Only 1 spell cast last turn by each player
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player2);
 
@@ -134,7 +135,7 @@ class DaybreakRangerTest extends BaseCardTest {
         Permanent bear = findPermanent(player2, "Darkthicket Wolf");
 
         // Transform to Nightfall Predator
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(ranger.isTransformed()).isTrue();
@@ -160,7 +161,7 @@ class DaybreakRangerTest extends BaseCardTest {
         Permanent ranger = findPermanent(player1, "Daybreak Ranger");
 
         // No spells cast last turn
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         // Trigger on opponent's upkeep (not player1's)
         advanceToUpkeep(player2);
@@ -251,7 +252,7 @@ class DaybreakRangerTest extends BaseCardTest {
     void fightDamageRemainsWhenTransformingBack() {
         Permanent predator = transformReadyRanger();
         Permanent wolf = harness.addToBattlefieldAndReturn(player2, new DarkthicketWolf());
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
         advanceToUpkeep(player2);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.activateAbility(player1, indexOf(player1, predator), null, wolf.getId());
@@ -266,7 +267,7 @@ class DaybreakRangerTest extends BaseCardTest {
 
     private Permanent transformReadyRanger() {
         Permanent ranger = addCreatureReady(player1, new DaybreakRanger());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(ranger.isTransformed()).isTrue();

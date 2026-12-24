@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -115,7 +116,7 @@ class HuaTuoHonoredPhysicianTest extends BaseCardTest {
     @DisplayName("Cannot activate during the beginning of a second combat")
     void cannotActivateDuringSecondCombat() {
         setupHuaTuoOnMyTurn(TurnStep.BEGINNING_OF_COMBAT);
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
         Card creature = new ForestBear();
         harness.setGraveyard(player1, List.of(creature));
 

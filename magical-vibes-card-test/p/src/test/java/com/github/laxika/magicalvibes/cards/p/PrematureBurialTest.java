@@ -8,12 +8,12 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -37,7 +37,9 @@ class PrematureBurialTest extends BaseCardTest {
     @DisplayName("Destroys a nonblack creature that entered the preceding turn")
     void destroysCreatureThatEnteredThePrecedingTurn() {
         Card creature = new AshcoatBear();
-        addEligibleCreature(creature, gd.permanentsEnteredBattlefieldLastTurn);
+        endATurnOfEachPlayer();
+        harness.addToBattlefield(player2, creature);
+        LastTurnFixtures.entered(gd, player2.getId(), creature);
 
         castPrematureBurial(creature);
 
@@ -59,6 +61,7 @@ class PrematureBurialTest extends BaseCardTest {
     @DisplayName("Cannot target a creature that entered before the previous turn")
     void cannotTargetOlderCreature() {
         Card creature = new AshcoatBear();
+        endATurnOfEachPlayer();
         harness.addToBattlefield(player2, creature);
 
         assertThatThrownBy(() -> castPrematureBurial(creature))
@@ -84,9 +87,10 @@ class PrematureBurialTest extends BaseCardTest {
     @DisplayName("Cannot target a creature before your first turn ends")
     void cannotTargetCreatureBeforeYourFirstTurnEnds() {
         Card creature = new AshcoatBear();
-        addCreatureEnteredThisTurn(creature);
+        harness.addToBattlefield(player2, creature);
+        enteredEarlierThisTurn(gd, player2.getId(), creature);
 
-        assertThatThrownBy(() -> castPrematureBurial(creature, 1))
+        assertThatThrownBy(() -> castPrematureBurial(creature))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("entered since your last turn ended");
     }
@@ -137,7 +141,7 @@ class PrematureBurialTest extends BaseCardTest {
     @Test
     @DisplayName("Can destroy your own creature that entered this turn")
     void destroysOwnCreatureThatEnteredThisTurn() {
-        gd.turnsTakenByPlayer.put(player1.getId(), 2);
+        endATurnOfEachPlayer();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.castFromHand(player1, new AshcoatBear(), "{1}{G}");
@@ -151,8 +155,13 @@ class PrematureBurialTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Ashcoat Bear");
     }
 
+    private void endATurnOfEachPlayer() {
+        LastTurnFixtures.turnOf(gd, player1.getId());
+        LastTurnFixtures.turnOf(gd, player2.getId());
+    }
+
     private void prepareTurnProgression() {
-        gd.turnsTakenByPlayer.put(player1.getId(), 2);
+        endATurnOfEachPlayer();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of());
@@ -162,28 +171,12 @@ class PrematureBurialTest extends BaseCardTest {
     }
 
     private void addCreatureEnteredThisTurn(Card creature) {
+        endATurnOfEachPlayer();
         harness.addToBattlefield(player2, creature);
         enteredEarlierThisTurn(gd, player2.getId(), creature);
-        gd.permanentsEnteredSincePlayerLastTurnEnded
-                .computeIfAbsent(player1.getId(), id -> new java.util.HashSet<>())
-                .add(creature.getId());
-    }
-
-    private void addEligibleCreature(Card creature,
-                                     Map<UUID, List<Card>> entriesByController) {
-        harness.addToBattlefield(player2, creature);
-        entriesByController.put(player2.getId(), new ArrayList<>(List.of(creature)));
-        gd.permanentsEnteredSincePlayerLastTurnEnded
-                .computeIfAbsent(player1.getId(), id -> new java.util.HashSet<>())
-                .add(creature.getId());
     }
 
     private void castPrematureBurial(Card creature) {
-        castPrematureBurial(creature, 2);
-    }
-
-    private void castPrematureBurial(Card creature, int turnsTaken) {
-        gd.turnsTakenByPlayer.put(player1.getId(), turnsTaken);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

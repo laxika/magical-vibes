@@ -38,7 +38,7 @@ class FullThrottleTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(null, TurnStep.DECLARE_ATTACKERS);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
         assertThat(bear.isTapped()).isFalse();
     }
@@ -59,7 +59,7 @@ class FullThrottleTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntilWithNoAttackers(null, TurnStep.DECLARE_ATTACKERS);
         assertThat(attacker.isTapped()).isFalse();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
         assertThat(attacker.isTapped()).isTrue();
@@ -67,7 +67,7 @@ class FullThrottleTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntilWithNoAttackers(null, TurnStep.DECLARE_ATTACKERS);
         assertThat(attacker.isTapped()).isFalse();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(3);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(3);
 
         harness.forceStep(TurnStep.END_OF_COMBAT);
         harness.clearPriorityPassed();

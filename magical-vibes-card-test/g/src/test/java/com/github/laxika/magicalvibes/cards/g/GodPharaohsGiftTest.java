@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.ApocalypseDemon;
 import com.github.laxika.magicalvibes.cards.a.AvenOfEnduringHope;
@@ -218,7 +219,7 @@ class GodPharaohsGiftTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(logger.getId()));
         Permanent token = findToken(player1, "Hinterland Logger");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -78,7 +79,7 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
     void transformsToBackFaceWhenNoSpellsWereCastLastTurn() {
         harness.addToBattlefield(player1, new HermitOfTheNatterknolls());
         Permanent hermit = findPermanent(player1, "Hermit of the Natterknolls");
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeepAndResolveTransform(player1);
 
@@ -91,8 +92,8 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HermitOfTheNatterknolls());
         Permanent hermit = findPermanent(player1, "Hermit of the Natterknolls");
         transformToBackFace(player1, hermit);
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceToUpkeepAndResolveTransform(player2);
 
@@ -143,9 +144,9 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
     void frontFaceDoesNotTransformAfterASpell(int controllerSpells, int opponentSpells) {
         harness.addToBattlefield(player1, new HermitOfTheNatterknolls());
         Permanent hermit = findPermanent(player1, "Hermit of the Natterknolls");
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), controllerSpells);
-        gd.spellsCastLastTurn.put(player2.getId(), opponentSpells);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), controllerSpells);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), opponentSpells);
 
         advanceToUpkeep(player2);
 
@@ -158,7 +159,7 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
     void frontFaceTransformsAtOpponentUpkeep() {
         harness.addToBattlefield(player1, new HermitOfTheNatterknolls());
         Permanent hermit = findPermanent(player1, "Hermit of the Natterknolls");
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeepAndResolveTransform(player2);
 
@@ -172,9 +173,9 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HermitOfTheNatterknolls());
         Permanent hermit = findPermanent(player1, "Hermit of the Natterknolls");
         transformToBackFace(player1, hermit);
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), controllerSpells);
-        gd.spellsCastLastTurn.put(player2.getId(), opponentSpells);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), controllerSpells);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), opponentSpells);
 
         advanceToUpkeep(player1);
 
@@ -214,9 +215,9 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
         if (backFace) {
             transformToBackFace(player1, hermit);
         }
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         if (backFace) {
-            gd.spellsCastLastTurn.put(player2.getId(), 2);
+            LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         }
         harness.setLibrary(player1, List.of(new QuilledWolf(), new QuilledWolf(), new QuilledWolf()));
         harness.setHand(player2, List.of(new RushOfAdrenaline()));
@@ -232,7 +233,7 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
     }
 
     private void transformToBackFace(Player activePlayer, Permanent hermit) {
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeepAndResolveTransform(activePlayer);
         assertThat(hermit.isTransformed()).isTrue();
     }

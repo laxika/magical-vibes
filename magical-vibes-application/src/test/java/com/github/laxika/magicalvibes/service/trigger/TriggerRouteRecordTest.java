@@ -130,6 +130,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -1757,7 +1758,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
                 watch("your second main phase", "secondMainPhase",
                         () -> Triggers.secondMainPhase(ActivePlayer.YOU), CardType.ENCHANTMENT,
                         (test, cards) -> {
-                            test.gd.mainPhasesBegunThisTurn = 1;
+                            PhaseFixtures.setMainPhasesBegun(test.gd, 1);
                             test.stepIsHandled(cards, TurnStep.POSTCOMBAT_MAIN,
                                     StepTriggerService::handlePostcombatMainTriggers);
                         }),

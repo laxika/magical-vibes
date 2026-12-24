@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +38,7 @@ class MineIsTheOnlyTruthTest extends BaseCardTest {
     @Test
     void schemeIsAbandonedAtUpkeepAfterControllerDrewLastTurn() {
         MineIsTheOnlyTruth scheme = addFaceUpScheme();
-        gd.cardsDrawnLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.cardsDrawn(gd, player1.getId(), 1);
         beginUpkeepAndCollectTriggers(player1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -74,7 +75,7 @@ class MineIsTheOnlyTruthTest extends BaseCardTest {
     @Test
     void opponentsUpkeepDoesNotAbandonScheme() {
         MineIsTheOnlyTruth scheme = addFaceUpScheme();
-        gd.cardsDrawnLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.cardsDrawn(gd, player1.getId(), 1);
 
         beginUpkeepAndCollectTriggers(player2);
 
@@ -96,7 +97,7 @@ class MineIsTheOnlyTruthTest extends BaseCardTest {
     @Test
     void opponentsDrawLastTurnDoesNotSatisfyCondition() {
         MineIsTheOnlyTruth scheme = addFaceUpScheme();
-        gd.cardsDrawnLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.cardsDrawn(gd, player2.getId(), 1);
 
         beginUpkeepAndCollectTriggers(player1);
 

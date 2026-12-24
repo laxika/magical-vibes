@@ -42,7 +42,7 @@ class GenjiGloveTest extends BaseCardTest {
 
         resolveTriggerDuringDeclareAttackers();
 
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
         assertThat(creature.isTapped()).isFalse();
@@ -59,7 +59,7 @@ class GenjiGloveTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(creature.isTapped()).isTrue();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -152,7 +152,7 @@ class GenjiGloveTest extends BaseCardTest {
     }
 
     private void declareAttackers(Player player, List<Integer> attackerIndices, int combatPhaseNumber) {
-        gd.combatPhasesThisTurn = combatPhaseNumber;
+        PhaseFixtures.setCombatPhasesBegun(gd, combatPhaseNumber);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> declareAttackers(player, attackerIndices));
     }

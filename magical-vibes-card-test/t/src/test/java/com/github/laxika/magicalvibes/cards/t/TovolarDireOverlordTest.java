@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -53,7 +54,7 @@ class TovolarDireOverlordTest extends BaseCardTest {
         addCreatureReady(player1, new SnarlingWolf());
         Permanent chosenWerewolf = addCreatureReady(player1, new RecklessWaif());
         Permanent unchosenWerewolf = addCreatureReady(player1, new RecklessWaif());
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         resolveTovolarUpkeepTrigger();
 
@@ -75,7 +76,7 @@ class TovolarDireOverlordTest extends BaseCardTest {
         addCreatureReady(player1, new SnarlingWolf());
         addCreatureReady(player1, new SnarlingWolf());
         Permanent werewolf = addCreatureReady(player1, new RecklessWaif());
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         resolveTovolarUpkeepTrigger();
         harness.handleMultiplePermanentsChosen(player1, List.of());
@@ -90,7 +91,7 @@ class TovolarDireOverlordTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         addCreatureReady(player1, new TovolarDireOverlord());
         addCreatureReady(player1, new SnarlingWolf());
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -180,7 +181,7 @@ class TovolarDireOverlordTest extends BaseCardTest {
         Permanent tovolar = addCreatureReady(player1, new TovolarDireOverlord());
         addCreatureReady(player1, new SnarlingWolf());
         Permanent thirdWolf = addCreatureReady(player1, new SnarlingWolf());
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
         advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
 
@@ -199,7 +200,7 @@ class TovolarDireOverlordTest extends BaseCardTest {
         addCreatureReady(player1, new SnarlingWolf());
         addCreatureReady(player1, new SnarlingWolf());
         gd.previousTurnActivePlayerId = player1.getId();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player2);
 
@@ -215,7 +216,7 @@ class TovolarDireOverlordTest extends BaseCardTest {
         Permanent first = addCreatureReady(player1, new RecklessWaif());
         Permanent second = addCreatureReady(player1, new RecklessWaif());
         Permanent opponent = addCreatureReady(player2, new RecklessWaif());
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         resolveTovolarUpkeepTrigger();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)

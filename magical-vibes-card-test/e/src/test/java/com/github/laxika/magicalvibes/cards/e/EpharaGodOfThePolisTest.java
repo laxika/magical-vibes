@@ -11,10 +11,10 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,9 +49,7 @@ class EpharaGodOfThePolisTest extends BaseCardTest {
         addEphara();
         Card drawn = new GrizzlyBears();
         harness.setLibrary(player1, List.of(drawn));
-        gd.permanentsEnteredBattlefieldLastTurn
-                .computeIfAbsent(player1.getId(), ignored -> new ArrayList<>())
-                .add(new GrizzlyBears());
+        LastTurnFixtures.entered(gd, player1.getId(), new GrizzlyBears());
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
@@ -74,9 +72,7 @@ class EpharaGodOfThePolisTest extends BaseCardTest {
     @DisplayName("Does not trigger when only Ephara entered last turn")
     void doesNotTriggerForItsOwnEntry() {
         Permanent ephara = addEphara();
-        gd.permanentsEnteredBattlefieldLastTurn
-                .computeIfAbsent(player1.getId(), ignored -> new ArrayList<>())
-                .add(ephara.getCard());
+        LastTurnFixtures.entered(gd, player1.getId(), ephara.getCard());
 
         advanceToUpkeep(player1);
 

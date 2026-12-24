@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,13 +54,13 @@ class HoundTamerTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent tamer = harness.enterBattlefieldAndReturn(player1, new HoundTamer());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(tamer.getCard()).isInstanceOf(UntamedPup.class);
 
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
         harness.performUntapStep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
@@ -114,7 +115,7 @@ class HoundTamerTest extends BaseCardTest {
         addAbilityMana();
         harness.activateAbility(player1, 0, null, tamer.getId());
         harness.passBothPriorities();
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         harness.performUntapStep(player2);
 
@@ -126,7 +127,7 @@ class HoundTamerTest extends BaseCardTest {
     void offTurnSpellsDoNotPreventNight() {
         Permanent tamer = harness.enterBattlefieldAndReturn(player1, new HoundTamer());
         gd.previousTurnActivePlayerId = player1.getId();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         harness.performUntapStep(player2);
 
@@ -139,8 +140,8 @@ class HoundTamerTest extends BaseCardTest {
         gd.dayNight = DayNight.NIGHT;
         Permanent pup = harness.enterBattlefieldAndReturn(player1, new HoundTamer());
         gd.previousTurnActivePlayerId = player1.getId();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceToUpkeep(player2);
 

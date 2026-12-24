@@ -310,7 +310,6 @@ public class CombatDamageTriggers {
             gameData.combatDamageToPlayersThisCombat
                     .computeIfAbsent(creature.getId(), k -> ConcurrentHashMap.newKeySet())
                     .add(defenderId);
-            gameData.playersDealtCombatDamageSinceTheirLastTurn.add(defenderId);
             gameData.recordDamageRecipientBySource(creature.getId(), defenderId);
 
             // CR 603.4 — only an ability's intervening "if" (and its event condition, CR 603.2) gates whether it

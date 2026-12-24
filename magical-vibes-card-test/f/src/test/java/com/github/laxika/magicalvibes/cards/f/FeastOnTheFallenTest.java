@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,7 @@ class FeastOnTheFallenTest extends BaseCardTest {
         harness.addToBattlefield(player2, new RuneclawBear());
         UUID opponentBearsId = harness.getPermanentId(player2, "Runeclaw Bear");
 
-        gd.lifeLostLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.lifeLost(gd, player2.getId(), 2);
         advanceToUpkeep(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -45,7 +46,7 @@ class FeastOnTheFallenTest extends BaseCardTest {
     void doesNotTriggerWhenControllerLostLife() {
         harness.addToBattlefield(player1, new FeastOnTheFallen());
         harness.addToBattlefield(player1, new RuneclawBear());
-        gd.lifeLostLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.lifeLost(gd, player1.getId(), 2);
         advanceToUpkeep(player1);
 
         Permanent bears = findPermanent(player1, "Runeclaw Bear");
@@ -57,7 +58,7 @@ class FeastOnTheFallenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FeastOnTheFallen());
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
         harness.addToBattlefield(player2, new RuneclawBear());
-        gd.lifeLostLastTurn.put(player2.getId(), 5);
+        LastTurnFixtures.lifeLost(gd, player2.getId(), 5);
         harness.setLife(player2, 25);
 
         advanceToUpkeep(player2);
@@ -87,7 +88,7 @@ class FeastOnTheFallenTest extends BaseCardTest {
     void doesNotPutAbilityOnStackWithoutControlledCreatures() {
         harness.addToBattlefield(player1, new FeastOnTheFallen());
         harness.addToBattlefield(player2, new RuneclawBear());
-        gd.lifeLostLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.lifeLost(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -100,7 +101,7 @@ class FeastOnTheFallenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FeastOnTheFallen());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
         Permanent other = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
-        gd.lifeLostLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.lifeLost(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, target.getId());

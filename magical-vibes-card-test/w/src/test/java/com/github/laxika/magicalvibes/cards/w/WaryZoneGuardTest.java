@@ -241,7 +241,7 @@ class WaryZoneGuardTest extends BaseCardTest {
     @DisplayName("Survival triggers in the second main phase after an additional combat")
     void survivalTriggersInTheSecondMainPhaseAfterAnAdditionalCombat() {
         Permanent guard = harness.enterBattlefieldAndReturn(player1, new WaryZoneGuard());
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
 
         advanceToPostcombatMain(player1);
         harness.passBothPriorities();

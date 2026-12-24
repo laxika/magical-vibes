@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -51,7 +52,7 @@ class ArboriaTest extends BaseCardTest {
         addCreatureReady(player1, new DurkwoodBoars());
         gd.activePlayerId = player2.getId();
         castEarlierThisTurn(gd, player2.getId(), new DurkwoodBoars());
-        gd.snapshotPlayerActionsForLastTurn(player2.getId());
+        LastTurnFixtures.endTurn(gd);
 
         declareAttackers(List.of(1));
     }
@@ -75,7 +76,7 @@ class ArboriaTest extends BaseCardTest {
         addCreatureReady(player1, new DurkwoodBoars());
         gd.activePlayerId = player2.getId();
         harness.enterBattlefieldAndReturn(player2, new DurkwoodBoars());
-        gd.snapshotPlayerActionsForLastTurn(player2.getId());
+        LastTurnFixtures.endTurn(gd);
 
         declareAttackers(List.of(1));
     }
@@ -91,7 +92,7 @@ class ArboriaTest extends BaseCardTest {
         token.setToken(true);
         gd.activePlayerId = player2.getId();
         harness.enterBattlefieldAndReturn(player2, token);
-        gd.snapshotPlayerActionsForLastTurn(player2.getId());
+        LastTurnFixtures.endTurn(gd);
 
         assertThatThrownBy(() -> declareAttackers(List.of(1)))
                 .isInstanceOf(IllegalStateException.class)
@@ -105,7 +106,7 @@ class ArboriaTest extends BaseCardTest {
         addCreatureReady(player1, new DurkwoodBoars());
         gd.activePlayerId = player1.getId();
         castEarlierThisTurn(gd, player2.getId(), new DurkwoodBoars());
-        gd.snapshotPlayerActionsForLastTurn(player2.getId());
+        LastTurnFixtures.endTurn(gd);
 
         assertThatThrownBy(() -> declareAttackers(List.of(1)))
                 .isInstanceOf(IllegalStateException.class)
@@ -120,7 +121,7 @@ class ArboriaTest extends BaseCardTest {
         gd.activePlayerId = player2.getId();
         Permanent entered = harness.enterBattlefieldAndReturn(player2, new DurkwoodBoars());
         gd.playerBattlefields.get(player2.getId()).remove(entered);
-        gd.snapshotPlayerActionsForLastTurn(player2.getId());
+        LastTurnFixtures.endTurn(gd);
 
         declareAttackers(List.of(1));
     }
@@ -142,8 +143,8 @@ class ArboriaTest extends BaseCardTest {
         addCreatureReady(player1, new DurkwoodBoars());
         harness.forceActivePlayer(player2);
         castEarlierThisTurn(gd, player2.getId(), new DurkwoodBoars());
-        gd.snapshotPlayerActionsForLastTurn(player2.getId());
-        gd.snapshotPlayerActionsForLastTurn(player2.getId());
+        LastTurnFixtures.endTurn(gd);
+        LastTurnFixtures.endTurn(gd);
 
         assertThatThrownBy(() -> declareAttackers(List.of(1)))
                 .isInstanceOf(IllegalStateException.class)
@@ -167,7 +168,7 @@ class ArboriaTest extends BaseCardTest {
         addCreatureReady(player1, new DurkwoodBoars());
         harness.forceActivePlayer(player1);
         harness.enterBattlefieldAndReturn(player2, new DurkwoodBoars());
-        gd.snapshotPlayerActionsForLastTurn(player2.getId());
+        LastTurnFixtures.endTurn(gd);
 
         assertThatThrownBy(() -> declareAttackers(List.of(1)))
                 .isInstanceOf(IllegalStateException.class)
@@ -200,7 +201,7 @@ class ArboriaTest extends BaseCardTest {
         addCreatureReady(player2, new EldraziDisplacer());
         activateDisplacerDuringPlayer2sTurn(player2, 0, flickered);
         assertThat(findPermanents(player1, "Durkwood Boars")).hasSize(2).doesNotContain(flickered);
-        gd.snapshotPlayerActionsForLastTurn(player2.getId());
+        LastTurnFixtures.endTurn(gd);
 
         declareAttackers(List.of(1));
 
@@ -216,7 +217,7 @@ class ArboriaTest extends BaseCardTest {
         Permanent flickered = addCreatureReady(player2, new DurkwoodBoars());
         activateDisplacerDuringPlayer2sTurn(player1, 2, flickered);
         assertThat(findPermanents(player2, "Durkwood Boars")).hasSize(1).doesNotContain(flickered);
-        gd.snapshotPlayerActionsForLastTurn(player2.getId());
+        LastTurnFixtures.endTurn(gd);
 
         assertThatThrownBy(() -> declareAttackers(List.of(1)))
                 .isInstanceOf(IllegalStateException.class)
@@ -310,7 +311,7 @@ class ArboriaTest extends BaseCardTest {
     }
 
     private void assertPlayer2CannotBeAttackedByPermanentAt(int attackerIndex) {
-        gd.snapshotPlayerActionsForLastTurn(player2.getId());
+        LastTurnFixtures.endTurn(gd);
 
         assertThatThrownBy(() -> declareAttackers(List.of(attackerIndex)))
                 .isInstanceOf(IllegalStateException.class)

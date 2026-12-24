@@ -521,7 +521,7 @@ public class AttackTriggers {
                     watcher.card(), "'s attack ability triggers.") && firstTimeForPlayer) {
                 gameData.keyedOncePerTurnTriggersFiredThisTurn
                         .computeIfAbsent(playerId, ignored -> ConcurrentHashMap.newKeySet())
-                        .add(FIRST_QUALIFYING_ATTACK_KEY + gameData.combatPhasesThisTurn);
+                        .add(FIRST_QUALIFYING_ATTACK_KEY + gameData.combatPhasesThisTurn());
             }
         }
     }
@@ -531,7 +531,7 @@ public class AttackTriggers {
      * every source that triggers off the same declaration sees the same phase and triggers.
      */
     private static boolean firstQualifyingAttackThisTurn(GameData gameData, UUID playerId) {
-        String current = FIRST_QUALIFYING_ATTACK_KEY + gameData.combatPhasesThisTurn;
+        String current = FIRST_QUALIFYING_ATTACK_KEY + gameData.combatPhasesThisTurn();
         return gameData.keyedOncePerTurnTriggersFiredThisTurn.getOrDefault(playerId, Set.of()).stream()
                 .filter(key -> key.startsWith(FIRST_QUALIFYING_ATTACK_KEY))
                 .allMatch(current::equals);

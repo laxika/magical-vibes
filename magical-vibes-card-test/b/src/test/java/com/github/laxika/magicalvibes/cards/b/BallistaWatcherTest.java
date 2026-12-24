@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -74,14 +75,14 @@ class BallistaWatcherTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent watcher = addCreatureReady(player1, new BallistaWatcher());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player2);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(watcher.isTransformed()).isTrue();
         assertThat(watcher.getCard()).isInstanceOf(BallistaWielder.class);
 
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
         harness.performUntapStep(player2);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
@@ -151,7 +152,7 @@ class BallistaWatcherTest extends BaseCardTest {
         gd.previousTurnActivePlayerId = player1.getId();
         gd.dayNight = DayNight.DAY;
         Permanent watcher = addCreatureReady(player1, new BallistaWatcher());
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         harness.performUntapStep(player2);
 
@@ -165,7 +166,7 @@ class BallistaWatcherTest extends BaseCardTest {
         gd.previousTurnActivePlayerId = player1.getId();
         gd.dayNight = DayNight.DAY;
         Permanent watcher = addCreatureReady(player1, new BallistaWatcher());
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         harness.performUntapStep(player2);
 
@@ -178,7 +179,7 @@ class BallistaWatcherTest extends BaseCardTest {
     void nightRemainsWhenPreviousActivePlayerCastOneSpell() {
         Permanent wielder = addTransformedWatcher(player1);
         gd.previousTurnActivePlayerId = player1.getId();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         harness.performUntapStep(player2);
 

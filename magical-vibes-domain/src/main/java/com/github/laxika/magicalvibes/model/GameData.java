@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
+import com.github.laxika.magicalvibes.model.rules.PastTurns;
+import com.github.laxika.magicalvibes.model.rules.StepHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
 import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
@@ -250,10 +252,6 @@ public class GameData {
     public UUID untapPhasingAppliedPlayerId;
     public int turnNumber;
 
-    /** Counts main phases that have begun during the current turn, whoever's they are ({@link #isSecondMainPhase}). */
-    public int mainPhasesBegunThisTurn;
-    /** How many of {@link #mainPhasesBegunThisTurn} each player took as the active player. */
-    public final Map<UUID, Integer> mainPhasesBegunByPlayerThisTurn = new ConcurrentHashMap<>();
     /** Greatest number of distinct spell or ability sources simultaneously on the stack this turn. */
     private int greatestStackSourceCountThisTurn;
     /** The extra turn in progress, {@code null} during a normal turn. */
@@ -315,17 +313,8 @@ public class GameData {
      * mana abilities (CR 601.2f, 601.2g), or null when none is in progress.
      */
     public CastCostDetermination castCostDetermination;
-    /** Snapshot of permanents that entered under each player's control during the immediately preceding turn. */
-    public final Map<UUID, List<Card>> permanentsEnteredBattlefieldLastTurn = new ConcurrentHashMap<>();
-    /**
-     * For each player, the cards of permanents that entered the battlefield since that player's most recent turn
-     * ended (the list is cleared when the player's turn ends, so extra turns and consecutive turns are handled).
-     */
-    public final Map<UUID, Set<UUID>> permanentsEnteredSincePlayerLastTurnEnded = new ConcurrentHashMap<>();
-    /** Players who cast a spell or put a nontoken permanent onto the battlefield during the active player's own turn. */
-    public final Set<UUID> playersWhoActedDuringTheirTurn = ConcurrentHashMap.newKeySet();
-    /** Players who took either Arboria action during their own most recently completed turn. */
-    public final Set<UUID> playersWhoActedDuringTheirLastTurn = ConcurrentHashMap.newKeySet();
+    /** The turns that have ended, for "last turn", "during their last turn" and "since your last turn". */
+    public PastTurns pastTurns = PastTurns.NONE;
     /** Players who have received the city's blessing for the rest of the game. */
     public final Set<UUID> playersWithCityBlessing = ConcurrentHashMap.newKeySet();
     /** Creature types each player has written on their buddy list for the rest of this game. */
@@ -401,10 +390,6 @@ public class GameData {
     public final Set<UUID> oncePerTurnGraveyardLandPermissionsUsedThisTurn = ConcurrentHashMap.newKeySet();
     /** Permanents whose once-per-your-turn spell-from-graveyard permission has been used this turn. */
     public final Set<UUID> oncePerTurnGraveyardSpellPermissionsUsedThisTurn = ConcurrentHashMap.newKeySet();
-    /** Snapshot of per-player spell counts from the previous turn. Used by werewolf transform triggers. */
-    public final Map<UUID, Integer> spellsCastLastTurn = new ConcurrentHashMap<>();
-    /** Snapshot of the actual spells cast during the previous turn for filtered history queries. */
-    public final Map<UUID, List<SpellEvent.Cast>> spellsCastLastTurnCasts = new ConcurrentHashMap<>();
     /** The game's current day/night designation. */
     public DayNight dayNight = DayNight.NEITHER;
     /** The player who currently is the monarch, or {@code null} when no player is monarch. */
@@ -1183,8 +1168,6 @@ public class GameData {
      *  from another player's sideboard), mapped to their current owner. A frozen {@link Card} keeps its stamped owner, so this record overrides
      *  it; read it through {@link #ownerOf(Card)}. */
     public final Map<UUID, UUID> cardOwnerOverrides = new ConcurrentHashMap<>();
-    /** Number of end steps that have begun during the current turn. */
-    public int endStepsThisTurn;
     public boolean endTurnRequested;
     /** Set while a resolving Do-Over spell is replacing the current turn state. */
     public boolean restartTurnRequested;
@@ -1239,11 +1222,6 @@ public class GameData {
     public final UpcomingPhases upcomingPhases = new UpcomingPhases();
     /** Original active player while an additional combat is being conducted for another controller. */
     public UUID additionalCombatReturnActivePlayerId;
-    /** How many combat phases have begun this turn, whoever's they are: the running number by which effects wait for
-     *  one of them. Reset at the start of each turn. "First combat phase" is {@link #isFirstCombatPhase}. */
-    public int combatPhasesThisTurn;
-    /** How many of {@link #combatPhasesThisTurn} each player took as the active player. */
-    public final Map<UUID, Integer> combatPhasesByPlayerThisTurn = new ConcurrentHashMap<>();
     /**
      * The furthest step each player's own combat phases have reached this turn, a skipped one counting as passed; no
      * entry before a player's first combat phase. Read by {@link #isBeforeFirstCombats}.
@@ -1287,33 +1265,21 @@ public class GameData {
         return upcomingPhases.currentPlayerId(activePlayerId);
     }
 
-    /** Counts the combat phase that begins now. */
-    public void countCombatPhase() {
-        combatPhasesThisTurn++;
-        combatPhasesByPlayerThisTurn.merge(phasePlayerId(), 1, Integer::sum);
-    }
-
-    /** Counts the main phase that begins now. */
-    public void countMainPhase() {
-        mainPhasesBegunThisTurn++;
-        mainPhasesBegunByPlayerThisTurn.merge(phasePlayerId(), 1, Integer::sum);
+    /**
+     * How many combat phases have begun this turn, whoever's they are: the running number by which effects wait for one
+     * of them. "First combat phase" is {@link #isFirstCombatPhase}.
+     */
+    public int combatPhasesThisTurn() {
+        return StepHistory.count(wholeTurnHistory(), StepTrigger.Moment.BEGINNING_OF_COMBAT);
     }
 
     /** Whether the latest combat phase of the player whose turn it is was the first one of that turn. */
     public boolean isFirstCombatPhase() {
-        return ownPhases(combatPhasesThisTurn, combatPhasesByPlayerThisTurn) == 1;
+        return ownCombatPhases() == 1;
     }
 
-    /** Whether the latest main phase of the player whose turn it is was the second one of that turn. */
-    public boolean isSecondMainPhase() {
-        return ownPhases(mainPhasesBegunThisTurn, mainPhasesBegunByPlayerThisTurn) == 2;
-    }
-
-    /** {@code begun} phases without those the players other than the one whose phase this is took. */
-    private int ownPhases(int begun, Map<UUID, Integer> begunByPlayer) {
-        UUID playerId = phasePlayerId();
-        return begun - begunByPlayer.entrySet().stream().filter(entry -> !entry.getKey().equals(playerId))
-                .mapToInt(Map.Entry::getValue).sum();
+    private int ownCombatPhases() {
+        return StepHistory.count(turnHistory(), StepTrigger.Moment.BEGINNING_OF_COMBAT, phasePlayerId());
     }
 
     /**
@@ -1324,7 +1290,7 @@ public class GameData {
     public boolean isBeforeFirstCombats(TurnStep step) {
         TurnStep reached = furthestCombatStepThisTurn.get(phasePlayerId());
         return currentStep.ordinal() < step.ordinal()
-                && ownPhases(combatPhasesThisTurn, combatPhasesByPlayerThisTurn) <= 1
+                && ownCombatPhases() <= 1
                 && (reached == null || reached.ordinal() < step.ordinal());
     }
 
@@ -2597,9 +2563,6 @@ public class GameData {
      *  gain permission to play that card for as long as it remains exiled (e.g. Fiend of the Shadows). Null when
      *  the exiling effect does not grant play permission to a controller. */
 
-    /** Tracks how many cards each player drew during the immediately preceding turn. */
-    public final Map<UUID, Integer> cardsDrawnLastTurn = new ConcurrentHashMap<>();
-
     /**
      * The replacement effects that had already applied to the event each card's latest draw was part of, by card id. A
      * replaced draw never happens (CR 614.6), so a card drawn by its modified event is not "that card" of the
@@ -2656,20 +2619,11 @@ public class GameData {
      *  onto the spell's stack entry when a kicker discard is what it paid for. */
     public final Map<UUID, Card> pendingDiscardedCostCards = new ConcurrentHashMap<>();
 
-    /** Tracks how much life each player lost during the immediately preceding turn. */
-    public final Map<UUID, Integer> lifeLostLastTurn = new ConcurrentHashMap<>();
-
     /** Tracks which players were dealt combat damage by a creature with each name this game. */
     public final Map<String, Set<UUID>> combatDamageToPlayersByCreatureNameThisGame =
             new ConcurrentHashMap<>();
     /** Tracks which players each permanent dealt combat damage to during the current combat. */
     public final Map<UUID, Set<UUID>> combatDamageToPlayersThisCombat = new ConcurrentHashMap<>();
-    public final Set<UUID> playersDealtCombatDamageSinceTheirLastTurn = ConcurrentHashMap.newKeySet();
-    public final Set<UUID> playersDealtCombatDamageLastTurn = ConcurrentHashMap.newKeySet();
-
-    /** Names of permanents that dealt damage to each player during the immediately preceding turn. */
-    public final Map<UUID, Set<String>> permanentDamageSourceNamesToPlayersLastTurn =
-            new ConcurrentHashMap<>();
 
     /** Players directly attacked during the current combat's attacker declaration. */
     public final Set<UUID> playersAttackedThisCombat = ConcurrentHashMap.newKeySet();
@@ -2677,25 +2631,6 @@ public class GameData {
             new TargetOpponentsDiscardThenDrawState();
     /** Whether the engine is processing an inserted beginning phase's untap step. */
     public boolean additionalBeginningPhaseUntapInProgress;
-
-    /** Tracks which players directly attacked each player during their most recent turn. */
-    public final Map<UUID, Set<UUID>> playersWhoAttackedPlayersLastTurn = new ConcurrentHashMap<>();
-
-    /**
-     * Snapshots one player's direct player attacks for that player's next "last turn" lookup, from the turn's attacks
-     * ({@link com.github.laxika.magicalvibes.model.rules.AttackHistory}).
-     */
-    public void snapshotPlayerAttacksForLastTurn(UUID attackingPlayerId) {
-        if (attackingPlayerId == null) return;
-        playersWhoAttackedPlayersLastTurn.values().forEach(attackingPlayers ->
-                attackingPlayers.remove(attackingPlayerId));
-        com.github.laxika.magicalvibes.model.rules.AttackHistory.attacksBy(wholeTurnHistory(), attackingPlayerId)
-                .filter(com.github.laxika.magicalvibes.model.rules.AttackHistory.Attack::attackedPlayer)
-                .forEach(attack -> playersWhoAttackedPlayersLastTurn
-                        .computeIfAbsent(attack.targetId(), ignored -> ConcurrentHashMap.newKeySet())
-                        .add(attackingPlayerId));
-        playersWhoAttackedPlayersLastTurn.entrySet().removeIf(entry -> entry.getValue().isEmpty());
-    }
 
     /** Tracks source objects that have dealt damage at least once. */
     public final Set<UUID> permanentsThatHaveDealtDamage = ConcurrentHashMap.newKeySet();
@@ -2715,9 +2650,6 @@ public class GameData {
                 .computeIfAbsent(sourcePermanentId, ignored -> ConcurrentHashMap.newKeySet())
                 .add(recipientId);
     }
-
-    /** Tracks how much noncombat damage each player was dealt during the immediately preceding turn. */
-    public final Map<UUID, Integer> noncombatDamageDealtToPlayersLastTurn = new ConcurrentHashMap<>();
 
     /** Records that a creature with {@code creatureName} dealt combat damage to a player this game. */
     public void recordCombatDamageByCreatureNameToPlayer(String creatureName, UUID playerId) {
@@ -3834,7 +3766,7 @@ public class GameData {
         List<UpcomingPhase> before = upcomingPhases.combats();
         change.accept(player);
         List<UpcomingPhase> after = upcomingPhases.combats();
-        int begun = combatPhasesThisTurn;
+        int begun = combatPhasesThisTurn();
         for (int i = 0; i < before.size(); i++) {
             if (!after.contains(before.get(i))) {
                 dropWhatWaitsForCombatPhase(begun + 1 + i);
@@ -3856,7 +3788,7 @@ public class GameData {
 
     /** Gives what waits for a combat phase of this turn that is still to come the number {@code renumber} gives it. */
     private void renumberLaterCombatPhases(java.util.function.IntUnaryOperator renumber) {
-        int begun = combatPhasesThisTurn;
+        int begun = combatPhasesThisTurn();
         synchronized (temporaryGlobalTriggeredAbilities) {
             temporaryGlobalTriggeredAbilities.replaceAll(delayed -> delayed.referents().combatPhase() > begun
                     ? delayed.withReferents(delayed.referents()
@@ -3871,7 +3803,7 @@ public class GameData {
 
     private boolean waitsForLaterCombatPhase(Duration duration) {
         return duration.start() == Duration.Start.COMBAT_PHASE_OF_THIS_TURN
-                && duration.combatPhase() > combatPhasesThisTurn;
+                && duration.combatPhase() > combatPhasesThisTurn();
     }
 
     /**
@@ -3879,7 +3811,7 @@ public class GameData {
      * one moves along, as {@link #combatPhasesThisTurn} counts only the combat phases that begin.
      */
     public void skipNextCombatPhase() {
-        dropWhatWaitsForCombatPhase(combatPhasesThisTurn + 1);
+        dropWhatWaitsForCombatPhase(combatPhasesThisTurn() + 1);
         renumberLaterCombatPhases(number -> number - 1);
     }
 
@@ -6387,7 +6319,6 @@ public class GameData {
      * Records a spell cast by the given player this turn.
      */
     public void recordSpellCast(UUID playerId, Card card) {
-        recordPlayerActionDuringOwnTurn(playerId);
         spellNameCastCountsThisGame.computeIfAbsent(playerId, k -> new ConcurrentHashMap<>())
                 .merge(card.hasAllCardNames() ? CardNames.EVERY : card.getName(), 1, Integer::sum);
         if (stack.stream().anyMatch(entry -> entry.getCard() != null
@@ -6519,27 +6450,6 @@ public class GameData {
     /** Whether a spell was cast for its warp cost this turn (CR 702.185a). */
     public boolean spellWarpedThisTurn() {
         return CastHistory.spellWarped(turnHistory());
-    }
-
-    public void recordNontokenPermanentPutOntoBattlefield(UUID playerId, Card card) {
-        if (card != null && !card.isToken()) {
-            recordPlayerActionDuringOwnTurn(playerId);
-        }
-    }
-
-    private void recordPlayerActionDuringOwnTurn(UUID playerId) {
-        if (playerId != null && playerId.equals(activePlayerId)) {
-            playersWhoActedDuringTheirTurn.add(playerId);
-        }
-    }
-
-    public void snapshotPlayerActionsForLastTurn(UUID playerId) {
-        if (playerId == null) return;
-        if (playersWhoActedDuringTheirTurn.remove(playerId)) {
-            playersWhoActedDuringTheirLastTurn.add(playerId);
-        } else {
-            playersWhoActedDuringTheirLastTurn.remove(playerId);
-        }
     }
 
     /**
@@ -7392,11 +7302,6 @@ public class GameData {
         return recorded != null ? recorded : manaValueOf(spell);
     }
 
-    /** The casts of the spells the given player cast during the previous turn, in cast order. */
-    public List<SpellEvent.Cast> getCastsLastTurn(UUID playerId) {
-        return Collections.unmodifiableList(spellsCastLastTurnCasts.getOrDefault(playerId, List.of()));
-    }
-
     /** Whether {@code playerId} cast a spell this turn that targeted a creature as it became cast. */
     public boolean hasSpellCastTargetingCreatureThisTurn(UUID playerId) {
         return CastHistory.castTargetingCreature(turnHistory(), playerId);
@@ -7449,33 +7354,16 @@ public class GameData {
     }
 
     /**
-     * Keeps the spells each player cast this turn as last turn's ({@link #spellsCastLastTurn},
-     * {@link #spellsCastLastTurnCasts}). The turn-progression code calls it before {@link #beginTurnRecords} clears them.
-     */
-    public void recordSpellCastsAsLastTurn() {
-        spellsCastLastTurn.clear();
-        spellsCastLastTurnCasts.clear();
-        TurnHistory history = wholeTurnHistory();
-        CastHistory.casts(history).map(SpellEvent.Cast::castingPlayerId).distinct().forEach(id -> {
-            List<SpellEvent.Cast> casts = CastHistory.castsBy(history, id).toList();
-            spellsCastLastTurn.put(id, casts.size());
-            spellsCastLastTurnCasts.put(id, new ArrayList<>(casts));
-        });
-    }
-
-    /**
      * Starts a new turn's records: clears every "this turn" store that the turn's start resets, the per-turn status of
      * each permanent, and the turn history ({@link #turnHistory()}), whose serial it bumps so that a rules event batch
-     * closed before now is not drained into the new turn. The stores of "last turn" are kept by the caller before this
-     * runs; the ones the cleanup step clears are not touched ({@link #clearCleanupStepRecords}).
+     * closed before now is not drained into the new turn. The caller keeps the turn that ended ({@link #recordTurnEnded})
+     * before this runs; the stores the cleanup step clears are not touched ({@link #clearCleanupStepRecords}).
      *
      * <p>Called as each turn begins and as a game's first turn begins, a game Karn Liberated restarted included
      * (CR 728.1: the restarted game is a new game, see {@link #beginGameRecords}).
      */
     public void beginTurnRecords() {
         creaturesAbleToAttackAtDeclareAttackersThisTurn.clear();
-        mainPhasesBegunThisTurn = 0;
-        mainPhasesBegunByPlayerThisTurn.clear();
         playersWhoWereWayBehindThisTurn.clear();
         additionalLandsThisTurn.clear();
         landDropsPaidThisTurn.clear();
@@ -7507,12 +7395,9 @@ public class GameData {
         upcomingPhases.clear();
         additionalCombatReturnActivePlayerId = null;
         additionalBeginningPhaseUntapInProgress = false;
-        combatPhasesThisTurn = 0;
-        combatPhasesByPlayerThisTurn.clear();
         furthestCombatStepThisTurn.clear();
         declareBlockersStepThisCombat = false;
         clearDeclarationMana();
-        endStepsThisTurn = 0;
         cleanupDiscardPending = false;
         cleanupStepGivesPriority = false;
         paidSearchTaxPermanentIds.clear();
@@ -7551,22 +7436,11 @@ public class GameData {
 
     /**
      * Starts the records of a new game's first turn: nothing of an earlier game is "this turn" or "last turn"
-     * (CR 728.1: a game Karn Liberated restarts ends, and a new game starts). Clears the "last turn" and "since their
-     * last turn" stores and the cleanup step's stores, then {@link #beginTurnRecords}.
+     * (CR 728.1: a game Karn Liberated restarts ends, and a new game starts). Forgets the turns that ended and
+     * clears the cleanup step's stores, then {@link #beginTurnRecords}.
      */
     public void beginGameRecords() {
-        permanentsEnteredBattlefieldLastTurn.clear();
-        permanentsEnteredSincePlayerLastTurnEnded.clear();
-        playersWhoActedDuringTheirLastTurn.clear();
-        spellsCastLastTurn.clear();
-        spellsCastLastTurnCasts.clear();
-        cardsDrawnLastTurn.clear();
-        lifeLostLastTurn.clear();
-        playersDealtCombatDamageSinceTheirLastTurn.clear();
-        playersDealtCombatDamageLastTurn.clear();
-        permanentDamageSourceNamesToPlayersLastTurn.clear();
-        playersWhoAttackedPlayersLastTurn.clear();
-        noncombatDamageDealtToPlayersLastTurn.clear();
+        pastTurns = PastTurns.NONE;
         timeVaultsDeclinedThisTurnStart.clear();
         clearCleanupStepRecords();
         beginTurnRecords();
@@ -7625,7 +7499,7 @@ public class GameData {
     /**
      * Ends the part of the turn history recorded while {@code activePlayerId} was active: their cleanup step under
      * sequential phases, where each player's "this turn" records last until their own cleanup step. The ended part
-     * still belongs to the turn: {@link #wholeTurnHistory()} keeps it for the "last turn" records the turn's end takes.
+     * still belongs to the turn: {@link #wholeTurnHistory()} keeps it for the turn's end ({@link #recordTurnEnded}).
      */
     public void endTurnHistoryOf(UUID activePlayerId) {
         wholeTurnHistoryAtPartEnd = wholeTurnHistory(turnHistory);
@@ -7635,11 +7509,17 @@ public class GameData {
 
     /**
      * Everything that happened this turn, oldest first: {@link #turnHistory()} with, under sequential phases, the
-     * parts of the turn ended at each player's cleanup step ({@link #endTurnHistoryOf}). For the "last turn" records
-     * taken as the turn ends, which cover the whole turn. A view for one query; never keep it.
+     * parts of the turn ended at each player's cleanup step ({@link #endTurnHistoryOf}), for what covers the whole
+     * turn. A view for one query; never keep it.
      */
     public TurnHistory wholeTurnHistory() {
         return wholeTurnHistory(turnHistory());
+    }
+
+    /** Keeps the current turn, which ends now, as the latest of the {@link #pastTurns}. */
+    public void recordTurnEnded() {
+        pastTurns = pastTurns.withEnded(
+                new PastTurns.PastTurn(playersActiveThisTurn(), wholeTurnHistory().settled()), orderedPlayerIds);
     }
 
     /**

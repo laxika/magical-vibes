@@ -70,9 +70,4 @@ public final class LifeHistory {
     public static int lifeLost(TurnHistory history, UUID playerId) {
         return playerId == null ? 0 : history.fold(LOST_BY_PLAYER).getOrDefault(playerId, 0);
     }
-
-    /** How much life each player who lost life lost, by player. */
-    public static Map<UUID, Integer> lifeLostByPlayer(TurnHistory history) {
-        return Map.copyOf(history.fold(LOST_BY_PLAYER));
-    }
 }

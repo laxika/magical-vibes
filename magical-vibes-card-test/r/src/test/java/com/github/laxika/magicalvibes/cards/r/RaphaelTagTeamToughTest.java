@@ -27,7 +27,7 @@ class RaphaelTagTeamToughTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
         Permanent tappedCreature = addCreatureReady(player1, new GrizzlyBears());
         tappedCreature.tap();
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
 
         declareAttackers(List.of(0, 1));
         resolveCombat();
@@ -37,7 +37,7 @@ class RaphaelTagTeamToughTest extends BaseCardTest {
         assertThat(raphael.isTapped()).isFalse();
         assertThat(bear.isTapped()).isFalse();
         assertThat(tappedCreature.isTapped()).isTrue();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
     }
 
@@ -45,7 +45,7 @@ class RaphaelTagTeamToughTest extends BaseCardTest {
     @DisplayName("Combat-damage ability triggers only once each turn")
     void combatDamageAbilityTriggersOnlyOnceEachTurn() {
         Permanent raphael = addCreatureReady(player1, new RaphaelTagTeamTough());
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
 
         declareAttackers(List.of(0));
         resolveCombat();
@@ -57,7 +57,7 @@ class RaphaelTagTeamToughTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(raphael.isTapped()).isTrue();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -66,7 +66,7 @@ class RaphaelTagTeamToughTest extends BaseCardTest {
         Permanent raphael = addCreatureReady(player1, new RaphaelTagTeamTough());
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
         raphael.tap();
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
 
         declareAttackers(List.of(1));
         resolveCombat();
@@ -75,7 +75,7 @@ class RaphaelTagTeamToughTest extends BaseCardTest {
         assertThat(raphael.isTapped()).isTrue();
         assertThat(bear.isTapped()).isTrue();
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
     }
 
     @Test
@@ -98,7 +98,7 @@ class RaphaelTagTeamToughTest extends BaseCardTest {
         Permanent raphael = addCreatureReady(player1, new RaphaelTagTeamTough());
         addCreatureReady(player2, new GrizzlyBears());
         addCreatureReady(player2, new GrizzlyBears());
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
 
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(
@@ -108,7 +108,7 @@ class RaphaelTagTeamToughTest extends BaseCardTest {
 
         assertThat(raphael.isTapped()).isTrue();
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
     }
 
     @Test
@@ -116,7 +116,7 @@ class RaphaelTagTeamToughTest extends BaseCardTest {
     void regainingAbilityAfterFirstDamageDoesNotTriggerOnLaterDamage() {
         Permanent raphael = addCreatureReady(player1, new RaphaelTagTeamTough());
         FloatingContinuousEffect loss = PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, raphael);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         int initialLife = gd.playerLifeTotals.get(player2.getId());
 
         declareAttackers(List.of(0));
@@ -128,7 +128,7 @@ class RaphaelTagTeamToughTest extends BaseCardTest {
 
         gd.endFloatingEffect(loss);
         raphael.untap();
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
         declareAttackers(List.of(0));
         resolveCombat();
 

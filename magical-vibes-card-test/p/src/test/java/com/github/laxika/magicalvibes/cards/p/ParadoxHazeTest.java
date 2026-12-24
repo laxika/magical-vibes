@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.a.ArmageddonClock;
 import com.github.laxika.magicalvibes.cards.e.EonHub;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.SphinxOfTheSecondSun;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ParadoxHaze.class, ArmageddonClock.class, EonHub.class, GrizzlyBears.class})
+@CardUsed({ParadoxHaze.class, ArmageddonClock.class, EonHub.class, SphinxOfTheSecondSun.class, GrizzlyBears.class})
 class ParadoxHazeTest extends BaseCardTest {
 
     @Test
@@ -103,6 +105,23 @@ class ParadoxHazeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An additional upkeep is the first upkeep of a turn whose own upkeep step was skipped")
+    void triggersInAnAdditionalUpkeepWhenTheTurnsOwnWasSkipped() {
+        Permanent eonHub = harness.addToBattlefieldAndReturn(player1, new EonHub());
+        harness.addToBattlefield(player2, new SphinxOfTheSecondSun());
+        Permanent clock = placeClock(player2);
+        placeHazeOnPlayer(player1, player2);
+        harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+
+        harness.forceActivePlayer(player1);
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+        gd.playerBattlefields.get(player1.getId()).remove(eonHub);
+        harness.passUntilWithNoAttackers(player2, TurnStep.END_STEP);
+
+        assertThat(clock.getCounterCount(CounterType.DOOM)).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Paradox Haze does not trigger at the beginning of the additional upkeep")
     void doesNotTriggerDuringAdditionalUpkeep() {
         placeHazeOnPlayer(player1, player2);
@@ -124,6 +143,7 @@ class ParadoxHazeTest extends BaseCardTest {
     void removingHazeDoesNotPreventAdditionalUpkeep() {
         Permanent clock = placeClock(player1);
         Permanent haze = placeHazeOnPlayer(player1, player1);
+        LastTurnFixtures.endTurn(gd);
         advanceToUpkeep(player1);
         gd.playerBattlefields.get(player1.getId()).remove(haze);
 

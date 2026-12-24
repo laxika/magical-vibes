@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -50,7 +51,7 @@ class SageOfAncientLoreTest extends BaseCardTest {
     void transformsToWerewolfWhenNoSpellsWereCast() {
         Permanent sage = addCreatureReady(player1, new SageOfAncientLore());
         harness.setHand(player1, List.of(new Forest()));
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
@@ -63,7 +64,7 @@ class SageOfAncientLoreTest extends BaseCardTest {
     void backFaceUsesTotalHandSize() {
         Permanent sage = addCreatureReady(player1, new SageOfAncientLore());
         harness.setHand(player1, List.of(new Forest()));
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
@@ -79,13 +80,13 @@ class SageOfAncientLoreTest extends BaseCardTest {
     void transformsBackWhenTwoSpellsWereCast() {
         Permanent sage = addCreatureReady(player1, new SageOfAncientLore());
         harness.setHand(player1, List.of(new Forest()));
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(sage.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         advanceToUpkeep(player2);
         harness.passBothPriorities();
 
@@ -116,8 +117,8 @@ class SageOfAncientLoreTest extends BaseCardTest {
     void doesNotTriggerWhenOpponentCastOneSpellLastTurn() {
         Permanent sage = addCreatureReady(player1, new SageOfAncientLore());
         harness.setHand(player1, List.of(new Forest()));
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -130,7 +131,7 @@ class SageOfAncientLoreTest extends BaseCardTest {
         Permanent sage = addCreatureReady(player1, new SageOfAncientLore());
         harness.setHand(player1, List.of(new Forest()));
         harness.setLibrary(player1, List.of(new Forest()));
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
@@ -145,13 +146,13 @@ class SageOfAncientLoreTest extends BaseCardTest {
     void oneSpellPerPlayerDoesNotTransformBack() {
         Permanent sage = addCreatureReady(player1, new SageOfAncientLore());
         harness.setHand(player1, List.of(new Forest()));
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(sage.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
         advanceToUpkeep(player2);
 
         assertThat(gd.stack).isEmpty();
@@ -181,7 +182,7 @@ class SageOfAncientLoreTest extends BaseCardTest {
         Permanent sage = addCreatureReady(player1, new SageOfAncientLore());
         harness.setHand(player1, List.of(new Forest()));
         harness.setHand(player2, List.of(new Forest(), new Forest()));
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
@@ -204,7 +205,7 @@ class SageOfAncientLoreTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest(), new Forest(), new Forest()));
         harness.setHand(player2, List.of(new Forest()));
         harness.setLife(player2, 20);
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         Permanent blocker = addCreatureReady(player2, new SageOfAncientLore());

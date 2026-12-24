@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class MayorOfAvabruckTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MayorOfAvabruck());
         Permanent mayor = findPermanent(player1, "Mayor of Avabruck");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player1);
         resolveAllTriggers();
@@ -40,7 +41,7 @@ class MayorOfAvabruckTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MayorOfAvabruck());
         Permanent mayor = findPermanent(player1, "Mayor of Avabruck");
 
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -55,14 +56,14 @@ class MayorOfAvabruckTest extends BaseCardTest {
         Permanent mayor = findPermanent(player1, "Mayor of Avabruck");
 
         // Transform to Howlpack Alpha first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(mayor.isTransformed()).isTrue();
 
         // Now simulate that a player cast 2+ spells last turn
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
@@ -80,15 +81,15 @@ class MayorOfAvabruckTest extends BaseCardTest {
         Permanent mayor = findPermanent(player1, "Mayor of Avabruck");
 
         // Transform to Howlpack Alpha first
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(mayor.isTransformed()).isTrue();
 
         // Only 1 spell cast last turn by each player
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player2);
 
@@ -102,7 +103,7 @@ class MayorOfAvabruckTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MayorOfAvabruck());
         Permanent mayor = findPermanent(player1, "Mayor of Avabruck");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player2);
         resolveAllTriggers();
@@ -163,7 +164,7 @@ class MayorOfAvabruckTest extends BaseCardTest {
         Permanent mayor = findPermanent(player1, "Mayor of Avabruck");
 
         // Transform to Howlpack Alpha
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(mayor.isTransformed()).isTrue();
@@ -184,7 +185,7 @@ class MayorOfAvabruckTest extends BaseCardTest {
         Permanent mayor = findPermanent(player1, "Mayor of Avabruck");
 
         // Transform to Howlpack Alpha
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(mayor.isTransformed()).isTrue();
@@ -201,7 +202,7 @@ class MayorOfAvabruckTest extends BaseCardTest {
         Permanent mayor = findPermanent(player1, "Mayor of Avabruck");
 
         // Transform to Howlpack Alpha
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(mayor.isTransformed()).isTrue();
@@ -227,7 +228,7 @@ class MayorOfAvabruckTest extends BaseCardTest {
         Permanent mayor = findPermanent(player1, "Mayor of Avabruck");
 
         // Transform to Howlpack Alpha
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         resolveAllTriggers();
         assertThat(mayor.isTransformed()).isTrue();
@@ -247,7 +248,7 @@ class MayorOfAvabruckTest extends BaseCardTest {
     void opponentSpellPreventsTransform() {
         harness.addToBattlefield(player1, new MayorOfAvabruck());
         Permanent mayor = findPermanent(player1, "Mayor of Avabruck");
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -264,7 +265,7 @@ class MayorOfAvabruckTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(mayor.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player2);
 
         assertThat(gd.stack).isEmpty();
@@ -280,7 +281,7 @@ class MayorOfAvabruckTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(mayor.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
         advanceToUpkeep(player1);
         resolveAllTriggers();
 
@@ -306,7 +307,7 @@ class MayorOfAvabruckTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, wolf)).isEqualTo(3);
 
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         advanceToUpkeep(player2);
         resolveAllTriggers();
 
@@ -362,7 +363,7 @@ class MayorOfAvabruckTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, wolf)).isEqualTo(3);
 
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         advanceToUpkeep(player2);
         resolveAllTriggers();
 

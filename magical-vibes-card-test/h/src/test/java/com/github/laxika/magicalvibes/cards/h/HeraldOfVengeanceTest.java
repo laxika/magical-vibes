@@ -6,10 +6,10 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -22,8 +22,7 @@ class HeraldOfVengeanceTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new FountainOfYouth());
-        gd.permanentDamageSourceNamesToPlayersLastTurn.put(
-                player1.getId(), Set.of("Grizzly Bears"));
+        LastTurnFixtures.damageBy(gd, new Permanent(new GrizzlyBears()), player2.getId(), player1.getId());
 
         harness.setHand(player1, List.of(new HeraldOfVengeance()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);

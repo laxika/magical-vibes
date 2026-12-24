@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -104,7 +105,7 @@ class AngusMackenzieTest extends BaseCardTest {
     void cannotActivateInAdditionalCombat() {
         addCreatureReady(player1, new AngusMackenzie());
         addAngusActivationMana(player1);
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))

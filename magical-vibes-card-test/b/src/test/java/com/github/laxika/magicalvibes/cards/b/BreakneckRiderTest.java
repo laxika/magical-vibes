@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,7 @@ class BreakneckRiderTest extends BaseCardTest {
     @DisplayName("Transforms into Neck Breaker when no spells were cast last turn")
     void transformsWhenNoSpellsCastLastTurn() {
         Permanent rider = harness.addToBattlefieldAndReturn(player1, new BreakneckRider());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
@@ -35,7 +36,7 @@ class BreakneckRiderTest extends BaseCardTest {
     @DisplayName("Does not transform when a spell was cast last turn")
     void doesNotTransformWhenSpellCastLastTurn() {
         Permanent rider = harness.addToBattlefieldAndReturn(player1, new BreakneckRider());
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -46,8 +47,8 @@ class BreakneckRiderTest extends BaseCardTest {
     @DisplayName("Neck Breaker transforms back when a player cast two or more spells last turn")
     void transformsBackWhenTwoOrMoreSpellsWereCastLastTurn() {
         Permanent rider = addRiderTransformed();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
@@ -89,7 +90,7 @@ class BreakneckRiderTest extends BaseCardTest {
     @DisplayName("Transforms during the opponent's upkeep when no spells were cast")
     void transformsDuringOpponentsUpkeep() {
         Permanent rider = harness.addToBattlefieldAndReturn(player1, new BreakneckRider());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
@@ -101,8 +102,8 @@ class BreakneckRiderTest extends BaseCardTest {
     @DisplayName("An opponent's spell prevents the front face's upkeep trigger")
     void opponentSpellPreventsTransformation() {
         Permanent rider = harness.addToBattlefieldAndReturn(player1, new BreakneckRider());
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -114,9 +115,9 @@ class BreakneckRiderTest extends BaseCardTest {
     @DisplayName("One spell by each player does not transform Neck Breaker back")
     void oneSpellPerPlayerDoesNotTransformBack() {
         Permanent rider = addRiderTransformed();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
 
@@ -128,7 +129,7 @@ class BreakneckRiderTest extends BaseCardTest {
     @DisplayName("No spells last turn leaves Neck Breaker on its back face")
     void noSpellsDoesNotTransformBack() {
         Permanent rider = addRiderTransformed();
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         advanceToUpkeep(player2);
 
@@ -140,8 +141,8 @@ class BreakneckRiderTest extends BaseCardTest {
     @DisplayName("The controller casting two spells also transforms Neck Breaker back")
     void controllerCastingTwoSpellsTransformsBack() {
         Permanent rider = addRiderTransformed();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
@@ -181,7 +182,7 @@ class BreakneckRiderTest extends BaseCardTest {
 
     private Permanent addRiderTransformed() {
         Permanent rider = harness.addToBattlefieldAndReturn(player1, new BreakneckRider());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         return rider;

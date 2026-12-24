@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -76,7 +77,7 @@ class LambholtRaconteurTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent raconteur = harness.addToBattlefieldAndReturn(player1, new LambholtRaconteur());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToNextTurn(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);

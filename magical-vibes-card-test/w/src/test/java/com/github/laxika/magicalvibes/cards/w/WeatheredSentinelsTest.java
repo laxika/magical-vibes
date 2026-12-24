@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -11,9 +12,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -34,7 +33,7 @@ class WeatheredSentinelsTest extends BaseCardTest {
     @DisplayName("Can attack a player who attacked its controller during that player's last turn")
     void attacksQualifyingPlayerAndGetsAttackTriggerBonus() {
         Permanent sentinels = addCreatureReady(player1, new WeatheredSentinels());
-        gd.playersWhoAttackedPlayersLastTurn.put(player1.getId(), new HashSet<>(Set.of(player2.getId())));
+        LastTurnFixtures.attacked(gd, player2.getId(), player1.getId());
 
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId())).contains(0);
@@ -52,7 +51,7 @@ class WeatheredSentinelsTest extends BaseCardTest {
     @DisplayName("The attack bonus wears off at end of turn")
     void attackBonusExpiresAtEndOfTurn() {
         Permanent sentinels = addCreatureReady(player1, new WeatheredSentinels());
-        gd.playersWhoAttackedPlayersLastTurn.put(player1.getId(), new HashSet<>(Set.of(player2.getId())));
+        LastTurnFixtures.attacked(gd, player2.getId(), player1.getId());
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
@@ -81,7 +80,7 @@ class WeatheredSentinelsTest extends BaseCardTest {
     void qualifyingAttackDoesNotBypassSummoningSickness() {
         Permanent sentinels = addCreatureReady(player1, new WeatheredSentinels());
         sentinels.setSummoningSick(true);
-        gd.playersWhoAttackedPlayersLastTurn.put(player1.getId(), new HashSet<>(Set.of(player2.getId())));
+        LastTurnFixtures.attacked(gd, player2.getId(), player1.getId());
 
         assertThat(als.canAttack(gd, sentinels, player1.getId())).isFalse();
         assertThat(harness.getCombatAttackService()
@@ -93,7 +92,7 @@ class WeatheredSentinelsTest extends BaseCardTest {
     void attackBonusIsTriggeredAndAppliesOnlyToItsSource() {
         Permanent attacker = addCreatureReady(player1, new WeatheredSentinels());
         Permanent nonattacker = addCreatureReady(player1, new WeatheredSentinels());
-        gd.playersWhoAttackedPlayersLastTurn.put(player1.getId(), new HashSet<>(Set.of(player2.getId())));
+        LastTurnFixtures.attacked(gd, player2.getId(), player1.getId());
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
 
@@ -116,7 +115,7 @@ class WeatheredSentinelsTest extends BaseCardTest {
     void declaredAttackIsRememberedForTheNextTurn() {
         Permanent sentinels = addCreatureReady(player1, new WeatheredSentinels());
         addCreatureReady(player2, new WeatheredSentinels());
-        gd.playersWhoAttackedPlayersLastTurn.put(player2.getId(), new HashSet<>(Set.of(player1.getId())));
+        LastTurnFixtures.attacked(gd, player1.getId(), player2.getId());
 
         declareAttackers(player2, List.of(0));
         resolveAllTriggers();
@@ -132,7 +131,7 @@ class WeatheredSentinelsTest extends BaseCardTest {
     @DisplayName("Indestructible granted by the attack trigger expires at end of turn")
     void attackGrantedIndestructibleExpires() {
         Permanent sentinels = addCreatureReady(player1, new WeatheredSentinels());
-        gd.playersWhoAttackedPlayersLastTurn.put(player1.getId(), new HashSet<>(Set.of(player2.getId())));
+        LastTurnFixtures.attacked(gd, player2.getId(), player1.getId());
 
         declareAttackers(List.of(0));
         resolveAllTriggers();

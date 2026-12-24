@@ -32,7 +32,7 @@ class IllusionistsGambitTest extends BaseCardTest {
         addCreatureReady(player2, new BalefulStrix());
 
         declareAttackers(List.of(0));
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
         harness.setHand(player2, List.of(new IllusionistsGambit()));
@@ -43,7 +43,7 @@ class IllusionistsGambitTest extends BaseCardTest {
 
         assertThat(attacker.isAttacking()).isFalse();
         assertThat(attacker.isTapped()).isFalse();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
 
         PendingInteraction.AttackerDeclaration prompt = gd.interaction.activeInteraction(
@@ -90,7 +90,7 @@ class IllusionistsGambitTest extends BaseCardTest {
         addCreatureReady(player1, new BalefulStrix());
         addCreatureReady(player2, new BalefulStrix());
         declareAttackers(List.of(0));
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
         harness.setHand(player2, List.of(new IllusionistsGambit()));
@@ -99,7 +99,7 @@ class IllusionistsGambitTest extends BaseCardTest {
         harness.castInstant(player2, 0);
         harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
 
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -114,7 +114,7 @@ class IllusionistsGambitTest extends BaseCardTest {
 
         harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
 
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(gd.hasFloatingEffectOnPermanent(attacker.getId(), MustAttackEffect.class)).isFalse();
         assertThat(gd.scheduledFloatingEffects).isEmpty();
     }
@@ -130,7 +130,7 @@ class IllusionistsGambitTest extends BaseCardTest {
 
         harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
 
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(gd.hasFloatingEffectOnPermanent(attacker.getId(), MustAttackEffect.class)).isTrue();
     }
 
@@ -138,7 +138,7 @@ class IllusionistsGambitTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new BalefulStrix());
         addCreatureReady(player2, new BalefulStrix());
         declareAttackers(List.of(0));
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
         harness.setHand(player2, List.of(new IllusionistsGambit()));
@@ -158,7 +158,7 @@ class IllusionistsGambitTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new BalefulStrix());
         addCreatureReady(player2, new BalefulStrix());
         declareAttackers(List.of(0));
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
         harness.setHand(player2, List.of(new IllusionistsGambit(), new IllusionistsGambit()));
@@ -171,7 +171,7 @@ class IllusionistsGambitTest extends BaseCardTest {
         harness.castInstant(player2, 0);
         harness.passUntil(TurnStep.DECLARE_ATTACKERS);
 
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         PendingInteraction.AttackerDeclaration prompt = gd.interaction.activeInteraction(
                 PendingInteraction.AttackerDeclaration.class);
         assertThat(prompt).isNotNull();

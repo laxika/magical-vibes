@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -61,7 +62,7 @@ class CommandTheStageTest extends BaseCardTest {
     void returnsToHandAfterOpponentDealtNoncombatDamage() {
         CommandTheStage card = new CommandTheStage();
         harness.setGraveyard(player1, List.of(card));
-        gd.noncombatDamageDealtToPlayersLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noncombatDamage(gd, player2.getId(), 2);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
@@ -75,7 +76,7 @@ class CommandTheStageTest extends BaseCardTest {
     void triggersDuringOpponentsUpkeep() {
         CommandTheStage card = new CommandTheStage();
         harness.setGraveyard(player1, List.of(card));
-        gd.noncombatDamageDealtToPlayersLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noncombatDamage(gd, player2.getId(), 2);
 
         advanceToUpkeep(player2);
         harness.passBothPriorities();
@@ -88,7 +89,7 @@ class CommandTheStageTest extends BaseCardTest {
     void doesNotTriggerForControllerDamage() {
         CommandTheStage card = new CommandTheStage();
         harness.setGraveyard(player1, List.of(card));
-        gd.noncombatDamageDealtToPlayersLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.noncombatDamage(gd, player1.getId(), 2);
 
         advanceToUpkeep(player1);
 
@@ -101,7 +102,7 @@ class CommandTheStageTest extends BaseCardTest {
     void doesNotTriggerForPlainLifeLoss() {
         CommandTheStage card = new CommandTheStage();
         harness.setGraveyard(player1, List.of(card));
-        gd.lifeLostLastTurn.put(player2.getId(), 3);
+        LastTurnFixtures.lifeLost(gd, player2.getId(), 3);
 
         advanceToUpkeep(player1);
 

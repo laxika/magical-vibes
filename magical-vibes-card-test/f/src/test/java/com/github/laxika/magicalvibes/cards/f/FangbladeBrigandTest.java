@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DawnhartRejuvenator;
 import com.github.laxika.magicalvibes.model.DayNight;
@@ -62,12 +63,12 @@ class FangbladeBrigandTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent brigand = addReadyBrigand();
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player1);
         assertThat(brigand.getCard()).isInstanceOf(FangbladeEviscerator.class);
         assertThat(brigand.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         harness.performUntapStep(player2);
         assertThat(brigand.getCard()).isInstanceOf(FangbladeBrigand.class);
         assertThat(brigand.isTransformed()).isFalse();
@@ -156,8 +157,8 @@ class FangbladeBrigandTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent brigand = addReadyBrigand();
         gd.previousTurnActivePlayerId = player1.getId();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         harness.performUntapStep(player2);
 
@@ -172,9 +173,9 @@ class FangbladeBrigandTest extends BaseCardTest {
         Permanent brigand = addReadyBrigand();
         transformToBack(brigand);
         gd.previousTurnActivePlayerId = player1.getId();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         harness.performUntapStep(player2);
 

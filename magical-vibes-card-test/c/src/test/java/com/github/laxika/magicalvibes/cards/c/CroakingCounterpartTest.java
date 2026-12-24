@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -173,7 +174,7 @@ class CroakingCounterpartTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, admirer.getId());
         Permanent token = gd.playerBattlefields.get(player1.getId()).getFirst();
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
@@ -196,8 +197,8 @@ class CroakingCounterpartTest extends BaseCardTest {
         assertThat(token.getCard().getName()).isEqualTo("Wing Shredder");
         assertThat(token.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         gd.previousTurnActivePlayerId = player2.getId();
         harness.performUntapStep(player1);
 

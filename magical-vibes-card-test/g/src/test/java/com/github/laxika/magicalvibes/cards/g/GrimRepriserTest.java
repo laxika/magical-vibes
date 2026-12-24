@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -110,7 +111,7 @@ class GrimRepriserTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setGraveyard(player1, List.of(new GrimRepriser()));
-        gd.noncombatDamageDealtToPlayersLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noncombatDamage(gd, player2.getId(), 2);
         addAbilityMana();
 
         assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))

@@ -558,7 +558,7 @@ public class TriggerIndex {
     /** Whether the combat phase {@code delayed} is about, if it names one, is the current one (CR 500.8). */
     private static boolean inItsCombatPhase(GameData gameData, TemporaryGlobalTriggeredAbility delayed) {
         int phase = delayed.referents().combatPhase();
-        return phase < 0 || gameData.combatPhasesThisTurn == phase;
+        return phase < 0 || gameData.combatPhasesThisTurn() == phase;
     }
 
     /**

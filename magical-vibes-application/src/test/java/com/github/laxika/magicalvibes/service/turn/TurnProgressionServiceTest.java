@@ -1,13 +1,17 @@
 package com.github.laxika.magicalvibes.service.turn;
 
 import com.github.laxika.magicalvibes.model.CombatDamageState;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
+import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.model.rules.LifeEvent;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
@@ -309,14 +313,14 @@ class TurnProgressionServiceTest {
         }
 
         @Test
-        @DisplayName("Entering BEGINNING_OF_COMBAT counts the combat phase for the turn")
-        void countsCombatPhaseOnEnteringCombat() {
+        @DisplayName("Entering BEGINNING_OF_COMBAT begins the combat phase")
+        void beginsCombatPhaseOnEnteringCombat() {
             gd.currentStep = TurnStep.PRECOMBAT_MAIN;
 
             turnProgressionService.advanceStep(gd);
 
             assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
-            assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+            verify(stepTriggerService).handleBeginningOfCombatTriggers(gd);
         }
 
         @Test
@@ -400,7 +404,6 @@ class TurnProgressionServiceTest {
             gd.currentStep = TurnStep.END_OF_COMBAT;
             turnProgressionService.advanceStep(gd);
             assertThat(gd.currentStep).isEqualTo(TurnStep.UPKEEP);
-            assertThat(gd.upcomingPhases.inAddedStep()).isTrue();
 
             turnProgressionService.advanceStep(gd);
             assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
@@ -476,13 +479,12 @@ class TurnProgressionServiceTest {
         @DisplayName("Returns to END_STEP before cleanup when an additional end step is pending")
         void returnsToEndStepWhenAdditionalEndStepIsPending() {
             gd.currentStep = TurnStep.END_STEP;
-            gd.endStepsThisTurn = 1;
             gd.upcomingPhases.addAfterThisStep(TurnStep.END_STEP);
 
             turnProgressionService.advanceStep(gd);
 
             assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
-            assertThat(gd.endStepsThisTurn).isEqualTo(2);
+            verify(stepTriggerService).handleEndStepTriggers(gd);
             assertThat(gd.upcomingPhases.addedSteps()).isEmpty();
 
             turnProgressionService.advanceStep(gd);
@@ -496,21 +498,18 @@ class TurnProgressionServiceTest {
     class AdditionalUpkeepSteps {
 
         @Test
-        @DisplayName("Steps added after the upkeep come before the draw step, each of them an added one")
+        @DisplayName("Steps added after the upkeep come before the draw step")
         void addedUpkeepsComeBeforeTheDrawStep() {
             gd.currentStep = TurnStep.UPKEEP;
             gd.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
             gd.upcomingPhases.addAfterThisStep(TurnStep.UPKEEP);
-            assertThat(gd.upcomingPhases.inAddedStep()).isFalse();
 
             for (int i = 0; i < 2; i++) {
                 turnProgressionService.advanceStep(gd);
                 assertThat(gd.currentStep).isEqualTo(TurnStep.UPKEEP);
-                assertThat(gd.upcomingPhases.inAddedStep()).isTrue();
             }
             turnProgressionService.advanceStep(gd);
             assertThat(gd.currentStep).isEqualTo(TurnStep.DRAW);
-            assertThat(gd.upcomingPhases.inAddedStep()).isFalse();
         }
 
         @Test
@@ -859,9 +858,7 @@ class TurnProgressionServiceTest {
         void skippedTurnIsNotTheLastTurn() {
             gd.activePlayerId = player1Id;
             Permanent attackedInPlayer2sLastTurn = new Permanent(new Card());
-            attackedInPlayer2sLastTurn.setAttackedThisTurn(true);
-            attackedInPlayer2sLastTurn.recordTurnEnded(player2Id);
-            attackedInPlayer2sLastTurn.setAttackedThisTurn(false);
+            LastTurnFixtures.attacked(gd, player2Id, player1Id, attackedInPlayer2sLastTurn);
             gd.playerBattlefields.get(player2Id).add(attackedInPlayer2sLastTurn);
             FloatingCombatRules.skipNext(gd, player2Id, SkipKind.TURN, 1);
 
@@ -869,7 +866,8 @@ class TurnProgressionServiceTest {
 
             assertThat(gd.activePlayerId).isEqualTo(player1Id);
             assertThat(gd.previousTurnActivePlayerId).isEqualTo(player1Id);
-            assertThat(attackedInPlayer2sLastTurn.attackedDuringLastTurnOf(player2Id)).isTrue();
+            assertThat(AttackHistory.creatureAttacked(gd.pastTurns.lastTurnOf(player2Id),
+                    attackedInPlayer2sLastTurn.getId())).isTrue();
         }
 
         @Test
@@ -993,41 +991,45 @@ class TurnProgressionServiceTest {
             DamageHistoryFixtures.damageToPlayer(gd, player1Id, 2);
             DamageHistoryFixtures.combatDamageToPlayer(gd, player1Id, 5);
             DamageHistoryFixtures.combatDamageToPlayer(gd, source, player2Id, player1Id, 1);
-            gd.noncombatDamageDealtToPlayersLastTurn.put(player2Id, 99);
+            LastTurnFixtures.noncombatDamage(gd, player2Id, 99);
 
             turnProgressionService.advanceTurn(gd);
 
-            assertThat(gd.noncombatDamageDealtToPlayersLastTurn).containsExactly(java.util.Map.entry(player1Id, 2));
-            assertThat(gd.permanentDamageSourceNamesToPlayersLastTurn.get(player1Id))
+            TurnHistory lastTurn = gd.pastTurns.lastTurn();
+            assertThat(DamageHistory.sum(lastTurn, DamageHistory.noncombat().and(DamageHistory.toPlayer(player1Id))))
+                    .isEqualTo(2);
+            assertThat(DamageHistory.any(lastTurn, DamageHistory.toPlayer(player2Id))).isFalse();
+            assertThat(DamageHistory.sourceNames(lastTurn, DamageHistory.toPlayer(player1Id)
+                    .and(DamageHistory.byPermanent())))
                     .containsExactly(source.getCard().getName());
         }
 
         @Test
-        @DisplayName("Snapshots spellsCastThisTurn into spellsCastLastTurn before clearing")
+        @DisplayName("This turn's casts are last turn's once the next turn begins")
         void snapshotsSpellsCastLastTurn() {
             castEarlierThisTurn(gd, player1Id, newNamedCard());
             castEarlierThisTurn(gd, player1Id, newNamedCard());
             castEarlierThisTurn(gd, player2Id, newNamedCard());
-            gd.spellsCastLastTurn.put(player1Id, 99); // old data should be replaced
+            LastTurnFixtures.spellsCast(gd, player1Id, 99); // old data should be replaced
 
             turnProgressionService.advanceTurn(gd);
 
-            assertThat(gd.spellsCastLastTurn).containsEntry(player1Id, 2);
-            assertThat(gd.spellsCastLastTurn).containsEntry(player2Id, 1);
+            assertThat(CastHistory.countCastBy(gd.pastTurns.lastTurn(), player1Id)).isEqualTo(2);
+            assertThat(CastHistory.countCastBy(gd.pastTurns.lastTurn(), player2Id)).isEqualTo(1);
             assertThat(gd.isSpellsCastThisTurnEmpty()).isTrue();
         }
 
         @Test
-        @DisplayName("Snapshots cards drawn this turn into cardsDrawnLastTurn before clearing")
+        @DisplayName("This turn's draws are last turn's once the next turn begins")
         void snapshotsCardsDrawnLastTurn() {
             LibraryHistoryFixtures.drew(gd, player1Id, 2);
             LibraryHistoryFixtures.drew(gd, player2Id, 1);
-            gd.cardsDrawnLastTurn.put(player1Id, 99);
+            LastTurnFixtures.cardsDrawn(gd, player1Id, 99);
 
             turnProgressionService.advanceTurn(gd);
 
-            assertThat(gd.cardsDrawnLastTurn).containsEntry(player1Id, 2);
-            assertThat(gd.cardsDrawnLastTurn).containsEntry(player2Id, 1);
+            assertThat(LibraryHistory.cardsDrawn(gd.pastTurns.lastTurn(), player1Id)).isEqualTo(2);
+            assertThat(LibraryHistory.cardsDrawn(gd.pastTurns.lastTurn(), player2Id)).isEqualTo(1);
             assertThat(gd.turnHistory().events(LibraryEvent.Drew.class)).isEmpty();
         }
 
@@ -1106,7 +1108,7 @@ class TurnProgressionServiceTest {
             turnProgressionService.advanceTurn(gd);
 
             assertThat(EntryHistory.cardsEntered(gd.turnHistory())).isEmpty();
-            assertThat(gd.permanentsEnteredBattlefieldLastTurn.get(player1Id)).containsExactly(entered);
+            assertThat(EntryHistory.cardsEnteredUnder(gd.pastTurns.lastTurn(), player1Id)).containsExactly(entered);
         }
 
         @Test

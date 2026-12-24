@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DawnhartDisciple;
 import com.github.laxika.magicalvibes.cards.r.RiphookRaider;
@@ -45,13 +46,13 @@ class HookhandMarinerTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent mariner = harness.enterBattlefieldAndReturn(player1, new HookhandMariner());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(mariner.getCard()).isInstanceOf(RiphookRaider.class);
 
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
         harness.performUntapStep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
@@ -115,8 +116,8 @@ class HookhandMarinerTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent mariner = harness.enterBattlefieldAndReturn(player1, new HookhandMariner());
         gd.previousTurnActivePlayerId = player1.getId();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         harness.performUntapStep(player2);
 
@@ -129,7 +130,7 @@ class HookhandMarinerTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent mariner = harness.enterBattlefieldAndReturn(player1, new HookhandMariner());
         gd.previousTurnActivePlayerId = player1.getId();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         harness.performUntapStep(player2);
 
@@ -141,8 +142,8 @@ class HookhandMarinerTest extends BaseCardTest {
     void opponentsSpellsDoNotMakeNightBecomeDay() {
         Permanent raider = addTransformedMariner(player1);
         gd.previousTurnActivePlayerId = player1.getId();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         harness.performUntapStep(player2);
 

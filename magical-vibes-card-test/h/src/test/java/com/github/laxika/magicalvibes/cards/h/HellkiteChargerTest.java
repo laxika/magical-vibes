@@ -28,7 +28,7 @@ class HellkiteChargerTest extends BaseCardTest {
         nonAttacker.tap();
         harness.addMana(player1, ManaColor.RED, 7);
 
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(List.of(0, 1));
         assertThat(charger.isTapped()).isTrue();
         assertThat(attacker.isTapped()).isTrue();
@@ -40,7 +40,7 @@ class HellkiteChargerTest extends BaseCardTest {
         assertThat(attacker.isTapped()).isFalse();
         assertThat(nonAttacker.isTapped()).isTrue();
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
     }
 
     @Test
@@ -49,7 +49,7 @@ class HellkiteChargerTest extends BaseCardTest {
         Permanent charger = addCreatureReady(player1, new HellkiteCharger());
         Permanent attacker = addCreatureReady(player1, new KrakenHatchling());
 
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(List.of(0, 1));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -65,7 +65,7 @@ class HellkiteChargerTest extends BaseCardTest {
         Permanent charger = addCreatureReady(player1, new HellkiteCharger());
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(List.of(0));
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
@@ -75,7 +75,7 @@ class HellkiteChargerTest extends BaseCardTest {
 
         assertThat(charger.isTapped()).isTrue();
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(1);
     }
 
     @Test
@@ -86,7 +86,7 @@ class HellkiteChargerTest extends BaseCardTest {
         harness.setHand(player2, List.of(new IntoTheRoil()));
         harness.addMana(player2, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.RED, 7);
-        gd.combatPhasesThisTurn = 1;
+        PhaseFixtures.setCombatPhasesBegun(gd, 1);
         declareAttackers(List.of(0, 1));
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
@@ -109,7 +109,7 @@ class HellkiteChargerTest extends BaseCardTest {
     void canPayAgainInAdditionalCombat() {
         Permanent charger = addCreatureReady(player1, new HellkiteCharger());
         harness.addMana(player1, ManaColor.RED, 7);
-        gd.combatPhasesThisTurn = 2;
+        PhaseFixtures.setCombatPhasesBegun(gd, 2);
         declareAttackers(List.of(0));
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
@@ -120,7 +120,7 @@ class HellkiteChargerTest extends BaseCardTest {
         assertThat(charger.isTapped()).isFalse();
         assertThat(charger.isAttacking()).isTrue();
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 }

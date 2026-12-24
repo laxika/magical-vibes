@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -103,8 +104,7 @@ class PotionersTroveTest extends BaseCardTest {
     void lastTurnsInstantDoesNotEnableLifeAbility() {
         addReadyTrove();
         castEarlierThisTurn(gd, player1.getId(), new Cancel());
-        gd.recordSpellCastsAsLastTurn();
-        gd.beginTurnRecords();
+        LastTurnFixtures.endTurn(gd);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)

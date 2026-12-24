@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -52,7 +53,7 @@ class OutlandLiberatorTest extends BaseCardTest {
     void transformsToBackFaceWhenNoSpellsWereCastLastTurn() {
         gd.dayNight = DayNight.DAY;
         Permanent liberator = addCreatureReady(player1, new OutlandLiberator());
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         harness.performUntapStep(player1);
 
@@ -65,12 +66,12 @@ class OutlandLiberatorTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent liberator = addCreatureReady(player1, new OutlandLiberator());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player1);
         assertThat(liberator.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         harness.performUntapStep(player2);
 
         assertThat(liberator.isTransformed()).isFalse();
@@ -127,8 +128,8 @@ class OutlandLiberatorTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent liberator = addCreatureReady(player1, new OutlandLiberator());
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
 
         harness.performUntapStep(player1);
 
@@ -141,9 +142,9 @@ class OutlandLiberatorTest extends BaseCardTest {
         gd.dayNight = DayNight.NIGHT;
         Permanent liberator = harness.enterBattlefieldAndReturn(player1, new OutlandLiberator());
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
 
         advanceToUpkeep(player1);
 

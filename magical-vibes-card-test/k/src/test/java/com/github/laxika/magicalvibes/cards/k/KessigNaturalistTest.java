@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -76,7 +77,7 @@ class KessigNaturalistTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent naturalist = harness.addToBattlefieldAndReturn(player1, new KessigNaturalist());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToNextTurn(player1);
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(naturalist.isTransformed()).isTrue();

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -39,8 +40,7 @@ class TangleKelpTest extends BaseCardTest {
     void preventsUntapAfterCreatureAttackedLastTurn() {
         Permanent creature = addCreatureReady(player2, new Squire());
         creature.tap();
-        creature.setAttackedThisTurn(true);
-        creature.recordTurnEnded(player2.getId());
+        LastTurnFixtures.attacked(gd, player2.getId(), player1.getId(), creature);
         attachTangleKelp(creature);
 
         advanceToNextTurn(player1);
@@ -65,8 +65,7 @@ class TangleKelpTest extends BaseCardTest {
     void allowsUntapAfterAnIdleTurn() {
         Permanent creature = addCreatureReady(player2, new Squire());
         creature.tap();
-        creature.setAttackedThisTurn(true);
-        creature.recordTurnEnded(player2.getId());
+        LastTurnFixtures.attacked(gd, player2.getId(), player1.getId(), creature);
         attachTangleKelp(creature);
 
         advanceToNextTurn(player1);
@@ -157,8 +156,7 @@ class TangleKelpTest extends BaseCardTest {
     void removingAuraRestoresUntap() {
         Permanent creature = addCreatureReady(player2, new Squire());
         creature.tap();
-        creature.setAttackedThisTurn(true);
-        creature.recordTurnEnded(player2.getId());
+        LastTurnFixtures.attacked(gd, player2.getId(), player1.getId(), creature);
         attachTangleKelp(creature);
         Permanent aura = findPermanent(player1, "Tangle Kelp");
         gd.playerBattlefields.get(player1.getId()).remove(aura);

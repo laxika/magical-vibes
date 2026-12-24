@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -267,7 +268,7 @@ class MirrorhallMimicTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 5);
         harness.castAndResolveFlashback(player1, 0, watcher.getId());
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.put(player2.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
@@ -278,7 +279,7 @@ class MirrorhallMimicTest extends BaseCardTest {
         assertThat(token.getCard().getSubtypes()).contains(CardSubtype.SPIRIT);
 
         gd.previousTurnActivePlayerId = player1.getId();
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player2);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);

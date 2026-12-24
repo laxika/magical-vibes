@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -31,14 +32,14 @@ class YshtolaRhulTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_STEP);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
-        assertThat(gd.endStepsThisTurn).isEqualTo(1);
+        assertThat(PhaseFixtures.endStepsBegun(gd)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, originalBearsId);
         harness.passBothPriorities();
 
         Permanent returnedBears = findPermanent(player1, "Grizzly Bears");
         assertThat(returnedBears.getId()).isNotEqualTo(originalBearsId);
-        assertThat(gd.endStepsThisTurn).isEqualTo(2);
+        assertThat(PhaseFixtures.endStepsBegun(gd)).isEqualTo(2);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
@@ -79,13 +80,13 @@ class YshtolaRhulTest extends BaseCardTest {
 
         UUID returnedId = harness.getPermanentId(player1, "Y'shtola Rhul");
         assertThat(returnedId).isNotEqualTo(originalId);
-        assertThat(gd.endStepsThisTurn).isEqualTo(2);
+        assertThat(PhaseFixtures.endStepsBegun(gd)).isEqualTo(2);
         harness.handlePermanentChosen(player1, returnedId);
         harness.passBothPriorities();
 
         assertThat(harness.getPermanentId(player1, "Y'shtola Rhul")).isNotEqualTo(returnedId);
         harness.passUntil(TurnStep.CLEANUP);
-        assertThat(gd.endStepsThisTurn).isEqualTo(2);
+        assertThat(PhaseFixtures.endStepsBegun(gd)).isEqualTo(2);
         assertThat(gd.upcomingPhases.addedSteps()).isEmpty();
     }
 
@@ -109,7 +110,7 @@ class YshtolaRhulTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Y'shtola Rhul");
         harness.assertOnBattlefield(player2, "Y'shtola Rhul");
         assertThat(harness.getPermanentId(player2, "Y'shtola Rhul")).isNotEqualTo(originalId);
-        assertThat(gd.endStepsThisTurn).isEqualTo(2);
+        assertThat(PhaseFixtures.endStepsBegun(gd)).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -144,7 +145,7 @@ class YshtolaRhulTest extends BaseCardTest {
 
         assertThat(harness.getPermanentId(player2, "Y'shtola Rhul")).isEqualTo(target.getId());
         harness.assertNotOnBattlefield(player1, "Y'shtola Rhul");
-        assertThat(gd.endStepsThisTurn).isEqualTo(1);
+        assertThat(PhaseFixtures.endStepsBegun(gd)).isEqualTo(1);
         assertThat(gd.upcomingPhases.addedSteps()).isEmpty();
     }
 

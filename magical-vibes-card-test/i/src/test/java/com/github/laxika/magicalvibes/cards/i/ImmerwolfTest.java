@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HinterlandHermit;
@@ -107,7 +108,7 @@ class ImmerwolfTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HinterlandHermit());
         Permanent hermit = findPermanent(player1, "Hinterland Hermit");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player1);
 
         // The front face is a Human Werewolf, so the restriction doesn't apply: it transforms.
@@ -122,13 +123,13 @@ class ImmerwolfTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HinterlandHermit());
         Permanent hermit = findPermanent(player1, "Hinterland Hermit");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player1);
         assertThat(hermit.isTransformed()).isTrue();
 
         // Two spells would normally transform Hinterland Scourge back, but Immerwolf prevents it.
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         advanceFromUntapToResolveUpkeepTrigger(player2);
 
         assertThat(hermit.isTransformed()).isTrue();
@@ -142,13 +143,13 @@ class ImmerwolfTest extends BaseCardTest {
         harness.addToBattlefield(player2, new HinterlandHermit());
         Permanent hermit = findPermanent(player2, "Hinterland Hermit");
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player2);
         assertThat(hermit.isTransformed()).isTrue();
 
         // player1's Immerwolf only restricts Werewolves player1 controls.
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
         advanceFromUntapToResolveUpkeepTrigger(player1);
 
         assertThat(hermit.isTransformed()).isFalse();
@@ -174,12 +175,12 @@ class ImmerwolfTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HinterlandHermit());
         Permanent immerwolf = findPermanent(player1, "Immerwolf");
         Permanent hermit = findPermanent(player1, "Hinterland Hermit");
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceFromUntapToResolveUpkeepTrigger(player1);
         assertThat(hermit.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         advanceToUpkeep(player2);
         assertThat(gd.stack).hasSize(1);
         harness.setHand(player1, List.of(new TurnToFrog()));

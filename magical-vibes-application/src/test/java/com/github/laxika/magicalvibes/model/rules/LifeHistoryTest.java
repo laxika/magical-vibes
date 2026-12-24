@@ -26,7 +26,6 @@ class LifeHistoryTest {
         assertThat(LifeHistory.lifeLost(history, opponent)).isEqualTo(4);
         assertThat(LifeHistory.lifeLost(history, player)).isEqualTo(1);
         assertThat(LifeHistory.lifeLost(history, null)).isZero();
-        assertThat(LifeHistory.lifeLostByPlayer(history)).containsEntry(opponent, 4).containsEntry(player, 1);
     }
 
     @Test

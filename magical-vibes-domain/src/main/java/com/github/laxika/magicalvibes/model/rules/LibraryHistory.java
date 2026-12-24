@@ -80,13 +80,6 @@ public final class LibraryHistory {
                 .toList();
     }
 
-    /** How many cards each player who drew this turn drew, by player. */
-    public static Map<UUID, Integer> cardsDrawnByPlayer(TurnHistory history) {
-        Map<UUID, Integer> counts = new HashMap<>();
-        history.fold(DRAWN_BY_PLAYER).forEach((playerId, drawn) -> counts.put(playerId, drawn.size()));
-        return counts;
-    }
-
     /** The discards {@code playerId} made, cyclings included, oldest first. */
     public static Stream<LibraryEvent.Discarded> discardsBy(TurnHistory history, UUID playerId) {
         if (playerId == null) {

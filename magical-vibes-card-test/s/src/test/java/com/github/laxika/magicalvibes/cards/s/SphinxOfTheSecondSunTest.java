@@ -189,11 +189,11 @@ class SphinxOfTheSecondSunTest extends BaseCardTest {
 
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
 
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.combatPhasesThisTurn()).isEqualTo(2);
         assertThat(gd.turnNumber).isEqualTo(2);
     }
 

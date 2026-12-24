@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -47,7 +48,7 @@ class BanebladeScoundrelTest extends BaseCardTest {
     void transformsToBack() {
         Permanent scoundrel = addCreatureReady(player1, new BanebladeScoundrel());
         gd.dayNight = DayNight.DAY;
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player2);
         resolveAllTriggers();
 
@@ -61,8 +62,8 @@ class BanebladeScoundrelTest extends BaseCardTest {
         gd.previousTurnActivePlayerId = player1.getId();
         Permanent scoundrel = addCreatureReady(player1, new BanebladeScoundrel());
         transformToBack(scoundrel);
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
 
         harness.forceActivePlayer(player1);
         advanceToUpkeep(player2);
@@ -157,8 +158,8 @@ class BanebladeScoundrelTest extends BaseCardTest {
         gd.previousTurnActivePlayerId = player1.getId();
         Permanent scoundrel = addCreatureReady(player1, new BanebladeScoundrel());
         gd.dayNight = DayNight.DAY;
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
         harness.performUntapStep(player2);
 
@@ -171,9 +172,9 @@ class BanebladeScoundrelTest extends BaseCardTest {
     void staysNightWhenOnlyNonactivePlayerCastTwoSpells() {
         gd.previousTurnActivePlayerId = player1.getId();
         Permanent marauder = addBackFace(player1);
-        gd.spellsCastLastTurn.clear();
-        gd.spellsCastLastTurn.put(player1.getId(), 1);
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.noSpellsCast(gd);
+        LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         harness.forceActivePlayer(player1);
         harness.performUntapStep(player2);
@@ -307,7 +308,7 @@ class BanebladeScoundrelTest extends BaseCardTest {
 
     private void transformToBack(Permanent permanent) {
         gd.dayNight = DayNight.DAY;
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player2);
         resolveAllTriggers();
         assertThat(permanent.isTransformed()).isTrue();

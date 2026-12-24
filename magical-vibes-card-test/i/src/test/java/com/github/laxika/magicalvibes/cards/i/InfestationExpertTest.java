@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -69,7 +70,7 @@ class InfestationExpertTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent expert = addCreatureReady(player1, new InfestationExpert());
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
 
         harness.performUntapStep(player1);
         resolveAllTriggers();
@@ -89,7 +90,7 @@ class InfestationExpertTest extends BaseCardTest {
         gd.dayNight = DayNight.NIGHT;
         Permanent werewolf = addTransformedExpert(player1);
         gd.previousTurnActivePlayerId = player2.getId();
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
         harness.performUntapStep(player1);
         resolveAllTriggers();

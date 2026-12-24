@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.h.HamletCaptain;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -145,7 +146,7 @@ class ButchersCleaverTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, ranger)).isEqualTo(5);
         assertThat(gqs.hasKeyword(gd, ranger, Keyword.LIFELINK)).isTrue();
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.turn;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.rules.StepHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest.TriggerRecord;
@@ -458,8 +459,7 @@ public class StepTriggerService {
      * @param gameData the current game state to modify
      */
     public void handlePrecombatMainTriggers(GameData gameData) {
-        gameData.countMainPhase();
-        if (gameData.isSecondMainPhase()) {
+        if (beganMainPhases(gameData) == 1) {
             beginStep(gameData, StepTrigger.Moment.SECOND_MAIN_PHASE);
         }
         handleRadCounterTrigger(gameData);
@@ -469,6 +469,11 @@ public class StepTriggerService {
 
         beginStep(gameData, StepTrigger.Moment.PRECOMBAT_MAIN_PHASE);
         beginNextStepTriggerChoice(gameData);
+    }
+
+    /** How many main phases of the active player have begun this turn. */
+    private static int beganMainPhases(GameData gameData) {
+        return StepHistory.countMainPhases(gameData.turnHistory(), gameData.activePlayerId);
     }
 
     private void handleRadCounterTrigger(GameData gameData) {
@@ -501,9 +506,8 @@ public class StepTriggerService {
      * @param gameData the current game state to modify
      */
     public void handlePostcombatMainTriggers(GameData gameData) {
-        gameData.countMainPhase();
         beginStep(gameData, StepTrigger.Moment.POSTCOMBAT_MAIN_PHASE);
-        if (gameData.isSecondMainPhase()) {
+        if (beganMainPhases(gameData) == 2) {
             beginStep(gameData, StepTrigger.Moment.SECOND_MAIN_PHASE);
         }
         beginNextStepTriggerChoice(gameData);

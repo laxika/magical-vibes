@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class OakshadeStalkerTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent stalker = harness.addToBattlefieldAndReturn(player1, new OakshadeStalker());
 
-        gd.spellsCastLastTurn.clear();
+        LastTurnFixtures.noSpellsCast(gd);
         harness.performUntapStep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
@@ -49,7 +50,7 @@ class OakshadeStalkerTest extends BaseCardTest {
         Permanent stalker = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(stalker.isTransformed()).isTrue();
 
-        gd.spellsCastLastTurn.put(player2.getId(), 2);
+        LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
         harness.performUntapStep(player2);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
