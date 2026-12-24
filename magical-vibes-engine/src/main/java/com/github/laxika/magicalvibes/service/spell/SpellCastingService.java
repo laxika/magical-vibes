@@ -5444,9 +5444,8 @@ public class SpellCastingService {
         // Validate and apply conspire (CR 702.78a, 702.78b): each instance of conspire is paid separately,
         // under its own CONSPIRE part, by tapping two untapped creatures you control that each share a
         // color with this spell. Conspire is an additional cost, so the normal mana cost is still paid
-        // below. Paying it records one pending copy per instance paid (gameData.conspiredSpellCopyCounts),
-        // queuing a "copy it, you may choose a new target for the copy" trigger per instance above the
-        // spell when spell-cast triggers are collected in finishSpellCast().
+        // below. The spell is stamped with how many instances were paid (StackEntry.conspireCopies), and as it
+        // becomes cast a "copy it, you may choose a new target for the copy" trigger per instance goes above it.
         if (!conspireCreatureIds.isEmpty()) {
             int conspireInstances = (card.getKeywords().contains(Keyword.CONSPIRE) ? 1 : 0)
                     + castingCostService.spellCastingAbilityGrantValues(gameData, playerId, card, Keyword.CONSPIRE, Zone.HAND).size();
@@ -5499,7 +5498,6 @@ public class SpellCastingService {
                 conspireCreatures.add(creature);
             }
             assistanceTaps.tap(conspireCreatures);
-            assistanceTaps.conspire(card.getId(), conspirePayments.size());
         }
         return new Assistance(convokeContributions, kickerManaFoldedIntoSpellCost, buybackManaFoldedIntoSpellCost,
                 targetBasedCostReduction);
@@ -5963,8 +5961,9 @@ public class SpellCastingService {
                 collectEvidenceMinimumManaValue,
                 !usingAlternateCost);
         // A permanent spell pays casualty before its repeatable costs (refactors entry 100).
+        int casualtyCopies = 0;
         if (permanentSpell) {
-            payCasualty(gameData, player, card, casualtyValues, casualtyCreatureIds, castSourceZone);
+            casualtyCopies = payCasualty(gameData, player, card, casualtyValues, casualtyCreatureIds, castSourceZone);
         }
         payRepeatableGraveyardExileCost(
                 gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
@@ -5975,7 +5974,7 @@ public class SpellCastingService {
         // Only an instant or sorcery takes the X an additional cost set (refactors entry 100).
         if (!permanentSpell) {
             resolvedXValue = additionalCostPayment.resolvedXValue();
-            payCasualty(gameData, player, card, casualtyValues, casualtyCreatureIds, castSourceZone);
+            casualtyCopies = payCasualty(gameData, player, card, casualtyValues, casualtyCreatureIds, castSourceZone);
         }
         BeheldCardPayment beholdPayment = null;
         // Only a permanent spell pays behold (refactors entry 100).
@@ -5993,7 +5992,7 @@ public class SpellCastingService {
         if (choices.preservePrintedModeManaCost()) card.setManaCost(printedManaCost);
         return new CastPayment(additionalCostPayment, kickerEffect, waterbendCostPaid, chosenObject, beholdPayment,
                 phyrexianManaPaidWithLife, alternateCostSacrificedToughness, webSlingingReturnedCreatureManaValue,
-                resolvedXValue, convokeContributions);
+                resolvedXValue, convokeContributions, casualtyCopies);
     }
 
     /**
@@ -6692,24 +6691,23 @@ public class SpellCastingService {
     }
 
     /**
-     * Pays the spell's casualty costs and counts the copies the paid casualty abilities still active on the spell
-     * create, adding them to the spell's casualty copy count.
+     * Pays the spell's casualty costs and returns how many copies the paid casualty abilities still active on the spell
+     * create.
      */
-    private void payCasualty(GameData gameData, Player player, Card card, List<Integer> casualtyValues,
+    private int payCasualty(GameData gameData, Player player, Card card, List<Integer> casualtyValues,
                              List<UUID> casualtyCreatureIds, Zone castSourceZone) {
         UUID playerId = player.getId();
         payCasualtyCosts(gameData, player, card, casualtyValues, casualtyCreatureIds);
-        if (!casualtyCreatureIds.isEmpty()) {
-            List<Integer> remainingCasualtyValues = new ArrayList<>(castingCostService.spellCastingAbilityGrantValues(
-                    gameData, playerId, card, Keyword.CASUALTY, castSourceZone));
-            int activePaidCasualties = 0;
-            for (int i = 0; i < casualtyCreatureIds.size(); i++) {
-                if (remainingCasualtyValues.remove(casualtyValues.get(i))) activePaidCasualties++;
-            }
-            if (activePaidCasualties > 0) {
-                gameData.casualtySpellCopyCounts.merge(card.getId(), activePaidCasualties, Integer::sum);
-            }
+        if (casualtyCreatureIds.isEmpty()) {
+            return 0;
         }
+        List<Integer> remainingCasualtyValues = new ArrayList<>(castingCostService.spellCastingAbilityGrantValues(
+                gameData, playerId, card, Keyword.CASUALTY, castSourceZone));
+        int activePaidCasualties = 0;
+        for (int i = 0; i < casualtyCreatureIds.size(); i++) {
+            if (remainingCasualtyValues.remove(casualtyValues.get(i))) activePaidCasualties++;
+        }
+        return activePaidCasualties;
     }
 
     /**
@@ -7949,6 +7947,8 @@ public class SpellCastingService {
         entry.setCastWithMutate(cast.usingAlternateCost() && alternateHandCast != null && alternateHandCast.mutate());
         entry.setSacrificedToughness(cast.alternateCostSacrificedToughness());
         entry.setAdditionalEnterCounters(cast.paidEnterCounters());
+        entry.setConspireCopies(cast.conspireCopies());
+        entry.setCasualtyCopies(cast.casualtyCopies());
         // Only a permanent spell is stamped with sneak, warp and web-slinging (refactors entry 100).
         if (permanentSpell) {
             if (cast.usingAlternateCost() && !cast.payingUnprintedAlternativeCost() && isSneakAlternateCost(card)) {
@@ -8496,15 +8496,12 @@ public class SpellCastingService {
     /**
      * The creatures and artifacts a cast from hand taps for convoke, improvise or conspire (CR 702.51a, 702.126a,
      * 702.78a). They are tapped as they are validated, so no other cost of the cast can tap them too, but they become
-     * tapped as a game event, and the conspire copies are recorded, only once the cast can no longer stop before its
-     * costs to ask its sacrifices' death replacements ({@link #askCastCostSacrificesFirst}), since tapping them is
+     * tapped as a game event only once the cast can no longer stop before its costs to ask its sacrifices' death replacements ({@link #askCastCostSacrificesFirst}), since tapping them is
      * paying part of the total cost (CR 601.2h). A cast that stops or fails before then untaps them: nothing was paid.
      */
     static final class CastAssistanceTaps {
         private final List<Permanent> tapped = new ArrayList<>();
         private final Set<UUID> turnedFaceUp = new HashSet<>();
-        private UUID conspiredCardId;
-        private int conspireInstances;
 
         void tap(List<Permanent> sources) {
             for (Permanent source : sources) {
@@ -8517,15 +8514,10 @@ public class SpellCastingService {
             }
         }
 
-        void conspire(UUID cardId, int instances) {
-            conspiredCardId = cardId;
-            conspireInstances = instances;
-        }
-
         /**
          * Lets the taps happen: each source becomes tapped (CR 603.2), any "whenever enchanted permanent becomes
          * tapped" trigger waiting to go on the stack above the spell as the spell's cast finishes (CR 603.3,
-         * {@code GameData.pendingManaAbilityTriggers}), and each conspire cost paid records its copy.
+         * {@code GameData.pendingManaAbilityTriggers}).
          */
         void complete(GameData gameData) {
             if (!tapped.isEmpty()) {
@@ -8544,9 +8536,6 @@ public class SpellCastingService {
                     gameData.stack.subList(stackBeforeTriggers, gameData.stack.size()).clear();
                     gameData.pendingManaAbilityTriggers.addAll(deferred);
                 }
-            }
-            if (conspiredCardId != null) {
-                gameData.conspiredSpellCopyCounts.merge(conspiredCardId, conspireInstances, Integer::sum);
             }
             clear();
         }
@@ -8569,8 +8558,6 @@ public class SpellCastingService {
         private void clear() {
             tapped.clear();
             turnedFaceUp.clear();
-            conspiredCardId = null;
-            conspireInstances = 0;
         }
     }
 
@@ -13607,12 +13594,13 @@ public class SpellCastingService {
         if (replacementManaCost != null) {
             baseMana = replacementManaCost;
             hasExileManaCostOverride = true;
-        } else if (sourceZone == Zone.EXILE || gameData.castCopyCreationZones.containsKey(card.getId())) {
-            // A copy waiting in exile keeps its cast's replacement cost although it is cast from its creation zone.
+        } else {
             var exilePlayCostModifier = gameData.exilePlayCostModifier(card.getId());
             if (exilePlayCostModifier != null
                     && playerId.equals(exilePlayCostModifier.permittedPlayerId())
-                    && exilePlayCostModifier.replacementManaCost() != null) {
+                    && exilePlayCostModifier.replacementManaCost() != null
+                    // A copy waiting in exile keeps its cast's replacement cost though it is cast from its creation zone.
+                    && (sourceZone == Zone.EXILE || gameData.findExiledCard(card.getId()) != null)) {
                 baseMana = exilePlayCostModifier.replacementManaCost();
                 hasExileManaCostOverride = true;
             }

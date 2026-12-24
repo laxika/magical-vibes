@@ -115,7 +115,6 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
             Card copy = copySupport.createCardCopyToCast(imprintedCard);
             exileFreeCastQueueSupport.offerFaces(gameData, copy, CopyImprintedCardAndMayCastCopyEffectHandler::isSpell);
             exileService.exileCard(gameData, controllerId, copy);
-            gameData.castCopyCreationZones.put(copy.getId(), Zone.EXILE);
 
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     copy,
@@ -243,7 +242,7 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
     private static void recordCreationZone(GameData gameData, Card copy, SubjectResolutionService.LocatedCard card,
                                            UUID casterId) {
         if (card.zone() != Zone.HAND || casterId.equals(card.ownerId())) {
-            gameData.castCopyCreationZones.put(copy.getId(), card.zone());
+            gameData.recordCopyCreationZone(copy.getId(), card.zone());
         }
     }
 

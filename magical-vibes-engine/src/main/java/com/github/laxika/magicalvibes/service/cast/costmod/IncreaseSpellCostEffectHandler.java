@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast.costmod;
 
+import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.IncreaseSpellCostEffect;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -74,15 +75,11 @@ public class IncreaseSpellCostEffectHandler implements CostModificationHandlerBe
     }
 
     private boolean spellWasCastFromZone(CostModificationContext context, Zone zone) {
-        // A copy waiting in exile is cast from the zone it was created in (CR 707.12): Kefnet's from a hand.
-        Zone copyCreationZone = context.gameData().castCopyCreationZones.get(context.spell().getId());
-        if (copyCreationZone != null) {
-            return copyCreationZone == zone;
+        ExiledCardEntry exiled = context.gameData().findExiledCard(context.spell().getId());
+        if (exiled != null) {
+            // A copy waiting in exile is cast from the zone it was created in (CR 707.12): Kefnet's from a hand.
+            return exiled.castZone() == zone;
         }
-        return switch (zone) {
-            case EXILE -> context.gameData().findExiledCard(context.spell().getId()) != null;
-            case GRAVEYARD -> context.gameData().isInGraveyardOrCastFromThere(context.spell().getId());
-            default -> false;
-        };
+        return zone == Zone.GRAVEYARD && context.gameData().isInGraveyardOrCastFromThere(context.spell().getId());
     }
 }

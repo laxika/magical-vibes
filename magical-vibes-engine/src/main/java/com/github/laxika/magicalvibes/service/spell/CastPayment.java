@@ -31,10 +31,11 @@ import java.util.List;
  *                                            the mana spent where the card reads them
  * @param convokeContributions                the mana the convoke or improvise sources paid, plus the mana a
  *                                            waterbend cost's tapped permanents paid
+ * @param casualtyCopies                      how many granted casualty abilities were paid, each copying the spell
  */
 record CastPayment(SpellCastingService.AdditionalCostPayment additionalCostPayment, KickerEffect kickerEffect,
                    boolean waterbendCostPaid, AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject,
                    SpellCastingService.BeheldCardPayment beholdPayment, int phyrexianManaPaidWithLife,
                    int alternateCostSacrificedToughness, Integer webSlingingReturnedCreatureManaValue, int xOnStack,
-                   List<ManaColor> convokeContributions) {
+                   List<ManaColor> convokeContributions, int casualtyCopies) {
 }

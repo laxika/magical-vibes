@@ -69,6 +69,8 @@ import java.util.UUID;
  * @param usingWarpAlternativeCost             whether it was cast for a warp cost
  * @param paidEnterCounters                    the additional +1/+1 counters its paid additional costs have its
  *                                             permanent enter with (Chorus of the Conclave)
+ * @param conspireCopies                       how many of its conspire abilities it paid, each copying it
+ * @param casualtyCopies                       how many of its granted casualty abilities it paid, each copying it
  */
 record CastStamps(Card card, UUID playerId, boolean permanentSpell, List<UUID> targetIds,
                   List<UUID> convokeCreatureIds, List<String> repeatedAdditionalCosts, Card physicalSourceCard,
@@ -88,7 +90,7 @@ record CastStamps(Card card, UUID playerId, boolean permanentSpell, List<UUID> t
                   boolean usingCollectEvidenceAlternativeCost, HandAlternativeCost chosenAlternativeCost,
                   AlternateHandCast alternateHandCast, AlternativeCostKind alternativeCostKind,
                   Card bestowOriginalCard, boolean castingFaceDown, Card physicalHandCard, UUID sneakAttackTargetId,
-                  boolean usingWarpAlternativeCost, int paidEnterCounters) {
+                  boolean usingWarpAlternativeCost, int paidEnterCounters, int conspireCopies, int casualtyCopies) {
 
     CastStamps {
         if (!permanentSpell) {
@@ -122,7 +124,10 @@ record CastStamps(Card card, UUID playerId, boolean permanentSpell, List<UUID> t
                 alternative.usingGrantedBlitz(), alternative.usingCollectEvidenceAlternativeCost(),
                 alternative.chosenAlternativeCost(), prepared.alternateHandCast(), prepared.alternativeCostKind(),
                 prepared.bestowOriginalCard(), face.castingFaceDown(), face.physicalHandCard(),
-                totalCost.sneakAttackTargetId(), totalCost.usingWarpAlternativeCost(), paidEnterCounters(choices));
+                totalCost.sneakAttackTargetId(), totalCost.usingWarpAlternativeCost(), paidEnterCounters(choices),
+                // Each conspire cost taps two creatures (CR 702.78a).
+                ctx.conspireCreatureIds() == null ? 0 : ctx.conspireCreatureIds().size() / 2,
+                payment.casualtyCopies());
     }
 
     /** One counter for each {1} paid "for any amount of mana" as the creature spell was cast. */

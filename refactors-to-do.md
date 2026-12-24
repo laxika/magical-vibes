@@ -359,42 +359,6 @@ the touched test classes by FQCN. Don't commit.
 
 ---
 
-## 91. Spell grants are kept in `GameData` sets keyed by card id instead of on the spell
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (domain state)
-
-**Problem.** `GameData` keeps grants made to a spell on the stack in maps and sets keyed by card id:
-`spellsGrantedHasteOnEntry`, `spellsGrantedPermanentHasteOnEntry`, `spellsGrantedSuspendHasteOnEntry`,
-`spellsGrantedRiotOnEntry`, `spellGrantedSubtypesOnEntry`, `spellAdditionalEnterCounters`, `spellsMadeUncounterable`,
-`conspiredSpellCopyCounts`, `casualtySpellCopyCounts` and `castCopyCreationZones`. Cleanup clears them.
-`spellsGrantedHasteOnEntry` alone has about 25 add/remove sites in 10 files. `StackEntry` already has matching fields:
-`grantedKeywordsOnEntry`, `grantedSubtypesOnEntry`, `suspendHasteOnEntry`, `additionalEnterCounters` and
-`grantedEntryCounters`.
-
-**Why it matters.** A grant outlives the spell. `ManaSpendRules` adds a spell's card id to `spellsGrantedHasteOnEntry` when
-haste mana is spent on it (Generator Servant). If that spell is countered, only cleanup removes the id. The free-cast
-routes remove it on their own paths, and `recordSpellCast` / `clearSpellEntryGrants` clear only
-`spellAdditionalEnterCounters`. So the same card cast again that turn without that mana is a new object (CR 400.7) but
-enters with haste. The same holds for riot and "can't be countered". This comes from reading the code and has not been
-reproduced.
-
-**Proposed direction.** The cast writes these grants onto its `StackEntry`, and the permanent's entry reads them from
-there. They go when the stack object goes, with no cleanup reset and no removal sites. Pairs with entry 72 (the finalizer
-is where cast-time grants are stamped). Estimated 300–500 lines removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 91: move spell grants from GameData card-id sets onto the spell's StackEntry. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md, agent-docs/architecture/casting-stack.md and entry.md. First write a failing test: a creature
-spell cast with Generator Servant's mana is countered, returned to hand and cast again with other mana the same turn; it
-enters without haste (CR 400.7). List every add/remove/read site of the GameData spell-grant collections, map each to the
-StackEntry field it should use, and migrate one collection per run, deleting its cleanup reset and copy lines. Run only the
-touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 93. Added steps and extra turns are still counter fields
 
 **Status:** open, partly done 2026-12-23 (added phases and Runed Terror's sequential phases are the list

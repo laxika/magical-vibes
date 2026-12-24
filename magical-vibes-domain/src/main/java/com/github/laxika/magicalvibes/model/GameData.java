@@ -1871,30 +1871,13 @@ public class GameData {
     public record ForetoldCardCastPermission(UUID playerId, boolean singleUse) implements CardEffect {
     }
 
-    /** Number of conspire copies still to queue for each spell cast with conspire cost(s) paid
-     *  (CR 702.78). Each instance of conspire is paid separately and queues its own "copy it, you
-     *  may choose a new target" trigger. Taken into the cast's rules event as the spell becomes cast
-     *  ({@code SpellEvents}). */
-    public final Map<UUID, Integer> conspiredSpellCopyCounts = new ConcurrentHashMap<>();
-
-    /** Number of casualty copies still to queue for each just-cast spell. */
-    public final Map<UUID, Integer> casualtySpellCopyCounts = new ConcurrentHashMap<>();
-
     /**
-     * The zone each card copy waiting in exile to be cast was created in (CR 707.12: "the copy is created in the same
-     * zone the object is in"), by the copy's card id: its caster's hand for God-Eternal Kefnet, a graveyard for
-     * Spellweaver Volute, exile for a copy of an exiled card. The copy is cast from that zone: {@code SpellEvents}
-     * takes the entry as the copy becomes cast and records it as the spell's cast zone. A copy of a card in another
-     * player's hand has none, as no zone value tells that hand from its caster's.
-     */
-    public final Map<UUID, Zone> castCopyCreationZones = new ConcurrentHashMap<>();
-
-    /**
-     * The zone the card {@code cardId}, waiting in exile to be cast, is cast from: a copy's creation zone
-     * ({@link #castCopyCreationZones}), else exile. Zone restrictions and cost changes judge the cast by it (CR 707.12).
+     * The zone the card {@code cardId}, waiting in exile to be cast, is cast from ({@link ExiledCardEntry#castZone()}).
+     * Zone restrictions and cost changes judge the cast by it (CR 707.12).
      */
     public Zone exileCastZone(UUID cardId) {
-        return castCopyCreationZones.getOrDefault(cardId, Zone.EXILE);
+        ExiledCardEntry exiled = findExiledCard(cardId);
+        return exiled == null ? Zone.EXILE : exiled.castZone();
     }
 
     /** Spells whose mana was paid using a pending any-type mana permission. */
@@ -9037,6 +9020,14 @@ public class GameData {
             }
         }
         return false;
+    }
+
+    /** Records that the card copy {@code cardId}, waiting in exile to be cast, was created in {@code zone} (CR 707.12). */
+    public void recordCopyCreationZone(UUID cardId, Zone zone) {
+        synchronized (exiledCards) {
+            exiledCards.replaceAll(exiled -> exiled.card().getId().equals(cardId)
+                    ? exiled.withCopyCreationZone(zone) : exiled);
+        }
     }
 
     /** Records that the ability which exiled the card {@code cardId} face down lets nobody look at it (CR 406.3). */

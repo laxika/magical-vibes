@@ -236,9 +236,6 @@ public class TurnCleanupService {
         gameData.activeMysticReflectionsForEntryBatch.clear();
         EndOfTurnStateShare retainedGameState = retainedState.getOrDefault(
                 GameData.GAME_END_OF_TURN_STATE_ID, EndOfTurnStateShare.EMPTY);
-        gameData.conspiredSpellCopyCounts.clear();
-        gameData.casualtySpellCopyCounts.clear();
-        gameData.castCopyCreationZones.clear();
 
         // Defensive reset of graveyard-leave batching state (always balanced via try/finally,
         // but guard against any leaked batch depth across turns).

@@ -131,3 +131,15 @@ ability seems not to resolve, or not to trigger. Not investigated. Check first w
 **Found:** 2026-12-24, in a card test run of the legality refactor; it fails on main without it as well
 
 "The Jace token's -1 ability surveils 1" expects a `Scry` interaction, but surveil 1 asks a may choice. The test needs updating.
+
+---
+
+## 684. Swiftspear's Teachings gives prowess or haste only until end of turn
+
+**Found:** 2026-12-24, while moving spell grants onto the stack entry. YTDM 14.
+
+"When you cast a creature spell, it gains your choice of prowess or haste." names no duration, so the permanent the
+spell becomes keeps the keyword (CR 611.2a, 400.7a). `GrantKeywordsToCastSpellEffect` with no duration is handled by
+`GrantKeywordsToCastSpellEffectHandler` as "until end of turn". Likely fix: the card passes `Duration.PERMANENT` and the
+handler hands any duration given to `StackEntry.grantKeywordsOnEntry` (which already takes one), with a log line that
+names no duration for it. Check the other cards of the effect with a null duration against their text at the same time.

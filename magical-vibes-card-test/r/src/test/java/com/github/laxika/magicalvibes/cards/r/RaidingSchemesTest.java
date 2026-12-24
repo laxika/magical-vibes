@@ -193,7 +193,6 @@ class RaidingSchemesTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
         assertThat(conspireA.isTapped()).isFalse();
         assertThat(conspireB.isTapped()).isFalse();
-        assertThat(gd.conspiredSpellCopyCounts).doesNotContainKey(growth.getId());
 
         harness.handleListChoice(player1, "Exile it");
 

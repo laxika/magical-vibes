@@ -484,6 +484,13 @@ public class StackEntry {
     @Setter private boolean revealCardFromHandCostPaid;
     /** Whether this spell's optional casualty additional cost was paid. */
     @Setter private boolean casualtyCostPaid;
+    /**
+     * How many of its conspire abilities this spell had paid as it was cast, each of which copies it (CR 702.78a). Read as
+     * it becomes cast; a copy wasn't cast, so it has none.
+     */
+    @Setter private int conspireCopies;
+    /** How many of the casualty abilities other objects gave this spell were paid as it was cast (CR 702.153a). */
+    @Setter private int casualtyCopies;
     /** Whether this spell's optional waterbend additional cost was paid. */
     @Setter private boolean waterbendCostPaid;
     /** Whether this spell's optional teamwork additional cost was paid. */
@@ -2306,6 +2313,8 @@ public class StackEntry {
         this.beholdCardHandEntryVersion = -1;
         this.revealCardFromHandCostPaid = false;
         this.casualtyCostPaid = false;
+        this.conspireCopies = 0;
+        this.casualtyCopies = 0;
         this.waterbendCostPaid = false;
         this.teamworkCostPaid = false;
         this.castWhenSorceryCouldNotBeCast = false;

@@ -105,12 +105,6 @@ public class SpellEvents {
         recordCastDuringResolution(gameData, spellCard, castingPlayerId);
         emitSpellCastCue(gameData, spellCard);
         gameData.initializeCardIntensity(spellCard);
-        Zone copyCreatedIn = gameData.castCopyCreationZones.remove(spellCard.getId());
-        if (copyCreatedIn != null) {
-            // A copy of a card waits in exile to be cast, but it was created in its card's zone and is cast from
-            // there (CR 707.12).
-            castZone = copyCreatedIn;
-        }
         // A card in a hand is in its owner's (CR 400.3): one cast from another player's hand (Sen Triplets) wasn't cast
         // from its caster's hand.
         boolean fromAnotherPlayersHand = castZone == Zone.HAND && gameData.foreignHandOwnerId != null
@@ -122,10 +116,6 @@ public class SpellEvents {
             if (spell.getCard() != null && spell.getCard().getId().equals(spellCard.getId())
                     && (!spell.isCopy() || spell.isCastCopy())) {
                 castSpellEntry = spell;
-            }
-            if (copyCreatedIn != null && spell.isCopy() && spell.getCard() != null
-                    && spell.getCard().getId().equals(spellCard.getId())) {
-                spell.setSourceZone(copyCreatedIn);
             }
             if (spell.getCard() != null && spell.getCard().getId().equals(spellCard.getId()) && !spell.isCopy()) {
                 // The mana spent to cast it, and the part of it creatures produced, as the spell becomes cast (CR
@@ -153,8 +143,6 @@ public class SpellEvents {
         SpellEvent.AsCast asCast = asCast(gameData, spellCard, castingPlayerId, castSpellEntry, castFaceDown);
 
         boolean firstSpellOfGame = gameData.playersWhoCastFirstSpellInGame.add(castingPlayerId);
-        Integer conspireCopies = gameData.conspiredSpellCopyCounts.remove(spellCard.getId());
-        Integer casualtyCopies = gameData.casualtySpellCopyCounts.remove(spellCard.getId());
         int instantOrSorceryManaCopies = 0;
         int spellOrAbilityManaCopies = 0;
         ManaPool pool = gameData.playerManaPools.get(castingPlayerId);
@@ -172,8 +160,8 @@ public class SpellEvents {
 
         SpellEvent.Cast castEvent = new SpellEvent.Cast(spellCard, castingPlayerId, castZone,
                 exiledFrom == null ? null : exiledFrom.sourcePermanentId(),
-                castFaceDown, firstSpellOfGame, onStack && conspireCopies != null ? conspireCopies : 0,
-                onStack && casualtyCopies != null ? casualtyCopies : 0, onStack ? instantOrSorceryManaCopies : 0,
+                castFaceDown, firstSpellOfGame, onStack ? spellEntry.getConspireCopies() : 0,
+                onStack ? spellEntry.getCasualtyCopies() : 0, onStack ? instantOrSorceryManaCopies : 0,
                 onStack ? spellOrAbilityManaCopies : 0, exiledFrom == null ? null : exiledFrom.copyScopeId(),
                 fromAnotherPlayersHand, asCast);
         // Casting a spell that targets an opponent or what they control commits a crime as it is cast (CR 700.13).

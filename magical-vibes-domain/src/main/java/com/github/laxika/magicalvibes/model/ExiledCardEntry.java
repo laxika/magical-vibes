@@ -32,11 +32,15 @@ import java.util.UUID;
  *                                    which card it is (CR 400.7, 406.3). {@code null} for a face-up card
  * @param exiledWithoutLook           whether the ability that exiled it face down lets nobody look at it (CR 406.3),
  *                                    recorded as it is exiled: what its source becomes later gives no look
+ * @param copyCreationZone            the zone this card copy, waiting here to be cast, was created in (CR 707.12): its
+ *                                    caster's hand for God-Eternal Kefnet, a graveyard for Spellweaver Volute;
+ *                                    {@code null} for a card, and for a copy of a card in another player's hand, as no
+ *                                    zone value tells that hand from its caster's
  */
 public record ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, boolean faceDown,
                               UUID exilerId, int exiledTurnNumber,
                               int controllerTurnsTakenAtExile, String abilityLink, UUID copyScopeId,
-                              UUID hiddenId, boolean exiledWithoutLook) {
+                              UUID hiddenId, boolean exiledWithoutLook, Zone copyCreationZone) {
 
     public ExiledCardEntry {
         hiddenId = !faceDown ? null : hiddenId == null ? UUID.randomUUID() : hiddenId;
@@ -46,7 +50,7 @@ public record ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, b
                            UUID exilerId, int exiledTurnNumber, int controllerTurnsTakenAtExile,
                            String abilityLink, UUID copyScopeId, UUID hiddenId) {
         this(card, ownerId, sourcePermanentId, faceDown, exilerId, exiledTurnNumber,
-                controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, false);
+                controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, false, null);
     }
 
     public ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, boolean faceDown,
@@ -113,32 +117,36 @@ public record ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, b
 
     public ExiledCardEntry withAbilityLink(String link) {
         return new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, exilerId,
-                exiledTurnNumber, controllerTurnsTakenAtExile, link, copyScopeId, hiddenId, exiledWithoutLook);
+                exiledTurnNumber, controllerTurnsTakenAtExile, link, copyScopeId, hiddenId, exiledWithoutLook,
+                copyCreationZone);
     }
 
     /** This entry with the card object {@code changed} in place of its card (a perpetual change, Bombardment). */
     public ExiledCardEntry withCard(Card changed) {
         return new ExiledCardEntry(changed, ownerId, sourcePermanentId, faceDown, exilerId,
-                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, exiledWithoutLook);
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, exiledWithoutLook,
+                copyCreationZone);
     }
 
     /** This entry in {@code newOwnerId}'s exile zone (an ante exchange). */
     public ExiledCardEntry withOwnerId(UUID newOwnerId) {
         return new ExiledCardEntry(card, newOwnerId, sourcePermanentId, faceDown, exilerId,
-                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, exiledWithoutLook);
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, exiledWithoutLook,
+                copyCreationZone);
     }
 
     /** This entry face up or face down; a card turned face down here gets a hidden id of its own. */
     public ExiledCardEntry withFaceDown(boolean down) {
         return new ExiledCardEntry(card, ownerId, sourcePermanentId, down, exilerId,
                 exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId,
-                faceDown ? hiddenId : null, exiledWithoutLook);
+                faceDown ? hiddenId : null, exiledWithoutLook, copyCreationZone);
     }
 
     /** This entry recording {@code exiler} as the player who exiled it. */
     public ExiledCardEntry withExilerId(UUID exiler) {
         return new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, exiler,
-                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, exiledWithoutLook);
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, exiledWithoutLook,
+                copyCreationZone);
     }
 
     /**
@@ -147,12 +155,26 @@ public record ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, b
      */
     public ExiledCardEntry withSource(UUID newSourcePermanentId, UUID newCopyScopeId) {
         return new ExiledCardEntry(card, ownerId, newSourcePermanentId, faceDown, exilerId,
-                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, newCopyScopeId, hiddenId, exiledWithoutLook);
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, newCopyScopeId, hiddenId, exiledWithoutLook,
+                copyCreationZone);
     }
 
     /** This entry exiled by an ability that lets nobody look at it while it stays face down. */
     public ExiledCardEntry withoutLook() {
         return new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, exilerId,
-                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, true);
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, true,
+                copyCreationZone);
+    }
+
+    /** This entry of a card copy created in {@code zone}. */
+    public ExiledCardEntry withCopyCreationZone(Zone zone) {
+        return new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, exilerId,
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, exiledWithoutLook,
+                zone);
+    }
+
+    /** The zone a spell cast from here is cast from: exile, or the zone the card copy was created in (CR 707.12). */
+    public Zone castZone() {
+        return copyCreationZone == null ? Zone.EXILE : copyCreationZone;
     }
 }
