@@ -207,6 +207,11 @@ Why: the first life total that changes closes the rerun window.
 Owner: `StackEntry` (`damageEventAt`), `DamageSupport` (`beginDamageEvent`).
 Why: it decides how often preventions and triggers apply.
 
+### A handler's damage is all dealt at once; damage dealt later is a step of its own
+Damage dealt at different times in one instruction ("repeat this process", Mana Clash) needs a step for each time: the handler adds the damage and the next round with `insertEffectsToResolve`. Damage dealt "for each" of something is one amount, never a loop of small ones. Each prevention effect's own damage (CR 615.5) is an event of its own.
+Owner: `DamageSupport` (`flushDamageDealt`), `PreventionRiders` (`applyPending`).
+Why: "is dealt damage" abilities see everything one event deals as dealt at once (CR 603.2c).
+
 ### Simultaneous damage is combined before it is dealt
 One event's damage is held and dealt as one event per recipient, one total per source; a handler gets the unmodified amount back for held damage.
 Owner: `DamageSupport` (`endOpenDamageEvent`).

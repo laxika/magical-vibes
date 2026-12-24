@@ -67,10 +67,17 @@ public class PreventionRiders {
      * damage that deals do in turn, until nothing is left or a player is asked something.
      *
      * @param withDamageCounters whether the caller puts the counters the event's damage results in after this
+     * @param betweenEffects     run before another effect does what it does: each effect's own damage is dealt separately
      */
-    public void applyPending(GameData gameData, boolean withDamageCounters) {
+    public void applyPending(GameData gameData, boolean withDamageCounters, Runnable betweenEffects) {
+        Object previous = null;
         while (!gameData.pendingPreventionRiders.isEmpty() && !gameData.interaction.isAwaitingInput()) {
-            apply(gameData, gameData.pendingPreventionRiders.removeFirst(), withDamageCounters);
+            PendingPreventionRider pending = gameData.pendingPreventionRiders.removeFirst();
+            if (previous != null && !previous.equals(pending.effect())) {
+                betweenEffects.run();
+            }
+            previous = pending.effect();
+            apply(gameData, pending, withDamageCounters);
         }
     }
 

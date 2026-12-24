@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import org.mockito.MockedStatic;
+import java.util.concurrent.ThreadLocalRandom;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.w.WarElemental;
+import com.github.laxika.magicalvibes.cards.u.UrzasArmor;
+import com.github.laxika.magicalvibes.cards.f.FurnaceOfRath;
 import com.github.laxika.magicalvibes.cards.c.ChanceEncounter;
 import com.github.laxika.magicalvibes.cards.h.HealingSalve;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -14,10 +20,13 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.mock;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ManaClash.class, ChanceEncounter.class, HealingSalve.class})
+@CardUsed({ManaClash.class, ChanceEncounter.class, HealingSalve.class, FurnaceOfRath.class, UrzasArmor.class, WarElemental.class})
 class ManaClashTest extends BaseCardTest {
 
     @Test
@@ -142,5 +151,55 @@ class ManaClashTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Each round's damage is dealt separately, so a player dealt damage in two rounds is dealt damage twice")
+    void damageOfTwoRoundsTriggersTwice() {
+        Permanent elemental = harness.addToBattlefieldAndReturn(player1, new WarElemental());
+        harness.setHand(player1, List.of(new ManaClash()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        try (var ignored = mockFlips(true, false, true, false, true, true)) {
+            harness.castAndResolveSorcery(player1, 0, player2.getId());
+        }
+
+        harness.assertLife(player2, 18);
+        assertThat(gd.stack).hasSize(2);
+        resolveAllTriggers();
+        assertThat(elemental.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A player who orders two effects that change one round's damage isn't made to flip that round again")
+    void orderingDamageChangesFlipsNoCoinAgain() {
+        harness.addToBattlefield(player1, new FurnaceOfRath());
+        harness.addToBattlefield(player2, new UrzasArmor());
+        harness.setHand(player1, List.of(new ManaClash()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        try (var ignored = mockFlips(true, false, true, true, false, false, true, true)) {
+            harness.castAndResolveSorcery(player1, 0, player2.getId());
+            PendingInteraction.ColorChoice order =
+                    gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+            assertThat(order.playerId()).isEqualTo(player2.getId());
+            String doubling = order.options().stream().filter(option -> option.contains("Furnace of Rath"))
+                    .findFirst().orElseThrow();
+            harness.handleListChoice(player2, doubling);
+        }
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 19);
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)
+                .filter(line -> line.startsWith("Mana Clash:"))).hasSize(2);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    private MockedStatic<ThreadLocalRandom> mockFlips(Boolean first, Boolean... rest) {
+        ThreadLocalRandom random = mock(ThreadLocalRandom.class);
+        when(random.nextBoolean()).thenReturn(first, rest);
+        MockedStatic<ThreadLocalRandom> coins = mockStatic(ThreadLocalRandom.class);
+        coins.when(ThreadLocalRandom::current).thenReturn(random);
+        return coins;
     }
 }

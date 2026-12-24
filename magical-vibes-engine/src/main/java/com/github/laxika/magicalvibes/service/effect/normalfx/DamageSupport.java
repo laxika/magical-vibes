@@ -815,7 +815,7 @@ public class DamageSupport {
     /** Ends the last damage event when the outermost resolution finishes, gaining its lifelink. */
     public void endDamageEvent(GameData gameData) {
         flushDamageDealt(gameData);
-        preventionRiders.getObject().applyPending(gameData, false);
+        preventionRiders.getObject().applyPending(gameData, false, () -> flushDamageDealt(gameData));
         flushDamageDealt(gameData);
         flushLifelinkGains(gameData);
         flushDamageDealtByPermanents(gameData);
@@ -908,7 +908,7 @@ public class DamageSupport {
      */
     private boolean applyPreventionRiders(GameData gameData) {
         if (gameData.pendingPreventionRiders.isEmpty()) return true;
-        preventionRiders.getObject().applyPending(gameData, true);
+        preventionRiders.getObject().applyPending(gameData, true, () -> flushDamageDealt(gameData));
         return !gameData.interaction.isAwaitingInput();
     }
 

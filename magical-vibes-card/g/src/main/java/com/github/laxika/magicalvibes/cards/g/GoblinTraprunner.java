@@ -19,7 +19,7 @@ public class GoblinTraprunner extends Card {
         CreateTokenEffect goblinToken = new CreateTokenEffect(
                 1, "Goblin", 1, 1, CardColor.RED, List.of(CardSubtype.GOBLIN), true);
         addTrigger(Triggers.attacks(),
-                FlipUntilLoseEffect.flip(3, null),
+                FlipUntilLoseEffect.flip(3),
                 goblinToken.withAmount(new AmountThisWay(StepKind.FLIP)));
     }
 }

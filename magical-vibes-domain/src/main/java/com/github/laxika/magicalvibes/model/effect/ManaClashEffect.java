@@ -5,8 +5,8 @@ package com.github.laxika.magicalvibes.model.effect;
  * whose coin comes up tails. Repeat this process until both players' coins come up heads on the
  * same flip."
  *
- * <p>Resolves as a self-contained coin-flip loop against the targeted opponent (stored in the
- * stack entry's {@code targetId}); the controller is the other participant.
+ * <p>One round against the targeted opponent (the stack entry's {@code targetId}), the controller being the other
+ * participant; its damage and the next round are added to the resolution as steps after it.
  */
 public record ManaClashEffect() implements CardEffect {
 

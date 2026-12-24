@@ -30,12 +30,11 @@ import java.util.Objects;
  *                   tails matters, so no one wins (but Edgar, King of Figaro makes them won flips)
  * @param perWin     resolved once for each won flip (each heads): right after it for flips that stop at a loss, in
  *                   the flips' order after all of them for a set flipped at once; or {@code null}
- * @param perLoss    resolved once for each lost flip of a set flipped at once, in the flips' order; or {@code null}
  * @param allWins    resolved after the flips when no flip was lost ("if you win all the flips"); or {@code null}
  * @param flipsFor   what each coin is flipped for, one coin each; or {@code null} for a number of coins
  */
 public record FlipUntilLoseEffect(DynamicAmount coins, boolean stopAtLoss, boolean contested, CardEffect perWin,
-                                  CardEffect perLoss, CardEffect allWins, FlipsFor flipsFor) implements CardEffect {
+                                  CardEffect allWins, FlipsFor flipsFor) implements CardEffect {
 
     /**
      * The objects or players a coin is flipped for, one each: the controller flips one for each permanent
@@ -58,25 +57,21 @@ public record FlipUntilLoseEffect(DynamicAmount coins, boolean stopAtLoss, boole
     }
 
     public FlipUntilLoseEffect {
-        if (flipsFor != null && (coins != null || stopAtLoss || perWin != null || perLoss != null
-                || allWins != null)) {
+        if (flipsFor != null && (coins != null || stopAtLoss || perWin != null || allWins != null)) {
             throw new IllegalArgumentException("A flip for each of a set has no count and no branches; the steps after "
                     + "it read the flips' results");
         }
         if (flipsFor == null && coins == null && !stopAtLoss) {
             throw new IllegalArgumentException("Flips without a count stop at the first loss");
         }
-        if (perLoss != null && stopAtLoss) {
-            throw new IllegalArgumentException("Flips that stop at a loss have no per-loss effect");
-        }
-        if (!contested && (perLoss != null || allWins != null || stopAtLoss)) {
+        if (!contested && (allWins != null || stopAtLoss)) {
             throw new IllegalArgumentException("Heads-or-tails flips are neither won nor lost (CR 705.2)");
         }
     }
 
     public FlipUntilLoseEffect(DynamicAmount coins, boolean stopAtLoss, boolean contested, CardEffect perWin,
-                               CardEffect perLoss, CardEffect allWins) {
-        this(coins, stopAtLoss, contested, perWin, perLoss, allWins, null);
+                               CardEffect allWins) {
+        this(coins, stopAtLoss, contested, perWin, allWins, null);
     }
 
     /**
@@ -85,7 +80,7 @@ public record FlipUntilLoseEffect(DynamicAmount coins, boolean stopAtLoss, boole
      * "that creature" is a later step over {@code Subjects.flippedFor(true)} or {@code flippedFor(false)}.
      */
     public static FlipUntilLoseEffect forEach(PermanentSubject permanents) {
-        return new FlipUntilLoseEffect(null, false, true, null, null, null,
+        return new FlipUntilLoseEffect(null, false, true, null, null,
                 new FlipsFor(Objects.requireNonNull(permanents, "permanents"), null, false));
     }
 
@@ -96,7 +91,7 @@ public record FlipUntilLoseEffect(DynamicAmount coins, boolean stopAtLoss, boole
      * {@code Subjects.playersFlippedFor(heads)}.
      */
     public static FlipUntilLoseEffect forEach(PlayerSubject players) {
-        return new FlipUntilLoseEffect(null, false, true, null, null, null,
+        return new FlipUntilLoseEffect(null, false, true, null, null,
                 new FlipsFor(null, Objects.requireNonNull(players, "players"), false));
     }
 
@@ -105,7 +100,7 @@ public record FlipUntilLoseEffect(DynamicAmount coins, boolean stopAtLoss, boole
      * {@link #forEach(PermanentSubject)}, but only heads or tails matters, so no one wins or loses the flips (CR 705.2).
      */
     public static FlipUntilLoseEffect headsOrTailsForEach(PermanentSubject permanents) {
-        return new FlipUntilLoseEffect(null, false, false, null, null, null,
+        return new FlipUntilLoseEffect(null, false, false, null, null,
                 new FlipsFor(Objects.requireNonNull(permanents, "permanents"), null, false));
     }
 
@@ -115,43 +110,42 @@ public record FlipUntilLoseEffect(DynamicAmount coins, boolean stopAtLoss, boole
      * loses the flips (CR 705.2). The tails players are {@code Subjects.playersFlippedFor(false)}.
      */
     public static FlipUntilLoseEffect eachFlips(PlayerSubject players) {
-        return new FlipUntilLoseEffect(null, false, false, null, null, null,
+        return new FlipUntilLoseEffect(null, false, false, null, null,
                 new FlipsFor(null, Objects.requireNonNull(players, "players"), true));
     }
 
     /** "Flip a coin until you lose a flip." */
     public static FlipUntilLoseEffect untilLose() {
-        return new FlipUntilLoseEffect(null, true, true, null, null, null);
+        return new FlipUntilLoseEffect(null, true, true, null, null);
     }
 
     /** "Flip a coin that many times or until you lose a flip, whichever comes first. If you win all the flips, …" */
     public static FlipUntilLoseEffect upTo(DynamicAmount coins, CardEffect allWins) {
-        return new FlipUntilLoseEffect(coins, true, true, null, null, allWins);
+        return new FlipUntilLoseEffect(coins, true, true, null, allWins);
     }
 
     /**
-     * "Flip that many coins. For each flip you win, … For each flip you lose, … If you won them all, …"; any branch may
-     * be {@code null}.
+     * "Flip that many coins. If you won them all, …"; {@code allWins} may be {@code null}. What is done "for each flip
+     * you win" or "you lose" is a later step that reads {@code AmountThisWay(FLIP)}.
      */
-    public static FlipUntilLoseEffect flip(DynamicAmount coins, CardEffect perWin, CardEffect perLoss,
-                                           CardEffect allWins) {
-        return new FlipUntilLoseEffect(coins, false, true, perWin, perLoss, allWins);
+    public static FlipUntilLoseEffect flip(DynamicAmount coins, CardEffect allWins) {
+        return new FlipUntilLoseEffect(coins, false, true, null, allWins);
     }
 
-    /** "Flip N coins. For each flip you win, …" */
-    public static FlipUntilLoseEffect flip(int coins, CardEffect perWin) {
-        return flip(new Fixed(coins), perWin, null, null);
+    /** "Flip N coins." */
+    public static FlipUntilLoseEffect flip(int coins) {
+        return flip(new Fixed(coins), null);
     }
 
     /** "Flip N coins. … for each coin that comes up heads": no one wins or loses these flips (CR 705.2). */
     public static FlipUntilLoseEffect headsOrTails(int coins, CardEffect perHeads) {
-        return new FlipUntilLoseEffect(new Fixed(coins), false, false, perHeads, null, null);
+        return new FlipUntilLoseEffect(new Fixed(coins), false, false, perHeads, null);
     }
 
     /** Delegates to whichever branch targets, so its target is chosen as the ability goes on the stack. */
     @Override
     public TargetSpec targetSpec() {
-        for (CardEffect branch : new CardEffect[]{perWin, perLoss, allWins}) {
+        for (CardEffect branch : new CardEffect[]{perWin, allWins}) {
             if (branch != null && branch.targetSpec().declaredTarget() != null) {
                 return branch.targetSpec();
             }

@@ -103,7 +103,9 @@ public class FlipUntilLoseEffectHandler implements NormalEffectHandlerBean, Choo
                 fireFlipEvent(gameData, controllerId, flipEffect, result);
             }
             for (CoinFlipService.CoinFlipResult result : results) {
-                dispatch(gameData, entry, result.heads() ? flipEffect.perWin() : flipEffect.perLoss());
+                if (result.heads()) {
+                    dispatch(gameData, entry, flipEffect.perWin());
+                }
             }
         }
 

@@ -6,6 +6,9 @@ import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
+import com.github.laxika.magicalvibes.cards.s.SarkhanTheMad;
+import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
+import com.github.laxika.magicalvibes.cards.w.WarElemental;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -23,7 +26,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({HonorablePassage.class, ProdigalPyromancer.class, RuneclawBear.class, GiantSpider.class,
-        LightningBolt.class, ChandraNalaar.class, EmberHauler.class})
+        LightningBolt.class, ChandraNalaar.class, EmberHauler.class, SarkhanTheMad.class,
+        ShivanDragon.class, WarElemental.class})
 class HonorablePassageTest extends BaseCardTest {
 
     @Test
@@ -319,5 +323,39 @@ class HonorablePassageTest extends BaseCardTest {
 
     private int indexOf(Player player, Permanent perm) {
         return gd.playerBattlefields.get(player.getId()).indexOf(perm);
+    }
+
+    @Test
+    @DisplayName("Two of them that each prevent damage dealt at the same time deal their own damage separately")
+    void twoPassagesDealTheirDamageSeparately() {
+        Permanent elemental = harness.addToBattlefieldAndReturn(player1, new WarElemental());
+        Permanent sarkhan = harness.addToBattlefieldAndReturn(player2, new SarkhanTheMad());
+        sarkhan.setCounterCount(CounterType.LOYALTY, 7);
+        sarkhan.setSummoningSick(false);
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new ShivanDragon());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new ShivanDragon());
+        castPassage(player1);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, first.getId());
+        castPassage(player1);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, second.getId());
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.activateAbility(player2, 0, 2, null, player1.getId());
+        harness.passBothPriorities();
+        while (gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class) != null) {
+            PendingInteraction.ColorChoice order =
+                    gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+            harness.handleListChoice(player1, order.options().getFirst());
+        }
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 10);
+        assertThat(gd.stack).hasSize(2);
+        resolveAllTriggers();
+        assertThat(elemental.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(10);
     }
 }

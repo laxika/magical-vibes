@@ -456,3 +456,14 @@ may block it.
 **Needs.** The defending player of each attacker, recorded as it attacks (CR 508.5), and read once the attacked permanent
 is gone. Test: in a three-player game a creature attacks the second player's planeswalker, which then leaves; the third
 player's creature can't be made to block it, the second player's can.
+
+## 33. "Whenever combat damage is dealt to you" isn't tested with attackers of several players
+
+**Found:** 2026-12-24, while damage triggers became one trigger
+
+**Problem.** Risona, Asari Commander and Swarmborn Giant used to trigger once for each player whose creatures dealt you
+combat damage in the step instead of once for the step (CR 603.2c). `DamageDealtTriggers` groups by the damaged player
+only, so this is right by design now, but nothing tests it: with two players all the attackers are one player's.
+
+**Needs.** Several players dealing one player combat damage in a step (a shared team turn). Test: such a step triggers
+the ability once, with the total.

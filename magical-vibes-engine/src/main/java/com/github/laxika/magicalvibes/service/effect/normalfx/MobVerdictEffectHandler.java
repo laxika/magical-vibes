@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -47,17 +48,16 @@ public class MobVerdictEffectHandler implements NormalEffectHandlerBean {
             }
         }
         received.forEach((playerId, votes) -> {
-            for (int i = 0; i < votes; i++) {
-                dealDamageToPlayerAndCreatures(gameData, entry, playerId);
-            }
+            // Dealt at once, 2 for each vote: one damage event with the total.
+            dealDamageToPlayerAndCreatures(gameData, entry, playerId, SaturatingMath.multiply(DAMAGE_PER_VOTE, votes));
         });
         gameOutcomeService.checkWinCondition(gameData);
     }
 
-    private void dealDamageToPlayerAndCreatures(GameData gameData, StackEntry entry, UUID playerId) {
-        damageSupport.dealDamageToPlayer(gameData, entry, playerId, DAMAGE_PER_VOTE);
+    private void dealDamageToPlayerAndCreatures(GameData gameData, StackEntry entry, UUID playerId, int damage) {
+        damageSupport.dealDamageToPlayer(gameData, entry, playerId, damage);
         List<Permanent> battlefield = new ArrayList<>(gameData.playerBattlefields.getOrDefault(playerId, List.of()));
-        damageSupport.damageFilteredCreatures(gameData, entry, DAMAGE_PER_VOTE, battlefield,
+        damageSupport.damageFilteredCreatures(gameData, entry, damage, battlefield,
                 permanent -> gameQueryService.isCreature(gameData, permanent));
     }
 }

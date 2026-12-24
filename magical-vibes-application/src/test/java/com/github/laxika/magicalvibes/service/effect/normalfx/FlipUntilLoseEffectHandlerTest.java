@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.AlternativeCostForSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.FlipUntilLoseEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
@@ -107,24 +106,21 @@ class FlipUntilLoseEffectHandlerTest extends AbstractPlayerInteractionHandlerTes
     class FlippedAtOnce {
 
         @Test
-        @DisplayName("Resolves the win and loss effects once for each flip")
-        void dispatchesWinAndLossEffectsForEveryFlip() {
+        @DisplayName("Resolves the win effect once for each won flip, after all of them, and records the flips won")
+        void dispatchesTheWinEffectForEveryWonFlip() {
             Card card = createCard("Yusri, Fortune's Flame");
             CardEffect win = new DrawCardEffect(1);
-            CardEffect loss = DealDamageEffect.to(Subjects.you(), 2);
             CardEffect allWins = GrantStaticEffectToPlayerEffect.untilEndOfTurn(
                     new AlternativeCostForSpellsEffect("{0}", null, null, false, true));
             EffectHandler winHandler = registerMockHandler(win);
-            EffectHandler lossHandler = registerMockHandler(loss);
             EffectHandler allWinsHandler = registerMockHandler(allWins);
             when(coinFlipService.flipCoins(gd, player1Id, 3)).thenReturn(results(true, false, true));
 
-            FlipUntilLoseEffect effect = FlipUntilLoseEffect.flip(new XValue(), win, loss, allWins);
+            FlipUntilLoseEffect effect = new FlipUntilLoseEffect(new XValue(), false, true, win, allWins);
             StackEntry entry = createEntryWithXValue(card, player1Id, List.of(effect), 3);
             resolveEffect(gd, entry, effect);
 
             verify(winHandler, times(2)).resolve(gd, entry, win);
-            verify(lossHandler).resolve(gd, entry, loss);
             verify(allWinsHandler, never()).resolve(gd, entry, allWins);
             assertThat(entry.getResolutionResults().outcome(StepKind.FLIP).amount()).isEqualTo(2);
         }
@@ -134,20 +130,17 @@ class FlipUntilLoseEffectHandlerTest extends AbstractPlayerInteractionHandlerTes
         void dispatchesAllWinsRewardWhenEveryFlipIsWon() {
             Card card = createCard("Yusri, Fortune's Flame");
             CardEffect win = new DrawCardEffect(1);
-            CardEffect loss = DealDamageEffect.to(Subjects.you(), 2);
             CardEffect allWins = GrantStaticEffectToPlayerEffect.untilEndOfTurn(
                     new AlternativeCostForSpellsEffect("{0}", null, null, false, true));
             EffectHandler winHandler = registerMockHandler(win);
-            EffectHandler lossHandler = registerMockHandler(loss);
             EffectHandler allWinsHandler = registerMockHandler(allWins);
             when(coinFlipService.flipCoins(gd, player1Id, 5)).thenReturn(results(true, true, true, true, true));
 
-            FlipUntilLoseEffect effect = FlipUntilLoseEffect.flip(new XValue(), win, loss, allWins);
+            FlipUntilLoseEffect effect = new FlipUntilLoseEffect(new XValue(), false, true, win, allWins);
             StackEntry entry = createEntryWithXValue(card, player1Id, List.of(effect), 5);
             resolveEffect(gd, entry, effect);
 
             verify(winHandler, times(5)).resolve(gd, entry, win);
-            verify(lossHandler, never()).resolve(gd, entry, loss);
             verify(allWinsHandler).resolve(gd, entry, allWins);
         }
     }
@@ -208,7 +201,7 @@ class FlipUntilLoseEffectHandlerTest extends AbstractPlayerInteractionHandlerTes
         @Test
         @DisplayName("A flip for each of a set has no count, no branches and targets nothing")
         void rejectsCountsBranchesAndTargets() {
-            assertThatThrownBy(() -> new FlipUntilLoseEffect(new XValue(), false, true, null, null, null,
+            assertThatThrownBy(() -> new FlipUntilLoseEffect(new XValue(), false, true, null, null,
                     new FlipUntilLoseEffect.FlipsFor(null, Subjects.eachOpponent(), false)))
                     .isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> new FlipUntilLoseEffect.FlipsFor(null, Subjects.targetPlayer(), false))
