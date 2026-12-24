@@ -115,23 +115,6 @@ it; the handler reads the entry's controller. No ruling of the plane speaks of h
 
 ---
 
-## 682. Curse of Leeches takes and gives one life too few in its own test
-
-**Found:** 2026-12-24, in a card test run of the targeting refactor; it fails at 1220e847821 as well
-
-`CurseOfLeechesTest.enchantedPlayerLosesLifeAndControllerGainsLifeOnUpkeep` expects a life total of 21 and gets 20: the upkeep
-ability seems not to resolve, or not to trigger. Not investigated. Check first whether the card or the test is wrong.
-
----
-
-## 683. AcademicAscentTest expects a scry prompt where surveil 1 asks a yes/no question
-
-**Found:** 2026-12-24, in a card test run of the legality refactor; it fails on main without it as well
-
-"The Jace token's -1 ability surveils 1" expects a `Scry` interaction, but surveil 1 asks a may choice. The test needs updating.
-
----
-
 ## 684. Swiftspear's Teachings gives prowess or haste only until end of turn
 
 **Found:** 2026-12-24, while moving spell grants onto the stack entry. YTDM 14.

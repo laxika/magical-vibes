@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,12 +20,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CurseOfLeechesTest extends BaseCardTest {
 
     @Test
+    @DisplayName("At the enchanted player's upkeep by day, they lose 1 life and its controller gains 1")
     void enchantedPlayerLosesLifeAndControllerGainsLifeOnUpkeep() {
         placeCurse(player1, player2);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToUpkeep(player2);
+        advanceToUpkeepByDay(player2, player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(21);
@@ -32,6 +34,7 @@ class CurseOfLeechesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("As it becomes night, it transforms into Leeching Lurker and is no longer attached")
     void transformsIntoLeechingLurkerAtNight() {
         Permanent curse = placeCurse(player1, player2);
         gd.dayNight = DayNight.DAY;
@@ -46,6 +49,7 @@ class CurseOfLeechesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("As it becomes day, the Lurker transforms and its controller chooses the player it is attached to")
     void transformsIntoCurseOfLeechesAtDayAndAttachesToChosenPlayer() {
         Permanent curse = placeCurse(player1, player2);
         curse.setCard(curse.getOriginalCard().getBackFaceCard());
@@ -66,6 +70,7 @@ class CurseOfLeechesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting it when it is neither day nor night makes it day and enchants the target player")
     void castingEstablishesDayAndEnchantsTargetPlayer() {
         gd.dayNight = DayNight.NEITHER;
         harness.setHand(player1, List.of(new CurseOfLeeches()));
@@ -80,6 +85,7 @@ class CurseOfLeechesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cast at night, it enters as an unattached Leeching Lurker")
     void castingAtNightEntersAsUnattachedLurker() {
         gd.dayNight = DayNight.NIGHT;
         harness.setHand(player1, List.of(new CurseOfLeeches()));
@@ -94,10 +100,11 @@ class CurseOfLeechesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nothing happens at the upkeep of a player it doesn't enchant")
     void doesNotDrainDuringUnenchantedPlayersUpkeep() {
         placeCurse(player1, player2);
 
-        advanceToUpkeep(player1);
+        advanceToUpkeepByDay(player1, player2);
         resolveAllTriggers();
 
         harness.assertLife(player1, 20);
@@ -105,10 +112,12 @@ class CurseOfLeechesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enchanting its own controller, it makes them lose 1 life and gain 1 life")
     void enchantingControllerLosesAndGainsOneLife() {
         placeCurse(player1, player1);
 
-        advanceToUpkeep(player1);
+        advanceToUpkeepByDay(player1, player2);
+        assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
         harness.assertLife(player1, 20);
@@ -116,6 +125,7 @@ class CurseOfLeechesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("It stays day when the previous turn's active player cast a spell")
     void staysDayWhenPreviousActivePlayerCastOneSpell() {
         Permanent curse = placeCurse(player1, player2);
         gd.dayNight = DayNight.DAY;
@@ -130,6 +140,7 @@ class CurseOfLeechesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Leeching Lurker gains its controller life for its combat damage")
     void lurkerGainsLifeFromCombatDamage() {
         Permanent curse = placeCurse(player1, player2);
         gd.dayNight = DayNight.DAY;
@@ -142,6 +153,15 @@ class CurseOfLeechesTest extends BaseCardTest {
         harness.assertLife(player1, 24);
         harness.assertLife(player2, 16);
         assertThat(curse.getAttachedTo()).isNull();
+    }
+
+    /** {@code previous} cast a spell in the turn before, so it stays day (CR 732.2a) and the Curse doesn't transform. */
+    private void advanceToUpkeepByDay(Player active, Player previous) {
+        gd.dayNight = DayNight.DAY;
+        gd.previousTurnActivePlayerId = previous.getId();
+        LastTurnFixtures.spellsCast(gd, previous.getId(), 1);
+        advanceToUpkeep(active);
+        assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
     }
 
     private Permanent placeCurse(Player controller, Player enchantedPlayer) {
