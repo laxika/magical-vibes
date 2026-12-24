@@ -157,6 +157,42 @@ class ThisIsHowItEndsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The owner faces the choice though the creature was exiled instead of shuffled in")
+    void ownerFacesTheChoiceWhenTheCreatureIsExiledInstead() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        target.setExileIfLeavesBattlefield(true);
+        harness.setLibrary(player2, List.of(new Forest()));
+        castAt(target);
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(target.getCard());
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
+        harness.handleListChoice(player2, ThisIsHowItEnds.LOSE_LIFE_OPTION);
+
+        harness.assertLife(player2, 15);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The owner faces the choice after putting their commander into the command zone instead")
+    void ownerFacesTheChoiceAfterKeepingTheirCommander() {
+        GrizzlyBears commander = new GrizzlyBears();
+        commander.setOwnerId(player2.getId());
+        gd.playerCommanders.put(player2.getId(), List.of(commander));
+        Permanent target = harness.addToBattlefieldAndReturn(player2, commander);
+        harness.setLibrary(player2, List.of(new Forest()));
+        castAt(target);
+
+        harness.handleListChoice(player2, "Put it into the command zone");
+
+        assertThat(gd.playerCommandZones.get(player2.getId())).containsExactly(commander);
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
+        harness.handleListChoice(player2, ThisIsHowItEnds.LOSE_LIFE_OPTION);
+
+        harness.assertLife(player2, 15);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
     @DisplayName("Cannot target a noncreature permanent")
     void cannotTargetNoncreaturePermanent() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());

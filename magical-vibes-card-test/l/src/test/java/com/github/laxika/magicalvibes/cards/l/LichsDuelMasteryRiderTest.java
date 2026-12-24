@@ -35,6 +35,7 @@ import com.github.laxika.magicalvibes.cards.t.Triskaidekaphobia;
 import com.github.laxika.magicalvibes.cards.v.VaporSnag;
 import com.github.laxika.magicalvibes.cards.v.VrenTheRelentless;
 import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
+import com.github.laxika.magicalvibes.cards.o.ObstinateFamiliar;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -795,6 +796,33 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         harness.assertLife(player2, 20);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed({BloodScrivener.class, ObstinateFamiliar.class})
+    @FailOnLegacyDepartureFallback
+    @DisplayName("A skip declined for a draw is not offered again once the Mastery is answered for that draw")
+    void declinedSkipStaysDeclinedWhileTheDrawWaitsForTheMastery() {
+        Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
+        harness.addToBattlefield(player2, new BloodScrivener());
+        harness.addToBattlefield(player2, new ObstinateFamiliar());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player2.getId()));
+        harness.handleListChoice(player2, "Obstinate Familiar");
+        harness.handleMayAbilityChosen(player2, false);
+
+        assertMasteryAskedLibraryOrExile();
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+
+        harness.handleListChoice(player2, EXILE);
+
+        assertMasteryExiled(mastery);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
+        harness.assertLife(player2, 20);
     }
 
     private long flipsLogged() {

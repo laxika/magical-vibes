@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.q.QuantumRiddler;
 import com.github.laxika.magicalvibes.cards.s.SagesOfTheAnima;
+import com.github.laxika.magicalvibes.cards.h.HeartOfADuelist;
+import com.github.laxika.magicalvibes.cards.t.ThoughtReflection;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -296,5 +298,56 @@ class PactWeaponTest extends BaseCardTest {
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gameLogContains(" reveals ")).isFalse();
+    }
+
+    @Test
+    @CardUsed(HeartOfADuelist.class)
+    @DisplayName("A card drawn from a chosen place in the library is the card drawn: it is revealed, boosts and costs life")
+    void cardDrawnFromAChosenPositionIsTheDrawnCard() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent weapon = harness.addToBattlefieldAndReturn(player1, new PactWeapon());
+        weapon.setAttachedTo(creature.getId());
+        harness.addToBattlefield(player1, new HeartOfADuelist());
+        Card top = new Forest();
+        Card second = new GrizzlyBears();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(top, second));
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleXValueChosen(player1, 2);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);
+        assertThat(gameLogContains(" reveals Grizzly Bears")).isTrue();
+        assertThat(gd.getLife(player1.getId())).isEqualTo(18);
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed({HeartOfADuelist.class, ThoughtReflection.class})
+    @DisplayName("Cards of a doubled draw are not revealed though each is drawn from a chosen place in the library")
+    void doubledDrawFromChosenPositionsIsAReplacedDraw() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent weapon = harness.addToBattlefieldAndReturn(player1, new PactWeapon());
+        weapon.setAttachedTo(creature.getId());
+        harness.addToBattlefield(player1, new HeartOfADuelist());
+        harness.addToBattlefield(player1, new ThoughtReflection());
+        Card top = new GrizzlyBears();
+        Card middle = new Forest();
+        Card bottom = new GrizzlyBears();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(top, middle, bottom));
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleXValueChosen(player1, 3);
+        harness.handleXValueChosen(player1, 1);
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(bottom, top);
+        assertThat(gameLogContains(" reveals ")).isFalse();
+        assertThat(gd.getLife(player1.getId())).isEqualTo(20);
+        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
     }
 }
