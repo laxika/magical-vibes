@@ -116,7 +116,7 @@ class OjutaiExemplarsTest extends BaseCardTest {
     @DisplayName("Blink mode returns a stolen Exemplars to its owner")
     void blinkReturnsToOwner() {
         Permanent exemplars = addReadyExemplars();
-        gd.stolenCreatures.put(exemplars.getId(), player2.getId());
+        setOwnerAndController(exemplars, player2, player1);
 
         castSarkhansRage();
         harness.handleListChoice(player1, FLICKER_MODE);

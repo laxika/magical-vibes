@@ -51,7 +51,7 @@ class RealityScrambleTest extends BaseCardTest {
         Card ownedBears = new GrizzlyBears();
         ownedBears.setOwnerId(player1.getId());
         Permanent stolenBears = harness.addToBattlefieldAndReturn(player2, ownedBears);
-        gd.stolenCreatures.put(stolenBears.getId(), player1.getId());
+        setOwnerAndController(stolenBears, player1, player2);
         harness.setLibrary(player1, List.of(new Forest(), new HillGiant()));
         harness.setHand(player1, List.of(new RealityScramble()));
         harness.addMana(player1, ManaColor.RED, 4);

@@ -42,7 +42,7 @@ class PersonalIncarnationTest extends BaseCardTest {
         PersonalIncarnation card = new PersonalIncarnation();
         card.setOwnerId(player1.getId());
         Permanent incarnation = addCreatureReady(player2, card);
-        gd.stolenCreatures.put(incarnation.getId(), player1.getId());
+        setOwnerAndController(incarnation, player1, player2);
 
         assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player2, incarnation), null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -53,7 +53,7 @@ class PersonalIncarnationTest extends BaseCardTest {
         PersonalIncarnation card = new PersonalIncarnation();
         card.setOwnerId(player1.getId());
         Permanent incarnation = addCreatureReady(player2, card);
-        gd.stolenCreatures.put(incarnation.getId(), player1.getId());
+        setOwnerAndController(incarnation, player1, player2);
         harness.setLife(player1, 15);
         harness.setLife(player2, 20);
 
@@ -91,7 +91,7 @@ class PersonalIncarnationTest extends BaseCardTest {
         PersonalIncarnation card = new PersonalIncarnation();
         card.setOwnerId(player1.getId());
         Permanent incarnation = addCreatureReady(player2, card);
-        gd.stolenCreatures.put(incarnation.getId(), player1.getId());
+        setOwnerAndController(incarnation, player1, player2);
 
         harness.activateAbility(player1, indexOf(player2, incarnation), null, null);
         harness.passBothPriorities();

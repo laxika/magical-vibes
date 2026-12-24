@@ -122,7 +122,7 @@ class OblivionRingTest extends BaseCardTest {
     @DisplayName("Exiled permanent returns under its owner's control after being stolen")
     void exiledStolenPermanentReturnsToOwner() {
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, new GoldmeadowStalwart());
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         castAndResolveOblivionRing(stolen.getId());
 
         harness.assertNotOnBattlefield(player1, "Goldmeadow Stalwart");

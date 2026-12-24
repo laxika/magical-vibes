@@ -86,9 +86,7 @@ class NearheathStalkerTest extends BaseCardTest {
     @DisplayName("Undying returns a stolen creature to its owner rather than its last controller")
     void undyingReturnsToOwner() {
         Permanent stalker = harness.addToBattlefieldAndReturn(player1, new NearheathStalker());
-        gd.playerBattlefields.get(player1.getId()).remove(stalker);
-        gd.playerBattlefields.get(player2.getId()).add(stalker);
-        gd.stolenCreatures.put(stalker.getId(), player1.getId());
+        setOwnerAndController(stalker, player1, player2);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 

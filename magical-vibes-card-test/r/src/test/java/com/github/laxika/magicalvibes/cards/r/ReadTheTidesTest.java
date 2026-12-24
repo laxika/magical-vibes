@@ -164,7 +164,7 @@ class ReadTheTidesTest extends BaseCardTest {
     @DisplayName("A creature controlled by an opponent returns to its owner's hand")
     void returnsToOwnerRatherThanController() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new AlpineWatchdog());
-        gd.stolenCreatures.put(creature.getId(), player1.getId());
+        setOwnerAndController(creature, player1, player2);
         harness.setHand(player1, List.of(new ReadTheTides()));
         harness.setHand(player2, List.of());
         harness.addMana(player1, ManaColor.BLUE, 6);

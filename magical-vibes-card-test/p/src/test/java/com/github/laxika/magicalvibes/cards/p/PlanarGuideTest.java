@@ -51,7 +51,7 @@ class PlanarGuideTest extends BaseCardTest {
     void returnsControlledCreatureToItsOwner() {
         harness.addToBattlefield(player1, new PlanarGuide());
         Permanent stolen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.stolenCreatures.put(stolen.getId(), player1.getId());
+        setOwnerAndController(stolen, player1, player2);
 
         activateGuide();
         advanceToEndStep();

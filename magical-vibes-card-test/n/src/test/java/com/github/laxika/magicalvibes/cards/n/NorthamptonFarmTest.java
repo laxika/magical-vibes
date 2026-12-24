@@ -89,7 +89,7 @@ class NorthamptonFarmTest extends BaseCardTest {
     void exilesOwnedCreatureUnderOpponentControl() {
         Permanent farm = harness.addToBattlefieldAndReturn(player1, new NorthamptonFarm());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.stolenCreatures.put(bears.getId(), player1.getId());
+        setOwnerAndController(bears, player1, player2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 1, null, bears.getId());

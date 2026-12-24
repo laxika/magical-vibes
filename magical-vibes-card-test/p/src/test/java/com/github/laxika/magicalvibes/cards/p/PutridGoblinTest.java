@@ -76,7 +76,7 @@ class PutridGoblinTest extends BaseCardTest {
         PutridGoblin card = new PutridGoblin();
         card.setOwnerId(player2.getId());
         Permanent goblin = harness.addToBattlefieldAndReturn(player1, card);
-        gd.stolenCreatures.put(goblin.getId(), player2.getId());
+        setOwnerAndController(goblin, player2, player1);
         harness.setHand(player1, List.of(new Eviscerate()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 

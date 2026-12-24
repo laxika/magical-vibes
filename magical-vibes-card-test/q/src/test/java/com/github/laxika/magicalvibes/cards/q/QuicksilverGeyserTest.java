@@ -72,7 +72,7 @@ class QuicksilverGeyserTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         bears.setOwnerId(player1.getId());
         UUID targetId = harness.addToBattlefieldAndReturn(player2, bears).getId();
-        gd.stolenCreatures.put(targetId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player1, player2);
         harness.setHand(player1, List.of(new QuicksilverGeyser()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);

@@ -120,7 +120,7 @@ class RunAshoreTest extends BaseCardTest {
     @CardUsed({RunAshore.class, CravenHulk.class, Island.class})
     void stolenPermanentsOwnerChoosesLibraryDestination() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new CravenHulk());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         Card existingTop = new Island();
         harness.setLibrary(player2, List.of(existingTop));
         harness.setLibrary(player1, List.of());
@@ -140,7 +140,7 @@ class RunAshoreTest extends BaseCardTest {
     @CardUsed({RunAshore.class, CravenHulk.class})
     void secondModeReturnsStolenPermanentToOwner() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new CravenHulk());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
 
         cast(new int[]{1}, List.of(target.getId()));
 

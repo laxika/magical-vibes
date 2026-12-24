@@ -131,7 +131,7 @@ class ProwlingGeistcatcherTest extends BaseCardTest {
         Permanent geistcatcher = harness.addToBattlefieldAndReturn(player1, new ProwlingGeistcatcher());
         Permanent vampire = harness.addToBattlefieldAndReturn(player1, new BloodthroneVampire());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
 
         sacrificeWithBloodthrone(vampire, bears);
         harness.assertNotInGraveyard(player2, "Grizzly Bears");

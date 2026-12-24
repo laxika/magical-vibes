@@ -74,7 +74,7 @@ class NoctisHeirApparentTest extends BaseCardTest {
     @DisplayName("Warp-Strike returns a stolen Noctis under its owner's control at its owner's declare attackers step")
     void warpStrikeReturnsStolenNoctisToItsOwner() {
         Permanent noctis = addCreatureReady(player2, new NoctisHeirApparent());
-        gd.stolenCreatures.put(noctis.getId(), player1.getId());
+        setOwnerAndController(noctis, player1, player2);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

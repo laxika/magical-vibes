@@ -44,7 +44,7 @@ class NihiloorTest extends BaseCardTest {
     void attackingOpponentOwnedCreatureDrainsItsOwner() {
         addCreatureReady(player1, new Nihiloor());
         Permanent stolenAttacker = addCreatureReady(player1, new BalefulStrix());
-        gd.stolenCreatures.put(stolenAttacker.getId(), player2.getId());
+        setOwnerAndController(stolenAttacker, player2, player1);
 
         declareAttackers(List.of(1));
         assertThat(gd.stack).hasSize(1);
@@ -260,8 +260,8 @@ class NihiloorTest extends BaseCardTest {
         addCreatureReady(player1, new Nihiloor());
         Permanent first = addCreatureReady(player1, new BalefulStrix());
         Permanent second = addCreatureReady(player1, new BalefulStrix());
-        gd.stolenCreatures.put(first.getId(), player2.getId());
-        gd.stolenCreatures.put(second.getId(), player2.getId());
+        setOwnerAndController(first, player2, player1);
+        setOwnerAndController(second, player2, player1);
 
         declareAttackers(List.of(1, 2));
         assertThat(gd.stack).hasSize(2);

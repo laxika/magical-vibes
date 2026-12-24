@@ -93,7 +93,7 @@ class ReturnToTheSewersTest extends BaseCardTest {
         GrizzlyBears card = new GrizzlyBears();
         card.setOwnerId(player2.getId());
         Permanent target = harness.addToBattlefieldAndReturn(player1, card);
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         Card existingTop = new Island();
         harness.setLibrary(player2, List.of(existingTop));
 

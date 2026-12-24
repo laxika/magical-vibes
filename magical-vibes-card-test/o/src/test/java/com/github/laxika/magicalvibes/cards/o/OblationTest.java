@@ -103,7 +103,7 @@ class OblationTest extends BaseCardTest {
         target.setOwnerId(player1.getId());
         harness.addToBattlefield(player2, target);
         UUID targetId = harness.getPermanentId(player2, "Barkhide Mauler");
-        gd.stolenCreatures.put(targetId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player1, player2);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 

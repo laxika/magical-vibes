@@ -203,7 +203,7 @@ class NezahalPrimalTideTest extends BaseCardTest {
         NezahalPrimalTide card = new NezahalPrimalTide();
         card.setOwnerId(player2.getId());
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, card);
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         harness.setHand(player1, List.of(new Forest(), new Forest(), new Forest()));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

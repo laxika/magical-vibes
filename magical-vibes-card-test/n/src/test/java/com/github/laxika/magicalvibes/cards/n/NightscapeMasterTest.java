@@ -72,9 +72,7 @@ class NightscapeMasterTest extends BaseCardTest {
     void returnsStolenCreatureToOwnerRatherThanController() {
         addCreatureReady(player1, new NightscapeMaster());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ArmoredGuardian());
-        gd.playerBattlefields.get(player2.getId()).remove(target);
-        gd.playerBattlefields.get(player1.getId()).add(target);
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());

@@ -72,7 +72,7 @@ class OtherworldlyEscortTest extends BaseCardTest {
     @DisplayName("Returns under its owner's control after dying while stolen")
     void returnsToOwnerAfterDyingWhileStolen() {
         Permanent escort = addCreatureReady(player2, new OtherworldlyEscort());
-        gd.stolenCreatures.put(escort.getId(), player1.getId());
+        setOwnerAndController(escort, player1, player2);
 
         kill(escort);
 

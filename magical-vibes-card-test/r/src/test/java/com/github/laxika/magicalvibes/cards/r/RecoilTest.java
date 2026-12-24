@@ -87,7 +87,7 @@ class RecoilTest extends BaseCardTest {
         RagingKavu card = new RagingKavu();
         card.setOwnerId(player2.getId());
         UUID targetId = harness.addToBattlefieldAndReturn(player1, card).getId();
-        gd.stolenCreatures.put(targetId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player2, player1);
         harness.setHand(player2, List.of());
 
         castAt(targetId);

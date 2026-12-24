@@ -64,7 +64,7 @@ class NineLivesFamiliarTest extends BaseCardTest {
     @DisplayName("Returns under the control of the player who controlled it when it died")
     void stolenFamiliarReturnsUnderItsLastControllersControl() {
         Permanent familiar = harness.addToBattlefieldAndReturn(player2, new NineLivesFamiliar());
-        gd.stolenCreatures.put(familiar.getId(), player1.getId());
+        setOwnerAndController(familiar, player1, player2);
         familiar.setCounterCount(CounterType.REVIVAL, 3);
         kill(familiar);
         harness.assertInGraveyard(player1, "Nine-Lives Familiar");

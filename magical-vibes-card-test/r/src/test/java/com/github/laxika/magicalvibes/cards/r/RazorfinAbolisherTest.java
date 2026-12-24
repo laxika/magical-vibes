@@ -175,7 +175,7 @@ class RazorfinAbolisherTest extends BaseCardTest {
         stolen.setOwnerId(player2.getId());
         Permanent target = addCreatureReady(player1, stolen);
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.activateAbility(player1, 0, null, target.getId());

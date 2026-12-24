@@ -147,7 +147,7 @@ class ReleaseToTheWindTest extends BaseCardTest {
     void permissionBelongsToOwnerRatherThanController() {
         Permanent raptor = harness.addToBattlefieldAndReturn(player2, new RaptorCompanion());
         UUID cardId = raptor.getOriginalCard().getId();
-        gd.stolenCreatures.put(raptor.getId(), player1.getId());
+        setOwnerAndController(raptor, player1, player2);
         harness.setHand(player1, List.of(new ReleaseToTheWind()));
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.castAndResolveInstant(player1, 0, raptor.getId());

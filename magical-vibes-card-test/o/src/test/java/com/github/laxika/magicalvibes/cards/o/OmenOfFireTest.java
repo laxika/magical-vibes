@@ -48,7 +48,7 @@ class OmenOfFireTest extends BaseCardTest {
     void returnsStolenIslandToOwner() {
         harness.addToBattlefield(player1, new Island());
         Permanent stolenIsland = harness.addToBattlefieldAndReturn(player2, new Island());
-        gd.stolenCreatures.put(stolenIsland.getId(), player1.getId());
+        setOwnerAndController(stolenIsland, player1, player2);
         harness.setHand(player2, List.of());
 
         cast();

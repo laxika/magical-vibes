@@ -101,7 +101,7 @@ class NeurokProdigyTest extends BaseCardTest {
     @DisplayName("A stolen Neurok Prodigy returns to its owner after its controller pays the cost")
     void stolenProdigyReturnsToOwner() {
         var prodigy = harness.addToBattlefieldAndReturn(player1, new NeurokProdigy());
-        gd.stolenCreatures.put(prodigy.getId(), player2.getId());
+        setOwnerAndController(prodigy, player2, player1);
         harness.setHand(player1, List.of(new DarksteelIngot()));
         harness.setHand(player2, List.of());
 

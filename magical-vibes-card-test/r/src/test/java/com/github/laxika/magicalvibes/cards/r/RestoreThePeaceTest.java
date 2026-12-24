@@ -85,7 +85,7 @@ class RestoreThePeaceTest extends BaseCardTest {
     @DisplayName("Returns a stolen creature to its owner after it deals damage to a player")
     void returnsDamageDealerToOwner() {
         Permanent sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
-        gd.stolenCreatures.put(sorcerer.getId(), player2.getId());
+        setOwnerAndController(sorcerer, player2, player1);
         harness.activateAbility(player1, indexOf(player1, sorcerer), null, player2.getId());
         harness.passBothPriorities();
 

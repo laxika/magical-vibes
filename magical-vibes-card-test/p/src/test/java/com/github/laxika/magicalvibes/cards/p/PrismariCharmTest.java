@@ -211,7 +211,7 @@ class PrismariCharmTest extends BaseCardTest {
     @Test
     void returnsStolenPermanentToOwnerRatherThanController() {
         Permanent spider = harness.addToBattlefieldAndReturn(player1, new GiantSpider());
-        gd.stolenCreatures.put(spider.getId(), player2.getId());
+        setOwnerAndController(spider, player2, player1);
         harness.setHand(player1, List.of(new PrismariCharm()));
         harness.setHand(player2, List.of());
         addMana();

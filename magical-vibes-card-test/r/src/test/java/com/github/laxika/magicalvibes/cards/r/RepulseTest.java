@@ -76,7 +76,7 @@ class RepulseTest extends BaseCardTest {
         RagingKavu creature = new RagingKavu();
         creature.setOwnerId(player2.getId());
         UUID targetId = harness.addToBattlefieldAndReturn(player1, creature).getId();
-        gd.stolenCreatures.put(targetId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player2, player1);
         harness.setHand(player1, List.of(new Repulse()));
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(new Island()));

@@ -134,7 +134,7 @@ class ProwessOfTheFairTest extends BaseCardTest {
     void ownedElfDyingUnderOpponentControlTriggers() {
         harness.addToBattlefield(player1, new ProwessOfTheFair());
         Permanent elf = harness.addToBattlefieldAndReturn(player2, new LysAlanaScarblade());
-        gd.stolenCreatures.put(elf.getId(), player1.getId());
+        setOwnerAndController(elf, player1, player2);
 
         killWithShock(player1, player2, "Lys Alana Scarblade");
 
@@ -148,7 +148,7 @@ class ProwessOfTheFairTest extends BaseCardTest {
     void opponentOwnedElfDyingUnderYourControlDoesNotTrigger() {
         harness.addToBattlefield(player1, new ProwessOfTheFair());
         Permanent elf = harness.addToBattlefieldAndReturn(player1, new LysAlanaScarblade());
-        gd.stolenCreatures.put(elf.getId(), player2.getId());
+        setOwnerAndController(elf, player2, player1);
 
         killWithShock(player1, player1, "Lys Alana Scarblade");
 

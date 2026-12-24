@@ -89,7 +89,7 @@ class RaiseThePalisadeTest extends BaseCardTest {
     @Test
     void returnsStolenCreatureToItsOwnerRatherThanItsController() {
         var stolenBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(stolenBears.getId(), player2.getId());
+        setOwnerAndController(stolenBears, player2, player1);
         castRaiseThePalisade();
 
         harness.handleListChoice(player1, "GOBLIN");

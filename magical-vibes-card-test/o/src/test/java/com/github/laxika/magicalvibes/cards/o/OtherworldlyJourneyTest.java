@@ -108,7 +108,7 @@ class OtherworldlyJourneyTest extends BaseCardTest {
         IsamaruHoundOfKonda isamaru = new IsamaruHoundOfKonda();
         isamaru.setOwnerId(player2.getId());
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, isamaru);
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         harness.setHand(player1, List.of(new OtherworldlyJourney()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 

@@ -197,7 +197,7 @@ class RunAgroundTest extends BaseCardTest {
     void returnsStolenCreatureToOwnersLibrary() {
         GrizzlyBears bears = new GrizzlyBears();
         Permanent target = harness.addToBattlefieldAndReturn(player2, bears);
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
         List<Card> controllerLibrary = List.copyOf(gd.playerDecks.get(player2.getId()));
         harness.setHand(player1, List.of(new RunAground()));
         harness.addMana(player1, ManaColor.BLUE, 4);

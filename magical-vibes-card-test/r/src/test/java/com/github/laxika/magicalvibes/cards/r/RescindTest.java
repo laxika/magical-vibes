@@ -30,7 +30,7 @@ class RescindTest extends BaseCardTest {
     @DisplayName("Returns a stolen permanent to its owner's hand, not its controller's")
     void returnsStolenPermanentToItsOwnerHand() {
         Permanent stolenIsland = harness.addToBattlefieldAndReturn(player2, new Island());
-        gd.stolenCreatures.put(stolenIsland.getId(), player1.getId());
+        setOwnerAndController(stolenIsland, player1, player2);
         harness.setHand(player2, List.of());
         harness.setHand(player1, List.of(new Rescind()));
         harness.addMana(player1, ManaColor.BLUE, 3);

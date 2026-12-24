@@ -144,7 +144,7 @@ class PegasusGuardianTest extends BaseCardTest {
     @Test
     void adventureReturnsBorrowedCreatureToItsOwner() {
         Permanent borrowed = harness.addToBattlefieldAndReturn(player1, new SteadfastPaladin());
-        gd.stolenCreatures.put(borrowed.getId(), player2.getId());
+        setOwnerAndController(borrowed, player2, player1);
         harness.setHand(player1, List.of(new PegasusGuardian()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 

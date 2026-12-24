@@ -61,7 +61,7 @@ class PlanarIncisionTest extends BaseCardTest {
     @Test
     void returnsStolenCreatureToItsOwnerWithCounter() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         givePlanarIncision();
 
         harness.castAndResolveInstant(player1, 0, target.getId());

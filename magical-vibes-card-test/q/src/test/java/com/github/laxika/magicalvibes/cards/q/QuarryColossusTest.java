@@ -154,7 +154,7 @@ class QuarryColossusTest extends BaseCardTest {
         GrizzlyBears card = new GrizzlyBears();
         card.setOwnerId(player2.getId());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, card);
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
         Island first = new Island();
         Island second = new Island();
         Island ownCard = new Island();

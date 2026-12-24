@@ -57,7 +57,7 @@ class RoonOfTheHiddenRealmTest extends BaseCardTest {
     void returnsStolenCreatureToOwnerAfterRoonLeaves() {
         Permanent roon = addReadyRoon(player1);
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
         addRoonMana(player1);
 
         harness.activateAbility(player1, 0, 0, null, bears.getId());

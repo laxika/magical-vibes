@@ -39,7 +39,7 @@ class ObeliskOfUndoingTest extends BaseCardTest {
 
         // A creature player1 controls but player2 owns (stolen).
         Permanent stolen = addCreatureReady(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
 
         harness.addMana(player1, ManaColor.WHITE, 6);
 
@@ -54,7 +54,7 @@ class ObeliskOfUndoingTest extends BaseCardTest {
 
         // A creature player1 owns but player2 controls (stolen by player2).
         Permanent lent = addCreatureReady(player2, new GrizzlyBears());
-        gd.stolenCreatures.put(lent.getId(), player1.getId());
+        setOwnerAndController(lent, player1, player2);
 
         harness.addMana(player1, ManaColor.WHITE, 6);
 

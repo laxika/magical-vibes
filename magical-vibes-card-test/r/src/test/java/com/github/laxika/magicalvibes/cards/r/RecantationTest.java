@@ -70,7 +70,7 @@ class RecantationTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         recantation.setCounterCount(CounterType.VERSE, 1);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new CoralMerfolk());
-        gd.stolenCreatures.put(creature.getId(), player2.getId());
+        setOwnerAndController(creature, player2, player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(creature.getId()));

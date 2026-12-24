@@ -161,7 +161,7 @@ class PhytotitanTest extends BaseCardTest {
 
     private void killStolenPhytotitan() {
         Permanent titan = harness.addToBattlefieldAndReturn(player2, new Phytotitan());
-        gd.stolenCreatures.put(titan.getId(), player1.getId());
+        setOwnerAndController(titan, player1, player2);
         titan.setMarkedDamage(2);
         harness.runStateBasedActions();
         resolveAllTriggers();

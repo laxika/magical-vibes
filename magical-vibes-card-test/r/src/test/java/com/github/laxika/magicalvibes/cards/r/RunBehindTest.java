@@ -114,7 +114,7 @@ class RunBehindTest extends BaseCardTest {
     @DisplayName("The owner chooses and receives a creature controlled by another player")
     void ownerChoosesForCreatureControlledByOpponent() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         Card nextCard = new Island();
         harness.setLibrary(player2, List.of(nextCard));
 

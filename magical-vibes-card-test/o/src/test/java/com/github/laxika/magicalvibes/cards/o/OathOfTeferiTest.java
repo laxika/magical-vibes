@@ -270,7 +270,7 @@ class OathOfTeferiTest extends BaseCardTest {
     @Test
     void stolenPermanentReturnsToItsOwner() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BalothGorger());
-        gd.stolenCreatures.put(creature.getId(), player2.getId());
+        setOwnerAndController(creature, player2, player1);
         castAndResolveOath(creature.getId());
         advanceToEndStep();
         harness.assertNotOnBattlefield(player1, "Baloth Gorger");

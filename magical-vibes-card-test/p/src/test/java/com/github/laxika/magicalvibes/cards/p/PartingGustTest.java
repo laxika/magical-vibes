@@ -105,7 +105,7 @@ class PartingGustTest extends BaseCardTest {
     @DisplayName("A creature controlled by a different player returns to its owner")
     void returnsToOwnerRatherThanPreviousController() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BarkformHarvester());
-        gd.stolenCreatures.put(creature.getId(), player2.getId());
+        setOwnerAndController(creature, player2, player1);
         cast(creature.getId(), false);
         advanceToEndStep();
 

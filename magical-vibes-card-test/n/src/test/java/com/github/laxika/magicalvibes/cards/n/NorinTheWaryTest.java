@@ -68,7 +68,7 @@ class NorinTheWaryTest extends BaseCardTest {
         Card norinCard = new NorinTheWary();
         norinCard.setOwnerId(player1.getId());
         Permanent norin = harness.addToBattlefieldAndReturn(player2, norinCard);
-        gd.stolenCreatures.put(norin.getId(), player1.getId());
+        setOwnerAndController(norin, player1, player2);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

@@ -73,7 +73,7 @@ class RetchedWretchTest extends BaseCardTest {
     @DisplayName("Returns to its owner rather than its controller")
     void returnsToOwner() {
         Permanent wretch = harness.addToBattlefieldAndReturn(player2, new RetchedWretch());
-        gd.stolenCreatures.put(wretch.getId(), player1.getId());
+        setOwnerAndController(wretch, player1, player2);
         wretch.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
 
         kill(wretch);

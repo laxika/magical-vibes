@@ -166,9 +166,7 @@ class RamblingPossumTest extends BaseCardTest {
         Permanent saddler = addCreatureReady(player1, saddlerCard);
 
         saddle(possum);
-        gd.playerBattlefields.get(player1.getId()).remove(saddler);
-        gd.playerBattlefields.get(player2.getId()).add(saddler);
-        gd.stolenCreatures.put(saddler.getId(), player1.getId());
+        setOwnerAndController(saddler, player1, player2);
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();

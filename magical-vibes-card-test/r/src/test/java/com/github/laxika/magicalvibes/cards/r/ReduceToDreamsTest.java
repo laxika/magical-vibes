@@ -58,7 +58,7 @@ class ReduceToDreamsTest extends BaseCardTest {
     @DisplayName("Returns a matching permanent to its owner's hand even when another player controls it")
     void returnsMatchingPermanentToItsOwner() {
         Permanent stolenArtifact = harness.addToBattlefieldAndReturn(player1, new OrbOfDreams());
-        gd.stolenCreatures.put(stolenArtifact.getId(), player2.getId());
+        setOwnerAndController(stolenArtifact, player2, player1);
 
         harness.castFromHand(player1, new ReduceToDreams(), "{3}{U}{U}");
         harness.passBothPriorities();

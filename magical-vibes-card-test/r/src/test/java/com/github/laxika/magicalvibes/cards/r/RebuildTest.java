@@ -37,7 +37,7 @@ class RebuildTest extends BaseCardTest {
         GrimMonolith stolenArtifactCard = new GrimMonolith();
         stolenArtifactCard.setOwnerId(player1.getId());
         var stolenArtifact = harness.addToBattlefieldAndReturn(player2, stolenArtifactCard);
-        gd.stolenCreatures.put(stolenArtifact.getId(), player1.getId());
+        setOwnerAndController(stolenArtifact, player1, player2);
         harness.setHand(player2, List.of());
 
         harness.castFromHand(player1, new Rebuild(), "{2}{U}");
