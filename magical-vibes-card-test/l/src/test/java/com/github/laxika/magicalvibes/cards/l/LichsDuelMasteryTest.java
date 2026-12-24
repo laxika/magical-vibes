@@ -856,6 +856,8 @@ class LichsDuelMasteryTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getId)
                 .containsExactly(bears.getCard().getId());
         harness.assertLife(player2, 20);
+        // The resolved spell is its owner's too: Wheel and Leyline both replace its move to the graveyard.
+        harness.handleListChoice(player2, "Exile it");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

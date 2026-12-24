@@ -115,6 +115,8 @@ class LichsDuelMasteryCombatTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Lich's Duel Mastery");
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
+        // The resolved spell is its owner's too: Wheel and Leyline both replace its move to the graveyard.
+        harness.handleListChoice(player1, "Exile it");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
