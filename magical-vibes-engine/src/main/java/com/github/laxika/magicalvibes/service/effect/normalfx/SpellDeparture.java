@@ -11,8 +11,8 @@ import java.util.List;
 /**
  * Where the card of a spell goes when an effect takes the spell off the stack without countering it. A spell cast with
  * flashback is exiled instead of being put anywhere else (CR 702.34a), and one cast with flashforward goes to the
- * bottom of its owner's library, wherever the effect would have put it. The callers have removed the spell from the
- * stack already; a copy has no card to move (CR 704.5e), so nothing here applies to one.
+ * bottom of its owner's library, wherever the effect would have put it. The callers of all but
+ * {@link #exileWhileResolving} have removed the spell from the stack already; a copy has no card to move (CR 704.5e), so nothing here applies to one.
  */
 public final class SpellDeparture {
 
@@ -35,6 +35,15 @@ public final class SpellDeparture {
         gameData.playerDecks.get(spell.getOwnerId()).add(card);
         gameLogService.append(gameData, GameLog.cardThen(card, " is put on the bottom of its owner's library."));
         return true;
+    }
+
+    /** Exiles the resolving {@code spell} as one of its own instructions says, while it goes on resolving (CR 608.2m). */
+    public static void exileWhileResolving(GameData gameData, GameLogService gameLogService, StackEntry spell) {
+        gameData.spellLeavesStackWhileResolving(spell);
+        if (!spell.isCopy() && !replaceExile(gameData, gameLogService, spell)) {
+            gameData.addToExile(spell.getOwnerId(), spell.getPhysicalCard());
+        }
+        gameLogService.append(gameData, GameLog.isExiled(spell.getCard()));
     }
 
     /**

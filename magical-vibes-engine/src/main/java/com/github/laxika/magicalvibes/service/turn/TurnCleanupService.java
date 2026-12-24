@@ -210,7 +210,7 @@ public class TurnCleanupService {
         // but guard against any leaked batch depth across turns).
         gameData.graveyardLeaveNotificationDepth = 0;
         gameData.graveyardExileChoiceLeaveBatchOpen = false;
-        gameData.closeLibraryExileBatch();
+        gameData.closeExileBatch();
         gameData.clearCleanupStepRecords();
         if (phaseSequence) {
             // Each player's "this turn" records last until their own cleanup step (Runed Terror ruling).

@@ -1151,7 +1151,6 @@ public class GameData {
      *  from another player's sideboard), mapped to their current owner. A frozen {@link Card} keeps its stamped owner, so this record overrides
      *  it; read it through {@link #ownerOf(Card)}. */
     public final Map<UUID, UUID> cardOwnerOverrides = new ConcurrentHashMap<>();
-    public boolean endTurnRequested;
     /** Set while a resolving Do-Over spell is replacing the current turn state. */
     public boolean restartTurnRequested;
     /**
@@ -1464,10 +1463,11 @@ public class GameData {
      */
     public boolean graveyardExileChoiceLeaveBatchOpen;
     /**
-     * Set while the picks of one "search for cards and exile them" or "exile any number of them" instruction, asked for
-     * one at a time, run as a single exile batch ({@link #openLibraryExileBatch}).
+     * Set while the picks of one "search for cards and exile them" or "exile any number of them" instruction, or the parts
+     * of an "exile this spell and four cards" payment, asked for one at a time, run as a single exile batch
+     * ({@link #openExileBatch}).
      */
-    public boolean libraryExileBatchOpen;
+    public boolean exileBatchOpen;
     /**
      * Set while the {@link #pendingGraveyardReturnQueue} choices of an "each player returns cards from
      * their graveyard to their hand" effect are being made: the chosen cards stay in their graveyards
@@ -3073,6 +3073,16 @@ public class GameData {
         stack.removeIf(stackEntry -> stackEntry == entry);
     }
 
+    /**
+     * Takes the resolving {@code entry} off the stack because one of its own instructions moves it: it goes on resolving
+     * (CR 608.2m), and the final part of the resolution finds it gone instead of moving it again (CR 608.2n). The caller
+     * puts its card where the instruction says; a copy goes nowhere, as it would cease to exist there (CR 704.5e).
+     */
+    public void spellLeavesStackWhileResolving(StackEntry entry) {
+        removeResolvingSpellFromStack(entry);
+        entry.setSpellMovedDuringResolution(true);
+    }
+
     /** Captures the current turn state without exposing the snapshot to views or callers. */
     public void captureTurnStartSnapshot() {
         GameData snapshot = simulationFrameCopy();
@@ -3461,22 +3471,22 @@ public class GameData {
     }
 
     /**
-     * Opens the exile batch of an instruction that exiles several cards from a library picked one at a time (Jester's
-     * Cap, Ancestral Knowledge), unless it is open already: the cards are exiled in one event, so "one or more cards
-     * are put into exile" triggers once for them (CR 603.2c). It stays open across the picks' prompts until
-     * {@link #closeLibraryExileBatch}.
+     * Opens the exile batch of an instruction that exiles several cards one after another (the library picks of Jester's
+     * Cap and Ancestral Knowledge, the spell and the graveyard cards of Dragon's Approach), unless it is open already:
+     * the cards are exiled in one event, so "one or more cards are put into exile" triggers once for them (CR 603.2c).
+     * It stays open across the picks' prompts until {@link #closeExileBatch}.
      */
-    public void openLibraryExileBatch() {
-        if (!libraryExileBatchOpen) {
-            libraryExileBatchOpen = true;
+    public void openExileBatch() {
+        if (!exileBatchOpen) {
+            exileBatchOpen = true;
             rulesEvents.beginBatch();
         }
     }
 
-    /** Ends the batch {@link #openLibraryExileBatch} opened, once no more cards are picked; no-op when none is open. */
-    public void closeLibraryExileBatch() {
-        if (libraryExileBatchOpen) {
-            libraryExileBatchOpen = false;
+    /** Ends the batch {@link #openExileBatch} opened, once no more cards are picked; no-op when none is open. */
+    public void closeExileBatch() {
+        if (exileBatchOpen) {
+            exileBatchOpen = false;
             rulesEvents.endBatch();
         }
     }

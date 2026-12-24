@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.b.BackdraftHellkite;
 import com.github.laxika.magicalvibes.cards.l.LibraryOfLeng;
 import com.github.laxika.magicalvibes.cards.k.KitsuneBlademaster;
 import com.github.laxika.magicalvibes.cards.p.PerplexingChimera;
@@ -131,6 +132,26 @@ class HanabiBlastTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(cardInHand);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(blast);
         assertThat(LibraryHistory.countDiscarded(gd.turnHistory(), player1.getId())).isZero();
+    }
+
+    @Test
+    @CardUsed(BackdraftHellkite.class)
+    @DisplayName("Cast with flashback it is exiled instead of returned, so another card is discarded")
+    void flashbackExilesItInsteadOfReturningIt() {
+        addCreatureReady(player1, new BackdraftHellkite());
+        HanabiBlast blast = new HanabiBlast();
+        WanderingOnes cardInHand = new WanderingOnes();
+        harness.setGraveyard(player1, List.of(blast));
+        harness.setHand(player1, List.of(cardInHand));
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castAndResolveFlashback(player1, 0, player2.getId());
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(blast);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(cardInHand);
     }
 
     @Test

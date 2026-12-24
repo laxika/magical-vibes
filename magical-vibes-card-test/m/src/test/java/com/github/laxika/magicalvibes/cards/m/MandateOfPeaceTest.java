@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IllusionistsGambit;
 import com.github.laxika.magicalvibes.cards.s.Silence;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -40,10 +41,9 @@ class MandateOfPeaceTest extends BaseCardTest {
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
         assertThat(gd.stack).isEmpty();
         assertThat(silencedPlayers()).containsOnly(player2.getId());
-        assertThat(gd.getPlayerExiledCards(player1.getId()))
-                .anyMatch(card -> card.getName().equals("Mandate of Peace"));
-        assertThat(gd.getPlayerExiledCards(player2.getId()))
-                .anyMatch(card -> card.getName().equals("Silence"));
+        assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getName)
+                .containsExactly("Mandate of Peace");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).extracting(Card::getName).containsExactly("Silence");
 
         harness.setHand(player2, List.of(new Silence()));
         harness.addMana(player2, ManaColor.WHITE, 1);

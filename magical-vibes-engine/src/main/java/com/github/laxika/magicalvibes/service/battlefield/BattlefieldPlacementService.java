@@ -1165,7 +1165,7 @@ public class BattlefieldPlacementService {
                 }
             }
             if (sourceStackEntry != null) {
-                sourceStackEntry.setSpellDispositionHandled(true);
+                sourceStackEntry.setSpellMovedDuringResolution(true);
             }
         }
         gameData.endSpellChanges(card.getId());

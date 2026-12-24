@@ -31,7 +31,7 @@ public class ExileSpellAndReturnTransformedEffectHandler implements NormalEffect
 
         if (exileAndReturnTransformedService.exileSpellAndReturnTransformed(gameData, entry,
                 ((ExileSpellAndReturnTransformedEffect) effect).enterWithCounter())) {
-            entry.setSpellDispositionHandled(true);
+            gameData.spellLeavesStackWhileResolving(entry);
         }
     }
 }

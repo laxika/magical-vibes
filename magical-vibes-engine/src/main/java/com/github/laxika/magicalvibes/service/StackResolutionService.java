@@ -33,7 +33,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.FlashCastWithCleanupSacrificeEffect;
 import com.github.laxika.magicalvibes.model.effect.NumberChoiceEffect;
 import com.github.laxika.magicalvibes.model.effect.PutSelfOnBottomOfOwnersLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.ShuffleIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SubtypeChoiceOnEnterEffect;
 import com.github.laxika.magicalvibes.model.event.VisualCueType;
 import com.github.laxika.magicalvibes.model.rules.RoomEvent;
@@ -314,7 +313,7 @@ public class StackResolutionService {
             return;
         }
         gameData.removeResolvingSpellFromStack(entry);
-        if (entry.isSpellDispositionHandled() || entry.isSpellMovedDuringResolution()) {
+        if (entry.isSpellMovedDuringResolution()) {
             return;
         }
         if (!entry.getCard().isAura()) {
@@ -1165,16 +1164,6 @@ public class StackResolutionService {
                 return;
             }
 
-            // Rule 725.1b: "End the turn" exiles the resolving spell itself (copies cease to exist per rule 707.10a)
-            if (gameData.endTurnRequested) {
-                gameData.endTurnRequested = false;
-                gameData.removeResolvingSpellFromStack(entry);
-                if (!isAbility(entry) && !entry.isCopy()) {
-                    exileService.exileCard(gameData, entry.getOwnerId(), entry.getPhysicalCard());
-                }
-                return;
-            }
-
             finishResolvedEffects(gameData, entry);
         }
 
@@ -1356,7 +1345,7 @@ public class StackResolutionService {
         if (isNonCopySpell(entry)) {
             gameData.endSpellChanges(entry.getPhysicalCard().getId());
         }
-        if (entry.isSpellDispositionHandled()) {
+        if (entry.isSpellMovedDuringResolution()) {
             return;
         }
         if (!isNonCopySpell(entry)) {
@@ -1376,9 +1365,6 @@ public class StackResolutionService {
         // where entry.getOwnerId() carries the true owner so the card returns to their zones.
         UUID ownerId = entry.getOwnerId();
         Card physicalCard = entry.getPhysicalCard();
-        if (entry.isSpellMovedDuringResolution()) {
-            return;
-        }
         ExileSpellEffect exileSpellEffect = entry.getEffectsToResolve().stream()
                 .filter(ExileSpellEffect.class::isInstance)
                 .map(ExileSpellEffect.class::cast)
@@ -1394,14 +1380,10 @@ public class StackResolutionService {
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), " is exiled (flashback)."));
         } else if (entry.isCastWithOmen()) {
             // An omen's and an adventure's own replacements are applied before other replacements
-            // (CR 721.3d, 716.3d, 616.1a). The omen face's ShuffleIntoLibraryEffect may already have put the card
-            // into the library during effect resolution; only dispose of it here when it is still outside it.
-            List<Card> deck = gameData.playerDecks.get(ownerId);
-            if (!deck.contains(physicalCard)) {
-                deck.add(physicalCard);
-                LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
-                gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), " is shuffled into its owner's library."));
-            }
+            // (CR 721.3d, 716.3d, 616.1a).
+            gameData.playerDecks.get(ownerId).add(physicalCard);
+            LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
+            gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), " is shuffled into its owner's library."));
         } else if (entry.isCastWithAdventure()) {
             gameData.addToExile(ownerId, physicalCard);
             // That player may play it, but not cast it as an Adventure this way (CR 716.3d).
@@ -1439,15 +1421,6 @@ public class StackResolutionService {
             }
             gameLogService.append(gameData, GameLog.isExiled(entry.getCard()));
         } else if (entry.getEffectsToResolve().stream()
-                .anyMatch(ShuffleIntoLibraryEffect.class::isInstance)) {
-            List<Card> deck = gameData.playerDecks.get(ownerId);
-            if (deck.stream().noneMatch(libraryCard -> libraryCard.getId().equals(physicalCard.getId()))) {
-                deck.add(physicalCard);
-                LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
-                gameLogService.append(gameData, GameLog.cardThen(
-                        entry.getCard(), " is shuffled into its owner's library."));
-            }
-        } else if (entry.getEffectsToResolve().stream()
                 .anyMatch(e -> e instanceof PutSelfOnBottomOfOwnersLibraryEffect)) {
             List<Card> deck = gameData.playerDecks.get(ownerId);
             deck.add(physicalCard);
@@ -1471,9 +1444,8 @@ public class StackResolutionService {
     private static boolean movesItselfOutsideGraveyard(StackEntry entry) {
         return entry.isReturnToHandAfterResolving()
                 || entry.getPutIntoLibraryPositionAfterResolving() != null
-                || entry.getEffectsToResolve().stream().anyMatch(effect ->
-                        effect instanceof ShuffleIntoLibraryEffect
-                                || effect instanceof PutSelfOnBottomOfOwnersLibraryEffect);
+                || entry.getEffectsToResolve().stream()
+                        .anyMatch(PutSelfOnBottomOfOwnersLibraryEffect.class::isInstance);
     }
 
     private void logEnterBattlefield(GameData gameData, Card card, UUID controllerId) {

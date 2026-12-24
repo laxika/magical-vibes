@@ -41,9 +41,9 @@ class JestersCapTest extends BaseCardTest {
 
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);
-        assertThat(gd.libraryExileBatchOpen).isTrue();
+        assertThat(gd.exileBatchOpen).isTrue();
         harness.handleCardChosen(player1, 0);
-        assertThat(gd.libraryExileBatchOpen).isFalse();
+        assertThat(gd.exileBatchOpen).isFalse();
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(3);

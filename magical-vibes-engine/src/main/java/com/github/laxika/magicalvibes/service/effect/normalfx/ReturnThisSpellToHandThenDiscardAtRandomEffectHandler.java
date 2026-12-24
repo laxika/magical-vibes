@@ -40,11 +40,9 @@ public class ReturnThisSpellToHandThenDiscardAtRandomEffectHandler implements No
         if (entry.getCard() == null) {
             return;
         }
-        if (entry.isCastWithFlashback()) {
-            entry.setReturnToHandAfterResolving(true);
-        } else if (!entry.isCopy()) {
+        gameData.spellLeavesStackWhileResolving(entry);
+        if (!entry.isCopy() && !SpellDeparture.replaceMove(gameData, gameLogService, entry)) {
             gameData.addCardToHand(entry.getOwnerId(), entry.getPhysicalCard());
-            entry.setSpellDispositionHandled(true);
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), " is returned to its owner's hand."));
         }
         // Self-inflicted discard, so no opponent-discard punishers apply.

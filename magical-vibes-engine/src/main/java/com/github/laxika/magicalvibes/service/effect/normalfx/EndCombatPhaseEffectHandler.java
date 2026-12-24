@@ -28,10 +28,7 @@ public class EndCombatPhaseEffectHandler implements NormalEffectHandlerBean {
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        // The resolving spell has already left the stack; this flag applies the "including this
-        // spell" part when StackResolutionService handles its final disposition.
-        entry.setExileInsteadOfGraveyard(true);
-        turnSupport.exileStackEntries(gameData, "end the combat phase");
+        turnSupport.exileStackEntries(gameData, entry, "end the combat phase");
         gameLogService.append(gameData, GameLog.text("The combat phase ends."));
         // The combat phase ends as it does after its last step, and the game goes straight to the next phase, which
         // begins, or is skipped, like any other (CR 725.2d).

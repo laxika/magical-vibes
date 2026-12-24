@@ -47,6 +47,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.UnlessAnswer;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DepartPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -56,6 +57,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.service.DrawService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SpellDeparture;
 import com.github.laxika.magicalvibes.service.effect.normalfx.StepDepartureSupport;
 import com.github.laxika.magicalvibes.service.cost.CostPurpose;
 import com.github.laxika.magicalvibes.service.cost.TapMultiplePermanentsCostHandler;
@@ -424,7 +426,8 @@ public class ResolutionCostPaymentService {
             case ExileCardsFromGraveyardCost exile -> handlerCanPay(gameData, payerId, exile, sourceCard, entry);
             case TapMultiplePermanentsCost tap -> tapHandler().canPay(
                     tapContext(gameData, payerId, sourceCard, entry), tap, tapX(entry));
-            case ExileCardsCost exile -> !cardsToExile(gameData, entry, exile).isEmpty();
+            case ExileCardsCost exile -> exilesSpellCopy(entry, exile)
+                    || !cardsToExile(gameData, entry, exile).isEmpty();
             case SourceControllerDrawsCost draw -> entry == null || canSourceControllerDraw(gameData, entry, draw, 0);
             case ReturnPermanentToHandCost toHand -> handlerCanPay(gameData, payerId, toHand, sourceCard, entry);
             case PutCardFromHandOnTopOfLibraryCost ignored -> handSize(gameData, payerId) >= 1;
@@ -782,6 +785,11 @@ public class ResolutionCostPaymentService {
                 }
                 yield tapOrAsk(gameData, context, tap, x, tapHandler().count(context, tap, x), List.of());
             }
+            case ExileCardsCost exile when exilesSpellCopy(payment.entry(), exile) -> {
+                payment.entry().recordStep(StepKind.EXILE, StepOutcome.NONE);
+                SpellDeparture.exileWhileResolving(gameData, gameLogService, payment.entry());
+                yield afterImmediatePayment(gameData);
+            }
             case ExileCardsCost exile -> {
                 List<SubjectResolutionService.LocatedCard> cards = cardsToExile(gameData, payment.entry(), exile);
                 if (cards.isEmpty()) {
@@ -793,10 +801,10 @@ public class ResolutionCostPaymentService {
                     for (SubjectResolutionService.LocatedCard located : cards) {
                         Card card = located.card();
                         if (located.zone() == Zone.STACK) {
-                            // CR 608.2m: the resolving spell leaves the stack now but keeps resolving.
-                            gameData.removeResolvingSpellFromStack(entry);
-                            gameData.addToExile(located.ownerId(), card);
-                            entry.setSpellMovedDuringResolution(true);
+                            gameData.spellLeavesStackWhileResolving(entry);
+                            if (!SpellDeparture.replaceExile(gameData, gameLogService, entry)) {
+                                gameData.addToExile(located.ownerId(), card);
+                            }
                         } else {
                             permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
                             exileService.exileCard(gameData, located.ownerId(), card);
@@ -2114,6 +2122,15 @@ public class ResolutionCostPaymentService {
     /** The X a tap cost of "X permanents" reads: the resolving entry's. */
     private static int tapX(StackEntry entry) {
         return entry == null ? 0 : entry.getXValue();
+    }
+
+    /**
+     * Whether {@code exile} is "exile this spell" of a copy still on the stack: it is no card but can be exiled all the
+     * same, and then ceases to exist (CR 704.5e; Dragon's Approach's ruling).
+     */
+    private static boolean exilesSpellCopy(StackEntry entry, ExileCardsCost exile) {
+        return exile.cards() instanceof CardSubject.SourceObjectCard && entry != null && entry.isCopy()
+                && !entry.getEntryType().isAbility() && !entry.isSpellMovedDuringResolution();
     }
 
     /**

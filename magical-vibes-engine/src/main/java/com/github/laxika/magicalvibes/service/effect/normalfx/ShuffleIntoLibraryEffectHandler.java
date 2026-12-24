@@ -32,20 +32,18 @@ public class ShuffleIntoLibraryEffectHandler implements NormalEffectHandlerBean 
         // An earlier step of the same instruction may have put cards into this library and left its shuffle to this
         // one; every path below shuffles it (or a disposition already did), once.
         entry.getDeferredLibraryShuffleOwnerIds().remove(entry.getOwnerId());
-        // The library is shuffled even when the spell cannot be put into it (CR 701.24c). Flashback's
-        // exile replacement is applied by normal spell disposition after resolution.
-        if (entry.isCopy() || entry.isCastWithFlashback()) {
+        if (entry.getEntryType().isAbility() || entry.isSpellMovedDuringResolution()) {
+            return;
+        }
+        // The library is shuffled even when the spell isn't put into it (CR 701.24c).
+        gameData.spellLeavesStackWhileResolving(entry);
+        if (entry.isCopy() || SpellDeparture.replaceMove(gameData, gameLogService, entry)) {
             LibraryShuffleHelper.shuffleLibrary(gameData, entry.getOwnerId());
             return;
         }
 
-        // When an earlier effect paused resolution for user input (e.g. Beacon of Unrest's
-        // graveyard choice), handleSpellDisposition already shuffled the card in — this
-        // handler then runs again on resumption, so it must not add a second copy.
         Card physicalCard = entry.getPhysicalCard();
         List<Card> deck = gameData.playerDecks.get(entry.getOwnerId());
-        if (deck.stream().anyMatch(libraryCard -> libraryCard.getId().equals(physicalCard.getId()))) return;
-
         // A card shuffled in transformed is a runtime copy of the same physical card showing its back face;
         // live cards are frozen, so the face cannot be changed in place.
         boolean transformed = effect instanceof ShuffleIntoLibraryEffect shuffle && shuffle.transformed()

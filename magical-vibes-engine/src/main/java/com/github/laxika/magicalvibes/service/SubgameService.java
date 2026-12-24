@@ -73,7 +73,7 @@ public class SubgameService {
                         && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY);
                 StackEntry resolving = source.pendingEffectResolutionEntry;
                 if (resolving != null && !resolving.isCopy() && resolving.getPhysicalCard() != null && resolving.getPhysicalCard().getId().equals(id))
-                    resolving.setSpellDispositionHandled(true);
+                    resolving.setSpellMovedDuringResolution(true);
                 List<StackEntry> deferred = source.stack.stream().filter(entry -> !existing.contains(entry)).toList();
                 source.suspendedZoneTriggers.addAll(deferred);
                 source.stack.removeAll(deferred);
@@ -231,7 +231,7 @@ public class SubgameService {
     }
 
     private void addSpell(StackEntry entry, java.util.function.Consumer<Card> add) {
-        if (!entry.isCopy() && !entry.isSpellDispositionHandled()
+        if (!entry.isCopy() && !entry.isSpellMovedDuringResolution()
                 && entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
                 && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY) add.accept(entry.getPhysicalCard());
     }

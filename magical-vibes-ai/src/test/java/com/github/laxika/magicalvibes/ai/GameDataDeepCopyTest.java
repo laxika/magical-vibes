@@ -163,14 +163,14 @@ class GameDataDeepCopyTest {
     @Test
     @DisplayName("Deep copy keeps an open library exile batch, which it closes on its own")
     void deepCopyKeepsLibraryExileBatchIndependently() {
-        gd.openLibraryExileBatch();
+        gd.openExileBatch();
 
         GameData copy = gd.simulationCopy();
-        assertThat(copy.libraryExileBatchOpen).isTrue();
-        copy.closeLibraryExileBatch();
+        assertThat(copy.exileBatchOpen).isTrue();
+        copy.closeExileBatch();
 
-        assertThat(copy.libraryExileBatchOpen).isFalse();
-        assertThat(gd.libraryExileBatchOpen).isTrue();
+        assertThat(copy.exileBatchOpen).isFalse();
+        assertThat(gd.exileBatchOpen).isTrue();
     }
 
     @Test

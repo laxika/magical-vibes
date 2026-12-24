@@ -53,7 +53,7 @@ public final class OutsideGameCards {
     }
 
     private static void addSpell(StackEntry entry, UUID owner, java.util.function.Consumer<Card> add) {
-        if (owner.equals(entry.getOwnerId()) && !entry.isCopy() && !entry.isSpellDispositionHandled()
+        if (owner.equals(entry.getOwnerId()) && !entry.isCopy() && !entry.isSpellMovedDuringResolution()
                 && entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
                 && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY) add.accept(entry.getPhysicalCard());
     }

@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ShuffleIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsAuraPredicate;
@@ -797,7 +796,7 @@ class ReturnCardFromGraveyardEffectHandlerTest {
             }
 
             @Test
-            @DisplayName("Logs message and removes shuffle effect when no matching cards in any graveyard")
+            @DisplayName("Logs a message when no matching cards in any graveyard")
             void logsMessageWhenNoMatchingCards() {
                 CardPredicate filter = new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.ARTIFACT),
@@ -808,16 +807,13 @@ class ReturnCardFromGraveyardEffectHandlerTest {
                         .source(GraveyardSearchScope.ALL_GRAVEYARDS)
                         .filter(filter)
                         .build();
-                ShuffleIntoLibraryEffect shuffleEffect = new ShuffleIntoLibraryEffect();
                 StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Beacon of Unrest"),
-                        player1Id, "Beacon of Unrest", new ArrayList<>(List.of(effect, shuffleEffect)));
+                        player1Id, "Beacon of Unrest", new ArrayList<>(List.of(effect)));
 
                 returnCardFromGraveyardHandler.resolve(gd, entry, effect);
 
                 verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
                         logEntry.plainText().contains("no ") && logEntry.plainText().contains("in any graveyard")));
-                // Shuffle effect should be removed when no valid targets
-                assertThat(entry.getEffectsToResolve()).noneMatch(e -> e instanceof ShuffleIntoLibraryEffect);
             }
 
             @Test

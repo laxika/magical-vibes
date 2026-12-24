@@ -112,7 +112,7 @@ or wording you are changing and read that section.
   and the Aura sweeps do), so a departure's batch closes only after its card arrived. A handler that moves the
   objects of one instruction in a loop wraps it in
   `rulesEvents.together`; permanents leave as one `DepartureBatch` instead. Cards searched out of a library one pick at a time to be exiled share
-  `GameData.openLibraryExileBatch`; cards picked from a hand wait in `stagedHandExiles`. Refilling zone lists without moving
+  `GameData.openExileBatch`; cards picked from a hand wait in `stagedHandExiles`. Refilling zone lists without moving
   cards (simulation copies, turn-restart restore) runs between `suppress()` and `resume()`. A card whose destination a
   player chooses after its move's call returned (a replacement choice, CR 616.1) is marked with `awaitArrival` before
   the choice is asked, so its arrival keeps the cause and resolving controller it left with.

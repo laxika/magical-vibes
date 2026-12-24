@@ -30,7 +30,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.ShuffleIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.ResolvedPermanentSpellEntrySupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
@@ -949,21 +948,6 @@ class StackResolutionServiceTest {
         }
 
         @Test
-        @DisplayName("ShuffleIntoLibraryEffect shuffles spell into library")
-        void shuffleIntoLibraryEffect() {
-            Card card = createSorcery("Shuffle Sorcery");
-            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card,
-                    PLAYER1_ID, card.getName(), List.of(new ShuffleIntoLibraryEffect()));
-            gd.stack.addLast(entry);
-
-            svc.resolveTopOfStack(gd);
-
-            assertThat(gd.playerDecks.get(PLAYER1_ID))
-                    .anyMatch(c -> c.getName().equals("Shuffle Sorcery"));
-            verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
-        }
-
-        @Test
         @DisplayName("Copy of a spell ceases to exist (does not go to graveyard)")
         void copyCeasesToExist() {
             Card card = createInstant("Copied Spell");
@@ -989,38 +973,6 @@ class StackResolutionServiceTest {
 
             svc.resolveTopOfStack(gd);
 
-            verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
-        }
-
-        @Test
-        @DisplayName("End turn requested exiles the resolving spell")
-        void endTurnRequestedExilesSpell() {
-            Card card = createSorcery("End Turn Sorcery");
-            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card,
-                    PLAYER1_ID, card.getName(), List.of());
-            gd.stack.addLast(entry);
-            gd.endTurnRequested = true;
-
-            svc.resolveTopOfStack(gd);
-
-            verify(exileService).exileCard(gd, PLAYER1_ID, card);
-            verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
-            assertThat(gd.endTurnRequested).isFalse();
-        }
-
-        @Test
-        @DisplayName("End turn requested with a copy does not exile (ceases to exist)")
-        void endTurnRequestedCopyCeasesToExist() {
-            Card card = createInstant("End Turn Copy");
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, card,
-                    PLAYER1_ID, card.getName(), List.of());
-            entry.setCopy(true);
-            gd.stack.addLast(entry);
-            gd.endTurnRequested = true;
-
-            svc.resolveTopOfStack(gd);
-
-            verify(exileService, never()).exileCard(any(), any(), any());
             verify(graveyardService, never()).putSpellIntoGraveyard(any(), any(), anyBoolean());
         }
 

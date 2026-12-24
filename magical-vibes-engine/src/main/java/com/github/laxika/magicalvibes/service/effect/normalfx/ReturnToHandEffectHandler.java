@@ -132,7 +132,7 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
     private void returnToHand(GameData gameData, StackEntry entry, ReturnToHandEffect e, Consumer<Permanent> leaves,
                               Consumer<StepOutcome> spellReturned) {
         if (e.returnsResolvingSpell()) {
-            resolveSelfSpell(gameData, entry);
+            entry.setReturnToHandAfterResolving(true);
             return;
         }
         if (e.orSuspendedCard() && entry.getTargetZone() == Zone.EXILE) {
@@ -154,25 +154,6 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
                 bounceSupport.applyReturnSelfToHand(gameData, entry, source);
             }
             default -> resolveBatch(gameData, entry, e, leaves);
-        }
-    }
-
-    /**
-     * The resolving spell returns itself to its owner's hand instead of going to the graveyard.
-     * Normally this is just a marker read once the entry finishes resolving, but an effect that
-     * paused for player input earlier in the same resolution (Petals of Insight's "you may"
-     * prompt) has already had its spell disposition applied, so the card is fetched back out of
-     * the graveyard here.
-     */
-    private void resolveSelfSpell(GameData gameData, StackEntry entry) {
-        entry.setReturnToHandAfterResolving(true);
-        if (entry.getCard() == null) {
-            return;
-        }
-        UUID ownerId = entry.getOwnerId();
-        List<Card> graveyard = gameData.playerGraveyards.get(ownerId);
-        if (graveyard != null && graveyard.remove(entry.getPhysicalCard())) {
-            gameData.addCardToHand(ownerId, entry.getPhysicalCard());
         }
     }
 

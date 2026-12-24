@@ -62,7 +62,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityS
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileDragonApproachAndSearchSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CollectEvidenceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
@@ -123,7 +122,6 @@ public class GraveyardChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx.ExileMatchingCardsFromGraveyardAndLibrarySupport
             exileMatchingCardsSupport;
     private final DestructionSupport destructionSupport;
-    private final ExileDragonApproachAndSearchSupport exileDragonApproachAndSearchSupport;
     private final DredgeSupport dredgeSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport equipSupport;
     private final com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry
@@ -1078,19 +1076,6 @@ public class GraveyardChoiceHandlerService {
             gameData.graveyardTargetOperation.resolutionTimePutOnBottomThenExileTopCardsChosenCardId =
                     cardIds.isEmpty() ? null : cardIds.getFirst();
             inputCompletionService.finish(gameData);
-            return;
-        }
-
-        if (gameData.graveyardTargetOperation.resolutionTimeDragonApproachResume) {
-            StackEntry entry = gameData.pendingEffectResolutionEntry;
-            if (entry == null) {
-                throw new IllegalStateException("Missing paused Dragon's Approach resolution");
-            }
-            gameData.interaction.clearAwaitingInput();
-            exileDragonApproachAndSearchSupport.complete(gameData, entry, cardIds);
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.finish(gameData);
-            }
             return;
         }
 

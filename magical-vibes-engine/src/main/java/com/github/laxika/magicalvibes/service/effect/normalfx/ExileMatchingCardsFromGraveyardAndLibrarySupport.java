@@ -60,7 +60,7 @@ public class ExileMatchingCardsFromGraveyardAndLibrarySupport {
     public boolean completeGraveyardChoice(GameData gameData, UUID controllerId, CardPredicate filter,
                                            List<UUID> cardIds) {
         // The cards the library search that follows finds are exiled in the same event.
-        gameData.openLibraryExileBatch();
+        gameData.openExileBatch();
         for (UUID cardId : cardIds) {
             Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
             if (card == null) {
@@ -75,7 +75,7 @@ public class ExileMatchingCardsFromGraveyardAndLibrarySupport {
 
         boolean searching = beginLibrarySearch(gameData, controllerId, filter);
         if (!searching) {
-            gameData.closeLibraryExileBatch();
+            gameData.closeExileBatch();
         }
         return searching;
     }

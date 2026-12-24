@@ -357,12 +357,14 @@ public class StackEntry {
      * only for those it makes itself.
      */
     @Setter private int mayAbilitiesWaitingBefore;
-    /** Whether an effect already placed the physical spell card in its final zone. */
-    @Setter private boolean spellDispositionHandled;
     @Setter private boolean returnToHandAfterResolving;
     /** When set, the resolved spell card is put into its owner's library at this 0-based position from the
      *  top instead of going to the graveyard (Approach of the Second Sun's "seventh from the top" = 6). */
     @Setter private Integer putIntoLibraryPositionAfterResolving;
+    /**
+     * Whether an instruction already moved this resolving spell off the stack
+     * ({@link GameData#spellLeavesStackWhileResolving}), so the end of its resolution moves it nowhere (CR 608.2m, 608.2n).
+     */
     @Setter private boolean spellMovedDuringResolution;
     @Setter private boolean castWithFlashback;
 
@@ -2341,7 +2343,6 @@ public class StackEntry {
         this.attackingPermanentSnapshots = List.of();
         this.ownerIdOverride = null;
         this.sourceZone = Zone.HAND;
-        this.spellDispositionHandled = false;
         this.returnToHandAfterResolving = false;
         this.putIntoLibraryPositionAfterResolving = null;
         this.spellMovedDuringResolution = false;

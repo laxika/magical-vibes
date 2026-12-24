@@ -27,13 +27,9 @@ public class ExileSpellEffectHandler implements NormalEffectHandlerBean {
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        if (!((ExileSpellEffect) effect).exileImmediately() || entry.isCopy() || entry.isSpellMovedDuringResolution()) {
+        if (!((ExileSpellEffect) effect).exileImmediately() || entry.isSpellMovedDuringResolution()) {
             return;
         }
-        // CR 608.2m: the spell leaves the stack now but keeps resolving.
-        gameData.removeResolvingSpellFromStack(entry);
-        gameData.addToExile(entry.getOwnerId(), entry.getPhysicalCard());
-        entry.setSpellMovedDuringResolution(true);
-        gameLogService.append(gameData, GameLog.isExiled(entry.getCard()));
+        SpellDeparture.exileWhileResolving(gameData, gameLogService, entry);
     }
 }

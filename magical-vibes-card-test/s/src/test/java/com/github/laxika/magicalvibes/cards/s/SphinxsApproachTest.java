@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -71,6 +72,27 @@ class SphinxsApproachTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Serra Sphinx")).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
+    }
+
+    @Test
+    @CardUsed(Twincast.class)
+    @DisplayName("A copy can be exiled along with four cards, and then ceases to exist")
+    void copyIsExiledWithFourCards() {
+        Card approach = new SphinxsApproach();
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new SerraSphinx()));
+        harness.setGraveyard(player1, approaches(4));
+        harness.setHand(player1, List.of(approach, new Twincast()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+
+        harness.castInstant(player1, 0);
+        harness.castAndResolveInstant(player1, 0, approach.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertOnBattlefield(player1, "Serra Sphinx");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(4).doesNotContain(approach);
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getId()).containsExactly(approach.getId());
     }
 
     private void castApproach() {

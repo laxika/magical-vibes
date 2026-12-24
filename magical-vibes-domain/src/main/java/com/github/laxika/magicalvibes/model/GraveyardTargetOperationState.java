@@ -179,7 +179,6 @@ public class GraveyardTargetOperationState {
      * exiles the chosen cards. Set by {@code DamageSupport.applyImmortalCoilPrevention}.
      */
     public boolean resolutionTimeExileOwnGraveyardResume;
-    public boolean resolutionTimeDragonApproachResume;
     /** Resolution-time choice for Chandra, Heart of Fire's graveyard-and-library exile. */
     public ExileMatchingCardsFromGraveyardAndLibraryContext resolutionTimeExileMatchingCardsResume;
     public boolean resolutionTimePutOnBottomThenExileTopCardsResume;

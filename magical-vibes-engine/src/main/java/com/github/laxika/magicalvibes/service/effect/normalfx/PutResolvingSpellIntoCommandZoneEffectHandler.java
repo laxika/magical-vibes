@@ -30,8 +30,8 @@ public class PutResolvingSpellIntoCommandZoneEffectHandler implements NormalEffe
         if (entry.isCopy() || entry.getPhysicalCard() == null) {
             return;
         }
+        gameData.spellLeavesStackWhileResolving(entry);
         if (SpellDeparture.replaceMove(gameData, gameLogService, entry)) {
-            entry.setSpellDispositionHandled(true);
             return;
         }
 
@@ -40,7 +40,6 @@ public class PutResolvingSpellIntoCommandZoneEffectHandler implements NormalEffe
                 entry.getOwnerId(), ignored -> new ArrayList<>());
         commandZone.removeIf(commandZoneCard -> commandZoneCard.getId().equals(card.getId()));
         commandZone.add(card);
-        entry.setSpellDispositionHandled(true);
         gameLogService.append(gameData, GameLog.cardThen(card,
                 " is put into its owner's command zone."));
     }

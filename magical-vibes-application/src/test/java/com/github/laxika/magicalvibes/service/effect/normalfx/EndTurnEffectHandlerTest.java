@@ -100,7 +100,7 @@ class EndTurnEffectHandlerTest {
         gd.playerGraveyards.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerDecks.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerDecks.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
-        endTurnEffectHandler = new EndTurnEffectHandler(turnSupport, gameLogService, exileService);
+        endTurnEffectHandler = new EndTurnEffectHandler(turnSupport, gameLogService);
 
     }
 
@@ -263,17 +263,15 @@ class EndTurnEffectHandlerTest {
             }
 
             @Test
-            @DisplayName("Exiles the resolving spell before skipping to cleanup instead of flagging it")
+            @DisplayName("Exiles the resolving spell before skipping to cleanup")
             void exilesResolvingSpellImmediately() {
-                assertThat(gd.endTurnRequested).isFalse();
-
                 Card card = createCard("Time Stop", CardType.INSTANT);
                 StackEntry entry = createUntargetedEntry(card, player1Id, List.of(new EndTurnEffect()));
 
+                gd.stack.add(entry);
                 endTurnEffectHandler.resolve(gd, entry, new EndTurnEffect());
 
                 verify(exileService).exileCard(gd, player1Id, card);
-                assertThat(gd.endTurnRequested).isFalse();
             }
 
             @Test

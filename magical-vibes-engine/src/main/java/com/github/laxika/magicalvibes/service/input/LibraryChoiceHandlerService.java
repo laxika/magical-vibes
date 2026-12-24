@@ -557,7 +557,7 @@ public class LibraryChoiceHandlerService
                     if (librarySearch.repeatUntilDecline()
                             || destination == LibrarySearchDestination.EXILE_TWO_FACE_DOWN_REST_TO_BOTTOM_RANDOM
                             && remainingCount > 1) {
-                        gameData.openLibraryExileBatch();
+                        gameData.openExileBatch();
                     }
                     exileService.exileCardFaceDown(gameData, deckOwnerId, chosenCard,
                             librarySearch.sourcePermanentId(), playerId);
@@ -599,7 +599,7 @@ public class LibraryChoiceHandlerService
                     }
                 } else if (destination == LibrarySearchDestination.EXILE) {
                     if (librarySearch.repeatUntilDecline()) {
-                        gameData.openLibraryExileBatch();
+                        gameData.openExileBatch();
                     }
                     exileService.exileCard(gameData, deckOwnerId, chosenCard);
                     if (gameData.pendingEffectResolutionEntry != null) {
@@ -875,7 +875,7 @@ public class LibraryChoiceHandlerService
                         true));
                 return;
             }
-            gameData.closeLibraryExileBatch();
+            gameData.closeExileBatch();
 
             if (destination == LibrarySearchDestination.TOP_OF_LIBRARY
                     && chosenCard != null && remainingCount > 1 && !sourceCards.isEmpty()) {
@@ -1001,7 +1001,7 @@ public class LibraryChoiceHandlerService
             if (!canFailToFind) {
                 throw new IllegalStateException("Cannot fail to find with an unrestricted search");
             }
-            gameData.closeLibraryExileBatch();
+            gameData.closeExileBatch();
             if (destination == LibrarySearchDestination.EXILE_FOR_FREE_CAST) {
                 resolveEachPlayerNonlandExilePick(gameData, player, deckOwnerId, null);
                 return;
@@ -1274,7 +1274,7 @@ public class LibraryChoiceHandlerService
         }
 
         if (destination == LibrarySearchDestination.EXILE_PLAYABLE_ANY_NUMBER) {
-            gameData.openLibraryExileBatch();
+            gameData.openExileBatch();
             exileService.exileCard(gameData, deckOwnerId, chosenCard);
             com.github.laxika.magicalvibes.service.effect.normalfx
                     .ExileMatchingCardsFromGraveyardAndLibrarySupport.grantCastPermission(
@@ -1501,7 +1501,7 @@ public class LibraryChoiceHandlerService
 
         if (destination == LibrarySearchDestination.EXILE) {
             if (remainingCount > 1) {
-                gameData.openLibraryExileBatch();
+                gameData.openExileBatch();
             }
             exileService.exileCard(gameData, deckOwnerId, chosenCard);
 
@@ -1556,7 +1556,7 @@ public class LibraryChoiceHandlerService
             gameLogService.append(gameData, GameLog.text(logMsg));
             log.info("Game {} - {} exiles {} from library search", gameData.id, player.getUsername(), chosenCard.getName());
 
-            gameData.closeLibraryExileBatch();
+            gameData.closeExileBatch();
             if (followUp.opponentExileChoice() != null) {
                 PendingOpponentExileChoice pending = followUp.opponentExileChoice();
                 // "Any opponent may": the opponents decide in turn order (Distant Memories ruling 2011-06-01).
@@ -1579,7 +1579,7 @@ public class LibraryChoiceHandlerService
             // Mangara's Tome: exile each found card face down into a pile tracked with the source.
             UUID pileSourceId = librarySearch.sourcePermanentId();
             if (remainingCount > 1) {
-                gameData.openLibraryExileBatch();
+                gameData.openExileBatch();
             }
             exileService.exileCardFaceDown(gameData, deckOwnerId, chosenCard, pileSourceId, playerId);
             Permanent pileSource = gameQueryService.findPermanentById(gameData, pileSourceId);
@@ -1623,7 +1623,7 @@ public class LibraryChoiceHandlerService
         if (destination == LibrarySearchDestination.EXILE_WITH_SOURCE) {
             UUID sourcePermanentId = librarySearch.sourcePermanentId();
             if (remainingCount > 1) {
-                gameData.openLibraryExileBatch();
+                gameData.openExileBatch();
             }
             exileService.exileCard(gameData, deckOwnerId, chosenCard, sourcePermanentId);
             if (gameData.pendingEffectResolutionEntry != null) {
@@ -2863,7 +2863,7 @@ public class LibraryChoiceHandlerService
 
     /** Ends a search: its batch of exiled cards is closed, then the resolution it was part of goes on. */
     private void finishSearchAndResume(GameData gameData) {
-        gameData.closeLibraryExileBatch();
+        gameData.closeExileBatch();
         inputCompletionService.finish(gameData);
     }
 

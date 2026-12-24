@@ -79,7 +79,6 @@ import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.ShuffleIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -1721,7 +1720,6 @@ public class GraveyardReturnSupport {
         if (cardPool.isEmpty()) {
             String logEntry = entry.getDescription() + " — no " + filterLabel + "s in any graveyard.";
             gameLogService.append(gameData, GameLog.text(logEntry));
-            entry.getEffectsToResolve().removeIf(e -> e instanceof ShuffleIntoLibraryEffect);
             return;
         }
 

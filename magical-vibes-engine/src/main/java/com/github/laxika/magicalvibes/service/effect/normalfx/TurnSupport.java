@@ -55,16 +55,18 @@ public class TurnSupport {
         return targetPlayerId;
     }
 
-    public void exileStackEntries(GameData gameData) {
-        exileStackEntries(gameData, "end the turn");
+    /**
+     * Exiles every object on the stack at once, the {@code resolving} one included, as an effect ends the turn or the
+     * combat phase (CR 725.1b, 725.2b).
+     */
+    public void exileStackEntries(GameData gameData, StackEntry resolving, String reason) {
+        List<StackEntry> remaining = new ArrayList<>(gameData.stack);
+        gameData.spellLeavesStackWhileResolving(resolving);
+        gameData.stack.clear();
+        gameData.runAsSingleCardExileBatch(() -> exile(gameData, remaining, reason));
     }
 
-    public void exileStackEntries(GameData gameData, String reason) {
-        // The resolving spell (e.g. Time Stop) is already removed from the stack by resolveTopOfStack,
-        // so we only need to handle remaining entries.
-        List<StackEntry> remaining = new ArrayList<>(gameData.stack);
-        gameData.stack.clear();
-
+    private void exile(GameData gameData, List<StackEntry> remaining, String reason) {
         Set<StackEntryType> spellTypes = Set.of(
                 StackEntryType.CREATURE_SPELL, StackEntryType.INSTANT_SPELL,
                 StackEntryType.SORCERY_SPELL, StackEntryType.ENCHANTMENT_SPELL,

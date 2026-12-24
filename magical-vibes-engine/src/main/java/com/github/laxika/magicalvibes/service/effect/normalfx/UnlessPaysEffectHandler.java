@@ -315,6 +315,11 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
      */
     public Step nextStep(GameData gameData, StackEntry entry, UnlessPaysEffect unless, int index) {
         UnlessAnswer state = entry.unlessAnswer(index);
+        if (state != null && state.partsToPay().isEmpty() && unless.ransom() instanceof AllOfCost allOf
+                && exilesTogether(allOf.parts())) {
+            // Its last part asked which cards to exile and they are exiled now.
+            gameData.closeExileBatch();
+        }
         if (state != null && !state.partsToPay().isEmpty()) {
             UUID payingId = state.payingPlayerId();
             Player payer = new Player(payingId, gameData.playerIdToName.get(payingId));
@@ -1255,6 +1260,9 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                                                           Player payer, List<CostEffect> parts,
                                                           ResolutionCostPaymentService.Payment payment) {
         List<CostEffect> rest = new ArrayList<>(parts);
+        if (exilesTogether(parts)) {
+            gameData.openExileBatch();
+        }
         while (!rest.isEmpty()) {
             CostEffect part = rest.removeFirst();
             ResolutionCostPaymentService.Outcome outcome = costPayment.pay(gameData, payer, part, payment);
@@ -1270,7 +1278,14 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         if (state != null) {
             entry.setUnlessAnswer(state.paying(payer.getId(), List.of()));
         }
+        gameData.closeExileBatch();
         return ResolutionCostPaymentService.Outcome.PAID;
+    }
+
+    /** Whether {@code parts} exile more than one thing ("exile this spell and four cards"), which is one event. */
+    private static boolean exilesTogether(List<CostEffect> parts) {
+        return parts.stream().filter(part -> part instanceof ExileCardsCost
+                || part instanceof ExileCardsFromGraveyardCost).count() > 1;
     }
 
     private void logPaid(GameData gameData, Player player, String done, UnlessPaysEffect unless, StackEntry spell,

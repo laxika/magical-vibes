@@ -48,9 +48,7 @@ public class ApproachOfTheSecondSunEffectHandler implements NormalEffectHandlerB
         // Otherwise: put the spell into its owner's library seventh from the top and gain 7 life.
         if (!entry.isCopy()) {
             int position = Math.min(SEVENTH_FROM_TOP, gameData.playerDecks.get(entry.getOwnerId()).size());
-            // CR 608.2m: the spell leaves the stack now but keeps resolving.
-            gameData.removeResolvingSpellFromStack(entry);
-            entry.setSpellMovedDuringResolution(true);
+            gameData.spellLeavesStackWhileResolving(entry);
             if (SpellDeparture.intoLibrary(gameData, gameLogService, entry, position)) {
                 gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
                         " is put " + (position + 1) + " from the top of its owner's library."));
