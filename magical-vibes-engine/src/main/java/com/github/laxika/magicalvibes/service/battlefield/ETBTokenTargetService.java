@@ -34,6 +34,8 @@ import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.TargetSource;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -57,6 +59,7 @@ public class ETBTokenTargetService {
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final TargetLegalityService targetLegalityService;
+    private final TargetabilityService targetabilityService;
     private final AmountEvaluationService amountEvaluationService;
     private final TriggerTargetCollector triggerTargetCollector;
     @Autowired
@@ -68,6 +71,7 @@ public class ETBTokenTargetService {
                                  GameLogService gameLogService,
                                  PlayerInputService playerInputService,
                                  TargetLegalityService targetLegalityService,
+                                 TargetabilityService targetabilityService,
                                  AmountEvaluationService amountEvaluationService,
                                  TriggerTargetCollector triggerTargetCollector) {
         this.gameQueryService = gameQueryService;
@@ -75,6 +79,7 @@ public class ETBTokenTargetService {
         this.gameLogService = gameLogService;
         this.playerInputService = playerInputService;
         this.targetLegalityService = targetLegalityService;
+        this.targetabilityService = targetabilityService;
         this.amountEvaluationService = amountEvaluationService;
         this.triggerTargetCollector = triggerTargetCollector;
     }
@@ -83,10 +88,13 @@ public class ETBTokenTargetService {
                                  PredicateEvaluationService predicateEvaluationService,
                                  GameLogService gameLogService,
                                  PlayerInputService playerInputService,
-                                 TargetLegalityService targetLegalityService) {
+                                 TargetLegalityService targetLegalityService,
+                                 TargetabilityService targetabilityService) {
         this(gameQueryService, predicateEvaluationService, gameLogService, playerInputService,
-                targetLegalityService, new AmountEvaluationService(predicateEvaluationService, gameQueryService),
-                new TriggerTargetCollector(gameQueryService, predicateEvaluationService, targetLegalityService));
+                targetLegalityService, targetabilityService,
+                new AmountEvaluationService(predicateEvaluationService, gameQueryService),
+                new TriggerTargetCollector(gameQueryService, predicateEvaluationService, targetLegalityService,
+                        targetabilityService));
     }
 
     public void processNextETBSpellTargetTrigger(GameData gameData) {
@@ -488,6 +496,8 @@ public class ETBTokenTargetService {
             // One shared layered pass for the whole candidate scan: every per-candidate
             // legality query reads the same board instead of re-fingerprinting it.
             java.util.function.Supplier<List<UUID>> scan = () -> gameQueryService.withQueryScope(gameData, () -> {
+                TargetSource targeting = targetabilityService.triggeredAbility(gameData, card,
+                        pending.sourcePermanentId(), pending.controllerId(), groupEffects, group.getFilter());
                 List<UUID> candidates = new ArrayList<>();
                 for (UUID pid : gameData.orderedPlayerIds) {
                     List<Permanent> battlefield = gameData.playerBattlefields.get(pid);
@@ -500,8 +510,7 @@ public class ETBTokenTargetService {
                                 && (effectRestriction == null || predicateEvaluationService
                                         .matchesPermanentPredicate(p, effectRestriction, restrictionContext))
                                 // Shroud, hexproof and protection still apply (Gilded Drake vs Morphling).
-                                && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                                        gameData, p, card, pending.controllerId(), pending.sourcePermanentId()).isEmpty()) {
+                                && targetabilityService.reason(gameData, p, targeting).isEmpty()) {
                             candidates.add(p.getId());
                         }
                     }
@@ -584,10 +593,11 @@ public class ETBTokenTargetService {
         if (!canTargetPlayer) {
             return validPlayerTargets;
         }
+        TargetSource targeting = targetabilityService.triggeredAbility(gameData, pending.sourceCard(),
+                pending.sourcePermanentId(), pending.controllerId(), groupEffects, groupFilter);
         for (UUID pid : gameData.orderedPlayerIds) {
             if (targetAlreadyChosen(pending, pid)) continue;
-            if (targetLegalityService.isPlayerUntargetable(
-                    gameData, pid, pending.controllerId(), pending.sourceCard())) continue;
+            if (targetabilityService.playerReason(gameData, pid, targeting).isPresent()) continue;
             if (matchesPlayerTargetFilter(gameData, pending.controllerId(), pid, groupFilter, null,
                     pending.triggerRecord() == null ? null : pending.triggerRecord().getTriggeringPlayerId())) {
                 validPlayerTargets.add(pid);
@@ -1030,14 +1040,15 @@ public class ETBTokenTargetService {
         TargetFilter laterFilter = groups.get(groupIndex + 1).getFilter();
         UUID triggeringPlayerId = pending.triggerRecord() == null ? null
                 : pending.triggerRecord().getTriggeringPlayerId();
+        TargetSource targeting = targetabilityService.triggeredAbility(gameData, pending.sourceCard(),
+                pending.sourcePermanentId(), pending.controllerId(), pending.effects(), laterFilter);
         for (UUID pid : gameData.orderedPlayerIds) {
             for (Permanent p : gameData.playerBattlefields.getOrDefault(pid, List.of())) {
                 if (!p.getId().equals(first.getId())
                         && gameQueryService.getPermanentManaValue(gameData, p) <= gameQueryService.getPermanentManaValue(gameData, first)
                         && matchesPermanentTargetFilter(gameData, p, laterFilter, pending.controllerId(),
                         pending.sourceCard(), pending.sourcePermanentId(), pending.xValue(), triggeringPlayerId)
-                        && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, p, pending.sourceCard(), pending.controllerId(), pending.sourcePermanentId()).isEmpty()) {
+                        && targetabilityService.reason(gameData, p, targeting).isEmpty()) {
                     return true;
                 }
             }

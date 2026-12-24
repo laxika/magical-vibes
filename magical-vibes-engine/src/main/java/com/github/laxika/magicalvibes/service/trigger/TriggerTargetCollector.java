@@ -35,6 +35,8 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilt
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.TargetSource;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -152,23 +154,27 @@ public class TriggerTargetCollector {
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final TargetLegalityService targetLegalityService;
+    private final TargetabilityService targetabilityService;
     private final TargetValidationService targetValidationService;
 
     @Autowired
     public TriggerTargetCollector(GameQueryService gameQueryService,
                                   PredicateEvaluationService predicateEvaluationService,
                                   TargetLegalityService targetLegalityService,
+                                  TargetabilityService targetabilityService,
                                   TargetValidationService targetValidationService) {
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.targetLegalityService = targetLegalityService;
+        this.targetabilityService = targetabilityService;
         this.targetValidationService = targetValidationService;
     }
 
     public TriggerTargetCollector(GameQueryService gameQueryService,
                                   PredicateEvaluationService predicateEvaluationService,
-                                  TargetLegalityService targetLegalityService) {
-        this(gameQueryService, predicateEvaluationService, targetLegalityService, null);
+                                  TargetLegalityService targetLegalityService,
+                                  TargetabilityService targetabilityService) {
+        this(gameQueryService, predicateEvaluationService, targetLegalityService, targetabilityService, null);
     }
 
     /**
@@ -414,24 +420,15 @@ public class TriggerTargetCollector {
         boolean opponentOnly = isOpponentRestricted(targetFilter) || effectsAreOpponentOnly;
 
         List<UUID> validTargets = new ArrayList<>();
+        TargetSource targeting = targetabilityService.triggeredAbility(gameData, sourceCard, sourcePermanentSnapshot,
+                controllerId, effects, targetFilter);
 
         if (canTargetPlayers) {
-            if (opponentOnly) {
-                for (UUID pid : gameData.orderedPlayerIds) {
-                    if (!pid.equals(controllerId)
-                            && (excludedPlayerId == null || !excludedPlayerId.equals(pid))
-                            && !targetLegalityService.isPlayerUntargetable(
-                            gameData, pid, controllerId, sourceCard)) {
-                        validTargets.add(pid);
-                    }
-                }
-            } else {
-                for (UUID pid : gameData.orderedPlayerIds) {
-                    if ((excludedPlayerId == null || !excludedPlayerId.equals(pid))
-                            && !targetLegalityService.isPlayerUntargetable(
-                            gameData, pid, controllerId, sourceCard)) {
-                        validTargets.add(pid);
-                    }
+            for (UUID pid : gameData.orderedPlayerIds) {
+                if (!(opponentOnly && pid.equals(controllerId))
+                        && !pid.equals(excludedPlayerId)
+                        && targetabilityService.playerReason(gameData, pid, targeting).isEmpty()) {
+                    validTargets.add(pid);
                 }
             }
         }
@@ -540,11 +537,6 @@ public class TriggerTargetCollector {
                 if (battlefield == null) continue;
                 for (Permanent p : battlefield) {
                     if (creaturesOnly && !gameQueryService.isCreature(gameData, p)) continue;
-                    if (gameQueryService.cantBeTargetedByWallOnlySources(gameData, p)
-                            && targetLegalityService.sourceCanTargetOnlyWalls(sourceCard, effects, targetFilter)) {
-                        continue;
-                    }
-
                     if (declaredTargetRestriction != null && !predicateEvaluationService.matchesPermanentPredicate(
                             p, declaredTargetRestriction, declaredTargetFilterCtx)) {
                         continue;
@@ -581,9 +573,7 @@ public class TriggerTargetCollector {
                         continue;
                     }
 
-                    if (targetLegalityService.checkTriggeredPermanentTargetableReason(
-                            gameData, p, sourceCard, controllerId,
-                            sourcePermanentSnapshot == null ? null : sourcePermanentSnapshot.getId()).isPresent()) {
+                    if (targetabilityService.reason(gameData, p, targeting).isPresent()) {
                         continue;
                     }
                     validTargets.add(p.getId());

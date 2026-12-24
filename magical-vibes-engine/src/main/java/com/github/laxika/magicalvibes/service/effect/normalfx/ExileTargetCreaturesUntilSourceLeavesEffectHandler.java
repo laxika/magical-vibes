@@ -25,7 +25,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.TargetSource;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 
 /**
@@ -44,8 +45,8 @@ public class ExileTargetCreaturesUntilSourceLeavesEffectHandler implements Norma
     private final PermanentRemovalService permanentRemovalService;
     private final DepartureService departureService;
     private final ExileService exileService;
+    private final TargetabilityService targetabilityService;
     @Autowired @Lazy private EffectHandlerRegistry effectHandlerRegistry;
-    @Autowired @Lazy private TargetLegalityService targetLegalityService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -76,6 +77,7 @@ public class ExileTargetCreaturesUntilSourceLeavesEffectHandler implements Norma
 
         // Every target is judged before any of them leaves (CR 608.2b), and those still legal are exiled together
         // (CR 608.2f): a creature another target animated is one of them.
+        TargetSource targeting = targetabilityService.of(gameData, entry, null);
         List<Permanent> legalPermanents = new ArrayList<>();
         List<Card> legalGraveyardCards = new ArrayList<>();
         for (UUID cardId : chosenCardIds) {
@@ -83,9 +85,7 @@ public class ExileTargetCreaturesUntilSourceLeavesEffectHandler implements Norma
             if (permanentId != null) {
                 Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
                 if (target != null && gameQueryService.isCreature(gameData, target)
-                        && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, target, entry.getCard(), entry.getControllerId(),
-                        entry.getSourcePermanentId()).isEmpty()) {
+                        && targetabilityService.reason(gameData, target, targeting).isEmpty()) {
                     legalPermanents.add(target);
                 }
                 continue;

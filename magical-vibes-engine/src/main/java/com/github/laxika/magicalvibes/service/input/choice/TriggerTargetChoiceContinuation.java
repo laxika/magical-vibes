@@ -25,7 +25,8 @@ import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingServ
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.input.choice.TriggerTargetQueueSupport.TriggerTargetQueue;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.TargetSource;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import lombok.RequiredArgsConstructor;
@@ -57,7 +58,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
     private final PermanentChoiceTriggerHandlerService permanentChoiceTriggerHandlerService;
     private final StackedModalTriggerService stackedModalTriggerService;
     private final GraveyardTargetingService graveyardTargetingService;
-    private final TargetLegalityService targetLegalityService;
+    private final TargetabilityService targetabilityService;
     private final PlayerInputService playerInputService;
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
@@ -319,6 +320,8 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
                 .map(ExchangeControlOfTargetPermanentsEffect.class::cast)
                 .findFirst().orElse(null);
 
+        TargetSource targeting = targetabilityService.triggeredAbility(gameData, pmot.sourceCard(),
+                pmot.sourcePermanentId(), pmot.controllerId(), pmot.effects(), null);
         List<UUID> validOpponentTargets = new ArrayList<>();
         for (UUID pid : gameData.orderedPlayerIds) {
             if (pid.equals(pmot.controllerId())) continue;
@@ -331,9 +334,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
                                 <= gameQueryService.getEffectivePower(gameData, ownTarget)
                         : !p.getCard().hasType(CardType.LAND)
                                 && gameQueryService.getPermanentManaValue(gameData, p) <= ownManaValue)
-                        && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                                gameData, p, pmot.sourceCard(), pmot.controllerId(), pmot.sourcePermanentId()).isEmpty()
-                        && !gameQueryService.cantBeChosen(gameData, p)) {
+                        && targetabilityService.reason(gameData, p, targeting).isEmpty()) {
                     validOpponentTargets.add(p.getId());
                 }
             }

@@ -7,7 +7,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongCreaturesOnDeathEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.TargetSource;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +29,7 @@ public class DistributeCountersAmongCreaturesOnDeathEffectHandler implements Nor
 
     private final GameQueryService gameQueryService;
     private final SimultaneousCounterSupport simultaneousCounterSupport;
-    private final TargetLegalityService targetLegalityService;
+    private final TargetabilityService targetabilityService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -45,6 +46,8 @@ public class DistributeCountersAmongCreaturesOnDeathEffectHandler implements Nor
 
         UUID distributorId = distributingPlayerId(e, entry);
         List<Permanent> eligible = eligiblePermanents(gameData, distributorId, !e.controlledCreaturesOnly());
+        TargetSource targeting = targetabilityService.triggeredAbility(gameData, entry.getCard(),
+                entry.getSourcePermanentId(), distributorId, entry.getEffectsToResolve(), null);
         List<ChoiceContext.PlannedCounters> placements = new ArrayList<>();
         for (Map.Entry<UUID, Integer> assignment : assignments.entrySet()) {
             Integer amount = assignment.getValue();
@@ -64,8 +67,7 @@ public class DistributeCountersAmongCreaturesOnDeathEffectHandler implements Nor
             if (!gameQueryService.isCreature(gameData, target)) {
                 continue;
             }
-            if (targetLegalityService.checkTriggeredPermanentTargetableReason(
-                    gameData, target, entry.getCard(), distributorId, entry.getSourcePermanentId()).isPresent()) {
+            if (targetabilityService.reason(gameData, target, targeting).isPresent()) {
                 continue;
             }
             placements.add(new ChoiceContext.PlannedCounters(target.getId(), e.counterType(), amount,

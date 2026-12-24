@@ -89,7 +89,8 @@ class ETBTokenTargetServiceTest {
         org.mockito.Mockito.lenient().when(gameQueryService.choosablePermanentIds(org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any())).thenCallRealMethod();
         service = new ETBTokenTargetService(gameQueryService, new PredicateEvaluationService(gameQueryService),
-                gameLogService, playerInputService, targetLegalityService);
+                gameLogService, playerInputService, targetLegalityService,
+                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetabilityService.class));
 
         player1Id = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");

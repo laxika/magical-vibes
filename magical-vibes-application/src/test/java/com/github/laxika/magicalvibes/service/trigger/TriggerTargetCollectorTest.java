@@ -37,6 +37,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -67,6 +68,9 @@ class TriggerTargetCollectorTest {
     @Mock
     private TargetLegalityService targetLegalityService;
 
+    @Mock
+    private TargetabilityService targetabilityService;
+
     private TriggerTargetCollector collector;
 
     private GameData gd;
@@ -76,7 +80,8 @@ class TriggerTargetCollectorTest {
 
     @BeforeEach
     void setUp() {
-        collector = new TriggerTargetCollector(gameQueryService, predicateEvaluationService, targetLegalityService);
+        collector = new TriggerTargetCollector(gameQueryService, predicateEvaluationService, targetLegalityService,
+                targetabilityService);
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
@@ -127,12 +132,12 @@ class TriggerTargetCollectorTest {
     }
 
     @Test
+    @DisplayName("A permanent the ability can't target isn't offered")
     void excludesPermanentsProtectedFromTheTriggeredAbility() {
         Permanent protectedPermanent = new Permanent(new Card());
         Permanent legalPermanent = new Permanent(new Card());
         gd.playerBattlefields.get(player2Id).addAll(List.of(protectedPermanent, legalPermanent));
-        org.mockito.Mockito.when(targetLegalityService.checkTriggeredPermanentTargetableReason(
-                gd, protectedPermanent, sourceCard, player1Id, null))
+        org.mockito.Mockito.when(targetabilityService.reason(any(), org.mockito.ArgumentMatchers.eq(protectedPermanent), any()))
                 .thenReturn(java.util.Optional.of(GameText.plain("Shroud")));
 
         var result = collector.collect(gd, List.of(new DestroyTargetPermanentEffect()), null,

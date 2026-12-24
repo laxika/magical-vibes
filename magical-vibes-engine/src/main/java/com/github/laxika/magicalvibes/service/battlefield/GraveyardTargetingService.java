@@ -29,7 +29,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.TargetSource;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 
 import java.util.ArrayList;
@@ -46,7 +47,7 @@ public class GraveyardTargetingService {
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final GameQueryService gameQueryService;
-    @Autowired @Lazy private TargetLegalityService targetLegalityService;
+    private final TargetabilityService targetabilityService;
     @Autowired @Lazy private TriggeredAbilityStackService triggeredAbilityStackService;
 
     /**
@@ -122,9 +123,9 @@ public class GraveyardTargetingService {
                                                  GraveyardCardChoosingEffect choice) {
         Card card = record.getCard();
         UUID controllerId = record.getControllerId();
+        TargetSource targeting = targetabilityService.of(gameData, record, null);
         List<UUID> players = gameData.orderedPlayerIds.stream()
-                .filter(playerId -> targetLegalityService.playerUntargetableReason(gameData, playerId, controllerId,
-                        card) == null)
+                .filter(playerId -> targetabilityService.playerReason(gameData, playerId, targeting).isEmpty())
                 .toList();
         if (players.isEmpty()) {
             gameLogService.append(gameData, GameLog.cardThen(card, "'s ability has no valid targets."));
@@ -188,13 +189,14 @@ public class GraveyardTargetingService {
                                                    BattlefieldAndGraveyardCardChoosingEffect choosingEffect) {
         PermanentPredicate battlefieldPredicate = choosingEffect.mixedZoneBattlefieldPredicate();
         CardPredicate graveyardPredicate = choosingEffect.mixedZoneGraveyardPredicate();
+        TargetSource targeting = targetabilityService.triggeredAbility(gameData, card, sourcePermanentId, controllerId,
+                List.of(choosingEffect), null);
         List<Card> pool = new ArrayList<>();
         gameData.forEachBattlefield((playerId, battlefield) -> {
             for (Permanent permanent : battlefield) {
                 if (choosingEffect.mixedZoneExcludesSourcePermanent()
                         && permanent.getId().equals(sourcePermanentId)) continue;
-                if (targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, permanent, card, controllerId, sourcePermanentId).isPresent()) continue;
+                if (targetabilityService.reason(gameData, permanent, targeting).isPresent()) continue;
                 if (battlefieldPredicate == null
                         ? gameQueryService.isCreature(gameData, permanent)
                         : predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,

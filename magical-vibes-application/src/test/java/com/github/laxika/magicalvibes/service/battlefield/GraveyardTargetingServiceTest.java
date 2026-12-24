@@ -50,7 +50,7 @@ class GraveyardTargetingServiceTest {
     @BeforeEach
     void setUp() {
         service = new GraveyardTargetingService(predicateEvaluationService, gameLogService, playerInputService,
-                gameQueryService);
+                gameQueryService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetabilityService.class));
         lenient().when(gameQueryService.canGraveyardCardsBeTargeted(any())).thenReturn(true);
 
         player1Id = UUID.randomUUID();

@@ -125,6 +125,7 @@ import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalServic
 import com.github.laxika.magicalvibes.service.battlefield.SagaChapterService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -163,6 +164,8 @@ class StepTriggerServiceTest {
 
     @Mock
     private TargetLegalityService targetLegalityService;
+    @Mock
+    private TargetabilityService targetabilityService;
 
     @Mock
     private GameLogService gameLogService;
@@ -235,7 +238,7 @@ class StepTriggerServiceTest {
         // opponent-filter / valid-target logic is exercised by several tests in this class, so a
         // mock would silently return nulls and break them.
         TriggerTargetCollector triggerTargetCollector = new TriggerTargetCollector(
-                gameQueryService, predicateEvaluationService, targetLegalityService);
+                gameQueryService, predicateEvaluationService, targetLegalityService, targetabilityService);
         sut = new StepTriggerService(
                 drawService,
                 gameQueryService,
@@ -249,7 +252,7 @@ class StepTriggerServiceTest {
                 graveyardService,
                 triggeredAbilityQueueService,
                 triggerTargetCollector,
-                targetLegalityService,
+                targetabilityService,
                 etbTokenTargetService,
                 amountEvaluationService,
                 sagaChapterService);

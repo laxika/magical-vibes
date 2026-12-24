@@ -476,7 +476,8 @@ class StackResolutionServiceTest {
                     new com.github.laxika.magicalvibes.service.effect.AmountEvaluationService(predicates, gameQueryService),
                     predicates,
                     new com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector(
-                            gameQueryService, predicates, targetLegalityService));
+                            gameQueryService, predicates, targetLegalityService,
+                            org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetabilityService.class)));
             org.springframework.test.util.ReflectionTestUtils.setField(
                     sagaChapterService, "triggeredAbilityStackService", stackService);
             lenient().when(gameQueryService.withQueryScope(any(), any()))

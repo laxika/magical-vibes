@@ -740,31 +740,31 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      *  same trigger that chooses nothing: the entry this choice makes carries what it records
      *  ({@code StackEntry.carryTriggerRecord}). */
     record EntersTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects, UUID sourcePermanentId,
-                               UUID enteringPermanentId, UUID targetSourcePermanentId, TargetFilter targetFilter,
+                               UUID enteringPermanentId, TargetFilter targetFilter,
                                UUID choosingPlayerId, Permanent triggeringPermanent,
                                String onceEachTurnActionKey, StackEntry triggerRecord)
             implements PermanentChoiceContext {
 
         public EntersTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                   UUID sourcePermanentId, UUID enteringPermanentId, UUID targetSourcePermanentId,
-                                   TargetFilter targetFilter, UUID choosingPlayerId, Permanent triggeringPermanent,
+                                   UUID sourcePermanentId, UUID enteringPermanentId, TargetFilter targetFilter,
+                                   UUID choosingPlayerId, Permanent triggeringPermanent,
                                    String onceEachTurnActionKey) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId, targetSourcePermanentId,
-                    targetFilter, choosingPlayerId, triggeringPermanent, onceEachTurnActionKey, null);
+            this(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId, targetFilter,
+                    choosingPlayerId, triggeringPermanent, onceEachTurnActionKey, null);
         }
 
         /** This choice with {@code record}, the ability the stack door parked for it, itself. */
         public EntersTriggerTarget withTriggerRecord(StackEntry record) {
             return new EntersTriggerTarget(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId,
-                    targetSourcePermanentId, targetFilter, choosingPlayerId, triggeringPermanent,
+                    targetFilter, choosingPlayerId, triggeringPermanent,
                     onceEachTurnActionKey, record);
         }
 
         public EntersTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                    UUID sourcePermanentId, UUID enteringPermanentId,
-                                   UUID targetSourcePermanentId, TargetFilter targetFilter, UUID choosingPlayerId) {
+                                   TargetFilter targetFilter, UUID choosingPlayerId) {
             this(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId,
-                    targetSourcePermanentId, targetFilter, choosingPlayerId, null, (String) null);
+                    targetFilter, choosingPlayerId, null, (String) null);
         }
 
         /**
@@ -773,32 +773,25 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
          */
         public EntersTriggerTarget withTriggeringPermanent(Permanent lastKnown) {
             return new EntersTriggerTarget(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId,
-                    targetSourcePermanentId, targetFilter, choosingPlayerId,
+                    targetFilter, choosingPlayerId,
                     lastKnown == null ? null : new Permanent(lastKnown), onceEachTurnActionKey,
                     triggerRecord);
         }
 
         public EntersTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects, UUID sourcePermanentId) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, null, null, null);
+            this(sourceCard, controllerId, effects, sourcePermanentId, null, null);
         }
 
         public EntersTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                    UUID sourcePermanentId, UUID enteringPermanentId) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId, null, null);
+            this(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId, null);
         }
 
         public EntersTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                    UUID sourcePermanentId, UUID enteringPermanentId,
-                                   UUID targetSourcePermanentId) {
+                                   TargetFilter targetFilter) {
             this(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId,
-                    targetSourcePermanentId, null);
-        }
-
-        public EntersTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                   UUID sourcePermanentId, UUID enteringPermanentId,
-                                   UUID targetSourcePermanentId, TargetFilter targetFilter) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId,
-                    targetSourcePermanentId, targetFilter, (UUID) null);
+                    targetFilter, (UUID) null);
         }
     }
 

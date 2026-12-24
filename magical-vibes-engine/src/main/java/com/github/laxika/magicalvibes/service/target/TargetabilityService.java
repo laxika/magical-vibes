@@ -85,6 +85,14 @@ public class TargetabilityService {
                 effects, asList(filter));
     }
 
+    /** As above, with the permanent whose ability it is as it is now or, once it left the battlefield, last existed. */
+    public TargetSource triggeredAbility(GameData gameData, Card card, Permanent sourcePermanent, UUID controllerId,
+                                         List<CardEffect> effects, TargetFilter filter) {
+        return ability(gameData, TargetSource.Kind.TRIGGERED_ABILITY, card,
+                sourcePermanent == null ? null : sourcePermanent.getId(), sourcePermanent, controllerId, effects,
+                asList(filter));
+    }
+
     /** The spell or ability {@code entry} is, for its targets under {@code filter} ({@code null}: none). */
     public TargetSource of(GameData gameData, StackEntry entry, TargetFilter filter) {
         if (!StackEntryType.ABILITIES.contains(entry.getEntryType())) {

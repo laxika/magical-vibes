@@ -256,9 +256,9 @@ class TargetabilityServiceTest extends BaseCardTest {
             Card giant = new HillGiant();
             var walls = new PermanentPredicateTargetFilter(new PermanentHasSubtypePredicate(CardSubtype.WALL), "Wall");
 
-            assertThat(reason(wall, targetability.triggeredAbility(gd, giant, null, player1.getId(), ANY_TARGET, walls)))
+            assertThat(reason(wall, targetability.triggeredAbility(gd, giant, (UUID) null, player1.getId(), ANY_TARGET, walls)))
                     .isEqualTo("Wall of Shadows can't be targeted by spells or abilities that can target only Walls");
-            assertThat(reason(wall, targetability.triggeredAbility(gd, giant, null, player1.getId(), ANY_TARGET, null)))
+            assertThat(reason(wall, targetability.triggeredAbility(gd, giant, (UUID) null, player1.getId(), ANY_TARGET, null)))
                     .isNull();
         }
     }

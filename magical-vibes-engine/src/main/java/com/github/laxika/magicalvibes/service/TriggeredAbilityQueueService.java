@@ -68,6 +68,8 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
+import com.github.laxika.magicalvibes.service.target.TargetSource;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -97,6 +99,7 @@ public class TriggeredAbilityQueueService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx.SagaChapterCounterDistributionSupport
             sagaChapterCounterDistributionSupport;
     private final com.github.laxika.magicalvibes.service.target.TargetLegalityService targetLegalityService;
+    private final TargetabilityService targetabilityService;
     private final com.github.laxika.magicalvibes.service.target.ValidTargetService validTargetService;
     private final AmountEvaluationService amountEvaluationService;
     @Lazy private final ETBTokenTargetService etbTokenTargetService;
@@ -280,26 +283,11 @@ public class TriggeredAbilityQueueService {
             Permanent sourcePermanent = pending.sourcePermanentId() == null
                     ? null : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
 
-            // The damage source of an optional attack trigger can be a different creature than the
-            // ability's source (Rage Forger's "that creature deals 1 damage"). Target legality is judged
-            // from the ability's source (CR 702.16b), so protection from the attacker's color must not
-            // hide a planeswalker here; the damage itself is prevented later (CR 702.16e).
-            Permanent targetingSource = sourcePermanent;
-            Card targetingSourceCard = pending.sourceCard();
-            if (sourcePermanent != null
-                    && !sourcePermanent.getCard().getId().equals(pending.sourceCard().getId())) {
-                Permanent abilityPermanent = gameQueryService.findPermanentByCardId(gameData, pending.sourceCard().getId());
-                // An attack ability an Aura or Equipment grants to its creature has that creature as
-                // its source (CR 113.7), so the attached permanent must not replace it.
-                boolean grantedByAttachedPermanent = abilityPermanent != null
-                        && abilityPermanent.isAttached()
-                        && abilityPermanent.getAttachedTo().equals(sourcePermanent.getId());
-                if (grantedByAttachedPermanent) {
-                    targetingSourceCard = sourcePermanent.getCard();
-                } else if (abilityPermanent != null) {
-                    targetingSource = abilityPermanent;
-                }
-            }
+            // An ability another object grants the permanent, whose card then carries it, is the permanent's own
+            // (CR 113.7).
+            Card targetingSourceCard = sourcePermanent != null
+                    && !sourcePermanent.getCard().getId().equals(pending.sourceCard().getId())
+                    ? sourcePermanent.getCard() : pending.sourceCard();
             TargetFilter abilityTargetFilter = targetFilterOf(pending);
             TriggerTargetCollector.Result result = triggerTargetCollector.collect(
                     gameData,
@@ -308,7 +296,7 @@ public class TriggeredAbilityQueueService {
                     pending.controllerId(),
                     targetingSourceCard,
                     TriggerTargetCollector.Options.ATTACK,
-                    targetingSource,
+                    sourcePermanent,
                     defendingPlayerId(gameData, pending.attackedTargetId()),
                     pending.xValue(), pending.triggeringPermanentId(), pending.triggeringPlayerId(), null,
                     pending.eventValue(),
@@ -458,9 +446,9 @@ public class TriggeredAbilityQueueService {
                     pending.controllerId(),
                     pending.sourceCard(),
                     TriggerTargetCollector.Options.ATTACK,
-                    pending.targetSourcePermanentId() == null
+                    pending.sourcePermanentId() == null
                             ? null
-                            : gameQueryService.findPermanentById(gameData, pending.targetSourcePermanentId()),
+                            : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId()),
                     null,
                     null,
                     pending.enteringPermanentId(), null, null, null, null,
@@ -694,7 +682,7 @@ public class TriggeredAbilityQueueService {
                         ? null : targetingCard.getTargetGroups().getFirst().getFilter();
                 if (attackedTargetId == null) {
                     gameData.queueInteractionFirst(new PermanentChoiceContext.EntersTriggerTarget(
-                            targetingCard, controllerId, effects, sourcePermanentId, null, null, targetFilter)
+                            targetingCard, controllerId, effects, sourcePermanentId, null, targetFilter)
                             .withTriggerRecord(triggerRecord));
                 } else {
                     gameData.queueInteractionFirst(new PermanentChoiceContext.AttackTriggerTarget(targetingCard,
@@ -1037,6 +1025,8 @@ public class TriggeredAbilityQueueService {
         boolean selfOnly = !pending.effects().isEmpty()
                 && pending.effects().stream().allMatch(e -> e.targetPlayerRelation() == PlayerRelation.SELF);
 
+        TargetSource targeting = targetabilityService.triggeredAbility(gameData, pending.sourceCard(),
+                pending.sourcePermanentId(), pending.controllerId(), pending.effects(), null);
         List<UUID> validTargets = new ArrayList<>();
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (opponentOnly && playerId.equals(pending.controllerId())) {
@@ -1053,8 +1043,7 @@ public class TriggeredAbilityQueueService {
             if (!matchesFilters) {
                 continue;
             }
-            if (targetLegalityService.isPlayerUntargetable(
-                    gameData, playerId, pending.controllerId(), pending.sourceCard())) {
+            if (targetabilityService.playerReason(gameData, playerId, targeting).isPresent()) {
                 continue;
             }
             validTargets.add(playerId);
@@ -1885,6 +1874,9 @@ public class TriggeredAbilityQueueService {
                 : null;
 
         boolean creaturesOnly = targetPredicate == null && !hasChapterFilters;
+        TargetSource targeting = targetabilityService.triggeredAbility(gameData, pending.sourceCard(),
+                pending.sourcePermanentId(), pending.controllerId(), pending.effects(),
+                hasChapterFilters && chapterFilters.size() == 1 ? chapterFilters.iterator().next() : null);
         List<UUID> validPermanentTargets = new ArrayList<>();
         for (UUID pid : gameData.orderedPlayerIds) {
             List<Permanent> battlefield = gameData.playerBattlefields.get(pid);
@@ -1899,9 +1891,7 @@ public class TriggeredAbilityQueueService {
                         && !predicateEvaluationService.matchesFilters(p, chapterFilters, filterContext)) {
                     continue;
                 }
-                if (targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, p, pending.sourceCard(), pending.controllerId(),
-                        pending.sourcePermanentId()).isPresent()) {
+                if (targetabilityService.reason(gameData, p, targeting).isPresent()) {
                     continue;
                 }
                 validPermanentTargets.add(p.getId());
@@ -1945,6 +1935,8 @@ public class TriggeredAbilityQueueService {
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceCardId(pending.sourceCard().getId())
                 .withSourceControllerId(pending.controllerId());
+        TargetSource targeting = targetabilityService.triggeredAbility(gameData, pending.sourceCard(),
+                pending.sourcePermanentId(), pending.controllerId(), pending.effects(), group.filter());
         List<UUID> validTargets = new ArrayList<>();
         if (group.filter() instanceof PlayerPredicateTargetFilter playerFilter) {
             for (UUID playerId : gameData.orderedPlayerIds) {
@@ -1958,8 +1950,7 @@ public class TriggeredAbilityQueueService {
                 }
                 if (targetLegalityService.matchesPlayerPredicate(
                         gameData, pending.controllerId(), playerId, playerFilter.predicate())
-                        && !targetLegalityService.isPlayerUntargetable(
-                        gameData, playerId, pending.controllerId(), pending.sourceCard())) {
+                        && targetabilityService.playerReason(gameData, playerId, targeting).isEmpty()) {
                     validTargets.add(playerId);
                 }
             }
@@ -1971,8 +1962,7 @@ public class TriggeredAbilityQueueService {
                 if (!pending.chosenTargetsSoFar().contains(playerId)
                         && targetLegalityService.matchesPlayerPredicate(
                         gameData, pending.controllerId(), playerId, anyFilter.playerPredicate())
-                        && !targetLegalityService.isPlayerUntargetable(
-                        gameData, playerId, pending.controllerId(), pending.sourceCard())) {
+                        && targetabilityService.playerReason(gameData, playerId, targeting).isEmpty()) {
                     validTargets.add(playerId);
                 }
             }
@@ -1985,9 +1975,7 @@ public class TriggeredAbilityQueueService {
                     if (!pending.chosenTargetsSoFar().contains(permanent.getId())
                             && predicateEvaluationService.matchesPermanentPredicate(
                             permanent, anyFilter.permanentPredicate(), filterContext)
-                            && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                            gameData, permanent, pending.sourceCard(), pending.controllerId(),
-                        pending.sourcePermanentId()).isEmpty()) {
+                            && targetabilityService.reason(gameData, permanent, targeting).isEmpty()) {
                         validTargets.add(permanent.getId());
                     }
                 }
@@ -2032,9 +2020,7 @@ public class TriggeredAbilityQueueService {
                         && !predicateEvaluationService.matchesFilters(permanent, Set.of(group.filter()), filterContext)) {
                     continue;
                 }
-                if (targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, permanent, pending.sourceCard(), pending.controllerId(),
-                        pending.sourcePermanentId()).isPresent()) {
+                if (targetabilityService.reason(gameData, permanent, targeting).isPresent()) {
                     continue;
                 }
                 if (group.maxTotalManaValue() < Integer.MAX_VALUE

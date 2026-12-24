@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.b.BlackKnight;
 import com.github.laxika.magicalvibes.cards.g.GaleriderSliver;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.SilverKnight;
+import com.github.laxika.magicalvibes.cards.s.SinewSliver;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -15,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ThorncasterSliver.class, GaleriderSliver.class, GrizzlyBears.class})
+@CardUsed({ThorncasterSliver.class, GaleriderSliver.class, GrizzlyBears.class, SinewSliver.class,
+        BlackKnight.class, SilverKnight.class})
 class ThorncasterSliverTest extends BaseCardTest {
 
     @Test
@@ -50,6 +54,21 @@ class ThorncasterSliverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(blocker.getMarkedDamage()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Protection is judged against the attacking Sliver that has the granted trigger, not Thorncaster Sliver")
+    void grantedTriggerIsJudgedByItsOwnSliver() {
+        addCreatureReady(player1, new SinewSliver());
+        addCreatureReady(player1, new ThorncasterSliver());
+        Permanent protectedFromWhite = addCreatureReady(player2, new BlackKnight());
+        Permanent protectedFromRed = addCreatureReady(player2, new SilverKnight());
+
+        declareAttackers(player1, List.of(0));
+
+        assertThat(((PendingInteraction.PermanentChoice) gd.interaction.activeInteraction()).validPermanentIds())
+                .contains(protectedFromRed.getId())
+                .doesNotContain(protectedFromWhite.getId());
     }
 
     @Test

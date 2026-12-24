@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.input.choice.TriggerTargetQueueSupport.TriggerTargetQueue;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
@@ -187,7 +187,7 @@ class TriggerTargetChoiceContinuationsTest {
             continuation = new TriggerTargetChoiceContinuation(queueSupport, triggeredAbilityQueueService,
                     mock(TriggeredAbilityStackService.class), etbTokenTargetService,
                     mock(PermanentChoiceTriggerHandlerService.class), stackedModalTriggerService,
-                    graveyardTargetingService, mock(TargetLegalityService.class), playerInputService,
+                    graveyardTargetingService, mock(TargetabilityService.class), playerInputService,
                     gameQueryService, mock(GameLogService.class));
         }
 

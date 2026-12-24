@@ -15,7 +15,9 @@ import com.github.laxika.magicalvibes.service.input.choice.TriggerTargetQueueSup
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -36,9 +38,7 @@ public class PermanentChoiceTriggerHandlerService {
     private final InputCompletionService inputCompletionService;
     private final ETBTokenTargetService etbTokenTargetService;
     private final TriggerTargetQueueSupport queueSupport;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.target.TargetLegalityService targetLegalityService;
+    private final TargetabilityService targetabilityService;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private TriggeredAbilityStackService triggeredAbilityStackService;
@@ -50,10 +50,11 @@ public class PermanentChoiceTriggerHandlerService {
      */
     public String rejectedChoiceMessage(GameData gameData, PermanentChoiceContext context, UUID chosenId) {
         if (context instanceof PermanentChoiceContext.AttackTriggerTarget att && gameData.playerIds.contains(chosenId)) {
-            String reason = targetLegalityService.playerUntargetableReason(
-                    gameData, chosenId, att.controllerId(), att.sourceCard());
-            if (reason != null) {
-                return reason;
+            Optional<GameText> reason = targetabilityService.playerReason(gameData, chosenId,
+                    targetabilityService.triggeredAbility(gameData, att.sourceCard(), att.sourcePermanentId(),
+                            att.controllerId(), att.effects(), null));
+            if (reason.isPresent()) {
+                return reason.get().renderPublic();
             }
         }
         TargetFilter declaredFilter = context == null ? null : switch (context) {

@@ -19,7 +19,8 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.rules.StepEvent;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.TargetSource;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.model.effect.VentureIntoDungeonEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MaySkipDrawReplacementEffect;
@@ -89,7 +90,7 @@ public class StepTriggerService {
     private final GraveyardService graveyardService;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final TriggerTargetCollector triggerTargetCollector;
-    private final TargetLegalityService targetLegalityService;
+    private final TargetabilityService targetabilityService;
     private final ETBTokenTargetService etbTokenTargetService;
     private final AmountEvaluationService amountEvaluationService;
     private final SagaChapterService sagaChapterService;
@@ -106,7 +107,7 @@ public class StepTriggerService {
                               GraveyardService graveyardService,
                               TriggeredAbilityQueueService triggeredAbilityQueueService,
                               TriggerTargetCollector triggerTargetCollector,
-                              @Lazy TargetLegalityService targetLegalityService,
+                              TargetabilityService targetabilityService,
                               @Lazy ETBTokenTargetService etbTokenTargetService,
                               AmountEvaluationService amountEvaluationService,
                               @Lazy SagaChapterService sagaChapterService) {
@@ -122,7 +123,7 @@ public class StepTriggerService {
         this.graveyardService = graveyardService;
         this.triggeredAbilityQueueService = triggeredAbilityQueueService;
         this.triggerTargetCollector = triggerTargetCollector;
-        this.targetLegalityService = targetLegalityService;
+        this.targetabilityService = targetabilityService;
         this.etbTokenTargetService = etbTokenTargetService;
         this.amountEvaluationService = amountEvaluationService;
         this.sagaChapterService = sagaChapterService;
@@ -249,21 +250,19 @@ public class StepTriggerService {
         boolean byManaValue = trigger.sourceCard().getMultiTargetConstraint()
                 == MultiTargetConstraint.MANA_VALUE_AT_MOST_FIRST_TARGET;
 
+        TargetSource targeting = targetabilityService.triggeredAbility(gameData, trigger.sourceCard(),
+                trigger.sourcePermanentId(), trigger.controllerId(), trigger.effects(), null);
         List<UUID> validOwnTargets = new ArrayList<>();
         List<Permanent> battlefield = gameData.playerBattlefields.get(trigger.controllerId());
         if (battlefield != null) {
             for (Permanent own : battlefield) {
-                if (targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, own, trigger.sourceCard(), trigger.controllerId(),
-                        trigger.sourcePermanentId()).isPresent()) continue;
+                if (targetabilityService.reason(gameData, own, targeting).isPresent()) continue;
                 boolean hasPartner = byManaValue
                         ? !own.getCard().hasType(CardType.LAND)
-                        && hasOpponentNonlandAtMostManaValue(gameData, trigger.sourceCard(), trigger.controllerId(),
-                        trigger.sourcePermanentId(),
+                        && hasOpponentNonlandAtMostManaValue(gameData, targeting,
                         gameQueryService.getPermanentManaValue(gameData, own))
                         : gameQueryService.isCreature(gameData, own)
-                        && hasOpponentCreatureAtMostPower(gameData, trigger.sourceCard(), trigger.controllerId(),
-                        trigger.sourcePermanentId(),
+                        && hasOpponentCreatureAtMostPower(gameData, targeting,
                         gameQueryService.getEffectivePower(gameData, own));
                 if (hasPartner) {
                     validOwnTargets.add(own.getId());
@@ -284,15 +283,13 @@ public class StepTriggerService {
                 ? "'s triggered ability triggers." : "'s enter-the-battlefield ability triggers."));
     }
 
-    private boolean hasOpponentNonlandAtMostManaValue(GameData gameData, Card sourceCard, UUID controllerId,
-                                                      UUID sourcePermanentId, int manaValue) {
+    private boolean hasOpponentNonlandAtMostManaValue(GameData gameData, TargetSource targeting, int manaValue) {
         for (UUID pid : gameData.orderedPlayerIds) {
-            if (pid.equals(controllerId)) continue;
+            if (pid.equals(targeting.controllerId())) continue;
             for (Permanent permanent : gameData.playerBattlefields.getOrDefault(pid, List.of())) {
                 if (!permanent.getCard().hasType(CardType.LAND)
                         && gameQueryService.getPermanentManaValue(gameData, permanent) <= manaValue
-                        && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, permanent, sourceCard, controllerId, sourcePermanentId).isEmpty()) {
+                        && targetabilityService.reason(gameData, permanent, targeting).isEmpty()) {
                     return true;
                 }
             }
@@ -300,17 +297,15 @@ public class StepTriggerService {
         return false;
     }
 
-    private boolean hasOpponentCreatureAtMostPower(GameData gameData, Card sourceCard, UUID controllerId,
-                                                   UUID sourcePermanentId, int power) {
+    private boolean hasOpponentCreatureAtMostPower(GameData gameData, TargetSource targeting, int power) {
         for (UUID pid : gameData.orderedPlayerIds) {
-            if (pid.equals(controllerId)) continue;
+            if (pid.equals(targeting.controllerId())) continue;
             List<Permanent> battlefield = gameData.playerBattlefields.get(pid);
             if (battlefield == null) continue;
             for (Permanent permanent : battlefield) {
                 if (gameQueryService.isCreature(gameData, permanent)
                         && gameQueryService.getEffectivePower(gameData, permanent) <= power
-                        && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, permanent, sourceCard, controllerId, sourcePermanentId).isEmpty()) {
+                        && targetabilityService.reason(gameData, permanent, targeting).isEmpty()) {
                     return true;
                 }
             }
