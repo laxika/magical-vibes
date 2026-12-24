@@ -161,7 +161,7 @@ class AbjureTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstantWithSacrifices(player2, 0, shock.getId(),
                 List.of(wizard.getId(), enchantment.getId())))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalArgumentException.class);
         harness.assertOnBattlefield(player2, "Fugitive Wizard");
         harness.assertOnBattlefield(player2, "Psychic Vortex");
         harness.assertInHand(player2, "Abjure");

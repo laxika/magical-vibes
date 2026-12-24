@@ -50,7 +50,7 @@ class KnickknackOupheTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
     @Test
-    @DisplayName("An Aura with nothing it could enchant stays in the library and goes to the bottom with the rest")
+    @DisplayName("An Aura with nothing it could enchant can't be chosen and goes to the bottom with the rest")
     void auraWithNoLegalHostStaysInLibrary() {
         KnickknackOuphe ouphe = new KnickknackOuphe();
         Card algae = new SpreadingAlgae();
@@ -62,9 +62,8 @@ class KnickknackOupheTest extends BaseCardTest {
         gs.playCard(gd, player1, 0, 2, null, null);
         harness.passBothPriorities();
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of(algae.getId()));
 
-        // Spreading Algae enchants a Swamp, and there is none (CR 303.4g).
+        // Spreading Algae enchants a Swamp, and there is none: it can't be chosen at all (ruling), so nothing is asked.
         harness.assertNotOnBattlefield(player1, "Spreading Algae");
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(algae);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(algae, other);

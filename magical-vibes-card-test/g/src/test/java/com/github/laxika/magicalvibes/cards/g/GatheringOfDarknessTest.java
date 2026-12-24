@@ -35,7 +35,7 @@ class GatheringOfDarknessTest extends BaseCardTest {
                 .anyMatch(card -> card.getId().equals(creature.getId()));
         Permanent army = findPermanent(player1, "Goblin Army");
         assertThat(army.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
-        assertThat(PermanentGrants.subtypesOf(gd, army)).contains(CardSubtype.GOBLIN);
+        assertThat(gqs.hasEffectiveSubtype(gd, army, CardSubtype.GOBLIN)).isTrue();
     }
 
     @Test

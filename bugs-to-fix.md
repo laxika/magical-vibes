@@ -180,3 +180,18 @@ Likely fix: queue the entering permanent's targeted triggers and begin their cho
 **Found:** 2026-12-24, by reading `SpliceEffect.SpliceHost.appliesTo`.
 
 "Splice onto instant or sorcery" looks for a spell with that type (CR 702.47a). `appliesTo`, `SpellCastingService.resolveAndAppendSpliceEffects` and `CastCosts.spliceCosts` read the host card's own types only, so a creature card with flash that Visitor from Planet Q makes an instant isn't offered splice and refuses it. Likely fix: ask `GameQueryService.cardHasType` for the host's types in all three places. What the spliced text then does on a creature spell already works (Lightning Colt).
+
+---
+
+## 695. A resolution cast's kicker and repeat questions leave out a named hand alternative's mana
+
+**Found:** 2026-12-24, reading the code while the payment of alternative costs became one total (not probed with a card).
+
+`CastAnnouncer.paidPrice` returns no mana for a cast during a resolution that names any alternative cost other than the
+mana cost, also when that alternative cost has mana (an emerge, spectacle or prowl cost of the card). `paidMana` is what
+the kicker, repeat and X questions add their own mana to when they decide what is affordable, so they can offer a kicker
+or a payment the caster can't pay beside that cost. The payment itself is right: it is refused with nothing paid
+(CR 601.2h).
+
+**Likely fix:** read the named alternative cost's mana from `CastingCostService.alternativeManaCost`, as the hand cast's
+questions already do.
