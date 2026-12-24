@@ -1090,6 +1090,15 @@ public non-sealed class ActivatedAbility implements Ability {
                 .orElseThrow(() -> new IllegalStateException("Modal activated ability has no ChooseOneEffect"));
     }
 
+    /** This ability once its mode {@code mode} (as encoded for the activation) is chosen: only that mode's effects. */
+    public ActivatedAbility withModeChosen(int mode) {
+        ActivatedAbility chosen = withEffects(EffectResolution.resolveEffects(effects, null,
+                modalEffectAtActivation().decodeModeIndices(mode).getFirst()));
+        chosen.modalChoiceAtActivation = false;
+        chosen.modalModesMustBeUnused = false;
+        return chosen;
+    }
+
     /** As {@link #withXValue()}, but X is capped by the +1/+1 counters among all creatures you control. */
     public ActivatedAbility withXValueFromControlledCreatureCounters() {
         this.requiresXValue = true;

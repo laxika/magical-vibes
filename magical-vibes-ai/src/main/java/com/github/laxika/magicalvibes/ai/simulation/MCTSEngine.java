@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai.simulation;
 
+import com.github.laxika.magicalvibes.ai.AbilityPlay;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -796,7 +797,8 @@ public class MCTSEngine {
             return false;
         }
         return simulator.getSpellEvaluator().evaluateActivatedAbility(
-                rootState, abilities.get(action.abilityIndex()), permanent, aiPlayerId) > 0;
+                rootState, AbilityPlay.withMode(abilities.get(action.abilityIndex()), action.mode()).ability(),
+                permanent, aiPlayerId) > 0;
     }
 
     /**
@@ -807,7 +809,7 @@ public class MCTSEngine {
      */
     private static String targetGroupKey(SimulationAction action, int index) {
         if (action instanceof SimulationAction.ActivateAbility aa) {
-            return "AA:" + aa.permanentId() + ":" + aa.abilityIndex();
+            return "AA:" + aa.permanentId() + ":" + aa.abilityIndex() + ":" + aa.mode();
         }
         if (action instanceof SimulationAction.BeginCast cast) {
             if (cast.commandCardId() != null) return "COMMAND:" + cast.commandCardId();

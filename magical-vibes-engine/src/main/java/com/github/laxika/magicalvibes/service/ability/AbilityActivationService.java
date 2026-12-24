@@ -137,6 +137,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -2324,7 +2325,8 @@ public class AbilityActivationService {
     /**
      * Pure legality query: could {@code playerId} legally activate the ability at
      * {@code abilityIndex} on {@code permanent} right now, disregarding target choice?
-     * X is assumed to be the ability's minimum legal value. Mana affordability is checked against
+     * X is assumed to be the ability's minimum legal value, and "choose one that hasn't been chosen" to choose its first
+     * unused mode. Mana affordability is checked against
      * {@code manaPool}, which may be hypothetical (the AI passes the pool of mana it could produce).
      * Never mutates game state.
      */
@@ -2344,7 +2346,8 @@ public class AbilityActivationService {
             return false;
         }
         ActivatedAbility ability = abilities.get(abilityIndex);
-        int dryRunXValue = Math.max(0, ability.getMinimumXValue());
+        int dryRunXValue = ability.isModalModesMustBeUnused() ? firstUnusedMode(permanent, ability)
+                : Math.max(0, ability.getMinimumXValue());
         boolean usesCreatureManaPayment = ability.getEffects().stream()
                 .anyMatch(TapCreaturesForManaCost.class::isInstance);
         List<UUID> abilityTargetIds = usesCreatureManaPayment ? List.of() : targetIds;
@@ -2361,6 +2364,14 @@ public class AbilityActivationService {
         return ActivationTargets.checkOpponentChosenSoleTarget(targetId, abilityTargetIds,
                 activationTargets.opponentChosenSoleTargets(gameData, playerId, permanent, ability, permanentIndex,
                         dryRunXValue)).isEmpty();
+    }
+
+    /** The first mode of {@code ability} that {@code permanent} hasn't used, or its first mode when it used them all. */
+    private static int firstUnusedMode(Permanent permanent, ActivatedAbility ability) {
+        ChooseOneEffect modal = ability.modalEffectAtActivation();
+        return IntStream.range(0, modal.options().size())
+                .filter(mode -> !permanent.getChosenModeLabels().contains(modal.options().get(mode).label()))
+                .findFirst().orElse(0);
     }
 
     /**

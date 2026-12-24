@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.cards.g.GoblinPiker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RodOfRuin;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SurvivorsMedKit;
 import com.github.laxika.magicalvibes.cards.b.BogardanFirefiend;
 import com.github.laxika.magicalvibes.cards.c.CruelEdict;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -201,7 +202,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
                 .thenReturn(new SimulationAction.ActivateAbility(
-                        rod.getId(), 0, player2.getId()));
+                        rod.getId(), 0, null, player2.getId()));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -209,6 +210,31 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         assertThat(rod.isTapped()).isTrue();
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @DisplayName("Hard AI announces an unused mode of a \"choose one that hasn't been chosen\" ability")
+    void activatesUnusedMode() {
+        pinLibrariesAndHands();
+        HardAiDecisionEngine ai = createHardAi(player1, 25);
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        gd.status = GameStatus.RUNNING;
+        gd.interaction.clearAwaitingInput();
+        gd.stack.clear();
+        gd.priorityPassedBy.add(player2.getId());
+
+        Permanent kit = harness.addToBattlefieldAndReturn(player1, new SurvivorsMedKit());
+        kit.getChosenModeLabels().add("Fancy Lads Snack Cakes — Create a Food token.");
+        harness.addToBattlefield(player1, new Mountain());
+        harness.setHand(player1, List.of());
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(kit.isTapped()).isTrue();
+        assertThat(kit.getChosenModeLabels()).contains("Stimpak — Draw a card.");
     }
 
     @Test

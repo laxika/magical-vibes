@@ -1791,9 +1791,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         ManaPool virtualPool = decisionContext.virtualManaPool();
 
-        record AbilityCandidate(int permanentIndex, int abilityIndex, ActivatedAbility ability,
-                                Permanent permanent, double value, UUID targetId) {}
-
         List<AbilityCandidate> candidates = new ArrayList<>();
 
         for (int permIdx = 0; permIdx < battlefield.size(); permIdx++) {
@@ -1822,59 +1819,13 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 // Basic activation checks
                 if (!canActivateAbility(gameData, permanent, ability, abilIdx, virtualPool)) continue;
 
-                // Spell-targeting abilities (counterspell-type, e.g. Spiketail Hatchling):
-                // use the same evaluation logic as hand counterspells
-                if (ability.isNeedsSpellTarget()) {
-                    UUID spellTargetId = targetSelector.chooseSpellTarget(
-                            gameData, ability.getTargetFilter(), aiPlayer.getId());
-                    if (spellTargetId == null) continue;
-                    if (!canActivateAbility(
-                            gameData, permanent, ability, abilIdx, virtualPool,
-                            spellTargetId, null)) {
-                        continue;
+                for (AbilityPlay play : AbilityPlay.of(permanent, ability)) {
+                    AbilityCandidate candidate = abilityCandidate(
+                            gameData, permanent, permIdx, abilIdx, play, virtualPool);
+                    if (candidate != null) {
+                        candidates.add(candidate);
                     }
-
-                    int abilityManaValue = ability.getManaCost() != null
-                            ? new ManaCost(ability.getManaCost()).getManaValue() : 0;
-                    double value = evaluateCounterspellValue(gameData, abilityManaValue, spellTargetId);
-                    value -= spellEvaluator.evaluateAbilityCosts(
-                            gameData, ability, permanent, aiPlayer.getId());
-                    if (value <= 0) continue;
-
-                    candidates.add(new AbilityCandidate(permIdx, abilIdx, ability,
-                            permanent, value, spellTargetId));
-                    continue;
                 }
-
-                // Find target before timing evaluation so pump abilities can verify that the
-                // creature receiving the boost is actually participating in combat.
-                // An opponent chooses the sole target of some abilities (Nova Pentacle), so the AI
-                // announces none and the engine asks that opponent.
-                UUID targetId = null;
-                if (ability.isNeedsTarget() && !ability.isSoleTargetChosenByOpponent()) {
-                    targetId = targetSelector.chooseAbilityTarget(
-                            gameData, ability, aiPlayer.getId(), permanent);
-                    if (targetId == null) continue;
-                }
-                if (!canActivateAbility(
-                        gameData, permanent, ability, abilIdx, virtualPool, targetId, null)) {
-                    continue;
-                }
-
-                // Timing-awareness: skip pump abilities outside useful combat/threat windows,
-                // and draw abilities outside the opponent's end step. Loyalty abilities are
-                // already gated to sorcery speed by canActivateAbility.
-                if (ability.getLoyaltyCost() == null
-                        && !isGoodTimingForAbility(gameData, ability, permanent, targetId)) continue;
-
-                // Evaluate value (effects less costs, with the loyalty adjustments)
-                double value = spellEvaluator.evaluateActivatedAbility(
-                        gameData, ability, permanent, aiPlayer.getId());
-
-                if (value <= 0) continue;
-
-                candidates.add(new AbilityCandidate(permIdx, abilIdx, ability,
-                        permanent, value, targetId));
             }
         }
 
@@ -1914,8 +1865,67 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         final int abilIdx = best.abilityIndex();
         final UUID finalTargetId = best.targetId();
         send(() -> gameActions.handleActivateAbility(
-                new ActivateAbilityRequest(permIdx, abilIdx, null, finalTargetId, null, null, null)));
+                new ActivateAbilityRequest(permIdx, abilIdx, best.mode(), finalTargetId, null, null, null)));
         return true;
+    }
+
+    private record AbilityCandidate(int permanentIndex, int abilityIndex, ActivatedAbility ability, Integer mode,
+                                    Permanent permanent, double value, UUID targetId) {}
+
+    /** The target, timing and worth of one play of an ability of {@code permanent}, or null when it isn't worth making. */
+    private AbilityCandidate abilityCandidate(GameData gameData, Permanent permanent, int permIdx, int abilIdx,
+                                              AbilityPlay play, ManaPool virtualPool) {
+        ActivatedAbility ability = play.ability();
+        // Spell-targeting abilities (counterspell-type, e.g. Spiketail Hatchling):
+        // use the same evaluation logic as hand counterspells
+        if (ability.isNeedsSpellTarget()) {
+            UUID spellTargetId = targetSelector.chooseSpellTarget(
+                    gameData, ability.getTargetFilter(), aiPlayer.getId());
+            if (spellTargetId == null) return null;
+            if (!canActivateAbility(
+                    gameData, permanent, ability, abilIdx, virtualPool,
+                    spellTargetId, null)) {
+                return null;
+            }
+
+            int abilityManaValue = ability.getManaCost() != null
+                    ? new ManaCost(ability.getManaCost()).getManaValue() : 0;
+            double value = evaluateCounterspellValue(gameData, abilityManaValue, spellTargetId);
+            value -= spellEvaluator.evaluateAbilityCosts(
+                    gameData, ability, permanent, aiPlayer.getId());
+            if (value <= 0) return null;
+
+            return new AbilityCandidate(permIdx, abilIdx, ability, play.mode(), permanent, value, spellTargetId);
+        }
+
+        // Find target before timing evaluation so pump abilities can verify that the
+        // creature receiving the boost is actually participating in combat.
+        // An opponent chooses the sole target of some abilities (Nova Pentacle), so the AI
+        // announces none and the engine asks that opponent.
+        UUID targetId = null;
+        if (ability.isNeedsTarget() && !ability.isSoleTargetChosenByOpponent()) {
+            targetId = targetSelector.chooseAbilityTarget(
+                    gameData, ability, aiPlayer.getId(), permanent);
+            if (targetId == null) return null;
+        }
+        if (!canActivateAbility(
+                gameData, permanent, ability, abilIdx, virtualPool, targetId, null)) {
+            return null;
+        }
+
+        // Timing-awareness: skip pump abilities outside useful combat/threat windows,
+        // and draw abilities outside the opponent's end step. Loyalty abilities are
+        // already gated to sorcery speed by canActivateAbility.
+        if (ability.getLoyaltyCost() == null
+                && !isGoodTimingForAbility(gameData, ability, permanent, targetId)) return null;
+
+        // Evaluate value (effects less costs, with the loyalty adjustments)
+        double value = spellEvaluator.evaluateActivatedAbility(
+                gameData, ability, permanent, aiPlayer.getId());
+
+        if (value <= 0) return null;
+
+        return new AbilityCandidate(permIdx, abilIdx, ability, play.mode(), permanent, value, targetId);
     }
 
     /**
@@ -1933,7 +1943,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         if (action.abilityIndex() < 0 || action.abilityIndex() >= abilities.size()) {
             return false;
         }
-        ActivatedAbility ability = abilities.get(action.abilityIndex());
+        ActivatedAbility ability = AbilityPlay.withMode(abilities.get(action.abilityIndex()), action.mode()).ability();
         return ability.getLoyaltyCost() != null
                 || isGoodTimingForAbility(gameData, ability, permanent, action.targetId());
     }
@@ -1962,7 +1972,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         if (action.abilityIndex() < 0 || action.abilityIndex() >= abilities.size()) {
             return false;
         }
-        ActivatedAbility ability = abilities.get(action.abilityIndex());
+        ActivatedAbility ability = AbilityPlay.withMode(abilities.get(action.abilityIndex()), action.mode()).ability();
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
         if (!canActivateAbility(
                 gameData, permanent, ability, action.abilityIndex(), virtualPool,
@@ -1993,7 +2003,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         log.info("AI (Hard/MCTS): Activating ability {} on {} targeting {} in game {}",
                 action.abilityIndex(), permanent.getCard().getName(), action.targetId(), gameId);
         send(() -> gameActions.handleActivateAbility(
-                new ActivateAbilityRequest(selectedPermanentIndex, action.abilityIndex(), null,
+                new ActivateAbilityRequest(selectedPermanentIndex, action.abilityIndex(), action.mode(),
                         action.targetId(), null, null, null)));
         return true;
     }

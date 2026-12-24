@@ -35,7 +35,8 @@ public sealed interface SimulationAction {
 
     record DeclareBlockers(List<int[]> blockerAssignments) implements SimulationAction {}
 
-    record ActivateAbility(UUID permanentId, int abilityIndex, UUID targetId) implements SimulationAction {}
+    /** {@code mode}: the encoded mode a "choose one" ability announces ({@code AbilityPlay}), or null. */
+    record ActivateAbility(UUID permanentId, int abilityIndex, Integer mode, UUID targetId) implements SimulationAction {}
 
     record ChooseCard(int cardIndex) implements SimulationAction {}
 

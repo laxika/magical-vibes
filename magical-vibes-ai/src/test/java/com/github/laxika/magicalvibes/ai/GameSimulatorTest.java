@@ -47,6 +47,7 @@ import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.cards.s.SmiteTheMonstrous;
 import com.github.laxika.magicalvibes.cards.s.SpiritualVisit;
+import com.github.laxika.magicalvibes.cards.s.SurvivorsMedKit;
 import com.github.laxika.magicalvibes.cards.t.TragedyFeaster;
 import com.github.laxika.magicalvibes.cards.v.ViolentOutburst;
 import com.github.laxika.magicalvibes.cards.w.WalkingSponge;
@@ -246,7 +247,7 @@ class GameSimulatorTest {
             gd.stack.clear();
 
             simulator.applyAction(gd, player1.getId(),
-                    new SimulationAction.ActivateAbility(rod.getId(), 0, player2.getId()));
+                    new SimulationAction.ActivateAbility(rod.getId(), 0, null, player2.getId()));
 
             assertThat(gd.playerBattlefields.get(player1.getId())).filteredOn(Permanent::isTapped).hasSize(4);
             assertThat(gd.stack).singleElement().satisfies(entry -> {
@@ -621,6 +622,44 @@ class GameSimulatorTest {
     }
 
     @Test
+    @DisplayName("\"Choose one that hasn't been chosen\" is enumerated once for each unused mode, with that mode's targets")
+    void unusedModesAreEnumerated() {
+        Permanent kit = harness.addToBattlefieldAndReturn(player1, new SurvivorsMedKit());
+        kit.getChosenModeLabels().add("Stimpak — Draw a card.");
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        gd.stack.clear();
+
+        assertThat(simulator.getLegalActions(gd, player1.getId()))
+                .filteredOn(SimulationAction.ActivateAbility.class::isInstance)
+                .map(SimulationAction.ActivateAbility.class::cast)
+                .satisfiesExactlyInAnyOrder(
+                        snackCakes -> assertThat(snackCakes).isEqualTo(
+                                new SimulationAction.ActivateAbility(kit.getId(), 0, 1, null)),
+                        radAway -> {
+                            assertThat(radAway.mode()).isEqualTo(2);
+                            assertThat(radAway.targetId()).isIn(player1.getId(), player2.getId());
+                        });
+    }
+
+    @Test
+    @DisplayName("Applying a modal ability's activation announces its mode")
+    void appliesTheChosenMode() {
+        Permanent kit = harness.addToBattlefieldAndReturn(player1, new SurvivorsMedKit());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        gd.stack.clear();
+
+        simulator.applyAction(gd, player1.getId(),
+                new SimulationAction.ActivateAbility(kit.getId(), 0, 1, null));
+
+        assertThat(kit.isTapped()).isTrue();
+        assertThat(kit.getChosenModeLabels()).containsExactly("Fancy Lads Snack Cakes — Create a Food token.");
+    }
+
+    @Test
     @DisplayName("An ability whose target an opponent chooses is enumerated once, without a target")
     void opponentChosenTargetAbilityIsEnumeratedWithoutTarget() {
         Permanent pentacle = harness.addToBattlefieldAndReturn(player1, new NovaPentacle());
@@ -638,7 +677,7 @@ class GameSimulatorTest {
                 .filter(action -> action.permanentId().equals(pentacle.getId()))
                 .toList();
 
-        assertThat(actions).containsExactly(new SimulationAction.ActivateAbility(pentacle.getId(), 0, null));
+        assertThat(actions).containsExactly(new SimulationAction.ActivateAbility(pentacle.getId(), 0, null, null));
     }
 
     @Test
@@ -767,7 +806,7 @@ class GameSimulatorTest {
         gd.stack.clear();
 
         simulator.applyAction(gd, player1.getId(),
-                new SimulationAction.ActivateAbility(rod.getId(), 0, player2.getId()));
+                new SimulationAction.ActivateAbility(rod.getId(), 0, null, player2.getId()));
 
         assertThat(rod.isTapped()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).filteredOn(Permanent::isTapped)

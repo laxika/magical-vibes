@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.ai.cost.CostValuation;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.ai.interaction.ReplacementOrderChoice;
+import com.github.laxika.magicalvibes.ai.AbilityPlay;
 import com.github.laxika.magicalvibes.ai.AiCastPayment;
 import com.github.laxika.magicalvibes.ai.AiManaManager;
 import com.github.laxika.magicalvibes.ai.AiUtils;
@@ -613,42 +614,49 @@ public class GameSimulator {
                 if (!gameService.canActivateAbility(gd, playerId, source, abilityIndex, virtualPool)) {
                     continue;
                 }
-
-                int life = gd.getLife(playerId);
-                boolean suicidalLifeCost = ability.getEffects().stream()
-                        .filter(CostEffect.class::isInstance)
-                        .map(CostEffect.class::cast)
-                        .anyMatch(cost -> spellEvaluator.lifePaidForCost(gd, cost, playerId, source) >= life);
-                if (suicidalLifeCost
-                        || spellEvaluator.sacrificeCostConsumesOnlyBeneficiary(gd, ability, source, playerId)) {
-                    continue;
+                for (AbilityPlay play : AbilityPlay.of(source, ability)) {
+                    enumerateAbilityPlay(gd, playerId, source, permanentIndex, abilityIndex, play, virtualPool, actions);
                 }
-
-                if (!ability.isNeedsTarget() || ability.isSoleTargetChosenByOpponent()) {
-                    actions.add(new SimulationAction.ActivateAbility(source.getId(), abilityIndex, null));
-                    continue;
-                }
-
-                ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForAbility(
-                        gd, source.getCard(), ability, playerId, permanentIndex);
-                if (!validTargets.validGraveyardCardIds().isEmpty()) {
-                    continue;
-                }
-                if (validTargets.minTargets() == 0) {
-                    actions.add(new SimulationAction.ActivateAbility(source.getId(), abilityIndex, null));
-                }
-                int selectedAbilityIndex = abilityIndex;
-                rankAbilityTargets(gd, playerId, source, ability, validTargets).stream()
-                        .filter(targetId -> gameService.canActivateAbility(
-                                gd, playerId, source, selectedAbilityIndex,
-                                virtualPool, targetId, null))
-                        .limit(MAX_TARGET_CANDIDATES)
-                        .map(targetId -> new SimulationAction.ActivateAbility(
-                                source.getId(), selectedAbilityIndex, targetId))
-                        .forEach(actions::add);
             }
         }
         return actions;
+    }
+
+    /** Adds to {@code actions} the activations of one play of an ability, one for each target it may choose. */
+    private void enumerateAbilityPlay(GameData gd, UUID playerId, Permanent source, int permanentIndex,
+                                      int abilityIndex, AbilityPlay play, ManaPool virtualPool,
+                                      List<SimulationAction.ActivateAbility> actions) {
+        ActivatedAbility ability = play.ability();
+        int life = gd.getLife(playerId);
+        boolean suicidalLifeCost = ability.getEffects().stream()
+                .filter(CostEffect.class::isInstance)
+                .map(CostEffect.class::cast)
+                .anyMatch(cost -> spellEvaluator.lifePaidForCost(gd, cost, playerId, source) >= life);
+        if (suicidalLifeCost
+                || spellEvaluator.sacrificeCostConsumesOnlyBeneficiary(gd, ability, source, playerId)) {
+            return;
+        }
+
+        if (!ability.isNeedsTarget() || ability.isSoleTargetChosenByOpponent()) {
+            actions.add(new SimulationAction.ActivateAbility(source.getId(), abilityIndex, play.mode(), null));
+            return;
+        }
+
+        ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForAbility(
+                gd, source.getCard(), ability, playerId, permanentIndex);
+        if (!validTargets.validGraveyardCardIds().isEmpty()) {
+            return;
+        }
+        if (validTargets.minTargets() == 0) {
+            actions.add(new SimulationAction.ActivateAbility(source.getId(), abilityIndex, play.mode(), null));
+        }
+        rankAbilityTargets(gd, playerId, source, ability, validTargets).stream()
+                .filter(targetId -> gameService.canActivateAbility(
+                        gd, playerId, source, abilityIndex, virtualPool, targetId, null))
+                .limit(MAX_TARGET_CANDIDATES)
+                .map(targetId -> new SimulationAction.ActivateAbility(
+                        source.getId(), abilityIndex, play.mode(), targetId))
+                .forEach(actions::add);
     }
 
     /**
@@ -761,7 +769,7 @@ public class GameSimulator {
         permanentIndex = findPermanentIndex(gd, player.getId(), action.permanentId());
         if (permanentIndex >= 0) {
             gameService.activateAbility(gd, senderFor(gd, player), permanentIndex, action.abilityIndex(),
-                    0, action.targetId(), null);
+                    action.mode() == null ? 0 : action.mode(), action.targetId(), null);
         }
     }
 

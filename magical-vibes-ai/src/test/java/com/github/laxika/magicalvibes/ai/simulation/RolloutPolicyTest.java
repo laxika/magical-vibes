@@ -62,8 +62,8 @@ class RolloutPolicyTest {
         List<SimulationAction> actions = HeadlessSimulationContext.getSimulator().getLegalActions(gd, playerId);
 
         assertThat(actions)
-                .contains(new SimulationAction.ActivateAbility(bolas.getId(), 3, harness.getPlayer2().getId()))
-                .doesNotContain(new SimulationAction.ActivateAbility(bolas.getId(), 3, playerId));
+                .contains(new SimulationAction.ActivateAbility(bolas.getId(), 3, null, harness.getPlayer2().getId()))
+                .doesNotContain(new SimulationAction.ActivateAbility(bolas.getId(), 3, null, playerId));
     }
 
     @Nested
@@ -112,7 +112,7 @@ class RolloutPolicyTest {
         @Test
         @DisplayName("ActivateAbility scores 3.0")
         void activateAbilityScore() {
-            var action = new SimulationAction.ActivateAbility(UUID.randomUUID(), 0, null);
+            var action = new SimulationAction.ActivateAbility(UUID.randomUUID(), 0, null, null);
             double score = engine.scoreRolloutAction(gd, action, playerId);
             assertThat(score).isEqualTo(3.0);
         }
