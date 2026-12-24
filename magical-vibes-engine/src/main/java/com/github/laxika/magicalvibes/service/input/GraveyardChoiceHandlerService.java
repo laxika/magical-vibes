@@ -170,7 +170,7 @@ public class GraveyardChoiceHandlerService {
 
         if (destination == GraveyardChoiceDestination.DREDGE) {
             gameData.interaction.clearAwaitingInput();
-            dredgeSupport.handleChoice(gameData, player, cardIndex);
+            dredgeSupport.handleChoice(gameData, player, graveyardChoice.draw(), cardIndex);
             return;
         }
 

@@ -1162,19 +1162,6 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * The affected player picks which of several replacement effects that would modify one draw applies to it
-     * (CR 616.1); keys are the option keys (their positions), values the sources (a permanent, a floating effect
-     * for a next-draw replacement or a draw redirect, or a graveyard card for its dredge). {@code instruction} is the
-     * whole draw instruction they would modify (Quantum Riddler, Alms Collector), {@code null} for one draw.
-     */
-    record DrawReplacementSourceChoice(UUID playerId, java.util.Map<String, UUID> sourcePermanentIds,
-                                       PendingCardDraw instruction) implements ChoiceContext {
-        public DrawReplacementSourceChoice {
-            sourcePermanentIds = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(sourcePermanentIds));
-        }
-    }
-
-    /**
      * The player picks the face of a double-faced card a resolving effect lets them play (CR 712.9): one of its land
      * faces to play, or its nonland front face to cast; or of a land card with an Adventure, to play or to cast as that
      * Adventure (CR 716.3). {@code offer} is the accepted offer, carried out again with the face, {@code null} when the

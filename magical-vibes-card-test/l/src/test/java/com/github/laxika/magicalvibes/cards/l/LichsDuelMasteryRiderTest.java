@@ -524,6 +524,8 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
         assertMasteryExiled(mastery);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
         harness.assertLife(player2, 20);
+        // The resolved spell is its owner's too: Wheel and Leyline both replace its move to the graveyard.
+        harness.handleListChoice(player2, EXILE);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
@@ -639,6 +641,8 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).hasSize(3);
         assertThat(gd.playerDecks.get(player2.getId())).filteredOn(GrizzlyBears.class::isInstance).hasSize(1);
         harness.assertLife(player2, 20);
+        // The resolved spell is its owner's too: Wheel and Leyline both replace its move to the graveyard.
+        harness.handleListChoice(player2, EXILE);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
@@ -759,6 +763,8 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Lich");
         assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(lich);
         harness.assertLife(player2, 20);
+        // The resolved spell is its owner's too: Wheel and Leyline both replace its move to the graveyard.
+        harness.handleListChoice(player2, EXILE);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

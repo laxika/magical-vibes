@@ -41,34 +41,24 @@ An effect's damage and mills are journaled; when one prompts, the effect is reso
 Owner: `DamageJournalService`; `GraveyardService` (`resolveMillPlayer`) for mills.
 Why: "if it was dealt damage this way" reads the real result.
 
-### A replaced draw's cards are drawn, but none is "that card" (CR 614.6)
-The cards a draw's modified event draws count as drawn by the instruction (its DRAW step, `CardsDrawnThisResolution`); a "that card" reader also requires the card in `GameData.unreplacedDrawnCards`, which only a draw no replacement changed writes, keyed to the event the drawing instruction is part of (none for a spell's or ability's; a draw replacement payload's `drawReplacementsApplied` for the payload's own draw instruction, which `DrawService` performs one event deep). So a payload's "they draw a card and reveal it" (Breathstealer's Crypt) reveals its own card, and the instruction whose draw it replaced has no "that card" (CR 121.6c).
-Owner: `DrawService` (`drawEventDepth`, kept past a draw choice by `PendingCardDraw.endOfModifiedEvent`; the plain-draw fallthrough), `DrawCardEffectHandler`.
-Why: The Royal Scions' and Ancient Excavation's rulings count replaced draws; Pact Weapon's ruling has no "that card".
-
-### A draw's replacements are chosen among all at once (CR 616.1)
-Every replacement that would modify a draw (static and next-draw ones, skips, exile-style, look-at-the-top, doublers, Forbidden Crypt, Out of the Tombs' empty-library return, Notion Thief, Plagiarize, Blood Scrivener, each card that could dredge, ...) is one option of a single choice the drawing player makes before any applies; with only one it applies unasked, except that dredge alone keeps its own optional graveyard prompt (`GraveyardChoiceDestination.DREDGE`, pick a card or decline). The draw a chosen one makes instead (Notion Thief's, Enduring Renewal's "otherwise, draw a card") goes through the ones that still apply (CR 616.1f), the applied one excluded (CR 614.5). A replacement that makes several draws of one (a doubler, Blood Scrivener, Bard's first draw) makes one instruction of that many cards: `resolveDrawCards(gameData, playerId, count, applyingToCurrentDraw(...))`, never a direct `performDrawCard`, so an Alms Collector sees it (CR 616.2) and every other doubler applies to each of its draws.
-Owner: `DrawService` (`collectDrawReplacementOptions`, `resolveChosenDrawReplacementSource`; a new draw replacement kind needs both).
+### A draw is two kinds of event: the instruction, then each draw (CR 121.2, 121.2a, 121.6)
+`DrawService.resolveDrawCards` hands a `DrawInstructionEvent` (the number of cards) and then, for each card, a `DrawEvent` to `ReplacementOrderService`. Only effects that refer to the number of cards modify the instruction (Quantum Riddler, Alms Collector: `DrawInstructionReplacements`); every other draw replacement is an option of a `DrawCandidateSource` bean in `service/effect/replacement/draw/`, which only collects options (key, label, what happens instead). A replacement does its thing and marks the event replaced; the drawer is asked whenever two apply (CR 616.1). Dredge alone keeps its own optional graveyard prompt (`GraveyardChoiceDestination.DREDGE`, pick a card or decline). Winning on an empty library (Laboratory Maniac) is an ordinary option while the library is empty.
+Owner: `DrawService` (`draw`, `answerReplacementOrder`), `DrawCandidateSource`. A new draw replacement kind joins one of the beans or is a new bean; most are a `DrawReplacementEffect` payload.
 Why: applying whichever is found first decides for the player (Shared Fate before Sages of the Anima).
 
-### What changes the number of cards applies to the whole draw instruction first (CR 121.2a)
-Quantum Riddler and Alms Collector are applied by `DrawService.resolveDrawCards` before any draw of the instruction is considered, in the order the drawer chooses when more than one applies (`ChoiceContext.DrawReplacementSourceChoice.instruction`), each once for the event: the set of sources already applied goes on into the draws they make.
-Owner: `DrawService` (`resolveDrawCards`, `applyQuantumRiddler`, `resolveOpponentDrawTwoOrMoreReplacement`).
+### What already applied to a draw travels in its event (CR 614.5)
+`DrawEvent.appliedKeys` holds the keys (`<Family>:<permanent, floating effect or card id>`) of the effects that applied, `declinedKeys` those the player declined; `spentKeys()` is both. A replacement that draws instead calls `DrawService.resolveDrawCards(gameData, playerId, count, draw.spentKeys())`, never a bare draw, so what already applied doesn't apply again and everything else does (a second Chains of Mephistopheles, another doubler, an Alms Collector). A payload entry carries them in `StackEntry.drawReplacementsApplied`, a waiting draw in its `PendingCardDraw`, an open offer or prompt in its effect or interaction (`OfferedDrawReplacementEffect`, `GraveyardChoice.draw`, `DrawFromLibraryPositionChoice.draw`): nothing about the current draw is kept in `GameData`.
+Why: a draw can stop for an answer at any point, and then no call stack remembers what applied. Permanent ids, not card ids: token copies can share a card.
 
-### A draw replacement applied once stays applied past a draw choice (CR 614.5)
-A Notion Thief already applied to a draw is remembered for the player it made draw (`GameData.pendingDrawExtraRedirectsApplied`) while an optional replacement of that draw is answered, and forgotten as that player's next draw begins.
-Owner: `DrawService` (`drawAsRedirectedExtraDraw`, `resolveDrawCardInternal`).
-Why: a paused chain resumes without the call stack that held what was applied.
+### A replaced draw's cards are drawn, but none is "that card" (CR 614.6)
+The cards a draw's modified event draws count as drawn by the instruction (its DRAW step, `CardsDrawnThisResolution`); a "that card" reader also requires that the effects applied to the card's draw (`GameData.replacementsAppliedToDraw`) are exactly those of the drawing instruction's own event: none for a spell's or ability's, `drawReplacementsApplied` for a draw replacement payload's. So a payload's "they draw a card and reveal it" (Breathstealer's Crypt) reveals its own card, and the instruction whose draw it replaced has no "that card" (CR 121.6c).
+Owner: `DrawService.completeDrawCard`, `DrawCardEffectHandler`.
+Why: The Royal Scions' and Ancient Excavation's rulings count replaced draws; Pact Weapon's ruling has no "that card".
 
 ### A draw replacement's effects finish before the next draw (CR 121.6b)
 A `RegisterNextDrawReplacementEffect` or a static `DrawReplacementEffect` replaces a draw by resolving its effects as a no-stack entry marked `StackEntry.drawReplacement`, nested in whatever resolution is under way; while it is parked for an answer the rest of the draw sequence waits (`DrawService.drawReplacementResolutionPending`), and once it finishes the waiting draws are drawn before the resolution the draws belonged to resumes.
-Owner: `DrawService` (`resolveDrawReplacementEffects`, `drawChoicePending`), `InputCompletionService` (the parked-resolution loop).
+Owner: `PayloadDrawReplacements`, `DrawService` (`drawChoicePending`), `InputCompletionService` (the parked-resolution loop).
 Why: a choice in the payload (Words of Wind's, Words of Waste's) must not let the next draw or the outer spell go first.
-
-### A draw a replacement's effects make isn't replaced again by what already applied (CR 614.5)
-The payload entry carries the cards whose replacements already applied to, or were declined for, the draw it replaced, its own included (`StackEntry.drawReplacementsApplied`). A draw the payload makes reads them from the resolving entry, keeps them on a waiting `PendingCardDraw`, and holds them for that draw in `GameData.drawReplacementsAppliedToCurrentDraw`, where `drawReplacementDeclined` skips them (a doubler, Blood Scrivener, Quantum Riddler or Alms Collector is recorded there by its permanent's id, since token copies can share a card's); every other replacement still applies (a second Chains of Mephistopheles, another Aladdin's Lamp), and the draw isn't an unreplaced one.
-Owner: `DrawService` (`resolveDrawReplacementEffects`, `resolveDrawCardInternal`, `replacementsAppliedByResolvingPayload`).
-Why: the payload can park for an answer (Chains' discard, Lamp's look), so the draw it makes later has no call stack that remembers what applied.
 
 ### "Whenever a source deals damage" triggers once per source and damage event (CR 603.2c)
 What one source deals by separate instructions of a spell or ability is dealt in separate events, so each triggers with its own amount; the steps of a simultaneous sequence are one event.

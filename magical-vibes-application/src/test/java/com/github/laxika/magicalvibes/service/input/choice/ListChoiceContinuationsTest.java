@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.ChoiceContext.ZoneMoveChoice.Subject
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.PendingCardDraw;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -20,7 +19,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.battlefield.CreaturePositioningSupport;
@@ -132,56 +130,6 @@ class ListChoiceContinuationsTest {
         void forgottenLore() {
             assertRecorded(new ChoiceContext.ForgottenLorePaymentChoice(alice.getId(), "Source", "{G}"),
                     ChoiceContext.ForgottenLorePaymentChoice.DECLINE, gd -> gd.forgottenLore.chosenMode);
-        }
-    }
-
-    @Nested
-    @DisplayName("Draw replacement source")
-    class DrawReplacementSource {
-
-        private final DrawService drawService = mock(DrawService.class);
-        private final DrawReplacementSourceContinuation continuation =
-                new DrawReplacementSourceContinuation(drawService);
-        private final UUID sourceId = UUID.randomUUID();
-        private final PendingCardDraw instruction = PendingCardDraw.instruction(UUID.randomUUID(), 2);
-
-        private ChoiceContext.DrawReplacementSourceChoice choice() {
-            return new ChoiceContext.DrawReplacementSourceChoice(alice.getId(), Map.of("0", sourceId), instruction);
-        }
-
-        @Test
-        @DisplayName("Refuses a key with no replacement source")
-        void refusesUnknownSource() {
-            assertThatThrownBy(() -> continuation.validate(gameData, alice, choice(),
-                    answer(choice(), List.of("0", "1"), "1")))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessage("Invalid choice: 1");
-        }
-
-        @Test
-        @DisplayName("Refuses a replacement that is no longer available")
-        void refusesUnavailableSource() {
-            when(drawService.canResolveChosenDrawReplacementSource(gameData, alice.getId(), sourceId, instruction))
-                    .thenReturn(false);
-
-            assertThatThrownBy(() -> continuation.validate(gameData, alice, choice(),
-                    answer(choice(), List.of("0"), "0")))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("That draw replacement is no longer available");
-        }
-
-        @Test
-        @DisplayName("Applies the chosen replacement's source")
-        void appliesChosenSource() {
-            when(drawService.canResolveChosenDrawReplacementSource(gameData, alice.getId(), sourceId, instruction))
-                    .thenReturn(true);
-            ListAnswer answer = answer(choice(), List.of("0"), "0");
-
-            continuation.validate(gameData, alice, choice(), answer);
-            Epilogue ending = continuation.apply(gameData, alice, choice(), answer);
-
-            verify(drawService).resolveChosenDrawReplacementSource(gameData, alice.getId(), sourceId, instruction);
-            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
         }
     }
 

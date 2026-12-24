@@ -288,7 +288,7 @@ class DrawCardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
         gd.playerHands.get(player1Id).add(card);
         LibraryHistoryFixtures.drewCard(gd, player1Id, card);
         if (unreplaced) {
-            gd.unreplacedDrawnCards.put(card.getId(), java.util.Set.of());
+            gd.replacementsAppliedToDraw.put(card.getId(), java.util.Set.of());
         }
     }
 }

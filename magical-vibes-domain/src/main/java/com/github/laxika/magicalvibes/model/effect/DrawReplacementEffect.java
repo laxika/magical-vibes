@@ -54,7 +54,7 @@ public record DrawReplacementEffect(PlayerRelation drawers, boolean optional, Li
     public DrawReplacementEffect {
         Objects.requireNonNull(drawers, "drawers");
         effects = List.copyOf(effects);
-        if (effects.stream().anyMatch(effect -> !TargetSpec.NONE.equals(effect.targetSpec()))) {
+        if (effects.stream().anyMatch(effect -> effect.targetSpec().declaredTarget() != null)) {
             throw new IllegalArgumentException("A static draw replacement targets nothing: " + effects);
         }
     }
@@ -96,11 +96,5 @@ public record DrawReplacementEffect(PlayerRelation drawers, boolean optional, Li
     @Override
     public boolean tiedToItsSource() {
         return effects.stream().anyMatch(CardEffect::tiedToItsSource);
-    }
-
-    /** As the drawing player's offer of an optional replacement, the draw waits for the answer. */
-    @Override
-    public boolean pausesDrawInstruction() {
-        return true;
     }
 }

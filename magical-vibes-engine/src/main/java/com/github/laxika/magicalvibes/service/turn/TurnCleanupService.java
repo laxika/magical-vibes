@@ -230,7 +230,6 @@ public class TurnCleanupService {
                         && gameData.activePlayerId.equals(watcher.expirationPlayerId() != null
                         ? watcher.expirationPlayerId() : watcher.controllerId())
                         && gameData.turnNumber != watcher.registrationTurnNumber()));
-        gameData.drawReplacementsAppliedToCurrentDraw.clear();
         gameData.drawStepFirstDrawTaken.clear();
         gameData.activeMysticReflectionsForEntryBatch.clear();
         EndOfTurnStateShare retainedGameState = retainedState.getOrDefault(

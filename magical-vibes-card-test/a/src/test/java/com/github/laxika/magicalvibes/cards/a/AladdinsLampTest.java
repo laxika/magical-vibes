@@ -144,7 +144,7 @@ class AladdinsLampTest extends BaseCardTest {
         activateLamp(1, 2);
 
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
-        harness.handleListChoice(player1, "Aladdin's Lamp (X=2)");
+        harness.handleListChoice(player1, "Aladdin's Lamp (X=2) (1)");
         PendingInteraction.LibrarySearch firstSearch =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(firstSearch).isNotNull();

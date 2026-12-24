@@ -4,15 +4,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.DrawReplacementKind;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingGemstoneCavernsChoice;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PendingSphinxAmbassadorChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -29,7 +26,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileSourceCardFromOpeningHan
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedCounterTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedManaTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterOpeningHandUpkeepTriggerEffect;
-import com.github.laxika.magicalvibes.model.effect.ReplaceSingleDrawEffect;
+import com.github.laxika.magicalvibes.model.effect.OfferSkipDrawStepEffect;
 import com.github.laxika.magicalvibes.model.effect.StartInGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SubtypeChoiceOnEnterEffect;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
@@ -46,7 +43,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSourceCardFromOpeningHandAndCreateTimeWalkTokenCardsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
@@ -99,9 +95,6 @@ public class MayMiscHandlerService {
     private final TapUntapSupport tapUntapSupport;
 
     private final ExileSourceCardFromOpeningHandAndCreateTimeWalkTokenCardsEffectHandler exileSourceCardFromOpeningHandHandler;
-
-    @Autowired @Lazy
-    private SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Autowired @Lazy
     private GraveyardService graveyardService;
@@ -301,72 +294,28 @@ public class MayMiscHandlerService {
         }
     }
 
-    private boolean hasPendingFastingDrawSkipOffer(GameData gameData) {
-        return gameData.pendingMayAbilities.stream().anyMatch(this::isFastingDrawSkipOffer);
-    }
-
-    private boolean isFastingDrawSkipOffer(PendingMayAbility pending) {
-        return pending.effects().stream().anyMatch(e -> e instanceof ReplaceSingleDrawEffect replace
-                && replace.kind() == DrawReplacementKind.FASTING);
-    }
-
-    public void handleSingleDrawReplacementChoice(GameData gameData, Player player, boolean accepted,
-                                                   PendingMayAbility ability,
-                                                   ReplaceSingleDrawEffect effect) {
-        UUID drawingPlayerId = effect.playerId();
-        String playerName = gameData.playerIdToName.get(drawingPlayerId);
-
-        if (!accepted) {
-            if (effect.kind() == DrawReplacementKind.FASTING && hasPendingFastingDrawSkipOffer(gameData)) {
-                gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " declines to use " , ability.sourceCard(), "."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                return;
-            }
-            if (effect.kind() == DrawReplacementKind.FASTING) {
-                drawService.resolveDrawCard(gameData, drawingPlayerId);
-            } else {
-                drawService.continueDrawAfterDecliningReplacement(
-                        gameData, drawingPlayerId, ability.sourceCard().getId());
-            }
-            if (effect.kind() == DrawReplacementKind.FASTING) {
+    /** Fasting's "you may skip that step instead. If you do, you gain 2 life"; the last one declined, the step begins. */
+    public void handleSkipDrawStepChoice(GameData gameData, Player player, boolean accepted,
+                                         PendingMayAbility ability, OfferSkipDrawStepEffect offer) {
+        if (accepted) {
+            gameData.pendingMayAbilities.removeIf(MayMiscHandlerService::offersSkippingDrawStep);
+            gameData.drawStepSkippedThisStep = true;
+            lifeSupport.applyGainLife(gameData, offer.playerId(), 2, ability.sourceCard().getName());
+            gameLogService.append(gameData, GameLog.textCardText(gameData.playerIdToName.get(offer.playerId())
+                    + " skips their draw step with ", ability.sourceCard(), " and gains 2 life."));
+        } else {
+            gameLogService.append(gameData, GameLog.textCardText(
+                    player.getUsername() + " declines to use ", ability.sourceCard(), "."));
+            if (gameData.pendingMayAbilities.stream().noneMatch(MayMiscHandlerService::offersSkippingDrawStep)) {
+                drawService.resolveDrawCard(gameData, offer.playerId());
                 stepTriggerService.handleDrawStepTriggers(gameData);
             }
-            gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " declines to use " , ability.sourceCard(), "."));
-
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
         }
+        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+    }
 
-        if (effect.kind() == DrawReplacementKind.FASTING) {
-            gameData.pendingMayAbilities.removeIf(this::isFastingDrawSkipOffer);
-            gameData.drawStepSkippedThisStep = true;
-            lifeSupport.applyGainLife(gameData, drawingPlayerId, 2, ability.sourceCard().getName());
-            gameLogService.append(gameData, GameLog.textCardText(playerName + " skips their draw step with ",
-                    ability.sourceCard(), " and gains 2 life."));
-            log.info("Game {} - {} skips draw step with {} and gains 2 life",
-                    gameData.id, playerName, ability.sourceCard().getName());
-
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        if (effect.kind() == DrawReplacementKind.STUDY_COUNTER) {
-            Permanent source = ability.sourcePermanentId() == null
-                    ? null
-                    : gameQueryService.findPermanentById(gameData, ability.sourcePermanentId());
-            if (source != null) {
-                simultaneousCounterSupport.putOn(gameData, gameData.pendingEffectResolutionEntry, source,
-                        CounterType.STUDY, 1, drawingPlayerId);
-                gameLogService.append(gameData, GameLog.textCardText(
-                        player.getUsername() + " replaces the draw with ", ability.sourceCard(), "."));
-                log.info("Game {} - {} replaces a draw with a study counter on {}",
-                        gameData.id, player.getUsername(), ability.sourceCard().getName());
-            }
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        throw new IllegalStateException("Unsupported draw replacement kind: " + effect.kind());
+    private static boolean offersSkippingDrawStep(PendingMayAbility pending) {
+        return pending.effects().stream().anyMatch(OfferSkipDrawStepEffect.class::isInstance);
     }
 
     public void handleSurveilMayGraveyardChoice(GameData gameData, Player player, boolean accepted) {

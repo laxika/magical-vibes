@@ -149,7 +149,8 @@ class InputCompletionServiceTest {
     void resumesPendingDrawsBeforeTriggerChoicesAndPriority() {
         DrawService drawService = mock(DrawService.class);
         ReflectionTestUtils.setField(service, "drawService", drawService);
-        gameData.pendingCardDraws.add(com.github.laxika.magicalvibes.model.PendingCardDraw.single(playerId));
+        gameData.pendingCardDraws.add(new com.github.laxika.magicalvibes.model.PendingCardDraw.OneDraw(
+                com.github.laxika.magicalvibes.model.replacement.DrawEvent.of(playerId, java.util.Set.of())));
         doAnswer(invocation -> {
             gameData.pendingCardDraws.clear();
             return null;
@@ -174,7 +175,8 @@ class InputCompletionServiceTest {
                 "Words of Wind's draw replacement", new java.util.ArrayList<>());
         replacement.setDrawReplacement(true);
         gameData.pendingEffectResolutionEntry = replacement;
-        gameData.pendingCardDraws.add(com.github.laxika.magicalvibes.model.PendingCardDraw.single(playerId));
+        gameData.pendingCardDraws.add(new com.github.laxika.magicalvibes.model.PendingCardDraw.OneDraw(
+                com.github.laxika.magicalvibes.model.replacement.DrawEvent.of(playerId, java.util.Set.of())));
         List<String> happened = new java.util.ArrayList<>();
         doAnswer(invocation -> {
             if (!DrawService.drawReplacementResolutionPending(gameData)) {

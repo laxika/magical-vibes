@@ -5,9 +5,10 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
-import com.github.laxika.magicalvibes.model.effect.StudyCounterDrawReplacementEffect;
 
 import java.util.List;
 
@@ -15,7 +16,7 @@ import java.util.List;
 public class PursuitOfKnowledge extends Card {
 
     public PursuitOfKnowledge() {
-        addStaticEffect(new StudyCounterDrawReplacementEffect());
+        addStaticEffect(DrawReplacementEffect.mayInstead(PutCountersEffect.onSelf(CounterType.STUDY)));
         addActivatedAbility(new ActivatedAbility(
                 false,
                 null,

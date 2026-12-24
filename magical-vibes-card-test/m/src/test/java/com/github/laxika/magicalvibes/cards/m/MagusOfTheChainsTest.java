@@ -135,10 +135,10 @@ class MagusOfTheChainsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(milled, remaining));
 
         drawOutsideDrawStep(player1);
-        harness.handleListChoice(player1, "Magus of the Chains");
+        harness.handleListChoice(player1, "Magus of the Chains (1)");
         harness.handleCardChosen(player1, 0);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
-        harness.handleListChoice(player1, "Magus of the Chains");
+        harness.handleListChoice(player1, "Magus of the Chains (1)");
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

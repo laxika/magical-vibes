@@ -23,13 +23,12 @@ import com.github.laxika.magicalvibes.service.target.TargetSource;
 import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.model.effect.VentureIntoDungeonEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.MaySkipDrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.FastingEffect;
 import com.github.laxika.magicalvibes.model.effect.ResolveRadCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ReplaceSingleDrawEffect;
+import com.github.laxika.magicalvibes.model.effect.OfferSkipDrawStepEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipDrawStepEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.model.DrawReplacementKind;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -362,13 +361,14 @@ public class StepTriggerService {
             return;
         }
 
-        List<DrawStepReplacementSource> replacements = findMaySkipDrawStepDrawSources(gameData, activePlayerId);
-        if (!replacements.isEmpty()) {
-            for (DrawStepReplacementSource replacement : replacements) {
+        // Each one is a separate replacement effect the player may decline in turn (CR 616.1).
+        var skipOffers = gameQueryService.activeStaticEffects(gameData, activePlayerId, FastingEffect.class);
+        if (!skipOffers.isEmpty()) {
+            for (var fasting : skipOffers) {
                 gameData.pendingMayAbilities.add(new PendingMayAbility(
-                        replacement.card(),
+                        fasting.source().getCard(),
                         activePlayerId,
-                        List.of(new ReplaceSingleDrawEffect(activePlayerId, replacement.kind())),
+                        List.of(new OfferSkipDrawStepEffect(activePlayerId)),
                         GameText.plain("Skip your draw step and gain 2 life?")
                 ));
             }
@@ -416,29 +416,6 @@ public class StepTriggerService {
                 }
             }
         }
-    }
-
-    /**
-     * Every permanent offering the same kind of draw-step skip, in battlefield order. Each one is a separate
-     * replacement effect the player may decline in turn (CR 616.1), so each gets its own offer.
-     */
-    private List<DrawStepReplacementSource> findMaySkipDrawStepDrawSources(GameData gameData, UUID playerId) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return List.of();
-        List<DrawStepReplacementSource> sources = new ArrayList<>();
-        for (Permanent perm : battlefield) {
-            for (CardEffect effect : perm.getCard().getStaticEffects()) {
-                if (effect instanceof MaySkipDrawReplacementEffect replacement && replacement.drawStepOnly()) {
-                    sources.add(new DrawStepReplacementSource(perm.getCard(), replacement.replacementKind()));
-                }
-            }
-        }
-        if (sources.isEmpty()) return List.of();
-        DrawReplacementKind kind = sources.getFirst().kind();
-        return sources.stream().filter(source -> source.kind() == kind).toList();
-    }
-
-    private record DrawStepReplacementSource(Card card, DrawReplacementKind kind) {
     }
 
     /** Whether a static ability makes {@code playerId} skip their draw step ("skip your draw step"). */

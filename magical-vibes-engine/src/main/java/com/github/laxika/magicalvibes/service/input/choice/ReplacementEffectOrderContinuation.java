@@ -8,6 +8,9 @@ import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
+import com.github.laxika.magicalvibes.model.replacement.DrawEvent;
+import com.github.laxika.magicalvibes.model.replacement.DrawInstructionEvent;
+import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
 import com.github.laxika.magicalvibes.model.replacement.LifeGainEvent;
 import com.github.laxika.magicalvibes.model.replacement.MillEvent;
@@ -30,7 +33,7 @@ import java.util.UUID;
 
 /**
  * The affected player or controller picks which of several replacement and prevention effects applies next to an
- * event (CR 616.1). Damage continues in {@link DamageSupport}; any other event goes on through
+ * event (CR 616.1). Damage continues in {@link DamageSupport} and a draw in {@link DrawService}; any other event goes on through
  * {@link ReplacementOrderService} and, once every effect is ordered, actually happens ({@link #finishEvent}).
  */
 @Component
@@ -48,6 +51,7 @@ public class ReplacementEffectOrderContinuation
     private final TokenCopySupport tokenCopySupport;
     private final PermanentControlSupport permanentControlSupport;
     private final ManaChoiceSupport manaChoiceSupport;
+    private final DrawService drawService;
 
     @Override
     public Set<Class<? extends ChoiceContext.ReplacementEffectOrder>> contextTypes() {
@@ -65,6 +69,10 @@ public class ReplacementEffectOrderContinuation
         if (order.event() instanceof DamageEvent damage) {
             damageSupport.answerReplacementOrder(gameData, order, answer.key());
             return damage.combat() ? Epilogue.MAY_THEN_AUTO_PASS : Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        }
+        if (order.event() instanceof DrawEvent || order.event() instanceof DrawInstructionEvent) {
+            drawService.answerReplacementOrder(gameData, order, answer.key());
+            return Epilogue.MAY_THEN_AUTO_PASS;
         }
         if (replacementOrderService.answer(gameData, order, answer.key())
                 instanceof ReplacementOrderService.Outcome.Completed<?> completed) {
@@ -107,6 +115,8 @@ public class ReplacementEffectOrderContinuation
                 yield Epilogue.SBA_MAY_THEN_AUTO_PASS;
             }
             case DamageEvent damage -> throw new IllegalStateException("Damage finishes in DamageSupport");
+            case DrawEvent draw -> throw new IllegalStateException("A draw goes on in DrawService");
+            case DrawInstructionEvent draws -> throw new IllegalStateException("A draw goes on in DrawService");
             case ZoneMoveEvent move -> throw new IllegalStateException("A zone move is asked about by its outcomes");
         };
     }

@@ -176,8 +176,7 @@ class NotionThiefTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         harness.assertInHand(player1, "Island");
-        assertThat(gd.unreplacedDrawnCards).doesNotContainKey(island.getId());
-        assertThat(gd.drawEventDepth).isZero();
+        assertThat(gd.replacementsAppliedToDraw.get(island.getId())).hasSize(1);
     }
 
     @Test

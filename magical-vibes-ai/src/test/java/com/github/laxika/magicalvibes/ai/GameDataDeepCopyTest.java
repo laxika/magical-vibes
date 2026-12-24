@@ -312,33 +312,6 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    @DisplayName("Deep copy keeps the Notion Thieves already applied to the draw being resolved, independently")
-    void deepCopyKeepsAppliedExtraDrawRedirects() {
-        UUID thiefCardId = UUID.randomUUID();
-        gd.extraDrawRedirectsAppliedToCurrentDraw.add(thiefCardId);
-
-        GameData copy = gd.simulationCopy();
-        copy.extraDrawRedirectsAppliedToCurrentDraw.clear();
-
-        assertThat(gd.extraDrawRedirectsAppliedToCurrentDraw).containsExactly(thiefCardId);
-        assertThat(gd.simulationCopy().extraDrawRedirectsAppliedToCurrentDraw).containsExactly(thiefCardId);
-    }
-
-    @Test
-    @DisplayName("Deep copy keeps the Notion Thieves applied to a draw paused for an optional replacement, independently")
-    void deepCopyKeepsPausedDrawAppliedExtraDrawRedirects() {
-        UUID thiefCardId = UUID.randomUUID();
-        gd.pendingDrawExtraRedirectsApplied.put(player1.getId(), java.util.Set.of(thiefCardId));
-
-        GameData copy = gd.simulationCopy();
-        copy.pendingDrawExtraRedirectsApplied.clear();
-
-        assertThat(gd.pendingDrawExtraRedirectsApplied).containsEntry(player1.getId(), java.util.Set.of(thiefCardId));
-        assertThat(gd.simulationCopy().pendingDrawExtraRedirectsApplied)
-                .containsEntry(player1.getId(), java.util.Set.of(thiefCardId));
-    }
-
-    @Test
     @DisplayName("Deep copy keeps the graveyard permissions sharing an exile play quota, independently")
     void deepCopyKeepsSharedGraveyardPermissionsIndependent() {
         UUID groupId = UUID.randomUUID();
@@ -2540,16 +2513,16 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    @DisplayName("Deep copy keeps the cards drawn without a replacement in an independent map")
-    void deepCopyKeepsUnreplacedDrawnCardsIndependent() {
+    @DisplayName("Deep copy keeps the replacements applied to the draws made in an independent map")
+    void deepCopyKeepsReplacementsAppliedToDrawsIndependent() {
         UUID cardId = UUID.randomUUID();
-        gd.unreplacedDrawnCards.put(cardId, java.util.Set.of());
+        gd.replacementsAppliedToDraw.put(cardId, java.util.Set.of());
 
         GameData copy = gd.simulationCopy();
-        copy.unreplacedDrawnCards.clear();
+        copy.replacementsAppliedToDraw.clear();
 
-        assertThat(gd.unreplacedDrawnCards).containsOnlyKeys(cardId);
-        assertThat(gd.simulationCopy().unreplacedDrawnCards).containsOnlyKeys(cardId);
+        assertThat(gd.replacementsAppliedToDraw).containsOnlyKeys(cardId);
+        assertThat(gd.simulationCopy().replacementsAppliedToDraw).containsOnlyKeys(cardId);
     }
 
     @Test

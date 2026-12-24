@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
+import com.github.laxika.magicalvibes.model.replacement.DrawEvent;
+import com.github.laxika.magicalvibes.model.replacement.DrawInstructionEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementEvent;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
@@ -186,6 +188,11 @@ public class ReplacementOrderService {
         return true;
     }
 
+    /** The effects that would modify {@code event} as it stands now. Changes nothing. */
+    public <E extends ReplacementEvent> List<ReplacementOption> options(GameData gameData, E event) {
+        return applicable(gameData, event).stream().map(Candidate::option).toList();
+    }
+
     private <E extends ReplacementEvent> List<Candidate<E>> applicable(GameData gameData, E event) {
         return gameQueryService.withQueryScope(gameData, () -> collectApplicable(gameData, event));
     }
@@ -255,7 +262,10 @@ public class ReplacementOrderService {
         List<ReplacementOption> options = candidates.stream().map(Candidate::option).toList();
         boolean division = isDivision(candidates);
         List<ReplacementOptionPreview> previews = new ArrayList<>();
-        for (Candidate<E> candidate : candidates) {
+        // What a draw becomes can't be told by an amount.
+        List<Candidate<E>> previewed = event instanceof DrawEvent || event instanceof DrawInstructionEvent
+                ? List.of() : candidates;
+        for (Candidate<E> candidate : previewed) {
             if (division) {
                 // However it is divided, the same amount is prevented.
                 int left = event.amount() - ((DamageEvent) event).undivided().amount();

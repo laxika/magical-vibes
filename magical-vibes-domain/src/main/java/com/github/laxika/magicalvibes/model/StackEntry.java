@@ -336,11 +336,11 @@ public class StackEntry {
      */
     @Setter private boolean drawReplacement;
     /**
-     * Of a draw replacement's payload ({@link #drawReplacement}): the cards whose replacement effects already applied to
-     * the draw it replaced, or were declined for it, its own included. A draw the payload makes is a draw of the modified
+     * Of a draw replacement's payload ({@link #drawReplacement}): the keys of the replacement effects that already applied
+     * to the draw it replaced, or were declined for it, its own included. A draw the payload makes is a draw of the modified
      * event, which none of them applies to again (CR 614.5).
      */
-    @Setter private Set<UUID> drawReplacementsApplied = Set.of();
+    @Setter private Set<String> drawReplacementsApplied = Set.of();
     /**
      * Whether this entry resolves a mana ability through steps (a choice or a reveal a later effect of the ability
      * reads): it uses no stack and resolves at once (CR 605.3b), even while a spell is cast or a resolution waits for a

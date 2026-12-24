@@ -901,16 +901,6 @@ public class GameData {
      * and whole instructions that began while the choice was open.
      */
     public final Deque<PendingCardDraw> pendingCardDraws = new ArrayDeque<>();
-    /** Optional replacement sources declined for the draw currently being resolved. */
-    public final Map<UUID, Set<UUID>> declinedDrawReplacementSources = new ConcurrentHashMap<>();
-    /** Preserves the turn-based draw exemption while an optional replacement is answered. */
-    public final Map<UUID, Boolean> pendingDrawFirstDrawStepFlags = new ConcurrentHashMap<>();
-    /**
-     * The opponent extra-draw replacements (Notion Thief) already applied to the draw currently being resolved by each
-     * player they made draw, kept while an optional replacement of that draw is answered (CR 614.5).
-     */
-    public final Map<UUID, Set<UUID>> pendingDrawExtraRedirectsApplied = new ConcurrentHashMap<>();
-
     public PendingInteraction.DiscardChoice pendingDiscardToLibraryChoice;
     public int pendingDiscardToLibraryCardIndex = -1;
     public Boolean pendingDiscardToLibraryDecision;
@@ -1157,20 +1147,6 @@ public class GameData {
      * null} when none is.
      */
     public PendingActivation pendingActivation;
-    /** Players whose draw redirect (Plagiarize) has already been applied to the draw being resolved (CR 614.5). */
-    public final Set<UUID> drawRedirectsAppliedToCurrentDraw = ConcurrentHashMap.newKeySet();
-    /**
-     * Cards whose opponent extra-draw replacement (Notion Thief) has already been applied to the draw being resolved,
-     * while the player it made draw goes through their own draw replacements (CR 614.5, 616.1f).
-     */
-    public final Set<UUID> extraDrawRedirectsAppliedToCurrentDraw = ConcurrentHashMap.newKeySet();
-    /**
-     * The sources whose replacement effects already applied to the event each player's current draw is part of, which
-     * they don't apply to again (CR 614.5): it is a draw a replacement made (Thought Reflection's "draw two cards
-     * instead", Chains of Mephistopheles' "they draw a card"). A replacement whose effects resolve as a payload, or that
-     * is offered first, is recorded by its card's id, any other by its permanent's.
-     */
-    public final Map<UUID, Set<UUID>> drawReplacementsAppliedToCurrentDraw = new ConcurrentHashMap<>();
     /** Player IDs that have already taken their first draw of their own draw step this turn. Used by
      *  Notion Thief-style replacements that exempt "the first card they draw in each of their draw
      *  steps". Cleared at end-of-turn cleanup. */
@@ -2625,22 +2601,14 @@ public class GameData {
     public final Map<UUID, Integer> cardsDrawnLastTurn = new ConcurrentHashMap<>();
 
     /**
-     * The cards whose latest draw was the draw an instruction asked for, with no replacement effect applied to it: a
+     * The replacement effects that had already applied to the event each card's latest draw was part of, by card id. A
      * replaced draw never happens (CR 614.6), so a card drawn by its modified event is not "that card" of the
-     * instruction (Pact Weapon's ruling), though it was drawn (CR 121.6c). Each card is keyed to the replacements that
-     * had already applied to the event its instruction is part of: none for an instruction of a spell or ability, the
-     * payload's own for an instruction of a draw replacement's payload (its draws are draws of that modified event,
-     * {@code StackEntry.drawReplacementsApplied}), so a card is "that card" only of the instruction that drew it.
-     * Written by {@code DrawService}; cleared each turn.
+     * instruction (Pact Weapon's ruling), though it was drawn (CR 121.6c): a card is "that card" only of an instruction
+     * whose own event the same effects had applied to, none for a spell's or ability's, {@code
+     * StackEntry.drawReplacementsApplied} for a draw replacement's payload. Written by {@code DrawService}; cleared each
+     * turn.
      */
-    public final Map<UUID, Set<UUID>> unreplacedDrawnCards = new ConcurrentHashMap<>();
-
-    /**
-     * How many draws are being performed one inside another right now: 1 while a draw an instruction asked for is
-     * performed, more while a draw a replacement effect made instead of it is (CR 614.6); 0 between draws. Written
-     * by {@code DrawService}.
-     */
-    public int drawEventDepth;
+    public final Map<UUID, Set<String>> replacementsAppliedToDraw = new ConcurrentHashMap<>();
 
     /** Whether life payments are currently being summed into {@link #activationLifePaid}: set when an
      *  activated ability's activation begins and cleared once its activation triggers are collected. */
@@ -7518,7 +7486,7 @@ public class GameData {
         activatedAbilityUsesThisTurn.clear();
         zoneObjectAbilityUsesThisTurn.clear();
         playersWhoUsedMaxSpeedFreeUnearthThisTurn.clear();
-        unreplacedDrawnCards.clear();
+        replacementsAppliedToDraw.clear();
         playersAttackedThisCombat.clear();
         untappedLandsAtTurnStart.clear();
         freeCastPermanentUsedThisTurn.clear();

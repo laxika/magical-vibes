@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -461,18 +462,30 @@ class OrderPickCoinAndCounterContinuationsTest {
         private DamageSupport damageSupport;
         private ReplacementOrderService replacementOrderService;
         private LifeSupport lifeSupport;
+        private DrawService drawService;
         private ReplacementEffectOrderContinuation continuation;
 
         @BeforeEach
         void setUp() {
             damageSupport = mock(DamageSupport.class);
+            drawService = mock(DrawService.class);
             replacementOrderService = mock(ReplacementOrderService.class);
             lifeSupport = mock(LifeSupport.class);
             continuation = new ReplacementEffectOrderContinuation(damageSupport, replacementOrderService,
                     mock(LandManaReplacementService.class), mock(ChosenManaContinuation.class),
                     mock(ManaColorChoiceContinuation.class), lifeSupport, mock(GraveyardService.class),
                     mock(TokenCopySupport.class), mock(PermanentControlSupport.class),
-                    mock(ManaChoiceSupport.class));
+                    mock(ManaChoiceSupport.class), drawService);
+        }
+
+        @Test
+        @DisplayName("A draw goes on in the draw service")
+        void drawGoesOnInTheDrawService() {
+            var order = orderOf(com.github.laxika.magicalvibes.model.replacement.DrawEvent.of(alice.getId(), Set.of()));
+
+            assertThat(continuation.apply(gameData, alice, order, answer(order, List.of("k"), "k")))
+                    .isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
+            verify(drawService).answerReplacementOrder(gameData, order, "k");
         }
 
         private ChoiceContext.ReplacementEffectOrder orderOf(com.github.laxika.magicalvibes.model.replacement.ReplacementEvent event) {

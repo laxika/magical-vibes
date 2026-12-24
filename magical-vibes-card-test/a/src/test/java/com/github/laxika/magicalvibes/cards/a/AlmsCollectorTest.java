@@ -336,8 +336,7 @@ class AlmsCollectorTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
-        assertThat(gd.unreplacedDrawnCards).isEmpty();
-        assertThat(gd.drawEventDepth).isZero();
+        assertThat(gd.replacementsAppliedToDraw.values()).hasSize(2).noneMatch(java.util.Set::isEmpty);
     }
 
     @Test

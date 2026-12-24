@@ -37,7 +37,7 @@ public class DrawFromLibraryPositionChoiceInteractionHandler
     public void handleAnswer(GameData gameData, Player player,
                              PendingInteraction.DrawFromLibraryPositionChoice interaction,
                              InteractionAnswer answer) {
-        if (!player.getId().equals(interaction.playerId())) {
+        if (!player.getId().equals(interaction.decidingPlayerId())) {
             throw new IllegalStateException("Not your turn to choose");
         }
 
@@ -51,8 +51,8 @@ public class DrawFromLibraryPositionChoiceInteractionHandler
         }
 
         gameData.interaction.clearAwaitingInput();
-        drawServiceProvider.getObject().resolveDrawCardFromLibraryPosition(
-                gameData, player.getId(), position);
+        drawServiceProvider.getObject().drawFromLibraryPosition(
+                gameData, interaction.draw(), position);
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 }

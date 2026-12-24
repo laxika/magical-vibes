@@ -328,7 +328,7 @@ class SharedFateTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
 
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        assertThat(choice.options()).containsExactly("Shared Fate", "Shared Fate (2)");
+        assertThat(choice.options()).containsExactly("Shared Fate (1)", "Shared Fate (2)");
         harness.handleListChoice(player1, "Shared Fate (2)");
 
         assertThat(gd.findExiledCard(setup.exiledCard().getId()).sourcePermanentId()).isEqualTo(second.getId());

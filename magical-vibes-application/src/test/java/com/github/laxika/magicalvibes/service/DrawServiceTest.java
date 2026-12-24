@@ -1,92 +1,91 @@
 package com.github.laxika.magicalvibes.service;
 
-import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
-import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
-import com.github.laxika.magicalvibes.testutil.TestStackDoor;
-
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
-
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtMost;
-import com.github.laxika.magicalvibes.model.condition.MaxSpeed;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.PendingCardDraw;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleDrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawFromBottomOfLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.DrawRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsChooseOneToHandDrawReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.WinGameOnEmptyLibraryDrawEffect;
-import com.github.laxika.magicalvibes.model.effect.OpponentsCanDrawOnlyOneCardEachTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.FirstNonDrawStepDrawFourReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.SkipDrawsEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsChooseOneToHandDrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.OfferedDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentDrawTwoOrMoreReplacedEffect;
+import com.github.laxika.magicalvibes.model.effect.OpponentsCanDrawOnlyOneCardEachTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.QuantumRiddlerDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectDrawsEffect;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.DredgeSupport;
-import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
-import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
-import com.github.laxika.magicalvibes.model.EffectRegistration;
-import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.SkipDrawsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.WinGameOnEmptyLibraryDrawEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
-import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
-import org.mockito.ArgumentCaptor;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import com.github.laxika.magicalvibes.model.replacement.DrawEvent;
+import com.github.laxika.magicalvibes.model.replacement.DrawInstructionEvent;
+import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.DredgeSupport;
+import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
+import com.github.laxika.magicalvibes.service.effect.replacement.draw.DrawReplacementSources;
+import com.github.laxika.magicalvibes.service.effect.replacement.draw.PayloadDrawReplacements;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
+import com.github.laxika.magicalvibes.service.replacement.ReplacementCandidateSource;
+import com.github.laxika.magicalvibes.service.replacement.ReplacementOrderService;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.eq;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 class DrawServiceTest {
 
     @Test
+    @DisplayName("The loss for a draw from an empty library waits until the resolution finishes")
     void emptyLibraryLossWaitsUntilResolutionFinishes() {
         gd.playerDecks.put(player1Id, new ArrayList<>());
         gd.deferPlayerLossCheck = true;
 
-        sut.performDrawCard(gd, player1Id);
+        sut.resolveDrawCard(gd, player1Id);
 
         assertThat(gd.playersAttemptedDrawFromEmptyLibrary).contains(player1Id);
         verify(gameOutcomeService, never()).resolveLoss(any(), any(), any());
@@ -94,14 +93,11 @@ class DrawServiceTest {
     }
 
     @Test
+    @DisplayName("Drawing from the bottom takes the bottom card of the controller's library")
     void drawFromBottomReplacementUsesTheControllerBottomOfLibrary() {
         Card lantern = createCard("Lantern of Undersight", CardType.ARTIFACT);
         DrawFromBottomOfLibraryEffect fromBottom = new DrawFromBottomOfLibraryEffect();
-        lantern.addStaticEffect(fromBottom);
-        Permanent lanternPermanent = new Permanent(lantern);
-        gd.playerBattlefields.get(player1Id).add(lanternPermanent);
-        lenient().when(gameQueryService.activeStaticEffects(gd, player1Id, DrawFromBottomOfLibraryEffect.class)).thenReturn(
-                List.of(new GameQueryService.ActiveStaticEffect<>(fromBottom, lanternPermanent, player1Id)));
+        activate(lantern, player1Id, fromBottom);
         Card top = createCard("Top", CardType.CREATURE);
         Card bottom = createCard("Bottom", CardType.CREATURE);
         gd.playerDecks.put(player1Id, new ArrayList<>(List.of(top, bottom)));
@@ -115,16 +111,57 @@ class DrawServiceTest {
 
     /** Puts a permanent with the static draw replacement {@code replacement} under {@code controllerId}'s control. */
     private Permanent addReplacement(String name, UUID controllerId, DrawReplacementEffect replacement) {
-        Card card = createCard(name, CardType.ENCHANTMENT);
-        card.addStaticEffect(replacement);
-        Permanent permanent = new Permanent(card);
+        return activate(createCard(name, CardType.ENCHANTMENT), controllerId, replacement);
+    }
+
+    /** Puts {@code card} with the active static ability {@code effect} under {@code controllerId}'s control. */
+    private Permanent activate(Card card, UUID controllerId, CardEffect effect) {
+        card.addStaticEffect(effect);
+        return activate(new Permanent(card), controllerId, effect);
+    }
+
+    private Permanent activate(Permanent permanent, UUID controllerId, CardEffect effect) {
         gd.playerBattlefields.get(controllerId).add(permanent);
-        List<GameQueryService.ActiveStaticEffect<DrawReplacementEffect>> active = new ArrayList<>(
-                gameQueryService.activeStaticEffects(gd, DrawReplacementEffect.class));
-        active.add(new GameQueryService.ActiveStaticEffect<>(replacement, permanent, controllerId));
-        lenient().when(gameQueryService.activeStaticEffects(gd, DrawReplacementEffect.class)).thenReturn(active);
+        active.add(new GameQueryService.ActiveStaticEffect<>(effect, permanent, controllerId));
         lenient().when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(controllerId);
+        lenient().when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent);
         return permanent;
+    }
+
+    private static PendingCardDraw instruction(UUID playerId, int amount) {
+        return new PendingCardDraw.Instruction(new DrawInstructionEvent(playerId, amount, Set.of()));
+    }
+
+    private static String keyOf(Permanent source) {
+        return "Draw:" + source.getId();
+    }
+
+    /** The drawing player accepts the optional replacement offered for their draw. */
+    private void acceptOffer() {
+        PendingMayAbility offer = gd.pendingMayAbilities.removeFirst();
+        payloads.applyOffered(gd, offer, (OfferedDrawReplacementEffect) offer.effects().getFirst());
+    }
+
+    private void declineOffer() {
+        var offered = (OfferedDrawReplacementEffect) gd.pendingMayAbilities.removeFirst().effects().getFirst();
+        sut.draw(gd, offered.draw().declining(offered.key()));
+    }
+
+    /** The one choice among replacements asked so far. */
+    private PendingInteraction.ColorChoice askedChoice() {
+        ArgumentCaptor<PendingInteraction> asked = ArgumentCaptor.forClass(PendingInteraction.class);
+        verify(interactionHandlerRegistry).begin(eq(gd), asked.capture());
+        return (PendingInteraction.ColorChoice) asked.getValue();
+    }
+
+    private List<String> chosenOptions() {
+        return askedChoice().options();
+    }
+
+    private void choose(String label) {
+        PendingInteraction.ColorChoice asked = askedChoice();
+        var order = (ChoiceContext.ReplacementEffectOrder) asked.context();
+        sut.answerReplacementOrder(gd, order, order.options().get(asked.options().indexOf(label)).key());
     }
 
     @Test
@@ -140,8 +177,8 @@ class DrawServiceTest {
         sut.resolveDrawCards(gd, player2Id, 2);
 
         assertThat(gd.pendingMayAbilities).hasSize(1);
-        assertThat(gd.pendingCardDraws).containsExactly(PendingCardDraw.single(player1Id),
-                PendingCardDraw.instruction(player2Id, 2));
+        assertThat(gd.pendingCardDraws).containsExactly(new PendingCardDraw.OneDraw(DrawEvent.of(player1Id, Set.of())),
+                instruction(player2Id, 2));
     }
 
     @Test
@@ -151,7 +188,7 @@ class DrawServiceTest {
         Card second = createCard("Second", CardType.CREATURE);
         gd.playerDecks.put(player2Id, new ArrayList<>(List.of(first, second)));
         gd.playerHands.put(player2Id, new ArrayList<>());
-        gd.pendingCardDraws.add(PendingCardDraw.instruction(player2Id, 2));
+        gd.pendingCardDraws.add(instruction(player2Id, 2));
 
         sut.resumePendingCardDraws(gd);
 
@@ -172,14 +209,12 @@ class DrawServiceTest {
 
         assertThat(gd.pendingMayAbilities).hasSize(1);
         assertThat(gd.playerHands.get(player1Id)).isEmpty();
-        gd.pendingMayAbilities.clear();
-        sut.resolveDrawCardWithoutStaticReplacementCheck(gd, player1Id);
+        declineOffer();
         sut.resumePendingCardDraws(gd);
 
         assertThat(gd.playerHands.get(player1Id)).containsExactly(first);
         assertThat(gd.pendingMayAbilities).hasSize(1);
-        gd.pendingMayAbilities.clear();
-        sut.resolveDrawCardWithoutStaticReplacementCheck(gd, player1Id);
+        declineOffer();
         sut.resumePendingCardDraws(gd);
 
         assertThat(gd.playerHands.get(player1Id)).containsExactly(first, second);
@@ -187,13 +222,13 @@ class DrawServiceTest {
     }
 
     @Test
+    @DisplayName("Alms Collector turns an opponent's two-card draw into one card for each player")
     void opponentMultiCardDrawIsReplacedWithOneCardForEachPlayer() {
         // The replacement's source is found on the battlefield of each opponent in the game.
         gd.playerIds.add(player1Id);
         gd.playerIds.add(player2Id);
         Card almsCollector = createCard("Alms Collector", CardType.CREATURE);
-        almsCollector.addStaticEffect(new OpponentDrawTwoOrMoreReplacedEffect());
-        gd.playerBattlefields.get(player1Id).add(new Permanent(almsCollector));
+        activate(almsCollector, player1Id, new OpponentDrawTwoOrMoreReplacedEffect());
         gd.playerHands.put(player1Id, new ArrayList<>());
         gd.playerHands.put(player2Id, new ArrayList<>());
         Card player1Card = createCard("Player 1 card", CardType.CREATURE);
@@ -219,82 +254,51 @@ class DrawServiceTest {
     private GameOutcomeService gameOutcomeService;
 
     @Mock
-    private TriggeredAbilityQueueService triggeredAbilityQueueService;
-
-    @Mock
     private InteractionHandlerRegistry interactionHandlerRegistry;
-
-    @Mock
-    private ConditionEvaluationService conditionEvaluationService;
 
     @Mock
     private DredgeSupport dredgeSupport;
 
     @Mock
-    private GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
-
-
-    @Mock
     private PredicateEvaluationService predicateEvaluationService;
 
     @Mock
-    private TriggeredAbilityStackService triggeredAbilityStackService;
+    private EffectResolutionService effectResolutionService;
 
-    @InjectMocks
+    @Mock
+    private LibrarySearchSupport librarySearchSupport;
+
     private DrawService sut;
+    private PayloadDrawReplacements payloads;
 
-    /** The requests the draw collectors handed to the stack door, in order. */
-    private final List<TriggeredAbilityRequest> doorRequests = new ArrayList<>();
+    /** Every active static ability. */
+    private final List<GameQueryService.ActiveStaticEffect<?>> active = new ArrayList<>();
 
     private GameData gd;
     private UUID player1Id;
     private UUID player2Id;
 
     @BeforeEach
-    void setUp() throws ReflectiveOperationException {
+    void setUp() {
         // A query scope runs its queries; these tests have no layered pass to share.
         lenient().when(gameQueryService.withQueryScope(any(GameData.class), any()))
                 .thenAnswer(invocation -> ((java.util.function.Supplier<?>) invocation.getArgument(1)).get());
-        // The draw collectors judge each ability's event condition through the service.
-        lenient().when(conditionEvaluationService.triggerConditionsMet(any(), any(TriggerOptions.class), any()))
-                .thenAnswer(invocation -> {
-                    TriggerOptions options = invocation.getArgument(1);
-                    return options.interveningIf() == null && options.eventCondition() == null;
-                });
-        lenient().when(conditionEvaluationService.triggerConditionsMet(any(), any(com.github.laxika.magicalvibes.model.TriggeredAbility.class), any()))
-                .thenAnswer(invocation -> {
-                    TriggerOptions options = invocation.<com.github.laxika.magicalvibes.model.TriggeredAbility>getArgument(1).options();
-                    return options.interveningIf() == null && options.eventCondition() == null;
-                });
-        lenient().when(conditionEvaluationService.eventConditionMet(any(), any(TriggerOptions.class), any()))
-                .thenAnswer(invocation -> ((TriggerOptions) invocation.getArgument(1)).eventCondition() == null);
-        lenient().when(conditionEvaluationService.eventConditionMet(any(), any(com.github.laxika.magicalvibes.model.TriggeredAbility.class), any()))
-                .thenAnswer(invocation -> invocation.<com.github.laxika.magicalvibes.model.TriggeredAbility>getArgument(1).options().eventCondition() == null);
-        // The stack door, as far as these collectors rely on it: it judges and marks the ability's limit and puts one
-        // entry of its effects as written, stamped with the collector's record, on the stack.
-        lenient().when(triggeredAbilityStackService.put(any(), any())).thenAnswer(invocation -> {
-            GameData game = invocation.getArgument(0);
-            TriggeredAbilityRequest request = invocation.getArgument(1);
-            doorRequests.add(request);
-            TriggeredAbility ability = request.ability();
-            UUID limitSource = request.sourcePermanent() != null ? request.sourcePermanentId()
-                    : request.sourceCard().getId();
-            if (TriggeredAbilityStackService.limitReached(game, ability.options().limit(), limitSource,
-                    ability.limitKey())) {
-                return false;
-            }
-            StackEntry entry = TestStackDoor.triggered(request.sourceCard(),
-                    request.controllerId(), request.description(),
-                    new ArrayList<>(ability.effects().stream().map(EffectRegistration::effect).toList()), null,
-                    request.sourcePermanentId());
-            request.record().stamp(entry);
-            game.stack.add(entry);
-            TriggeredAbilityStackService.markLimit(game, ability.options().limit(), limitSource, ability.limitKey());
-            return true;
-        });
-        var doorField = DrawService.class.getDeclaredField("triggeredAbilityStackService");
-        doorField.setAccessible(true);
-        doorField.set(sut, triggeredAbilityStackService);
+        lenient().doAnswer(invocation -> active.stream()
+                        .filter(ability -> invocation.<Class<?>>getArgument(1).isInstance(ability.effect())).toList())
+                .when(gameQueryService).activeStaticEffects(any(GameData.class), any());
+        lenient().doAnswer(invocation -> active.stream()
+                        .filter(ability -> ability.controllerId().equals(invocation.getArgument(1))
+                                && invocation.<Class<?>>getArgument(2).isInstance(ability.effect())).toList())
+                .when(gameQueryService).activeStaticEffects(any(GameData.class), any(UUID.class), any());
+        lenient().when(dredgeSupport.dredgeCards(any(), any())).thenReturn(List.of());
+        payloads = new PayloadDrawReplacements(gameQueryService, predicateEvaluationService, librarySearchSupport,
+                effectResolutionService, gameLogService);
+        List<ReplacementCandidateSource<?>> replacements = new ArrayList<>();
+        sut = new DrawService(gameQueryService, gameLogService, gameOutcomeService, interactionHandlerRegistry,
+                mock(LifeSupport.class), dredgeSupport,
+                new ReplacementOrderService(replacements, interactionHandlerRegistry, gameQueryService));
+        replacements.addAll(DrawReplacementSources.all(gameQueryService, gameLogService, gameOutcomeService,
+                interactionHandlerRegistry, dredgeSupport, sut, payloads));
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");
@@ -305,8 +309,6 @@ class DrawServiceTest {
         gd.playerBattlefields.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerBattlefields.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
     }
-
-    // ===== Helpers =====
 
     // Effects must be added before wrapping in a Permanent — the Permanent constructor
     // freezes the card.
@@ -322,10 +324,7 @@ class DrawServiceTest {
     void committedDrawsCountTowardDrawLimit() {
         Card narsetCard = createCard("Narset", CardType.PLANESWALKER);
         OpponentsCanDrawOnlyOneCardEachTurnEffect limit = new OpponentsCanDrawOnlyOneCardEachTurnEffect();
-        narsetCard.addStaticEffect(limit);
-        Permanent narset = new Permanent(narsetCard);
-        lenient().when(gameQueryService.activeStaticEffects(gd, DrawRestrictionEffect.class)).thenReturn(
-                List.of(new GameQueryService.ActiveStaticEffect<>(limit, narset, player2Id)));
+        activate(narsetCard, player2Id, limit);
 
         assertThat(sut.isDrawPrevented(gd, player1Id)).isFalse();
         assertThat(sut.isDrawPrevented(gd, player1Id, 1)).isTrue();
@@ -363,25 +362,6 @@ class DrawServiceTest {
     }
 
     @Test
-    void conditionalDoubleDrawReplacementOnlyAppliesWhenConditionIsMet() {
-        Card sourceCard = createCard("Vnwxt, Verbose Host", CardType.CREATURE);
-        sourceCard.addStaticEffect(new ConditionalEffect(
-                new MaxSpeed(), new DoubleDrawReplacementEffect()));
-        gd.playerBattlefields.get(player1Id).add(new Permanent(sourceCard));
-
-        Card firstCard = createCard("First card", CardType.CREATURE);
-        Card secondCard = createCard("Second card", CardType.CREATURE);
-        gd.playerDecks.put(player1Id, new ArrayList<>(List.of(firstCard, secondCard)));
-        gd.playerHands.put(player1Id, new ArrayList<>());
-        when(conditionEvaluationService.isMet(eq(gd), any(), any())).thenReturn(true);
-
-        sut.resolveDrawCard(gd, player1Id);
-
-        assertThat(gd.playerHands.get(player1Id)).containsExactly(firstCard, secondCard);
-        assertThat(gd.playerDecks.get(player1Id)).isEmpty();
-    }
-
-    @Test
     @DisplayName("Each of two draw doublers applies to every draw the other made, and never again to its own")
     void drawDoublersMultiply() {
         addStaticPermanent("First doubler", new DoubleDrawReplacementEffect());
@@ -391,14 +371,14 @@ class DrawServiceTest {
         sut.resolveDrawCard(gd, player1Id);
 
         assertThat(gd.playerHands.get(player1Id)).containsExactlyElementsOf(library.subList(0, 4));
-        assertThat(gd.unreplacedDrawnCards).isEmpty();
+        assertThat(gd.replacementsAppliedToDraw.values()).isNotEmpty().noneMatch(Set::isEmpty);
     }
 
     @Test
     @DisplayName("Two token copies of a draw doubler that share one card both apply")
     void doublersSharingACardBothApply() {
         Permanent first = addStaticPermanent("Doubler", new DoubleDrawReplacementEffect());
-        gd.playerBattlefields.get(player1Id).add(new Permanent(first.getCard()));
+        activate(new Permanent(first.getCard()), player1Id, new DoubleDrawReplacementEffect());
         libraryOf(5);
 
         sut.resolveDrawCard(gd, player1Id);
@@ -411,39 +391,27 @@ class DrawServiceTest {
     void collectorAndRiddlerAreChosenBetweenForTheInstruction() {
         gd.playerIds.add(player1Id);
         gd.playerIds.add(player2Id);
-        Permanent riddler = addStaticPermanent("Riddler", new QuantumRiddlerDrawReplacementEffect());
+        addStaticPermanent("Riddler", new QuantumRiddlerDrawReplacementEffect());
         Card collectorCard = createCard("Collector", CardType.CREATURE);
-        collectorCard.addStaticEffect(new OpponentDrawTwoOrMoreReplacedEffect());
-        Permanent collector = new Permanent(collectorCard);
-        gd.playerBattlefields.get(player2Id).add(collector);
+        activate(collectorCard, player2Id, new OpponentDrawTwoOrMoreReplacedEffect());
         libraryOf(5);
         gd.playerDecks.put(player2Id, new ArrayList<>(List.of(createCard("Theirs", CardType.CREATURE))));
         gd.playerHands.put(player2Id, new ArrayList<>());
 
         sut.resolveDrawCards(gd, player1Id, 2);
 
-        ArgumentCaptor<com.github.laxika.magicalvibes.model.PendingInteraction> asked =
-                ArgumentCaptor.forClass(com.github.laxika.magicalvibes.model.PendingInteraction.class);
-        verify(interactionHandlerRegistry).begin(eq(gd), asked.capture());
-        var choice = (com.github.laxika.magicalvibes.model.ChoiceContext.DrawReplacementSourceChoice)
-                ((com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice) asked.getValue()).context();
-        assertThat(choice.sourcePermanentIds().values()).containsExactly(riddler.getId(), collector.getId());
-        assertThat(choice.instruction()).isEqualTo(PendingCardDraw.instruction(player1Id, 2));
-        assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, collector.getId(), choice.instruction()))
-                .isTrue();
+        assertThat(chosenOptions()).containsExactly("Riddler", "Collector (Player2)");
+        assertThat(((ChoiceContext.ReplacementEffectOrder) askedChoice().context()).event())
+                .isEqualTo(new DrawInstructionEvent(player1Id, 2, Set.of()));
 
-        sut.resolveChosenDrawReplacementSource(gd, player1Id, collector.getId(), choice.instruction());
+        choose("Collector (Player2)");
 
         assertThat(gd.playerHands.get(player1Id)).hasSize(2);
         assertThat(gd.playerHands.get(player2Id)).hasSize(1);
     }
 
     private Permanent addStaticPermanent(String name, CardEffect effect) {
-        Card card = createCard(name, CardType.ENCHANTMENT);
-        card.addStaticEffect(effect);
-        Permanent permanent = new Permanent(card);
-        gd.playerBattlefields.get(player1Id).add(permanent);
-        return permanent;
+        return activate(createCard(name, CardType.ENCHANTMENT), player1Id, effect);
     }
 
     private List<Card> libraryOf(int cards) {
@@ -460,29 +428,26 @@ class DrawServiceTest {
     @DisplayName("Quantum Riddler adds one card to the whole draw instruction, none of its draws an unreplaced one")
     void quantumRiddlerAddsOneCardToTheWholeDrawInstruction() {
         Card sourceCard = createCard("Quantum Riddler", CardType.CREATURE);
-        sourceCard.addStaticEffect(new ConditionalEffect(
-                new CardsInHandAtMost(1), new QuantumRiddlerDrawReplacementEffect()));
-        gd.playerBattlefields.get(player1Id).add(new Permanent(sourceCard));
+        activate(sourceCard, player1Id, new QuantumRiddlerDrawReplacementEffect());
 
         Card firstCard = createCard("First card", CardType.CREATURE);
         Card secondCard = createCard("Second card", CardType.CREATURE);
         Card thirdCard = createCard("Third card", CardType.CREATURE);
         gd.playerDecks.put(player1Id, new ArrayList<>(List.of(firstCard, secondCard, thirdCard)));
         gd.playerHands.put(player1Id, new ArrayList<>());
-        when(conditionEvaluationService.isMet(eq(gd), any(), any())).thenReturn(true);
 
         sut.resolveDrawCards(gd, player1Id, 2);
 
         assertThat(gd.playerHands.get(player1Id)).containsExactly(firstCard, secondCard, thirdCard);
         assertThat(gd.playerDecks.get(player1Id)).isEmpty();
-        assertThat(gd.unreplacedDrawnCards).isEmpty();
+        assertThat(gd.replacementsAppliedToDraw.values()).isNotEmpty().noneMatch(Set::isEmpty);
     }
 
     @Test
+    @DisplayName("A first-draw-each-turn replacement applies only once per turn")
     void firstNonDrawStepReplacementAppliesOnlyOncePerTurn() {
         Card sourceCard = createCard("Reed Richards, Smartest Man", CardType.CREATURE);
-        sourceCard.addStaticEffect(new FirstNonDrawStepDrawFourReplacementEffect());
-        gd.playerBattlefields.get(player1Id).add(new Permanent(sourceCard));
+        activate(sourceCard, player1Id, new FirstNonDrawStepDrawFourReplacementEffect());
 
         Card firstCard = createCard("First card", CardType.CREATURE);
         Card secondCard = createCard("Second card", CardType.CREATURE);
@@ -502,12 +467,10 @@ class DrawServiceTest {
     }
 
     @Test
+    @DisplayName("Skipping draws leaves the opponent's draw alone and an empty library harmless")
     void emptyLibraryDrawReplacementOnlySkipsControllerDraw() {
         Card sourceCard = createCard("Living Conundrum", CardType.CREATURE);
-        Permanent source = new Permanent(sourceCard);
-        gd.playerBattlefields.get(player1Id).add(source);
-        lenient().when(gameQueryService.activeStaticEffects(gd, SkipDrawsEffect.class)).thenReturn(List.of(
-                new GameQueryService.ActiveStaticEffect<>(new SkipDrawsEffect(Subjects.you()), source, player1Id)));
+        activate(sourceCard, player1Id, new SkipDrawsEffect(Subjects.you()));
         gd.playerDecks.put(player1Id, new ArrayList<>());
         gd.playerHands.put(player1Id, new ArrayList<>());
 
@@ -527,16 +490,10 @@ class DrawServiceTest {
     @DisplayName("Next-draw replacements")
     class NextDrawReplacements {
 
-        @Mock
-        private com.github.laxika.magicalvibes.service.effect.EffectResolutionService effectResolutionService;
-
         private Card words;
 
         @BeforeEach
-        void injectResolution() throws ReflectiveOperationException {
-            var field = DrawService.class.getDeclaredField("effectResolutionService");
-            field.setAccessible(true);
-            field.set(sut, effectResolutionService);
+        void setUpLibrary() {
             words = createCard("Words of Worship", CardType.ENCHANTMENT);
             gd.playerDecks.put(player1Id, new ArrayList<>(List.of(createCard("Top", CardType.CREATURE))));
             gd.playerHands.put(player1Id, new ArrayList<>());
@@ -568,20 +525,6 @@ class DrawServiceTest {
         }
 
         @Test
-        @DisplayName("A chosen replacement that is still registered can be resolved; a gone or unnamed one can't")
-        void chosenReplacementIsResolvableOnlyWhileRegistered() {
-            FloatingContinuousEffect replacement = register(words, new GainLifeEffect(5));
-
-            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, replacement.id(), null)).isTrue();
-            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, UUID.randomUUID(), null)).isFalse();
-            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, null, null)).isFalse();
-
-            gd.endFloatingEffect(replacement);
-
-            assertThat(sut.canResolveChosenDrawReplacementSource(gd, player1Id, replacement.id(), null)).isFalse();
-        }
-
-        @Test
         @DisplayName("Two different replacements make the drawing player choose which applies")
         void differentReplacementsAreChosenBetween() {
             register(words, new GainLifeEffect(5));
@@ -589,11 +532,7 @@ class DrawServiceTest {
 
             sut.resolveDrawCard(gd, player1Id);
 
-            ArgumentCaptor<com.github.laxika.magicalvibes.model.PendingInteraction> choice =
-                    ArgumentCaptor.forClass(com.github.laxika.magicalvibes.model.PendingInteraction.class);
-            verify(interactionHandlerRegistry).begin(eq(gd), choice.capture());
-            assertThat(((com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice) choice.getValue())
-                    .options()).containsExactly("Words of Worship", "Words of Wilding");
+            assertThat(chosenOptions()).containsExactly("Words of Worship", "Words of Wilding");
             verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
             assertThat(gd.floatingPlayerEffects(player1Id, RegisterNextDrawReplacementEffect.class)).hasSize(2);
         }
@@ -641,11 +580,7 @@ class DrawServiceTest {
 
             sut.resolveDrawCard(gd, player1Id);
 
-            ArgumentCaptor<com.github.laxika.magicalvibes.model.PendingInteraction> choice =
-                    ArgumentCaptor.forClass(com.github.laxika.magicalvibes.model.PendingInteraction.class);
-            verify(interactionHandlerRegistry).begin(eq(gd), choice.capture());
-            assertThat(((com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice) choice.getValue())
-                    .options()).containsExactly("Lamp (X=2)", "Lamp (X=3)", "Lamp (X=3) (2)");
+            assertThat(chosenOptions()).containsExactly("Lamp (X=2)", "Lamp (X=3) (1)", "Lamp (X=3) (2)");
         }
 
         @Test
@@ -658,7 +593,7 @@ class DrawServiceTest {
 
             sut.resolveDrawCards(gd, player1Id, 1);
 
-            assertThat(gd.pendingCardDraws).containsExactly(PendingCardDraw.instruction(player1Id, 1));
+            assertThat(gd.pendingCardDraws).containsExactly(instruction(player1Id, 1));
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
         }
     }
@@ -667,16 +602,10 @@ class DrawServiceTest {
     @DisplayName("Static draw replacements")
     class StaticDrawReplacements {
 
-        @Mock
-        private com.github.laxika.magicalvibes.service.effect.EffectResolutionService effectResolutionService;
-
         private Card top;
 
         @BeforeEach
-        void injectResolution() throws ReflectiveOperationException {
-            var field = DrawService.class.getDeclaredField("effectResolutionService");
-            field.setAccessible(true);
-            field.set(sut, effectResolutionService);
+        void setUpLibrary() {
             top = createCard("Top", CardType.CREATURE);
             gd.playerDecks.put(player1Id, new ArrayList<>(List.of(top)));
             gd.playerHands.put(player1Id, new ArrayList<>());
@@ -711,7 +640,8 @@ class DrawServiceTest {
 
             assertThat(gd.pendingMayAbilities).singleElement().satisfies(offer -> {
                 assertThat(offer.controllerId()).isEqualTo(player1Id);
-                assertThat(offer.effects()).containsExactly(replacement);
+                assertThat(offer.effects()).containsExactly(new OfferedDrawReplacementEffect(replacement,
+                        new DrawEvent(player1Id, Set.of(keyOf(source)), Set.of(), false), keyOf(source)));
                 assertThat(offer.sourcePermanentId()).isEqualTo(source.getId());
             });
             verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
@@ -724,7 +654,7 @@ class DrawServiceTest {
             addReplacement("Sanctum", player1Id, DrawReplacementEffect.mayInstead(new GainLifeEffect(2)));
             sut.resolveDrawCard(gd, player1Id);
 
-            sut.answerStaticDrawReplacement(gd, player1Id, true, gd.pendingMayAbilities.removeFirst());
+            acceptOffer();
 
             ArgumentCaptor<StackEntry> entry = ArgumentCaptor.forClass(StackEntry.class);
             verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), entry.capture());
@@ -738,11 +668,29 @@ class DrawServiceTest {
             addReplacement("Sanctum", player1Id, DrawReplacementEffect.mayInstead(new GainLifeEffect(2)));
             sut.resolveDrawCard(gd, player1Id);
 
-            sut.answerStaticDrawReplacement(gd, player1Id, false, gd.pendingMayAbilities.removeFirst());
+            declineOffer();
 
             assertThat(gd.playerHands.get(player1Id)).containsExactly(top);
             assertThat(gd.pendingMayAbilities).isEmpty();
             verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+        }
+
+        @Test
+        @DisplayName("Declining one of two token copies that share a card still offers the other")
+        void copiesSharingACardAreDeclinedOneByOne() {
+            DrawReplacementEffect replacement = DrawReplacementEffect.mayInstead(new GainLifeEffect(2));
+            Permanent first = addReplacement("Sanctum", player1Id, replacement);
+            Permanent second = activate(new Permanent(first.getCard()), player1Id, replacement);
+            sut.resolveDrawCard(gd, player1Id);
+
+            declineOffer();
+
+            assertThat(gd.pendingMayAbilities).singleElement()
+                    .satisfies(offer -> assertThat(offer.sourcePermanentId()).isEqualTo(second.getId()));
+
+            declineOffer();
+
+            assertThat(gd.playerHands.get(player1Id)).containsExactly(top);
         }
 
         @Test
@@ -751,7 +699,7 @@ class DrawServiceTest {
             addReplacement("Familiar", player1Id, DrawReplacementEffect.mayInstead());
             sut.resolveDrawCard(gd, player1Id);
 
-            sut.answerStaticDrawReplacement(gd, player1Id, true, gd.pendingMayAbilities.removeFirst());
+            acceptOffer();
 
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
             assertThat(gd.playerDecks.get(player1Id)).containsExactly(top);
@@ -795,11 +743,7 @@ class DrawServiceTest {
 
             sut.resolveDrawCard(gd, player1Id);
 
-            ArgumentCaptor<com.github.laxika.magicalvibes.model.PendingInteraction> choice =
-                    ArgumentCaptor.forClass(com.github.laxika.magicalvibes.model.PendingInteraction.class);
-            verify(interactionHandlerRegistry).begin(eq(gd), choice.capture());
-            assertThat(((com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice) choice.getValue())
-                    .options()).containsExactly("Words of Worship", "Sanctum");
+            assertThat(chosenOptions()).containsExactly("Words of Worship", "Sanctum");
             verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
         }
 
@@ -807,7 +751,7 @@ class DrawServiceTest {
         @DisplayName("One and an older draw redirect make the drawing player choose, the chosen redirect then applying")
         void competesWithADrawRedirect() {
             addReplacement("Sanctum", player1Id, DrawReplacementEffect.instead(new GainLifeEffect(2)));
-            FloatingContinuousEffect redirect = gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Plagiarize",
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Plagiarize",
                     null, player2Id, new RedirectDrawsEffect(), player1Id, Duration.UNTIL_END_OF_TURN));
             Card opponentsTop = createCard("Opponent's Top", CardType.CREATURE);
             gd.playerDecks.put(player2Id, new ArrayList<>(List.of(opponentsTop)));
@@ -818,7 +762,7 @@ class DrawServiceTest {
             assertThat(chosenOptions()).containsExactly("Sanctum", "Plagiarize");
             assertThat(gd.playerDecks.get(player1Id)).containsExactly(top);
 
-            sut.resolveChosenDrawReplacementSource(gd, player1Id, redirect.id(), null);
+            choose("Plagiarize");
 
             assertThat(gd.playerHands.get(player2Id)).containsExactly(opponentsTop);
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
@@ -864,7 +808,7 @@ class DrawServiceTest {
 
             sut.resolveDrawCard(gd, player1Id);
 
-            assertThat(chosenOptions()).containsExactly("Fate", "Fate (2)");
+            assertThat(chosenOptions()).containsExactly("Fate (1)", "Fate (2)");
             verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
         }
 
@@ -873,11 +817,7 @@ class DrawServiceTest {
         void competesWithALookAtTopReplacement() {
             addReplacement("Sanctum", player1Id, DrawReplacementEffect.instead(new GainLifeEffect(2)));
             Card tomorrow = createCard("Tomorrow", CardType.CREATURE);
-            tomorrow.addStaticEffect(new LookAtTopCardsChooseOneToHandDrawReplacementEffect(3, false));
-            Permanent lookAtTop = new Permanent(tomorrow);
-            gd.playerBattlefields.get(player1Id).add(lookAtTop);
-            lenient().when(gameQueryService.hasActiveStaticEffect(gd, lookAtTop,
-                    LookAtTopCardsChooseOneToHandDrawReplacementEffect.class)).thenReturn(true);
+            activate(tomorrow, player1Id, new LookAtTopCardsChooseOneToHandDrawReplacementEffect(3, false));
 
             sut.resolveDrawCard(gd, player1Id);
 
@@ -891,11 +831,7 @@ class DrawServiceTest {
             gd.playerDecks.get(player1Id).clear();
             addReplacement("Sanctum", player1Id, DrawReplacementEffect.instead(new GainLifeEffect(2)));
             Card maniac = createCard("Maniac", CardType.CREATURE);
-            maniac.addStaticEffect(new WinGameOnEmptyLibraryDrawEffect());
-            Permanent winInstead = new Permanent(maniac);
-            gd.playerBattlefields.get(player1Id).add(winInstead);
-            lenient().when(gameQueryService.hasActiveStaticEffect(gd, winInstead,
-                    WinGameOnEmptyLibraryDrawEffect.class)).thenReturn(true);
+            activate(maniac, player1Id, new WinGameOnEmptyLibraryDrawEffect());
 
             sut.resolveDrawCard(gd, player1Id);
 
@@ -913,7 +849,7 @@ class DrawServiceTest {
 
             assertThat(chosenOptions()).containsExactly("Sanctum", "Dredge 1 \u2014 Thug");
 
-            sut.resolveChosenDrawReplacementSource(gd, player1Id, thug.getId(), null);
+            choose("Dredge 1 \u2014 Thug");
 
             verify(dredgeSupport).dredge(gd, player1Id, thug);
             verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
@@ -922,20 +858,12 @@ class DrawServiceTest {
 
         @Test
         @DisplayName("Dredge alone is offered as a graveyard choice the player may decline")
-        void dredgeAloneKeepsItsGraveyardPrompt() {
+        void dredgeAloneIsOffered() {
             givenDredgeCard();
 
             sut.resolveDrawCard(gd, player1Id);
 
-            ArgumentCaptor<com.github.laxika.magicalvibes.model.PendingInteraction> choice =
-                    ArgumentCaptor.forClass(com.github.laxika.magicalvibes.model.PendingInteraction.class);
-            verify(interactionHandlerRegistry).begin(eq(gd), choice.capture());
-            assertThat(choice.getValue()).isInstanceOfSatisfying(
-                    com.github.laxika.magicalvibes.model.PendingInteraction.GraveyardChoice.class, graveyardChoice -> {
-                        assertThat(graveyardChoice.destination())
-                                .isEqualTo(com.github.laxika.magicalvibes.model.GraveyardChoiceDestination.DREDGE);
-                        assertThat(graveyardChoice.validIndices()).containsExactly(0);
-                    });
+            verify(dredgeSupport).offer(gd, DrawEvent.of(player1Id, Set.of()));
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
         }
 
@@ -946,9 +874,9 @@ class DrawServiceTest {
             sut.resolveDrawCard(gd, player1Id);
             addReplacement("Sanctum", player1Id, DrawReplacementEffect.instead(new GainLifeEffect(2)));
 
-            sut.continueDrawAfterDecliningDredge(gd, player1Id);
+            sut.draw(gd, DrawEvent.of(player1Id, Set.of()).declining(DredgeSupport.key(thug)));
 
-            verify(interactionHandlerRegistry).begin(eq(gd), any());
+            verify(dredgeSupport).offer(any(), any());
             verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), any());
             verify(dredgeSupport, never()).dredge(any(), any(), any());
             assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(thug);
@@ -958,16 +886,10 @@ class DrawServiceTest {
         private Card givenDredgeCard() {
             Card thug = createCard("Thug", CardType.CREATURE);
             gd.playerGraveyards.put(player1Id, new ArrayList<>(List.of(thug)));
-            lenient().when(dredgeSupport.eligibleGraveyardIndices(gd, player1Id)).thenReturn(List.of(0));
+            lenient().when(dredgeSupport.dredgeCards(eq(gd), any())).thenAnswer(invocation ->
+                    invocation.<DrawEvent>getArgument(1).spent(DredgeSupport.key(thug)) ? List.of() : List.of(thug));
             lenient().when(dredgeSupport.dredgeCount(gd, thug)).thenReturn(1);
             return thug;
-        }
-
-        private List<String> chosenOptions() {
-            ArgumentCaptor<com.github.laxika.magicalvibes.model.PendingInteraction> choice =
-                    ArgumentCaptor.forClass(com.github.laxika.magicalvibes.model.PendingInteraction.class);
-            verify(interactionHandlerRegistry).begin(eq(gd), choice.capture());
-            return ((com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice) choice.getValue()).options();
         }
 
         @Test
@@ -980,7 +902,7 @@ class DrawServiceTest {
 
             ArgumentCaptor<StackEntry> entry = ArgumentCaptor.forClass(StackEntry.class);
             verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), entry.capture());
-            assertThat(entry.getValue().getDrawReplacementsApplied()).containsExactly(source.getCard().getId());
+            assertThat(entry.getValue().getDrawReplacementsApplied()).containsExactly(keyOf(source));
         }
 
         @Test
@@ -998,7 +920,7 @@ class DrawServiceTest {
             verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), entry.capture());
             assertThat(entry.getValue().getSourcePermanentId()).isEqualTo(second.getId());
             assertThat(entry.getValue().getDrawReplacementsApplied())
-                    .containsExactlyInAnyOrder(first.getCard().getId(), second.getCard().getId());
+                    .containsExactlyInAnyOrder(keyOf(first), keyOf(second));
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
         }
 
@@ -1013,7 +935,7 @@ class DrawServiceTest {
 
             verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
             assertThat(gd.playerHands.get(player1Id)).containsExactly(top);
-            assertThat(gd.unreplacedDrawnCards).containsEntry(top.getId(), Set.of(first.getCard().getId()));
+            assertThat(gd.replacementsAppliedToDraw).containsEntry(top.getId(), Set.of(keyOf(first)));
         }
 
         @Test
@@ -1028,7 +950,8 @@ class DrawServiceTest {
             sut.resolveDrawCards(gd, player1Id, 1);
 
             assertThat(gd.pendingCardDraws).containsExactly(
-                    PendingCardDraw.instruction(player1Id, 1, java.util.Set.of(first.getCard().getId())));
+                    new PendingCardDraw.Instruction(
+                            new DrawInstructionEvent(player1Id, 1, Set.of(keyOf(first)))));
         }
 
         @Test
@@ -1161,7 +1084,7 @@ class DrawServiceTest {
             StackEntry payload = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player1Id,
                     "Chains's draw replacement", new ArrayList<>());
             payload.setDrawReplacement(true);
-            payload.setDrawReplacementsApplied(java.util.Set.of(source.getCard().getId()));
+            payload.setDrawReplacementsApplied(Set.of(keyOf(source)));
             return payload;
         }
     }

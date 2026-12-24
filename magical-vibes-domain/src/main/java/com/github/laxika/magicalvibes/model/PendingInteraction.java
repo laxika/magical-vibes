@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.replacement.DrawEvent;
 import com.github.laxika.magicalvibes.model.effect.BeholdEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -358,12 +359,12 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    /** Chooses the one-based position of the card to draw from the controller's library. */
-    record DrawFromLibraryPositionChoice(UUID playerId, int librarySize) implements PendingInteraction {
+    /** Chooses the one-based position in the library of the card {@code draw} draws. */
+    record DrawFromLibraryPositionChoice(DrawEvent draw, int librarySize) implements PendingInteraction {
 
         @Override
         public UUID decidingPlayerId() {
-            return playerId;
+            return draw.playerId();
         }
 
         @Override
@@ -2712,7 +2713,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * deleted {@code GraveyardChoiceState}, all pre-seeded by the begin sites and consumed by
      * the answer handler; {@code enterTapped} is used by resolution-time returns that explicitly
      * enter tapped. {@code auraHostContext}, set when the choice is what an entering Aura enchants, is what goes on with
-     * the chosen card, as for a choice among permanents. Build instances via {@link #builder}.
+     * the chosen card, as for a choice among permanents. {@code draw} is the draw a
+     * dredge would replace. Build instances via {@link #builder}.
      */
     record GraveyardChoice(UUID playerId, java.util.List<Integer> validIndices,
                            GraveyardChoiceDestination destination, java.util.List<Card> cardPool,
@@ -2727,7 +2729,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                            Set<CounterType> enterWithCounters, boolean exileIfLeavesBattlefield,
                            UUID destinationControllerId, boolean mandatory, String prompt, CardEffect grantOnDeathEffect,
                            com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect returnEffect,
-                           PermanentChoiceContext auraHostContext)
+                           PermanentChoiceContext auraHostContext, DrawEvent draw)
             implements PendingInteraction {
 
         public GraveyardChoice(UUID playerId, java.util.List<Integer> validIndices,
@@ -2742,7 +2744,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                            boolean enterTapped, CounterType enterWithCounter, int enterWithCounterCount,
                            Set<CounterType> enterWithCounters, boolean exileIfLeavesBattlefield,
                            UUID destinationControllerId, boolean mandatory, String prompt) {
-            this(playerId, validIndices, destination, cardPool, gainLifeEqualToManaValue, attachToSourcePermanentId, grantColor, grantSubtype, exileRemainingCount, gainLifeIfCreatureAmount, gainLifeIfCreaturePlayerId, trackWithSourcePermanentId, mayAbilitySourceCard, mayAbilityControllerId, mayAbilityEffects, mayAbilitySourcePermanentId, grantSourceHasteIfSubtype, grantSourceHasteSourcePermanentId, enterTapped, enterWithCounter, enterWithCounterCount, enterWithCounters, exileIfLeavesBattlefield, destinationControllerId, mandatory, prompt, null, null, null);
+            this(playerId, validIndices, destination, cardPool, gainLifeEqualToManaValue, attachToSourcePermanentId, grantColor, grantSubtype, exileRemainingCount, gainLifeIfCreatureAmount, gainLifeIfCreaturePlayerId, trackWithSourcePermanentId, mayAbilitySourceCard, mayAbilityControllerId, mayAbilityEffects, mayAbilitySourcePermanentId, grantSourceHasteIfSubtype, grantSourceHasteSourcePermanentId, enterTapped, enterWithCounter, enterWithCounterCount, enterWithCounters, exileIfLeavesBattlefield, destinationControllerId, mandatory, prompt, null, null, null, null);
         }
 
         /** The same choice going on with {@code context} once it is answered. */
@@ -2753,7 +2755,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     mayAbilityControllerId, mayAbilityEffects, mayAbilitySourcePermanentId, grantSourceHasteIfSubtype,
                     grantSourceHasteSourcePermanentId, enterTapped, enterWithCounter, enterWithCounterCount,
                     enterWithCounters, exileIfLeavesBattlefield, destinationControllerId, mandatory, prompt,
-                    grantOnDeathEffect, returnEffect, context);
+                    grantOnDeathEffect, returnEffect, context, draw);
         }
 
         public static Builder builder(UUID playerId, java.util.List<Integer> validIndices,
@@ -2807,6 +2809,13 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             private CardEffect grantOnDeathEffect;
             private com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect returnEffect;
             private PermanentChoiceContext auraHostContext;
+            private DrawEvent draw;
+
+            /** The draw a dredge would replace ({@code DREDGE}). */
+            public Builder draw(DrawEvent draw) {
+                this.draw = draw;
+                return this;
+            }
 
             public Builder returnEffect(com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect effect) {
                 this.returnEffect = effect;
@@ -2928,7 +2937,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                         grantSourceHasteIfSubtype, grantSourceHasteSourcePermanentId,
                         enterTapped, enterWithCounter, enterWithCounterCount, enterWithCounters,
                         exileIfLeavesBattlefield, destinationControllerId, mandatory, prompt, grantOnDeathEffect, returnEffect,
-                        auraHostContext);
+                        auraHostContext, draw);
             }
         }
     }

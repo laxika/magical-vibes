@@ -14,7 +14,7 @@ class DrawFromLibraryPositionChoiceAiStrategy
     @Override
     public void answer(PendingInteraction.DrawFromLibraryPositionChoice interaction,
                        AiInteractionContext ctx) {
-        if (!ctx.aiPlayerId().equals(interaction.playerId())) {
+        if (!ctx.aiPlayerId().equals(interaction.decidingPlayerId())) {
             return;
         }
         ctx.gameActions().answerInteraction(new InteractionAnswer.NumberChosen(interaction.librarySize()));
