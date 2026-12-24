@@ -198,7 +198,7 @@ public class StackResolutionService {
         }
         // CR 608.2n: an instant or sorcery spell or an ability stays on the stack until the final part of its
         // resolution, so spells cast while it resolves can still target it.
-        if (!isInstantOrSorcerySpell(entry) && !isAbility(entry)) {
+        if (entry.getEntryType().isPermanentSpell() && !followsSplicedText(entry)) {
             gameData.removeResolvingSpellFromStack(entry);
         }
         // CR 117.3b: the active player receives priority after a spell or ability resolves.
@@ -218,14 +218,10 @@ public class StackResolutionService {
                 entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getControllerId() : null;
         CardAdvantagePostResolutionService.snapshotBeforeResolution(gameData, entry);
         try {
-            switch (entry.getEntryType()) {
-                case CREATURE_SPELL -> resolveCreatureSpell(gameData, entry);
-                case ENCHANTMENT_SPELL -> resolveEnchantmentSpell(gameData, entry);
-                case ARTIFACT_SPELL -> resolveArtifactSpell(gameData, entry);
-                case PLANESWALKER_SPELL -> resolvePlaneswalkerSpell(gameData, entry);
-                case BATTLE_SPELL -> resolveBattleSpell(gameData, entry);
-                case TRIGGERED_ABILITY, ACTIVATED_ABILITY, SORCERY_SPELL, INSTANT_SPELL ->
-                        resolveSpellOrAbility(gameData, entry);
+            if (entry.getEntryType().isPermanentSpell() && !followsSplicedText(entry)) {
+                resolvePermanentSpell(gameData, entry);
+            } else {
+                resolveSpellOrAbility(gameData, entry);
             }
         } finally {
             gameData.currentlyResolvingControllerId = null;
@@ -281,6 +277,52 @@ public class StackResolutionService {
         }
 
         mutationCoordinator.invalidateAllPlayerViews(gameData);
+    }
+
+    /**
+     * Whether {@code entry} is a permanent spell with cards spliced onto it, whose text it follows as it resolves: an
+     * instant that is also a creature (Lightning Colt) can have cards spliced onto it. No rule or ruling names the case;
+     * this is our reading of it. Text on an instant spell is a spell ability, followed as the spell resolves (CR 113.3a),
+     * so the spell follows the spliced text, on the stack, and then becomes a permanent (CR 608.3). When every target it
+     * has, all of them the spliced text's, is illegal, it doesn't resolve (CR 702.47d, 608.2b) and no permanent enters.
+     */
+    private static boolean followsSplicedText(StackEntry entry) {
+        return entry.getEntryType().isPermanentSpell() && !entry.getEffectsToResolve().isEmpty();
+    }
+
+    /** Resolves a permanent spell: it becomes a permanent under its controller's control (CR 608.3). */
+    private void resolvePermanentSpell(GameData gameData, StackEntry entry) {
+        switch (entry.getEntryType()) {
+            case CREATURE_SPELL -> resolveCreatureSpell(gameData, entry);
+            case ENCHANTMENT_SPELL -> resolveEnchantmentSpell(gameData, entry);
+            case ARTIFACT_SPELL -> resolveArtifactSpell(gameData, entry);
+            case PLANESWALKER_SPELL -> resolvePlaneswalkerSpell(gameData, entry);
+            case BATTLE_SPELL -> resolveBattleSpell(gameData, entry);
+            case TRIGGERED_ABILITY, ACTIVATED_ABILITY, SORCERY_SPELL, INSTANT_SPELL ->
+                    throw new IllegalArgumentException(entry.getEntryType() + " doesn't become a permanent");
+        }
+    }
+
+    /**
+     * Ends the resolution of {@code entry} once its effects are done: a permanent spell that followed spliced text
+     * becomes a permanent, unless an effect already moved it off the stack; any other spell's card goes where it goes
+     * ({@link #handleSpellDisposition}).
+     */
+    private void finishResolvedEffects(GameData gameData, StackEntry entry) {
+        if (!followsSplicedText(entry)) {
+            handleSpellDisposition(gameData, entry);
+            return;
+        }
+        gameData.removeResolvingSpellFromStack(entry);
+        if (entry.isSpellDispositionHandled() || entry.isSpellMovedDuringResolution()) {
+            return;
+        }
+        if (!entry.getCard().isAura()) {
+            // The targets are the spliced text's; the permanent's enters abilities choose their own (CR 603.3d).
+            entry.setTargetId(null);
+            entry.setDeclaredTargetIds(List.of());
+        }
+        resolvePermanentSpell(gameData, entry);
     }
 
     /** Completes Word of Command after the card it controlled has finished resolving. */
@@ -1089,7 +1131,9 @@ public class StackResolutionService {
             CounterSupport.emitCounteredOrFizzled(gameData, entry);
 
             // Fizzled spells still go to graveyard (copies cease to exist per rule 707.10a)
-            if (isNonCopySpell(entry)) {
+            if (followsSplicedText(entry)) {
+                disposeFizzledPermanentSpell(gameData, entry, entry.getCard());
+            } else if (isNonCopySpell(entry)) {
                 graveyardService.putSpellIntoGraveyard(gameData, entry, false);
             }
         } else {
@@ -1113,7 +1157,7 @@ public class StackResolutionService {
             if (gameData.restartTurnRequested) {
                 gameData.restartTurnRequested = false;
                 gameData.removeResolvingSpellFromStack(entry);
-                if (isNonCopySpell(entry)) {
+                if (!isAbility(entry) && !entry.isCopy()) {
                     Card cardToExile = entry.getPhysicalCard();
                     removeCardFromRestartedSourceZone(gameData, entry, cardToExile);
                     exileService.exileCard(gameData, entry.getOwnerId(), cardToExile);
@@ -1125,20 +1169,22 @@ public class StackResolutionService {
             if (gameData.endTurnRequested) {
                 gameData.endTurnRequested = false;
                 gameData.removeResolvingSpellFromStack(entry);
-                if (isNonCopySpell(entry)) {
+                if (!isAbility(entry) && !entry.isCopy()) {
                     exileService.exileCard(gameData, entry.getOwnerId(), entry.getPhysicalCard());
                 }
                 return;
             }
 
-            handleSpellDisposition(gameData, entry);
+            finishResolvedEffects(gameData, entry);
         }
 
         // Only clear cast-time mana snapshots when resolution finished synchronously. If it paused
         // for player input (pendingEffectResolutionEntry set), the snapshots must survive until the
         // resumed resolution drains — EffectResolutionService clears them at that point. Clearing
-        // now would break a ColorSpentToCast condition re-checked on a "you may" resume.
-        if (entry.getCard() != null && !entry.isCopy() && gameData.pendingEffectResolutionEntry == null) {
+        // now would break a ColorSpentToCast condition re-checked on a "you may" resume. The permanent a spell became
+        // still reads them.
+        if (entry.getCard() != null && !entry.isCopy() && !entry.getEntryType().isPermanentSpell()
+                && gameData.pendingEffectResolutionEntry == null) {
             gameData.clearSpellCastColorsSpent(entry.getCard().getId());
             gameData.clearSpellCastManaSpentByColor(entry.getCard().getId());
             gameData.clearSpellCastSnowManaSpent(entry.getCard().getId());
@@ -1172,7 +1218,7 @@ public class StackResolutionService {
     /** Completes disposition for a spell whose effect resolution resumed after player input. */
     public void completeDeferredSpellResolution(GameData gameData, StackEntry entry) {
         checkSagaFinalChapterResolution(gameData, entry);
-        handleSpellDisposition(gameData, entry);
+        finishResolvedEffects(gameData, entry);
         collectCardAdvantageTriggers(gameData, entry);
     }
 
@@ -1191,10 +1237,11 @@ public class StackResolutionService {
      * Emits the cosmetic {@link VisualCueType#SPELL_RESOLVED} cue for a spell (never an ability)
      * that is resolving, before its effects, so the client shows the spell resolve before what it
      * does. Callers emit it only on paths where the spell resolves, never where it is removed for
-     * illegal targets.
+     * illegal targets. A permanent spell that followed spliced text already showed it before that text.
      */
     private void emitSpellResolved(GameData gameData, StackEntry entry) {
         if (visualCueService == null || entry.getCard() == null
+                || followsSplicedText(entry) && !gameData.stack.contains(entry)
                 || entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
                 || entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY) {
             return;

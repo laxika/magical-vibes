@@ -91,7 +91,7 @@ class EvermindTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castWithSplice(player1, 0, player2.getId(), List.of(1)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not enough mana to pay splice cost");
+                .hasMessageContaining("Not enough mana to pay additional mana cost");
     }
 
     @Test

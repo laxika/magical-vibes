@@ -705,8 +705,10 @@ public class EffectResolutionService {
         // They must survive an async pause (e.g. a "you may" that re-runs a ColorSpentToCast
         // ConditionalEffect on resume, like Cankerous Thirst); StackResolutionService only clears
         // them when resolution is not paused, so clear here once the effect loop has fully drained.
-        // A spell copy shares its original's card id, so its snapshots stay until the original resolves.
-        if (entry.getCard() != null && !entry.isCopy() && !isAbilityOfSpellStillOnStack(gameData, entry)) {
+        // A spell copy shares its original's card id, so its snapshots stay until the original resolves; the permanent a
+        // spell becomes once its spliced text is followed still reads them.
+        if (entry.getCard() != null && !entry.isCopy() && !entry.getEntryType().isPermanentSpell()
+                && !isAbilityOfSpellStillOnStack(gameData, entry)) {
             gameData.clearSpellCastColorsSpent(entry.getCard().getId());
             gameData.clearSpellCastManaSpentByColor(entry.getCard().getId());
             gameData.clearSpellCastSnowManaSpent(entry.getCard().getId());

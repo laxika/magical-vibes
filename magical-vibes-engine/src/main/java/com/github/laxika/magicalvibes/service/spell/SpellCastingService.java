@@ -3157,7 +3157,7 @@ public class SpellCastingService {
                     : cardTypeToStackEntryType(castCharacteristics);
             CastPayment payment = payTotalCost(ctx, origin, costReduction, alternative, face, prepared,
                     choices, targets, totalCost, assistance, prepayment, castTargetIds, true);
-            StackEntry entry = permanentStackEntry(ctx, prepared, prepayment, targets, permanentEntryType,
+            StackEntry entry = permanentStackEntry(ctx, prepared, prepayment, choices, targets, permanentEntryType,
                     stackTarget, payment.xOnStack());
             stampCast(gameData, entry, CastStamps.of(ctx, origin, alternative, face, prepared, choices, totalCost,
                     prepayment, payment));
@@ -4194,7 +4194,12 @@ public class SpellCastingService {
         }
         validateCastTimeCreatureTypeChoice(gameData, playerId, targetId, targetIds,
                 targetingSpellEffects, chosenCreatureType);
-        rejectEnterTheBattlefieldTargets(card, targetId, targetIds);
+        boolean splicedTextTargets = !choices.pendingSpliceCosts().isEmpty()
+                && (EffectResolution.needsSpellCastTarget(targetingSpellEffects, false, false)
+                || targetingSpellEffects.stream().anyMatch(EffectResolution::targetsSpellOnStack));
+        if (!splicedTextTargets) {
+            rejectEnterTheBattlefieldTargets(card, targetId, targetIds);
+        }
         boolean unwrappedNeedsSpellTarget = targetingSpellEffects.stream()
                 .anyMatch(EffectResolution::targetsSpellOnStack);
         if (unwrappedNeedsSpellTarget) {
@@ -5673,9 +5678,8 @@ public class SpellCastingService {
         AdditionalSpellCostService.ExtractedCosts additionalCosts = choices.additionalCosts();
         List<Integer> casualtyValues = choices.casualtyValues();
         List<UUID> casualtyCreatureIds = choices.casualtyCreatureIds();
-        // A permanent spell, e.g. an instant creature, skips splice costs (refactors entry 100).
-        List<SpliceEffect> pendingSpliceCosts = permanentSpell ? List.of() : choices.pendingSpliceCosts();
-        List<UUID> spliceCostPermanentIds = permanentSpell ? List.of() : choices.spliceCostPermanentIds();
+        List<SpliceEffect> pendingSpliceCosts = choices.pendingSpliceCosts();
+        List<UUID> spliceCostPermanentIds = choices.spliceCostPermanentIds();
         List<String> repeatedAdditionalCosts = choices.repeatedAdditionalCosts();
         String escalateManaSuffix = choices.escalateManaSuffix();
         AdditionalSpellCostService.CostSelection costSelection = choices.costSelection();
@@ -5836,8 +5840,6 @@ public class SpellCastingService {
                 : 0;
         int phyrexianManaPaidWithLife = 0;
         gameData.unusedSpellCostReduction = 0;
-        String spliceManaCost = usingAlternateCost ? "" : spliceManaCostSuffix(pendingSpliceCosts);
-        boolean spliceManaPaidWithSpellCost = false;
         Runnable additionalCostMana = () -> payAdditionalCostMana(gameData, player, card, additionalCosts,
                 paymentCostSelection, preManaPaymentPool, !usingAlternateCost);
         if (usingAlternateCost) {
@@ -5847,40 +5849,21 @@ public class SpellCastingService {
             int spellCostReduction = targetSubtypeCostReduction + sacrificeCostReduction + counterCostReduction
                     + delveReduction + exileFromHandCostReduction + exileFromGraveyardCostReduction
                     + tapCreaturesCostReduction;
-            String nonSpliceAdditionalMana = perTargetManaCost
+            String additionalMana = perTargetManaCost
                     + alternativeAdditionalManaSuffix(additionalCosts, paymentCostSelection)
                     + (kickerManaFoldedIntoSpellCost ? kickerEffect.cost() : "")
-                    + buybackManaFoldedIntoSpellCost;
+                    + buybackManaFoldedIntoSpellCost + spliceManaCostSuffix(pendingSpliceCosts);
             // The generic mana paid per target beyond the first rides in X when the mana paid has the X, else is
             // paid beside a price without X that replaces the mana cost, as an additional cost is (CR 118.9d).
             int perTargetInX = hasXCost && (chosenBattlefieldAlternativeManaCost == null
                     || new ManaCost(chosenBattlefieldAlternativeManaCost).hasX()) ? perTargetCost : 0;
-            try {
-                phyrexianManaPaidWithLife = paySpellManaCost(gameData, playerId, castCharacteristics, castFace,
-                        castFaceXValue(gameData, castFace, castModalBackFace, resolvedXValue)
-                                + perTargetInX, convokeContributions,
-                        phyrexianLifeCount, kicked, spellCostReduction, targetingTax,
-                        perTargetCost - perTargetInX + waterbendAdditionalGenericCost,
-                        nonSpliceAdditionalMana + spliceManaCost,
-                        escalateManaSuffix, collectEvidenceCostPaid, castTargetIds,
-                        chosenBattlefieldAlternativeManaCost);
-                spliceManaPaidWithSpellCost = !spliceManaCost.isEmpty();
-            } catch (IllegalStateException unaffordableTotal) {
-                if (spliceManaCost.isEmpty() || preManaPaymentPool == null) {
-                    throw unaffordableTotal;
-                }
-                // The splice mana could not be folded into the total cost: pay the spell alone and
-                // let the splice payment report which part cannot be afforded.
-                gameData.playerManaPools.put(playerId, new ManaPool(preManaPaymentPool));
-                phyrexianManaPaidWithLife = paySpellManaCost(gameData, playerId, castCharacteristics, castFace,
-                        castFaceXValue(gameData, castFace, castModalBackFace, resolvedXValue)
-                                + perTargetInX, convokeContributions,
-                        phyrexianLifeCount, kicked, spellCostReduction, targetingTax,
-                        perTargetCost - perTargetInX + waterbendAdditionalGenericCost,
-                        nonSpliceAdditionalMana,
-                        escalateManaSuffix, collectEvidenceCostPaid, castTargetIds,
-                        chosenBattlefieldAlternativeManaCost);
-            }
+            phyrexianManaPaidWithLife = paySpellManaCost(gameData, playerId, castCharacteristics, castFace,
+                    castFaceXValue(gameData, castFace, castModalBackFace, resolvedXValue)
+                            + perTargetInX, convokeContributions,
+                    phyrexianLifeCount, kicked, spellCostReduction, targetingTax,
+                    perTargetCost - perTargetInX + waterbendAdditionalGenericCost,
+                    additionalMana, escalateManaSuffix, collectEvidenceCostPaid, castTargetIds,
+                    chosenBattlefieldAlternativeManaCost);
         }
         if (!usingAlternateCost) {
             additionalCostMana.run();
@@ -5899,7 +5882,7 @@ public class SpellCastingService {
                     : buybackEffect.withoutManaCost(), optionalObjects, preManaPaymentPool);
         }
         paySpliceCosts(gameData, player, card, pendingSpliceCosts, spliceCostPermanentIds,
-                preManaPaymentPool, spliceManaPaidWithSpellCost);
+                preManaPaymentPool, !usingAlternateCost);
         // The convoke, improvise, conspire and waterbend taps and the cost reductions' sacrifices and counter removals
         // are paid once the mana is: a cast its mana can't pay is reversed with none of them paid (CR 734.1).
         assistanceTaps.complete(gameData);
@@ -5950,15 +5933,18 @@ public class SpellCastingService {
      * hand or a graveyard carries that zone, an Aura with targets for its enters ability carries them past the one it
      * enchants, a permanent spell with several targets carries them all, and any other carries its lone target.
      * {@code permanentEntryType} and {@code stackTarget} were read before its costs were paid; {@code stackX} is the X
-     * the payment left for it.
+     * the payment left for it. A permanent spell has effects to follow as it resolves only when cards were spliced onto
+     * it ({@code StackResolutionService.followsSplicedText}).
      */
     private StackEntry permanentStackEntry(CastContext ctx, PreparedSpell prepared, Prepayment prepayment,
-                                           CastTargets targets, StackEntryType permanentEntryType, UUID stackTarget,
-                                           int stackX) {
+                                           SpellChoices choices, CastTargets targets,
+                                           StackEntryType permanentEntryType, UUID stackTarget, int stackX) {
         UUID playerId = ctx.player().getId();
         Card card = prepared.card();
         Card castCharacteristics = prepayment.castCharacteristics();
         Card stackCard = castCharacteristics;
+        List<CardEffect> spellEffects = choices.pendingSpliceCosts().isEmpty()
+                ? List.of() : choices.filteredSpellEffects();
         UUID targetId = targets.targetId;
         List<UUID> targetIds = targets.targetIds;
         boolean needsHandTargeting = targets.needsHandTargeting;
@@ -5967,7 +5953,7 @@ public class SpellCastingService {
         if (card.isAura() && needsHandTargeting) {
             return new StackEntry(
                     permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
-                    List.of(), stackX, targetId, null, Map.of(), Zone.HAND, List.of(), List.of()
+                    spellEffects, stackX, targetId, null, Map.of(), Zone.HAND, List.of(), List.of()
             );
         } else if (card.isAura() && (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting)) {
             // Reanimation Aura (e.g. Animate Dead): the target is a creature card in a graveyard.
@@ -5976,7 +5962,7 @@ public class SpellCastingService {
             // so on-resolution fizzle checks look in the graveyard rather than on the battlefield.
             return new StackEntry(
                     permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
-                    List.of(), stackX, targetId, null, Map.of(), Zone.GRAVEYARD, List.of(), List.of()
+                    spellEffects, stackX, targetId, null, Map.of(), Zone.GRAVEYARD, List.of(), List.of()
             );
         } else if (!targetIds.isEmpty() && card.isAura()) {
             // Aura with ETB targeting (e.g. New Horizons): first target is the aura attachment,
@@ -5986,18 +5972,18 @@ public class SpellCastingService {
                     ? new ArrayList<>(targetIds.subList(1, targetIds.size())) : List.of();
             return new StackEntry(
                     permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
-                    List.of(), stackX, auraTarget, null, Map.of(), null, List.of(), etbTargets
+                    spellEffects, stackX, auraTarget, null, Map.of(), null, List.of(), etbTargets
             );
         } else if (!targetIds.isEmpty()) {
             // Multi-target creature (e.g. Burning Sun's Avatar ETB with multiple targets)
             return new StackEntry(
                     permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
-                    List.of(), stackX, targetIds
+                    spellEffects, stackX, targetIds
             );
         } else {
             return new StackEntry(
                     permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
-                    List.of(), stackX, stackTarget, null
+                    spellEffects, stackX, stackTarget, null
             );
         }
     }
@@ -6661,11 +6647,6 @@ public class SpellCastingService {
     }
 
     /**
-     * Rejects targets supplied for a permanent spell whose only targets belong to its ETB abilities.
-     * Those abilities choose their targets as they are put on the stack (CR 603.3d), so a target named
-     * while casting would only be mistaken for a target of the spell (CR 601.2c).
-     */
-    /**
      * The alternative cost a graveyard cast for {@code alternateManaCost} is. "You may cast this card from your graveyard
      * using its blitz ability" (Sabin, Master Monk; Tenacious Underdog) is written as a graveyard cast for the blitz
      * mana cost, so that cast pays the blitz cost (CR 702.152a); any other is some other alternative cost.
@@ -6680,6 +6661,11 @@ public class SpellCastingService {
         return blitz ? AlternativeCostKind.BLITZ : AlternativeCostKind.OTHER;
     }
 
+    /**
+     * Rejects targets supplied for a permanent spell whose only targets belong to its ETB abilities.
+     * Those abilities choose their targets as they are put on the stack (CR 603.3d), so a target named
+     * while casting would only be mistaken for a target of the spell (CR 601.2c).
+     */
     private static void rejectEnterTheBattlefieldTargets(Card card, UUID targetId, List<UUID> targetIds) {
         if (targetId == null && (targetIds == null || targetIds.isEmpty())
                 || !EffectResolution.targetsOnlyWithEtbAbilities(card)) {
