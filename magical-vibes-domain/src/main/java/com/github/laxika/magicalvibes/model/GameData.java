@@ -11978,7 +11978,8 @@ public class GameData {
      * The mana value of the spell {@code entry} while it's on the stack, with its card's mana cost read through
      * {@link #manaCostOf}: X counts once for each {X} in that cost and not at all when the cost has no {X}, e.g. an X
      * chosen by another effect (CR 202.3e). A spell cast face down has no mana cost, so it is 0 (CR 708.2a, 708.4); a
-     * nonmodal double-faced spell cast transformed has its front face's (CR 202.3b, 712.6b).
+     * nonmodal double-faced spell cast transformed has its front face's (CR 202.3b, 712.6b), but a copy of one is a copy
+     * of its back face, which has no mana cost, so it is 0 (CR 202.3b).
      */
     public int spellManaValueOf(StackEntry entry) {
         if (entry.isCastFaceDown()) {
@@ -11988,7 +11989,7 @@ public class GameData {
                 && entry.getCard().getBackFaceCard() != null) {
             return spellManaValueOf(entry.getCard().getBackFaceCard(), entry.getXValue());
         }
-        if (entry.isCastTransformedNonmodal()) {
+        if (entry.isCastTransformedNonmodal() && !entry.isCopy()) {
             return spellManaValueOf(entry.getPhysicalCard(), entry.getXValue());
         }
         return spellManaValueOf(entry.getCard(), entry.getXValue());
