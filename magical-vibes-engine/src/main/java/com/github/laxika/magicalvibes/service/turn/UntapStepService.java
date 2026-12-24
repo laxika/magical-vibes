@@ -191,7 +191,7 @@ public class UntapStepService {
         if (activePlayerId.equals(gameData.untapPhasingAppliedPlayerId)) {
             gameData.untapPhasingAppliedPlayerId = null;
         } else {
-            phasingService.applyPhasing(gameData, activePlayerId);
+            applyPhasing(gameData, activePlayerId);
         }
         dayNightService.checkAtUntap(gameData, activePlayerId);
 
@@ -375,9 +375,19 @@ public class UntapStepService {
     public boolean phaseThenCheckStorageMatrixRestriction(GameData gameData, UUID activePlayerId) {
         // CR 502.1: phasing is the untap step's first turn-based action, so a phased-out Storage Matrix
         // phases in before the player chooses; the untap itself must not phase a second time.
-        phasingService.applyPhasing(gameData, activePlayerId);
+        applyPhasing(gameData, activePlayerId);
         gameData.untapPhasingAppliedPlayerId = activePlayerId;
         return storageMatrixRestrictionApplies(gameData, activePlayerId);
+    }
+
+    /**
+     * The untap step's phasing (CR 502.1). A daybound or nightbound permanent that phased in on the wrong face for the
+     * current designation transforms immediately (CR 702.145c, 702.145f), before the step's day or night check
+     * (CR 502.2) may change the designation.
+     */
+    private void applyPhasing(GameData gameData, UUID activePlayerId) {
+        phasingService.applyPhasing(gameData, activePlayerId);
+        dayNightService.applyDayNightRules(gameData);
     }
 
     /**

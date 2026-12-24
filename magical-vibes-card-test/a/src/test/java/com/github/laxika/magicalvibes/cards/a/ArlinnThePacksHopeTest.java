@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.s.SnarlingWolf;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DayNight;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -341,5 +342,38 @@ class ArlinnThePacksHopeTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return permanent;
+    }
+
+    @Test
+    @CardUsed({ArlinnThePacksHope.class, ArlinnTheMoonsFury.class, SlipOutTheBack.class, SnarlingWolf.class})
+    @DisplayName("Arlinn that phases in on the night face by day transforms before it becomes night in the same untap step")
+    void transformsBothWaysWhenItBecomesNightAsItPhasesIn() {
+        gd.dayNight = DayNight.NIGHT;
+        Permanent arlinn = addReadyBackFace(player1, 3);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of(new SlipOutTheBack(), new SnarlingWolf()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, arlinn.getId());
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passUntil(player2, TurnStep.UPKEEP);
+        assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
+        int logSize = gd.gameLog.size();
+        harness.setHand(player2, List.of());
+
+        // The opponent casts no spell, so it becomes night during Arlinn's controller's untap step.
+        harness.passUntil(player1, TurnStep.UPKEEP);
+
+        assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
+        assertThat(arlinn.isTransformed()).isTrue();
+        assertThat(gd.gameLog.subList(logSize, gd.gameLog.size()).stream()
+                .map(GameLogEntry::plainText)
+                .filter(text -> text.contains("transforms into") || text.contains("It becomes")))
+                .containsExactly(
+                        "Arlinn, the Moon's Fury transforms into Arlinn, the Pack's Hope.",
+                        "It becomes night.",
+                        "Arlinn, the Pack's Hope transforms into Arlinn, the Moon's Fury.");
     }
 }
