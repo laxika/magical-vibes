@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.graveyard;
 
+import com.github.laxika.magicalvibes.model.rules.PermanentChange;
+import com.github.laxika.magicalvibes.model.rules.PermanentChangeEvent;
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -1141,7 +1143,8 @@ public class GraveyardService {
     }
 
     private void performRegeneration(GameData gameData, Permanent perm) {
-        perm.setTimesRegeneratedThisTurn(perm.getTimesRegeneratedThisTurn() + 1);
+        gameData.rulesEvents.occur(new PermanentChangeEvent(PermanentChange.REGENERATED, new Permanent(perm),
+                gameQueryService.findPermanentController(gameData, perm.getId())));
         boolean wasTapped = perm.isTapped();
         perm.tap();
         if (!wasTapped) {
@@ -1155,19 +1158,6 @@ public class GraveyardService {
 
         gameLogService.append(gameData, GameLog.cardThen(perm.getCard(), " regenerates."));
         log.info("Game {} - {} regenerates", gameData.id, perm.getCard().getName());
-    }
-
-    /**
-     * Remembers on {@code damagedCreature} that the permanent {@code sourcePermanentId} dealt it damage this turn, for
-     * "whenever a creature dealt damage by this creature this turn dies" read from its last-known information.
-     */
-    public void recordCreatureDamagedByPermanent(GameData gameData, UUID sourcePermanentId, Permanent damagedCreature,
-                                                 int damage) {
-        if (sourcePermanentId == null || damagedCreature == null || damage <= 0
-                || !gameQueryService.isCreature(gameData, damagedCreature)) {
-            return;
-        }
-        damagedCreature.recordDamageDealtByPermanent(sourcePermanentId);
     }
 
     private void updateThisCombatGraveyardTracking(GameData gameData, UUID ownerId, Card card) {

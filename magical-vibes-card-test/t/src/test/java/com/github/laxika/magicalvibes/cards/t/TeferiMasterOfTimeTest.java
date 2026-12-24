@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.a.AlpineWatchdog;
+import com.github.laxika.magicalvibes.cards.f.Flicker;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SphinxOfTheSecondSun;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -12,13 +14,14 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
+import org.junit.jupiter.api.DisplayName;
 import java.util.List;
 
 import static com.github.laxika.magicalvibes.testutil.ExtraTurnFixtures.extraTurnPlayers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TeferiMasterOfTime.class, AlpineWatchdog.class, Shock.class})
+@CardUsed({TeferiMasterOfTime.class, AlpineWatchdog.class, Shock.class, SphinxOfTheSecondSun.class, Flicker.class})
 class TeferiMasterOfTimeTest extends BaseCardTest {
 
     @Test
@@ -248,5 +251,45 @@ class TeferiMasterOfTimeTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         return permanent;
+    }
+
+    @Test
+    @DisplayName("The untap step of an additional beginning phase doesn't allow a second activation in the same turn")
+    void additionalUntapStepDoesNotAllowAnotherActivation() {
+        addReadyTeferi(player1, 3);
+        harness.addToBattlefield(player1, new SphinxOfTheSecondSun());
+        harness.setHand(player1, List.of(new Shock()));
+        harness.setLibrary(player1, List.of(new Shock(), new Shock(), new Shock(), new Shock()));
+        gd.turnNumber = 2;
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        harness.withAutoStop(TurnStep.UPKEEP, () -> harness.passUntil(player1, TurnStep.UPKEEP));
+        assertThat(gd.turnNumber).isEqualTo(2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Only one loyalty ability");
+    }
+
+    @Test
+    @DisplayName("A Teferi that left the battlefield and came back is a new object, whose loyalty ability can be activated again")
+    void returnedTeferiCanBeActivatedAgain() {
+        addReadyTeferi(player1, 3);
+        harness.setHand(player1, List.of(new Shock()));
+        harness.setLibrary(player1, List.of(new Shock(), new Shock()));
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.setHand(player1, List.of(new Flicker()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castSorcery(player1, 0, gd.playerBattlefields.get(player1.getId()).getFirst().getId());
+        harness.passBothPriorities();
+
+        harness.activateAbility(player1, 0, 0, null, null);
+
+        assertThat(gd.stack).hasSize(1);
     }
 }

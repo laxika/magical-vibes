@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -36,7 +37,7 @@ class RavenerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
         declareAttackers(List.of(0));
-        assertThat(bear.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bear.getId())).isTrue();
     }
 
     @Test
@@ -93,7 +94,7 @@ class RavenerTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Ravener");
         declareAttackers(player2, List.of());
-        assertThat(bear.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bear.getId())).isFalse();
     }
 
     @Test
@@ -105,7 +106,7 @@ class RavenerTest extends BaseCardTest {
         castRavener(1, bear.getId(), player2.getId());
 
         declareAttackers(List.of());
-        assertThat(bear.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bear.getId())).isFalse();
     }
 
     @Test
@@ -117,7 +118,7 @@ class RavenerTest extends BaseCardTest {
         castRavener(1, bear.getId(), player2.getId());
 
         declareAttackers(List.of());
-        assertThat(bear.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bear.getId())).isFalse();
     }
 
     @Test
@@ -153,7 +154,7 @@ class RavenerTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         declareAttackers(List.of());
-        assertThat(bear.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bear.getId())).isFalse();
     }
 
     private void castRavener(int x, java.util.UUID creatureTarget, java.util.UUID playerTarget) {

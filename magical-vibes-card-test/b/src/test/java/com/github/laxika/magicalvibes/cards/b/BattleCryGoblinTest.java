@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -60,7 +61,7 @@ class BattleCryGoblinTest extends BaseCardTest {
         Permanent token = findPermanent(player1, "Goblin");
         assertThat(token.isTapped()).isTrue();
         assertThat(token.isAttacking()).isTrue();
-        assertThat(token.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), token.getId())).isFalse();
     }
 
     @Test

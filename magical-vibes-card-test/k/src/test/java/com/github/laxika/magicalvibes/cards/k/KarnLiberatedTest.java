@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -270,7 +271,7 @@ class KarnLiberatedTest extends BaseCardTest {
                     .anyMatch(c -> c.getName().equals("Grizzly Bears"));
 
             // Reset loyalty ability flag and set loyalty to 14
-            karn.setLoyaltyActivationsThisTurn(0);
+            LastTurnFixtures.endTurn(gd);
             karn.setCounterCount(CounterType.LOYALTY, 14);
 
             // Activate -14 (ultimate)
@@ -380,7 +381,7 @@ class KarnLiberatedTest extends BaseCardTest {
             harness.activateAbility(player1, 0, 1, null, equipment.getId());
             harness.passBothPriorities();
 
-            karn.setLoyaltyActivationsThisTurn(0);
+            LastTurnFixtures.endTurn(gd);
             karn.setCounterCount(CounterType.LOYALTY, 14);
             harness.activateAbility(player1, 0, 2, null, null);
             harness.passBothPriorities();
@@ -425,7 +426,7 @@ class KarnLiberatedTest extends BaseCardTest {
             harness.activateAbility(player1, 0, 1, null, creature.getId());
             harness.passBothPriorities();
 
-            karn.setLoyaltyActivationsThisTurn(0);
+            LastTurnFixtures.endTurn(gd);
             karn.setCounterCount(CounterType.LOYALTY, 14);
             harness.activateAbility(player1, 0, 2, null, null);
             harness.passBothPriorities();
@@ -456,11 +457,11 @@ class KarnLiberatedTest extends BaseCardTest {
             harness.activateAbility(player1, 0, 0, null, player2.getId());
             harness.passBothPriorities();
             harness.handleMultipleCardsChosen(player2, List.of(aura.getId()));
-            karn.setLoyaltyActivationsThisTurn(0);
+            LastTurnFixtures.endTurn(gd);
             harness.activateAbility(player1, 0, 0, null, player2.getId());
             harness.passBothPriorities();
 
-            karn.setLoyaltyActivationsThisTurn(0);
+            LastTurnFixtures.endTurn(gd);
             karn.setCounterCount(CounterType.LOYALTY, 14);
             harness.activateAbility(player1, 0, 2, null, null);
             harness.passBothPriorities();
@@ -482,7 +483,7 @@ class KarnLiberatedTest extends BaseCardTest {
             harness.activateAbility(player1, 0, 0, null, player2.getId());
             harness.passBothPriorities();
 
-            karn.setLoyaltyActivationsThisTurn(0);
+            LastTurnFixtures.endTurn(gd);
             karn.setCounterCount(CounterType.LOYALTY, 14);
             harness.activateAbility(player1, 0, 2, null, null);
             harness.passBothPriorities();
@@ -564,7 +565,7 @@ class KarnLiberatedTest extends BaseCardTest {
             Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
             harness.activateAbility(player1, 0, 1, null, bears.getId());
             harness.passBothPriorities();
-            karn.setLoyaltyActivationsThisTurn(0);
+            LastTurnFixtures.endTurn(gd);
             karn.setCounterCount(CounterType.LOYALTY, 14);
 
             harness.activateAbility(player1, 0, 2, null, null);

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BrightfieldGlider;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -181,7 +182,8 @@ class RedshiftRocketeerChiefTest extends BaseCardTest {
         harness.handleCardChosen(player1, 1);
         resolveAllTriggers();
 
-        assertThat(findPermanent(player1, "Brightfield Glider").isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(),
+                findPermanent(player1, "Brightfield Glider").getId())).isTrue();
     }
 
     private Permanent addReadyRedshift() {

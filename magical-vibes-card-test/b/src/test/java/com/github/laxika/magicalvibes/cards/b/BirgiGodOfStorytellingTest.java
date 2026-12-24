@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -71,7 +72,7 @@ class BirgiGodOfStorytellingTest extends BaseCardTest {
     void birgiAllowsAControlledBoastAbilityTwiceEachTurn() {
         addCreatureReady(player1, new BirgiGodOfStorytelling());
         Permanent arni = addCreatureReady(player1, new ArniBrokenbrow());
-        arni.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, arni);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 1, null, null);
@@ -285,7 +286,7 @@ class BirgiGodOfStorytellingTest extends BaseCardTest {
         Permanent arni = addCreatureReady(player2, new ArniBrokenbrow());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        arni.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, arni);
         gd.playerBattlefields.get(player2.getId()).remove(arni);
         gd.playerBattlefields.get(player1.getId()).add(arni);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -304,7 +305,7 @@ class BirgiGodOfStorytellingTest extends BaseCardTest {
     void birgiLosingAllAbilitiesRemovesItsExtraBoastPermission() {
         Permanent birgi = addCreatureReady(player1, new BirgiGodOfStorytelling());
         Permanent arni = addCreatureReady(player1, new ArniBrokenbrow());
-        arni.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, arni);
         harness.setHand(player1, List.of(new Frogify()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castEnchantment(player1, 0, birgi.getId());

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -106,7 +107,7 @@ class CivilizedScholarTest extends BaseCardTest {
 
         // Brute attacked this turn
         brute.untap();
-        brute.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, brute);
 
         // Advance to end step
         harness.forceActivePlayer(player1);

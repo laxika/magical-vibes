@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,7 @@ class TheFifthDoctorTest extends BaseCardTest {
         peaceful.tap();
         Permanent attacker = addCreatureReady(player1, new CybermanPatrol());
         attacker.tap();
-        attacker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         Permanent entered = harness.enterBattlefieldAndReturn(player1, new CybermanPatrol());
         entered.tap();
         Permanent opponentCreature = addCreatureReady(player2, new CybermanPatrol());

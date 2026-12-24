@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.s.ScorpionSentinel;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -138,7 +139,7 @@ class TheLunarWhaleTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(whale.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), whale.getId())).isFalse();
         assertThat(gqs.isCreature(gd, whale)).isFalse();
         assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
                 .isInstanceOf(IllegalStateException.class);

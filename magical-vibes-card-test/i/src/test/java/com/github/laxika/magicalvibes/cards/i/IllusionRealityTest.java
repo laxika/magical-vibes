@@ -35,7 +35,6 @@ class IllusionRealityTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, elf)).containsExactly(CardColor.RED);
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        elf.resetModifiers();
         assertThat(gqs.getEffectiveColors(gd, elf)).containsExactly(CardColor.GREEN);
     }
 
@@ -131,7 +130,6 @@ class IllusionRealityTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, mask)).containsExactly(CardColor.RED);
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        mask.resetModifiers();
         assertThat(gqs.getEffectiveColors(gd, mask)).isEmpty();
     }
 

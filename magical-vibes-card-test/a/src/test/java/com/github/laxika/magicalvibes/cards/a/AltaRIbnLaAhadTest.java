@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -129,7 +130,7 @@ class AltaRIbnLaAhadTest extends BaseCardTest {
             assertThat(token.isTapped()).isTrue();
             assertThat(token.isAttacking()).isTrue();
             // CR 508.4: put onto the battlefield attacking, so it never "attacked".
-            assertThat(token.isAttackedThisTurn()).isFalse();
+            assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), token.getId())).isFalse();
             assertThat(token.getAttackTarget()).isEqualTo(player2.getId());
         });
         assertThat(gd.getPlayerExiledCards(player1.getId()))

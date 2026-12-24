@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.rules.AttackEvent;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.trigger.CombatTrigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerMultiplicity;
@@ -319,7 +320,8 @@ public class AttackTriggers {
                     && options.multiplicity() != TriggerMultiplicity.ONE_OR_MORE)) {
                 throw new IllegalStateException("No attack ability is written with " + options + ": " + ability);
             }
-            if (options.limit() == TriggerLimit.FIRST_TIME_EACH_TURN && attacker.getAttacksThisTurn() > 1) {
+            if (options.limit() == TriggerLimit.FIRST_TIME_EACH_TURN
+                    && AttackHistory.timesAttacked(gameData.turnHistory(), attacker.getId()) > 1) {
                 continue;
             }
             PermanentPredicate filter = filter(ability, watched, Zone.BATTLEFIELD);

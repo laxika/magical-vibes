@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model.rules;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
 
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -15,7 +16,37 @@ import java.util.stream.Stream;
  */
 public final class CrewHistory {
 
+    /** The permanents that are saddled: they became saddled, and no cleanup step ended it since. */
+    private static final TurnHistory.Fold<Set<UUID>> SADDLED = new TurnHistory.Fold<>() {
+        @Override
+        public Set<UUID> empty() {
+            return new HashSet<>();
+        }
+
+        @Override
+        public Set<UUID> copy(Set<UUID> answer) {
+            return new HashSet<>(answer);
+        }
+
+        @Override
+        public void add(Set<UUID> answer, TurnHistory.Entry entry) {
+            if (entry.event() instanceof CrewEvent.BecameSaddled saddled) {
+                answer.add(saddled.mount().getId());
+            } else if (entry.event() instanceof TurnEvent.Cleanup) {
+                answer.clear();
+            }
+        }
+    };
+
     private CrewHistory() {
+    }
+
+    /**
+     * Whether the permanent {@code permanentId} is saddled: it became saddled this turn, which lasts until the cleanup
+     * step ends the "until end of turn" effects or it leaves the battlefield (CR 702.171b, 514.2).
+     */
+    public static boolean isSaddled(TurnHistory history, UUID permanentId) {
+        return permanentId != null && history.fold(SADDLED).contains(permanentId);
     }
 
     /** The creatures tapped to crew {@code vehicleId}, oldest first. */

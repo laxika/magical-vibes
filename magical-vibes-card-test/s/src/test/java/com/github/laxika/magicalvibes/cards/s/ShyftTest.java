@@ -27,7 +27,7 @@ class ShyftTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, shyft)).containsExactly(CardColor.RED);
 
         // Survives end-of-turn cleanup (indefinite).
-        shyft.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         assertThat(gqs.getEffectiveColors(gd, shyft)).containsExactly(CardColor.RED);

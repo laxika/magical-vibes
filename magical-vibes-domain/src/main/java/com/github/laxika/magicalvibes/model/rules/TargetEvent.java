@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.rules;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -15,8 +16,11 @@ import java.util.Objects;
  * @param targeting the spell or ability on the stack whose targets were chosen
  * @param unchanged the targets it already had when an effect changed its targets or chose new ones: they are its
  *                  targets still, but don't become its targets again
+ * @param targetIds the players and permanents that became its targets, each once, as the event happened; none
+ *                  for {@link Kind#TARGETS_CHOSEN}
  */
-public record TargetEvent(Kind kind, StackEntry targeting, Set<UUID> unchanged) implements RulesEvent {
+public record TargetEvent(Kind kind, StackEntry targeting, Set<UUID> unchanged, List<UUID> targetIds)
+        implements RulesEvent {
 
     /** What a target event is. */
     public enum Kind {
@@ -32,10 +36,11 @@ public record TargetEvent(Kind kind, StackEntry targeting, Set<UUID> unchanged) 
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(targeting, "targeting");
         unchanged = Set.copyOf(unchanged);
+        targetIds = List.copyOf(targetIds);
     }
 
-    /** All the targets of {@code targeting} were chosen. */
-    public TargetEvent(Kind kind, StackEntry targeting) {
-        this(kind, targeting, Set.of());
+    /** A player chose the targets of {@code targeting}. */
+    public static TargetEvent targetsChosen(StackEntry targeting) {
+        return new TargetEvent(Kind.TARGETS_CHOSEN, targeting, Set.of(), List.of());
     }
 }

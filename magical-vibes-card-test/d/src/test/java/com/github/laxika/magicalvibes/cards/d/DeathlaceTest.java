@@ -59,7 +59,6 @@ class DeathlaceTest extends BaseCardTest {
 
         // End-of-turn cleanup expires until-end-of-turn floating effects; Deathlace's is permanent.
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        target.resetModifiers();
 
         assertThat(gqs.getEffectiveColors(gd, target)).containsExactly(CardColor.BLACK);
     }

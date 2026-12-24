@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -26,7 +27,7 @@ class RamblingPossumTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, saddler.getId());
         harness.handlePermanentChosen(player1, player1.getId());
         harness.passBothPriorities();
-        assertThat(possum.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), possum.getId())).isTrue();
         assertThat(saddler.isTapped()).isTrue();
 
         declareAttackers(player1, List.of(0));
@@ -189,6 +190,6 @@ class RamblingPossumTest extends BaseCardTest {
     private void saddle(Permanent possum) {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        assertThat(possum.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), possum.getId())).isTrue();
     }
 }

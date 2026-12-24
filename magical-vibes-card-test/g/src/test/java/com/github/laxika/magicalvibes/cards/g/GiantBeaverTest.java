@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +29,7 @@ class GiantBeaverTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(beaver.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), beaver.getId())).isTrue();
         assertThat(firstHelper.isTapped()).isTrue();
         assertThat(secondHelper.isTapped()).isTrue();
     }
@@ -125,7 +126,7 @@ class GiantBeaverTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(beaver.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), beaver.getId())).isTrue();
         assertThat(enchantedSaddler.isTapped()).isTrue();
         assertThat(otherSaddler.isTapped()).isTrue();
     }

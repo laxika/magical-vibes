@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.FathomFleetCutthroat;
 import com.github.laxika.magicalvibes.cards.n.NestRobber;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -143,7 +144,7 @@ class ThrashOfRaptorsTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, thrash)).isEqualTo(5);
 
-        thrash.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         assertThat(gqs.getEffectivePower(gd, thrash)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, thrash)).isEqualTo(3);

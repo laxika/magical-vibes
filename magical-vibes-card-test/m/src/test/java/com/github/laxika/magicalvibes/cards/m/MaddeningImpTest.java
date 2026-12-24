@@ -7,8 +7,10 @@ import com.github.laxika.magicalvibes.cards.w.WallOfWonder;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +57,7 @@ class MaddeningImpTest extends BaseCardTest {
     void destroysNonAttackersAtEndStep() {
         Permanent lazy = addCreatureReady(player2, new GrizzlyBears());
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
-        attacker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         Permanent wall = addCreatureReady(player2, new WallOfAir());
         Permanent summoningSick = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
@@ -86,7 +88,7 @@ class MaddeningImpTest extends BaseCardTest {
         harness.passBothPriorities();
 
         declareAttackers(player2, List.of());
-        assertThat(wall.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), wall.getId())).isFalse();
     }
 
     @CardUsed(RagingGoblin.class)

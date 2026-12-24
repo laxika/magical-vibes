@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.d.DukharaPeafowl;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -132,7 +133,7 @@ class RevokePrivilegesTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(creature.isTapped()).isTrue();
-        assertThat(mount.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isTrue();
     }
 
     private Permanent attachTo(Permanent creature, Player controller) {

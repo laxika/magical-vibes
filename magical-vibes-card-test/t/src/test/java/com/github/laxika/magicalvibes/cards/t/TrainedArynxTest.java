@@ -6,9 +6,11 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +31,7 @@ class TrainedArynxTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(arynx.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), arynx.getId())).isTrue();
         assertThat(helper.isTapped()).isTrue();
     }
 
@@ -37,7 +39,7 @@ class TrainedArynxTest extends BaseCardTest {
     @DisplayName("Attacking while saddled grants first strike and triggers scry 1")
     void attacksWhileSaddled() {
         Permanent arynx = addCreatureReady(player1, new TrainedArynx());
-        arynx.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, arynx);
 
         Card originalTop = gd.playerDecks.get(player1.getId()).getFirst();
         declareAttackers(player1, List.of(0));
@@ -76,7 +78,7 @@ class TrainedArynxTest extends BaseCardTest {
         Permanent arynx = addCreatureReady(player1, new TrainedArynx());
 
         declareAttackers(player1, List.of(0));
-        arynx.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, arynx);
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, arynx, Keyword.FIRST_STRIKE)).isFalse();
@@ -95,7 +97,7 @@ class TrainedArynxTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(helper.isTapped()).isTrue();
-        assertThat(arynx.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), arynx.getId())).isTrue();
     }
 
     @Test
@@ -109,7 +111,7 @@ class TrainedArynxTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(helper.isTapped()).isTrue();
-        assertThat(arynx.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), arynx.getId())).isTrue();
     }
 
     @Test
@@ -121,7 +123,7 @@ class TrainedArynxTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(arynx.isTapped()).isFalse();
-        assertThat(arynx.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), arynx.getId())).isFalse();
     }
 
     @Test
@@ -135,14 +137,14 @@ class TrainedArynxTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(helper.isTapped()).isFalse();
-        assertThat(arynx.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), arynx.getId())).isFalse();
     }
 
     @Test
     @DisplayName("Scry can put the top card on the bottom")
     void scryCanPutCardOnBottom() {
         Permanent arynx = addCreatureReady(player1, new TrainedArynx());
-        arynx.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, arynx);
         Card top = new TrainedArynx();
         Card next = new TrainedArynx();
         harness.setLibrary(player1, List.of(top, next));
@@ -163,7 +165,7 @@ class TrainedArynxTest extends BaseCardTest {
     @DisplayName("An empty library does not prevent first strike")
     void emptyLibraryStillGrantsFirstStrike() {
         Permanent arynx = addCreatureReady(player1, new TrainedArynx());
-        arynx.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, arynx);
         harness.setLibrary(player1, List.of());
 
         declareAttackers(player1, List.of(0));
@@ -180,12 +182,12 @@ class TrainedArynxTest extends BaseCardTest {
         addCreatureReady(player1, new TrainedArynx());
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        assertThat(arynx.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), arynx.getId())).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(arynx.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), arynx.getId())).isFalse();
     }
 }

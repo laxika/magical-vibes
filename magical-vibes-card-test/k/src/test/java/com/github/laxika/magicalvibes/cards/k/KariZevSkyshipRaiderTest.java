@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -37,7 +38,7 @@ class KariZevSkyshipRaiderTest extends BaseCardTest {
         assertThat(ragavan.getCard().getSupertypes()).contains(CardSupertype.LEGENDARY);
         assertThat(ragavan.isTapped()).isTrue();
         assertThat(ragavan.isAttacking()).isTrue();
-        assertThat(ragavan.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), ragavan.getId())).isFalse();
     }
 
     @Test

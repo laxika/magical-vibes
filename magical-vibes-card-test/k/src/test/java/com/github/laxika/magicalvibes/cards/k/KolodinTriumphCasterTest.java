@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -47,13 +48,13 @@ class KolodinTriumphCasterTest extends BaseCardTest {
         resolveAllTriggers();
 
         Permanent mount = findPermanent(player1, "Brightfield Glider");
-        assertThat(mount.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(mount.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isFalse();
     }
 
     @Test
@@ -118,7 +119,7 @@ class KolodinTriumphCasterTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(mount.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isTrue();
         assertThat(gqs.isCreature(gd, vehicle)).isTrue();
         assertThat(gqs.hasKeyword(gd, mount, Keyword.HASTE)).isFalse();
         assertThat(gqs.hasKeyword(gd, vehicle, Keyword.HASTE)).isFalse();
@@ -133,7 +134,7 @@ class KolodinTriumphCasterTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(mount.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isFalse();
         assertThat(gqs.isCreature(gd, vehicle)).isFalse();
     }
 
@@ -146,7 +147,7 @@ class KolodinTriumphCasterTest extends BaseCardTest {
 
         resolveAllTriggers();
 
-        assertThat(mount.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isFalse();
         assertThat(gqs.isCreature(gd, vehicle)).isFalse();
         assertThat(gqs.hasKeyword(gd, mount, Keyword.HASTE)).isTrue();
         assertThat(gqs.hasKeyword(gd, vehicle, Keyword.HASTE)).isTrue();

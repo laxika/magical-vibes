@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -200,7 +201,7 @@ class ElspethTirelTest extends BaseCardTest {
         harness.addToBattlefield(player2, new CarapaceForger());
 
         // Reset loyalty ability usage so we can activate another loyalty ability
-        elspeth.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
 
         // Now activate -5
         harness.activateAbility(player1, 0, 2, null, null);
@@ -351,7 +352,7 @@ class ElspethTirelTest extends BaseCardTest {
         Permanent elspeth = addReadyElspeth(player1);
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        elspeth.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
         harness.activateAbility(player1, 0, 0, null, null);

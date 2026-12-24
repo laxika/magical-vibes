@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -126,7 +127,7 @@ class GraveTitanTest extends BaseCardTest {
                     .filter(p -> p.getCard().isToken() && p.getCard().getName().equals("Zombie"))
                     .forEach(token -> {
                         assertThat(token.isTapped()).isFalse();
-                        assertThat(token.isAttackedThisTurn()).isFalse();
+                        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), token.getId())).isFalse();
                     });
         }
 

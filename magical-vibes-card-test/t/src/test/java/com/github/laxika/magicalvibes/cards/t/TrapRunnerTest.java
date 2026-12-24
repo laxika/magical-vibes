@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +35,7 @@ class TrapRunnerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(trapRunner.isTapped()).isTrue();
-        assertThat(attacker.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, attacker)).isTrue();
 
         resolveCombat();
 
@@ -99,7 +100,7 @@ class TrapRunnerTest extends BaseCardTest {
         harness.activateAbility(player1, battlefieldIndex(trapRunner), null, blockadeRunner.getId());
         harness.passBothPriorities();
 
-        assertThat(blockadeRunner.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, blockadeRunner)).isTrue();
     }
 
     @Test

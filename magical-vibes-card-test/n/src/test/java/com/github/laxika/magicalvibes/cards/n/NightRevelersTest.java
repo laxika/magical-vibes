@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.DoomedTraveler;
 import com.github.laxika.magicalvibes.cards.a.AbbeyGriffin;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -102,7 +103,7 @@ class NightRevelersTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, revelers, Keyword.HASTE)).isTrue();
 
         // Simulate end-of-turn cleanup
-        revelers.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         // Static haste should still be computed
         assertThat(gqs.hasKeyword(gd, revelers, Keyword.HASTE)).isTrue();

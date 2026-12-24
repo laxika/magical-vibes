@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,8 @@ class VizierOfDefermentTest extends BaseCardTest {
     @DisplayName("Exiles a creature that attacked this turn")
     void exilesCreatureThatAttackedThisTurn() {
         Permanent attacker = addCreatureReady(player2, new PouncingCheetah());
-        attacker.setAttacking(true); // attacked this turn
+        attacker.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         UUID attackerId = attacker.getId();
 
         castVizierToMayPrompt(player1, attackerId);
@@ -41,6 +43,7 @@ class VizierOfDefermentTest extends BaseCardTest {
     void exilesCreatureThatBlockedThisTurn() {
         Permanent attacker = addCreatureReady(player1, new PouncingCheetah());
         attacker.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         addCreatureReady(player2, new GiantSpider()); // blocker
         declareBlock();
 
@@ -61,6 +64,7 @@ class VizierOfDefermentTest extends BaseCardTest {
     void exiledCreatureReturnsAtNextEndStep() {
         Permanent attacker = addCreatureReady(player2, new PouncingCheetah());
         attacker.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         UUID attackerId = attacker.getId();
 
         castVizierToMayPrompt(player1, attackerId);
@@ -93,6 +97,7 @@ class VizierOfDefermentTest extends BaseCardTest {
     void decliningMayDoesNotExile() {
         Permanent attacker = addCreatureReady(player2, new PouncingCheetah());
         attacker.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
 
         castVizierToMayPrompt(player1, attacker.getId());
         harness.handleMayAbilityChosen(player1, false); // decline
@@ -119,6 +124,7 @@ class VizierOfDefermentTest extends BaseCardTest {
     void canExileAnAttackerAfterItLeavesCombat() {
         Permanent attacker = addCreatureReady(player2, new PouncingCheetah());
         attacker.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         attacker.setAttacking(false);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
@@ -132,6 +138,7 @@ class VizierOfDefermentTest extends BaseCardTest {
     void stolenCreatureReturnsToItsOwnerAsANewPermanent() {
         Permanent attacker = addCreatureReady(player1, new PouncingCheetah());
         attacker.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         setOwnerAndController(attacker, player2, player1);
 
         castVizierToMayPrompt(player1, attacker.getId());
@@ -150,6 +157,7 @@ class VizierOfDefermentTest extends BaseCardTest {
     void exileDuringEndStepWaitsForTheFollowingTurnsEndStep() {
         Permanent attacker = addCreatureReady(player2, new PouncingCheetah());
         attacker.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         harness.forceStep(TurnStep.END_STEP);
 
         castVizierToMayPrompt(player1, attacker.getId());

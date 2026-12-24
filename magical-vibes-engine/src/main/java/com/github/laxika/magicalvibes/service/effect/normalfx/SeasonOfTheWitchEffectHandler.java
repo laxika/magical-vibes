@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.service.effect.AsksDeathReplacementsFirst;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -51,7 +52,7 @@ public class SeasonOfTheWitchEffectHandler implements NormalEffectHandlerBean, A
         List<Permanent> toDestroy = new ArrayList<>();
         for (Permanent permanent : battlefield) {
             if (!permanent.isTapped() && ableToAttack.contains(permanent.getId())
-                    && !permanent.isAttackedThisTurn()) {
+                    && !AttackHistory.creatureAttacked(gameData.turnHistory(), permanent.getId())) {
                 toDestroy.add(permanent);
             }
         }

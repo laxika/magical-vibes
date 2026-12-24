@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,7 @@ class AxgardBraggartTest extends BaseCardTest {
     void boastUntapsAndAddsCounter() {
         Permanent braggart = addCreatureReady(player1, new AxgardBraggart());
         braggart.tap();
-        braggart.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, braggart);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 0, null, null);
@@ -47,7 +48,7 @@ class AxgardBraggartTest extends BaseCardTest {
     @DisplayName("Boast can be activated only once each turn")
     void boastOnlyOncePerTurn() {
         Permanent braggart = addCreatureReady(player1, new AxgardBraggart());
-        braggart.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, braggart);
         harness.addMana(player1, ManaColor.WHITE, 4);
 
         harness.activateAbility(player1, 0, null, null);
@@ -62,7 +63,7 @@ class AxgardBraggartTest extends BaseCardTest {
     @DisplayName("Boast adds a counter even if the creature is already untapped")
     void boastWorksWhileUntapped() {
         Permanent braggart = addCreatureReady(player1, new AxgardBraggart());
-        braggart.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, braggart);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -78,7 +79,7 @@ class AxgardBraggartTest extends BaseCardTest {
     void boastCannotBeActivatedAgainInResponse() {
         Permanent braggart = addCreatureReady(player1, new AxgardBraggart());
         braggart.tap();
-        braggart.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, braggart);
         harness.addMana(player1, ManaColor.WHITE, 4);
 
         harness.activateAbility(player1, 0, null, null);
@@ -115,7 +116,7 @@ class AxgardBraggartTest extends BaseCardTest {
     @DisplayName("On a later turn boast needs a new attack and can then be activated again")
     void attackAndActivationLimitResetEachTurn() {
         Permanent braggart = addCreatureReady(player1, new AxgardBraggart());
-        braggart.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, braggart);
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -129,7 +130,7 @@ class AxgardBraggartTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("attacked this turn");
 
-        braggart.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, braggart);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
@@ -143,7 +144,7 @@ class AxgardBraggartTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         braggart.tap();
-        braggart.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, braggart);
         gd.playerBattlefields.get(player2.getId()).remove(braggart);
         gd.playerBattlefields.get(player1.getId()).add(braggart);
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -160,8 +161,8 @@ class AxgardBraggartTest extends BaseCardTest {
     void boastLimitIsPerPermanent() {
         Permanent first = addCreatureReady(player1, new AxgardBraggart());
         Permanent second = addCreatureReady(player1, new AxgardBraggart());
-        first.setAttackedThisTurn(true);
-        second.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, first);
+        CombatHistoryFixtures.creatureAttacked(gd, second);
         harness.addMana(player1, ManaColor.WHITE, 4);
 
         harness.activateAbility(player1, 0, null, null);

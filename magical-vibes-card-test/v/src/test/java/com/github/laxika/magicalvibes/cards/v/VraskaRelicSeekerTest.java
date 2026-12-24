@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
@@ -97,7 +98,7 @@ class VraskaRelicSeekerTest extends BaseCardTest {
         assertThat(vraska.getCounterCount(CounterType.LOYALTY)).isEqualTo(8);
 
         // Simulate new turn
-        vraska.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
 
         // Second activation
         harness.activateAbility(player1, 0, 0, null, null);

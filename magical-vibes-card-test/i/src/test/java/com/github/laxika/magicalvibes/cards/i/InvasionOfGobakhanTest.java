@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -87,6 +88,7 @@ class InvasionOfGobakhanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LightshieldArray());
         Permanent attacker = addCreatureReady(player1, new DregRecycler());
         attacker.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -237,8 +239,8 @@ class InvasionOfGobakhanTest extends BaseCardTest {
         Permanent ownAttacker = addCreatureReady(player1, new DregRecycler());
         Permanent opposingAttacker = addCreatureReady(player2, new DregRecycler());
         Permanent nonattacker = addCreatureReady(player1, new DregRecycler());
-        ownAttacker.setAttackedThisTurn(true);
-        opposingAttacker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, ownAttacker);
+        CombatHistoryFixtures.creatureAttacked(gd, opposingAttacker);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -255,7 +257,7 @@ class InvasionOfGobakhanTest extends BaseCardTest {
     void doesNotTriggerAtOpponentsEndStep() {
         harness.addToBattlefield(player1, new LightshieldArray());
         Permanent attacker = addCreatureReady(player2, new DregRecycler());
-        attacker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();

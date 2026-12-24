@@ -33,7 +33,6 @@ class AlchorsTombTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, apes)).containsExactly(CardColor.RED);
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        apes.resetModifiers();
 
         assertThat(gqs.getEffectiveColors(gd, apes)).containsExactly(CardColor.RED);
     }
@@ -80,7 +79,6 @@ class AlchorsTombTest extends BaseCardTest {
 
         assertThat(gqs.getEffectiveColors(gd, apes)).containsExactly(CardColor.WHITE);
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        apes.resetModifiers();
         assertThat(gqs.getEffectiveColors(gd, apes)).containsExactly(CardColor.WHITE);
     }
 

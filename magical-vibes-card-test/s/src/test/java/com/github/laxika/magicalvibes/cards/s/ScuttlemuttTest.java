@@ -64,7 +64,7 @@ class ScuttlemuttTest extends BaseCardTest {
         activateColorAbilityAndChoose(bears.getId(), "BLUE", "DONE");
         assertThat(gqs.getEffectiveColors(gd, bears)).containsExactly(CardColor.BLUE);
 
-        bears.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         assertThat(gqs.getEffectiveColors(gd, bears)).containsExactly(CardColor.GREEN);

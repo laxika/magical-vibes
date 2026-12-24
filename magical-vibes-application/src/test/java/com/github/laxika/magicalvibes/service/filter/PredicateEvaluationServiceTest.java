@@ -2542,7 +2542,7 @@ class PredicateEvaluationServiceTest {
             Permanent source = addPermanent(player1Id, createCreature("Brine Hag", 2, 2, CardColor.BLUE));
             Permanent damager = addPermanent(player2Id, createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
             Permanent bystander = addPermanent(player2Id, createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
-            source.recordDamageDealtByPermanent(damager.getId());
+            DamageHistoryFixtures.damageToPermanentBy(gd, damager.getId(), source.getId(), 1);
             FilterContext context = FilterContext.of(gd).withSourcePermanentId(source.getId());
 
             assertThat(evaluator.matchesPermanentPredicate(damager,
@@ -2556,7 +2556,7 @@ class PredicateEvaluationServiceTest {
         void dealtDamageToSourceThisTurnPredicateReadsTheDyingSource() {
             Permanent departedSource = new Permanent(createCreature("Brine Hag", 2, 2, CardColor.BLUE));
             Permanent damager = addPermanent(player2Id, createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
-            departedSource.recordDamageDealtByPermanent(damager.getId());
+            DamageHistoryFixtures.damageToPermanentBy(gd, damager.getId(), departedSource.getId(), 1);
             FilterContext context = FilterContext.of(gd).withSourcePermanentId(departedSource.getId())
                     .withTriggeringPermanentSnapshot(departedSource);
 

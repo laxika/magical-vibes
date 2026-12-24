@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -57,7 +58,7 @@ class SummonersGrimoireTest extends BaseCardTest {
 
         Permanent eidolon = findPermanent(player1, "Baleful Eidolon");
         assertThat(eidolon.isTapped()).isTrue();
-        assertThat(eidolon.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), eidolon.getId())).isFalse();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(opponentLifeBefore - 3);
     }
 
@@ -82,7 +83,7 @@ class SummonersGrimoireTest extends BaseCardTest {
                 .orElseThrow();
         assertThat(entered.isTapped()).isFalse();
         assertThat(entered.isAttacking()).isFalse();
-        assertThat(entered.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), entered.getId())).isFalse();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(opponentLifeBefore - 2);
     }
 

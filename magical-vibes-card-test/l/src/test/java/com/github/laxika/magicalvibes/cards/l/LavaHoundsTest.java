@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -67,6 +68,6 @@ class LavaHoundsTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThat(gd.playerBattlefields.get(player1.getId()).get(0).isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), gd.playerBattlefields.get(player1.getId()).get(0).getId())).isTrue();
     }
 }

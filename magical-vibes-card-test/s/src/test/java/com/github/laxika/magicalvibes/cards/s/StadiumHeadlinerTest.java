@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -35,7 +36,7 @@ class StadiumHeadlinerTest extends BaseCardTest {
         assertThat(tokens).hasSize(1);
         assertThat(tokens.getFirst().isTapped()).isTrue();
         assertThat(tokens.getFirst().isAttacking()).isTrue();
-        assertThat(tokens.getFirst().isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), tokens.getFirst().getId())).isFalse();
     }
 
     @Test

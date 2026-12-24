@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -81,7 +82,7 @@ class OriginOfTheHiddenOnesTest extends BaseCardTest {
                     .allSatisfy(token -> {
                         assertThat(token.isTapped()).isTrue();
                         assertThat(token.isAttacking()).isTrue();
-                        assertThat(token.isAttackedThisTurn()).isFalse();
+                        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), token.getId())).isFalse();
                         assertThat(token.getAttackTarget()).isEqualTo(player2.getId());
                     });
             assertThat(gd.stack).isEmpty();
@@ -133,7 +134,7 @@ class OriginOfTheHiddenOnesTest extends BaseCardTest {
             assertThat(assassinTokens()).hasSize(2).allSatisfy(token -> {
                 assertThat(token.isTapped()).isTrue();
                 assertThat(token.isAttacking()).isTrue();
-                assertThat(token.isAttackedThisTurn()).isFalse();
+                assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), token.getId())).isFalse();
             });
             assertThat(gd.stack).isEmpty();
         });

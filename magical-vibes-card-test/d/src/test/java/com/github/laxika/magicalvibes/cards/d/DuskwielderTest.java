@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,7 @@ class DuskwielderTest extends BaseCardTest {
     @DisplayName("Boast makes target opponent lose 1 life and its controller gain 1 life")
     void boastDrainsTargetOpponent() {
         Permanent duskwielder = addCreatureReady(player1, new Duskwielder());
-        duskwielder.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, duskwielder);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
@@ -48,7 +49,7 @@ class DuskwielderTest extends BaseCardTest {
     @DisplayName("Boast can be activated only once each turn")
     void boastOnlyOncePerTurn() {
         Permanent duskwielder = addCreatureReady(player1, new Duskwielder());
-        duskwielder.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, duskwielder);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -63,7 +64,7 @@ class DuskwielderTest extends BaseCardTest {
     @DisplayName("Boast cannot target its controller")
     void boastCannotTargetController() {
         Permanent duskwielder = addCreatureReady(player1, new Duskwielder());
-        duskwielder.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, duskwielder);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player1.getId()))
@@ -93,7 +94,7 @@ class DuskwielderTest extends BaseCardTest {
     @DisplayName("The once-per-turn limit applies before the first activation resolves")
     void boastCannotBeActivatedAgainWhileOnStack() {
         Permanent duskwielder = addCreatureReady(player1, new Duskwielder());
-        duskwielder.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, duskwielder);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -109,8 +110,8 @@ class DuskwielderTest extends BaseCardTest {
     void separateCopiesCanEachBoast() {
         Permanent first = addCreatureReady(player1, new Duskwielder());
         Permanent second = addCreatureReady(player1, new Duskwielder());
-        first.setAttackedThisTurn(true);
-        second.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, first);
+        CombatHistoryFixtures.creatureAttacked(gd, second);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
@@ -128,7 +129,7 @@ class DuskwielderTest extends BaseCardTest {
     @DisplayName("Boast drains the opponent relative to the ability controller")
     void boastWorksForOtherPlayer() {
         Permanent duskwielder = addCreatureReady(player2, new Duskwielder());
-        duskwielder.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, duskwielder);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);

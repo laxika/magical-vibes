@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -52,10 +53,10 @@ class BereavedSurvivorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent returned = findPermanent(player1, "Grizzly Bears");
-        assertThat(avenger.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), avenger.getId())).isTrue();
         assertThat(returned.isTapped()).isTrue();
         // CR 508.4: a creature put onto the battlefield attacking is attacking but never "attacked".
-        assertThat(returned.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), returned.getId())).isFalse();
     }
 
     @Test

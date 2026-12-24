@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
@@ -87,7 +88,7 @@ class RowanScholarOfSparksTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
 
         will.setCounterCount(CounterType.LOYALTY, 7);
-        will.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.activateAbilityWithMultiTargets(player1, 0, 2, List.of(target.getId()));
         harness.passBothPriorities();
@@ -287,7 +288,7 @@ class RowanScholarOfSparksTest extends BaseCardTest {
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of());
         harness.passBothPriorities();
         assertThat(will.getCounterCount(CounterType.LOYALTY)).isEqualTo(8);
-        will.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
 
         harness.activateAbilityWithMultiTargets(player1, 0, 2, List.of());
         harness.passBothPriorities();

@@ -5,8 +5,10 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +24,7 @@ class GloryheathLynxTest extends BaseCardTest {
     void attacksWhileSaddledSearchesForBasicPlains() {
         Permanent lynx = addCreatureReady(player1, new GloryheathLynx());
         harness.setLibrary(player1, List.of(new Plains(), new Forest()));
-        lynx.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, lynx);
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
@@ -58,7 +60,7 @@ class GloryheathLynxTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Plains()));
 
         declareAttackers(player1, List.of(0));
-        lynx.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, lynx);
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
@@ -79,7 +81,7 @@ class GloryheathLynxTest extends BaseCardTest {
 
         assertThat(saddler.isTapped()).isTrue();
         assertThat(lynx.isTapped()).isFalse();
-        assertThat(lynx.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), lynx.getId())).isTrue();
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
@@ -91,7 +93,7 @@ class GloryheathLynxTest extends BaseCardTest {
     @DisplayName("The search resolves even after the saddled attacker leaves")
     void searchResolvesAfterSourceLeaves() {
         Permanent lynx = addCreatureReady(player1, new GloryheathLynx());
-        lynx.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, lynx);
         harness.setLibrary(player1, List.of(new Plains()));
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
@@ -110,7 +112,7 @@ class GloryheathLynxTest extends BaseCardTest {
     @DisplayName("A restricted search may fail to find an available Plains")
     void mayFailToFind() {
         Permanent lynx = addCreatureReady(player1, new GloryheathLynx());
-        lynx.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, lynx);
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Plains(), new Forest()));
 
@@ -128,7 +130,7 @@ class GloryheathLynxTest extends BaseCardTest {
     @DisplayName("A saddled attack with no basic Plains completes without finding a card")
     void noMatchingPlains() {
         Permanent lynx = addCreatureReady(player1, new GloryheathLynx());
-        lynx.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, lynx);
         harness.setLibrary(player1, List.of(new Forest()));
 
         declareAttackers(player1, List.of(0));

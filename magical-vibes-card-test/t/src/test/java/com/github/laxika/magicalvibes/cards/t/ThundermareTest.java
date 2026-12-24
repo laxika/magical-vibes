@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -48,7 +49,7 @@ class ThundermareTest extends BaseCardTest {
         Permanent thundermare = findPermanent(player1, "Thundermare");
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(thundermare)));
 
-        assertThat(thundermare.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), thundermare.getId())).isTrue();
     }
 
     @Test

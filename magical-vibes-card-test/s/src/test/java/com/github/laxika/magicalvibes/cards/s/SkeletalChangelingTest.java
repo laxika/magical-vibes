@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -153,7 +154,7 @@ class SkeletalChangelingTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(changeling.isTapped()).isFalse();
-        assertThat(changeling.getTimesRegeneratedThisTurn()).isZero();
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), changeling.getId())).isZero();
         assertThat(gd.regenerationShieldCount(changeling.getId())).isEqualTo(1);
     }
 

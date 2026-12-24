@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class SigurdJarlOfRavensthorpeTest extends BaseCardTest {
         Permanent saga = addSaga(0);
         Permanent sigurd = addCreatureReady(player1, new SigurdJarlOfRavensthorpe());
         Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
-        sigurd.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, sigurd);
 
         activateBoast(sigurd, saga, 0);
 
@@ -40,7 +41,7 @@ class SigurdJarlOfRavensthorpeTest extends BaseCardTest {
         Permanent saga = addSaga(1);
         Permanent sigurd = addCreatureReady(player1, new SigurdJarlOfRavensthorpe());
         Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
-        sigurd.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, sigurd);
 
         activateBoast(sigurd, saga, 1);
 
@@ -54,7 +55,7 @@ class SigurdJarlOfRavensthorpeTest extends BaseCardTest {
         Permanent saga = addSaga(0);
         Permanent sigurd = addCreatureReady(player1, new SigurdJarlOfRavensthorpe());
         Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
-        sigurd.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, sigurd);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 1, 0, null, saga.getId());
@@ -80,7 +81,7 @@ class SigurdJarlOfRavensthorpeTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("attacked this turn");
 
-        sigurd.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, sigurd);
         Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
         int firstSigurdIndex = gd.playerBattlefields.get(player1.getId()).indexOf(sigurd);
         harness.activateAbility(player1, firstSigurdIndex, 0, null, saga.getId());
@@ -100,7 +101,7 @@ class SigurdJarlOfRavensthorpeTest extends BaseCardTest {
     void boastChoosesWhetherToAddOrRemoveOnResolution() {
         Permanent saga = addSaga(1);
         Permanent sigurd = addCreatureReady(player1, new SigurdJarlOfRavensthorpe());
-        sigurd.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, sigurd);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 1, 0, null, saga.getId());
@@ -118,7 +119,7 @@ class SigurdJarlOfRavensthorpeTest extends BaseCardTest {
         Permanent saga = addSaga(0);
         Permanent sigurd = addCreatureReady(player1, new SigurdJarlOfRavensthorpe());
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
-        sigurd.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, sigurd);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 1, 0, null, saga.getId());
@@ -173,7 +174,7 @@ class SigurdJarlOfRavensthorpeTest extends BaseCardTest {
         Permanent saga = addSaga(0);
         Permanent sigurd = addCreatureReady(player1, new SigurdJarlOfRavensthorpe());
         Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
-        sigurd.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, sigurd);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 1, 0, null, saga.getId());

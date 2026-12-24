@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -109,7 +110,7 @@ class ReckonerBankbusterTest extends BaseCardTest {
                 gd.playerBattlefields.get(player1.getId()).indexOf(mount), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(pilot.isTapped()).isFalse();
-        assertThat(mount.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isFalse();
     }
 
     @Test

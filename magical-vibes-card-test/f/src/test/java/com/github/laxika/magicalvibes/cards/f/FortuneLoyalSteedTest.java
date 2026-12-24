@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.t.TrainedArynx;
 import com.github.laxika.magicalvibes.cards.c.ColossalRattlewurm;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -44,7 +45,7 @@ class FortuneLoyalSteedTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(fortune.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), fortune.getId())).isTrue();
         assertThat(helper.isTapped()).isTrue();
     }
 

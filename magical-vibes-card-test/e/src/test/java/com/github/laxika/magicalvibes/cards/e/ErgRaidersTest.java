@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -64,7 +65,7 @@ class ErgRaidersTest extends BaseCardTest {
     void doesNotTriggerWhenItAttackedThisTurn() {
         harness.setLife(player1, 20);
         Permanent erg = addErgRaiders(false);
-        erg.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, erg);
 
         advanceToEndStep();
 

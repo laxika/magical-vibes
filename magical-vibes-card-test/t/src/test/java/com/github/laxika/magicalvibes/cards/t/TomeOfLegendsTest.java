@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -48,7 +49,7 @@ class TomeOfLegendsTest extends BaseCardTest {
 
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         declareAttackers(List.of(2));
-        assertThat(creature.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), creature.getId())).isTrue();
         harness.passBothPriorities();
 
         assertThat(tome.getCounterCount(CounterType.PAGE)).isEqualTo(1);

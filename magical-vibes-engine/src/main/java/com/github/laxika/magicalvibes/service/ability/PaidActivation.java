@@ -3,10 +3,13 @@ package com.github.laxika.magicalvibes.service.ability;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -52,6 +55,17 @@ public record PaidActivation(int xValue, UUID targetId, Zone targetZone, List<UU
     public PaidActivation withResolutionCountKey(String key) {
         return key == null ? this : new PaidActivation(xValue, targetId, targetZone, targetIds, damageAssignments,
                 nonTargeting, chosenCostPermanentIds, costs, costObjects, exiledCostCardSnapshot, key);
+    }
+
+    /** The permanents chosen for the costs that tap chosen permanents ("Tap an untapped Merfolk you control"). */
+    public Set<UUID> tappedPermanentIds() {
+        Set<UUID> tapped = new LinkedHashSet<>();
+        for (int part = 0; part < costs.size(); part++) {
+            if (costs.get(part) instanceof TapMultiplePermanentsCost) {
+                tapped.addAll(costObjects.get(part).permanentIds());
+            }
+        }
+        return tapped;
     }
 
     /** Null lists become empty; every cost has its objects, none when they aren't given. */

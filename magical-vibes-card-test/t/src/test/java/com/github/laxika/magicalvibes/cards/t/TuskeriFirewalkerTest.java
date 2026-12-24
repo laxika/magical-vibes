@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class TuskeriFirewalkerTest extends BaseCardTest {
         Permanent firewalker = addCreatureReady(player1, new TuskeriFirewalker());
         Card top = new FearlessPup();
         harness.setLibrary(player1, List.of(top));
-        firewalker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, firewalker);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, null);
@@ -42,7 +43,7 @@ class TuskeriFirewalkerTest extends BaseCardTest {
         Permanent firewalker = addCreatureReady(player1, new TuskeriFirewalker());
         Card top = new FearlessPup();
         harness.setLibrary(player1, List.of(top));
-        firewalker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, firewalker);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -65,7 +66,7 @@ class TuskeriFirewalkerTest extends BaseCardTest {
         Permanent firewalker = addCreatureReady(player1, new TuskeriFirewalker());
         Card top = new FearlessPup();
         harness.setLibrary(player1, List.of(top));
-        firewalker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, firewalker);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -87,7 +88,7 @@ class TuskeriFirewalkerTest extends BaseCardTest {
         Permanent firewalker = addCreatureReady(player1, new TuskeriFirewalker());
         Card top = new SnowCoveredMountain();
         harness.setLibrary(player1, List.of(top));
-        firewalker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, firewalker);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -107,7 +108,7 @@ class TuskeriFirewalkerTest extends BaseCardTest {
         Permanent firewalker = addCreatureReady(player1, new TuskeriFirewalker());
         Card top = new FearlessPup();
         harness.setLibrary(player1, List.of(top, new FearlessPup()));
-        firewalker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, firewalker);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -123,7 +124,7 @@ class TuskeriFirewalkerTest extends BaseCardTest {
     void boastingWithEmptyLibraryDoesNotDrawOrLoseTheGame() {
         Permanent firewalker = addCreatureReady(player1, new TuskeriFirewalker());
         harness.setLibrary(player1, List.of());
-        firewalker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, firewalker);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -148,7 +149,7 @@ class TuskeriFirewalkerTest extends BaseCardTest {
     @DisplayName("Boast can be activated only once each turn")
     void boastOnlyOncePerTurn() {
         Permanent firewalker = addCreatureReady(player1, new TuskeriFirewalker());
-        firewalker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, firewalker);
         harness.setLibrary(player1, List.of(new FearlessPup(), new FearlessPup()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 

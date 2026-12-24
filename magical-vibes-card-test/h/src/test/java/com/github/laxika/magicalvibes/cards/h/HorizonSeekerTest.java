@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class HorizonSeekerTest extends BaseCardTest {
     @DisplayName("Boast searches for a basic land and puts it into hand")
     void boastSearchesForBasicLand() {
         Permanent seeker = addCreatureReady(player1, new HorizonSeeker());
-        seeker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, seeker);
         Card forest = new Forest();
         harness.setLibrary(player1, List.of(forest, new BorealOutrider()));
         addBoastMana();
@@ -55,7 +56,7 @@ class HorizonSeekerTest extends BaseCardTest {
     @DisplayName("Boast can be activated only once each turn")
     void boastOnlyOncePerTurn() {
         Permanent seeker = addCreatureReady(player1, new HorizonSeeker());
-        seeker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, seeker);
         harness.setLibrary(player1, List.of(new BorealOutrider()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -72,7 +73,7 @@ class HorizonSeekerTest extends BaseCardTest {
     @DisplayName("A basic land search may fail to find even when a basic land is available")
     void mayDeclineToFindBasicLand() {
         Permanent seeker = addCreatureReady(player1, new HorizonSeeker());
-        seeker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, seeker);
         Card forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
         addBoastMana();
@@ -92,7 +93,7 @@ class HorizonSeekerTest extends BaseCardTest {
     @DisplayName("Boast resolves normally with an empty library")
     void emptyLibraryDoesNotRequireAChoice() {
         Permanent seeker = addCreatureReady(player1, new HorizonSeeker());
-        seeker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, seeker);
         harness.setLibrary(player1, List.of());
         addBoastMana();
 
@@ -108,7 +109,7 @@ class HorizonSeekerTest extends BaseCardTest {
     @DisplayName("An attacked Horizon Seeker may boast while tapped")
     void tappedAttackerCanBoast() {
         Permanent seeker = addCreatureReady(player1, new HorizonSeeker());
-        seeker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, seeker);
         seeker.tap();
         Card forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
@@ -128,7 +129,7 @@ class HorizonSeekerTest extends BaseCardTest {
     @DisplayName("Boast's activation limit applies before the first activation resolves")
     void cannotBoastAgainWhileFirstActivationIsOnStack() {
         Permanent seeker = addCreatureReady(player1, new HorizonSeeker());
-        seeker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, seeker);
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 

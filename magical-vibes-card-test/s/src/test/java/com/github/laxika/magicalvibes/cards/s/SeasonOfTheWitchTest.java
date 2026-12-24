@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -27,7 +28,7 @@ class SeasonOfTheWitchTest extends BaseCardTest {
         Permanent tapped = addCreatureReady(player2, new Squire());
         tapped.tap();
         Permanent attacked = addCreatureReady(player2, new Squire());
-        attacked.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacked);
         Permanent otherPlayerCreature = addCreatureReady(player1, new Squire());
 
         runEndStep(player2);

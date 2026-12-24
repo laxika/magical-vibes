@@ -124,4 +124,20 @@ class AttackHistoryTest {
         card.setType(CardType.CREATURE);
         return new Permanent(card);
     }
+
+    @Test
+    @DisplayName("A creature's attacks are counted once per declaration it was in")
+    void timesAttacked() {
+        UUID player = UUID.randomUUID();
+        UUID twice = UUID.randomUUID();
+        UUID once = UUID.randomUUID();
+        TurnHistory history = TurnHistory.EMPTY
+                .append(new AttackEvent(player, List.of(twice, once), Map.of(), List.of(), Map.of(), Map.of()), player)
+                .append(new AttackEvent(player, List.of(twice), Map.of(), List.of(), Map.of(), Map.of()), player);
+
+        assertThat(AttackHistory.timesAttacked(history, twice)).isEqualTo(2);
+        assertThat(AttackHistory.timesAttacked(history, once)).isEqualTo(1);
+        assertThat(AttackHistory.timesAttacked(history, UUID.randomUUID())).isZero();
+        assertThat(AttackHistory.timesAttacked(history, null)).isZero();
+    }
 }

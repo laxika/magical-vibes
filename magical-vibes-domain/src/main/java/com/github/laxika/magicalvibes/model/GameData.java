@@ -7416,12 +7416,7 @@ public class GameData {
      * did on an earlier turn isn't "this turn" for it either.
      */
     private static void beginTurnRecords(Permanent permanent) {
-        permanent.setAttackedThisTurn(false);
-        permanent.setAttacksThisTurn(0);
-        permanent.setBlockedThisTurn(false);
-        permanent.setBecomeTargetCounterUsedThisTurn(false);
         permanent.getChosenModeLabelsThisTurn().clear();
-        permanent.getPermanentIdsThatDealtDamageThisTurn().clear();
     }
 
     /**

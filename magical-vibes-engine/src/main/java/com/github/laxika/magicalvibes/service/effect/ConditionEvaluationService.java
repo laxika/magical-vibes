@@ -1045,8 +1045,8 @@ public class ConditionEvaluationService {
             case ControlsEachCreatureWithGreatestPower ignored ->
                     controlsEachCreatureWithGreatestPower(gameData, ctx);
             case SourceRegeneratedThisTurn ignored ->
-                    sourcePermanent(gameData, ctx) != null
-                            && sourcePermanent(gameData, ctx).getTimesRegeneratedThisTurn() > 0;
+                    sourcePermanent(gameData, ctx) != null && PermanentStatusHistory.timesRegenerated(
+                            gameData.turnHistory(), sourcePermanent(gameData, ctx).getId()) > 0;
             case NoOtherPermanent c ->
                     noOtherMatchingPermanent(gameData, ctx, c.filter());
             case NoMonarch ignored ->
@@ -1983,11 +1983,12 @@ public class ConditionEvaluationService {
             }
             case SourceAttackedOrBlockedThisTurn ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && (source.isAttackedThisTurn() || source.isBlockedThisTurn());
+                yield source != null && (AttackHistory.creatureAttacked(gameData.turnHistory(), source.getId())
+                        || BlockHistory.blocked(gameData.turnHistory(), source.getId()));
             }
             case SourceAttackedThisTurn ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isAttackedThisTurn();
+                yield source != null && AttackHistory.creatureAttacked(gameData.turnHistory(), source.getId());
             }
             case SourceAttackedDuringControllersLastTurn ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
@@ -2037,7 +2038,7 @@ public class ConditionEvaluationService {
             }
             case SourceIsSaddled ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.isSaddled();
+                yield source != null && CrewHistory.isSaddled(gameData.turnHistory(), source.getId());
             }
             case SourceIsSolved ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
@@ -4408,7 +4409,7 @@ public class ConditionEvaluationService {
         if (ctx.sourcePermanentId() == null) return true;
         Permanent source = sourcePermanent(gameData, ctx);
         if (source == null) return false;
-        return !source.isAttackedThisTurn();
+        return !AttackHistory.creatureAttacked(gameData.turnHistory(), source.getId());
     }
 
     /**
@@ -4420,14 +4421,15 @@ public class ConditionEvaluationService {
             Permanent enchanted = gameQueryService.findPermanentById(gameData, ctx.targetId());
             // A creature that attacked never got its end-step trigger, so one that has since left
             // the battlefield did not attack (Insubordination keeps damaging its former controller).
-            return enchanted == null || !enchanted.isAttackedThisTurn();
+            return enchanted == null
+                    || !AttackHistory.creatureAttacked(gameData.turnHistory(), enchanted.getId());
         }
         Permanent aura = ctx.sourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
         if (aura == null || !aura.isAttached()) return false;
         Permanent enchanted = gameQueryService.findPermanentById(gameData, aura.getAttachedTo());
         if (enchanted == null) return false;
-        return !enchanted.isAttackedThisTurn();
+        return !AttackHistory.creatureAttacked(gameData.turnHistory(), enchanted.getId());
     }
 
     private boolean enchantedCreaturePowerAtLeast(GameData gameData, ConditionContext ctx, int threshold) {

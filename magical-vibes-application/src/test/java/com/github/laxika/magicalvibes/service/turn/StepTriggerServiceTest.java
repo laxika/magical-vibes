@@ -2203,7 +2203,7 @@ class StepTriggerServiceTest {
             Card card = createCardWithName("Vigilant Creature");
             card.addTrigger(Triggers.endStep(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(new DidntAttack()), new GainLifeEffect(1));
             Permanent perm = new Permanent(card);
-            perm.setAttackedThisTurn(true);
+            CombatHistoryFixtures.attackedWith(gd, player1Id, perm);
             gd.playerBattlefields.get(player1Id).add(perm);
 
             sut.handleEndStepTriggers(gd);

@@ -3,9 +3,11 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.s.SterlingHound;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +28,7 @@ class CongregationGryffTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(gryff.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), gryff.getId())).isTrue();
         assertThat(saddler.isTapped()).isTrue();
     }
 
@@ -35,7 +37,7 @@ class CongregationGryffTest extends BaseCardTest {
     void saddledAttackScalesWithControlledMounts() {
         Permanent gryff = addCreatureReady(player1, new CongregationGryff());
         addCreatureReady(player1, new CongregationGryff());
-        gryff.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, gryff);
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
@@ -69,11 +71,11 @@ class CongregationGryffTest extends BaseCardTest {
         assertThat(second.isTapped()).isTrue();
         assertThat(third.isTapped()).isTrue();
         assertThat(gryff.isTapped()).isFalse();
-        assertThat(gryff.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), gryff.getId())).isFalse();
 
         resolveAllTriggers();
 
-        assertThat(gryff.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), gryff.getId())).isTrue();
     }
 
     @Test
@@ -86,7 +88,7 @@ class CongregationGryffTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gryff.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), gryff.getId())).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId())).allMatch(p -> !p.isTapped());
     }
 
@@ -99,7 +101,7 @@ class CongregationGryffTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gryff.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), gryff.getId())).isFalse();
     }
 
     @Test
@@ -111,7 +113,7 @@ class CongregationGryffTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gryff.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), gryff.getId())).isFalse();
         assertThat(saddler.isTapped()).isFalse();
     }
 
@@ -125,7 +127,7 @@ class CongregationGryffTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gryff.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), gryff.getId())).isFalse();
         assertThat(saddler.isTapped()).isFalse();
     }
 
@@ -142,7 +144,7 @@ class CongregationGryffTest extends BaseCardTest {
         assertThat(saddler.isTapped()).isTrue();
         assertThat(secondSaddler.isTapped()).isFalse();
         resolveAllTriggers();
-        assertThat(gryff.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), gryff.getId())).isTrue();
     }
 
     @Test
@@ -162,7 +164,7 @@ class CongregationGryffTest extends BaseCardTest {
         Permanent gryff = addCreatureReady(player1, new CongregationGryff());
         addCreatureReady(player1, new SterlingHound());
         addCreatureReady(player2, new CongregationGryff());
-        gryff.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, gryff);
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
@@ -175,7 +177,7 @@ class CongregationGryffTest extends BaseCardTest {
     void mountCountIsDeterminedOnResolutionAndBoostThenStaysFixed() {
         Permanent gryff = addCreatureReady(player1, new CongregationGryff());
         Permanent otherMount = addCreatureReady(player1, new CongregationGryff());
-        gryff.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, gryff);
 
         declareAttackers(List.of(0));
         assertThat(gd.stack).hasSize(1);
@@ -195,7 +197,7 @@ class CongregationGryffTest extends BaseCardTest {
     void saddledAttackDealsBoostedDamageAndGainsLife() {
         Permanent gryff = addCreatureReady(player1, new CongregationGryff());
         addCreatureReady(player1, new CongregationGryff());
-        gryff.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, gryff);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
@@ -222,7 +224,7 @@ class CongregationGryffTest extends BaseCardTest {
 
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gryff.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), gryff.getId())).isFalse();
         assertThat(gqs.getEffectivePower(gd, gryff)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, gryff)).isEqualTo(4);
     }

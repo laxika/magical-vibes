@@ -5,8 +5,10 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +24,7 @@ class FearlessLiberatorTest extends BaseCardTest {
     @DisplayName("Boast creates a 2/1 red Dwarf Berserker token")
     void boastCreatesDwarfBerserkerToken() {
         Permanent liberator = addCreatureReady(player1, new FearlessLiberator());
-        liberator.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, liberator);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -53,7 +55,7 @@ class FearlessLiberatorTest extends BaseCardTest {
     @DisplayName("Boast can be activated only once each turn")
     void boastOnlyOncePerTurn() {
         Permanent liberator = addCreatureReady(player1, new FearlessLiberator());
-        liberator.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, liberator);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
@@ -71,7 +73,7 @@ class FearlessLiberatorTest extends BaseCardTest {
         Permanent liberator = addCreatureReady(player1, new FearlessLiberator());
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> declareAttackers(List.of(0)));
-        assertThat(liberator.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), liberator.getId())).isTrue();
         assertThat(liberator.isTapped()).isTrue();
         harness.forceStep(TurnStep.END_STEP);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -88,7 +90,7 @@ class FearlessLiberatorTest extends BaseCardTest {
     @DisplayName("Boast needs red mana and failed payment does not consume the activation")
     void boastRequiresRedMana() {
         Permanent liberator = addCreatureReady(player1, new FearlessLiberator());
-        liberator.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, liberator);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
@@ -107,7 +109,7 @@ class FearlessLiberatorTest extends BaseCardTest {
     @DisplayName("Boast's activation limit applies before the ability resolves")
     void cannotBoastAgainWhileFirstActivationIsOnStack() {
         Permanent liberator = addCreatureReady(player1, new FearlessLiberator());
-        liberator.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, liberator);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
@@ -126,8 +128,8 @@ class FearlessLiberatorTest extends BaseCardTest {
     void boastLimitsAreIndependentForEachPermanent() {
         Permanent first = addCreatureReady(player1, new FearlessLiberator());
         Permanent second = addCreatureReady(player1, new FearlessLiberator());
-        first.setAttackedThisTurn(true);
-        second.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, first);
+        CombatHistoryFixtures.creatureAttacked(gd, second);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
@@ -143,7 +145,7 @@ class FearlessLiberatorTest extends BaseCardTest {
     @DisplayName("Boast resolves even if Fearless Liberator leaves the battlefield")
     void boastResolvesWithoutSource() {
         Permanent liberator = addCreatureReady(player1, new FearlessLiberator());
-        liberator.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, liberator);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 

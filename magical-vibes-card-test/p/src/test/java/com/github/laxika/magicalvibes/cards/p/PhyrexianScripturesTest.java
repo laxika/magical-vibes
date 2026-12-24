@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.ColdWaterSnapper;
 import com.github.laxika.magicalvibes.cards.j.Juggernaut;
@@ -99,8 +100,8 @@ class PhyrexianScripturesTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities(); // resolve chapter I
 
-        // Simulate turn reset (resetModifiers clears transient but not persistent)
-        creature.resetModifiers();
+        // Simulate turn reset (what lasts until end of turn ends, not the rest)
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         // Persistent card type should survive
         assertThat(PermanentGrants.cardTypesOf(gd, creature)).contains(CardType.ARTIFACT);

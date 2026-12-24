@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,7 @@ class SwitchgrassGrazerTest extends BaseCardTest {
     @DisplayName("A saddled attack deals damage and permanently restricts a damaged creature")
     void saddledAttackAppliesPerpetualRiders() {
         Permanent grazer = addCreatureReady(player1, new SwitchgrassGrazer());
-        grazer.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, grazer);
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
@@ -41,7 +42,7 @@ class SwitchgrassGrazerTest extends BaseCardTest {
     void saddledAttackCanTargetPlayer() {
         gd.playerAutoStopSteps.put(player1.getId(), java.util.EnumSet.of(TurnStep.DECLARE_BLOCKERS));
         Permanent grazer = addCreatureReady(player1, new SwitchgrassGrazer());
-        grazer.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, grazer);
         int lifeBefore = gd.getLife(player2.getId());
 
         declareAttackers(player1, List.of(0));
@@ -83,7 +84,7 @@ class SwitchgrassGrazerTest extends BaseCardTest {
     @DisplayName("A copy of the damaged creature copies neither perpetual rider")
     void copyOfDamagedCreatureDoesNotCopyThePerpetualRiders() {
         Permanent grazer = addCreatureReady(player1, new SwitchgrassGrazer());
-        grazer.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, grazer);
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));

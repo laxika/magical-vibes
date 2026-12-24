@@ -75,7 +75,6 @@ class MetathranTransportTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, target)).containsExactly(CardColor.BLUE);
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        target.resetModifiers();
 
         assertThat(gqs.getEffectiveColors(gd, target)).containsExactly(CardColor.WHITE);
     }

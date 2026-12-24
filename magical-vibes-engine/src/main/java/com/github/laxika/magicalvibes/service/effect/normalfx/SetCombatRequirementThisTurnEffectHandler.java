@@ -31,7 +31,7 @@ import java.util.UUID;
 /**
  * Resolves {@link SetCombatRequirementThisTurnEffect}: stamps the requested transient combat-requirement
  * flag on the targeted permanent. Each branch sets exactly one flag and logs its own wording; the flags
- * themselves are cleared together at end of turn by {@code Permanent.resetModifiers()}.
+ * themselves end together at end of turn.
  */
 @Slf4j
 @Component

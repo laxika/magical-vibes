@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,7 @@ class InexorableBlobTest extends BaseCardTest {
         assertThat(oozes).hasSize(1);
         assertThat(oozes.getFirst().isTapped()).isTrue();
         assertThat(oozes.getFirst().isAttacking()).isTrue();
-        assertThat(oozes.getFirst().isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), oozes.getFirst().getId())).isFalse();
         assertThat(oozes.getFirst().getAttackTarget()).isEqualTo(player2.getId());
         assertThat(oozes.getFirst().getCard().getPower()).isEqualTo(3);
         assertThat(oozes.getFirst().getCard().getToughness()).isEqualTo(3);

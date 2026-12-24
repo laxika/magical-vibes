@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -94,7 +95,7 @@ class DistrictMascotTest extends BaseCardTest {
         harness.activateAbility(player1, indexOf(player1, mascot), 1, null, null);
         harness.passBothPriorities();
 
-        assertThat(mascot.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mascot.getId())).isTrue();
         assertThat(helper.isTapped()).isTrue();
 
         declareAttackers(player1, List.of(indexOf(player1, mascot)));
@@ -145,7 +146,7 @@ class DistrictMascotTest extends BaseCardTest {
                 player1, indexOf(player1, mascot), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(mascot.isTapped()).isFalse();
-        assertThat(mascot.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mascot.getId())).isFalse();
     }
 
     @Test
@@ -159,9 +160,9 @@ class DistrictMascotTest extends BaseCardTest {
         harness.activateAbility(player1, indexOf(player1, mascot), 1, null, null);
 
         assertThat(helper.isTapped()).isTrue();
-        assertThat(mascot.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mascot.getId())).isFalse();
         harness.passBothPriorities();
-        assertThat(mascot.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mascot.getId())).isTrue();
     }
 
     @Test

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -143,7 +144,7 @@ class WakerOfTheWildsTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Animation persists after resetModifiers (simulates turn change)")
+    @DisplayName("Animation persists after the cleanup step")
     void animationPersistsAfterReset() {
         addWaker(player1);
         Permanent land = addLand(player1);
@@ -153,7 +154,7 @@ class WakerOfTheWildsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Simulate end-of-turn cleanup
-        land.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         // Permanent animation and counters should persist
         assertThat(gd.animatedByFloatingEffect(land.getId())).isTrue();
@@ -280,7 +281,7 @@ class WakerOfTheWildsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, land.getId());
         harness.getGameData().playerBattlefields.get(player1.getId()).remove(waker);
         harness.passBothPriorities();
-        land.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         assertThat(gqs.isCreature(harness.getGameData(), land)).isTrue();
         assertThat(gqs.getEffectivePower(harness.getGameData(), land)).isEqualTo(2);

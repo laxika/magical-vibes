@@ -92,6 +92,7 @@ import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -353,9 +354,9 @@ class SpellEvaluatorTest {
         gd.currentStep = TurnStep.POSTCOMBAT_MAIN;
         Permanent bears = new Permanent(new GrizzlyBears());
         bears.setSummoningSick(false);
-        bears.setAttackedThisTurn(true);
         bears.tap();
         gd.playerBattlefields.get(player1.getId()).add(bears);
+        CombatHistoryFixtures.creatureAttacked(gd, bears);
 
         double value = spellEvaluator.estimateSpellValue(gd, new RelentlessAssault(), player1.getId());
 

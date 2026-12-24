@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -36,7 +37,7 @@ class KaaliaOfTheVastTest extends BaseCardTest {
         Permanent angel = findPermanent(player1, "Angel of the Dawn");
         assertThat(angel).isNotNull();
         assertThat(angel.isTapped()).isTrue();
-        assertThat(angel.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), angel.getId())).isFalse();
         assertThat(angel.getAttackTarget()).isEqualTo(player2.getId());
         assertThat(kaalia.isAttacking()).isTrue();
     }
@@ -89,7 +90,7 @@ class KaaliaOfTheVastTest extends BaseCardTest {
         Permanent dragon = findPermanent(player1, "Dragonlord Dromoka");
         assertThat(dragon).isNotNull();
         assertThat(dragon.isTapped()).isTrue();
-        assertThat(dragon.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), dragon.getId())).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.e.EssenceWarden;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ class PrimalPlasmaTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, plasma, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, plasma, Keyword.DEFENDER)).isFalse();
 
-        plasma.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
         assertThat(gqs.hasKeyword(gd, plasma, Keyword.FLYING)).isTrue();
     }
 

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +29,7 @@ class RoutewayMooseTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
 
-        assertThat(moose.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), moose.getId())).isTrue();
         assertThat(rider.isTapped()).isTrue();
         Permanent forest = findPermanent(player1, "Forest");
         assertThat(forest.isTapped()).isTrue();
@@ -98,6 +99,6 @@ class RoutewayMooseTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(moose.isTapped()).isFalse();
-        assertThat(moose.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), moose.getId())).isFalse();
     }
 }

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -35,8 +36,8 @@ class OliviaCrimsonBrideTest extends BaseCardTest {
         assertThat(returned.isTapped()).isTrue();
         assertThat(returned.isAttacking()).isTrue();
         assertThat(returned.getAttackTarget()).isEqualTo(player2.getId());
-        assertThat(returned.isAttackedThisTurn()).isFalse();
-        assertThat(returned.getAttacksThisTurn()).isZero();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), returned.getId())).isFalse();
+        assertThat(AttackHistory.timesAttacked(gd.turnHistory(), returned.getId())).isZero();
         assertThat(returned.getAttacksThisGame()).isZero();
         assertThat(gd.stack).isEmpty();
     }

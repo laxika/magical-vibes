@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -38,7 +39,7 @@ class HanweirGarrisonTest extends BaseCardTest {
         tokens.forEach(token -> {
             assertThat(token.isTapped()).isTrue();
             assertThat(token.isAttacking()).isTrue();
-            assertThat(token.isAttackedThisTurn()).isFalse();
+            assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), token.getId())).isFalse();
             assertThat(token.getAttackTarget()).isEqualTo(player2.getId());
             assertThat(token.getCard().getColor()).isEqualTo(CardColor.RED);
             assertThat(token.getCard().getSubtypes()).containsExactly(CardSubtype.HUMAN);
@@ -75,7 +76,7 @@ class HanweirGarrisonTest extends BaseCardTest {
         tokens.forEach(token -> {
             assertThat(token.isTapped()).isTrue();
             assertThat(token.isAttacking()).isTrue();
-            assertThat(token.isAttackedThisTurn()).isFalse();
+            assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), token.getId())).isFalse();
             assertThat(token.getAttackTarget()).isEqualTo(player2.getId());
             assertThat(token.getCard().getPower()).isEqualTo(3);
             assertThat(token.getCard().getToughness()).isEqualTo(2);

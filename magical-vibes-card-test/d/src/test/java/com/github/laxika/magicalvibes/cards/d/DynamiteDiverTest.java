@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.FellFlagship;
 import com.github.laxika.magicalvibes.cards.g.GuardianSunmare;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.TestCards;
@@ -52,7 +53,7 @@ class DynamiteDiverTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(mount.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isTrue();
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();
     }

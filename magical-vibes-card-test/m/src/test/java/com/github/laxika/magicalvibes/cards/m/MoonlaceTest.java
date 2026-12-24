@@ -41,7 +41,6 @@ class MoonlaceTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, target.getId());
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        target.resetModifiers();
 
         assertThat(gqs.getEffectiveColors(gd, target)).isEmpty();
     }

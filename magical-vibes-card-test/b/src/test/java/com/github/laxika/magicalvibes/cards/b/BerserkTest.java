@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
@@ -57,7 +58,7 @@ class BerserkTest extends BaseCardTest {
     @Test
     void delayedDestructionCanBeCountered() {
         Permanent target = castBerserkOnTarget();
-        target.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, target);
         harness.setHand(player1, List.of(new Stifle()));
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
@@ -100,7 +101,7 @@ class BerserkTest extends BaseCardTest {
     @DisplayName("Destroys the target even if it stops being a creature before the end step")
     void destroysTargetThatStopsBeingACreature() {
         Permanent target = castBerserkOnTarget();
-        target.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, target);
 
         Permanent containment = harness.addToBattlefieldAndReturn(player1, new MinimusContainment());
         containment.setAttachedTo(target.getId());
@@ -227,7 +228,7 @@ class BerserkTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
-        target.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, target);
         harness.setHand(player1, List.of(new Berserk()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castInstant(player1, 0, target.getId());

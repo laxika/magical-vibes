@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeThisTurnEf
 import com.github.laxika.magicalvibes.model.effect.PlayersCantLoseLifeThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -58,7 +59,7 @@ class TreeOfPerditionTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.getEffectiveToughness(gd, tree)).isEqualTo(20);
 
-        tree.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
         assertThat(gqs.getEffectiveToughness(gd, tree)).isEqualTo(20);
     }
 

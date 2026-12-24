@@ -2334,11 +2334,12 @@ public class PredicateEvaluationService {
             case PermanentAttackedDuringControllersLastTurnPredicate ignored ->
                     attackedDuringControllersLastTurn(gameData, permanent);
             case PermanentAttackedThisTurnPredicate ignored ->
-                    permanent.isAttackedThisTurn();
+                    gameData != null && AttackHistory.creatureAttacked(gameData.turnHistory(), permanent.getId());
             case PermanentEnlistedCreatureThisCombatPredicate ignored ->
                     gameData != null && gameData.creaturesThatEnlistedThisCombat.contains(permanent.getId());
             case PermanentAttackedOrBlockedThisTurnPredicate ignored ->
-                    permanent.isAttackedThisTurn() || permanent.isBlockedThisTurn();
+                    gameData != null && (AttackHistory.creatureAttacked(gameData.turnHistory(), permanent.getId())
+                            || BlockHistory.blocked(gameData.turnHistory(), permanent.getId()));
             case PermanentIsBlockedPredicate ignored ->
                     gameData != null && permanent.isAttacking() && isBlocked(gameData, permanent);
             case PermanentIsUnblockedAttackingPredicate ignored ->
@@ -2931,14 +2932,10 @@ public class PredicateEvaluationService {
             }
             case PermanentIsPairedPredicate ignored -> permanent.getPairedWithId() != null;
             case PermanentTappedForSourceAbilitiesThisTurnPredicate ignored -> {
-                Permanent sourcePermanent = gameData != null && filterContext != null
-                        && filterContext.sourcePermanentId() != null
-                        ? gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId()) : null;
-                if (sourcePermanent == null && filterContext != null) {
-                    sourcePermanent = filterContext.sourcePermanentSnapshot();
-                }
-                yield sourcePermanent != null
-                        && sourcePermanent.getTappedPermanentsForAbilityThisTurn().contains(permanent.getId());
+                UUID sourceId = sourcePermanentId(filterContext);
+                yield gameData != null && sourceId != null
+                        && ActivationHistory.permanentsTappedFor(gameData.turnHistory(), sourceId)
+                        .contains(permanent.getId());
             }
             case PermanentIsSourceOrPairedPredicate ignored -> {
                 Permanent sourcePermanent = filterContext == null ? null : filterContext.sourcePermanentSnapshot();
@@ -3076,20 +3073,9 @@ public class PredicateEvaluationService {
                     && CrewHistory.creaturesThatCrewed(gameData.turnHistory(), permanent.getId())
                     .contains(filterContext.sourcePermanentId());
             case PermanentCrewedBySourceThisTurnPredicate ignored -> {
-                if (gameData != null && filterContext != null
-                        && filterContext.sourcePermanentId() != null) {
-                    yield CrewHistory.creaturesThatCrewed(gameData.turnHistory(), filterContext.sourcePermanentId())
-                            .contains(permanent.getId());
-                }
-                Permanent sourcePermanent = filterContext == null
-                        ? null : filterContext.sourcePermanentSnapshot();
-                if (sourcePermanent == null && gameData != null && filterContext != null
-                        && filterContext.sourcePermanentId() != null) {
-                    sourcePermanent = gameQueryService.findPermanentById(
-                            gameData, filterContext.sourcePermanentId());
-                }
-                yield sourcePermanent != null
-                        && sourcePermanent.getCreaturesThatCrewedThisTurn().contains(permanent.getId());
+                UUID vehicleId = sourcePermanentId(filterContext);
+                yield gameData != null && vehicleId != null
+                        && CrewHistory.creaturesThatCrewed(gameData.turnHistory(), vehicleId).contains(permanent.getId());
             }
             case PermanentEnteredBattlefieldThisOrLastTurnPredicate ignored -> {
                 if (gameData == null || !gameData.pastTurns.hasTurnOf(sourceControllerId)) {
@@ -3593,7 +3579,8 @@ public class PredicateEvaluationService {
             case PermanentDealtDamageToSourceThisTurnPredicate ignored -> {
                 Permanent damagedSource = sourceAsItLastExisted(filterContext);
                 yield damagedSource != null
-                        && damagedSource.getPermanentIdsThatDealtDamageThisTurn().contains(permanent.getId());
+                        && gameData != null && DamageHistory.any(gameData.turnHistory(),
+                        DamageHistory.toPermanent(damagedSource.getId()).and(DamageHistory.by(permanent.getId())));
             }
             case PermanentDealtExcessDamageThisTurnPredicate ignored ->
                     gameData != null && DamageHistory.any(gameData.turnHistory(),
@@ -4382,12 +4369,10 @@ public class PredicateEvaluationService {
             }
             case PermanentIsPairedPredicate ignored -> permanent.getPairedWithId() != null;
             case PermanentTappedForSourceAbilitiesThisTurnPredicate ignored -> {
-                Permanent source = context != null && context.gameData() != null && context.sourcePermanentId() != null
-                        ? gameQueryService.findPermanentById(context.gameData(), context.sourcePermanentId()) : null;
-                if (source == null && context != null) {
-                    source = context.sourcePermanentSnapshot();
-                }
-                yield source != null && source.getTappedPermanentsForAbilityThisTurn().contains(permanent.getId());
+                UUID sourceId = sourcePermanentId(context);
+                yield sourceId != null && context.gameData() != null
+                        && ActivationHistory.permanentsTappedFor(context.gameData().turnHistory(), sourceId)
+                        .contains(permanent.getId());
             }
             case PermanentIsSourceOrPairedPredicate ignored -> {
                 Permanent source = context == null ? null : context.sourcePermanentSnapshot();
@@ -6167,6 +6152,14 @@ public class PredicateEvaluationService {
             }
         }
         return false;
+    }
+
+    /** The source permanent's id, on the battlefield or as it last existed, or {@code null} when {@code context} has none. */
+    private static UUID sourcePermanentId(FilterContext context) {
+        if (context == null || context.sourcePermanentId() != null) {
+            return context == null ? null : context.sourcePermanentId();
+        }
+        return context.sourcePermanentSnapshot() == null ? null : context.sourcePermanentSnapshot().getId();
     }
 
     /**

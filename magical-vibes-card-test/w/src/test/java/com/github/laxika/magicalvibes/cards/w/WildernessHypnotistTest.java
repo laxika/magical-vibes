@@ -108,7 +108,6 @@ class WildernessHypnotistTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(0);
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        target.resetModifiers();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
     }

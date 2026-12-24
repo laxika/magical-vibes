@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -72,7 +73,7 @@ class PrimalClayTest extends BaseCardTest {
     void chosenWallSubtypePersistsAcrossTurns() {
         Permanent clay = castAndReturn(com.github.laxika.magicalvibes.model.PrimalClayForm.ONE_SIX_WALL.name());
 
-        clay.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         assertThat(gqs.hasEffectiveSubtype(gd, clay, CardSubtype.WALL)).isTrue();
     }
@@ -95,7 +96,7 @@ class PrimalClayTest extends BaseCardTest {
 
         // Model the cleanup-step reset of until-end-of-turn modifiers; the chosen shape is a
         // permanent characteristic and must remain (unlike transient grantedKeywords).
-        clay.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         assertThat(gqs.getEffectivePower(gd, clay)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, clay)).isEqualTo(2);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DuskLegionDreadnought;
 import com.github.laxika.magicalvibes.cards.t.TrainedArynx;
@@ -72,6 +73,6 @@ class GiantOxTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough creature power to saddle");
         assertThat(ox.isTapped()).isFalse();
-        assertThat(mount.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isFalse();
     }
 }

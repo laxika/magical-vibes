@@ -180,21 +180,19 @@ class TurnCleanupServiceTest {
     class ResetEndOfTurnModifiers {
 
         @Test
-        @DisplayName("Removes marked damage and end-of-turn status from a phased-out permanent, even one whose damage persists")
+        @DisplayName("Removes marked damage from a phased-out permanent, even one whose damage persists")
         void healsPhasedOutPermanents() {
             Card card = createCardWithName("Ancient Adamantoise");
             card.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.DamageNotRemovedDuringCleanupEffect());
             Permanent phasedOut = new Permanent(card);
             phasedOut.setMarkedDamage(3);
             phasedOut.setDamagedByDeathtouch(true);
-            phasedOut.setTimesRegeneratedThisTurn(1);
             gd.phasedOutPermanents.put(player1Id, new ArrayList<>(List.of(phasedOut)));
 
             sut.resetEndOfTurnModifiers(gd);
 
             assertThat(phasedOut.getMarkedDamage()).isZero();
             assertThat(phasedOut.isDamagedByDeathtouch()).isFalse();
-            assertThat(phasedOut.getTimesRegeneratedThisTurn()).isZero();
         }
 
         @Test

@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +26,7 @@ class AlacrianJaguarTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(jaguar.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), jaguar.getId())).isTrue();
         assertThat(helper.isTapped()).isTrue();
     }
 
@@ -47,7 +49,7 @@ class AlacrianJaguarTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(jaguar.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), jaguar.getId())).isFalse();
         assertThat(gqs.getEffectivePower(gd, jaguar)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, jaguar)).isEqualTo(4);
     }
@@ -83,11 +85,11 @@ class AlacrianJaguarTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
 
         assertThat(helper.isTapped()).isTrue();
-        assertThat(jaguar.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), jaguar.getId())).isFalse();
 
         harness.passBothPriorities();
 
-        assertThat(jaguar.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), jaguar.getId())).isTrue();
         assertThat(jaguar.isTapped()).isFalse();
     }
 
@@ -103,7 +105,7 @@ class AlacrianJaguarTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough creature power");
 
-        assertThat(jaguar.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), jaguar.getId())).isFalse();
         assertThat(opposingHelper.isTapped()).isFalse();
     }
 
@@ -113,7 +115,7 @@ class AlacrianJaguarTest extends BaseCardTest {
         Permanent jaguar = addCreatureReady(player1, new AlacrianJaguar());
 
         declareAttackers(player1, List.of(0));
-        jaguar.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, jaguar);
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, jaguar)).isEqualTo(4);
@@ -134,7 +136,7 @@ class AlacrianJaguarTest extends BaseCardTest {
 
         assertThat(firstHelper.isTapped()).isTrue();
         assertThat(secondHelper.isTapped()).isTrue();
-        assertThat(jaguar.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), jaguar.getId())).isTrue();
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
@@ -171,6 +173,6 @@ class AlacrianJaguarTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(helper.isTapped()).isFalse();
-        assertThat(jaguar.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), jaguar.getId())).isFalse();
     }
 }

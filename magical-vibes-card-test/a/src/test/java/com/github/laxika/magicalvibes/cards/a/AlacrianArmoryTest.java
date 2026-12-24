@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -72,14 +73,14 @@ class AlacrianArmoryTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, mount.getId());
         harness.passBothPriorities();
 
-        assertThat(mount.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isTrue();
 
         gd.interaction.clearAwaitingInput();
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(mount.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isFalse();
     }
 
     @Test
@@ -103,7 +104,7 @@ class AlacrianArmoryTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, ownVehicle)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, ownVehicle)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, ownVehicle, Keyword.VIGILANCE)).isTrue();
-        assertThat(ownVehicle.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), ownVehicle.getId())).isFalse();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
@@ -123,7 +124,7 @@ class AlacrianArmoryTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, vehicle)).isFalse();
-        assertThat(vehicle.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), vehicle.getId())).isFalse();
     }
 
     @Test
@@ -178,8 +179,8 @@ class AlacrianArmoryTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-        assertThat(creature.isSaddled()).isFalse();
-        assertThat(opposingMount.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), creature.getId())).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), opposingMount.getId())).isFalse();
         assertThat(gqs.isCreature(gd, opposingVehicle)).isFalse();
     }
 

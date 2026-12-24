@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.testutil.TestCards;
@@ -2946,8 +2947,8 @@ class EasyAiDecisionEngineTest {
                 watcher.uninstall();
             }
 
-            assertThat(conscripts.isAttackedThisTurn()).isFalse();
-            assertThat(ally.isAttackedThisTurn()).isTrue();
+            assertThat(AttackHistory.creatureAttacked(combatGd.turnHistory(), conscripts.getId())).isFalse();
+            assertThat(AttackHistory.creatureAttacked(combatGd.turnHistory(), ally.getId())).isTrue();
             assertThat(combatGd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class))
                     .isNull();
         }
@@ -3070,7 +3071,7 @@ class EasyAiDecisionEngineTest {
             } finally {
                 watcher.uninstall();
             }
-            assertThat(bear.isAttackedThisTurn()).isTrue();
+            assertThat(AttackHistory.creatureAttacked(combatGd.turnHistory(), bear.getId())).isTrue();
             assertThat(gideon.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
             assertThat(combatGd.getLife(opponent.getId())).isEqualTo(20);
             assertThat(combatGd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
@@ -3132,7 +3133,7 @@ class EasyAiDecisionEngineTest {
                 watcher.uninstall();
             }
 
-            assertThat(warrior.isAttackedThisTurn()).isTrue();
+            assertThat(AttackHistory.creatureAttacked(combatGd.turnHistory(), warrior.getId())).isTrue();
             assertThat(support.isTapped()).isTrue();
             assertThat(combatGd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class))
                     .isNull();
@@ -3164,8 +3165,8 @@ class EasyAiDecisionEngineTest {
                 watcher.uninstall();
             }
 
-            assertThat(berserkers.isAttackedThisTurn()).isTrue();
-            assertThat(bears.isAttackedThisTurn()).isFalse();
+            assertThat(AttackHistory.creatureAttacked(combatGd.turnHistory(), berserkers.getId())).isTrue();
+            assertThat(AttackHistory.creatureAttacked(combatGd.turnHistory(), bears.getId())).isFalse();
             assertThat(combatGd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
         }
     }

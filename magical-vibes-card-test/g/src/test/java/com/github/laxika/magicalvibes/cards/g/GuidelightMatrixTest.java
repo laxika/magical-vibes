@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -46,14 +47,14 @@ class GuidelightMatrixTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, mount.getId());
         harness.passBothPriorities();
 
-        assertThat(mount.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isTrue();
         assertThat(matrix.isTapped()).isTrue();
 
         harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(mount.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isFalse();
     }
 
     @Test
@@ -116,7 +117,7 @@ class GuidelightMatrixTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(matrix.isTapped()).isFalse();
-        assertThat(mount.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isFalse();
     }
 
     @Test
@@ -149,7 +150,7 @@ class GuidelightMatrixTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(matrix.isTapped()).isFalse();
-        assertThat(mount.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isFalse();
         assertThat(gqs.isCreature(gd, vehicle)).isFalse();
     }
 

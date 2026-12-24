@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -130,7 +131,7 @@ class DeathWardTest extends BaseCardTest {
         assertThat(bear.isTapped()).isFalse();
         assertThat(bear.getMarkedDamage()).isEqualTo(1);
         assertThat(bear.isAttacking()).isTrue();
-        assertThat(bear.getTimesRegeneratedThisTurn()).isZero();
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), bear.getId())).isZero();
         assertThat(gd.regenerationShieldCount(bear.getId())).isEqualTo(1);
     }
 

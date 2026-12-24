@@ -40,7 +40,6 @@ class LizardConnorssCurseTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        target.resetModifiers();
 
         assertThat(gqs.getEffectiveColors(gd, target)).containsExactly(CardColor.GREEN);
         assertThat(gqs.effectiveCreatureSubtypes(gd, target)).containsExactly(CardSubtype.LIZARD);
@@ -99,7 +98,6 @@ class LizardConnorssCurseTest extends BaseCardTest {
 
         harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        target.resetModifiers();
 
         assertThat(gqs.getEffectiveColors(gd, target)).containsExactly(CardColor.GREEN);
         assertThat(gqs.effectiveCreatureSubtypes(gd, target)).containsExactly(CardSubtype.LIZARD);

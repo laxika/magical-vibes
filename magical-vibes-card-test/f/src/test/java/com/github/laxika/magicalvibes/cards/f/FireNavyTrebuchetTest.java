@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -40,7 +41,7 @@ class FireNavyTrebuchetTest extends BaseCardTest {
         Permanent boulder = findPermanent(player1, "Ballistic Boulder");
         assertThat(boulder.isTapped()).isTrue();
         assertThat(boulder.isAttacking()).isTrue();
-        assertThat(boulder.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), boulder.getId())).isFalse();
         assertThat(boulder.getAttackTarget()).isEqualTo(player2.getId());
         assertThat(boulder.getCard().getPower()).isEqualTo(2);
         assertThat(boulder.getCard().getToughness()).isEqualTo(1);

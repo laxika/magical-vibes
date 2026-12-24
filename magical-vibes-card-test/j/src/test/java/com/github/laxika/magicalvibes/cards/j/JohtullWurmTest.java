@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DazzlingBeauty;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -131,7 +132,7 @@ class JohtullWurmTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
 
-        assertThat(wurm.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, wurm)).isTrue();
         assertThat(PermanentGrants.powerBoostOf(gd, wurm)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, wurm)).isZero();
     }

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,7 @@ class FrenziedRaiderTest extends BaseCardTest {
     void getsCounterWhenBoastAbilityIsActivated() {
         Permanent raider = addCreatureReady(player1, new FrenziedRaider());
         Permanent warrior = addCreatureReady(player1, new BattershieldWarrior());
-        warrior.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, warrior);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 1, null, null);
@@ -47,7 +48,7 @@ class FrenziedRaiderTest extends BaseCardTest {
     void doesNotTriggerForOpponentsBoastAbility() {
         Permanent raider = addCreatureReady(player1, new FrenziedRaider());
         Permanent warrior = addCreatureReady(player2, new BattershieldWarrior());
-        warrior.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, warrior);
         harness.forceActivePlayer(player2);
         harness.addMana(player2, ManaColor.WHITE, 2);
 
@@ -64,8 +65,8 @@ class FrenziedRaiderTest extends BaseCardTest {
         Permanent secondRaider = addCreatureReady(player1, new FrenziedRaider());
         Permanent firstWarrior = addCreatureReady(player1, new BattershieldWarrior());
         Permanent secondWarrior = addCreatureReady(player1, new BattershieldWarrior());
-        firstWarrior.setAttackedThisTurn(true);
-        secondWarrior.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, firstWarrior);
+        CombatHistoryFixtures.creatureAttacked(gd, secondWarrior);
         harness.addMana(player1, ManaColor.WHITE, 4);
 
         harness.activateAbility(player1, 2, null, null);
@@ -84,7 +85,7 @@ class FrenziedRaiderTest extends BaseCardTest {
     void triggerResolvesBeforeBoastEvenWhenBoastSourceLeaves() {
         Permanent raider = addCreatureReady(player1, new FrenziedRaider());
         Permanent warrior = addCreatureReady(player1, new BattershieldWarrior());
-        warrior.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, warrior);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 1, null, null);
@@ -106,7 +107,7 @@ class FrenziedRaiderTest extends BaseCardTest {
     void pendingTriggerDoesNotPutCounterOnReplacementRaider() {
         Permanent original = addCreatureReady(player1, new FrenziedRaider());
         Permanent warrior = addCreatureReady(player1, new BattershieldWarrior());
-        warrior.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, warrior);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 1, null, null);

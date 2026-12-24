@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.d.DuneDrifter;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -73,7 +74,7 @@ class CanyonVaulterTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, vaulter, Keyword.FLYING)).isFalse();
 
         harness.passUntil(TurnStep.END_STEP);
-        assertThat(mount.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isTrue();
         assertThat(gqs.hasKeyword(gd, mount, Keyword.FLYING)).isTrue();
         harness.passUntil(player2, TurnStep.UPKEEP);
         assertThat(gqs.hasKeyword(gd, mount, Keyword.FLYING)).isFalse();

@@ -54,4 +54,17 @@ class CrewHistoryTest {
         assertThat(CrewHistory.creaturesThatCrewed(history, vehicle.getId())).isEmpty();
         assertThat(CrewHistory.creaturesThatSaddled(history, vehicle.getId())).isEmpty();
     }
+
+    @Test
+    @DisplayName("A permanent is saddled from becoming saddled until the cleanup step ends it")
+    void saddledUntilCleanup() {
+        UUID player = UUID.randomUUID();
+        Permanent mount = new Permanent(new Card());
+        TurnHistory saddled = TurnHistory.EMPTY.append(new CrewEvent.BecameSaddled(mount, player), player);
+
+        assertThat(CrewHistory.isSaddled(TurnHistory.EMPTY, mount.getId())).isFalse();
+        assertThat(CrewHistory.isSaddled(saddled, mount.getId())).isTrue();
+        assertThat(CrewHistory.isSaddled(saddled, UUID.randomUUID())).isFalse();
+        assertThat(CrewHistory.isSaddled(saddled.append(new TurnEvent.Cleanup(player), player), mount.getId())).isFalse();
+    }
 }

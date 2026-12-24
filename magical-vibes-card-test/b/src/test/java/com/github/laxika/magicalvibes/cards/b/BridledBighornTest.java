@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +27,7 @@ class BridledBighornTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(bighorn.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), bighorn.getId())).isTrue();
         assertThat(helper.isTapped()).isTrue();
     }
 
@@ -33,7 +35,7 @@ class BridledBighornTest extends BaseCardTest {
     @DisplayName("Attacking while saddled creates a Sheep token")
     void attacksWhileSaddledCreatesSheep() {
         Permanent bighorn = addCreatureReady(player1, new BridledBighorn());
-        bighorn.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, bighorn);
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
@@ -58,7 +60,7 @@ class BridledBighornTest extends BaseCardTest {
         Permanent bighorn = addCreatureReady(player1, new BridledBighorn());
 
         declareAttackers(player1, List.of(0));
-        bighorn.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, bighorn);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Sheep")).isEmpty();
@@ -75,11 +77,11 @@ class BridledBighornTest extends BaseCardTest {
 
         assertThat(helper.isTapped()).isTrue();
         assertThat(bighorn.isTapped()).isFalse();
-        assertThat(bighorn.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), bighorn.getId())).isFalse();
 
         harness.passBothPriorities();
 
-        assertThat(bighorn.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), bighorn.getId())).isTrue();
     }
 
     @Test
@@ -92,7 +94,7 @@ class BridledBighornTest extends BaseCardTest {
 
         assertThat(bighorn.isTapped()).isFalse();
         assertThat(opponent.isTapped()).isFalse();
-        assertThat(bighorn.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), bighorn.getId())).isFalse();
     }
 
     @Test
@@ -105,13 +107,13 @@ class BridledBighornTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(helper.isTapped()).isFalse();
-        assertThat(bighorn.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), bighorn.getId())).isFalse();
     }
 
     @Test
     void attackTriggerStillCreatesSheepAfterSourceLeavesBattlefield() {
         Permanent bighorn = addCreatureReady(player1, new BridledBighorn());
-        bighorn.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, bighorn);
 
         declareAttackers(player1, List.of(0));
         assertThat(gd.stack).isNotEmpty();

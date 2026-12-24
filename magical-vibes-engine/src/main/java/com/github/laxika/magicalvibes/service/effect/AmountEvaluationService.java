@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
@@ -772,10 +773,11 @@ public class AmountEvaluationService {
                         ? entered.getLifeLostWhenEntered() : 0;
             }
             case TimesSourceRegeneratedThisTurn ignored ->
-                    ctx.sourcePermanent() == null ? 0 : ctx.sourcePermanent().getTimesRegeneratedThisTurn();
+                    ctx.sourcePermanent() == null ? 0 : PermanentStatusHistory.timesRegenerated(
+                            gameData.turnHistory(), ctx.sourcePermanent().getId());
             case TimesSourceAttacked attacked -> ctx.sourcePermanent() == null ? 0
                     : attacked.wholeGame() ? ctx.sourcePermanent().getAttacksThisGame()
-                    : ctx.sourcePermanent().getAttacksThisTurn();
+                    : AttackHistory.timesAttacked(gameData.turnHistory(), ctx.sourcePermanent().getId());
             case TokensCreatedThisTurn ignored ->
                     EntryHistory.countTokensCreatedBy(gameData.turnHistory(), ctx.controllerId());
             case TimesSourceMutated ignored -> {

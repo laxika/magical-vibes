@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
 import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,8 +57,8 @@ class SokenzanTest extends BaseCardTest {
         Permanent attackedOwnCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent attackedOpposingCreature = addCreatureReady(player2, new GrizzlyBears());
         Permanent nonAttackedCreature = addCreatureReady(player1, new GrizzlyBears());
-        attackedOwnCreature.setAttackedThisTurn(true);
-        attackedOpposingCreature.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attackedOwnCreature);
+        CombatHistoryFixtures.creatureAttacked(gd, attackedOpposingCreature);
         attackedOwnCreature.tap();
         attackedOpposingCreature.tap();
         nonAttackedCreature.tap();
@@ -75,7 +76,7 @@ class SokenzanTest extends BaseCardTest {
     @Test
     void chaosOutsideMainPhaseStillUntapsButDoesNotAddAnotherCombatAndMainPhase() {
         Permanent attackedCreature = addCreatureReady(player1, new GrizzlyBears());
-        attackedCreature.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attackedCreature);
         attackedCreature.tap();
 
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
@@ -125,7 +126,7 @@ class SokenzanTest extends BaseCardTest {
     @Test
     void chaosStillResolvesAfterPlaneLeaves() {
         Permanent attackedCreature = addCreatureReady(player1, new GrizzlyBears());
-        attackedCreature.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attackedCreature);
         attackedCreature.tap();
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.inMutationScope(() -> planar.chaos(gd));

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -83,7 +84,7 @@ class SenuKeenEyedProtectorTest extends BaseCardTest {
             assertThat(returned.isTapped()).isFalse();
             assertThat(returned.isAttacking()).isTrue();
             assertThat(returned.getAttackTarget()).isEqualTo(player2.getId());
-            assertThat(returned.getAttacksThisTurn()).isZero();
+            assertThat(AttackHistory.timesAttacked(gd.turnHistory(), returned.getId())).isZero();
         });
     }
 

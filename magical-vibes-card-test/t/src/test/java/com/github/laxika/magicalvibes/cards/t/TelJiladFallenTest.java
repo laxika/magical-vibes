@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -89,12 +90,12 @@ class TelJiladFallenTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Static protection from artifacts persists after resetModifiers")
+    @DisplayName("Static protection from artifacts persists after the cleanup step")
     void staticProtectionPersistsAfterReset() {
         Permanent fallen = harness.addToBattlefieldAndReturn(player1, new TelJiladFallen());
 
         // Simulate end of turn cleanup
-        fallen.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         // Static protection should still work (it's on the card, not on the permanent's mutable set)
         Permanent artifactSource = new Permanent(new IronMyr());

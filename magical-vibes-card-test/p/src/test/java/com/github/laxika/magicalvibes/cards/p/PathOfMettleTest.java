@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -94,7 +95,7 @@ class PathOfMettleTest extends BaseCardTest {
     void metzaliDestroysAttackedCreature() {
         Permanent metzali = addTransformedMetzali(player1);
         Permanent attacker = addCreature(player2, "Attacked creature");
-        attacker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
 

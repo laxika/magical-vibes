@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.e.EsixFractalBloom;
 import com.github.laxika.magicalvibes.cards.s.SpideryGrasp;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -121,7 +122,7 @@ class GeistOfSaintTraftTest extends BaseCardTest {
         assertThat(angel.getCard().getKeywords()).contains(Keyword.FLYING);
         assertThat(angel.isTapped()).isTrue();
         assertThat(angel.isAttacking()).isTrue();
-        assertThat(angel.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), angel.getId())).isFalse();
     }
 
     @Test

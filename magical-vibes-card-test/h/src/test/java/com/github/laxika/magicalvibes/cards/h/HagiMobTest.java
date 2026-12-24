@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,7 @@ class HagiMobTest extends BaseCardTest {
     @DisplayName("Boast deals 1 damage to target player")
     void boastDealsDamageToTargetPlayer() {
         Permanent hagiMob = addCreatureReady(player1, new HagiMob());
-        hagiMob.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, hagiMob);
         harness.setLife(player2, 20);
         addBoastMana();
 
@@ -34,7 +35,7 @@ class HagiMobTest extends BaseCardTest {
     @DisplayName("Boast deals 1 damage to target creature")
     void boastDealsDamageToTargetCreature() {
         Permanent hagiMob = addCreatureReady(player1, new HagiMob());
-        hagiMob.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, hagiMob);
         addCreatureReady(player2, new LlanowarElves());
         addBoastMana();
 
@@ -59,7 +60,7 @@ class HagiMobTest extends BaseCardTest {
     @DisplayName("Boast can be activated only once each turn")
     void boastOnlyOncePerTurn() {
         Permanent hagiMob = addCreatureReady(player1, new HagiMob());
-        hagiMob.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, hagiMob);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -75,7 +76,7 @@ class HagiMobTest extends BaseCardTest {
     @DisplayName("A tapped Hagi Mob can boast after attacking")
     void tappedCreatureCanBoast() {
         Permanent hagiMob = addCreatureReady(player1, new HagiMob());
-        hagiMob.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, hagiMob);
         hagiMob.tap();
         addBoastMana();
 
@@ -90,7 +91,7 @@ class HagiMobTest extends BaseCardTest {
     @DisplayName("Boast can target its own controller")
     void boastCanTargetController() {
         Permanent hagiMob = addCreatureReady(player1, new HagiMob());
-        hagiMob.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, hagiMob);
         addBoastMana();
 
         harness.activateAbility(player1, 0, null, player1.getId());
@@ -104,7 +105,7 @@ class HagiMobTest extends BaseCardTest {
     @DisplayName("Boast can target Hagi Mob itself")
     void boastCanTargetItself() {
         Permanent hagiMob = addCreatureReady(player1, new HagiMob());
-        hagiMob.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, hagiMob);
         addBoastMana();
 
         harness.activateAbility(player1, 0, null, hagiMob.getId());
@@ -118,7 +119,7 @@ class HagiMobTest extends BaseCardTest {
     @DisplayName("Boast removes one loyalty from a target planeswalker")
     void boastDealsDamageToPlaneswalker() {
         Permanent hagiMob = addCreatureReady(player1, new HagiMob());
-        hagiMob.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, hagiMob);
         Permanent tyvar = harness.addToBattlefieldAndReturn(player2, new TyvarKell());
         tyvar.setCounterCount(CounterType.LOYALTY, 3);
         addBoastMana();
@@ -134,7 +135,7 @@ class HagiMobTest extends BaseCardTest {
     @DisplayName("The boast activation limit applies before the first activation resolves")
     void boastLimitAppliesWhileAbilityIsOnStack() {
         Permanent hagiMob = addCreatureReady(player1, new HagiMob());
-        hagiMob.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, hagiMob);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -153,7 +154,7 @@ class HagiMobTest extends BaseCardTest {
     void anotherCreaturesAttackDoesNotEnableBoast() {
         addCreatureReady(player1, new HagiMob());
         Permanent otherMob = addCreatureReady(player1, new HagiMob());
-        otherMob.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, otherMob);
         addBoastMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))

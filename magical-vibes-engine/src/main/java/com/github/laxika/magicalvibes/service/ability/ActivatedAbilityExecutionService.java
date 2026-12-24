@@ -564,7 +564,7 @@ public class ActivatedAbilityExecutionService {
             // are paid; a mana ability's wait for the next time a player would receive priority (CR 603.3).
             spellEvents.activated(gameData, new SpellEvents.Activation(
                     playerId, abilitySnapshot, ability, activatedBattlefieldPermanent,
-                    activatedPermanentControllerId, true, artifactSource));
+                    activatedPermanentControllerId, true, artifactSource, paid.tappedPermanentIds()));
             if (gameData.stack.size() > stackBeforeCopyTriggers) {
                 gameData.pendingManaAbilityTriggers.addAll(
                         gameData.stack.subList(stackBeforeCopyTriggers, gameData.stack.size()));
@@ -727,7 +727,7 @@ public class ActivatedAbilityExecutionService {
             // loyalty counters paid for the ability still sees it activated.
             spellEvents.activated(gameData, new SpellEvents.Activation(
                     playerId, abilityEntry, ability, activatedBattlefieldPermanent, activatedPermanentControllerId,
-                    false, artifactSource));
+                    false, artifactSource, paid.tappedPermanentIds()));
             stateBasedActionService.performStateBasedActions(gameData);
         } finally {
             gameData.heldActivationTriggers.removeAll(heldTriggers);

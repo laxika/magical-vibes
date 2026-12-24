@@ -7,8 +7,10 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -43,7 +45,7 @@ class AutarchMammothTest extends BaseCardTest {
     @DisplayName("Attacking while saddled creates an Elephant token")
     void attacksWhileSaddledCreatesElephant() {
         Permanent mammoth = addCreatureReady(player1, new AutarchMammoth());
-        mammoth.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, mammoth);
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
@@ -72,7 +74,7 @@ class AutarchMammothTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(mammoth.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mammoth.getId())).isTrue();
         assertThat(hillGiant.isTapped()).isTrue();
         assertThat(grizzlyBears.isTapped()).isTrue();
     }
@@ -91,9 +93,9 @@ class AutarchMammothTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player1.getId());
         harness.passBothPriorities();
 
-        assertThat(mammoth.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mammoth.getId())).isTrue();
         assertThat(helper.isTapped()).isTrue();
-        assertThat(helper.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), helper.getId())).isFalse();
         assertThat(giant.isTapped()).isFalse();
         assertThat(bears.isTapped()).isFalse();
     }
@@ -109,7 +111,7 @@ class AutarchMammothTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(opposing.isTapped()).isFalse();
-        assertThat(mammoth.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mammoth.getId())).isFalse();
     }
 
     @Test
@@ -118,7 +120,7 @@ class AutarchMammothTest extends BaseCardTest {
         Permanent mammoth = addCreatureReady(player1, new AutarchMammoth());
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
-        mammoth.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, mammoth);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Elephant")).isEmpty();
@@ -131,13 +133,13 @@ class AutarchMammothTest extends BaseCardTest {
         addCreatureReady(player1, new AutarchMammoth());
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        assertThat(mammoth.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mammoth.getId())).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(mammoth.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mammoth.getId())).isFalse();
     }
 
     @Test
@@ -149,7 +151,7 @@ class AutarchMammothTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(mammoth.isTapped()).isFalse();
-        assertThat(mammoth.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mammoth.getId())).isFalse();
     }
 
     @Test
@@ -162,7 +164,7 @@ class AutarchMammothTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(giant.isTapped()).isFalse();
-        assertThat(mammoth.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mammoth.getId())).isFalse();
     }
 
     @Test
@@ -177,7 +179,7 @@ class AutarchMammothTest extends BaseCardTest {
 
         assertThat(helper.isTapped()).isTrue();
         assertThat(mammoth.isTapped()).isFalse();
-        assertThat(mammoth.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mammoth.getId())).isTrue();
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
@@ -202,7 +204,7 @@ class AutarchMammothTest extends BaseCardTest {
     @DisplayName("The attack trigger still creates an Elephant after Autarch Mammoth leaves the battlefield")
     void saddledAttackTriggerResolvesAfterMountLeavesBattlefield() {
         Permanent mammoth = addCreatureReady(player1, new AutarchMammoth());
-        mammoth.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, mammoth);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
         assertThat(gd.stack).hasSize(1);

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.testutil.TestCards;
@@ -1005,7 +1006,7 @@ class MediumAiDecisionEngineTest {
         } finally {
             watcher.uninstall();
         }
-        assertThat(bear.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bear.getId())).isTrue();
         assertThat(gideon.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
         assertThat(gd.getLife(human.getId())).isEqualTo(20);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
@@ -1066,7 +1067,7 @@ class MediumAiDecisionEngineTest {
             watcher.uninstall();
         }
 
-        assertThat(warrior.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), warrior.getId())).isTrue();
         assertThat(support.isTapped()).isTrue();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
@@ -1097,8 +1098,8 @@ class MediumAiDecisionEngineTest {
             watcher.uninstall();
         }
 
-        assertThat(berserkers.isAttackedThisTurn()).isTrue();
-        assertThat(bears.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), berserkers.getId())).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bears.getId())).isFalse();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
 
@@ -1216,9 +1217,9 @@ class MediumAiDecisionEngineTest {
             watcher.uninstall();
         }
 
-        assertThat(cyclops.isAttackedThisTurn()).isTrue();
-        assertThat(bears.isAttackedThisTurn()).isTrue();
-        assertThat(loner.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), cyclops.getId())).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bears.getId())).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), loner.getId())).isFalse();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
 
@@ -1255,9 +1256,9 @@ class MediumAiDecisionEngineTest {
             watcher.uninstall();
         }
 
-        assertThat(berserkers.isAttackedThisTurn()).isTrue();
-        assertThat(cyclops.isAttackedThisTurn()).isTrue();
-        assertThat(loner.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), berserkers.getId())).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), cyclops.getId())).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), loner.getId())).isFalse();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
 
@@ -1289,9 +1290,9 @@ class MediumAiDecisionEngineTest {
             watcher.uninstall();
         }
 
-        assertThat(cyclops.isAttackedThisTurn()).isTrue();
-        assertThat(bears.isAttackedThisTurn()).isTrue();
-        assertThat(serpent.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), cyclops.getId())).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bears.getId())).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), serpent.getId())).isFalse();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
 
@@ -1318,8 +1319,8 @@ class MediumAiDecisionEngineTest {
             watcher.uninstall();
         }
 
-        assertThat(conscripts.isAttackedThisTurn()).isFalse();
-        assertThat(ally.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), conscripts.getId())).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), ally.getId())).isTrue();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
 

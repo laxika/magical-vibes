@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +37,7 @@ class AngelsTrumpetTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AngelsTrumpet());
         Permanent nonAttacker = addCreatureReady(player1, new DevoutHarpist());
         Permanent attacker = addCreatureReady(player1, new DevoutHarpist());
-        attacker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         Permanent alreadyTapped = addCreatureReady(player1, new DevoutHarpist());
         alreadyTapped.tap();
         Permanent noncreature = harness.addToBattlefieldAndReturn(player1, new Crawlspace());
@@ -88,7 +89,7 @@ class AngelsTrumpetTest extends BaseCardTest {
     void doesNotDamageWhenNoCreatureCanBeTapped() {
         harness.addToBattlefield(player1, new AngelsTrumpet());
         Permanent attacker = addCreatureReady(player1, new DevoutHarpist());
-        attacker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         Permanent alreadyTapped = addCreatureReady(player1, new DevoutHarpist());
         alreadyTapped.tap();
         Permanent noncreature = harness.addToBattlefieldAndReturn(player1, new Crawlspace());

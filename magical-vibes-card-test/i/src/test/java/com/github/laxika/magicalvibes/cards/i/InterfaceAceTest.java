@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.cards.b.BrightfieldGlider;
 import com.github.laxika.magicalvibes.cards.l.LumberingWorldwagon;
@@ -88,7 +89,7 @@ class InterfaceAceTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         resolveAllTriggers();
 
-        assertThat(mount.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isTrue();
         assertThat(ace.isTapped()).isFalse();
     }
 

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
 
 import com.github.laxika.magicalvibes.model.trigger.DamageTrigger;
@@ -172,7 +173,7 @@ final class TriggerMatcher {
         if (relation == ObjectRelation.DAMAGED_BY_THIS) {
             Permanent moved = event.permanent();
             return event.leftBattlefield() && candidate.zone() == Zone.BATTLEFIELD && moved != null
-                    && moved.getPermanentIdsThatDealtDamageThisTurn().contains(moved.getId())
+                    && DamageHistory.creatureDamagedByPermanent(gameData.turnHistory(), moved.getId(), moved.getId())
                     && filterMatches(gameData, predicates, trigger, candidate, event);
         }
         return event.leftBattlefield() && candidate.zone() == Zone.BATTLEFIELD && relation.includesThis()
@@ -244,9 +245,10 @@ final class TriggerMatcher {
             case OPPONENT_OWNS -> ownerOf(gameData, trigger, event) != null
                     && !candidate.controllerId().equals(ownerOf(gameData, trigger, event));
             case DAMAGED_BY_THIS -> source != null && moved != null
-                    && moved.getPermanentIdsThatDealtDamageThisTurn().contains(source.getId());
+                    && DamageHistory.creatureDamagedByPermanent(gameData.turnHistory(), moved.getId(), source.getId());
             case DAMAGED_BY_ATTACHED -> source != null && moved != null && source.getAttachedTo() != null
-                    && moved.getPermanentIdsThatDealtDamageThisTurn().contains(source.getAttachedTo());
+                    && DamageHistory.creatureDamagedByPermanent(gameData.turnHistory(), moved.getId(),
+                    source.getAttachedTo());
         };
         return related && filterMatches(gameData, predicates, trigger, candidate, event);
     }

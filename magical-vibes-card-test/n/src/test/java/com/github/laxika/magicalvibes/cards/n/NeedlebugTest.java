@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -147,10 +148,10 @@ class NeedlebugTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Static protection from artifacts persists after resetModifiers")
+    @DisplayName("Static protection from artifacts persists after the cleanup step")
     void staticProtectionPersistsAfterReset() {
         Permanent needlebug = addCreatureReady(player1, new Needlebug());
-        needlebug.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         Permanent artifactSource = new Permanent(new IronMyr());
         Permanent nonArtifactSource = new Permanent(new BrownOuphe());

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Frogify;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -56,10 +57,10 @@ class AngelicCuratorTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Static protection from artifacts persists after resetModifiers")
+    @DisplayName("Static protection from artifacts persists after the cleanup step")
     void staticProtectionPersistsAfterReset() {
         Permanent curator = harness.addToBattlefieldAndReturn(player1, new AngelicCurator());
-        curator.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         Permanent artifactSource = new Permanent(new IronMyr());
         Permanent nonArtifactSource = new Permanent(new GrizzlyBears());

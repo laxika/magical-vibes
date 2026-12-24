@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -58,7 +59,7 @@ class OgreMarauderTest extends BaseCardTest {
         prepareDeclareBlockers();
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(blocker.isBlockedThisTurn()).isFalse();
+        assertThat(BlockHistory.blocked(gd.turnHistory(), blocker.getId())).isFalse();
 
         resolveCombat();
 
@@ -133,7 +134,7 @@ class OgreMarauderTest extends BaseCardTest {
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
-        assertThat(blocker.isBlockedThisTurn()).isTrue();
+        assertThat(BlockHistory.blocked(gd.turnHistory(), blocker.getId())).isTrue();
     }
 
     @Test

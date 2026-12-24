@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +37,6 @@ class AislingLeprechaunTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, attacker)).containsExactly(CardColor.GREEN);
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        attacker.resetModifiers();
 
         assertThat(gqs.getEffectiveColors(gd, attacker)).containsExactly(CardColor.GREEN);
     }
@@ -120,7 +120,7 @@ class AislingLeprechaunTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.WHITE, 2);
         harness.castAndResolveInstant(player2, 0, leprechaun.getId());
 
-        assertThat(leprechaun.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, leprechaun)).isTrue();
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.getEffectiveColors(gd, bystander)).containsExactly(CardColor.RED);
     }

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.BecomeSaddledUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -40,9 +41,7 @@ public class BecomeSaddledUntilEndOfTurnEffectHandler implements NormalEffectHan
         }
 
         for (Permanent target : subjectResolutionService.permanents(gameData, entry, effect, saddle.subject())) {
-            boolean becameSaddled = !target.isSaddled();
-            target.setSaddled(true);
-            if (becameSaddled) {
+            if (!CrewHistory.isSaddled(gameData.turnHistory(), target.getId())) {
                 UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
                 if (controllerId != null) {
                     gameData.rulesEvents.occur(new CrewEvent.BecameSaddled(target, controllerId));

@@ -7,8 +7,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +27,7 @@ class ArchmagesNewtTest extends BaseCardTest {
     void saddledGrantsFreeFlashback() {
         Shock shock = new Shock();
         Permanent newt = addCreatureReady(player1, new ArchmagesNewt());
-        newt.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, newt);
         newt.setAttacking(true);
         harness.setGraveyard(player1, List.of(shock));
 
@@ -71,7 +73,7 @@ class ArchmagesNewtTest extends BaseCardTest {
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();
         assertThat(newt.isTapped()).isFalse();
-        assertThat(newt.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), newt.getId())).isTrue();
     }
 
     @Test
@@ -83,7 +85,7 @@ class ArchmagesNewtTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(newt.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), newt.getId())).isFalse();
         assertThat(helper.isTapped()).isFalse();
     }
 
@@ -97,7 +99,7 @@ class ArchmagesNewtTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(newt.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), newt.getId())).isFalse();
     }
 
     @Test
@@ -106,7 +108,7 @@ class ArchmagesNewtTest extends BaseCardTest {
         ScorchingShot shot = new ScorchingShot();
         Permanent newt = addCreatureReady(player1, new ArchmagesNewt());
         Permanent target = addCreatureReady(player2, new ArchmagesNewt());
-        newt.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, newt);
         newt.setAttacking(true);
         harness.setGraveyard(player1, List.of(shot));
 
@@ -127,7 +129,7 @@ class ArchmagesNewtTest extends BaseCardTest {
     void saddledFlashbackForcesXToZero() {
         Blaze blaze = new Blaze();
         Permanent newt = addCreatureReady(player1, new ArchmagesNewt());
-        newt.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, newt);
         newt.setAttacking(true);
         harness.setGraveyard(player1, List.of(blaze));
 
@@ -181,7 +183,7 @@ class ArchmagesNewtTest extends BaseCardTest {
         ScorchingShot shot = new ScorchingShot();
         Permanent newt = addCreatureReady(player1, new ArchmagesNewt());
         Permanent target = addCreatureReady(player2, new ArchmagesNewt());
-        newt.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, newt);
         newt.setAttacking(true);
         harness.setGraveyard(player1, List.of(shot));
 
@@ -225,7 +227,7 @@ class ArchmagesNewtTest extends BaseCardTest {
         resolveCombatAndChoose(blaze);
 
         // An additional combat the same turn, with the Newt saddled this time.
-        newt.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, newt);
         newt.setAttacking(true);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         resolveCombatAndChoose(blaze);
@@ -246,7 +248,7 @@ class ArchmagesNewtTest extends BaseCardTest {
     void saddledNewtThatDiedStillGrantsFreeFlashback() {
         Shock shock = new Shock();
         Permanent newt = addCreatureReady(player1, new ArchmagesNewt());
-        newt.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, newt);
         newt.setAttacking(true);
         harness.setGraveyard(player1, List.of(shock));
         harness.setHand(player2, List.of(new Shock()));

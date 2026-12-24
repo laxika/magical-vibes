@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -33,7 +34,7 @@ class ShockBrigadeTest extends BaseCardTest {
         assertThat(tokens.getFirst().isTapped()).isTrue();
         assertThat(tokens.getFirst().isAttacking()).isTrue();
         // CR 508.4: a creature put onto the battlefield attacking is "attacking" but never "attacked"
-        assertThat(tokens.getFirst().isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), tokens.getFirst().getId())).isFalse();
     }
 
     @Test

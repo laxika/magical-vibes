@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -45,7 +46,7 @@ class GhaltaAndMavrenTest extends BaseCardTest {
         assertThat(dinosaur.getCard().getKeywords()).contains(Keyword.TRAMPLE);
         assertThat(dinosaur.isTapped()).isTrue();
         assertThat(dinosaur.isAttacking()).isTrue();
-        assertThat(dinosaur.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), dinosaur.getId())).isFalse();
         assertThat(countPermanents(player1, "Vampire")).isZero();
     }
 

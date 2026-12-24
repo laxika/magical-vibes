@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -39,7 +40,7 @@ class CausticBroncoTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
-        assertThat(bronco.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), bronco.getId())).isFalse();
     }
 
     @Test
@@ -57,7 +58,7 @@ class CausticBroncoTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
 
-        assertThat(bronco.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), bronco.getId())).isTrue();
         assertThat(saddler.isTapped()).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
@@ -154,7 +155,7 @@ class CausticBroncoTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(saddler.isTapped()).isTrue();
-        assertThat(bronco.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), bronco.getId())).isTrue();
         assertThat(bronco.isTapped()).isFalse();
     }
 
@@ -166,7 +167,7 @@ class CausticBroncoTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(bronco.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), bronco.getId())).isFalse();
         assertThat(bronco.isTapped()).isFalse();
         assertThat(other.isTapped()).isFalse();
     }
@@ -180,7 +181,7 @@ class CausticBroncoTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(bronco.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), bronco.getId())).isFalse();
         assertThat(saddler.isTapped()).isFalse();
     }
 
@@ -196,6 +197,6 @@ class CausticBroncoTest extends BaseCardTest {
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();
         assertThat(bronco.isTapped()).isFalse();
-        assertThat(bronco.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), bronco.getId())).isTrue();
     }
 }

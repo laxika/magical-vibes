@@ -89,7 +89,6 @@ class DreamCoatTest extends BaseCardTest {
                 .containsExactlyInAnyOrder(CardColor.RED, CardColor.BLUE);
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        creature.resetModifiers();
         assertThat(gqs.getEffectiveColors(gd, creature))
                 .containsExactlyInAnyOrder(CardColor.RED, CardColor.BLUE);
     }

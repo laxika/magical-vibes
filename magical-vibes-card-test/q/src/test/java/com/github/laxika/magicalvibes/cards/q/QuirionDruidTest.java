@@ -50,7 +50,6 @@ class QuirionDruidTest extends BaseCardTest {
         harness.passBothPriorities();
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        land.resetModifiers();
 
         assertThat(gqs.isCreature(gd, land)).isTrue();
         assertThat(gqs.getEffectivePower(gd, land)).isEqualTo(2);

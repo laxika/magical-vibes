@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +22,7 @@ class BulwarkOxTest extends BaseCardTest {
     @DisplayName("Attacking while saddled puts a +1/+1 counter on target creature")
     void attacksWhileSaddledPutsCounterOnTargetCreature() {
         Permanent ox = addCreatureReady(player1, new BulwarkOx());
-        ox.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, ox);
         Permanent target = addCreatureReady(player2, new BulwarkOx());
 
         declareAttackers(player1, List.of(0));
@@ -79,7 +81,7 @@ class BulwarkOxTest extends BaseCardTest {
 
         assertThat(saddler.isTapped()).isTrue();
         assertThat(ox.isTapped()).isFalse();
-        assertThat(ox.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), ox.getId())).isTrue();
 
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, ox.getId());
@@ -92,7 +94,7 @@ class BulwarkOxTest extends BaseCardTest {
     @DisplayName("The saddled attack trigger resolves after its source is sacrificed")
     void attackTriggerSurvivesSourceSacrifice() {
         Permanent ox = addCreatureReady(player1, new BulwarkOx());
-        ox.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, ox);
         Permanent target = addCreatureReady(player1, new BulwarkOx());
 
         declareAttackers(player1, List.of(0));

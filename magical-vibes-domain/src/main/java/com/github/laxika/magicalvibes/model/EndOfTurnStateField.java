@@ -4,15 +4,11 @@ package com.github.laxika.magicalvibes.model;
  * One "this turn" store that the cleanup step clears (CR 514.2), tracked so that under Runed Terror's sequential
  * phases the part of it created while one player was active can outlive another player's cleanup step (see
  * {@link EndOfTurnStateShare}): each record made while a player was active lasts until that player's cleanup step
- * (Runed Terror ruling). The constants without a prefix are stores of a {@link Permanent}
- * ({@link Permanent#captureEndOfTurnState()}); the {@code GAME_} ones are game-wide {@link GameData} stores
- * ({@link GameData#captureGameEndOfTurnState()}).
+ * (Runed Terror ruling). They are game-wide {@link GameData}
+ * stores ({@link GameData#captureGameEndOfTurnState()}).
  *
  * <p>Only turn history and per-turn bookkeeping are kept here:
  * <ul>
- *   <li>a permanent's per-turn status (blocked with no creature blocking it, saddled) and turn history (times
- *       regenerated, the permanents tapped for its abilities, such as the Merfolk tapped for Vodalian War Machine,
- *       and the creatures that crewed it);</li>
  *   <li>the delayed and global triggered abilities that end this turn ({@link Kind#LIST}, so one used in between
  *       is not restored), Stolen Uniform's "when you lose control of that Equipment this turn" ones included, which
  *       {@code GameData.endControlLossDelayedAbilitiesOfThisTurn} ends only after control is recomputed.</li>
@@ -30,21 +26,11 @@ package com.github.laxika.magicalvibes.model;
  * included. Bookkeeping of one draw or one spell that cannot be pending across a cleanup step
  * ({@code GameData.drawStepFirstDrawTaken}, {@code spellsPaidUsingPendingAnyManaTypeThisTurn}) has no constant either.
  *
- * <p>A new turn-history or per-turn bookkeeping store of a {@link Permanent} needs a constant here, its cases in
- * {@code Permanent.endOfTurnStateValue} and {@code addEndOfTurnStateValue}, and its reset in
- * {@code TurnCleanupService.resetEndOfTurnModifiers} (through {@link Permanent#resetModifiers()} for a status). A
- * game-wide one needs a {@code GAME_} constant, its cases in {@code GameData.gameEndOfTurnStateValue} and
- * {@code addGameEndOfTurnStateValue}, and its reset in {@code TurnCleanupService.resetEndOfTurnModifiers}. A
- * {@code GAME_} store backed by a map of lists is a {@link Kind#LIST} of its {@code Map.entry(key, element)} pairs,
- * and one backed by a map of {@code int} counts is a {@link Kind#COUNTS}.
+ * <p>A new store needs a {@code GAME_} constant, its cases in {@code GameData.gameEndOfTurnStateValue} and
+ * {@code addGameEndOfTurnStateValue}, and its reset in {@code TurnCleanupService.resetEndOfTurnModifiers}.
  */
 public enum EndOfTurnStateField {
 
-    BLOCKED_WITHOUT_BLOCKERS(Kind.FLAG),
-    SADDLED(Kind.FLAG),
-    TIMES_REGENERATED(Kind.ADDITIVE),
-    TAPPED_PERMANENTS_FOR_ABILITY(Kind.LIST),
-    CREATURES_THAT_CREWED(Kind.SET),
     GAME_TEMPORARY_GLOBAL_TRIGGERED_ABILITIES_THIS_TURN(Kind.LIST);
 
     /** How a field's value is split between players and recombined. */

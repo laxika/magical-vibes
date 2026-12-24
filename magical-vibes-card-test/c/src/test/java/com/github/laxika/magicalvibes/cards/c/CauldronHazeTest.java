@@ -94,7 +94,6 @@ class CauldronHazeTest extends BaseCardTest {
 
         // Simulate end-of-turn cleanup (CR 514.2 / floating-effect expiry).
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        bears.resetModifiers();
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.PERSIST)).isFalse();
     }

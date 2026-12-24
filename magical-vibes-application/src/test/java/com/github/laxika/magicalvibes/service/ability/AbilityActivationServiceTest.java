@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.model.rules.TapEvent.ProducedMana;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
@@ -1210,7 +1212,7 @@ class AbilityActivationServiceTest {
             Card card = createPlaneswalkerCard("Koth of the Hammer");
             Permanent perm = addReadyPermanent(player1Id, card);
             perm.setCounterCount(CounterType.LOYALTY, 5);
-            perm.setLoyaltyActivationsThisTurn(1);
+            CombatHistoryFixtures.activated(gameData, player1Id, perm, card.getActivatedAbilities().getFirst());
 
             gameData.activePlayerId = player1Id;
             gameData.currentStep = TurnStep.PRECOMBAT_MAIN;
@@ -1259,7 +1261,7 @@ class AbilityActivationServiceTest {
                     .hasMessageContaining("Invalid target");
 
             assertThat(perm.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
-            assertThat(perm.getLoyaltyActivationsThisTurn()).isEqualTo(0);
+            assertThat(ActivationHistory.loyaltyActivations(gameData.wholeTurnHistory(), perm.getId())).isEqualTo(0);
         }
 
         @Test
@@ -2109,7 +2111,7 @@ class AbilityActivationServiceTest {
             assertThat(service.canActivateAbility(gameData, player1Id, perm, 0,
                     gameData.playerManaPools.get(player1Id))).isTrue();
             assertThat(perm.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
-            assertThat(perm.getLoyaltyActivationsThisTurn()).isEqualTo(0);
+            assertThat(ActivationHistory.loyaltyActivations(gameData.wholeTurnHistory(), perm.getId())).isEqualTo(0);
         }
     }
 

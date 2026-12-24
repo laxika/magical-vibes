@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -36,8 +37,8 @@ class InciteWarTest extends BaseCardTest {
         int secondIndex = gd.playerBattlefields.get(player2.getId()).indexOf(second);
         declareAttackers(player2, List.of(firstIndex, secondIndex));
 
-        assertThat(first.isAttackedThisTurn()).isTrue();
-        assertThat(second.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), first.getId())).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), second.getId())).isTrue();
     }
 
     @Test

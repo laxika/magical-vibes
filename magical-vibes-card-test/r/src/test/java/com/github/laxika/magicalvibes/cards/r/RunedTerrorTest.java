@@ -2,10 +2,15 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
+import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.model.rules.LifeHistory;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnHistory;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
@@ -1859,7 +1864,7 @@ class RunedTerrorTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         Permanent regenerated = addCreatureReady(player1, new GrizzlyBears());
-        regenerated.setTimesRegeneratedThisTurn(1);
+        PermanentHistoryFixtures.regenerated(gd, regenerated);
         gd.recordEarlierThisTurn(new ActionEvent.Foretold(player1.getId(), new GrizzlyBears()));
         gd.addToExile(player1.getId(), new GrizzlyBears());
         gd.addToExile(player1.getId(), new GrizzlyBears());
@@ -1867,7 +1872,7 @@ class RunedTerrorTest extends BaseCardTest {
         FloatingCombatRules.skipThisTurn(gd, player1.getId(), SkipStepOrPhaseKind.DRAW_STEP);
         gs.advanceStep(gd);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        regenerated.setTimesRegeneratedThisTurn(regenerated.getTimesRegeneratedThisTurn() + 1);
+        PermanentHistoryFixtures.regenerated(gd, regenerated);
         gd.recordEarlierThisTurn(new ActionEvent.Foretold(player2.getId(), new GrizzlyBears()));
         gd.playersWhoseSpeedAbilityTriggeredThisTurn.add(player2.getId());
         gd.recordEarlierThisTurn(new SpellEvent.Cast(new GrizzlyBears(), player2.getId(), Zone.EXILE, null));
@@ -1881,7 +1886,7 @@ class RunedTerrorTest extends BaseCardTest {
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(regenerated);
-        assertThat(regenerated.getTimesRegeneratedThisTurn()).isEqualTo(1);
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), regenerated.getId())).isEqualTo(1);
         assertThat(KeywordActionHistory.foretold(gd.turnHistory(), player1.getId())).isFalse();
         assertThat(KeywordActionHistory.foretold(gd.turnHistory(), player2.getId())).isTrue();
         assertThat(gd.playersWhoseSpeedAbilityTriggeredThisTurn).containsExactly(player2.getId());
@@ -1898,7 +1903,7 @@ class RunedTerrorTest extends BaseCardTest {
         assertThat(gd.skipsStepOrPhase(player2.getId(), SkipStepOrPhaseKind.COMBAT_PHASE)).isTrue();
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(regenerated.getTimesRegeneratedThisTurn()).isZero();
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), regenerated.getId())).isZero();
         assertThat(KeywordActionHistory.foretold(gd.turnHistory(), player2.getId())).isFalse();
         // "Once each turn" (CR 702.179d) lasts until the next turn begins, not until the cleanup step.
         assertThat(gd.playersWhoseSpeedAbilityTriggeredThisTurn).containsExactly(player2.getId());
@@ -1916,22 +1921,22 @@ class RunedTerrorTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         Permanent warMachine = addCreatureReady(player1, new GrizzlyBears());
-        UUID ownMerfolk = UUID.randomUUID();
-        UUID otherMerfolk = UUID.randomUUID();
-        warMachine.recordTappedPermanentForAbility(ownMerfolk);
-        warMachine.recordCreatureThatCrewedThisTurn(ownMerfolk);
+        Permanent ownMerfolk = addCreatureReady(player1, new GrizzlyBears());
+        Permanent otherMerfolk = addCreatureReady(player1, new GrizzlyBears());
+        CombatHistoryFixtures.activatedByTapping(gd, player1.getId(), warMachine, ownMerfolk);
+        PermanentHistoryFixtures.crewed(gd, warMachine, ownMerfolk);
         gs.advanceStep(gd);
-        warMachine.recordTappedPermanentForAbility(otherMerfolk);
-        warMachine.recordCreatureThatCrewedThisTurn(otherMerfolk);
+        CombatHistoryFixtures.activatedByTapping(gd, player1.getId(), warMachine, otherMerfolk);
+        PermanentHistoryFixtures.crewed(gd, warMachine, otherMerfolk);
         gs.advanceStep(gd);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(warMachine.getTappedPermanentsForAbilityThisTurn()).containsExactly(otherMerfolk);
-        assertThat(warMachine.getCreaturesThatCrewedThisTurn()).containsExactly(otherMerfolk);
+        assertThat(ActivationHistory.permanentsTappedFor(gd.turnHistory(), warMachine.getId())).containsExactly(otherMerfolk.getId());
+        assertThat(CrewHistory.creaturesThatCrewed(gd.turnHistory(), warMachine.getId())).containsExactly(otherMerfolk.getId());
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(warMachine.getTappedPermanentsForAbilityThisTurn()).isEmpty();
-        assertThat(warMachine.getCreaturesThatCrewedThisTurn()).isEmpty();
+        assertThat(ActivationHistory.permanentsTappedFor(gd.turnHistory(), warMachine.getId())).isEmpty();
+        assertThat(CrewHistory.creaturesThatCrewed(gd.turnHistory(), warMachine.getId())).isEmpty();
     }
 
     @Test

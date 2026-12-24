@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.l.LeoninSkyhunter;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
@@ -55,7 +56,7 @@ class HeroOfBladeholdTest extends BaseCardTest {
                     assertThat(token.isTapped()).isTrue();
                     assertThat(token.isAttacking()).isTrue();
                     assertThat(token.getAttackTarget()).isEqualTo(player2.getId());
-                    assertThat(token.isAttackedThisTurn()).isFalse();
+                    assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), token.getId())).isFalse();
                     assertThat(token.getCard().getPower()).isEqualTo(1);
                     assertThat(token.getCard().getToughness()).isEqualTo(1);
                 });
@@ -275,7 +276,7 @@ class HeroOfBladeholdTest extends BaseCardTest {
             assertThat(token.isTapped()).isTrue();
             assertThat(token.isAttacking()).isTrue();
             assertThat(token.getAttackTarget()).isEqualTo(player2.getId());
-            assertThat(token.isAttackedThisTurn()).isFalse();
+            assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), token.getId())).isFalse();
             // The token ability resolved first, so battle cry gave the tokens +1/+0 too (Hero of Bladehold's ruling).
             assertThat(PermanentGrants.powerBoostOf(gd, token)).isEqualTo(1);
         });

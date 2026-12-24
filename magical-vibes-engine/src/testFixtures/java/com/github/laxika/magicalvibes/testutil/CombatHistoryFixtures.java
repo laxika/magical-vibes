@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -46,6 +47,11 @@ public final class CombatHistoryFixtures {
      */
     public static AttackEvent attackedWith(GameData gd, UUID attackingPlayerId, Permanent... attackers) {
         return attackedPlayerWith(gd, attackingPlayerId, opponentOf(gd, attackingPlayerId), attackers);
+    }
+
+    /** Records that {@code attacker}'s controller attacked their opponent with it this turn. */
+    public static AttackEvent creatureAttacked(GameData gd, Permanent attacker) {
+        return attackedWith(gd, gd.findControllerOf(attacker), attacker);
     }
 
     /**
@@ -87,6 +93,13 @@ public final class CombatHistoryFixtures {
                 List.of(), true, false));
     }
 
+    /** Whether an effect made {@code attacker} blocked with no creature blocking it this turn, also after combat ended. */
+    public static boolean madeBlockedByAnEffect(GameData gd, Permanent attacker) {
+        return gd.turnHistory().events(BlockEvent.class)
+                .anyMatch(event -> event.kind() == BlockEvent.Kind.WITHOUT_BLOCKERS
+                        && event.blockedAttackerIds().contains(attacker.getId()));
+    }
+
     /**
      * Records that {@code playerId} activated {@code ability}, an ability of an artifact if {@code artifactSource},
      * this turn.
@@ -101,6 +114,22 @@ public final class CombatHistoryFixtures {
     public static SpellEvent.Activated activated(GameData gd, UUID playerId, Permanent permanent,
                                                  ActivatedAbility ability) {
         return record(gd, new SpellEvent.Activated(playerId, null, ability, permanent, playerId, false, 0, false));
+    }
+
+    /**
+     * Records that {@code playerId}, who controls {@code permanent}, activated an ability of it this turn, tapping {@code
+     * tapped} to pay its cost.
+     */
+    public static SpellEvent.Activated activatedByTapping(GameData gd, UUID playerId, Permanent permanent,
+                                                          Permanent tapped) {
+        return record(gd, new SpellEvent.Activated(playerId, null, null, permanent, playerId, false, 0, false, 0, false,
+                Set.of(tapped.getId())));
+    }
+
+    /** Records that {@code blocker} was declared as a blocker this turn, blocking a stand-in attacker of its opponent's. */
+    public static BlockEvent creatureBlocked(GameData gd, Permanent blocker) {
+        UUID blockingPlayerId = gd.findControllerOf(blocker);
+        return blocked(gd, blocker, blockingPlayerId, new Permanent(standInCreature()), opponentOf(gd, blockingPlayerId));
     }
 
     private static <T extends RulesEvent> T record(GameData gd, T event) {

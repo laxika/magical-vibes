@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.m.MouserMarkIII;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -46,7 +47,7 @@ class TheNeutrinosTest extends BaseCardTest {
         Permanent returned = findPermanent(player1, "Mouser Mark III");
         assertThat(returned.getId()).isNotEqualTo(target.getId());
         assertThat(returned.isTapped()).isTrue();
-        assertThat(returned.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), returned.getId())).isFalse();
         assertThat(findPermanent(player1, "The Neutrinos")).isSameAs(neutrinos);
     }
 
@@ -74,7 +75,7 @@ class TheNeutrinosTest extends BaseCardTest {
             assertThat(returned.isTapped()).isTrue();
             assertThat(returned.isAttacking()).isTrue();
             assertThat(returned.getAttackTarget()).isEqualTo(player2.getId());
-            assertThat(returned.isAttackedThisTurn()).isFalse();
+            assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), returned.getId())).isFalse();
         });
     }
 
@@ -135,7 +136,7 @@ class TheNeutrinosTest extends BaseCardTest {
             assertThat(returned.getId()).isNotEqualTo(original.getId());
             assertThat(returned.isTapped()).isTrue();
             assertThat(returned.isAttacking()).isTrue();
-            assertThat(returned.isAttackedThisTurn()).isFalse();
+            assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), returned.getId())).isFalse();
             assertThat(gqs.getEffectivePower(gd, returned)).isEqualTo(2);
         });
     }

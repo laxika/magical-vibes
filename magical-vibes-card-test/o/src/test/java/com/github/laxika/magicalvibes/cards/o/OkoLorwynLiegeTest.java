@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -65,7 +66,7 @@ class OkoLorwynLiegeTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, target, Keyword.CHANGELING)).isFalse();
 
         int powerBeforeMinusOne = gqs.getEffectivePower(gd, target);
-        oko.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
         harness.activateAbility(player1, okoIndex, 1, null, target.getId());
         harness.passBothPriorities();
 

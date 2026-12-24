@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.b.BattleRampart;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -82,7 +83,7 @@ class InstigatorTest extends BaseCardTest {
 
         gs.declareAttackers(gd, player2, List.of(0));
 
-        assertThat(targetCreature.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), targetCreature.getId())).isTrue();
     }
 
     @Test
@@ -101,7 +102,7 @@ class InstigatorTest extends BaseCardTest {
 
         declareAttackers(player2, List.of());
 
-        assertThat(targetCreature.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), targetCreature.getId())).isFalse();
     }
 
     @Test
@@ -178,6 +179,6 @@ class InstigatorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         declareAttackers(player1, List.of());
-        assertThat(creature.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), creature.getId())).isFalse();
     }
 }

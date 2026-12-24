@@ -83,7 +83,6 @@ class UnctusGrandMetatectTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(3);
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        target.resetModifiers();
 
         assertThat(gqs.isArtifact(gd, target)).isFalse();
         assertThat(gqs.getEffectiveColors(gd, target)).doesNotContain(CardColor.BLUE);

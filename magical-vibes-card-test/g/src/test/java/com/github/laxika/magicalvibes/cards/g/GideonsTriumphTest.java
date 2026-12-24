@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,8 +27,10 @@ class GideonsTriumphTest extends BaseCardTest {
     void opponentChoosesOneAttackedOrBlockedCreature() {
         Permanent attacker = addCreatureReady(player2, new PollenbrightDruid());
         attacker.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         Permanent blocker = addCreatureReady(player2, new CentaurNurturer());
         blocker.setBlocking(true);
+        CombatHistoryFixtures.creatureBlocked(gd, blocker);
         Permanent untouched = addCreatureReady(player2, new PollenbrightDruid());
 
         castTriumph(player2);
@@ -45,8 +48,10 @@ class GideonsTriumphTest extends BaseCardTest {
         addGideon(player1);
         Permanent attacker = addCreatureReady(player2, new PollenbrightDruid());
         attacker.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         Permanent blocker = addCreatureReady(player2, new CentaurNurturer());
         blocker.setBlocking(true);
+        CombatHistoryFixtures.creatureBlocked(gd, blocker);
         Permanent untouched = addCreatureReady(player2, new PollenbrightDruid());
 
         castTriumph(player2);
@@ -62,8 +67,10 @@ class GideonsTriumphTest extends BaseCardTest {
     void gideonConditionIsCheckedOnResolution() {
         Permanent attacker = addCreatureReady(player2, new PollenbrightDruid());
         attacker.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         Permanent blocker = addCreatureReady(player2, new CentaurNurturer());
         blocker.setBlocking(true);
+        CombatHistoryFixtures.creatureBlocked(gd, blocker);
 
         harness.setHand(player1, List.of(new GideonsTriumph()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -100,9 +107,11 @@ class GideonsTriumphTest extends BaseCardTest {
     void creaturesRemainEligibleAfterCombat() {
         Permanent attacker = addCreatureReady(player2, new PollenbrightDruid());
         attacker.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         attacker.setAttacking(false);
         Permanent blocker = addCreatureReady(player2, new CentaurNurturer());
         blocker.setBlocking(true);
+        CombatHistoryFixtures.creatureBlocked(gd, blocker);
         blocker.setBlocking(false);
         addGideon(player1);
 
@@ -117,6 +126,7 @@ class GideonsTriumphTest extends BaseCardTest {
         addGideon(player1);
         Permanent attacker = addCreatureReady(player2, new PollenbrightDruid());
         attacker.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         Permanent untouched = addCreatureReady(player2, new CentaurNurturer());
 
         castTriumph(player2);
@@ -131,8 +141,10 @@ class GideonsTriumphTest extends BaseCardTest {
         addGideon(player2);
         Permanent attacker = addCreatureReady(player2, new PollenbrightDruid());
         attacker.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         Permanent blocker = addCreatureReady(player2, new CentaurNurturer());
         blocker.setBlocking(true);
+        CombatHistoryFixtures.creatureBlocked(gd, blocker);
 
         castTriumph(player2);
         harness.handleMultiplePermanentsChosen(player2, List.of(blocker.getId()));
@@ -146,10 +158,13 @@ class GideonsTriumphTest extends BaseCardTest {
         addGideon(player1);
         Permanent first = addCreatureReady(player2, new PollenbrightDruid());
         first.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, first);
         Permanent second = addCreatureReady(player2, new CentaurNurturer());
         second.setBlocking(true);
+        CombatHistoryFixtures.creatureBlocked(gd, second);
         Permanent third = addCreatureReady(player2, new PollenbrightDruid());
         third.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, third);
 
         castTriumph(player2);
         harness.handleMultiplePermanentsChosen(player2, List.of(first.getId(), third.getId()));
@@ -164,8 +179,10 @@ class GideonsTriumphTest extends BaseCardTest {
         addGideon(player1);
         Permanent first = addCreatureReady(player2, new CruelCelebrant());
         first.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, first);
         Permanent second = addCreatureReady(player2, new CruelCelebrant());
         second.setAttacking(true);
+        CombatHistoryFixtures.creatureAttacked(gd, second);
 
         castTriumph(player2);
 

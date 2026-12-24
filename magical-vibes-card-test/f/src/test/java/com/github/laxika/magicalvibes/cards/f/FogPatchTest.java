@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -31,8 +32,8 @@ class FogPatchTest extends BaseCardTest {
         harness.castFromHand(player2, new FogPatch(), "{1}{G}");
         harness.passBothPriorities();
 
-        assertThat(firstAttacker.isBlockedWithoutBlockers()).isTrue();
-        assertThat(secondAttacker.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, firstAttacker)).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, secondAttacker)).isTrue();
 
         resolveCombat();
 
@@ -51,7 +52,7 @@ class FogPatchTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(blockedAttacker.isBlockedWithoutBlockers()).isFalse();
-        assertThat(unblockedAttacker.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, unblockedAttacker)).isTrue();
 
         resolveCombat();
 
@@ -73,7 +74,7 @@ class FogPatchTest extends BaseCardTest {
         harness.castFromHand(player2, new FogPatch(), "{1}{G}");
         harness.passBothPriorities();
 
-        assertThat(flyer.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, flyer)).isTrue();
 
         resolveCombat();
 
@@ -111,7 +112,7 @@ class FogPatchTest extends BaseCardTest {
         harness.castInstant(player2, 0);
         harness.passBothPriorities();
 
-        assertThat(attacker.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, attacker)).isTrue();
 
         resolveCombat();
 
@@ -131,7 +132,7 @@ class FogPatchTest extends BaseCardTest {
         harness.castInstant(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(attacker.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, attacker)).isTrue();
         assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(1);
 
         resolveCombat();

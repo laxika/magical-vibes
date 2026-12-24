@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -37,8 +38,8 @@ class IlhargTheRazeBoarTest extends BaseCardTest {
         Permanent bears = findPermanent(player1, "Grizzly Bears");
         assertThat(bears.isTapped()).isTrue();
         assertThat(bears.isAttacking()).isTrue();
-        assertThat(bears.isAttackedThisTurn()).isFalse();
-        assertThat(ilharg.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bears.getId())).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), ilharg.getId())).isTrue();
     }
 
     @Test

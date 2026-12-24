@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.j.JudgeOfCurrents;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -59,7 +60,7 @@ class AquitectsWillTest extends BaseCardTest {
         UUID mountainId = castWillOnMountain();
 
         Permanent mountain = gqs.findPermanentById(gd, mountainId);
-        mountain.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         assertThat(mountain.getCounterCount(CounterType.FLOOD)).isEqualTo(1);
         assertThat(gqs.effectiveBasicLandTypes(gd, mountain))

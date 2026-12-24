@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
-import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
@@ -1436,11 +1435,6 @@ public class PermanentRemovalService {
         Permanent lastKnown = new Permanent(snapshotOfLeaving(gameData, target));
         // A creature a continuous effect made a token leaves as one (CR 111.7), though its card isn't one.
         lastKnown.setLastKnownToken(lastKnown.isLastKnownToken() || isToken(gameData, target.getOriginalCard()));
-        // The permanents that dealt it damage this turn, as recorded per damaging permanent too, for "whenever a
-        // creature dealt damage by this creature this turn dies" (CR 603.10a).
-        DamageHistory.sources(gameData.turnHistory(), DamageHistory.toPermanent(target.getId())
-                        .and(DamageHistory.toCreature()).and(DamageHistory.byPermanent()))
-                .forEach(lastKnown::recordDamageDealtByPermanent);
         Set<UUID> cardIds = new LinkedHashSet<>();
         cardIds.add(target.getOriginalCard().getId());
         cardIds.add(target.getCard().getId());

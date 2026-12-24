@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -46,7 +47,7 @@ class AndRilFlameOfTheWestTest extends BaseCardTest {
             assertThat(spirits).hasSize(2);
             assertThat(spirits).allSatisfy(spirit -> {
                 assertThat(spirit.isTapped()).isTrue();
-                assertThat(spirit.isAttackedThisTurn()).isFalse();
+                assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), spirit.getId())).isFalse();
                 assertThat(gqs.getEffectivePower(gd, spirit)).isEqualTo(1);
                 assertThat(gqs.getEffectiveToughness(gd, spirit)).isEqualTo(1);
                 assertThat(gqs.hasKeyword(gd, spirit, Keyword.FLYING)).isTrue();

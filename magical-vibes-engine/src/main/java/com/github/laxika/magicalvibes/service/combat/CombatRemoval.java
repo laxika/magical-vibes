@@ -29,7 +29,6 @@ public final class CombatRemoval {
         Set<UUID> blockedAttackerIds = permanent.isBlocking()
                 ? new HashSet<>(permanent.getBlockingTargetIds()) : Set.of();
         permanent.clearCombatState();
-        permanent.setBlockedWithoutBlockers(false);
         if (blockedAttackerIds.isEmpty()) {
             return;
         }

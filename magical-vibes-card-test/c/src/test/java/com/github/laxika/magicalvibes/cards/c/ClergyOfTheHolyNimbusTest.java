@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -113,7 +114,7 @@ class ClergyOfTheHolyNimbusTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Clergy of the Holy Nimbus");
         assertThat(clergy.isTapped()).isTrue();
         assertThat(clergy.getMarkedDamage()).isZero();
-        assertThat(clergy.getTimesRegeneratedThisTurn()).isEqualTo(2);
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), clergy.getId())).isEqualTo(2);
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -171,7 +172,7 @@ class DarettiIngeniousIconoclastTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
         Permanent construct = findPermanent(player1, "Construct");
-        daretti.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
 
         harness.activateAbility(player1, 0, 2, null, construct.getId());
         harness.passBothPriorities();

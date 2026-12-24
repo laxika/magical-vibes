@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.cards.g.GoldmeadowStalwart;
 import com.github.laxika.magicalvibes.cards.k.KinsbaileAspirant;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
@@ -2237,7 +2238,7 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
 
-        assertThat(controlledCreature.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), controlledCreature.getId())).isTrue();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -2346,7 +2347,7 @@ class AiDecisionEngineTest {
         List<Integer> attackers = ai.prepareAttackersForTax(gd, List.of(1));
         harness.getGameService().declareAttackers(gd, aiPlayer, attackers);
 
-        assertThat(marauder.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), marauder.getId())).isTrue();
         assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
     }
 

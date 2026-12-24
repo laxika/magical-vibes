@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -83,7 +84,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
     @Test
     void instantOrSorceryFromHandGainsReboundAfterTaigamAttacks() {
         Permanent taigam = harness.addToBattlefieldAndReturn(player1, new TaigamOjutaiMaster());
-        taigam.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, taigam);
 
         Divination divination = new Divination();
         harness.setHand(player1, List.of(divination));
@@ -117,7 +118,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
     @Test
     void reboundStillAppliesWhenTaigamDiesInResponseToItsTrigger() {
         Permanent taigam = harness.addToBattlefieldAndReturn(player1, new TaigamOjutaiMaster());
-        taigam.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, taigam);
         Divination divination = new Divination();
         harness.setHand(player1, List.of(divination));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -139,7 +140,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
     @Test
     void reboundCanBeCastForFreeNextUpkeepAndDoesNotReboundAgain() {
         Permanent taigam = harness.addToBattlefieldAndReturn(player1, new TaigamOjutaiMaster());
-        taigam.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, taigam);
         Divination divination = new Divination();
         harness.setHand(player1, List.of(divination));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -164,7 +165,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
     @Test
     void decliningReboundLeavesCardExiledWithoutAnotherOpportunity() {
         Permanent taigam = harness.addToBattlefieldAndReturn(player1, new TaigamOjutaiMaster());
-        taigam.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, taigam);
         Divination divination = new Divination();
         harness.setHand(player1, List.of(divination));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -216,7 +217,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
     @Test
     void dragonDoesNotGainReboundEvenAfterTaigamAttacks() {
         Permanent taigam = harness.addToBattlefieldAndReturn(player1, new TaigamOjutaiMaster());
-        taigam.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, taigam);
         DragonHatchling dragon = new DragonHatchling();
         harness.setHand(player1, List.of(dragon));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -233,7 +234,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
     @Test
     void spellThatExilesItselfDoesNotCreateReboundOpportunity() {
         Permanent taigam = harness.addToBattlefieldAndReturn(player1, new TaigamOjutaiMaster());
-        taigam.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, taigam);
         TeferisProtection protection = new TeferisProtection();
         harness.setHand(player1, List.of(protection));
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -249,7 +250,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
     @Test
     void instantFromHandGainsReboundAfterTaigamAttacks() {
         Permanent taigam = harness.addToBattlefieldAndReturn(player1, new TaigamOjutaiMaster());
-        taigam.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, taigam);
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         DoomBlade doomBlade = new DoomBlade();
         harness.setHand(player1, List.of(doomBlade));
@@ -267,7 +268,7 @@ class TaigamOjutaiMasterTest extends BaseCardTest {
     @Test
     void spellWithAllTargetsIllegalDoesNotReboundDespiteCounterProtection() {
         Permanent taigam = harness.addToBattlefieldAndReturn(player1, new TaigamOjutaiMaster());
-        taigam.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, taigam);
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         DoomBlade doomBlade = new DoomBlade();
         harness.setHand(player1, List.of(doomBlade));

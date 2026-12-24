@@ -6,7 +6,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * A permanent phased, transformed or was turned face up. None of these is a zone change (CR 702.26d).
+ * A permanent phased, transformed, was turned face up or regenerated. None of these is a zone change (CR 702.26d).
  *
  * @param change       what happened to it
  * @param permanent    a copy of the permanent: as it was just before it phased out (CR 603.10b), and as it is

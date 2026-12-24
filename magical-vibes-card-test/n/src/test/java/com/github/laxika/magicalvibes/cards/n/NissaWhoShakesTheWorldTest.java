@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -169,7 +170,7 @@ class NissaWhoShakesTheWorldTest extends BaseCardTest {
         Permanent forest = addLand(player1);
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(forest.getId()));
         harness.passBothPriorities();
-        nissa.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
 
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
                 player1, 0, 0, List.of(forest.getId())))

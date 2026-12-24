@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BallyrushBanneret;
 import com.github.laxika.magicalvibes.cards.c.ChangelingSentinel;
 import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -35,7 +36,7 @@ class PreeminentCaptainTest extends BaseCardTest {
         assertThat(soldier).isNotNull();
         assertThat(soldier.isTapped()).isTrue();
         assertThat(soldier.isAttacking()).isTrue();
-        assertThat(soldier.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), soldier.getId())).isFalse();
         assertThat(soldier.getAttackTarget()).isEqualTo(player2.getId());
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }

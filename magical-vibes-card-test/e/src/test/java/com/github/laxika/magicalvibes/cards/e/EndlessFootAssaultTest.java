@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -109,7 +110,7 @@ class EndlessFootAssaultTest extends BaseCardTest {
         assertThat(ninjas).hasSize(1);
         assertThat(ninjas.getFirst().isTapped()).isTrue();
         assertThat(ninjas.getFirst().isAttacking()).isTrue();
-        assertThat(ninjas.getFirst().isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), ninjas.getFirst().getId())).isFalse();
         assertThat(ninjas.getFirst().getAttackTarget()).isEqualTo(player2.getId());
     }
 

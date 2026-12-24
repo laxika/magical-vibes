@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -42,7 +43,7 @@ class AvengerOfTheFallenTest extends BaseCardTest {
             assertThat(token.getCard().getSubtypes()).containsExactly(CardSubtype.WARRIOR);
             assertThat(token.isTapped()).isTrue();
             assertThat(token.isAttacking()).isTrue();
-            assertThat(token.isAttackedThisTurn()).isFalse();
+            assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), token.getId())).isFalse();
         });
     }
 

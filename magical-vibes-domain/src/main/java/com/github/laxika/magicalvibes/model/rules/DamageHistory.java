@@ -56,6 +56,14 @@ public final class DamageHistory {
     private DamageHistory() {
     }
 
+    /**
+     * Whether the permanent {@code sourceId} dealt damage to the permanent {@code creatureId} while that was a creature:
+     * "a creature dealt damage by this creature this turn".
+     */
+    public static boolean creatureDamagedByPermanent(TurnHistory history, UUID creatureId, UUID sourceId) {
+        return any(history, toPermanent(creatureId).and(toCreature()).and(byPermanent()).and(by(sourceId)));
+    }
+
     /** The damage records, oldest first. The list is shared: never change it. */
     public static List<DamageRecord> records(TurnHistory history) {
         return Collections.unmodifiableList(history.fold(RECORDS));

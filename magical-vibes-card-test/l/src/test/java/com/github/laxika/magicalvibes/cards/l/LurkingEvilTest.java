@@ -65,7 +65,6 @@ class LurkingEvilTest extends BaseCardTest {
         harness.passBothPriorities();
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        evil.resetModifiers();
 
         assertThat(gqs.isCreature(gd, evil)).isTrue();
         assertThat(gqs.isEnchantment(gd, evil)).isFalse();

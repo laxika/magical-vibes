@@ -50,13 +50,6 @@ public class CrewCostHandler extends PowerBasedTapCostHandler<CrewCost> {
         GameData gameData = context.gameData();
         return new PermanentTapPaymentSupport.TapStep() {
             @Override
-            public void beforeBecameTapped(Permanent tapped) {
-                if (cost.crewsVehicle() && vehicle != null) {
-                    vehicle.recordCreatureThatCrewedThisTurn(tapped.getId());
-                }
-            }
-
-            @Override
             public void afterBecameTapped(Permanent tapped) {
                 gameData.rulesEvents.occur(new CrewEvent.CreatureTappedToCrewOrSaddle(tapped, vehicle,
                         context.payerId(), cost.crewsVehicle(), false,

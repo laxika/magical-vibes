@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.testutil.TestCards;
@@ -1468,7 +1469,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         } finally {
             watcher.uninstall();
         }
-        assertThat(bear.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bear.getId())).isTrue();
         assertThat(gideon.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
@@ -1532,7 +1533,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
             watcher.uninstall();
         }
 
-        assertThat(warrior.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), warrior.getId())).isTrue();
         assertThat(support.isTapped()).isTrue();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
@@ -1564,8 +1565,8 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
             watcher.uninstall();
         }
 
-        assertThat(berserkers.isAttackedThisTurn()).isTrue();
-        assertThat(bears.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), berserkers.getId())).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bears.getId())).isFalse();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
 
@@ -2188,8 +2189,8 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
             watcher.uninstall();
         }
 
-        assertThat(conscripts.isAttackedThisTurn()).isFalse();
-        assertThat(ally.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), conscripts.getId())).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), ally.getId())).isTrue();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
 

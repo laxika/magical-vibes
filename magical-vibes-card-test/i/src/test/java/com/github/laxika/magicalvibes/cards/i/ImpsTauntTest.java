@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -84,7 +85,7 @@ class ImpsTauntTest extends BaseCardTest {
 
         declareAttackers(player2, List.of(0));
 
-        assertThat(target.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), target.getId())).isTrue();
     }
 
     @Test
@@ -102,7 +103,7 @@ class ImpsTauntTest extends BaseCardTest {
 
         declareAttackers(player2, List.of());
 
-        assertThat(target.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), target.getId())).isFalse();
     }
 
     @Test
@@ -171,7 +172,7 @@ class ImpsTauntTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, target.getId());
         declareAttackers(player2, List.of());
 
-        assertThat(target.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), target.getId())).isFalse();
     }
 
     @Test
@@ -190,7 +191,7 @@ class ImpsTauntTest extends BaseCardTest {
 
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustAttackIfAbleEffect.class)).isFalse();
         declareAttackers(player2, List.of());
-        assertThat(target.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), target.getId())).isFalse();
     }
 
     @Test

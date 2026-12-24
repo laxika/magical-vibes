@@ -218,11 +218,26 @@ public sealed interface SpellEvent extends RulesEvent {
      * @param artifactSource                 whether it is an ability of an artifact: the activated permanent was an
      *                                       artifact as the activation began (an ability of a card that isn't a
      *                                       permanent is not one, CR 109.2)
+     * @param tappedToPay                    the permanents tapped to pay a cost of it that taps chosen permanents ("Tap
+     *                                       an untapped Merfolk you control")
      */
     record Activated(UUID activatingPlayerId, StackEntry abilityEntry, ActivatedAbility ability,
                      Permanent activatedPermanent, UUID activatedPermanentControllerId, boolean manaAbility,
-                     int lifePaid, boolean treasureManaSpent, int manaLinkedCopies, boolean artifactSource)
+                     int lifePaid, boolean treasureManaSpent, int manaLinkedCopies, boolean artifactSource,
+                     Set<UUID> tappedToPay)
             implements SpellEvent {
+
+        public Activated {
+            tappedToPay = Set.copyOf(tappedToPay);
+        }
+
+        /** An activation no permanent was tapped to pay for. */
+        public Activated(UUID activatingPlayerId, StackEntry abilityEntry, ActivatedAbility ability,
+                         Permanent activatedPermanent, UUID activatedPermanentControllerId, boolean manaAbility,
+                         int lifePaid, boolean treasureManaSpent, int manaLinkedCopies, boolean artifactSource) {
+            this(activatingPlayerId, abilityEntry, ability, activatedPermanent, activatedPermanentControllerId,
+                    manaAbility, lifePaid, treasureManaSpent, manaLinkedCopies, artifactSource, Set.of());
+        }
 
         /** An activation of an ability that isn't an artifact's. */
         public Activated(UUID activatingPlayerId, StackEntry abilityEntry, ActivatedAbility ability,

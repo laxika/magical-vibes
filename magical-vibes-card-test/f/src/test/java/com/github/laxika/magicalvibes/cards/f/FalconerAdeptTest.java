@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.t.TitanicGrowth;
 import com.github.laxika.magicalvibes.cards.u.Unsubstantiate;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -48,7 +49,7 @@ class FalconerAdeptTest extends BaseCardTest {
         assertThat(bird.isTapped()).isTrue();
         assertThat(bird.isAttacking()).isTrue();
         assertThat(bird.getAttackTarget()).isEqualTo(player2.getId());
-        assertThat(bird.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bird.getId())).isFalse();
     }
 
     @Test
@@ -78,7 +79,7 @@ class FalconerAdeptTest extends BaseCardTest {
             assertThat(bird.isTapped()).isTrue();
             assertThat(bird.isAttacking()).isTrue();
             assertThat(bird.getAttackTarget()).isEqualTo(player2.getId());
-            assertThat(bird.isAttackedThisTurn()).isFalse();
+            assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bird.getId())).isFalse();
         });
     }
 

@@ -31,6 +31,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -1068,7 +1069,8 @@ class BoardEvaluatorTest {
         gd.playerBattlefields.get(player1.getId()).add(bears);
         double beforeAttacking = evaluator.creatureThreatScore(gd, moraug, player1.getId(), player2.getId());
 
-        bears.setAttacksThisTurn(2);
+        CombatHistoryFixtures.creatureAttacked(gd, bears);
+        CombatHistoryFixtures.creatureAttacked(gd, bears);
         double afterTwoAttacks = evaluator.creatureThreatScore(gd, moraug, player1.getId(), player2.getId());
 
         assertThat(afterTwoAttacks - beforeAttacking).isCloseTo(6.0, org.assertj.core.data.Offset.offset(0.001));

@@ -191,27 +191,11 @@ public class TurnCleanupService {
                 p.setMarkedDamage(0);
                 p.setDamagedByDeathtouch(false);
             }
-            p.setTimesRegeneratedThisTurn(0);
-            // Reset unconditionally: resetModifiers() only touches "until end of turn" state, so it is a
-            // no-op on an unmodified permanent. Guarding it on a hand-maintained list of dirty flags let
-            // state it clears (must-be-blocked, must-block, transient type overrides, ...) survive cleanup
-            // whenever that was the permanent's only modification.
-            p.resetModifiers();
-            p.clearTappedPermanentsForAbilityThisTurn();
-            EndOfTurnStateShare retained = retainedState.get(p.getId());
-            if (retained != null) {
-                p.addEndOfTurnState(retained);
-            }
         });
 
         // CR 514.2 names phased-out permanents too. An ability that keeps damage on them doesn't apply to them (CR 702.26b).
         gameData.phasedOutPermanents.values().forEach(permanents -> permanents.forEach(permanent -> {
             permanent.healDamage();
-            if (!phaseSequence) {
-                permanent.setTimesRegeneratedThisTurn(0);
-                permanent.resetModifiers();
-                permanent.clearTappedPermanentsForAbilityThisTurn();
-            }
         }));
 
         gameData.activeAdditionalCountersForEnchantmentCreatureEntryBatch.clear();
@@ -320,8 +304,6 @@ public class TurnCleanupService {
      *  the game-wide state under {@link GameData#GAME_END_OF_TURN_STATE_ID}. */
     private Map<UUID, EndOfTurnStateShare> captureEndOfTurnStates(GameData gameData) {
         Map<UUID, EndOfTurnStateShare> states = new HashMap<>();
-        gameData.forEachPermanent((ownerId, permanent) ->
-                states.put(permanent.getId(), permanent.captureEndOfTurnState()));
         states.put(GameData.GAME_END_OF_TURN_STATE_ID, gameData.captureGameEndOfTurnState());
         return states;
     }

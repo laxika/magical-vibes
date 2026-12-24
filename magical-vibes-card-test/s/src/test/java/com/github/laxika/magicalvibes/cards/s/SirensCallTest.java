@@ -7,9 +7,11 @@ import com.github.laxika.magicalvibes.cards.w.WallOfAir;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
@@ -51,7 +53,7 @@ class SirensCallTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         declareAttackers(player2, List.of(0));
-        assertThat(bear.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bear.getId())).isTrue();
     }
 
     @Test
@@ -59,7 +61,7 @@ class SirensCallTest extends BaseCardTest {
     void destroysNonAttackersAtEndStep() {
         Permanent lazy = addCreatureReady(player2, new GrizzlyBears());
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
-        attacker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         Permanent wall = addCreatureReady(player2, new WallOfAir());
         // Came under control this turn (summoning sick) => didn't control it since the turn began.
         Permanent fresh = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -229,7 +231,7 @@ class SirensCallTest extends BaseCardTest {
 
         declareAttackers(player2, List.of(1));
 
-        assertThat(shadow.isAttackedThisTurn()).isTrue();
-        assertThat(bear.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), shadow.getId())).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bear.getId())).isFalse();
     }
 }

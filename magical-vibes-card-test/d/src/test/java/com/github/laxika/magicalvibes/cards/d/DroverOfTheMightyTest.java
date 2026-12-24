@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.j.JungleDelver;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -112,7 +113,7 @@ class DroverOfTheMightyTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, drover)).isEqualTo(3);
 
-        drover.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         assertThat(gqs.getEffectivePower(gd, drover)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, drover)).isEqualTo(3);

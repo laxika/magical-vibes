@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -27,22 +26,22 @@ import java.util.stream.Stream;
  */
 public final class AttackHistory {
 
-    /** The creatures declared as attackers. */
-    private static final TurnHistory.Fold<Set<UUID>> ATTACKERS = new TurnHistory.Fold<>() {
+    /** How many times each creature was declared as an attacker. */
+    private static final TurnHistory.Fold<Map<UUID, Integer>> TIMES_ATTACKED = new TurnHistory.Fold<>() {
         @Override
-        public Set<UUID> empty() {
-            return new HashSet<>();
+        public Map<UUID, Integer> empty() {
+            return new HashMap<>();
         }
 
         @Override
-        public Set<UUID> copy(Set<UUID> answer) {
-            return new HashSet<>(answer);
+        public Map<UUID, Integer> copy(Map<UUID, Integer> answer) {
+            return new HashMap<>(answer);
         }
 
         @Override
-        public void add(Set<UUID> answer, TurnHistory.Entry entry) {
+        public void add(Map<UUID, Integer> answer, TurnHistory.Entry entry) {
             if (entry.event() instanceof AttackEvent declaration) {
-                answer.addAll(declaration.attackerIds());
+                declaration.attackerIds().forEach(attackerId -> answer.merge(attackerId, 1, Integer::sum));
             }
         }
     };
@@ -151,7 +150,12 @@ public final class AttackHistory {
 
     /** Whether {@code attackerId} was declared as an attacker. */
     public static boolean creatureAttacked(TurnHistory history, UUID attackerId) {
-        return history.fold(ATTACKERS).contains(attackerId);
+        return timesAttacked(history, attackerId) > 0;
+    }
+
+    /** How many times {@code attackerId} was declared as an attacker, once per combat it attacked in. */
+    public static int timesAttacked(TurnHistory history, UUID attackerId) {
+        return attackerId == null ? 0 : history.fold(TIMES_ATTACKED).getOrDefault(attackerId, 0);
     }
 
     /** The distinct creatures {@code playerId} attacked with: one that attacked in two combats counts once. */

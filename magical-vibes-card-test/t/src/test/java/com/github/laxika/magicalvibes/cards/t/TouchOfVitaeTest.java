@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
@@ -53,7 +54,7 @@ class TouchOfVitaeTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, creature.getId());
         declareAttackers(List.of(0));
 
-        assertThat(creature.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), creature.getId())).isTrue();
     }
 
     @Test

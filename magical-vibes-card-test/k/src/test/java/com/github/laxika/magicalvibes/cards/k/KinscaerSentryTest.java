@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.o.OkoLorwynLiege;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -44,7 +45,7 @@ class KinscaerSentryTest extends BaseCardTest {
             assertThat(entered).isNotNull();
             assertThat(entered.isTapped()).isTrue();
             assertThat(entered.isAttacking()).isTrue();
-            assertThat(entered.isAttackedThisTurn()).isFalse();
+            assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), entered.getId())).isFalse();
             assertThat(gd.playerHands.get(player1.getId())).containsExactly(elemental);
         });
     }

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +27,7 @@ class SpinyStarfishTest extends BaseCardTest {
         damageStarfish(starfish);
 
         harness.assertOnBattlefield(player1, "Spiny Starfish");
-        assertThat(starfish.getTimesRegeneratedThisTurn()).isEqualTo(1);
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), starfish.getId())).isEqualTo(1);
         advanceToEndStepAndResolve();
 
         assertThat(countStarfishTokens()).isEqualTo(1);
@@ -163,7 +164,7 @@ class SpinyStarfishTest extends BaseCardTest {
         });
 
         harness.assertOnBattlefield(player1, "Spiny Starfish");
-        assertThat(starfish.getTimesRegeneratedThisTurn()).isEqualTo(1);
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), starfish.getId())).isEqualTo(1);
         assertThat(countStarfishTokens()).isZero();
     }
 
@@ -179,7 +180,7 @@ class SpinyStarfishTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
-        assertThat(starfish.getTimesRegeneratedThisTurn()).isZero();
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), starfish.getId())).isZero();
         advanceToEndStepAndResolve(player2);
 
         assertThat(countStarfishTokens()).isEqualTo(1);

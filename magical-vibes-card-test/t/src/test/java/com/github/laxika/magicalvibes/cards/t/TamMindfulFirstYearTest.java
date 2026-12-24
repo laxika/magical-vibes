@@ -53,7 +53,6 @@ class TamMindfulFirstYearTest extends BaseCardTest {
         assertThat(harness.opponentsInstantCanTarget(bears, CardColor.BLUE)).isFalse();
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        bears.resetModifiers();
 
         assertThat(gqs.getEffectiveColors(gd, bears)).containsExactly(CardColor.GREEN);
         assertThat(harness.opponentsInstantCanTarget(bears, CardColor.BLUE)).isTrue();

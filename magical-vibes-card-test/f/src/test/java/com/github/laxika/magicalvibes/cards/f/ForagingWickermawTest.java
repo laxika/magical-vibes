@@ -70,7 +70,7 @@ class ForagingWickermawTest extends BaseCardTest {
         harness.handleListChoice(player1, "GREEN");
         assertThat(gqs.getEffectiveColors(gd, wickermaw)).containsExactly(CardColor.GREEN);
 
-        wickermaw.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         assertThat(gqs.getEffectiveColors(gd, wickermaw)).isEmpty();

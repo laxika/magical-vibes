@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +30,7 @@ class GildedGhodaTest extends BaseCardTest {
 
         assertThat(helper.isTapped()).isTrue();
         assertThat(ghoda.isTapped()).isFalse();
-        assertThat(ghoda.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), ghoda.getId())).isTrue();
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
@@ -41,7 +43,7 @@ class GildedGhodaTest extends BaseCardTest {
     @DisplayName("The Treasure trigger resolves after the saddled attacker leaves the battlefield")
     void createsTreasureAfterSourceLeavesBattlefield() {
         Permanent ghoda = addCreatureReady(player1, new GildedGhoda());
-        ghoda.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, ghoda);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> declareAttackers(player1, List.of(0)));
@@ -58,7 +60,7 @@ class GildedGhodaTest extends BaseCardTest {
     @DisplayName("Attacking while saddled creates a Treasure token")
     void attacksWhileSaddledCreatesTreasure() {
         Permanent ghoda = addCreatureReady(player1, new GildedGhoda());
-        ghoda.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, ghoda);
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
@@ -83,7 +85,7 @@ class GildedGhodaTest extends BaseCardTest {
         Permanent ghoda = addCreatureReady(player1, new GildedGhoda());
 
         declareAttackers(player1, List.of(0));
-        ghoda.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, ghoda);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Treasure")).isEmpty();

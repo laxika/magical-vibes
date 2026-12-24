@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -120,7 +121,7 @@ class JeskaThriceRebornTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(jeska.getCounterCount(CounterType.LOYALTY)).isEqualTo(1);
-        assertThat(jeska.getLoyaltyActivationsThisTurn()).isEqualTo(1);
+        assertThat(ActivationHistory.loyaltyActivations(gd.wholeTurnHistory(), jeska.getId())).isEqualTo(1);
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
     }

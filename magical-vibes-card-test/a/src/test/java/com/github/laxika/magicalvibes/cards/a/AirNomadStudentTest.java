@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -47,7 +48,7 @@ class AirNomadStudentTest extends BaseCardTest {
     @DisplayName("Does not put a counter on itself when it attacked this turn")
     void doesNotPutCounterWhenItAttacked() {
         Permanent student = addStudent();
-        student.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, student);
 
         advanceToEndStep(player1);
 
@@ -83,7 +84,7 @@ class AirNomadStudentTest extends BaseCardTest {
         Permanent firstStudent = addStudent();
         Permanent secondStudent = addStudent();
         Permanent attackingStudent = addStudent();
-        attackingStudent.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attackingStudent);
 
         advanceToEndStep(player1);
 

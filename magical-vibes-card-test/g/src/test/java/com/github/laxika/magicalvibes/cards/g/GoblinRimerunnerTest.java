@@ -61,7 +61,6 @@ class GoblinRimerunnerTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        rimerunner.resetModifiers();
         assertThat(gqs.hasKeyword(gd, rimerunner, Keyword.HASTE)).isFalse();
     }
 
@@ -162,7 +161,6 @@ class GoblinRimerunnerTest extends BaseCardTest {
         assertThat(gd.hasFloatingEffectOnPermanent(rimerunner.getId(), CantBlockEffect.class)).isTrue();
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        rimerunner.resetModifiers();
 
         assertThat(gd.hasFloatingEffectOnPermanent(rimerunner.getId(), CantBlockEffect.class)).isFalse();
     }

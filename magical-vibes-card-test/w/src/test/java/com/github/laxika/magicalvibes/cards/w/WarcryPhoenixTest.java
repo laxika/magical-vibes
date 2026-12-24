@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BalothGorger;
 import com.github.laxika.magicalvibes.cards.t.TeferiHeroOfDominaria;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -99,7 +100,7 @@ class WarcryPhoenixTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         assertThat(phoenixPerm.isTapped()).isTrue();
         // CR 508.4: a creature put onto the battlefield attacking is attacking but never "attacked".
-        assertThat(phoenixPerm.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), phoenixPerm.getId())).isFalse();
 
         // Verify the game log recorded "tapped and attacking"
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("Warcry Phoenix") && log.contains("tapped and attacking"));

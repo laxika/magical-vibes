@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GetPoisonCountersCost;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -78,7 +79,7 @@ class CounterReplacementOrderInCostsTest extends BaseCardTest {
         choose(player1, order.source);
 
         assertThat(jared.getCounterCount(CounterType.LOYALTY)).isEqualTo(5 + order.of(1));
-        assertThat(jared.getLoyaltyActivationsThisTurn()).isEqualTo(1);
+        assertThat(ActivationHistory.loyaltyActivations(gd.wholeTurnHistory(), jared.getId())).isEqualTo(1);
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.costCounters).isNull();
         harness.passBothPriorities();

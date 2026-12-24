@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.cards.p.PatientNaturalist;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -39,7 +41,7 @@ class OrneryTumblewaggTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(tumblewagg.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), tumblewagg.getId())).isTrue();
         assertThat(helper.isTapped()).isTrue();
     }
 
@@ -49,7 +51,7 @@ class OrneryTumblewaggTest extends BaseCardTest {
         Permanent tumblewagg = addCreatureReady(player1, new OrneryTumblewagg());
         Permanent target = addCreatureReady(player1, new PatientNaturalist());
         addCreatureReady(player1, new PatientNaturalist());
-        tumblewagg.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, tumblewagg);
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
         declareAttackers(player1, List.of(0));
@@ -67,7 +69,7 @@ class OrneryTumblewaggTest extends BaseCardTest {
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
         declareAttackers(player1, List.of(0));
-        tumblewagg.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, tumblewagg);
         resolveAllTriggers();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -113,7 +115,7 @@ class OrneryTumblewaggTest extends BaseCardTest {
     void attackDoublesCurrentCountersOnOpponentCreatureOnly() {
         Permanent tumblewagg = addCreatureReady(player1, new OrneryTumblewagg());
         Permanent target = addCreatureReady(player2, new PatientNaturalist());
-        tumblewagg.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, tumblewagg);
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         target.setCounterCount(CounterType.STUN, 1);
 
@@ -130,7 +132,7 @@ class OrneryTumblewaggTest extends BaseCardTest {
     void attackDoesNotCreateCountersOnCreatureWithoutCounters() {
         Permanent tumblewagg = addCreatureReady(player1, new OrneryTumblewagg());
         Permanent target = addCreatureReady(player1, new PatientNaturalist());
-        tumblewagg.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, tumblewagg);
 
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, target.getId());
@@ -143,7 +145,7 @@ class OrneryTumblewaggTest extends BaseCardTest {
     void attackTriggerResolvesAfterSourceLeavesBattlefield() {
         Permanent tumblewagg = addCreatureReady(player1, new OrneryTumblewagg());
         Permanent target = addCreatureReady(player1, new PatientNaturalist());
-        tumblewagg.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, tumblewagg);
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
         declareAttackers(List.of(0));
@@ -163,7 +165,7 @@ class OrneryTumblewaggTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(tumblewagg.isTapped()).isFalse();
-        assertThat(tumblewagg.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), tumblewagg.getId())).isFalse();
     }
 
     @Test
@@ -176,7 +178,7 @@ class OrneryTumblewaggTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(helper.isTapped()).isTrue();
-        assertThat(tumblewagg.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), tumblewagg.getId())).isTrue();
         assertThat(tumblewagg.isTapped()).isFalse();
     }
 
@@ -190,14 +192,14 @@ class OrneryTumblewaggTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(helper.isTapped()).isFalse();
-        assertThat(tumblewagg.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), tumblewagg.getId())).isFalse();
     }
 
     @Test
     void attackTriggerDoesNothingWhenTargetLeavesBattlefield() {
         Permanent tumblewagg = addCreatureReady(player1, new OrneryTumblewagg());
         Permanent target = addCreatureReady(player1, new PatientNaturalist());
-        tumblewagg.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, tumblewagg);
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
         declareAttackers(List.of(0));

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DazzlingBeauty;
 import com.github.laxika.magicalvibes.cards.f.FlashFoliage;
@@ -123,7 +124,7 @@ class RetaliationTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, attacker.getId());
         resolveAllTriggers();
 
-        assertThat(attacker.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, attacker)).isTrue();
         assertThat(PermanentGrants.powerBoostOf(gd, attacker)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, attacker)).isZero();
     }

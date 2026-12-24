@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -143,7 +144,7 @@ class InciteTest extends BaseCardTest {
 
         declareAttackers(player1, List.of());
 
-        assertThat(target.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), target.getId())).isFalse();
     }
 
     @Test
@@ -155,7 +156,7 @@ class InciteTest extends BaseCardTest {
 
         declareAttackers(player1, List.of());
 
-        assertThat(target.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), target.getId())).isFalse();
     }
 
     @Test

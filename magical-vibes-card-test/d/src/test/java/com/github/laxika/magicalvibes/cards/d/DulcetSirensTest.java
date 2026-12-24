@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +43,7 @@ class DulcetSirensTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         declareAttackers(player1, List.of(battlefieldIndex(creature)));
-        assertThat(creature.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), creature.getId())).isTrue();
     }
 
     @Test
@@ -72,7 +73,7 @@ class DulcetSirensTest extends BaseCardTest {
 
         assertThat(gd.hasFloatingEffectOnPermanent(creature.getId(), MustAttackIfAbleEffect.class)).isFalse();
         declareAttackers(player1, List.of());
-        assertThat(creature.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), creature.getId())).isFalse();
     }
 
     @Test
@@ -179,7 +180,7 @@ class DulcetSirensTest extends BaseCardTest {
         harness.passBothPriorities();
 
         declareAttackers(player1, List.of());
-        assertThat(creature.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), creature.getId())).isFalse();
     }
 
     @Test
@@ -194,7 +195,7 @@ class DulcetSirensTest extends BaseCardTest {
         harness.passBothPriorities();
 
         declareAttackers(player2, List.of());
-        assertThat(creature.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), creature.getId())).isFalse();
     }
 
     @Test
@@ -240,7 +241,7 @@ class DulcetSirensTest extends BaseCardTest {
         assertThatThrownBy(() -> declareAttackers(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
         declareAttackers(player1, List.of(battlefieldIndex(creature)));
-        assertThat(creature.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), creature.getId())).isTrue();
     }
 
     private int battlefieldIndex(Permanent permanent) {

@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
  * Adds the attacker's id to each matching creature's {@code Permanent.mustBlockIds}, so enforcement
  * (and the vacuous satisfaction when a creature can't legally block that attacker) is the shared
  * {@code CombatBlockService.validatePerCreatureMustBlockRequirements} path (CR 509.1c). Cleared at
- * end of turn by {@code resetModifiers}.
+ * end of turn.
  */
 public record CreaturesWithCounterMustBlockTriggeringAttackerEffect(CounterType counterType) implements CardEffect {
 }

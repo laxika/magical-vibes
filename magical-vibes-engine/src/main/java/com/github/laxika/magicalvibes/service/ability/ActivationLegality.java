@@ -764,7 +764,7 @@ public class ActivationLegality {
                 + gameData.extraLoyaltyActivationsThisTurn(permanent.getId())
                 + gameData.floatingEffectsOnPlayer(playerId,
                 GrantExtraLoyaltyActivationToPlaneswalkersEffect.class).size();
-        if (permanent.getLoyaltyActivationsThisTurn() >= maxActivations) {
+        if (ActivationHistory.loyaltyActivations(gameData.wholeTurnHistory(), permanent.getId()) >= maxActivations) {
             return Optional.of(GameText.plain("Only one loyalty ability per planeswalker per turn"));
         }
 

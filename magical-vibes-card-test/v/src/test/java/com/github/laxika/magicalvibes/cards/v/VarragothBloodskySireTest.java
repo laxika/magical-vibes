@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class VarragothBloodskySireTest extends BaseCardTest {
     @DisplayName("Boast lets the target player search and put a card on top of their library")
     void boastSearchesTargetPlayersLibrary() {
         Permanent varragoth = addCreatureReady(player1, new VarragothBloodskySire());
-        varragoth.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, varragoth);
         harness.setLibrary(player2, List.of(new Mistwalker(), new FrostBite()));
         addBoastMana();
 
@@ -60,7 +61,7 @@ class VarragothBloodskySireTest extends BaseCardTest {
     @DisplayName("Boast can be activated only once each turn")
     void boastOnlyOncePerTurn() {
         Permanent varragoth = addCreatureReady(player1, new VarragothBloodskySire());
-        varragoth.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, varragoth);
         harness.setLibrary(player2, List.of(new Mistwalker()));
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -78,7 +79,7 @@ class VarragothBloodskySireTest extends BaseCardTest {
     @DisplayName("Boast can target its controller and requires finding a card")
     void boastCanTargetControllerAndCannotFailToFind() {
         Permanent varragoth = addCreatureReady(player1, new VarragothBloodskySire());
-        varragoth.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, varragoth);
         Card chosen = new FrostBite();
         harness.setLibrary(player1, List.of(new Mistwalker(), chosen));
         addBoastMana();
@@ -102,7 +103,7 @@ class VarragothBloodskySireTest extends BaseCardTest {
     @DisplayName("Boast resolves against an empty library and still uses the activation")
     void boastAgainstEmptyLibraryStillCountsAsActivation() {
         Permanent varragoth = addCreatureReady(player1, new VarragothBloodskySire());
-        varragoth.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, varragoth);
         harness.setLibrary(player2, List.of());
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -122,7 +123,7 @@ class VarragothBloodskySireTest extends BaseCardTest {
     @DisplayName("Boast resolves after Varragoth leaves the battlefield")
     void boastResolvesWithoutItsSource() {
         Permanent varragoth = addCreatureReady(player1, new VarragothBloodskySire());
-        varragoth.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, varragoth);
         Card chosen = new Mistwalker();
         harness.setLibrary(player2, List.of(chosen));
         addBoastMana();
@@ -141,7 +142,7 @@ class VarragothBloodskySireTest extends BaseCardTest {
     @DisplayName("Searching an empty library still triggers Psychic Surgery from the shuffle")
     void emptyLibraryStillTriggersShuffleAbilities() {
         Permanent varragoth = addCreatureReady(player1, new VarragothBloodskySire());
-        varragoth.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, varragoth);
         harness.addToBattlefield(player1, new PsychicSurgery());
         harness.setLibrary(player2, List.of());
         addBoastMana();

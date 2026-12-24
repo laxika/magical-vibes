@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.model.effect;
 /**
  * Which one-shot combat requirement a {@link SetCombatRequirementThisTurnEffect} stamps onto its
  * target creature. Each constant maps to exactly one transient {@code Permanent} flag, all of which
- * are cleared together at end of turn by {@code Permanent.resetModifiers()}.
+ * end together at end of turn.
  *
  * <p>Requirements are obeyed only as far as the declaration rules allow, and per CR 508.1d /
  * CR 509.1c the affected player is never required to pay a cost to attack or block.

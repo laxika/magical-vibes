@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.s.StranglingSoot;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -140,7 +141,7 @@ class KnightOfTheHolyNimbusTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Knight of the Holy Nimbus");
         harness.assertNotInGraveyard(player1, "Knight of the Holy Nimbus");
         assertThat(knight.isTapped()).isTrue();
-        assertThat(knight.getTimesRegeneratedThisTurn()).isEqualTo(2);
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), knight.getId())).isEqualTo(2);
     }
 
     @Test
@@ -161,8 +162,8 @@ class KnightOfTheHolyNimbusTest extends BaseCardTest {
         assertThat(blocker.isBlocking()).isFalse();
         assertThat(attacker.getMarkedDamage()).isZero();
         assertThat(blocker.getMarkedDamage()).isZero();
-        assertThat(attacker.getTimesRegeneratedThisTurn()).isEqualTo(1);
-        assertThat(blocker.getTimesRegeneratedThisTurn()).isEqualTo(1);
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), attacker.getId())).isEqualTo(1);
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), blocker.getId())).isEqualTo(1);
     }
 
     @Test

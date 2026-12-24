@@ -5,8 +5,10 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +33,7 @@ class GilaCourserTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(helper.isTapped()).isTrue();
-        assertThat(courser.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), courser.getId())).isTrue();
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(topCard);
@@ -41,7 +43,7 @@ class GilaCourserTest extends BaseCardTest {
     @DisplayName("A saddled attack with an empty library exiles nothing")
     void emptyLibraryDoesNotExileAnything() {
         Permanent courser = addCreatureReady(player1, new GilaCourser());
-        courser.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, courser);
         harness.setLibrary(player1, List.of());
 
         declareAttackers(player1, List.of(0));
@@ -55,7 +57,7 @@ class GilaCourserTest extends BaseCardTest {
     @DisplayName("The attack trigger resolves after its source leaves the battlefield")
     void triggerSurvivesSourceLeaving() {
         Permanent courser = addCreatureReady(player1, new GilaCourser());
-        courser.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, courser);
         Card topCard = new GilaCourser();
         Card secondCard = new GilaCourser();
         harness.setLibrary(player1, List.of(topCard, secondCard));
@@ -74,7 +76,7 @@ class GilaCourserTest extends BaseCardTest {
     @DisplayName("The exiled creature can be cast by paying its normal mana cost")
     void castsExiledCreature() {
         Permanent courser = addCreatureReady(player1, new GilaCourser());
-        courser.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, courser);
         Card topCard = new GilaCourser();
         harness.setLibrary(player1, List.of(topCard));
         declareAttackers(player1, List.of(0));
@@ -97,7 +99,7 @@ class GilaCourserTest extends BaseCardTest {
     void attacksWhileSaddled() {
         Card topCard = new GrizzlyBears();
         Permanent courser = addCreatureReady(player1, new GilaCourser());
-        courser.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, courser);
         harness.setLibrary(player1, List.of(topCard));
 
         declareAttackers(player1, List.of(0));
@@ -130,7 +132,7 @@ class GilaCourserTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
 
         declareAttackers(player1, List.of(0));
-        courser.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, courser);
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();

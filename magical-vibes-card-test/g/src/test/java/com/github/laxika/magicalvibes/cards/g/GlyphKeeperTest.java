@@ -190,4 +190,25 @@ class GlyphKeeperTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Glyph Keeper");
         assertThat(gd.stack).isEmpty();
     }
+
+    @Test
+    @DisplayName("Counters the first spell that targets it after it left the battlefield and came back the same turn")
+    void returnedGlyphKeeperCountersAgain() {
+        UUID keeperId = addGlyphKeeper();
+        harness.setHand(player2, List.of(new LightningBolt()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castInstant(player2, 0, keeperId);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of());
+        Permanent keeper = gqs.findPermanentById(gd, keeperId);
+        gd.playerBattlefields.get(player1.getId()).remove(keeper);
+        UUID returnedId = addGlyphKeeper();
+
+        harness.setHand(player2, List.of(new LightningBolt()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castInstant(player2, 0, returnedId);
+
+        assertThat(gd.stack).hasSize(2);
+    }
 }

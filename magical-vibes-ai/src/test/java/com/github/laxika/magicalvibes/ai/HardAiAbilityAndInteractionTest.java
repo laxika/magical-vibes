@@ -56,6 +56,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 
 @Tag("scryfall")
 class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
@@ -1246,8 +1247,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
         Permanent jace = addPlaneswalkerToBattlefield(player1,
                 new com.github.laxika.magicalvibes.cards.j.JaceBeleren(), 3);
-        // Simulate that loyalty was already activated this turn
-        jace.setLoyaltyActivationsThisTurn(1);
+        CombatHistoryFixtures.activated(gd, player1.getId(), jace, jace.getCard().getActivatedAbilities().getFirst());
         harness.setHand(player1, List.of());
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);

@@ -70,4 +70,18 @@ class PermanentStatusHistoryTest {
 
         assertThat(PermanentStatusHistory.firstTapOfItsPermanent(history, later)).isFalse();
     }
+
+    @Test
+    @DisplayName("Each regeneration of a permanent counts, and no other change of it")
+    void timesRegenerated() {
+        UUID player = UUID.randomUUID();
+        Permanent starfish = new Permanent(new Card());
+        TurnHistory history = TurnHistory.EMPTY
+                .append(new PermanentChangeEvent(PermanentChange.REGENERATED, starfish, player), player)
+                .append(new PermanentChangeEvent(PermanentChange.TURNED_FACE_UP, starfish, player), player)
+                .append(new PermanentChangeEvent(PermanentChange.REGENERATED, starfish, player), player);
+
+        assertThat(PermanentStatusHistory.timesRegenerated(history, starfish.getId())).isEqualTo(2);
+        assertThat(PermanentStatusHistory.timesRegenerated(history, UUID.randomUUID())).isZero();
+    }
 }

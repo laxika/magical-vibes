@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -35,7 +36,7 @@ class CalamityGallopingInfernoTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        assertThat(calamity.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), calamity.getId())).isTrue();
         assertThat(saddler.isTapped()).isTrue();
 
         declareAttackers(List.of(0));
@@ -77,7 +78,7 @@ class CalamityGallopingInfernoTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(calamity.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), calamity.getId())).isTrue();
         assertThat(legendarySaddler.isTapped()).isTrue();
 
         declareAttackers(List.of(0));

@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -59,7 +60,7 @@ class AwakeningOfVituGhaziTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, land.getId());
         harness.passBothPriorities();
-        land.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         GameData gd = harness.getGameData();
         assertThat(gqs.getEffectiveName(gd, land)).isEqualTo("Vitu-Ghazi");

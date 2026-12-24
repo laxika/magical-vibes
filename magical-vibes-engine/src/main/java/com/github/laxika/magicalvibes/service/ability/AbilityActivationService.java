@@ -137,7 +137,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -543,7 +542,7 @@ public class AbilityActivationService {
         StackEntry wouldBe = abilityStackEntryFactory.manaAbilityOfPermanent(gameData, permanent, playerId, ability,
                 List.copyOf(ability.getEffects()), 0, null, null, null, null);
         spellEvents.activated(gameData, new SpellEvents.Activation(playerId, wouldBe, ability, permanent, controllerId,
-                true, gameQueryService.isArtifact(gameData, permanent)));
+                true, gameQueryService.isArtifact(gameData, permanent), Set.of()));
     }
 
     /**
@@ -2125,12 +2124,6 @@ public class AbilityActivationService {
         return handler.pay(context, cost, xValue, objects);
     }
 
-    private void recordTappedCostPermanent(CardEffect costEffect, Permanent source, UUID chosenPermanentId) {
-        if (costEffect instanceof TapMultiplePermanentsCost) {
-            source.recordTappedPermanentForAbility(chosenPermanentId);
-        }
-    }
-
     private void recordTrackedExiledCard(CardEffect costEffect, Permanent source, Permanent chosen) {
         if (costEffect instanceof CostEffect cost && cost.tracksExiledCard() && chosen != null) {
             source.setChosenCard(chosen.getCard());
@@ -2738,7 +2731,6 @@ public class AbilityActivationService {
                     permanent.getCounterCount(CounterType.LOYALTY) + loyaltyCost);
             gameData.reportCountersRemoved(permanent);
         }
-        permanent.setLoyaltyActivationsThisTurn(permanent.getLoyaltyActivationsThisTurn() + 1);
     }
 
     private void paySparkCost(GameData gameData, UUID playerId, ActivatedAbility ability) {
@@ -3126,7 +3118,7 @@ public class AbilityActivationService {
 
     /**
      * Records each permanent {@code chosen} for {@code cost} on the source as the ability reads it once the cost is
-     * paid (the sacrificed land, the exiled card, the tapped permanent), and adds those the ability's effects refer to
+     * paid (the sacrificed land, the exiled card), and adds those the ability's effects refer to
      * to {@code chosenCostPermanentIds}.
      */
     private void recordCostPermanents(GameData gameData, Permanent source, int abilityIndex, CostEffect costEffect,
@@ -3138,7 +3130,6 @@ public class AbilityActivationService {
             }
             recordSacrificedLandCard(gameData, costEffect, source, abilityIndex, permanent);
             recordTrackedExiledCard(costEffect, source, permanent);
-            recordTappedCostPermanent(costEffect, source, permanentId);
             if (costEffect instanceof CostEffect tracked && tracked.tracksChosenPermanents()) {
                 chosenCostPermanentIds.add(permanentId);
             }

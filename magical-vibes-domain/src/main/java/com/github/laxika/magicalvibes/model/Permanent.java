@@ -121,9 +121,6 @@ public class Permanent {
      * it attacks (CR 508.4), or {@code null} for anything.
      */
     @Setter private AttackTargetRestriction.Side entryAttackSide;
-    private boolean attackedThisTurn;
-    /** Number of times this permanent has been declared as an attacker this turn. */
-    @Setter private int attacksThisTurn;
     /** Number of times this permanent has attacked during this game. */
     @Setter private int attacksThisGame;
     private boolean attackedThisCombat;
@@ -136,15 +133,9 @@ public class Permanent {
     private final Set<UUID> playersAttackedThisCombat = new HashSet<>();
     /** Player or permanent IDs this creature attacked during its immediately preceding combat. */
     private final Set<UUID> playersAttackedLastCombat = new HashSet<>();
-    /** Creatures that were tapped to pay this Vehicle's crew cost during the current turn. */
-    private final Set<UUID> creaturesThatCrewedThisTurn = new HashSet<>();
     private boolean blocking;
-    /** Set when this creature is declared as a blocker; persists after combat ends (mirroring
-     *  {@link #attackedThisTurn}) and is reset at each turn start. Read by
-     *  {@code PermanentAttackedOrBlockedThisTurnPredicate} (Vizier of Deferment). */
-    private boolean blockedThisTurn;
     private boolean blockedThisCombat;
-    /** Set when this creature blocks or becomes blocked. Unlike {@link #blockedThisTurn} it is NOT
+    /** Set when this creature blocks or becomes blocked. It is NOT
      *  cleared at turn start — it stays set until an effect that reads a "since your last upkeep"
      *  window consumes it (Wiitigo's upkeep trigger clears it after resolving). */
     @Setter private boolean blockedOrWasBlockedSinceLastUpkeep;
@@ -154,17 +145,9 @@ public class Permanent {
     /** How many upkeeps each player has begun since this permanent last attacked or blocked, so that
      *  every "since your last upkeep" effect measures the window from its own controller's upkeep. */
     private final Map<UUID, Integer> upkeepsStartedSinceAttackOrBlock = new HashMap<>();
-    /** Set when this permanent's "whenever this becomes the target of a spell or ability for the first
-     *  time each turn, counter that spell or ability" trigger (Glyph Keeper) has already fired this
-     *  turn, so it won't trigger again until the flag is reset at the next turn start. */
-    @Setter private boolean becomeTargetCounterUsedThisTurn;
     private final List<UUID> blockingTargetIds = new ArrayList<>();
     /** Creatures this permanent blocked during the current combat, retained when it leaves combat. */
     private final List<UUID> blockedAttackerIdsThisCombat = new ArrayList<>();
-    /** Permanents that dealt damage to this permanent this turn, kept so a stack entry's source
-     *  snapshot carries the damage history as last-known information (CR 608.2h). Cleared at the
-     *  start of each turn. */
-    private final Set<UUID> permanentIdsThatDealtDamageThisTurn = new HashSet<>();
     /** Identifies the attacking band (CR 702.22) this creature was declared in, or null if it is not
      *  in a band. Shared by every member of the same band. Set at declare-attackers time and cleared
      *  by {@link #clearCombatState()} when combat ends; persists for the rest of combat even if banding
@@ -178,10 +161,6 @@ public class Permanent {
     @Setter private int persistentPowerModifier;
     /** Class progression is permanent state and is independent of counters. */
     @Setter private int classLevel = 1;
-    /** How many times this permanent has regenerated this turn (CR 701.19). Incremented every time a
-     *  regeneration shield is actually applied; reset at turn cleanup. Read by
-     *  {@code TimesSourceRegeneratedThisTurn} for Spiny Starfish. */
-    @Setter private int timesRegeneratedThisTurn;
     private UUID attachedTo;
     /** Realms currently hosting this permanent. */
     private final Set<UUID> hostedByRealmIds = new HashSet<>();
@@ -241,8 +220,6 @@ public class Permanent {
     @Setter private int lifeLostWhenEntered;
     /** Player who lost the recorded life when this permanent's Soulgorger Orgg-style ETB resolved. */
     @Setter private UUID lifeLostWhenEnteredControllerId;
-    /** Permanents tapped this turn to pay for activated abilities whose source tracks that payment. */
-    private final List<UUID> tappedPermanentsForAbilityThisTurn = new ArrayList<>();
     /**
      * Card of the permanent last chosen/sacrificed as payment for an ability that needs its printed
      * characteristics after that permanent has left the battlefield (Squandered Resources: the land
@@ -267,17 +244,16 @@ public class Permanent {
     @Setter private boolean commander;
     /** When true, this attacking creature is blocked even though no creature is blocking it
      *  (Dazzling Beauty). CR 509.1h — it deals no combat damage, since a blocked creature with no
-     *  blockers to assign damage to assigns none. Cleared at end of turn. */
+     *  blockers to assign damage to assigns none. It stays blocked until it leaves combat or combat ends. */
     @Setter private boolean blockedWithoutBlockers;
     /** If true, this permanent's controller sacrifices it at the beginning of the next cleanup step —
      *  the Mirage flash clause ({@code FlashCastWithCleanupSacrificeEffect}) when the spell was cast
-     *  any time a sorcery couldn't have been cast. The cleanup sweep sacrifices it before
-     *  {@link #resetModifiers()} runs, so the flag deliberately survives that reset. */
+     *  any time a sorcery couldn't have been cast. The cleanup sweep sacrifices it. */
     @Setter private boolean sacrificeAtNextCleanup;
     /** The player whose next untap step returns this permanent to its owner's hand
      *  ({@code ReturnSourceToHandAtNextUntapEffect}, Undiscovered Paradise), or null. This is the player
      *  who set it up, not whoever controls the permanent at that untap step. Swept by
-     *  {@code UntapStepService} (not during a skipped untap step). Survives {@link #resetModifiers()}. */
+     *  {@code UntapStepService} (not during a skipped untap step). */
     @Setter private UUID returnToHandAtNextUntapPlayerId;
     /** Secrets of Strixhaven "Prepared": true while this permanent is prepared (CR-style designation). While
      *  prepared, a copy of its prepare spell sits in exile (see {@link #preparedSpellCardId}) and the controller
@@ -287,7 +263,7 @@ public class Permanent {
      *  to phased out ("indirectly"). Such an Aura/Equipment never phases in by itself — it phases in together
      *  with its host, so the untap-step phasing pass skips it when picking permanents to phase in. Phased-out
      *  permanents live in {@code GameData.phasedOutPermanents} rather than on a battlefield, and the flag
-     *  deliberately survives {@link #resetModifiers()} (phased-out status persists across turns). */
+     *  stays across turns. */
     @Setter private boolean phasedOutIndirectly;
     /** The id of the exiled prepare-spell copy linked to this permanent while it is prepared (null otherwise). */
     @Setter private UUID preparedSpellCardId;
@@ -323,7 +299,6 @@ public class Permanent {
     /** Latest placement timestamp for each counter kind. Keyword counters use this to participate
      *  in layer ordering; removing counters does not remove their timestamp. */
     private final Map<CounterType, Long> counterTimestamps = new EnumMap<>(CounterType.class);
-    @Setter private int loyaltyActivationsThisTurn;
     /**
      * Siege battles: the opponent chosen to protect this battle as it entered. Only that player
      * may block attackers attacking this battle; everyone else (including the controller) may attack it.
@@ -458,16 +433,16 @@ public class Permanent {
     /** Whether the required tribute counters were placed on this permanent as it entered. */
     @Setter private boolean tributePaid;
     /** Whether this permanent is renowned (CR 702.111): set the first time a renown trigger resolves,
-     *  and read by "if it's renowned" abilities. Permanent state; never cleared by {@link #resetModifiers()}. */
+     *  and read by "if it's renowned" abilities. Permanent state; never cleared by the cleanup step. */
     @Setter private boolean renowned;
     /** Makeshift Mannequin's "for as long as this creature has a mannequin counter on it" grant (CR 611.2b).
      *  Set when the creature enters with its mannequin counter, cleared when its last mannequin counter is
      *  removed, and never restarted by a later counter. */
     @Setter private boolean mannequinGrantActive;
-    /** Whether this permanent has become monstrous. Permanent state; never cleared by {@link #resetModifiers()}. */
+    /** Whether this permanent has become monstrous. Permanent state; never cleared by the cleanup step. */
     @Setter private boolean monstrous;
     /** The player who paid this permanent's motivate cost, or null if it has not been motivated. Motivation belongs to that
-     *  player: after control changes it no longer applies to the new controller. Permanent state; never cleared by {@link #resetModifiers()}. */
+     *  player: after control changes it no longer applies to the new controller. Permanent state; never cleared by the cleanup step. */
     @Setter private UUID motivatedByPlayerId;
 
     /** Records whose graveyard it entered from, which also makes the graveyard the zone it entered from. */
@@ -481,14 +456,12 @@ public class Permanent {
     public boolean isMotivated() {
         return motivatedByPlayerId != null;
     }
-    /** Whether this permanent's Case has been solved. Permanent state; never cleared by {@link #resetModifiers()}. */
+    /** Whether this permanent's Case has been solved. Permanent state; never cleared by the cleanup step. */
     @Setter private boolean solved;
-    /** Whether this permanent is harnessed. Permanent state; never cleared by {@link #resetModifiers()}. */
+    /** Whether this permanent is harnessed. Permanent state; never cleared by the cleanup step. */
     @Setter private boolean harnessed;
-    /** Number of times this permanent has mutated. Permanent state; never cleared by {@link #resetModifiers()}. */
+    /** Number of times this permanent has mutated. Permanent state; never cleared by the cleanup step. */
     private int timesMutated;
-    /** Whether this permanent is saddled until end of turn. */
-    @Setter private boolean saddled;
     /** Zone the spell that produced this permanent was cast from, when known (gates "if cast from a
      *  graveyard, it enters with … counters" as-enters replacements — e.g. Worldheart Phoenix). */
     @Setter private Zone castFromZone;
@@ -502,8 +475,7 @@ public class Permanent {
     /** Source permanent whose ability put this permanent onto the battlefield, when applicable. */
     @Setter private UUID putOntoBattlefieldWithAbilitySourcePermanentId;
     /** Whether this permanent entered the battlefield by resolving as a spell its controller cast
-     *  (as opposed to being put onto the battlefield), gating "if you cast it" abilities.
-     *  NOT cleared by {@link #resetModifiers()}. */
+     *  (as opposed to being put onto the battlefield), gating "if you cast it" abilities. */
     @Setter private boolean cast;
     /** Controller who cast the spell that became this permanent, retained through control changes. */
     @Setter private UUID castControllerId;
@@ -597,8 +569,6 @@ public class Permanent {
         this.bestow = false;
         this.tapped = false;
         this.untappedAtTurnStart = true;
-        this.attackedThisTurn = false;
-        this.attacksThisTurn = 0;
         this.attacksThisGame = 0;
         this.attackedThisCombat = false;
         this.summoningSick = true;
@@ -985,8 +955,6 @@ public class Permanent {
     public void setAttacking(boolean attacking) {
         this.attacking = attacking;
         if (attacking) {
-            this.attackedThisTurn = true;
-            this.attacksThisTurn++;
             this.attacksThisGame++;
             this.attackedThisCombat = true;
             if (attackTarget != null) {
@@ -1015,12 +983,6 @@ public class Permanent {
         }
     }
 
-    public void recordCreatureThatCrewedThisTurn(UUID creatureId) {
-        if (creatureId != null) {
-            creaturesThatCrewedThisTurn.add(creatureId);
-        }
-    }
-
     /** Remembers the host in {@link #lastAttachedTo} so it survives the detach. */
     public void setAttachedTo(UUID attachedTo) {
         if (attachedTo != null) {
@@ -1038,7 +1000,6 @@ public class Permanent {
     public void setBlocking(boolean blocking) {
         this.blocking = blocking;
         if (blocking) {
-            this.blockedThisTurn = true;
             this.blockedThisCombat = true;
         }
     }
@@ -1055,11 +1016,6 @@ public class Permanent {
         blockingTargetIds.removeIf(attackerId::equals);
     }
 
-    /** Records that the permanent {@code sourcePermanentId} dealt damage to this permanent this turn. */
-    public void recordDamageDealtByPermanent(UUID sourcePermanentId) {
-        this.permanentIdsThatDealtDamageThisTurn.add(sourcePermanentId);
-    }
-
     public void setSummoningSick(boolean summoningSick) {
         this.summoningSick = summoningSick;
     }
@@ -1073,6 +1029,7 @@ public class Permanent {
         this.attackTarget = null;
         this.blocking = false;
         this.blockingTargetIds.clear();
+        this.blockedWithoutBlockers = false;
         this.bandId = null;
     }
 
@@ -1082,10 +1039,6 @@ public class Permanent {
         playersAttackedLastCombat.addAll(playersAttackedThisCombat);
         playersAttackedThisCombat.clear();
         attackTargetReselected = false;
-    }
-
-    public void setAttackedThisTurn(boolean attackedThisTurn) {
-        this.attackedThisTurn = attackedThisTurn;
     }
 
     public void setAttackedThisCombat(boolean attackedThisCombat) {
@@ -1111,10 +1064,6 @@ public class Permanent {
             return List.copyOf(meldComponentCards);
         }
         return List.of(originalCard);
-    }
-
-    public void setBlockedThisTurn(boolean blockedThisTurn) {
-        this.blockedThisTurn = blockedThisTurn;
     }
 
     public void setBlockedThisCombat(boolean blockedThisCombat) {
@@ -1477,70 +1426,6 @@ public class Permanent {
         this.transformed = transformed;
     }
 
-    public void recordTappedPermanentForAbility(UUID permanentId) {
-        if (permanentId != null && !tappedPermanentsForAbilityThisTurn.contains(permanentId)) {
-            tappedPermanentsForAbilityThisTurn.add(permanentId);
-        }
-    }
-
-    public void clearTappedPermanentsForAbilityThisTurn() {
-        tappedPermanentsForAbilityThisTurn.clear();
-    }
-
-    public void resetModifiers() {
-        this.blockedWithoutBlockers = false;
-        this.creaturesThatCrewedThisTurn.clear();
-        this.saddled = false;
-    }
-
-    /**
-     * Captures every "until end of turn" / "this turn" store that {@link #resetModifiers()} or the
-     * cleanup step clears (CR 514.2), except the combat-only ones, including the turn-history
-     * records (times regenerated, permanents tapped for its abilities, creatures that crewed it).
-     * Used to split that state between the players active when it was created under Runed Terror's
-     * sequential phases.
-     */
-    public EndOfTurnStateShare captureEndOfTurnState() {
-        Map<EndOfTurnStateField, Object> raw = new EnumMap<>(EndOfTurnStateField.class);
-        for (EndOfTurnStateField field : EndOfTurnStateField.values()) {
-            raw.put(field, endOfTurnStateValue(field));
-        }
-        return EndOfTurnStateShare.of(raw);
-    }
-
-    /**
-     * Adds {@code share} onto this permanent's current "until end of turn" state: flags become true,
-     * counts and modifiers are increased, single values are overwritten and collection elements are
-     * added. The cleanup step calls this right after resetting the permanent to re-apply the state other
-     * players created under Runed Terror's sequential phases.
-     */
-    public void addEndOfTurnState(EndOfTurnStateShare share) {
-        share.values().forEach(this::addEndOfTurnStateValue);
-    }
-
-    private Object endOfTurnStateValue(EndOfTurnStateField field) {
-        return switch (field) {
-            case BLOCKED_WITHOUT_BLOCKERS -> blockedWithoutBlockers;
-            case SADDLED -> saddled;
-            case TIMES_REGENERATED -> timesRegeneratedThisTurn;
-            case TAPPED_PERMANENTS_FOR_ABILITY -> List.copyOf(tappedPermanentsForAbilityThisTurn);
-            case CREATURES_THAT_CREWED -> Set.copyOf(creaturesThatCrewedThisTurn);
-            default -> null;
-        };
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private void addEndOfTurnStateValue(EndOfTurnStateField field, Object value) {
-        switch (field) {
-            case BLOCKED_WITHOUT_BLOCKERS -> blockedWithoutBlockers = true;
-            case SADDLED -> saddled = true;
-            case TIMES_REGENERATED -> timesRegeneratedThisTurn += (Integer) value;
-            case TAPPED_PERMANENTS_FOR_ABILITY -> ((List<UUID>) value).forEach(this::recordTappedPermanentForAbility);
-            case CREATURES_THAT_CREWED -> creaturesThatCrewedThisTurn.addAll((Set<UUID>) value);
-            default -> {
-            }
-        }
-    }
 
     /**
      * What the abilities this permanent gained through {@code gainLink} chose ({@code null}: its own abilities), under

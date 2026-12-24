@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -42,8 +43,8 @@ class ZaraRenegadeRecruiterTest extends BaseCardTest {
         Permanent bears = findPermanent(player1, "Grizzly Bears");
         assertThat(bears.isTapped()).isTrue();
         assertThat(bears.isAttacking()).isTrue();
-        assertThat(bears.isAttackedThisTurn()).isFalse();
-        assertThat(bears.getAttacksThisTurn()).isZero();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), bears.getId())).isFalse();
+        assertThat(AttackHistory.timesAttacked(gd.turnHistory(), bears.getId())).isZero();
         assertThat(bears.getAttackTarget()).isEqualTo(player2.getId());
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
     }

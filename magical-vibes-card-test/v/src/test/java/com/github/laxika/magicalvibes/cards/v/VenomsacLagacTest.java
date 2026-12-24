@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -28,7 +29,7 @@ class VenomsacLagacTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(lagac.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), lagac.getId())).isTrue();
         assertThat(helper.isTapped()).isTrue();
     }
 
@@ -51,7 +52,7 @@ class VenomsacLagacTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(lagac.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), lagac.getId())).isFalse();
         assertThat(gqs.getEffectivePower(gd, lagac)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, lagac)).isEqualTo(1);
     }
@@ -78,7 +79,7 @@ class VenomsacLagacTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(lagac.isTapped()).isFalse();
-        assertThat(lagac.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), lagac.getId())).isFalse();
         assertThat(opponent.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
     }
@@ -93,11 +94,11 @@ class VenomsacLagacTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
 
         assertThat(helper.isTapped()).isTrue();
-        assertThat(lagac.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), lagac.getId())).isFalse();
 
         harness.passBothPriorities();
 
-        assertThat(lagac.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), lagac.getId())).isTrue();
         assertThat(lagac.isTapped()).isFalse();
     }
 
@@ -111,7 +112,7 @@ class VenomsacLagacTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(lagac.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), lagac.getId())).isFalse();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -126,7 +127,7 @@ class VenomsacLagacTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(helper.isTapped()).isFalse();
-        assertThat(lagac.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), lagac.getId())).isFalse();
     }
 
     @Test
@@ -142,7 +143,7 @@ class VenomsacLagacTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         harness.passBothPriorities();
-        assertThat(lagac.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), lagac.getId())).isTrue();
     }
 
     @Test
@@ -156,7 +157,7 @@ class VenomsacLagacTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(helper.isTapped()).isFalse();
-        assertThat(lagac.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), lagac.getId())).isFalse();
     }
 
     @Test
@@ -174,7 +175,7 @@ class VenomsacLagacTest extends BaseCardTest {
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();
         assertThat(lagac.isTapped()).isFalse();
-        assertThat(lagac.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), lagac.getId())).isTrue();
     }
 
     @Test

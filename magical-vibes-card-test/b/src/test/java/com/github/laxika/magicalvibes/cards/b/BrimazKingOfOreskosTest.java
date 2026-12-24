@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -39,8 +40,8 @@ class BrimazKingOfOreskosTest extends BaseCardTest {
         assertThat(brimaz.isTapped()).isFalse();
         assertThat(token.isTapped()).isFalse();
         assertThat(token.isAttacking()).isTrue();
-        assertThat(token.isAttackedThisTurn()).isFalse();
-        assertThat(token.getAttacksThisTurn()).isZero();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), token.getId())).isFalse();
+        assertThat(AttackHistory.timesAttacked(gd.turnHistory(), token.getId())).isZero();
         assertThat(token.getCard().getSubtypes()).containsExactly(CardSubtype.CAT, CardSubtype.SOLDIER);
         assertThat(token.getCard().getKeywords()).contains(Keyword.VIGILANCE);
     }

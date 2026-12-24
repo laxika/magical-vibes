@@ -4,8 +4,11 @@ import com.github.laxika.magicalvibes.cards.a.AutarchMammoth;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +23,7 @@ class BrightfieldGliderTest extends BaseCardTest {
     @DisplayName("Attacking while saddled gives it +1/+2 and flying until end of turn")
     void attacksWhileSaddled() {
         Permanent glider = addCreatureReady(player1, new BrightfieldGlider());
-        glider.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, glider);
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
@@ -57,7 +60,7 @@ class BrightfieldGliderTest extends BaseCardTest {
         Permanent glider = addCreatureReady(player1, new BrightfieldGlider());
 
         declareAttackers(player1, List.of(0));
-        glider.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, glider);
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, glider)).isEqualTo(1);
@@ -75,7 +78,7 @@ class BrightfieldGliderTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(saddler.isTapped()).isTrue();
-        assertThat(glider.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), glider.getId())).isTrue();
         assertThat(glider.isTapped()).isFalse();
 
         declareAttackers(List.of(0));
@@ -90,7 +93,7 @@ class BrightfieldGliderTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(glider.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), glider.getId())).isFalse();
         assertThat(gqs.getEffectivePower(gd, glider)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, glider)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, glider, Keyword.FLYING)).isFalse();
@@ -99,12 +102,12 @@ class BrightfieldGliderTest extends BaseCardTest {
     @Test
     void saddledAttackTriggerDoesNotRecheckSaddledOnResolution() {
         Permanent glider = addCreatureReady(player1, new BrightfieldGlider());
-        glider.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, glider);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> declareAttackers(List.of(0)));
         assertThat(gd.stack).hasSize(1);
-        glider.setSaddled(false);
+        gd.recordEarlierThisTurn(new TurnEvent.Cleanup(player1.getId()));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, glider)).isEqualTo(2);

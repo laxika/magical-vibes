@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -41,7 +42,7 @@ class MirrorMockeryTest extends BaseCardTest {
 
         Permanent copy = findTokenCopy();
         assertThat(copy.isTapped()).isFalse();
-        assertThat(copy.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), copy.getId())).isFalse();
         assertThat(DelayedPermanentMoves.waiting(gd))
                 .anyMatch(action -> action.permanentId().equals(copy.getId())
                         && action.kind() == DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT);
@@ -94,7 +95,7 @@ class MirrorMockeryTest extends BaseCardTest {
 
         Permanent copy = findTokenCopy();
         assertThat(copy.isTapped()).isFalse();
-        assertThat(copy.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), copy.getId())).isFalse();
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .noneMatch(permanent -> permanent.getCard().isToken());
     }

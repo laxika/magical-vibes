@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -81,7 +82,7 @@ class TattermungeManiacTest extends BaseCardTest {
     @DisplayName("Having attacked earlier in the turn does not satisfy a later combat's requirement")
     void mustAttackEvenIfAlreadyAttackedThisTurn() {
         Permanent maniac = addCreatureReady(player1, new TattermungeManiac());
-        maniac.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, maniac);
 
         assertThatThrownBy(() -> declareAttackers(List.of()))
                 .isInstanceOf(IllegalStateException.class)

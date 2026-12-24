@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.h.HulkingOgre;
 import com.github.laxika.magicalvibes.cards.r.RecklessAbandon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -139,7 +140,7 @@ class YavimayaHollowTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(creature.isTapped()).isFalse();
-        assertThat(creature.getTimesRegeneratedThisTurn()).isZero();
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), creature.getId())).isZero();
 
         harness.setHand(player1, List.of(new RecklessAbandon()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -150,7 +151,7 @@ class YavimayaHollowTest extends BaseCardTest {
         assertThat(creature.isTapped()).isTrue();
         assertThat(creature.getMarkedDamage()).isZero();
         assertThat(gd.regenerationShieldCount(creature.getId())).isZero();
-        assertThat(creature.getTimesRegeneratedThisTurn()).isEqualTo(1);
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), creature.getId())).isEqualTo(1);
 
         Permanent secondSacrifice = harness.addToBattlefieldAndReturn(player1, new ElvishLookout());
         harness.setHand(player1, List.of(new RecklessAbandon()));
@@ -178,6 +179,6 @@ class YavimayaHollowTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Hulking Ogre");
         harness.assertInGraveyard(player1, "Hulking Ogre");
-        assertThat(creature.getTimesRegeneratedThisTurn()).isZero();
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), creature.getId())).isZero();
     }
 }

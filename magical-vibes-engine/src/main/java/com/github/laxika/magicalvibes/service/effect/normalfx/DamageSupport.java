@@ -338,7 +338,6 @@ public class DamageSupport {
         visualCueService.emit(gameData, VisualCueType.DAMAGE_TO_PERMANENT,
                 damageCueSource(gameData, entry, explicitSource), target.getId(), null, damage);
         if (sourceId != null) {
-            graveyardService.recordCreatureDamagedByPermanent(gameData, sourceId, target, damage);
         }
         exileDamagedCreatureIfMarked(gameData, entry, target);
         gameData.recordDamageRecipientBySource(sourceId, target.getId());

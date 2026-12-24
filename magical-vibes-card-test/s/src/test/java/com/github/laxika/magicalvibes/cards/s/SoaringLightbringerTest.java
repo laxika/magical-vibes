@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -43,7 +44,7 @@ class SoaringLightbringerTest extends BaseCardTest {
 
         Permanent glimmer = findPermanent(player1, "Glimmer");
         assertThat(glimmer.isTapped()).isTrue();
-        assertThat(glimmer.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), glimmer.getId())).isFalse();
         assertThat(glimmer.getAttackTarget()).isEqualTo(player2.getId());
         assertThat(gqs.hasKeyword(gd, glimmer, Keyword.FLYING)).isTrue();
         assertThat(attacker.isAttacking()).isTrue();

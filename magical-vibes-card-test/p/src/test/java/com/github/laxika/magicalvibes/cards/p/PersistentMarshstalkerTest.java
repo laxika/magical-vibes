@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.s.Savor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,7 +62,7 @@ class PersistentMarshstalkerTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         assertThat(gd.pendingMayAbilities).hasSize(1);
         assertThat(gd.pendingMayAbilities.getFirst().manaCost()).isEqualTo("{2}{B}");
-        assertThat(rat.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), rat.getId())).isTrue();
     }
 
     @Test
@@ -94,7 +95,7 @@ class PersistentMarshstalkerTest extends BaseCardTest {
         harness.assertLife(player2, 12);
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .noneMatch(card -> card.getId().equals(marshstalker.getId()));
-        assertThat(rat.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), rat.getId())).isTrue();
     }
 
     @Test

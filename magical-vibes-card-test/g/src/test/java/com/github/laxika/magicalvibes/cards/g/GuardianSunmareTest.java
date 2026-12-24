@@ -11,9 +11,11 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +31,7 @@ class GuardianSunmareTest extends BaseCardTest {
     @DisplayName("Attacking while saddled offers a nonland permanent with mana value 3 or less")
     void attacksWhileSaddledSearchesForMatchingPermanent() {
         Permanent sunmare = addCreatureReady(player1, new GuardianSunmare());
-        sunmare.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, sunmare);
         setLibrary(new BrightfieldGlider(), new Plains(), new GuardianSunmare(), new LightshieldParry());
 
         declareAttackers(player1, List.of(0));
@@ -67,7 +69,7 @@ class GuardianSunmareTest extends BaseCardTest {
         setLibrary(new BrightfieldGlider());
 
         declareAttackers(player1, List.of(0));
-        sunmare.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, sunmare);
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
@@ -76,7 +78,7 @@ class GuardianSunmareTest extends BaseCardTest {
     @Test
     void canFailToFindEvenWithAnEligibleCard() {
         Permanent sunmare = addCreatureReady(player1, new GuardianSunmare());
-        sunmare.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, sunmare);
         BrightfieldGlider glider = new BrightfieldGlider();
         setLibrary(glider);
 
@@ -94,7 +96,7 @@ class GuardianSunmareTest extends BaseCardTest {
     @Test
     void acceptsManaValueThreeAndRejectsManaValueFour() {
         Permanent sunmare = addCreatureReady(player1, new GuardianSunmare());
-        sunmare.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, sunmare);
         setLibrary(new TransitMage(), new RacersScoreboard());
 
         declareAttackers(List.of(0));
@@ -110,7 +112,7 @@ class GuardianSunmareTest extends BaseCardTest {
     @Test
     void putsANoncreaturePermanentOntoTheBattlefieldAndTriggersItsEnterAbility() {
         Permanent sunmare = addCreatureReady(player1, new GuardianSunmare());
-        sunmare.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, sunmare);
         Plains draw = new Plains();
         setLibrary(new GuidelightMatrix(), draw);
         harness.setHand(player1, List.of());
@@ -130,7 +132,7 @@ class GuardianSunmareTest extends BaseCardTest {
     @Test
     void emptyLibraryCompletesWithoutAChoice() {
         Permanent sunmare = addCreatureReady(player1, new GuardianSunmare());
-        sunmare.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, sunmare);
         setLibrary();
 
         declareAttackers(List.of(0));
@@ -143,7 +145,7 @@ class GuardianSunmareTest extends BaseCardTest {
     @Test
     void searchResolvesAfterTheSaddledSourceLeavesTheBattlefield() {
         Permanent sunmare = addCreatureReady(player1, new GuardianSunmare());
-        sunmare.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, sunmare);
         setLibrary(new BrightfieldGlider());
         harness.setHand(player1, List.of(new RidesEnd()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -170,7 +172,7 @@ class GuardianSunmareTest extends BaseCardTest {
 
         assertThat(saddler.isTapped()).isTrue();
         assertThat(sunmare.isTapped()).isFalse();
-        assertThat(sunmare.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), sunmare.getId())).isTrue();
         declareAttackers(List.of(0));
         resolveAllTriggers();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();

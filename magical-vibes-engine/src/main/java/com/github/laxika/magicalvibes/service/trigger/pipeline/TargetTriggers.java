@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.rules.TargetEvent;
+import com.github.laxika.magicalvibes.model.rules.TargetHistory;
 import com.github.laxika.magicalvibes.model.trigger.TargetTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
@@ -44,6 +45,7 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest.TriggerRecord;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -107,11 +109,11 @@ public class TargetTriggers {
         StackEntry targeting = event.targeting();
         switch (event.kind()) {
             case BECAME_TARGET_OF_SPELL -> gameQueryService.withQueryScope(gameData, () -> {
-                collectBecomesTargetOfSpellTriggers(gameData, targeting, event.unchanged());
+                collectBecomesTargetOfSpellTriggers(gameData, event);
                 return null;
             });
             case BECAME_TARGET_OF_ABILITY -> gameQueryService.withQueryScope(gameData, () -> {
-                collectBecomesTargetOfAbilityTriggers(gameData, targeting, event.unchanged());
+                collectBecomesTargetOfAbilityTriggers(gameData, event);
                 return null;
             });
             case TARGETS_CHOSEN -> collectTargetChoiceTriggers(gameData, targeting);
@@ -150,7 +152,9 @@ public class TargetTriggers {
      * board hashes. What the collectors write — triggered abilities on the stack, log lines, queued
      * choices and may abilities — is not read by the layered board or the static-bonus assembly.
      */
-    private void collectBecomesTargetOfSpellTriggers(GameData gameData, StackEntry spellEntry, Set<UUID> unchanged) {
+    private void collectBecomesTargetOfSpellTriggers(GameData gameData, TargetEvent event) {
+        StackEntry spellEntry = event.targeting();
+        Set<UUID> unchanged = event.unchanged();
         if (spellEntry.getTargetZone() == Zone.STACK) {
             if (spellEntry.getTargetId() != null) {
                 StackEntry targetedEntry = unchanged.contains(spellEntry.getTargetId()) ? null
@@ -165,21 +169,11 @@ public class TargetTriggers {
             }
         }
 
-        List<UUID> targetIds = new ArrayList<>();
-        if (spellEntry.getTargetId() != null
-                && spellEntry.getTargetZone() == null) {
-            targetIds.add(spellEntry.getTargetId());
-        }
-        if (spellEntry.getTargetIds() != null) {
-            targetIds.addAll(spellEntry.getTargetIds());
-        }
-        targetIds.removeAll(unchanged);
-
         Set<UUID> targetedPlayers = new HashSet<>();
         Set<UUID> targetsWithAllyTrigger = new HashSet<>();
         Set<List<Object>> collectedAllyTargetTriggers = new HashSet<>();
 
-        for (UUID targetId : new java.util.LinkedHashSet<>(targetIds)) {
+        for (UUID targetId : event.targetIds()) {
             if (gameData.playerIds.contains(targetId)) {
                 if (targetsWithAllyTrigger.add(targetId)) {
                     collectAllyPermanentOrPlayerBecomesTargetOfOpponentTriggers(
@@ -230,7 +224,7 @@ public class TargetTriggers {
             // own printed becomes-target abilities apply to it, unlike an ordinary Aura's (see the loop below).
             if (controllerId != null && (!targetPermanent.isAttached() || targetPermanent.isBestow())) {
                 collectBecomesTargetOfSpellOrAbilityTriggers(
-                                gameData, targetPermanent, controllerId, spellEntry);
+                                gameData, targetPermanent, controllerId, event);
             }
             if (!targetPermanent.isAttached()) {
                 collectBecomesTargetTriggers(
@@ -257,7 +251,7 @@ public class TargetTriggers {
                         // fire when the creature it enchants is targeted; only its granted ability does (on that creature).
                         if (!attached.isBestow()) {
                             collectBecomesTargetOfSpellOrAbilityTriggers(
-                                            gameData, attached, playerId, spellEntry);
+                                            gameData, attached, playerId, event);
                         }
                         collectBecomesTargetTriggers(gameData, attached, playerId, targetPermanent, spellEntry);
                         collectBecomesTargetOfAuraSpellTriggers(gameData, attached, playerId, spellEntry);
@@ -271,7 +265,9 @@ public class TargetTriggers {
      * The ability counterpart of {@link #collectBecomesTargetOfSpellTriggers}, run under one query
      * scope for the same reason.
      */
-    private void collectBecomesTargetOfAbilityTriggers(GameData gameData, StackEntry abilityEntry, Set<UUID> unchanged) {
+    private void collectBecomesTargetOfAbilityTriggers(GameData gameData, TargetEvent event) {
+        StackEntry abilityEntry = event.targeting();
+        Set<UUID> unchanged = event.unchanged();
         if (abilityEntry.getTargetZone() == Zone.STACK && !abilityEntry.isNonTargeting()) {
             if (abilityEntry.getTargetId() != null) {
                 StackEntry targetedEntry = unchanged.contains(abilityEntry.getTargetId()) ? null
@@ -286,32 +282,13 @@ public class TargetTriggers {
             }
         }
 
-        List<UUID> targetIds = new ArrayList<>();
-        if (abilityEntry.getTargetId() != null
-                && (abilityEntry.getTargetZone() == null || abilityEntry.getTargetZone() == Zone.BATTLEFIELD)
-                && !abilityEntry.isNonTargeting()) {
-            targetIds.add(abilityEntry.getTargetId());
-        }
-        if (abilityEntry.getTargetIds() != null) {
-            targetIds.addAll(abilityEntry.getTargetIds());
-        }
-
-        if (!abilityEntry.isNonTargeting()) {
-            for (UUID permanentId : abilityEntry.getMixedZoneTargetPermanentIds().values()) {
-                if (!targetIds.contains(permanentId)) targetIds.add(permanentId);
-            }
-        }
-
-        targetIds.removeAll(unchanged);
-
-        collectAllyCreatureBecomesTargetOfActivatedAbilityTriggers(gameData, abilityEntry, targetIds);
+        collectAllyCreatureBecomesTargetOfActivatedAbilityTriggers(gameData, abilityEntry, event.targetIds());
 
         Set<UUID> targetedPlayers = new HashSet<>();
         Set<UUID> targetsWithAllyTrigger = new HashSet<>();
         Set<List<Object>> collectedAllyTargetTriggers = new HashSet<>();
 
-        // An ability that targets one object more than once makes it become its target once (CR 115.3).
-        for (UUID targetId : new java.util.LinkedHashSet<>(targetIds)) {
+        for (UUID targetId : event.targetIds()) {
             if (gameData.playerIds.contains(targetId)) {
                 if (targetsWithAllyTrigger.add(targetId)) {
                     collectAllyPermanentOrPlayerBecomesTargetOfOpponentTriggers(
@@ -347,7 +324,7 @@ public class TargetTriggers {
             // Attached permanents (auras/equipment) use the loop below instead.
             if (controllerId != null && (!targetPermanent.isAttached() || targetPermanent.isBestow())) {
                 collectBecomesTargetOfSpellOrAbilityTriggers(
-                                gameData, targetPermanent, controllerId, abilityEntry);
+                                gameData, targetPermanent, controllerId, event);
             }
             if (!targetPermanent.isAttached() && controllerId != null) {
                 collectBecomesTargetOfOpponentSpellOrAbilityNonCounterTriggers(
@@ -380,7 +357,7 @@ public class TargetTriggers {
                         // permanent's printed abilities refer to itself, so they do not fire for the creature it enchants.
                         if (!attached.isBestow()) {
                             collectBecomesTargetOfSpellOrAbilityTriggers(
-                                            gameData, attached, playerId, abilityEntry);
+                                            gameData, attached, playerId, event);
                         }
                     }
                 }
@@ -680,11 +657,8 @@ public class TargetTriggers {
     }
 
     private void collectBecomesTargetOfSpellOrAbilityTriggers(
-            GameData gameData, Permanent source, UUID controllerId, StackEntry triggeringEntry) {
-        // Every targeting of a permanent counts toward "for the first time each turn", including targetings
-        // that happened before a granting source entered the battlefield.
-        boolean targetedEarlierThisTurn = source.isBecomeTargetCounterUsedThisTurn();
-        source.setBecomeTargetCounterUsedThisTurn(true);
+            GameData gameData, Permanent source, UUID controllerId, TargetEvent event) {
+        StackEntry triggeringEntry = event.targeting();
         // A face-down cloaked permanent has no printed abilities, but abilities granted to it still apply (Dismiss into
         // Dream continuously grants "When this creature becomes the target of a spell or ability, sacrifice it").
         Trigger watch = Triggers.becomesTargetOfSpellOrAbility();
@@ -714,7 +688,8 @@ public class TargetTriggers {
             if (first.byController() && !controllerId.equals(triggeringEntry.getControllerId())) continue;
             // "Becomes the target of a spell or ability for the first time each turn" (Glyph Keeper): any earlier
             // targeting this turn counts, whether or not the permanent had the ability then.
-            if (first.limit() == TriggerLimit.FIRST_TIME_EACH_TURN && targetedEarlierThisTurn) continue;
+            if (first.limit() == TriggerLimit.FIRST_TIME_EACH_TURN
+                    && TargetHistory.becameTargetBefore(gameData.turnHistory(), event, targetedId)) continue;
             putTargetAbility(gameData, first.ability(), source, controllerId, "'s triggered ability",
                     triggeringEntry, targeted, targetedControllerId, entry -> {
                         if (source.isAttached()) {
@@ -1440,7 +1415,8 @@ public class TargetTriggers {
     }
 
     private void becameTargetOfSpell(GameData gameData, StackEntry spellEntry, Set<UUID> unchanged) {
-        TargetEvent event = new TargetEvent(TargetEvent.Kind.BECAME_TARGET_OF_SPELL, spellEntry, unchanged);
+        TargetEvent event = new TargetEvent(TargetEvent.Kind.BECAME_TARGET_OF_SPELL, spellEntry, unchanged,
+                targetsOfSpell(spellEntry, unchanged));
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(event));
 
         if (gameData.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)
@@ -1448,6 +1424,40 @@ public class TargetTriggers {
             etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
         }
         triggeredAbilityQueueService.beginStackDoorChoices(gameData);
+    }
+
+    /** The players and permanents {@code spellEntry} targets, each once, without those in {@code unchanged}. */
+    private static List<UUID> targetsOfSpell(StackEntry spellEntry, Set<UUID> unchanged) {
+        Set<UUID> targetIds = new LinkedHashSet<>();
+        if (spellEntry.getTargetId() != null && spellEntry.getTargetZone() == null) {
+            targetIds.add(spellEntry.getTargetId());
+        }
+        if (spellEntry.getTargetIds() != null) {
+            targetIds.addAll(spellEntry.getTargetIds());
+        }
+        targetIds.removeAll(unchanged);
+        return List.copyOf(targetIds);
+    }
+
+    /**
+     * The players and permanents {@code abilityEntry} targets, without those in {@code unchanged}: an ability that
+     * targets one object more than once makes it become its target once.
+     */
+    private static List<UUID> targetsOfAbility(StackEntry abilityEntry, Set<UUID> unchanged) {
+        Set<UUID> targetIds = new LinkedHashSet<>();
+        if (abilityEntry.getTargetId() != null
+                && (abilityEntry.getTargetZone() == null || abilityEntry.getTargetZone() == Zone.BATTLEFIELD)
+                && !abilityEntry.isNonTargeting()) {
+            targetIds.add(abilityEntry.getTargetId());
+        }
+        if (abilityEntry.getTargetIds() != null) {
+            targetIds.addAll(abilityEntry.getTargetIds());
+        }
+        if (!abilityEntry.isNonTargeting()) {
+            targetIds.addAll(abilityEntry.getMixedZoneTargetPermanentIds().values());
+        }
+        targetIds.removeAll(unchanged);
+        return List.copyOf(targetIds);
     }
 
     /**
@@ -1486,7 +1496,8 @@ public class TargetTriggers {
     }
 
     private void becameTargetOfAbility(GameData gameData, StackEntry abilityEntry, Set<UUID> unchanged) {
-        TargetEvent event = new TargetEvent(TargetEvent.Kind.BECAME_TARGET_OF_ABILITY, abilityEntry, unchanged);
+        TargetEvent event = new TargetEvent(TargetEvent.Kind.BECAME_TARGET_OF_ABILITY, abilityEntry, unchanged,
+                targetsOfAbility(abilityEntry, unchanged));
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(event));
 
         triggeredAbilityQueueService.beginStackDoorChoices(gameData);
@@ -1501,7 +1512,7 @@ public class TargetTriggers {
         if (targetEntry == null || !targetEntry.hasAnyTarget() || targetEntry.isNonTargeting()) {
             return;
         }
-        TargetEvent event = new TargetEvent(TargetEvent.Kind.TARGETS_CHOSEN, targetEntry);
+        TargetEvent event = TargetEvent.targetsChosen(targetEntry);
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(event));
     }
 

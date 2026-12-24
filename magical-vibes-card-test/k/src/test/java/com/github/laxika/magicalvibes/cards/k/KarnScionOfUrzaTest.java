@@ -24,6 +24,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 
 @CardUsed({KarnScionOfUrza.class, GrizzlyBears.class, Forest.class, ShortSword.class,
         PullFromEternity.class, SentinelTotem.class})
@@ -329,7 +330,7 @@ class KarnScionOfUrzaTest extends BaseCardTest {
         assertThat(gd.exiledCardsWithCounter(CounterType.SILVER).keySet()).contains(forest.getId());
 
         // Next turn: −1 to get Forest back
-        karn.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
@@ -411,7 +412,7 @@ class KarnScionOfUrzaTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(forest);
 
-        karn.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 

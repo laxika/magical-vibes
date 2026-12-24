@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.cards.b.BrightfieldGlider;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +24,7 @@ class UnswervingSlothTest extends BaseCardTest {
         Permanent sloth = addCreatureReady(player1, new UnswervingSloth());
         Permanent ally = addCreatureReady(player1, new BrightfieldGlider());
         Permanent opponent = addCreatureReady(player2, new BrightfieldGlider());
-        sloth.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, sloth);
         ally.tap();
         opponent.tap();
 
@@ -64,7 +66,7 @@ class UnswervingSlothTest extends BaseCardTest {
         ally.tap();
 
         declareAttackers(player1, List.of(0));
-        sloth.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, sloth);
         resolveAllTriggers();
 
         assertThat(sloth.isTapped()).isTrue();
@@ -85,7 +87,7 @@ class UnswervingSlothTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         resolveAllTriggers();
 
-        assertThat(sloth.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), sloth.getId())).isTrue();
         assertThat(sloth.isTapped()).isFalse();
         assertThat(rider.isTapped()).isTrue();
 
@@ -103,7 +105,7 @@ class UnswervingSlothTest extends BaseCardTest {
     void untapsAlliesWhenSourceLeaves() {
         Permanent sloth = addCreatureReady(player1, new UnswervingSloth());
         Permanent ally = addCreatureReady(player1, new BrightfieldGlider());
-        sloth.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, sloth);
         ally.tap();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,

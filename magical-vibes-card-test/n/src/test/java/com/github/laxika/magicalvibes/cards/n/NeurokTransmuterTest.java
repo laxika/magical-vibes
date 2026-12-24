@@ -62,7 +62,6 @@ class NeurokTransmuterTest extends BaseCardTest {
         assertThat(gqs.isArtifact(gd, target)).isTrue();
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        target.resetModifiers();
 
         assertThat(gqs.isArtifact(gd, target)).isFalse();
     }
@@ -94,7 +93,6 @@ class NeurokTransmuterTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, target)).containsExactly(CardColor.BLUE);
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        target.resetModifiers();
 
         assertThat(gqs.isArtifact(gd, target)).isTrue();
         assertThat(gqs.getEffectiveColors(gd, target)).doesNotContain(CardColor.BLUE);
@@ -131,7 +129,6 @@ class NeurokTransmuterTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, target)).containsExactly(CardColor.BLUE);
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        target.resetModifiers();
 
         assertThat(gqs.isArtifact(gd, target)).isFalse();
         assertThat(gqs.getEffectiveColors(gd, target)).containsExactly(CardColor.WHITE);

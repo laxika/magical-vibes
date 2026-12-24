@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -221,7 +222,7 @@ class NetherShadowTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         declareAttackers(List.of(0));
 
-        assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), gd.playerBattlefields.get(player1.getId()).getFirst().getId())).isTrue();
     }
 
     @Test

@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -76,7 +77,8 @@ class StaticBoostReadingTest {
     void perCreatureAmountReadsTheAffectedCreature() {
         Permanent moraug = harness.addToBattlefieldAndReturn(player, new MoraugFuryOfAkoum());
         Permanent bears = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        bears.setAttacksThisTurn(2);
+        CombatHistoryFixtures.creatureAttacked(gd, bears);
+        CombatHistoryFixtures.creatureAttacked(gd, bears);
 
         assertThat(read(moraug.getCard(), moraug, bears).powerBoost()).isEqualTo(2);
         assertThat(read(moraug.getCard(), moraug, bears).toughnessBoost()).isZero();

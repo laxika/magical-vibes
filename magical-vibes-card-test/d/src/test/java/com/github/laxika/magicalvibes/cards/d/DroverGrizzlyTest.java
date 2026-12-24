@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +29,7 @@ class DroverGrizzlyTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(drover.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), drover.getId())).isTrue();
         assertThat(helper.isTapped()).isTrue();
 
         declareAttackers(List.of(0));
@@ -45,7 +46,7 @@ class DroverGrizzlyTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, drover, Keyword.TRAMPLE)).isFalse();
         assertThat(gqs.hasKeyword(gd, helper, Keyword.TRAMPLE)).isFalse();
-        assertThat(drover.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), drover.getId())).isFalse();
     }
 
     @Test
@@ -69,10 +70,10 @@ class DroverGrizzlyTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         assertThat(helper.isTapped()).isTrue();
-        assertThat(drover.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), drover.getId())).isFalse();
         harness.passBothPriorities();
 
-        assertThat(drover.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), drover.getId())).isTrue();
         assertThat(drover.isTapped()).isFalse();
     }
 
@@ -86,7 +87,7 @@ class DroverGrizzlyTest extends BaseCardTest {
 
         assertThat(drover.isTapped()).isFalse();
         assertThat(opponent.isTapped()).isFalse();
-        assertThat(drover.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), drover.getId())).isFalse();
     }
 
     @Test
@@ -99,7 +100,7 @@ class DroverGrizzlyTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(helper.isTapped()).isFalse();
-        assertThat(drover.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), drover.getId())).isFalse();
     }
 
     @Test
@@ -134,6 +135,6 @@ class DroverGrizzlyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(helper.isTapped()).isTrue();
-        assertThat(drover.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), drover.getId())).isTrue();
     }
 }

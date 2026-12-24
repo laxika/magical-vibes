@@ -38,6 +38,7 @@ import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.f.FieryJustice;
 import com.github.laxika.magicalvibes.cards.f.FinaleOfPromise;
 import com.github.laxika.magicalvibes.cards.g.GideonJura;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GoblinBarrage;
@@ -2056,8 +2057,8 @@ class RandomAiDecisionEngineTest {
             watcher.uninstall();
         }
 
-        assertThat(conscripts.isAttackedThisTurn()).isFalse();
-        assertThat(ally.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gameData.turnHistory(), conscripts.getId())).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gameData.turnHistory(), ally.getId())).isTrue();
         assertThat(gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
 
@@ -2136,7 +2137,7 @@ class RandomAiDecisionEngineTest {
             watcher.uninstall();
         }
 
-        assertThat(bear.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gameData.turnHistory(), bear.getId())).isTrue();
         assertThat(gideon.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
         assertThat(gameData.getLife(opponent.getId())).isEqualTo(20);
         assertThat(gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class))
@@ -3377,8 +3378,8 @@ class RandomAiDecisionEngineTest {
             watcher.uninstall();
         }
 
-        assertThat(support.isAttackedThisTurn()).isTrue();
-        assertThat(warrior.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gameData.turnHistory(), support.getId())).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gameData.turnHistory(), warrior.getId())).isFalse();
         assertThat(gameData.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
 

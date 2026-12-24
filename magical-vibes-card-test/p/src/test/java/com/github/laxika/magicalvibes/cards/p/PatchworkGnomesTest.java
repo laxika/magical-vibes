@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -226,7 +227,7 @@ class PatchworkGnomesTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(otherGnomes.getId())).isZero();
         assertThat(gnomes.isTapped()).isFalse();
         assertThat(gnomes.isAttacking()).isTrue();
-        assertThat(gnomes.getTimesRegeneratedThisTurn()).isZero();
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), gnomes.getId())).isZero();
     }
 
     @Test
@@ -250,7 +251,7 @@ class PatchworkGnomesTest extends BaseCardTest {
         assertThat(blockedPositions(gnomes)).isEmpty();
         assertThat(gnomes.getMarkedDamage()).isZero();
         assertThat(gd.regenerationShieldCount(gnomes.getId())).isZero();
-        assertThat(gnomes.getTimesRegeneratedThisTurn()).isEqualTo(1);
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), gnomes.getId())).isEqualTo(1);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(attacker.getCard());
     }

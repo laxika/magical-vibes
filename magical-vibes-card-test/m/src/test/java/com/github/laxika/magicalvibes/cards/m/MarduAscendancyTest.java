@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.a.AlpineGrizzly;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +32,7 @@ class MarduAscendancyTest extends BaseCardTest {
         assertThat(goblin.isTapped()).isTrue();
         assertThat(goblin.isAttacking()).isTrue();
         assertThat(goblin.getAttackTarget()).isEqualTo(player2.getId());
-        assertThat(goblin.isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), goblin.getId())).isFalse();
         assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, goblin)).isEqualTo(1);
     }

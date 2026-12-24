@@ -272,17 +272,6 @@ class UntapStepServiceTest {
 
             assertThat(perm.isSummoningSick()).isFalse();
         }
-
-        @Test
-        @DisplayName("Clears loyalty ability used flag")
-        void clearsLoyaltyAbilityUsedFlag() {
-            Permanent perm = addPermanent(player1Id, createCardWithName("Grizzly Bears"));
-            perm.setLoyaltyActivationsThisTurn(1);
-
-            sut.untapPermanents(gd, player1Id);
-
-            assertThat(perm.getLoyaltyActivationsThisTurn()).isZero();
-        }
     }
 
     @Nested

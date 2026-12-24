@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -103,7 +104,7 @@ class JaceRealitySculptorTest extends BaseCardTest {
         Card own = new Shock();
         harness.setLibrary(player1, List.of(own));
         // A new turn so the loyalty ability can be activated again.
-        jace.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();

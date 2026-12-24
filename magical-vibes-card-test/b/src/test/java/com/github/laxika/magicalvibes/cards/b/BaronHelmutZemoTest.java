@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -52,7 +53,7 @@ class BaronHelmutZemoTest extends BaseCardTest {
     @Test
     void boastCopiesTheBlackSpellsPaidForThatActivationAndCastsUpToThree() {
         Permanent zemo = addCreatureReady(player1, new BaronHelmutZemo());
-        zemo.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, zemo);
         List<Card> rituals = IntStream.range(0, 15)
                 .mapToObj(ignored -> (Card) new DarkRitual())
                 .toList();
@@ -147,7 +148,7 @@ class BaronHelmutZemoTest extends BaseCardTest {
     @Test
     void boastCannotBePaidWithFewerThanFifteenBlackSymbols() {
         Permanent zemo = addCreatureReady(player1, new BaronHelmutZemo());
-        zemo.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, zemo);
         harness.setGraveyard(player1, IntStream.range(0, 14)
                 .mapToObj(ignored -> (Card) new DarkRitual()).toList());
 
@@ -160,7 +161,7 @@ class BaronHelmutZemoTest extends BaseCardTest {
     @Test
     void mayDeclineAllCopiesButCannotBoastAgainThisTurn() {
         Permanent zemo = addCreatureReady(player1, new BaronHelmutZemo());
-        zemo.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, zemo);
         List<Card> rituals = IntStream.range(0, 30)
                 .mapToObj(ignored -> (Card) new DarkRitual()).toList();
         harness.setGraveyard(player1, rituals);
@@ -183,7 +184,7 @@ class BaronHelmutZemoTest extends BaseCardTest {
     @Test
     void boastCountsEachBlackSymbolAndCopiesDoNotCauseConnive() {
         Permanent zemo = addCreatureReady(player1, new BaronHelmutZemo());
-        zemo.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, zemo);
         List<Card> graveyard = new ArrayList<>(IntStream.range(0, 5)
                 .mapToObj(ignored -> (Card) new BaronHelmutZemo()).toList());
         graveyard.add(new DarkRitual());
@@ -213,7 +214,7 @@ class BaronHelmutZemoTest extends BaseCardTest {
     @DisplayName("A copy of a modal double-faced card may be cast as its back face")
     void copyOfModalDoubleFacedCardMayBeCastAsItsBackFace() {
         Permanent zemo = addCreatureReady(player1, new BaronHelmutZemo());
-        zemo.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, zemo);
         List<Card> graveyard = new ArrayList<>(IntStream.range(0, 5)
                 .mapToObj(ignored -> (Card) new BaronHelmutZemo()).toList());
         graveyard.add(new ValentinDeanOfTheVein());
@@ -245,7 +246,7 @@ class BaronHelmutZemoTest extends BaseCardTest {
     @DisplayName("A copy of an adventurer card may be cast as its Adventure")
     void copyOfAdventurerCardMayBeCastAsItsAdventure() {
         Permanent zemo = addCreatureReady(player1, new BaronHelmutZemo());
-        zemo.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, zemo);
         List<Card> graveyard = new ArrayList<>(IntStream.range(0, 14)
                 .mapToObj(ignored -> (Card) new DarkRitual()).toList());
         graveyard.add(new FoulmireKnight());
@@ -278,7 +279,7 @@ class BaronHelmutZemoTest extends BaseCardTest {
     @DisplayName("Boast counts the black mana symbols of both halves of a split card")
     void boastCountsBlackSymbolsOfBothHalvesOfSplitCard() {
         Permanent zemo = addCreatureReady(player1, new BaronHelmutZemo());
-        zemo.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, zemo);
         // Twelve from the Rituals, one from Unholy Annex and two from Ritual Chamber.
         List<Card> graveyard = new ArrayList<>(IntStream.range(0, 12)
                 .mapToObj(ignored -> (Card) new DarkRitual()).toList());
@@ -298,7 +299,7 @@ class BaronHelmutZemoTest extends BaseCardTest {
     @DisplayName("Boast still copies an exiled card that left exile before the ability resolved")
     void boastCopiesCardThatLeftExileInResponse() {
         Permanent zemo = addCreatureReady(player1, new BaronHelmutZemo());
-        zemo.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, zemo);
         List<Card> rituals = IntStream.range(0, 15)
                 .mapToObj(ignored -> (Card) new DarkRitual()).toList();
         harness.setGraveyard(player1, rituals);
@@ -320,7 +321,7 @@ class BaronHelmutZemoTest extends BaseCardTest {
     @Test
     void copiedSpellCanRequireAnAdditionalSacrificeCost() {
         Permanent zemo = addCreatureReady(player1, new BaronHelmutZemo());
-        zemo.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, zemo);
         addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player2, new GrizzlyBears());
         Card splinters = new BoneSplinters();

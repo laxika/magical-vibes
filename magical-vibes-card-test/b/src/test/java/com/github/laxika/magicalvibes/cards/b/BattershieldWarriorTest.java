@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class BattershieldWarriorTest extends BaseCardTest {
         Permanent warrior = addCreatureReady(player1, new BattershieldWarrior());
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
-        warrior.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, warrior);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 0, null, null);
@@ -52,7 +53,7 @@ class BattershieldWarriorTest extends BaseCardTest {
     @DisplayName("Boast can be activated only once each turn")
     void boastOnlyOncePerTurn() {
         Permanent warrior = addCreatureReady(player1, new BattershieldWarrior());
-        warrior.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, warrior);
         harness.addMana(player1, ManaColor.WHITE, 4);
 
         harness.activateAbility(player1, 0, null, null);
@@ -67,7 +68,7 @@ class BattershieldWarriorTest extends BaseCardTest {
     @DisplayName("Boast boost expires at the end of the turn")
     void boostExpiresAtEndOfTurn() {
         Permanent warrior = addCreatureReady(player1, new BattershieldWarrior());
-        warrior.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, warrior);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 0, null, null);
@@ -85,7 +86,7 @@ class BattershieldWarriorTest extends BaseCardTest {
     @DisplayName("Boast affects creatures present at resolution, not creatures entering afterward")
     void boostUsesCreaturesPresentAtResolution() {
         Permanent warrior = addCreatureReady(player1, new BattershieldWarrior());
-        warrior.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, warrior);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 0, null, null);
@@ -104,7 +105,7 @@ class BattershieldWarriorTest extends BaseCardTest {
     void boastResolvesWithoutSource() {
         Permanent warrior = addCreatureReady(player1, new BattershieldWarrior());
         Permanent remainingCreature = addCreatureReady(player1, new BattershieldWarrior());
-        warrior.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, warrior);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 0, null, null);
@@ -163,7 +164,7 @@ class BattershieldWarriorTest extends BaseCardTest {
         Permanent formerControllersCreature = addCreatureReady(player2, new GrizzlyBears());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        warrior.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, warrior);
         gd.playerBattlefields.get(player2.getId()).remove(warrior);
         gd.playerBattlefields.get(player1.getId()).add(warrior);
         harness.addMana(player1, ManaColor.WHITE, 4);

@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +21,7 @@ class DracosaurAuxiliaryTest extends BaseCardTest {
     @DisplayName("Attacking while saddled deals 2 damage to a target creature")
     void attacksWhileSaddledDealsDamageToCreature() {
         Permanent dracosaur = addCreatureReady(player1, new DracosaurAuxiliary());
-        dracosaur.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, dracosaur);
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
@@ -33,7 +35,7 @@ class DracosaurAuxiliaryTest extends BaseCardTest {
     @DisplayName("Attacking while saddled can deal 2 damage to a player")
     void attacksWhileSaddledDealsDamageToPlayer() {
         Permanent dracosaur = addCreatureReady(player1, new DracosaurAuxiliary());
-        dracosaur.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, dracosaur);
 
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, player2.getId());
@@ -49,7 +51,7 @@ class DracosaurAuxiliaryTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
-        dracosaur.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, dracosaur);
 
         assertThat(gd.interaction.permanentChoiceContext()).isNull();
         assertThat(target.getMarkedDamage()).isZero();
@@ -67,7 +69,7 @@ class DracosaurAuxiliaryTest extends BaseCardTest {
 
         assertThat(helper.isTapped()).isTrue();
         assertThat(dracosaur.isTapped()).isFalse();
-        assertThat(dracosaur.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), dracosaur.getId())).isTrue();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> declareAttackers(List.of(0)));
@@ -82,7 +84,7 @@ class DracosaurAuxiliaryTest extends BaseCardTest {
     @DisplayName("The saddled attack trigger still deals damage after its source leaves")
     void attackTriggerResolvesAfterSourceLeaves() {
         Permanent dracosaur = addCreatureReady(player1, new DracosaurAuxiliary());
-        dracosaur.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, dracosaur);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> declareAttackers(List.of(0)));
@@ -100,7 +102,7 @@ class DracosaurAuxiliaryTest extends BaseCardTest {
     @DisplayName("The attack trigger can target another creature its controller controls")
     void attackTriggerCanTargetOwnCreature() {
         Permanent dracosaur = addCreatureReady(player1, new DracosaurAuxiliary());
-        dracosaur.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, dracosaur);
         Permanent target = addCreatureReady(player1, new DracosaurAuxiliary());
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,

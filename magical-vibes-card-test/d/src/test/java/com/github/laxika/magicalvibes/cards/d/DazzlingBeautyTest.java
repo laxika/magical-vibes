@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +37,7 @@ class DazzlingBeautyTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         castDazzlingBeauty(attacker);
 
-        assertThat(attacker.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, attacker)).isTrue();
 
         resolveCombat();
 
@@ -181,7 +182,7 @@ class DazzlingBeautyTest extends BaseCardTest {
         harness.castInstant(player2, 0, attacker.getId());
         resolveAllTriggers();
 
-        assertThat(attacker.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, attacker)).isTrue();
         harness.setLibrary(player2, List.of(new FemerefScouts(), new FemerefScouts()));
         advanceToUpkeep(player2);
         resolveAllTriggers();
@@ -205,7 +206,7 @@ class DazzlingBeautyTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, attacker.getId());
 
-        assertThat(attacker.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, attacker)).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         advanceToUpkeep(player2);
         resolveAllTriggers();

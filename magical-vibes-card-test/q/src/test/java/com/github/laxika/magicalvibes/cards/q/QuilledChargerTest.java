@@ -5,8 +5,10 @@ import com.github.laxika.magicalvibes.cards.r.RevokePrivileges;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +32,7 @@ class QuilledChargerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(helper.isTapped()).isTrue();
-        assertThat(charger.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), charger.getId())).isTrue();
     }
 
     @Test
@@ -41,7 +43,7 @@ class QuilledChargerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(charger.isTapped()).isFalse();
-        assertThat(charger.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), charger.getId())).isFalse();
     }
 
     @Test
@@ -52,17 +54,17 @@ class QuilledChargerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         assertThat(helper.isTapped()).isTrue();
-        assertThat(charger.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), charger.getId())).isFalse();
         harness.passBothPriorities();
 
-        assertThat(charger.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), charger.getId())).isTrue();
         assertThat(charger.isTapped()).isFalse();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(charger.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), charger.getId())).isFalse();
     }
 
     @Test
@@ -75,7 +77,7 @@ class QuilledChargerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(helper.isTapped()).isFalse();
-        assertThat(charger.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), charger.getId())).isFalse();
     }
 
     @Test
@@ -87,7 +89,7 @@ class QuilledChargerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(charger.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), charger.getId())).isTrue();
         assertThat(helper.isTapped()).isTrue();
     }
 
@@ -95,7 +97,7 @@ class QuilledChargerTest extends BaseCardTest {
     @DisplayName("Attacking while saddled gives Quilled Charger +1/+2 and menace until end of turn")
     void attacksWhileSaddled() {
         Permanent charger = addCreatureReady(player1, new QuilledCharger());
-        charger.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, charger);
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
@@ -132,7 +134,7 @@ class QuilledChargerTest extends BaseCardTest {
         Permanent charger = addCreatureReady(player1, new QuilledCharger());
 
         declareAttackers(player1, List.of(0));
-        charger.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, charger);
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, charger)).isEqualTo(4);

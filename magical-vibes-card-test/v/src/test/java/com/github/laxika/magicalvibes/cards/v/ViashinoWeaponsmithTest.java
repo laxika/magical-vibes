@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DazzlingBeauty;
 import com.github.laxika.magicalvibes.cards.f.FlashFoliage;
@@ -83,7 +84,7 @@ class ViashinoWeaponsmithTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, weaponsmith.getId());
         resolveAllTriggers();
 
-        assertThat(weaponsmith.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, weaponsmith)).isTrue();
         assertThat(PermanentGrants.powerBoostOf(gd, weaponsmith)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, weaponsmith)).isZero();
     }

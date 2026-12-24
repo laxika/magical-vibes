@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
 import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,9 +38,9 @@ class BesiegedVikingVillageTest extends BaseCardTest {
     @Test
     void allCreaturesCanUseTheGrantedBoastAbility() {
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
-        ownCreature.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, ownCreature);
         Permanent opposingCreature = addCreatureReady(player2, new GrizzlyBears());
-        opposingCreature.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, opposingCreature);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 
@@ -66,7 +67,7 @@ class BesiegedVikingVillageTest extends BaseCardTest {
     @Test
     void boastCanOnlyBeActivatedOnceEachTurn() {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
-        creature.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, creature);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         int battlefieldIndex = gd.playerBattlefields.get(player1.getId()).indexOf(creature);
 
@@ -81,10 +82,10 @@ class BesiegedVikingVillageTest extends BaseCardTest {
     @Test
     void chaosPutsAnIndestructibleCounterOnlyOnAControlledCreatureThatAttackedThisTurn() {
         Permanent attacked = addCreatureReady(player1, new GrizzlyBears());
-        attacked.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacked);
         Permanent notAttacked = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentAttacked = addCreatureReady(player2, new GrizzlyBears());
-        opponentAttacked.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, opponentAttacked);
 
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.beginTriggerChoices();

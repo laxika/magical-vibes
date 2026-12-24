@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.f.FeralProwler;
 import com.github.laxika.magicalvibes.cards.h.HashepOasis;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -118,7 +119,7 @@ class RamunapHydraTest extends BaseCardTest {
         Permanent hydra = findHydra();
         assertThat(gqs.getEffectivePower(gd, hydra)).isEqualTo(5);
 
-        hydra.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         assertThat(gqs.getEffectivePower(gd, hydra)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, hydra)).isEqualTo(5);

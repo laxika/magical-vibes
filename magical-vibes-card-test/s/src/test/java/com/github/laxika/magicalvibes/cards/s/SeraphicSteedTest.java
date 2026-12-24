@@ -5,8 +5,10 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +30,7 @@ class SeraphicSteedTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(steed.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), steed.getId())).isTrue();
         assertThat(firstHelper.isTapped()).isTrue();
         assertThat(secondHelper.isTapped()).isTrue();
     }
@@ -37,7 +39,7 @@ class SeraphicSteedTest extends BaseCardTest {
     @DisplayName("Attacking while saddled creates a 3/3 flying Angel token")
     void attacksWhileSaddledCreatesAngel() {
         Permanent steed = addCreatureReady(player1, new SeraphicSteed());
-        steed.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, steed);
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
@@ -67,7 +69,7 @@ class SeraphicSteedTest extends BaseCardTest {
         Permanent steed = addCreatureReady(player1, new SeraphicSteed());
 
         declareAttackers(player1, List.of(0));
-        steed.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, steed);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Angel")).isEmpty();
@@ -83,7 +85,7 @@ class SeraphicSteedTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(steed.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), steed.getId())).isFalse();
         assertThat(steed.isTapped()).isFalse();
         assertThat(helper.isTapped()).isFalse();
     }
@@ -98,7 +100,7 @@ class SeraphicSteedTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         resolveAllTriggers();
 
-        assertThat(steed.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), steed.getId())).isTrue();
         assertThat(steed.isTapped()).isFalse();
         assertThat(firstHelper.isTapped()).isTrue();
         assertThat(secondHelper.isTapped()).isTrue();
@@ -125,7 +127,7 @@ class SeraphicSteedTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         resolveAllTriggers();
-        assertThat(steed.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), steed.getId())).isTrue();
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
@@ -135,7 +137,7 @@ class SeraphicSteedTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(steed.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), steed.getId())).isFalse();
         assertThat(findPermanents(player1, "Angel")).hasSize(1);
     }
 
@@ -143,7 +145,7 @@ class SeraphicSteedTest extends BaseCardTest {
     @DisplayName("The Angel is created even if the attacking Steed dies before resolution")
     void attackTriggerSurvivesSourceRemoval() {
         Permanent steed = addCreatureReady(player1, new SeraphicSteed());
-        steed.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, steed);
         harness.setHand(player2, List.of(new ExplosiveDerailment()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);

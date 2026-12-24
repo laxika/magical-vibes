@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.t.TickingGnomes;
 import com.github.laxika.magicalvibes.cards.v.ViashinoHeretic;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -98,7 +99,7 @@ class JhoirasToolboxTest extends BaseCardTest {
 
         assertThat(gd.regenerationShieldCount(toolbox.getId())).isEqualTo(2);
         assertThat(toolbox.isTapped()).isFalse();
-        assertThat(toolbox.getTimesRegeneratedThisTurn()).isZero();
+        assertThat(PermanentStatusHistory.timesRegenerated(gd.turnHistory(), toolbox.getId())).isZero();
     }
 
     @Test

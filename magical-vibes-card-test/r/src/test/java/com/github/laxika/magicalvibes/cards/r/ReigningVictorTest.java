@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -60,7 +61,7 @@ class ReigningVictorTest extends BaseCardTest {
         assertThat(tokens.getFirst().isTapped()).isTrue();
         assertThat(tokens.getFirst().isAttacking()).isTrue();
         assertThat(tokens.getFirst().getAttackTarget()).isEqualTo(player2.getId());
-        assertThat(tokens.getFirst().isAttackedThisTurn()).isFalse();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), tokens.getFirst().getId())).isFalse();
     }
 
     @Test

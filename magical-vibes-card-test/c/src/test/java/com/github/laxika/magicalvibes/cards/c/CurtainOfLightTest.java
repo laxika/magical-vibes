@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +33,7 @@ class CurtainOfLightTest extends BaseCardTest {
 
         castCurtain(attacker.getId());
 
-        assertThat(attacker.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, attacker)).isTrue();
         resolveCombat();
 
         harness.assertLife(player2, 20);
@@ -62,7 +63,7 @@ class CurtainOfLightTest extends BaseCardTest {
 
         castCurtain(attacker.getId());
 
-        assertThat(attacker.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, attacker)).isTrue();
     }
 
     @Test
@@ -122,7 +123,7 @@ class CurtainOfLightTest extends BaseCardTest {
 
         castCurtain(attacker.getId());
 
-        assertThat(attacker.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, attacker)).isTrue();
         resolveCombat();
 
         harness.assertLife(player2, 20);

@@ -6,8 +6,10 @@ import com.github.laxika.magicalvibes.cards.e.EngineRat;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +30,7 @@ class LagorinSoulOfAlacriaTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(lagorin.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), lagorin.getId())).isTrue();
         assertThat(helper.isTapped()).isTrue();
     }
 
@@ -38,7 +40,7 @@ class LagorinSoulOfAlacriaTest extends BaseCardTest {
         Permanent lagorin = addCreatureReady(player1, new LagorinSoulOfAlacria());
         Permanent mount = addCreatureReady(player1, new BrightfieldGlider());
         Permanent vehicle = addCreatureReady(player1, new ClamorousIronclad());
-        lagorin.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, lagorin);
 
         declareAttackers(List.of(indexOf(lagorin)));
         assertThat(gd.interaction.activeInteraction())
@@ -55,7 +57,7 @@ class LagorinSoulOfAlacriaTest extends BaseCardTest {
     void attackTriggerMayChooseZeroTargets() {
         Permanent lagorin = addCreatureReady(player1, new LagorinSoulOfAlacria());
         Permanent mount = addCreatureReady(player1, new BrightfieldGlider());
-        lagorin.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, lagorin);
 
         declareAttackers(List.of(indexOf(lagorin)));
         harness.handleMultiplePermanentsChosen(player1, List.of());
@@ -69,7 +71,7 @@ class LagorinSoulOfAlacriaTest extends BaseCardTest {
     void cannotTargetOtherPermanent() {
         Permanent lagorin = addCreatureReady(player1, new LagorinSoulOfAlacria());
         Permanent creature = addCreatureReady(player1, new EngineRat());
-        lagorin.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, lagorin);
 
         declareAttackers(List.of(indexOf(lagorin)));
 
@@ -95,7 +97,7 @@ class LagorinSoulOfAlacriaTest extends BaseCardTest {
     @DisplayName("A saddled Lagorin can choose itself as its only target")
     void attackCanTargetItself() {
         Permanent lagorin = addCreatureReady(player1, new LagorinSoulOfAlacria());
-        lagorin.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, lagorin);
 
         declareAttackers(List.of(indexOf(lagorin)));
         harness.handleMultiplePermanentsChosen(player1, List.of(lagorin.getId()));
@@ -110,7 +112,7 @@ class LagorinSoulOfAlacriaTest extends BaseCardTest {
         Permanent lagorin = addCreatureReady(player1, new LagorinSoulOfAlacria());
         Permanent mount = addCreatureReady(player2, new BrightfieldGlider());
         Permanent vehicle = harness.addToBattlefieldAndReturn(player2, new ClamorousIronclad());
-        lagorin.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, lagorin);
 
         declareAttackers(List.of(indexOf(lagorin)));
         harness.handleMultiplePermanentsChosen(player1, List.of(mount.getId(), vehicle.getId()));
@@ -129,7 +131,7 @@ class LagorinSoulOfAlacriaTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(lagorin.isTapped()).isFalse();
-        assertThat(lagorin.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), lagorin.getId())).isFalse();
     }
 
     @Test
@@ -142,7 +144,7 @@ class LagorinSoulOfAlacriaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(helper.isTapped()).isTrue();
-        assertThat(lagorin.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), lagorin.getId())).isTrue();
     }
 
     private int indexOf(Permanent permanent) {

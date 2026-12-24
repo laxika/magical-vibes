@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +28,7 @@ class BrightfieldMustangTest extends BaseCardTest {
 
         assertThat(saddler.isTapped()).isTrue();
         assertThat(mustang.isTapped()).isFalse();
-        assertThat(mustang.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), mustang.getId())).isTrue();
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
@@ -40,7 +42,7 @@ class BrightfieldMustangTest extends BaseCardTest {
     @DisplayName("A departed source does not untap or put counters on another Mustang")
     void departedSourceDoesNotAffectAnotherMustang() {
         Permanent mustang = addCreatureReady(player1, new BrightfieldMustang());
-        mustang.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, mustang);
         Permanent other = addCreatureReady(player1, new BrightfieldMustang());
         other.tap();
 
@@ -57,7 +59,7 @@ class BrightfieldMustangTest extends BaseCardTest {
     @DisplayName("Attacking while saddled untaps it and puts a +1/+1 counter on it")
     void attacksWhileSaddled() {
         Permanent mustang = addCreatureReady(player1, new BrightfieldMustang());
-        mustang.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, mustang);
 
         declareAttackers(player1, List.of(0));
         assertThat(mustang.isTapped()).isTrue();
@@ -90,7 +92,7 @@ class BrightfieldMustangTest extends BaseCardTest {
         Permanent mustang = addCreatureReady(player1, new BrightfieldMustang());
 
         declareAttackers(player1, List.of(0));
-        mustang.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, mustang);
         resolveAllTriggers();
 
         assertThat(mustang.isTapped()).isTrue();

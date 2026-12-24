@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ class EradicatorValkyrieTest extends BaseCardTest {
     void boastSacrificesOpponentsCreature() {
         Permanent valkyrie = addCreatureReady(player1, new EradicatorValkyrie());
         addCreatureReady(player2, new GoldmawChampion());
-        valkyrie.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, valkyrie);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         harness.activateAbility(player1, 0, null, null);
@@ -43,7 +44,7 @@ class EradicatorValkyrieTest extends BaseCardTest {
     void boastSacrificesOpponentsPlaneswalker() {
         Permanent valkyrie = addCreatureReady(player1, new EradicatorValkyrie());
         harness.addToBattlefield(player2, new TyvarKell());
-        valkyrie.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, valkyrie);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         harness.activateAbility(player1, 0, null, null);
@@ -57,7 +58,7 @@ class EradicatorValkyrieTest extends BaseCardTest {
     void boastIgnoresLands() {
         Permanent valkyrie = addCreatureReady(player1, new EradicatorValkyrie());
         harness.addToBattlefield(player2, new SnowCoveredForest());
-        valkyrie.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, valkyrie);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         harness.activateAbility(player1, 0, null, null);
@@ -82,7 +83,7 @@ class EradicatorValkyrieTest extends BaseCardTest {
     void boastOnlyOncePerTurn() {
         Permanent valkyrie = addCreatureReady(player1, new EradicatorValkyrie());
         Permanent fodder = addCreatureReady(player1, new GoldmawChampion());
-        valkyrie.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, valkyrie);
         harness.addMana(player1, ManaColor.BLACK, 4);
 
         harness.activateAbility(player1, 0, null, null);
@@ -100,7 +101,7 @@ class EradicatorValkyrieTest extends BaseCardTest {
         addCreatureReady(player2, new GoldmawChampion());
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new TyvarKell());
         planeswalker.setCounterCount(CounterType.LOYALTY, 3);
-        valkyrie.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, valkyrie);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         harness.activateAbility(player1, 0, null, null);
@@ -119,7 +120,7 @@ class EradicatorValkyrieTest extends BaseCardTest {
         Permanent valkyrie = addCreatureReady(player1, new EradicatorValkyrie());
         Permanent fodder = addCreatureReady(player1, new GoldmawChampion());
         addCreatureReady(player2, new GoldmawChampion());
-        valkyrie.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, valkyrie);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         harness.activateAbility(player1, 0, null, null);
@@ -148,7 +149,7 @@ class EradicatorValkyrieTest extends BaseCardTest {
     void opponentCreatureAbilityCanTargetValkyrie() {
         Permanent valkyrie = addCreatureReady(player1, new EradicatorValkyrie());
         Permanent champion = addCreatureReady(player2, new GoldmawChampion());
-        champion.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, champion);
         harness.addMana(player2, ManaColor.WHITE, 2);
 
         harness.activateAbility(player2, 0, null, valkyrie.getId());
@@ -207,7 +208,7 @@ class EradicatorValkyrieTest extends BaseCardTest {
     @Test
     void boastRequiresBlackMana() {
         Permanent valkyrie = addCreatureReady(player1, new EradicatorValkyrie());
-        valkyrie.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, valkyrie);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))

@@ -613,7 +613,6 @@ public class CombatBlockService {
             Permanent blocker = defenderBattlefield.get(assignment.blockerIndex());
             Permanent attacker = attackerBattlefield.get(assignment.attackerIndex());
             blocker.setBlocking(true);
-            blocker.setBlockedThisTurn(true);
             blocker.addBlockingTargetId(attacker.getId());
             recordCombatOpponents(gameData, blocker, attacker);
         }
@@ -705,7 +704,6 @@ public class CombatBlockService {
             return;
         }
         boolean blockerWasBlocking = blocker.isBlocking();
-        blocker.setBlockedThisTurn(true);
         addBlocks(gameData, BlockEvent.Kind.EFFECT, blocker, defenderId, attacker, activeId, blockerWasBlocking);
     }
 

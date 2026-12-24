@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.cards.s.SterlingKeykeeper;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +28,7 @@ class BoundingFelidarTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(felidar.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), felidar.getId())).isTrue();
         assertThat(helper.isTapped()).isTrue();
     }
 
@@ -36,7 +38,7 @@ class BoundingFelidarTest extends BaseCardTest {
         Permanent felidar = addCreatureReady(player1, new BoundingFelidar());
         Permanent firstHelper = addCreatureReady(player1, new SterlingKeykeeper());
         Permanent secondHelper = addCreatureReady(player1, new SterlingKeykeeper());
-        felidar.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, felidar);
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
@@ -54,7 +56,7 @@ class BoundingFelidarTest extends BaseCardTest {
         Permanent helper = addCreatureReady(player1, new SterlingKeykeeper());
 
         declareAttackers(player1, List.of(0));
-        felidar.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, felidar);
         resolveAllTriggers();
 
         assertThat(helper.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -64,7 +66,7 @@ class BoundingFelidarTest extends BaseCardTest {
     @Test
     void saddledAttackWithoutOtherCreaturesGainsNoLife() {
         Permanent felidar = addCreatureReady(player1, new BoundingFelidar());
-        felidar.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, felidar);
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
@@ -78,7 +80,7 @@ class BoundingFelidarTest extends BaseCardTest {
         Permanent felidar = addCreatureReady(player1, new BoundingFelidar());
         Permanent ally = addCreatureReady(player1, new SterlingKeykeeper());
         Permanent opponent = addCreatureReady(player2, new SterlingKeykeeper());
-        felidar.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, felidar);
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
@@ -98,7 +100,7 @@ class BoundingFelidarTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(helper.isTapped()).isTrue();
-        assertThat(felidar.isSaddled()).isTrue();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), felidar.getId())).isTrue();
         assertThat(felidar.isTapped()).isFalse();
     }
 
@@ -110,7 +112,7 @@ class BoundingFelidarTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(felidar.isTapped()).isFalse();
-        assertThat(felidar.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), felidar.getId())).isFalse();
     }
 
     @Test
@@ -123,14 +125,14 @@ class BoundingFelidarTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(helper.isTapped()).isFalse();
-        assertThat(felidar.isSaddled()).isFalse();
+        assertThat(CrewHistory.isSaddled(gd.turnHistory(), felidar.getId())).isFalse();
     }
 
     @Test
     void attackTriggerResolvesAfterFelidarLeavesBattlefield() {
         Permanent felidar = addCreatureReady(player1, new BoundingFelidar());
         Permanent helper = addCreatureReady(player1, new SterlingKeykeeper());
-        felidar.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, felidar);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
         assertThat(gd.stack).hasSize(1);
@@ -145,7 +147,7 @@ class BoundingFelidarTest extends BaseCardTest {
     @Test
     void attackTriggerCountsCreaturesAtResolution() {
         Permanent felidar = addCreatureReady(player1, new BoundingFelidar());
-        felidar.setSaddled(true);
+        PermanentHistoryFixtures.saddled(gd, felidar);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(0)));
         assertThat(gd.stack).hasSize(1);

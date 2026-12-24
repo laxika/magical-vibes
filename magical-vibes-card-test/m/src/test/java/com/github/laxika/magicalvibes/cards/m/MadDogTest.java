@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -50,7 +51,7 @@ class MadDogTest extends BaseCardTest {
     @DisplayName("Does not sacrifice itself when it attacked this turn")
     void doesNotSacrificeWhenItAttacked() {
         Permanent madDog = addMadDog(false);
-        madDog.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, madDog);
 
         advanceToEndStep();
 

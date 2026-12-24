@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.c.CatharCommando;
 import com.github.laxika.magicalvibes.cards.r.RuneboundWolf;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -108,7 +109,7 @@ class HungryRidgewolfTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(3);
 
-        wolf.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, wolf, Keyword.TRAMPLE)).isTrue();

@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -86,7 +87,7 @@ class KayaSpiritsJusticeTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent token = findPermanent(player1, "Spirit");
         Permanent creature = addCreatureReady(player1, new BubbleSmuggler());
-        kaya.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
 
         activateWithTargets(kaya, List.of(creature.getId()));
         resolveCopyChoice(token, creature.getCard().getId());
@@ -183,7 +184,7 @@ class KayaSpiritsJusticeTest extends BaseCardTest {
         BubbleSmuggler creature = new BubbleSmuggler();
         harness.setLibrary(player1, List.of());
         harness.setGraveyard(player2, List.of(creature));
-        kaya.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
 
         activate(kaya, 0);
         harness.passBothPriorities();
@@ -202,7 +203,7 @@ class KayaSpiritsJusticeTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent token = findPermanent(player1, "Spirit");
         Permanent creature = addCreatureReady(player1, new BubbleSmuggler());
-        kaya.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
 
         activateWithTargets(kaya, List.of(creature.getId()));
         harness.passBothPriorities();
@@ -226,7 +227,7 @@ class KayaSpiritsJusticeTest extends BaseCardTest {
         opponentsTokenCard.setToken(true);
         Permanent opponentsToken = addCreatureReady(player2, opponentsTokenCard);
         Permanent creature = addCreatureReady(player1, new BubbleSmuggler());
-        kaya.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
 
         activateWithTargets(kaya, List.of(creature.getId()));
         harness.passBothPriorities();
@@ -245,7 +246,7 @@ class KayaSpiritsJusticeTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent token = findPermanent(player1, "Spirit");
         Permanent creature = addCreatureReady(player1, new BubbleSmuggler());
-        kaya.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
         activateWithTargets(kaya, List.of(creature.getId()));
         resolveCopyChoice(token, creature.getCard().getId());
 
@@ -270,7 +271,7 @@ class KayaSpiritsJusticeTest extends BaseCardTest {
         BubbleSmuggler creature = new BubbleSmuggler();
         harness.setLibrary(player1, List.of());
         harness.setGraveyard(player1, List.of(creature));
-        kaya.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
 
         activate(kaya, 0);
         harness.passBothPriorities();
@@ -290,7 +291,7 @@ class KayaSpiritsJusticeTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent token = findPermanent(player1, "Spirit");
         Permanent creature = addCreatureReady(player1, new BubbleSmuggler());
-        kaya.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
 
         activateWithTargets(kaya, List.of(creature.getId()));
         resolveAllTriggers();

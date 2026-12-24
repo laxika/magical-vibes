@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +32,7 @@ class NaktamunShinesAgainTest extends BaseCardTest {
         assertThat(gd.perpetualCardPowerToughnessModifiers)
                 .containsEntry(bears.getCard().getId(), new CardPowerToughnessModifier(1, 0));
 
-        bears.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
     }
 

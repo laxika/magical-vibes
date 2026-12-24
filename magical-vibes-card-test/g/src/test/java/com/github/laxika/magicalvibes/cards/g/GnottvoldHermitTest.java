@@ -47,7 +47,6 @@ class GnottvoldHermitTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(5);
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        target.resetModifiers();
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(2);
     }
@@ -162,7 +161,6 @@ class GnottvoldHermitTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, other)).isEqualTo(7);
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        other.resetModifiers();
         assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, other)).isEqualTo(6);
     }

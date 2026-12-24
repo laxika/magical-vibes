@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -96,7 +97,7 @@ class EvraHalcyonWitnessTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, evra)).isEqualTo(20);
 
         // Simulate turn reset (modifiers cleared, static recomputed)
-        evra.resetModifiers();
+        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         // Permanent base power override should survive
         assertThat(gqs.getEffectivePower(gd, evra)).isEqualTo(20);

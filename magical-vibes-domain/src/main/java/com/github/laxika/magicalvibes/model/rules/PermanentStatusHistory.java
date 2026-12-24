@@ -38,6 +38,13 @@ public final class PermanentStatusHistory {
     private PermanentStatusHistory() {
     }
 
+    /** How many times the permanent {@code permanentId} regenerated. */
+    public static int timesRegenerated(TurnHistory history, UUID permanentId) {
+        return permanentId == null ? 0 : (int) history.events(PermanentChangeEvent.class)
+                .filter(change -> change.change() == PermanentChange.REGENERATED
+                        && change.permanent().getId().equals(permanentId)).count();
+    }
+
     /**
      * Whether {@code tap} is the first time its permanent became tapped this turn: no tap of the same permanent is
      * recorded before it, whatever that permanent was as it became tapped, as "that creature" is that object even when

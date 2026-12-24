@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,7 @@ class UsherOfTheFallenTest extends BaseCardTest {
     @DisplayName("Boast creates a 1/1 white Human Warrior token")
     void boastCreatesHumanWarriorToken() {
         Permanent usher = addCreatureReady(player1, new UsherOfTheFallen());
-        usher.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, usher);
         addBoastMana();
 
         harness.activateAbility(player1, 0, null, null);
@@ -48,7 +49,7 @@ class UsherOfTheFallenTest extends BaseCardTest {
     @DisplayName("Boast can be activated only once each turn")
     void boastOnlyOncePerTurn() {
         Permanent usher = addCreatureReady(player1, new UsherOfTheFallen());
-        usher.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, usher);
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -69,7 +70,7 @@ class UsherOfTheFallenTest extends BaseCardTest {
     @DisplayName("Boast cannot be activated again while its first activation is on the stack")
     void boastLimitAppliesBeforeResolution() {
         Permanent usher = addCreatureReady(player1, new UsherOfTheFallen());
-        usher.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, usher);
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -87,8 +88,8 @@ class UsherOfTheFallenTest extends BaseCardTest {
     void eachPermanentCanBoast() {
         Permanent first = addCreatureReady(player1, new UsherOfTheFallen());
         Permanent second = addCreatureReady(player1, new UsherOfTheFallen());
-        first.setAttackedThisTurn(true);
-        second.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, first);
+        CombatHistoryFixtures.creatureAttacked(gd, second);
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -104,7 +105,7 @@ class UsherOfTheFallenTest extends BaseCardTest {
     @DisplayName("Boast resolves after its source leaves the battlefield")
     void boastResolvesWithoutSource() {
         Permanent usher = addCreatureReady(player1, new UsherOfTheFallen());
-        usher.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, usher);
         addBoastMana();
 
         harness.activateAbility(player1, 0, null, null);
@@ -120,7 +121,7 @@ class UsherOfTheFallenTest extends BaseCardTest {
     @DisplayName("An attacking tapped Usher can boast without untapping")
     void tappedUsherCanBoast() {
         Permanent usher = addCreatureReady(player1, new UsherOfTheFallen());
-        usher.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, usher);
         usher.tap();
         addBoastMana();
 

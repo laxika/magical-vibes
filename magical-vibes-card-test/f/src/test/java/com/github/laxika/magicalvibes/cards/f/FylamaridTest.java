@@ -83,7 +83,6 @@ class FylamaridTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, giant)).containsExactly(CardColor.BLUE);
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        giant.resetModifiers();
 
         assertThat(gqs.getEffectiveColors(gd, giant)).containsExactly(CardColor.RED);
     }

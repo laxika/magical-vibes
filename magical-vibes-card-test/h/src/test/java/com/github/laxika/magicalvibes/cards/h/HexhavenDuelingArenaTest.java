@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +21,7 @@ class HexhavenDuelingArenaTest extends BaseCardTest {
         Permanent firesinger = harness.addToBattlefieldAndReturn(player1, new BlazingFiresingerSeethingSong());
         if (attacked) {
             firesinger.setAttacking(true);
+            CombatHistoryFixtures.creatureAttacked(gd, firesinger);
             firesinger.setAttacking(false);
         }
         harness.forceActivePlayer(player1);

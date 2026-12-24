@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -225,7 +226,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
         harness.passBothPriorities();
         declareAttackers(List.of(1));
 
-        assertThat(target.isAttackedThisTurn()).isTrue();
+        assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), target.getId())).isTrue();
     }
 
     @Test

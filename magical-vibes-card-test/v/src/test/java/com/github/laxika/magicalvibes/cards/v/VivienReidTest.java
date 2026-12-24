@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -77,7 +78,7 @@ class VivienReidTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Intangible Virtue");
 
         vivien.setCounterCount(CounterType.LOYALTY, 5);
-        vivien.setLoyaltyActivationsThisTurn(0);
+        LastTurnFixtures.endTurn(gd);
         harness.addToBattlefield(player2, new GrizzlyBears());
         Permanent bears = findPermanent(player2, "Grizzly Bears");
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, bears.getId()))

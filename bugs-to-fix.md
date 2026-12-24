@@ -144,16 +144,6 @@ names no duration for it. Check the other cards of the effect with a null durati
 
 ---
 
-## 688. Paradox Haze does not count an additional upkeep as the first when the turn's own upkeep was skipped
-
-**Found:** 2026-12-24, refactor of the added steps. "At the beginning of enchanted player's first upkeep each turn" means the first upkeep step that
-begins in the turn. A skipped step is proceeded past as though it didn't exist (CR 500.11). `FirstUpkeepThisTurn` asks
-`UpcomingPhases.inAddedStep()`, so when the ordinary upkeep was skipped (Eon Hub, gone by combat) and an additional one follows (Obeka, Splitter of Seconds;
-Sphinx of the Second Sun), Paradox Haze doesn't trigger in it. Likely fix: the condition is true when this turn's history has no earlier
-`StepEvent(UPKEEP)` of that player; fits entry 90 (per-turn facts from the `TurnHistory`), like `endStepsThisTurn`.
-
----
-
 ## 689. "Prevent the next N damage" shared by several recipients is used in the engine's order, not as the player divides it
 
 **Found:** 2026-12-24, while the prevention shields became `PreventDamageEffect` data (Divine Deflection, Refraction Trap).

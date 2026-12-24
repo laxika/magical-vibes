@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -23,7 +24,7 @@ class ArniBrokenbrowTest extends BaseCardTest {
     @DisplayName("Boast sets base power to one when there are no other creatures")
     void boastWithNoOtherCreatures() {
         Permanent arni = addCreatureReady(player1, new ArniBrokenbrow());
-        arni.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, arni);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, null);
@@ -41,7 +42,7 @@ class ArniBrokenbrowTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponent = addCreatureReady(player2, new GrizzlyBears());
         PermanentGrants.setPowerBoost(gd, opponent, 8);
-        arni.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, arni);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, null);
@@ -61,7 +62,7 @@ class ArniBrokenbrowTest extends BaseCardTest {
         otherCard.setPower(3);
         otherCard.setToughness(5);
         Permanent other = addCreatureReady(player1, otherCard);
-        arni.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, arni);
         PermanentGrants.setPowerBoost(gd, arni, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -82,7 +83,7 @@ class ArniBrokenbrowTest extends BaseCardTest {
         otherCard.setPower(-3);
         otherCard.setToughness(5);
         addCreatureReady(player1, otherCard);
-        arni.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, arni);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, null);
@@ -96,7 +97,7 @@ class ArniBrokenbrowTest extends BaseCardTest {
     @DisplayName("Declining Arni's boast leaves its power unchanged")
     void boastIsOptional() {
         Permanent arni = addCreatureReady(player1, new ArniBrokenbrow());
-        arni.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, arni);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, null);
@@ -116,7 +117,7 @@ class ArniBrokenbrowTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("attacked this turn");
 
-        arni.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, arni);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -168,7 +169,7 @@ class ArniBrokenbrowTest extends BaseCardTest {
         Permanent strongest = addCreatureReady(player1, new GrizzlyBears());
         strongest.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         arni.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        arni.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, arni);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, null);
@@ -185,7 +186,7 @@ class ArniBrokenbrowTest extends BaseCardTest {
         Permanent arni = addCreatureReady(player1, new ArniBrokenbrow());
         Permanent other = addCreatureReady(player1, new GrizzlyBears());
         PermanentGrants.setPowerBoost(gd, other, 2);
-        arni.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, arni);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, null);

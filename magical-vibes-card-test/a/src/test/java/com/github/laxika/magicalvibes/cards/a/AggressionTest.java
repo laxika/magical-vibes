@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -85,7 +86,7 @@ class AggressionTest extends BaseCardTest {
     void triggerKeepsOriginalEnchantedCreatureWhenAuraMoves() {
         Permanent originalCreature = addCreature(player1);
         Permanent newCreature = addCreature(player1);
-        newCreature.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, newCreature);
         Permanent aura = attach(player1, originalCreature);
 
         harness.forceActivePlayer(player1);
@@ -268,7 +269,7 @@ class AggressionTest extends BaseCardTest {
     void triggersForAnAttackerAndDoesNothing() {
         Permanent bears = addCreature(player1);
         attach(player1, bears);
-        bears.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, bears);
 
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of());

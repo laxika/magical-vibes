@@ -58,7 +58,6 @@ class ThoughtlaceTest extends BaseCardTest {
 
         // End-of-turn cleanup expires until-end-of-turn floating effects; Thoughtlace's is permanent.
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        target.resetModifiers();
 
         assertThat(gqs.getEffectiveColors(gd, target)).containsExactly(CardColor.BLUE);
     }

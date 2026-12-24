@@ -38,6 +38,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.target.TargetSource;
 import com.github.laxika.magicalvibes.service.target.TargetabilityService;
@@ -1667,7 +1668,7 @@ public class SpellEvaluator {
             if (!gameQueryService.isCreature(gameData, p)) continue;
             if (gameQueryService.hasKeyword(gameData, p, Keyword.DEFENDER)) continue;
             if (p.isSummoningSick() && !gameQueryService.hasKeyword(gameData, p, Keyword.HASTE)) continue;
-            boolean attacksAgain = p.isAttackedThisTurn()
+            boolean attacksAgain = AttackHistory.creatureAttacked(gameData.turnHistory(), p.getId())
                     ? (untapsAttackers || !p.isTapped())
                     : (afterCombat && !p.isTapped());
             if (!attacksAgain) continue;

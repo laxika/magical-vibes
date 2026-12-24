@@ -276,16 +276,17 @@ public class SpellEvents {
      *                                       player for an ability of a card in a hand or a graveyard
      * @param manaAbility                    whether it is a mana ability (CR 605.1a)
      * @param artifactSource                 whether the activated permanent was an artifact as the activation began
+     * @param tappedToPay                    the permanents tapped to pay a cost that taps chosen permanents
      */
     public record Activation(UUID activatingPlayerId, StackEntry abilityEntry, ActivatedAbility ability,
                              Permanent activatedPermanent, UUID activatedPermanentControllerId,
-                             boolean manaAbility, boolean artifactSource) {
+                             boolean manaAbility, boolean artifactSource, Set<UUID> tappedToPay) {
 
         /** An activation of an ability of a card that isn't a permanent, so not an artifact's (CR 109.2). */
         public Activation(UUID activatingPlayerId, StackEntry abilityEntry, ActivatedAbility ability,
                           Permanent activatedPermanent, UUID activatedPermanentControllerId, boolean manaAbility) {
             this(activatingPlayerId, abilityEntry, ability, activatedPermanent, activatedPermanentControllerId,
-                    manaAbility, false);
+                    manaAbility, false, Set.of());
         }
     }
 
@@ -317,7 +318,7 @@ public class SpellEvents {
         SpellEvent.Activated event = new SpellEvent.Activated(activation.activatingPlayerId(),
                 activation.abilityEntry(), activation.ability(), activation.activatedPermanent(),
                 activation.activatedPermanentControllerId(), activation.manaAbility(), lifePaid, treasureMana,
-                manaLinkedCopies, activation.artifactSource());
+                manaLinkedCopies, activation.artifactSource(), activation.tappedToPay());
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(event));
         // An ability that chooses its targets as it goes on the stack (CR 603.3d) chooses them now, above the
         // activated ability; a mana ability's wait with it.

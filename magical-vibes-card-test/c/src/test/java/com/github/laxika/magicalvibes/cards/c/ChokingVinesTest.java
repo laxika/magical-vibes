@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,8 +42,8 @@ class ChokingVinesTest extends BaseCardTest {
         harness.castInstantForX(player2, 0, 2, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
-        assertThat(first.isBlockedWithoutBlockers()).isTrue();
-        assertThat(second.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, first)).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, second)).isTrue();
         assertThat(first.getMarkedDamage()).isEqualTo(1);
         assertThat(second.getMarkedDamage()).isEqualTo(1);
 
@@ -103,7 +104,7 @@ class ChokingVinesTest extends BaseCardTest {
                 harness.getPermanentRemovalService().removePermanentToGraveyard(gd, removedAttacker));
         harness.passBothPriorities();
 
-        assertThat(survivingAttacker.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, survivingAttacker)).isTrue();
         assertThat(survivingAttacker.getMarkedDamage()).isEqualTo(1);
     }
 
@@ -122,7 +123,7 @@ class ChokingVinesTest extends BaseCardTest {
         harness.castInstantForX(player2, 0, 1, List.of(attacker.getId()));
         harness.passBothPriorities();
 
-        assertThat(attacker.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, attacker)).isTrue();
         assertThat(attacker.getMarkedDamage()).isEqualTo(1);
     }
 
@@ -208,7 +209,7 @@ class ChokingVinesTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(attackers).allSatisfy(attacker -> {
-            assertThat(attacker.isBlockedWithoutBlockers()).isTrue();
+            assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, attacker)).isTrue();
             assertThat(attacker.getMarkedDamage()).isEqualTo(1);
         });
     }
@@ -227,7 +228,7 @@ class ChokingVinesTest extends BaseCardTest {
         harness.castInstantForX(player1, 0, 1, List.of(attacker.getId()));
         harness.passBothPriorities();
 
-        assertThat(attacker.isBlockedWithoutBlockers()).isTrue();
+        assertThat(CombatHistoryFixtures.madeBlockedByAnEffect(gd, attacker)).isTrue();
         assertThat(attacker.getMarkedDamage()).isEqualTo(1);
     }
 }

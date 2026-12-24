@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,7 @@ class FearlessPupTest extends BaseCardTest {
     @DisplayName("Boast gives Fearless Pup +2/+0 until end of turn")
     void boastBoostsFearlessPup() {
         Permanent pup = addCreatureReady(player1, new FearlessPup());
-        pup.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, pup);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -47,7 +48,7 @@ class FearlessPupTest extends BaseCardTest {
     @DisplayName("Fearless Pup's boast can be activated only once each turn")
     void boastOnlyOncePerTurn() {
         Permanent pup = addCreatureReady(player1, new FearlessPup());
-        pup.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, pup);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
@@ -80,7 +81,7 @@ class FearlessPupTest extends BaseCardTest {
     @DisplayName("Boast's boost expires when the turn ends")
     void boastBoostExpiresAtEndOfTurn() {
         Permanent pup = addCreatureReady(player1, new FearlessPup());
-        pup.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, pup);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, null, null);
@@ -98,7 +99,7 @@ class FearlessPupTest extends BaseCardTest {
     @DisplayName("Boast counts as used before its ability resolves")
     void cannotBoastAgainInResponse() {
         Permanent pup = addCreatureReady(player1, new FearlessPup());
-        pup.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, pup);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, 0, null, null);

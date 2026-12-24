@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.g.GlimpseTheUnthinkablePlaytest;
+import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
@@ -199,7 +200,7 @@ class CometStellarPupTest extends BaseCardTest {
                 assertThat(comet.getCounterCount(CounterType.LOYALTY)).isEqualTo(loyaltyBefore - 1);
                 assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(returned);
             }
-            comet.setLoyaltyActivationsThisTurn(0);
+            LastTurnFixtures.endTurn(gd);
         }
 
         assertThat(observed).isTrue();
@@ -216,7 +217,7 @@ class CometStellarPupTest extends BaseCardTest {
             int extraBefore = gd.extraLoyaltyActivationsThisTurn(comet.getId());
             activateAndResolve(target);
             observed = gd.extraLoyaltyActivationsThisTurn(comet.getId()) >= extraBefore + 2;
-            comet.setLoyaltyActivationsThisTurn(0);
+            LastTurnFixtures.endTurn(gd);
         }
 
         assertThat(observed).isTrue();

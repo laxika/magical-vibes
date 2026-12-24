@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeonardoDaVinci;
@@ -27,7 +28,7 @@ class OverpoweringAttackTest extends BaseCardTest {
     void untapsOnlyAttackedControlledCreatures() {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         Permanent nonAttacker = addCreatureReady(player1, new GrizzlyBears());
-        attacker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         attacker.tap();
         nonAttacker.tap();
 
@@ -117,7 +118,7 @@ class OverpoweringAttackTest extends BaseCardTest {
     @DisplayName("Untaps attacked creatures even outside a main phase")
     void untapsOutsideMainPhaseWithoutAddingPhases() {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
-        attacker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, attacker);
         attacker.tap();
         harness.addToBattlefield(player1, new VedalkenOrrery());
         harness.forceActivePlayer(player1);
@@ -135,7 +136,7 @@ class OverpoweringAttackTest extends BaseCardTest {
     @DisplayName("Leaves opposing attacked creatures tapped")
     void doesNotUntapOpponentsCreatures() {
         Permanent opponentAttacker = addCreatureReady(player2, new GrizzlyBears());
-        opponentAttacker.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, opponentAttacker);
         opponentAttacker.tap();
 
         castNormallyFromMainPhase();

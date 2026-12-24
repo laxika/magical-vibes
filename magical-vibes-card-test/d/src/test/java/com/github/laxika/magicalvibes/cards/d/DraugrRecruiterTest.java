@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class DraugrRecruiterTest extends BaseCardTest {
     void boastReturnsCreatureToHand() {
         Permanent recruiter = addCreatureReady(player1, new DraugrRecruiter());
         Card creature = new DraugrRecruiter();
-        recruiter.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, recruiter);
         harness.setGraveyard(player1, List.of(creature));
         addBoastMana();
 
@@ -55,7 +56,7 @@ class DraugrRecruiterTest extends BaseCardTest {
         Permanent recruiter = addCreatureReady(player1, new DraugrRecruiter());
         Card firstCreature = new DraugrRecruiter();
         Card secondCreature = new DraugrRecruiter();
-        recruiter.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, recruiter);
         harness.setGraveyard(player1, List.of(firstCreature, secondCreature));
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
@@ -74,7 +75,7 @@ class DraugrRecruiterTest extends BaseCardTest {
     void boastCannotTargetNoncreature() {
         Permanent recruiter = addCreatureReady(player1, new DraugrRecruiter());
         Card noncreature = new DraugrsHelm();
-        recruiter.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, recruiter);
         harness.setGraveyard(player1, List.of(noncreature));
         addBoastMana();
 
@@ -128,7 +129,7 @@ class DraugrRecruiterTest extends BaseCardTest {
     void cannotTargetOpponentsGraveyard() {
         Permanent recruiter = addCreatureReady(player1, new DraugrRecruiter());
         Card creature = new DraugrRecruiter();
-        recruiter.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, recruiter);
         harness.setGraveyard(player2, List.of(creature));
         addBoastMana();
 
@@ -144,7 +145,7 @@ class DraugrRecruiterTest extends BaseCardTest {
         Permanent recruiter = addCreatureReady(player1, new DraugrRecruiter());
         Card first = new DraugrRecruiter();
         Card second = new DraugrRecruiter();
-        recruiter.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, recruiter);
         harness.setGraveyard(player1, List.of(first, second));
         addBoastMana();
 
@@ -157,7 +158,7 @@ class DraugrRecruiterTest extends BaseCardTest {
     @DisplayName("Boast requires a target even when the graveyard is empty")
     void cannotActivateWithoutTarget() {
         Permanent recruiter = addCreatureReady(player1, new DraugrRecruiter());
-        recruiter.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, recruiter);
         harness.setGraveyard(player1, List.of());
         addBoastMana();
 
@@ -172,7 +173,7 @@ class DraugrRecruiterTest extends BaseCardTest {
         Permanent recruiter = addCreatureReady(player1, new DraugrRecruiter());
         Card first = new DraugrRecruiter();
         Card second = new DraugrRecruiter();
-        recruiter.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, recruiter);
         harness.setGraveyard(player1, List.of(first, second));
         addBoastMana();
 
@@ -195,7 +196,7 @@ class DraugrRecruiterTest extends BaseCardTest {
     void resolvesAfterSourceLeavesBattlefield() {
         Permanent recruiter = addCreatureReady(player1, new DraugrRecruiter());
         Card creature = new DraugrRecruiter();
-        recruiter.setAttackedThisTurn(true);
+        CombatHistoryFixtures.creatureAttacked(gd, recruiter);
         harness.setGraveyard(player1, List.of(creature));
         addBoastMana();
 
