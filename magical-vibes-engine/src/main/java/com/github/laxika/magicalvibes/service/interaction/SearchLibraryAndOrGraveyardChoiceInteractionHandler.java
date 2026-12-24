@@ -221,7 +221,9 @@ public class SearchLibraryAndOrGraveyardChoiceInteractionHandler
                     gameData, playerId, chosen,
                     fromLibrary ? Zone.LIBRARY : fromHand ? Zone.HAND : Zone.GRAVEYARD,
                     interaction.enterWithCounterType(), interaction.enterWithCounterCount(),
-                    interaction.attachToPermanentId());
+                    // A card with all card names found in place of the Aura enters attached to nothing.
+                    chosen.isAura() || chosen.getSubtypes().contains(CardSubtype.EQUIPMENT)
+                            ? interaction.attachToPermanentId() : null);
             if (entered != null && gameData.pendingEffectResolutionEntry != null) {
                 gameData.pendingEffectResolutionEntry.setChosenPermanentId(entered.getId());
             }

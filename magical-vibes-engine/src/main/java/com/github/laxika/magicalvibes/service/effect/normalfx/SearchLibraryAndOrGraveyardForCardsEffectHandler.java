@@ -92,7 +92,9 @@ public class SearchLibraryAndOrGraveyardForCardsEffectHandler implements NormalE
 
     private boolean matches(Card card, SearchLibraryAndOrGraveyardForCardsEffect search, Zone zone,
                             GameData gameData, UUID playerId) {
-        return predicateEvaluationService.matchesCardPredicate(card, search.filter(), null, gameData, playerId)
+        // A card with all card names can be found in a library in place of any card searched for (MB2 504 ruling).
+        return (zone == Zone.LIBRARY && card.hasAllCardNames()
+                || predicateEvaluationService.matchesCardPredicate(card, search.filter(), null, gameData, playerId))
                 && (search.destination() != LibrarySearchDestination.BATTLEFIELD
                 || !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, zone));
     }

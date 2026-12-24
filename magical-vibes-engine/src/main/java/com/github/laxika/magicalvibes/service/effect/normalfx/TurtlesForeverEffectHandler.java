@@ -53,8 +53,9 @@ public class TurtlesForeverEffectHandler implements NormalEffectHandlerBean {
         CardPredicate filter = new CardAllOfPredicate(List.of(
                 new CardSupertypePredicate(CardSupertype.LEGENDARY),
                 new CardTypePredicate(CardType.CREATURE)));
+        // A card with all card names can be found in a library in place of any card searched for (MB2 504 ruling).
         List<Card> libraryCandidates = searchableLibrary.stream()
-                .filter(card -> predicateEvaluationService.matchesCardPredicate(
+                .filter(card -> card.hasAllCardNames() || predicateEvaluationService.matchesCardPredicate(
                         card, filter, null, gameData, controllerId))
                 .toList();
         List<Card> outsideGameCandidates = com.github.laxika.magicalvibes.service.OutsideGameCards.view(gameData, controllerId).stream()

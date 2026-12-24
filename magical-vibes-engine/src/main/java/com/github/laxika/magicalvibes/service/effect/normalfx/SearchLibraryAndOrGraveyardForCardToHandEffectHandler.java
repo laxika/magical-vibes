@@ -74,8 +74,9 @@ public class SearchLibraryAndOrGraveyardForCardToHandEffectHandler implements No
         List<Card> deck = gameData.playerDecks.get(playerId);
         if (librarySearchAllowed && deck != null) {
             int topLimit = librarySearchSupport.opponentSearchTopCardsLimit(gameData, playerId);
+            // A card with all card names can be found in a library in place of any card searched for (MB2 504 ruling).
             for (Card card : deck.stream().limit(Math.min(topLimit, deck.size())).toList()) {
-                if (matches(gameData, card, filter, playerId)) {
+                if (card.hasAllCardNames() || matches(gameData, card, filter, playerId)) {
                     pool.putIfAbsent(card.getId(), card);
                     libraryCardIds.add(card.getId());
                 }

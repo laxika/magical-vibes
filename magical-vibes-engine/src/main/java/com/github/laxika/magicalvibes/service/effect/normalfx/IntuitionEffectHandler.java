@@ -81,8 +81,9 @@ public class IntuitionEffectHandler implements NormalEffectHandlerBean {
                 AmountContext.forStackEntry(entry, null));
         List<Card> candidates = new ArrayList<>();
         if (begun != null) {
+            // A card with all card names can be found in a library in place of any card searched for (MB2 504 ruling).
             begun.searchableCards(gameData).stream()
-                    .filter(card -> matches(gameData, card, filter, controllerId))
+                    .filter(card -> card.hasAllCardNames() || matches(gameData, card, filter, controllerId))
                     .forEach(candidates::add);
         }
         List<Card> graveyardCandidates = !search.alsoGraveyard() ? List.of()

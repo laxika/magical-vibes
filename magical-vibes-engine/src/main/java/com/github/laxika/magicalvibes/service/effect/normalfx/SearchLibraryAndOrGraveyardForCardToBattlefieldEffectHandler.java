@@ -107,9 +107,10 @@ public class SearchLibraryAndOrGraveyardForCardToBattlefieldEffectHandler implem
         List<Card> deck = gameData.playerDecks.get(controllerId);
         if (librarySearchAllowed && deck != null) {
             int topLimit = librarySearchSupport.opponentSearchTopCardsLimit(gameData, controllerId);
+            // A card with all card names can be found in a library in place of any card searched for (MB2 504 ruling).
             libraryMatches = deck.stream()
                     .limit(Math.min(topLimit, deck.size()))
-                    .filter(card -> matches(card, effect, sourceCardId, gameData, controllerId, xValue,
+                    .filter(card -> card.hasAllCardNames() || matches(card, effect, sourceCardId, gameData, controllerId, xValue,
                             boundValue, manaValueBound, host))
                     .toList();
         }
