@@ -66,6 +66,21 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
+        if (context instanceof ChoiceContext.LibraryEndChoice end) {
+            // The AI keeps its own cards near the top and buries another player's.
+            String chosen = end.ownerId().equals(aiPlayerId) ? end.firstOption() : ChoiceContext.LibraryEndChoice.BOTTOM;
+            log.info("AI: Putting {} on the \"{}\" of a library in game {}", end.cardName(), chosen, gameId);
+            answerWith(ctx, interaction, chosen);
+            return;
+        }
+
+        if (context instanceof ChoiceContext.HandCardsLibraryEndChoice) {
+            // Cards the AI gives up from its hand are the ones it wants least.
+            log.info("AI: Putting the chosen cards on the bottom of the library in game {}", gameId);
+            answerWith(ctx, interaction, ChoiceContext.LibraryEndChoice.BOTTOM);
+            return;
+        }
+
         if (context instanceof ChoiceContext.CastTargetGroupChoice) {
             // Any group will do: each offered one leaves the spell's later targets a group of their own.
             answerWith(ctx, interaction, interaction.keys().getFirst());
@@ -116,10 +131,12 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         }
 
         if (context instanceof ChoiceContext.ChooseModeChoice
-                || context instanceof ChoiceContext.StackedModalTriggerModeChoice) {
-            // Modal abilities take the first option.
+                || context instanceof ChoiceContext.StackedModalTriggerModeChoice
+                || context instanceof ChoiceContext.IgnoredPlanarDieRollChoice
+                || context instanceof ChoiceContext.EnteringBackFaceChoice) {
+            // Modal abilities, an ignored planar die roll and a back face take the first option.
             String chosenMode = interaction.keys().getFirst();
-            log.info("AI: Choosing modal option \"{}\" in game {}", chosenMode, gameId);
+            log.info("AI: Choosing the first option \"{}\" in game {}", chosenMode, gameId);
             answerWith(ctx, interaction, chosenMode);
             return;
         }

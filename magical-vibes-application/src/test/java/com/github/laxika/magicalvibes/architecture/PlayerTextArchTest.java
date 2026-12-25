@@ -49,8 +49,6 @@ class PlayerTextArchTest {
             + "face-down one reads as its public label to everybody";
     private static final String TO_CONTROLLER = "the resolving ability's source, named only in a prompt to that "
             + "ability's controller, who may look at it (CR 708.5) with whoever controls them (CR 724.4)";
-    private static final String REVEALED = "a face-down object that has left the battlefield or stack for a library, "
-            + "which its owner reveals to all players as it moves (CR 708.9)";
     private static final String SEARCHED_NAME = "a card name a search matches against: one the card names, a card "
             + "already found, or SubjectResolutionService.names, which gives none for a face-down object (CR 708.2)";
     private static final String NEVER_SHOWN = "never sent to a player: a server log line or a floating effect's label, "
@@ -90,7 +88,6 @@ class PlayerTextArchTest {
             entry("RevealedHandChoice#prompt", FIXED),
             entry("SearchLibraryAndOrGraveyardChoice#cardLabel", FIXED),
             entry("SearchLibraryToTopChoice#cardLabel", FIXED),
-            entry("TargetLibraryDestinationChoice#firstOption", FIXED),
             entry("TargetPlayerHandOrderChoice#prompt", FIXED),
             entry("WordOfCommandCardChoice#prompt", FIXED),
             entry("SagaChapterTarget#chapterName", FIXED),
@@ -107,7 +104,6 @@ class PlayerTextArchTest {
             entry("ExiledPermanentPutOntoBattlefieldChoice#cardName", UNHIDDEN_CARD),
             entry("MultiZoneExileChoice#cardName", UNHIDDEN_CARD),
             entry("RippleFreeCastGroup#cardName", UNHIDDEN_CARD),
-            entry("WerewhatBackFaceChoice#options", UNHIDDEN_CARD),
             entry("ToHandPick#cardName", SEARCHED_NAME),
             entry("LibrarySearchParams#filterCardName", SEARCHED_NAME),
             entry("LibrarySearchParams#excludedCardNames", SEARCHED_NAME),
@@ -136,8 +132,6 @@ class PlayerTextArchTest {
             entry("RevealedMatchingHandCardChoice#prompt", TO_CONTROLLER),
             entry("SpellbookDraftToExileChoice#sourceCardName", TO_CONTROLLER),
             entry("SuspendedCardTimeCounterChoice#sourceCardName", TO_CONTROLLER),
-            entry("CounteredSpellLibraryDestinationChoice#cardName", REVEALED),
-            entry("TargetLibraryDestinationChoice#cardName", REVEALED),
             entry("ChooseOpponentThenSearchLandDifference#sourceCardName", "the source of a leaves-the-battlefield "
                     + "trigger, which its owner revealed as it left if it was face down (CR 708.9)"),
             entry("BalduvianWarlordChoosesAttacker#sourceCardName", NEVER_SHOWN),

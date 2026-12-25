@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.h.HillGiantHerdgorger;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -65,9 +66,9 @@ class PowerOfPersuasionTest extends BaseCardTest {
 
         castPowerOfPersuasion(target);
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.TargetLibraryDestinationChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.TargetLibraryDestinationChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)
                 .playerId()).isEqualTo(player2.getId());
 
         harness.handleListChoice(player2, "Bottom");
@@ -130,7 +131,7 @@ class PowerOfPersuasionTest extends BaseCardTest {
 
         castPowerOfPersuasion(target);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.TargetLibraryDestinationChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)
                 .playerId()).isEqualTo(player2.getId());
         harness.handleListChoice(player2, "Top");
 

@@ -2810,8 +2810,9 @@ public class LibraryChoiceHandlerService
         gameData.playerDecks.get(controllerId).addFirst(remainingCard);
         // The other card was only looked at, so its name stays out of the public log (the choice's
         // card name is what the destination log line prints).
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.TargetLibraryDestinationChoice(
-                controllerId, remainingCard.getId(), "a card"));
+        interactionHandlerRegistry.begin(gameData, new ChoiceContext.LibraryEndChoice(
+                controllerId, List.of(remainingCard.getId()), "a card", ChoiceContext.LibraryEndChoice.TOP)
+                .askedOf(controllerId));
     }
 
     /**

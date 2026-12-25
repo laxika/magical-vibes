@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -32,8 +33,8 @@ class TrickstersStratagemTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, List.of(opponentCreature.getId(), ownCreature.getId()));
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.TargetLibraryDestinationChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
         harness.handleListChoice(player2, "Second from the top");
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);

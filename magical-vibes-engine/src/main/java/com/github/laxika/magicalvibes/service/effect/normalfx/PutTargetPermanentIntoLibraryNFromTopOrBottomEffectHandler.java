@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -55,16 +56,9 @@ public class PutTargetPermanentIntoLibraryNFromTopOrBottomEffectHandler
             return;
         }
 
-        interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.TargetLibraryDestinationChoice(
-                        ownerId,
-                        target.getCard().getId(),
-                        target.getCard().getName(),
-                        positionLabel(e.position()),
-                        target.cardsLeavingBattlefield().stream()
-                                .map(com.github.laxika.magicalvibes.model.Card::getId)
-                                .filter(id -> !id.equals(target.getCard().getId()))
-                                .toList()));
+        interactionHandlerRegistry.begin(gameData, new ChoiceContext.LibraryEndChoice(
+                ownerId, target.cardsLeavingBattlefield().stream().map(Card::getId).toList(),
+                target.getCard().getName(), positionLabel(e.position())).askedOf(ownerId));
         log.info("Game {} - awaiting {} to choose the library destination for {}",
                 gameData.id, gameData.playerIdToName.get(ownerId), target.getCard().getName());
     }

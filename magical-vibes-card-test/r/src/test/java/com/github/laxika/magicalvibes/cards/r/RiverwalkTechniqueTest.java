@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.FireRimForm;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.SibsigAppraiser;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -34,8 +35,8 @@ class RiverwalkTechniqueTest extends BaseCardTest {
             harness.setLibrary(player2, List.of(libraryCard));
 
             castMode(0, target.getId());
-            assertThat(gd.interaction.activeInteraction())
-                    .isInstanceOf(PendingInteraction.TargetLibraryDestinationChoice.class);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                    .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
 
             harness.handleListChoice(player2, "Top");
 
@@ -70,7 +71,7 @@ class RiverwalkTechniqueTest extends BaseCardTest {
 
             castMode(0, target.getId());
 
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.TargetLibraryDestinationChoice.class)
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)
                     .playerId()).isEqualTo(player2.getId());
             assertThatThrownBy(() -> harness.handleListChoice(player1, "Bottom"))
                     .isInstanceOf(IllegalStateException.class);

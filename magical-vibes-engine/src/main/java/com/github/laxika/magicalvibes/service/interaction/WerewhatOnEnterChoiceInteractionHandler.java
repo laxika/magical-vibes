@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
@@ -73,9 +76,13 @@ public class WerewhatOnEnterChoiceInteractionHandler
         if (!chosenIds.isEmpty()) {
             Card offered = support.findOfferedCard(gameData, interaction, chosenIds.getFirst());
             if (offered != null && offered.getBackFaceCard() != null) {
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.WerewhatBackFaceChoice(
-                        interaction.playerId(), interaction, offered.getId(),
-                        List.of(offered.getName(), offered.getBackFaceCard().getName())));
+                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
+                        interaction.playerId(), null, null,
+                        new ChoiceContext.EnteringBackFaceChoice(interaction, offered.getId()),
+                        List.of(new ChoiceOption("0", GameText.plain(offered.getName())),
+                                new ChoiceOption("1", GameText.plain(offered.getBackFaceCard().getName()))),
+                        GameText.plain("Choose which face becomes " + interaction.card().getName()
+                                + "'s back face.")));
                 return;
             }
             WerewhatSupport.ChoiceResult result = support.applyChoice(gameData, interaction,

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -37,8 +38,8 @@ class IceMagicTest extends BaseCardTest {
 
         cast(1, target.getId(), 4);
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.TargetLibraryDestinationChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
         harness.handleListChoice(player2, "Top");
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(target.getCard(), libraryCard);

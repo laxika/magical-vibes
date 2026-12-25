@@ -24,12 +24,9 @@ public final class AiInteractionStrategies {
         register(new VerdantMasterySearchChoiceAiStrategy());
         register(new VerdantMasteryLandChoiceAiStrategy());
         register(new PutCardsFromHandOnLibraryCardChoiceAiStrategy());
-        register(new PutCardsFromHandOnLibraryDestinationChoiceAiStrategy());
-        register(new CounteredSpellLibraryDestinationChoiceAiStrategy());
         register(new LibraryReorderAiStrategy());
         register(new TargetPlayerHandOrderChoiceAiStrategy());
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.PlanarCardChoice.class, 1));
-        register(new PlanarDieChoiceAiStrategy());
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.SpellbookDraftChoice.class, 1));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.SpellbookDraftToExileChoice.class, 1));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.ApplejackToyChoice.class, 1));
@@ -61,7 +58,6 @@ public final class AiInteractionStrategies {
         register(new HostileNegotiationsFaceUpChoiceAiStrategy());
         register(new HostileNegotiationsOpponentPileChoiceAiStrategy());
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.WerewhatOnEnterChoice.class, 0));
-        register(new WerewhatBackFaceChoiceAiStrategy());
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.SuspendedCardTimeCounterChoice.class, 1));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.ArtifactPermanentOrGraveyardCardChoice.class, 1));
         register(new OfferedCardIndexChoiceAiStrategy<>(PendingInteraction.PerpetualStaticEffectCardChoice.class));
@@ -107,7 +103,6 @@ public final class AiInteractionStrategies {
         register(new ExiledPermanentPutOntoBattlefieldChoiceAiStrategy());
         register(new LimDulsVaultRepeatChoiceAiStrategy());
         register(new LimDulsVaultOrderChoiceAiStrategy());
-        register(new TargetLibraryDestinationChoiceAiStrategy());
         register(new CombatDamageAssignmentAiStrategy());
         register(new PutCardFromHandOrGraveyardChoiceAiStrategy());
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class, 1));

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeForSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.planar.PlanarDieResult;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import lombok.Builder;
@@ -18,6 +19,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 public sealed interface ChoiceContext {
 
@@ -1999,4 +2001,73 @@ public sealed interface ChoiceContext {
     record ToymakersTrapChoice(UUID controllerId, UUID sourcePermanentId, Card sourceCard,
                                UUID opponentId, int chosenNumber, boolean guess)
             implements ChoiceContext {}
+
+    /**
+     * Whether cards an effect has just put into {@code ownerId}'s library stay at {@code firstOption} ("Top", "Second
+     * from the top") or go to its bottom, asked as one choice for all of them (Hinder, a melded permanent).
+     *
+     * @param cardName the card or permanent as the prompt and the log name it, a face-down one by its real name as it is
+     *                 revealed when it leaves for the library (CR 708.9)
+     */
+    record LibraryEndChoice(UUID ownerId, List<UUID> cardIds, String cardName, String firstOption)
+            implements ChoiceContext {
+
+        public static final String TOP = "Top";
+        public static final String BOTTOM = "Bottom";
+
+        public LibraryEndChoice {
+            cardIds = List.copyOf(cardIds);
+        }
+
+        /** This choice as a prompt for {@code playerId}. */
+        public PendingInteraction.ColorChoice askedOf(UUID playerId) {
+            return new PendingInteraction.ColorChoice(playerId, null, null, this, List.of(firstOption, BOTTOM),
+                    "Put " + cardName + " on the " + firstOption.toLowerCase()
+                            + " or bottom of its owner's library?");
+        }
+    }
+
+    /** Whether the cards {@code cardIds} the player chose from their hand go on the top or the bottom of their library. */
+    record HandCardsLibraryEndChoice(List<UUID> cardIds) implements ChoiceContext {
+
+        public HandCardsLibraryEndChoice {
+            cardIds = List.copyOf(cardIds);
+        }
+
+        /** This choice as a prompt for {@code playerId}. */
+        public PendingInteraction.ColorChoice askedOf(UUID playerId) {
+            return new PendingInteraction.ColorChoice(playerId, null, null, this,
+                    List.of(LibraryEndChoice.TOP, LibraryEndChoice.BOTTOM),
+                    "Put the chosen cards on the top or bottom of your library?");
+        }
+    }
+
+    /** Which of the {@code rolls} of one planar die roll to ignore; {@code ignoredRollsRemaining} counts this one. */
+    record IgnoredPlanarDieRollChoice(List<PlanarDieResult> rolls, int ignoredRollsRemaining)
+            implements ChoiceContext {
+
+        public IgnoredPlanarDieRollChoice {
+            rolls = List.copyOf(rolls);
+            if (rolls.size() < 2 || ignoredRollsRemaining < 1 || ignoredRollsRemaining >= rolls.size()) {
+                throw new IllegalArgumentException("A planar die choice must retain one roll");
+            }
+        }
+
+        /** This choice as a prompt for {@code playerId}: the rolls in order, numbered as two can be the same. */
+        public PendingInteraction.ColorChoice askedOf(UUID playerId) {
+            return new PendingInteraction.ColorChoice(playerId, null, null, this,
+                    IntStream.range(0, rolls.size())
+                            .mapToObj(index -> (index + 1) + ": " + rolls.get(index).name())
+                            .toList(),
+                    "Choose one planar die roll to ignore.");
+        }
+    }
+
+    /**
+     * Which face of the double-faced card {@code selectedCardId} becomes the back face of the permanent entering under
+     * {@code origin}, the choice this one resumes.
+     */
+    record EnteringBackFaceChoice(PendingInteraction.WerewhatOnEnterChoice origin, UUID selectedCardId)
+            implements ChoiceContext {
+    }
 }

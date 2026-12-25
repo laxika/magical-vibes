@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.SultaiEmissary;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -30,8 +31,8 @@ class WriteIntoBeingTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(manifestedCard.getId()));
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.TargetLibraryDestinationChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
         harness.handleListChoice(player1, "Top");
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

@@ -50,8 +50,8 @@ class SubtletyTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.TargetLibraryDestinationChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
         harness.handleListChoice(player2, "Bottom");
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(topCard, creatureSpell);
@@ -75,8 +75,8 @@ class SubtletyTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.TargetLibraryDestinationChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
         harness.handleListChoice(player2, "Top");
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(planeswalkerSpell, topCard);
@@ -100,8 +100,8 @@ class SubtletyTest extends BaseCardTest {
         harness.handleListChoice(player1, "1: Subtlety - sacrifice this creature");
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.TargetLibraryDestinationChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
         harness.handleListChoice(player2, "Top");
         harness.passBothPriorities();
 
@@ -226,8 +226,8 @@ class SubtletyTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Subtlety");
         harness.assertNotOnBattlefield(player1, "Subtlety");
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.TargetLibraryDestinationChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
         harness.handleListChoice(player2, "Bottom");
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(topCard, creatureSpell);

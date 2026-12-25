@@ -27,7 +27,7 @@ class MisleadingMotesTest extends BaseCardTest {
         castAt(target);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.TargetLibraryDestinationChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)
                 .playerId()).isEqualTo(player2.getId());
         harness.handleListChoice(player2, "Top");
 
@@ -72,7 +72,7 @@ class MisleadingMotesTest extends BaseCardTest {
         castAt(target);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.TargetLibraryDestinationChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)
                 .playerId()).isEqualTo(player2.getId());
         assertThatThrownBy(() -> harness.handleListChoice(player1, "Bottom"))
                 .isInstanceOf(IllegalStateException.class);
@@ -111,7 +111,7 @@ class MisleadingMotesTest extends BaseCardTest {
         castAt(target);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.TargetLibraryDestinationChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)
                 .playerId()).isEqualTo(player1.getId());
         harness.handleListChoice(player1, "Top");
 

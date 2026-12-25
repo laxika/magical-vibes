@@ -2,10 +2,10 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MovedCard;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -189,8 +189,9 @@ public class CounterSpellEffectHandler implements NormalEffectHandlerBean {
         if (countered == null) {
             return;
         }
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.CounteredSpellLibraryDestinationChoice(
-                entry.getControllerId(), ownerId, countered.getId(), countered.getName()));
+        interactionHandlerRegistry.begin(gameData, new ChoiceContext.LibraryEndChoice(
+                ownerId, List.of(countered.getId()), countered.getName(), ChoiceContext.LibraryEndChoice.TOP)
+                .askedOf(entry.getControllerId()));
     }
 
     private static List<UUID> listOfController(StackEntry countered) {

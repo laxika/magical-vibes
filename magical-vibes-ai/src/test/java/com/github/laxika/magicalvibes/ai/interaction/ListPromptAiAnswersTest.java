@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.ai.AiGameActions;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -29,20 +30,20 @@ class ListPromptAiAnswersTest {
     static Stream<Arguments> prompts() {
         return Stream.of(
                 prompt("an opponent's countered card goes on the bottom", "Bottom",
-                        new PendingInteraction.CounteredSpellLibraryDestinationChoice(
-                                AI, OPPONENT, UUID.randomUUID(), "Countered")),
+                        new ChoiceContext.LibraryEndChoice(OPPONENT, List.of(UUID.randomUUID()), "Countered", "Top")
+                                .askedOf(AI)),
                 prompt("its own card stays at the offered position", "Second from the top",
-                        new PendingInteraction.TargetLibraryDestinationChoice(
-                                AI, UUID.randomUUID(), "Target", "Second from the top")),
+                        new ChoiceContext.LibraryEndChoice(AI, List.of(UUID.randomUUID()), "Target",
+                                "Second from the top").askedOf(AI)),
                 prompt("cards from its hand go on the bottom", "Bottom",
-                        new PendingInteraction.PutCardsFromHandOnLibraryDestinationChoice(
-                                AI, List.of(UUID.randomUUID()))),
+                        new ChoiceContext.HandCardsLibraryEndChoice(List.of(UUID.randomUUID())).askedOf(AI)),
                 prompt("the first planar die roll is ignored", "1: BLANK",
-                        new PendingInteraction.PlanarDieChoice(
-                                AI, List.of(PlanarDieResult.BLANK, PlanarDieResult.CHAOS), 1)),
-                prompt("the front face becomes the back face", "Front",
-                        new PendingInteraction.WerewhatBackFaceChoice(
-                                AI, null, UUID.randomUUID(), List.of("Front", "Back"))));
+                        new ChoiceContext.IgnoredPlanarDieRollChoice(
+                                List.of(PlanarDieResult.BLANK, PlanarDieResult.CHAOS), 1).askedOf(AI)),
+                prompt("the front face becomes the back face", "0",
+                        new PendingInteraction.ColorChoice(AI, null, null,
+                                new ChoiceContext.EnteringBackFaceChoice(null, UUID.randomUUID()),
+                                List.of("0", "1"), "Choose a face")));
     }
 
     private static Arguments prompt(String description, String answer, PendingInteraction interaction) {
@@ -63,6 +64,6 @@ class ListPromptAiAnswersTest {
 
         ArgumentCaptor<InteractionAnswer> answer = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(answer.capture());
-        assertThat(answer.getValue()).isEqualTo(new InteractionAnswer.ListChoiceMade(expected));
+        assertThat(answer.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen(expected));
     }
 }

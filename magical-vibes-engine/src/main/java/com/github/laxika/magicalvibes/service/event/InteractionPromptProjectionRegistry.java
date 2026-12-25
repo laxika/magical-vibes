@@ -92,7 +92,6 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.Scry.class, this::projectScry);
         register(PendingInteraction.LookedAtCardsDistribution.class, this::projectLookedAtCardsDistribution);
         register(PendingInteraction.PlanarCardChoice.class, this::projectPlanarCardChoice);
-        register(PendingInteraction.PlanarDieChoice.class, this::projectPlanarDieChoice);
         registerForRecipient(PendingInteraction.SpellbookDraftChoice.class, this::projectSpellbookDraftChoice);
         register(PendingInteraction.SpellbookDraftToExileChoice.class,
                 this::projectSpellbookDraftToExileChoice);
@@ -168,8 +167,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectPutCardFromHandOrGraveyardChoice);
         register(PendingInteraction.WerewhatOnEnterChoice.class,
                 this::projectWerewhatOnEnterChoice);
-        register(PendingInteraction.WerewhatBackFaceChoice.class,
-                this::projectWerewhatBackFaceChoice);
         register(PendingInteraction.ArtifactPermanentOrGraveyardCardChoice.class,
                 this::projectArtifactPermanentOrGraveyardCardChoice);
         register(PendingInteraction.BeholdChoice.class, this::projectBeholdChoice);
@@ -231,12 +228,6 @@ public class InteractionPromptProjectionRegistry {
                 (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class,
                 this::projectPutCardsFromHandOnLibraryCardChoice);
-        register(PendingInteraction.PutCardsFromHandOnLibraryDestinationChoice.class,
-                this::projectPutCardsFromHandOnLibraryDestinationChoice);
-        register(PendingInteraction.TargetLibraryDestinationChoice.class,
-                this::projectTargetLibraryDestinationChoice);
-        register(PendingInteraction.CounteredSpellLibraryDestinationChoice.class,
-                this::projectCounteredSpellLibraryDestinationChoice);
         register(PendingInteraction.LibrarySearchDestinationChoice.class,
                 this::projectLibrarySearchDestinationChoice);
         register(PendingInteraction.SylvanLibraryChoice.class, this::projectSylvanLibraryChoice);
@@ -452,12 +443,6 @@ public class InteractionPromptProjectionRegistry {
                 .toList();
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validPlaneCardIds()), cardViews, 1, interaction.prompt());
-    }
-
-    private InteractionPromptMessage projectPlanarDieChoice(
-            GameData gameData, PendingInteraction.PlanarDieChoice interaction) {
-        return InteractionPromptMessage.listPick(
-                interaction.options(), "Choose one planar die roll to ignore.", false);
     }
 
     private InteractionPromptMessage projectSpellbookDraftChoice(
@@ -1030,12 +1015,6 @@ public class InteractionPromptProjectionRegistry {
                         + " card from your hand or graveyard to put onto the battlefield.");
     }
 
-    private InteractionPromptMessage projectWerewhatBackFaceChoice(
-            GameData gameData, PendingInteraction.WerewhatBackFaceChoice interaction) {
-        return InteractionPromptMessage.listPick(
-                interaction.options(), "Choose which face becomes Werewhat's back face.", false);
-    }
-
     private InteractionPromptMessage projectWerewhatOnEnterChoice(
             GameData gameData, PendingInteraction.WerewhatOnEnterChoice interaction) {
         List<CardView> cardViews = new ArrayList<>();
@@ -1361,37 +1340,6 @@ public class InteractionPromptProjectionRegistry {
                 cardViews(gameData, interaction.cards()),
                 interaction.maxCount(),
                 prompt);
-    }
-
-    private InteractionPromptMessage projectPutCardsFromHandOnLibraryDestinationChoice(
-            GameData gameData,
-            PendingInteraction.PutCardsFromHandOnLibraryDestinationChoice interaction) {
-        return InteractionPromptMessage.listPick(
-                PendingInteraction.PutCardsFromHandOnLibraryDestinationChoice.OPTIONS,
-                "Put the chosen cards on the top or bottom of your library?",
-                false);
-    }
-
-    private InteractionPromptMessage projectCounteredSpellLibraryDestinationChoice(
-            GameData gameData,
-            PendingInteraction.CounteredSpellLibraryDestinationChoice interaction) {
-        return InteractionPromptMessage.listPick(
-                PendingInteraction.CounteredSpellLibraryDestinationChoice.OPTIONS,
-                "Put " + interaction.cardName() + " on the top or bottom of its owner's library?",
-                false);
-    }
-
-    private InteractionPromptMessage projectTargetLibraryDestinationChoice(
-            GameData gameData,
-            PendingInteraction.TargetLibraryDestinationChoice interaction) {
-        return InteractionPromptMessage.listPick(
-                interaction.options(),
-                "Put " + interaction.cardName() + " on the " +
-                        (interaction.firstOption().equalsIgnoreCase("Top")
-                                ? "top"
-                        : interaction.firstOption().toLowerCase()) +
-                        " or bottom of its owner's library?",
-                false);
     }
 
     private InteractionPromptMessage projectLibrarySearchDestinationChoice(

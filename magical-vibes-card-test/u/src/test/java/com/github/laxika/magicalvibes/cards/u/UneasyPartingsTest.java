@@ -119,7 +119,7 @@ class UneasyPartingsTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.TargetLibraryDestinationChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(oldTop);
         harness.assertInGraveyard(player2, "Guardian of the Halls");
         harness.assertInGraveyard(player1, "Uneasy Partings");
@@ -143,6 +143,7 @@ class UneasyPartingsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An attacking token costs the full amount and ceases to exist, with no library end to choose (CR 111.7)")
     void attackingTokenCanBeTargetedAtFullCostAndLeavesBattlefield() {
         GuardianOfTheHalls tokenCard = new GuardianOfTheHalls();
         tokenCard.setToken(true);
@@ -154,9 +155,8 @@ class UneasyPartingsTest extends BaseCardTest {
         cast(target, 3);
 
         harness.passBothPriorities();
-        assertOwnerChoice(player2);
-        harness.handleListChoice(player2, "Bottom");
 
+        assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertNotOnBattlefield(player2, "Guardian of the Halls");
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(oldTop);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -201,8 +201,8 @@ class UneasyPartingsTest extends BaseCardTest {
     }
 
     private void assertOwnerChoice(com.github.laxika.magicalvibes.model.Player owner) {
-        PendingInteraction.TargetLibraryDestinationChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.TargetLibraryDestinationChoice.class);
+        PendingInteraction.ColorChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.playerId()).isEqualTo(owner.getId());
         assertThat(choice.options()).containsExactly("Top", "Bottom");
     }

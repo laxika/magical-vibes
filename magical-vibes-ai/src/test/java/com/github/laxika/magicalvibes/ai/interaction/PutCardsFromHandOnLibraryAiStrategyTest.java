@@ -146,41 +146,4 @@ class PutCardsFromHandOnLibraryAiStrategyTest {
             assertThat(((InteractionAnswer.CardsChosen) captor.getValue()).cardIds()).isEmpty();
         }
     }
-
-    @Nested
-    @DisplayName("PutCardsFromHandOnLibraryDestinationChoiceAiStrategy")
-    class DestinationChoice {
-
-        private final PutCardsFromHandOnLibraryDestinationChoiceAiStrategy strategy =
-                new PutCardsFromHandOnLibraryDestinationChoiceAiStrategy();
-
-        @Test
-        @DisplayName("Registered in AiInteractionStrategies")
-        void registeredInStrategies() {
-            var interaction = new PendingInteraction.PutCardsFromHandOnLibraryDestinationChoice(
-                    aiPlayerId, List.of(UUID.randomUUID()));
-            assertThat(AiInteractionStrategies.forInteraction(interaction))
-                    .isInstanceOf(PutCardsFromHandOnLibraryDestinationChoiceAiStrategy.class);
-        }
-
-        @Test
-        @DisplayName("Wrong deciding player: does not answer")
-        void ignoresWrongPlayer() throws Exception {
-            strategy.answer(new PendingInteraction.PutCardsFromHandOnLibraryDestinationChoice(
-                    opponentId, List.of(UUID.randomUUID())), context());
-
-            verify(gameActions, never()).answerInteraction(any());
-        }
-
-        @Test
-        @DisplayName("Chooses the bottom of the library")
-        void choosesBottom() throws Exception {
-            strategy.answer(new PendingInteraction.PutCardsFromHandOnLibraryDestinationChoice(
-                    aiPlayerId, List.of(UUID.randomUUID())), context());
-
-            ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
-            verify(gameActions).answerInteraction(captor.capture());
-            assertThat(((InteractionAnswer.ListChoiceMade) captor.getValue()).choice()).isEqualTo("Bottom");
-        }
-    }
 }

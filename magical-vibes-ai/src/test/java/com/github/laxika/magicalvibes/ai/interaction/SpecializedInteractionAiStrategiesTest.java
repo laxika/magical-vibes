@@ -580,17 +580,6 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
-    void targetLibraryDestinationKeepsTheOfferedPosition() throws Exception {
-        new TargetLibraryDestinationChoiceAiStrategy().answer(
-                new PendingInteraction.TargetLibraryDestinationChoice(
-                        aiPlayerId, UUID.randomUUID(), "Target", "Second from top"),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.ListChoiceMade("Second from top"));
-    }
-
-    @Test
     void handOrGraveyardChoiceChoosesTheHighestManaValueCard() throws Exception {
         Card handCard = card("Hand card", "{2}");
         Card graveyardCard = card("Graveyard card", "{5}");
@@ -619,7 +608,6 @@ class SpecializedInteractionAiStrategiesTest {
                 PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice.class,
                 PendingInteraction.ExiledCardMayPlayChoice.class,
                 PendingInteraction.LifeBidChoice.class,
-                PendingInteraction.TargetLibraryDestinationChoice.class,
                 PendingInteraction.PutCardFromHandOrGraveyardChoice.class);
     }
 

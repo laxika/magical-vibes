@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.HandToLibraryPlacement;
@@ -19,7 +20,7 @@ import org.springframework.stereotype.Component;
 /**
  * Prompts the player to choose the hand cards they will put on top/bottom of their library
  * (Dream Cache's "put two cards from your hand"). On answer, begins the follow-up
- * {@link PendingInteraction.PutCardsFromHandOnLibraryDestinationChoice} for the top/bottom pick.
+ * {@link ChoiceContext.HandCardsLibraryEndChoice} for the top/bottom pick.
  */
 @Slf4j
 @Component
@@ -80,7 +81,7 @@ public class PutCardsFromHandOnLibraryCardChoiceInteractionHandler
 
         if (interaction.placement() == HandToLibraryPlacement.PLAYER_CHOICE) {
             interactionHandlerRegistry.begin(gameData,
-                    new PendingInteraction.PutCardsFromHandOnLibraryDestinationChoice(player.getId(), validated));
+                    new ChoiceContext.HandCardsLibraryEndChoice(validated).askedOf(player.getId()));
             return;
         }
 

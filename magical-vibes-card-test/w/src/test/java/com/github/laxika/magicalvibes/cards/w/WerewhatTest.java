@@ -11,7 +11,10 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -142,17 +145,28 @@ class WerewhatTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTransformed()).isFalse();
     }
 
-    @Test
-    void exilingADoubleFacedCreatureOffersAChoiceOfFace() {
+    @ParameterizedTest
+    @ValueSource(strings = {"Delver of Secrets", "Insectile Aberration"})
+    @DisplayName("Either face of an exiled double-faced card can become the back face, and exiling it from hand still draws")
+    void eitherFaceOfADoubleFacedCardBecomesTheBackFace(String face) {
         DelverOfSecrets delver = new DelverOfSecrets();
-        harness.setGraveyard(player1, List.of(delver));
-        harness.castFromHand(player1, new Werewhat(), "{3}{G}");
+        HillGiant drawn = new HillGiant();
+        harness.setHand(player1, List.of(new Werewhat(), delver));
+        harness.setLibrary(player1, List.of(drawn));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+        harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(delver.getId()));
 
-        assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        assertThat(gd.interaction.activeInteraction())
-                .isNotInstanceOf(PendingInteraction.WerewhatOnEnterChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Delver of Secrets", "Insectile Aberration");
+        harness.handleListChoice(player1, face);
+
+        Permanent werewhat = gd.playerBattlefields.get(player1.getId()).getFirst();
+        assertThat(werewhat.getOriginalCard().getBackFaceCard().getName()).isEqualTo(face);
+        assertThat(gd.findExiledCard(delver.getId())).isNotNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Test

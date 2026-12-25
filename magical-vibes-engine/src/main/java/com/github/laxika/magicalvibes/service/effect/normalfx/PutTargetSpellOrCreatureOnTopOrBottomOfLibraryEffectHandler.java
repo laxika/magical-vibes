@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -98,10 +98,9 @@ public class PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffectHandler
         }
         Card first = inLibrary.getFirst();
         UUID ownerId = findLibraryOwner(gameData, first);
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.TargetLibraryDestinationChoice(
-                ownerId, first.getId(), permanent.getCard().getName(),
-                PendingInteraction.TargetLibraryDestinationChoice.OPTIONS.getFirst(),
-                inLibrary.stream().skip(1).map(Card::getId).toList()));
+        interactionHandlerRegistry.begin(gameData, new ChoiceContext.LibraryEndChoice(
+                ownerId, inLibrary.stream().map(Card::getId).toList(), permanent.getCard().getName(),
+                ChoiceContext.LibraryEndChoice.TOP).askedOf(ownerId));
         log.info("Game {} - awaiting {} to choose the library destination for {}", gameData.id,
                 gameData.playerIdToName.get(ownerId), permanent.getCard().getName());
         return true;
@@ -120,8 +119,9 @@ public class PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffectHandler
         if (library == null || library.stream().noneMatch(c -> c.getId().equals(card.getId()))) {
             return false;
         }
-        interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.TargetLibraryDestinationChoice(ownerId, card.getId(), card.getName()));
+        interactionHandlerRegistry.begin(gameData, new ChoiceContext.LibraryEndChoice(
+                ownerId, List.of(card.getId()), card.getName(), ChoiceContext.LibraryEndChoice.TOP)
+                .askedOf(ownerId));
         log.info("Game {} - awaiting {} to choose the library destination for {}", gameData.id,
                 gameData.playerIdToName.get(ownerId), card.getName());
         return true;

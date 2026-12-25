@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileArtifactThenSeekArtifact
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.planar.PlanarDieResult;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.Set;
@@ -41,7 +40,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.TurnFaceUpXValueChoice,
         PendingInteraction.Scry,
         PendingInteraction.LookedAtCardsDistribution,
-        PendingInteraction.PlanarCardChoice, PendingInteraction.PlanarDieChoice,
+        PendingInteraction.PlanarCardChoice,
         PendingInteraction.SpellbookDraftChoice,
         PendingInteraction.SpellbookDraftToExileChoice,
         PendingInteraction.RevealedMatchingHandCardChoice,
@@ -69,7 +68,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.HostileNegotiationsOpponentPileChoice,
         PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice,
         PendingInteraction.PutCardFromHandOrGraveyardChoice,
-        PendingInteraction.WerewhatOnEnterChoice, PendingInteraction.WerewhatBackFaceChoice,
+        PendingInteraction.WerewhatOnEnterChoice,
         PendingInteraction.EachPlayerMayPutCardFromHandChoice,
         PendingInteraction.RevealAnyNumberOfCardsFromHandChoice,
         PendingInteraction.DoomsdayChoice,
@@ -106,9 +105,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.MasterOfPredicamentsCardChoice,
         PendingInteraction.RippleFreeCastGroup,
         PendingInteraction.PutCardsFromHandOnLibraryCardChoice,
-        PendingInteraction.PutCardsFromHandOnLibraryDestinationChoice,
-        PendingInteraction.TargetLibraryDestinationChoice,
-        PendingInteraction.CounteredSpellLibraryDestinationChoice,
         PendingInteraction.LibrarySearchDestinationChoice,
         PendingInteraction.SylvanLibraryChoice,
         PendingInteraction.DiscardChoice, PendingInteraction.ExileFromHandChoice,
@@ -558,35 +554,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validPlaneCardIds, 1, 1);
-        }
-    }
-
-    /** Choose one of the rolled planar die results to ignore. */
-    record PlanarDieChoice(UUID playerId, java.util.List<PlanarDieResult> rolls,
-                           int ignoredRollsRemaining) implements PendingInteraction {
-
-        public PlanarDieChoice {
-            rolls = java.util.List.copyOf(rolls);
-            if (rolls.size() < 2 || ignoredRollsRemaining < 1
-                    || ignoredRollsRemaining >= rolls.size()) {
-                throw new IllegalArgumentException("A planar die choice must retain one roll");
-            }
-        }
-
-        public java.util.List<String> options() {
-            return java.util.stream.IntStream.range(0, rolls.size())
-                    .mapToObj(index -> (index + 1) + ": " + rolls.get(index).name())
-                    .toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.ListPick(options());
         }
     }
 
@@ -3532,7 +3499,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * Choose between {@code minCount} and {@code maxCount} cards from your own hand to put back on
      * your library. {@code validCardIds}/{@code cards} are the current hand snapshot; with
      * {@link HandToLibraryPlacement#PLAYER_CHOICE} the top/bottom destination is picked in the
-     * follow-up {@link PutCardsFromHandOnLibraryDestinationChoice} (Dream Cache), while
+     * follow-up {@link ChoiceContext.HandCardsLibraryEndChoice} (Dream Cache), while
      * {@code TOP} (Brainstorm) and {@code BOTTOM} (Amass the Components) place the chosen cards
      * immediately. The {@link #putRequiredCardOnLibrary} factory models a mandatory single-card
      * choice.
@@ -3587,89 +3554,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds, minCount, maxCount);
-        }
-    }
-
-    /**
-     * Choose whether the previously-chosen hand cards go on top or the bottom of your library
-     * (Dream Cache follow-up to {@link PutCardsFromHandOnLibraryCardChoice}). All chosen cards
-     * go to the same destination.
-     */
-    record PutCardsFromHandOnLibraryDestinationChoice(UUID playerId, java.util.List<UUID> chosenCardIds)
-            implements PendingInteraction {
-
-        /** The exact option strings the handler's prompt offers and its answer parser matches. */
-        public static final java.util.List<String> OPTIONS = java.util.List.of("Top", "Bottom");
-
-        public PutCardsFromHandOnLibraryDestinationChoice {
-            chosenCardIds = java.util.List.copyOf(chosenCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.ListPick(OPTIONS);
-        }
-    }
-
-    /**
-     * Choose whether a spell countered by {@code CounteredSpellDestination#LIBRARY_TOP_OR_BOTTOM}
-     * goes on the top or the bottom of its owner's library (Hinder). The card is already on top of
-     * {@code ownerId}'s library when this is asked; picking "Bottom" moves it to the other end.
-     * {@code playerId} is the counter's controller, who makes the choice.
-     */
-    record CounteredSpellLibraryDestinationChoice(UUID playerId, UUID ownerId, UUID cardId, String cardName)
-            implements PendingInteraction {
-
-        /** The exact option strings the handler's prompt offers and its answer parser matches. */
-        public static final java.util.List<String> OPTIONS = java.util.List.of("Top", "Bottom");
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.ListPick(OPTIONS);
-        }
-    }
-
-    /**
-     * Choose whether a targeted spell or creature stays on top of its owner's library or moves to
-     * the bottom. The deciding player is the target card's owner.
-     */
-    record TargetLibraryDestinationChoice(UUID playerId, UUID cardId, String cardName,
-                                          String firstOption, java.util.List<UUID> otherCardIds)
-            implements PendingInteraction {
-
-        /** The exact option strings the handler's prompt offers and its answer parser matches. */
-        public static final java.util.List<String> OPTIONS = java.util.List.of("Top", "Bottom");
-
-        public TargetLibraryDestinationChoice(UUID playerId, UUID cardId, String cardName) {
-            this(playerId, cardId, cardName, OPTIONS.getFirst(), java.util.List.of());
-        }
-
-        public TargetLibraryDestinationChoice(UUID playerId, UUID cardId, String cardName, String firstOption) {
-            this(playerId, cardId, cardName, firstOption, java.util.List.of());
-        }
-
-        public java.util.List<String> options() {
-            return java.util.List.of(firstOption, OPTIONS.getLast());
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.ListPick(options());
         }
     }
 
@@ -4981,27 +4865,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds, 0, 1);
-        }
-    }
-
-    /**
-     * The exiled card is already a double-faced card, so the controller chooses which of its two faces
-     * serves as the back face of the entering Werewhat. {@code origin} is the choice this one resumes.
-     */
-    record WerewhatBackFaceChoice(UUID playerId, WerewhatOnEnterChoice origin, UUID selectedCardId,
-                                  java.util.List<String> options) implements PendingInteraction {
-        public WerewhatBackFaceChoice {
-            options = java.util.List.copyOf(options);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.ListPick(options);
         }
     }
 

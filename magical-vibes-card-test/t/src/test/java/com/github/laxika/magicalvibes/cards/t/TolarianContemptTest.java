@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -56,8 +57,8 @@ class TolarianContemptTest extends BaseCardTest {
 
         harness.handleMultiplePermanentsChosen(player1, List.of(markedCreature.getId()));
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.TargetLibraryDestinationChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
 
         harness.handleListChoice(player2, "Bottom");
 
@@ -99,8 +100,8 @@ class TolarianContemptTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.END_STEP, () -> {
             harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
             harness.passBothPriorities();
-            assertThat(gd.interaction.activeInteraction())
-                    .isInstanceOf(PendingInteraction.TargetLibraryDestinationChoice.class);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                    .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
             harness.handleListChoice(player2, "Top");
         });
 
@@ -123,7 +124,7 @@ class TolarianContemptTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.END_STEP, () -> {
             harness.handleMultiplePermanentsChosen(player1, List.of(marked.getId()));
             harness.passBothPriorities();
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.TargetLibraryDestinationChoice.class)
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)
                     .playerId()).isEqualTo(player1.getId());
             harness.handleListChoice(player1, "Top");
         });
@@ -185,8 +186,8 @@ class TolarianContemptTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.END_STEP, () -> {
             harness.handleMultiplePermanentsChosen(player1, List.of(host.getId()));
             harness.passBothPriorities();
-            assertThat(gd.interaction.activeInteraction())
-                    .isInstanceOf(PendingInteraction.TargetLibraryDestinationChoice.class);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                    .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
             harness.handleListChoice(player2, "Bottom");
         });
 

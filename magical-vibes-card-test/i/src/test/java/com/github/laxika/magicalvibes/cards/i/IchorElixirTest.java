@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.p.Panopticon;
 import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -80,7 +81,8 @@ class IchorElixirTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.roll(gd, player1.getId()));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PlanarDieChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                .isInstanceOf(ChoiceContext.IgnoredPlanarDieRollChoice.class);
         assertThat(gd.planechase.rollSequence).isZero();
 
         harness.handleListChoice(player1, "1: BLANK");
@@ -135,7 +137,8 @@ class IchorElixirTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.roll(gd, player1.getId()));
 
-        var choice = (PendingInteraction.PlanarDieChoice) gd.interaction.activeInteraction();
+        var choice = (ChoiceContext.IgnoredPlanarDieRollChoice)
+                gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();
         assertThat(choice.rolls()).containsExactly(PlanarDieResult.CHAOS,
                 PlanarDieResult.PLANESWALKER, PlanarDieResult.BLANK);
         harness.handleListChoice(player1, "1: CHAOS");

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.planar;
 
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.cards.CardSet;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.model.effect.*;
 import com.github.laxika.magicalvibes.model.planar.*;
@@ -183,8 +184,8 @@ public class PlanechaseService {
             rolls.add(die.roll());
         }
         if (rolls.size() > 1) {
-            interactions.begin(game, new PendingInteraction.PlanarDieChoice(
-                    playerId, rolls, rolls.size() - 1));
+            interactions.begin(game, new ChoiceContext.IgnoredPlanarDieRollChoice(
+                    rolls, rolls.size() - 1).askedOf(playerId));
             return;
         }
         completeRoll(game, playerId, rolls.getFirst());
