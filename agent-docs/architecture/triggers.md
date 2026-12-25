@@ -1020,7 +1020,9 @@ card's. Delayed graveyard returns use `CardIdSetPredicate` with entry versions.
   `QueueReflexiveAbilityEffect` has no "event value as X". A random "that player" or "the tapped creature" is set on the
   record through `QueueReflexiveAbilityEffectHandler.resolve(gameData, entry, queueEffect, recordSetup)`, and targets are
   written with `PermanentControlledByTriggeringPlayerPredicate` / `PermanentPowerAtMostTriggeringPermanentPowerPredicate`.
-  `aboutPickedPermanent(effect)` takes the next pick as source, one ability per created token;
+  `aboutPickedPermanent(effect)` takes the next pick as the triggering permanent, one ability per created token. A
+  permanent such an ability is about, also one that acts, is never put in its source slot: the source is the object that
+  made it (CR 113.7), which protection and "hexproof from" judge its targets by (CR 702.16b);
   `whenPickedPermanentEnters(effect)` makes none when that permanent's entering doesn't trigger abilities (Torpor Orb).
 - "If you do" (CR 608.2c: a paid cost's effects, an accepted question's payload, the after-cast effect, a library
   selection's attachment) resolves inline (`EffectResolutionService.resolveNestedInParkedResolution`); only a

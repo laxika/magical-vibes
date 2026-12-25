@@ -32,7 +32,6 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
-import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerAtRandomEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.cards.a.Archnemesis;
@@ -76,6 +75,7 @@ import com.github.laxika.magicalvibes.model.effect.ManifestTopCardEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.VoteEffect;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.TriggeringPermanentPower;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -1738,15 +1738,17 @@ class StepResultsTest extends BaseCardTest {
     class ReflexiveAbout {
 
         @Test
-        @DisplayName("Thorin, Mountain-king: \"that creature deals damage equal to its power\": the named creature is the ability's source")
-        void namedPermanentIsTheSource() {
+        @DisplayName("Thorin, Mountain-king: \"that creature deals damage equal to its power\": the ability is about the named creature, which isn't its source")
+        void namedPermanentIsTheTriggeringPermanent() {
             Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
             int lifeBefore = gd.getLife(player1.getId());
 
             resolve(player1, giant.getId(), null,
-                    QueueReflexiveAbilityEffect.actedBy(new GainLifeEffect(new SourcePower()), Subjects.target()));
+                    QueueReflexiveAbilityEffect.eachAbout(new GainLifeEffect(new TriggeringPermanentPower()),
+                            Subjects.target()));
 
-            assertThat(gd.stack.getLast().getSourcePermanentId()).isEqualTo(giant.getId());
+            assertThat(gd.stack.getLast().getTriggeringPermanentId()).isEqualTo(giant.getId());
+            assertThat(gd.stack.getLast().getSourcePermanentId()).isNotEqualTo(giant.getId());
             harness.passBothPriorities();
             harness.assertLife(player1, lifeBefore + 3);
         }
@@ -1755,7 +1757,7 @@ class StepResultsTest extends BaseCardTest {
         @DisplayName("With no permanent named, the ability is not put on the stack")
         void noNamedPermanentNoAbility() {
             resolve(player1, null, null,
-                    QueueReflexiveAbilityEffect.actedBy(new GainLifeEffect(1), Subjects.thisWay(StepKind.CHOOSE)));
+                    QueueReflexiveAbilityEffect.eachAbout(new GainLifeEffect(1), Subjects.thisWay(StepKind.CHOOSE)));
 
             assertThat(gd.stack).isEmpty();
             harness.assertLife(player1, 20);

@@ -1,22 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BlackKnight;
-import com.github.laxika.magicalvibes.cards.c.CloudsteelKirin;
 import com.github.laxika.magicalvibes.cards.c.CitizensCrowbar;
-import com.github.laxika.magicalvibes.cards.c.ConquerorsFlail;
 import com.github.laxika.magicalvibes.cards.d.DoorkeeperThrull;
 import com.github.laxika.magicalvibes.cards.f.Fireshrieker;
-import com.github.laxika.magicalvibes.cards.f.FishingPole;
-import com.github.laxika.magicalvibes.cards.k.KrovodHaunch;
-import com.github.laxika.magicalvibes.cards.l.LeechGauntlet;
-import com.github.laxika.magicalvibes.cards.l.LionSash;
 import com.github.laxika.magicalvibes.cards.m.MaceOfTheValiant;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
-import com.github.laxika.magicalvibes.cards.m.MaulOfTheSkyclaves;
-import com.github.laxika.magicalvibes.cards.s.ShieldOfTheRealm;
-import com.github.laxika.magicalvibes.cards.s.SigiledSwordOfValeron;
-import com.github.laxika.magicalvibes.cards.t.ThranPowerSuit;
-import com.github.laxika.magicalvibes.cards.t.ThunderLasso;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -24,17 +13,20 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AdaptiveArmorer.class, AmorphousAxe.class, BlackKnight.class, CitizensCrowbar.class, CloudsteelKirin.class,
-        ConquerorsFlail.class, DoorkeeperThrull.class, Fireshrieker.class, FishingPole.class, KrovodHaunch.class,
-        LeechGauntlet.class, LionSash.class, MaceOfTheValiant.class, MarchOfTheMachines.class, MaulOfTheSkyclaves.class,
-        ShieldOfTheRealm.class, SigiledSwordOfValeron.class, ThranPowerSuit.class,
-        ThunderLasso.class})
+@CardUsed({AdaptiveArmorer.class, BlackKnight.class, CitizensCrowbar.class,
+        DoorkeeperThrull.class, Fireshrieker.class, MaceOfTheValiant.class, MarchOfTheMachines.class})
 class AdaptiveArmorerTest extends BaseCardTest {
 
     @Test
@@ -48,14 +40,10 @@ class AdaptiveArmorerTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
-        Card selected = selectEquipment(choice);
 
-        harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
+        Permanent drafted = draft(new Fireshrieker());
         resolveAttachments(target);
 
-        Permanent drafted = gd.playerBattlefields.get(player1.getId()).stream()
-                .filter(permanent -> permanent.getCard().getId().equals(selected.getId()))
-                .findFirst().orElseThrow();
         assertThat(drafted.getAttachedTo()).isEqualTo(target.getId());
     }
 
@@ -67,10 +55,7 @@ class AdaptiveArmorerTest extends BaseCardTest {
 
         castAndResolveArmorer();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
-        Card selected = selectEquipment(choice);
-        harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
+        draft(new Fireshrieker());
 
         PendingInteraction.PermanentChoice targetChoice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -97,15 +82,9 @@ class AdaptiveArmorerTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(source);
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
-        Card selected = selectEquipment(choice);
-        harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
+        Permanent drafted = draft(new Fireshrieker());
         resolveAttachments(target);
 
-        Permanent drafted = gd.playerBattlefields.get(player1.getId()).stream()
-                .filter(permanent -> permanent.getCard().getId().equals(selected.getId()))
-                .findFirst().orElseThrow();
         assertThat(drafted.getAttachedTo()).isEqualTo(target.getId());
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
@@ -115,14 +94,8 @@ class AdaptiveArmorerTest extends BaseCardTest {
     void attachmentUsesTheStack() {
         Permanent target = addCreatureReady(player1, new AdaptiveArmorer());
         castAndResolveArmorer();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
-        Card selected = selectEquipment(choice);
-        harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
+        Permanent drafted = draft(new Fireshrieker());
 
-        Permanent drafted = gd.playerBattlefields.get(player1.getId()).stream()
-                .filter(permanent -> permanent.getCard().getId().equals(selected.getId()))
-                .findFirst().orElseThrow();
         assertThat(drafted.getAttachedTo()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         resolveAttachments(target);
@@ -134,8 +107,8 @@ class AdaptiveArmorerTest extends BaseCardTest {
     void undraftedCardsAreNotExiled() {
         Permanent target = addCreatureReady(player1, new AdaptiveArmorer());
         castAndResolveArmorer();
-        List<Card> offered = gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class).cards();
-        Card selected = offered.stream().filter(card -> !(card instanceof CitizensCrowbar)).findFirst().orElseThrow();
+        Card selected = new Fireshrieker();
+        harness.offerFromSpellbook(selected, new CitizensCrowbar(), new MaceOfTheValiant());
 
         harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
         resolveAttachments(target);
@@ -143,9 +116,12 @@ class AdaptiveArmorerTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
     }
 
-    private Card selectEquipment(PendingInteraction.SpellbookDraftChoice choice) {
-        return choice.cards().stream()
-                .filter(card -> !(card instanceof CitizensCrowbar))
+    /** Drafts {@code equipment}, offered alone, and returns the permanent it is put onto the battlefield as. */
+    private Permanent draft(Card equipment) {
+        harness.offerFromSpellbook(equipment);
+        harness.handleMultipleCardsChosen(player1, List.of(equipment.getId()));
+        return gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().getId().equals(equipment.getId()))
                 .findFirst().orElseThrow();
     }
 
@@ -154,37 +130,40 @@ class AdaptiveArmorerTest extends BaseCardTest {
     void equipmentCannotAttachToItself() {
         harness.addToBattlefield(player1, new MarchOfTheMachines());
         castAndResolveArmorer();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
-        Card selected = selectEquipment(choice);
-        harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
-        Permanent drafted = gd.playerBattlefields.get(player1.getId()).stream()
-                .filter(permanent -> permanent.getCard().getId().equals(selected.getId()))
-                .findFirst().orElseThrow();
+        Permanent drafted = draft(new Fireshrieker());
 
         assertThat(gqs.isCreature(gd, drafted)).isTrue();
         resolveAttachments(drafted);
 
         assertThat(drafted.getAttachedTo()).isNull();
-        assertThat(gameLogContains(selected.getName() + " is now attached to " + selected.getName()))
+        assertThat(gameLogContains("Fireshrieker is now attached to Fireshrieker"))
                 .isFalse();
     }
 
-    @Test
-    @DisplayName("The attachment ability is the white Armorer's, so it can't target a creature with protection from white")
-    void attachmentCannotTargetCreatureWithProtectionFromWhite() {
+    static Stream<Named<Supplier<Card>>> colorlessAndWhiteEquipment() {
+        return Stream.of(Named.of("a colorless Equipment", Fireshrieker::new),
+                Named.of("a white Equipment", MaceOfTheValiant::new));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("colorlessAndWhiteEquipment")
+    @DisplayName("The attachment ability is the white Armorer's, whichever Equipment is drafted: it can't target a creature with protection from white")
+    void attachmentCannotTargetCreatureWithProtectionFromWhite(Supplier<Card> equipment) {
         Permanent legalTarget = addCreatureReady(player1, new AdaptiveArmorer());
         Permanent knight = addCreatureReady(player1, new BlackKnight());
         castAndResolveArmorer();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
-        harness.handleMultipleCardsChosen(player1, List.of(selectEquipment(choice).getId()));
+        Permanent drafted = draft(equipment.get());
 
         PendingInteraction.PermanentChoice targetChoice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(targetChoice.validPermanentIds())
                 .contains(legalTarget.getId())
                 .doesNotContain(knight.getId());
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, knight.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        resolveAttachments(legalTarget);
+        assertThat(drafted.getAttachedTo()).isEqualTo(legalTarget.getId());
     }
 
     @Test
@@ -202,12 +181,8 @@ class AdaptiveArmorerTest extends BaseCardTest {
             resolveAllTriggers();
             harness.assertOnBattlefield(player2, "Doorkeeper Thrull");
 
-            PendingInteraction.SpellbookDraftChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
-            Card selected = selectEquipment(choice);
-            harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
+            draft(new Fireshrieker());
 
-            harness.assertOnBattlefield(player1, selected.getName());
             assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
             assertThat(gd.stack).isEmpty();
         });

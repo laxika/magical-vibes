@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
+import com.github.laxika.magicalvibes.cards.s.SilverKnight;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DainIronfoot.class, GrizzlyBears.class, LeoninScimitar.class, ParallelLives.class})
+@CardUsed({SilverKnight.class, DainIronfoot.class, GrizzlyBears.class, LeoninScimitar.class, ParallelLives.class})
 class DainIronfootTest extends BaseCardTest {
 
     @Test
@@ -191,5 +192,17 @@ class DainIronfootTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, dain)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The attachment ability is the red Dáin's, not the colorless Axe's: it can't target a creature with protection from red")
+    void attachmentCannotTargetCreatureWithProtectionFromRed() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent knight = addCreatureReady(player1, new SilverKnight());
+        harness.enterBattlefieldAndReturn(player1, new DainIronfoot());
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(bears.getId()).doesNotContain(knight.getId());
     }
 }

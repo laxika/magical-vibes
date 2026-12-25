@@ -667,11 +667,12 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - `NoteAmountEffect` (NOTE, `AmountThisWay.noted()`); `QueueReflexiveAbilityEffect` for "when you do" (CR 603.12),
   `.withEventValue(effect, amount)` fixes the reflexive ability's X, `.aboutDeclaredTarget(effect, TargetSpec)` makes the carrying
   ability declare the target and the reflexive one target nothing ("that permanent" is `Subjects.triggering()`: Behemoth of
-  Vault 0), `.actedBy(effect, PermanentSubject)` makes the permanent an earlier step named its source ("that creature deals damage
-  equal to its power", Thorin; CR 608.2h) and `.aboutPlayer(effect, PlayerSubject)` its triggering player ("another target creature
-  that player controls" after `ChoosePlayerAtRandomEffect`, Strax), both found as it is made; `.eachAbout(effect, PermanentSubject)`
+  Vault 0), `.aboutPlayer(effect, PlayerSubject)` makes the player an earlier step named its triggering player ("another target creature
+  that player controls" after `ChoosePlayerAtRandomEffect`, Strax), found as it is made; `.eachAbout(effect, PermanentSubject)`
   makes one ability per permanent the subject names (`thisWay(TAP)`), each one's own step, about its permanent (triggering
   permanent, as it is or last existed) and the player the CHOOSE step chose it for (triggering player): Nihiloor's rulings.
+  A permanent that acts ("that creature deals damage equal to its power", Thorin) is the triggering permanent too, with
+  `DealDamageEffect.byTriggeringPermanent()` (CR 608.2h): the ability's source stays its maker (CR 113.7).
   `.whenEnters(effect, PermanentSubject, eventValue)` is "when that permanent enters" about a permanent an earlier step put onto
   the battlefield (`returnedThisResolution()`): its source stays the resolving entry's (a spell's, CR 603.7d) and it is made only
   when that entry causes abilities to trigger, judged on the permanent as it exists (Torpor Orb, Hushbringer, Doorkeeper Thrull;

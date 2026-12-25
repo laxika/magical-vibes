@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.condition.Enchanted;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsAuraPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAuraAttachedToSourcePredicate;
 
@@ -25,7 +26,7 @@ public class HakimLoreweaver extends Card {
                         .destination(GraveyardChoiceDestination.BATTLEFIELD)
                         .filter(new CardIsAuraPredicate())
                         .targetGraveyard(true)
-                        .attachToSource(true)
+                        .attachTo(Subjects.source())
                         .build()),
                 "{U}{U}: Return target Aura card from your graveyard to the battlefield attached to Hakim, "
                         + "Loreweaver. Activate only during your upkeep and only if Hakim isn't enchanted.",

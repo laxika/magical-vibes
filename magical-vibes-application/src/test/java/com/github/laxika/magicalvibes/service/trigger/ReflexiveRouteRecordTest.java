@@ -299,11 +299,17 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
                     .containsExactly(inHand.getId());
         }
         if (continuation == Continuation.CREATE_TOKEN_ABOUT_THAT_TOKEN) {
-            // "That token" is the permanent the reflexive ability acts for; everything else is the maker's record.
+            // "That token" is the reflexive ability's triggering permanent, with nothing left of the one the maker's
+            // event was about; everything else, the source included, is the maker's record.
             Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
                     .filter(permanent -> permanent.getCard().isToken()).findFirst().orElseThrow();
-            assertThat(entry.getSourcePermanentId()).as("the created token").isEqualTo(token.getId());
-            expected.remove("sourcePermanentSnapshot");
+            assertThat(entry.getTriggeringPermanentId()).as("the created token").isEqualTo(token.getId());
+            assertThat(entry.getTriggeringPermanentSnapshot().getId()).isEqualTo(token.getId());
+            assertThat(entry.getTriggeringPermanentPowerAtTrigger()).isNull();
+            assertThat(entry.getTriggeringPermanentControllerId()).isNull();
+            assertThat(entry.getSourcePermanentId()).as("the object whose ability made it")
+                    .isEqualTo(parent.getSourcePermanentId());
+            expected.keySet().removeIf(field -> field.startsWith("triggeringPermanent"));
         }
         List<String> differences = new ArrayList<>();
         expected.forEach((field, value) -> {

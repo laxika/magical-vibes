@@ -34,7 +34,7 @@ public class AdaptiveArmorer extends Card {
 
     private static final LibrarySelectionFollowUp ATTACHMENT_FOLLOW_UP = LibrarySelectionFollowUp.inResolution(
             QueueReflexiveAbilityEffect.whenPickedPermanentEnters(
-                AttachSourceEquipmentToTargetCreatureEffect.forCreatureYouControl()));
+                AttachSourceEquipmentToTargetCreatureEffect.triggeringToCreatureYouControl()));
 
     public AdaptiveArmorer() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),

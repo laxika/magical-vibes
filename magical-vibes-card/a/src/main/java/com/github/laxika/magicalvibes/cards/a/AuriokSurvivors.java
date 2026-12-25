@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -19,8 +20,8 @@ public class AuriokSurvivors extends Card {
                         .destination(GraveyardChoiceDestination.BATTLEFIELD)
                         .filter(new CardSubtypePredicate(CardSubtype.EQUIPMENT))
                         .targetGraveyard(true)
-                        .attachToSource(true)
-                        .attachToSourceOptional(true)
+                        .attachTo(Subjects.source())
+                        .attachOptional(true)
                         .build(),
                 "Return an Equipment card from your graveyard to the battlefield and attach it to this creature?"
         ));

@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
  * @param thenEffect   the effect of the reflexive ability
  * @param aboutThatToken whether the reflexive ability is about "that token" ("... attach it to that token"): one
  *                     ability for each token created, a replacement effect having made more than one, with the
- *                     token as the permanent the ability's effect acts for (its source permanent)
+ *                     token as its triggering permanent ({@code Subjects.triggering()})
  */
 public record CreateTokenThenEffect(CreateTokenEffect tokenEffect, CardEffect thenEffect, boolean aboutThatToken)
         implements TokenCreatingEffect {

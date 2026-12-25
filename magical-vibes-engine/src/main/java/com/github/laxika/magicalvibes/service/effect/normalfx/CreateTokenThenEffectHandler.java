@@ -17,7 +17,7 @@ import java.util.UUID;
 /**
  * Resolves "create a token. When you do, ..." (CR 603.12): the tokens are created, then the follow-up is put on the
  * stack as a reflexive ability once for each time the written action occurred (CR 603.12a), or, for a follow-up the
- * card writes as about "that token", one for each token created, with that token as the permanent it acts for.
+ * card writes as about "that token", one for each token created, with that token as its triggering permanent.
  */
 @Component
 @RequiredArgsConstructor

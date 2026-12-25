@@ -26,9 +26,11 @@ import org.springframework.stereotype.Component;
 /**
  * Resolves a continuation by making its effect a reflexive triggered ability (CR 603.12), which the stack door puts on
  * the stack: its targets are chosen as it goes there (CR 603.3d). The ability carries what the earlier steps of the
- * resolution that made it did, and is made about what they named: the permanent that acts
- * ({@link QueueReflexiveAbilityEffect#actingPermanent()}) and "that player"
- * ({@link QueueReflexiveAbilityEffect#thatPlayer()}), both found as it is made.
+ * resolution that made it did, and is made about what they named, found as it is made: "it" or "that creature", its
+ * triggering permanent ({@link QueueReflexiveAbilityEffect#aboutPickedPermanent()},
+ * {@link QueueReflexiveAbilityEffect#eachAbout()}), and "that player" ({@link QueueReflexiveAbilityEffect#thatPlayer()}).
+ * Its source stays the object that made it (CR 113.7), which its targets are judged from (CR 702.16b), also when the
+ * permanent it is about does what it says (CR 608.2h).
  */
 @Component
 @RequiredArgsConstructor
@@ -67,38 +69,24 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
         }
         // What the ability records is the same whichever route it takes: the resolving entry's X, event, source and
         // "that player". "That much" and "that many" are the event value, read as such, never the ability's X.
-        StackEntry record;
+        StackEntry record = ReflexiveAbilitySupport.record(gameData, entry, List.of(queueEffect.effect()),
+                FaceDownVisibility.ref(gameData, entry).renderPublic() + "'s reflexive ability");
         if (queueEffect.aboutPickedPermanent()) {
-            // The permanent the ability's effect acts for ("when a creature is put onto the battlefield this way, it
-            // deals damage ...") is the ability's source permanent, as it is now: the next permanent an earlier step
-            // of this resolution picked, taken off the entry's picks so the next such step is about the one after.
+            // The permanent the ability is about ("when a creature is put onto the battlefield this way, it deals
+            // damage ..."): the next one an earlier step of this resolution picked, taken off the entry's picks so the
+            // next such step is about the one after.
             List<UUID> picks = entry.getResolutionResults().pickedIds();
             if (picks.isEmpty()) {
                 return;
             }
             UUID pickedPermanentId = picks.getFirst();
             entry.recordPicks(picks.subList(1, picks.size()));
-            Permanent reflexiveSource = gameQueryService.findPermanentById(gameData, pickedPermanentId);
+            Permanent picked = gameQueryService.findPermanentById(gameData, pickedPermanentId);
             if (queueEffect.whenEnters() != null && !entryCausesTriggers(gameData, entry,
-                    reflexiveSource == null ? List.of() : List.of(reflexiveSource))) {
+                    picked == null ? List.of() : List.of(picked))) {
                 return;
             }
-            record = ReflexiveAbilitySupport.record(gameData, entry, List.of(queueEffect.effect()),
-                    FaceDownVisibility.ref(gameData, entry).renderPublic() + "'s reflexive ability", pickedPermanentId);
-            record.setSourcePermanentSnapshot(reflexiveSource == null ? null : new Permanent(reflexiveSource));
-        } else if (queueEffect.actingPermanent() != null) {
-            // "That creature deals damage equal to its power": the permanent an earlier step named is the ability's
-            // source permanent, the object that does it (CR 608.2h), found as the ability is made.
-            Permanent acting = subjectResolutionService.permanent(gameData, entry, queueEffect,
-                    queueEffect.actingPermanent());
-            if (acting == null) {
-                return;
-            }
-            record = ReflexiveAbilitySupport.record(gameData, entry, List.of(queueEffect.effect()),
-                    FaceDownVisibility.ref(gameData, entry).renderPublic() + "'s reflexive ability", acting.getId());
-            record.setSourcePermanentSnapshot(new Permanent(acting));
-        } else {
-            record = ReflexiveAbilitySupport.record(gameData, entry, List.of(queueEffect.effect()));
+            record.makeAbout(pickedPermanentId, picked);
         }
         // "When you do, ... that creature's power": the ability reads what the earlier steps of this resolution did.
         record.carryResolutionResultsFrom(entry);
@@ -200,11 +188,10 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
                 .map(StepOutcome.Choice::forId)
                 .findFirst().orElse(null);
         QueueReflexiveAbilityEffect one = new QueueReflexiveAbilityEffect(queueEffect.effect(), false, false,
-                queueEffect.eventValue(), null, queueEffect.actingPermanent(), null);
+                queueEffect.eventValue());
         resolve(gameData, entry, one, record -> {
             // "The tapped creature" read as it is, or as it last existed once it is gone (CR 608.2h).
-            record.setTriggeringPermanentId(permanent.getId());
-            record.setTriggeringPermanent(permanent);
+            record.makeAbout(permanent.getId(), permanent);
             if (chosenForPlayer != null) {
                 record.setTriggeringPlayerId(chosenForPlayer);
             }

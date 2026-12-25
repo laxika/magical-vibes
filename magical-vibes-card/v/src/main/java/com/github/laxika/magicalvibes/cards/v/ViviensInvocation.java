@@ -23,7 +23,8 @@ public class ViviensInvocation extends Card {
             QueueReflexiveAbilityEffect.whenPickedPermanentEnters(
                 DealDamageEffect.toTargetCreature(new SourcePower(), new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
-                        new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()))))));
+                        new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()))))
+                        .byTriggeringPermanent()));
 
     public ViviensInvocation() {
         addSpellEffect(LookAtTopCardsEffect.mayPutMatchingOntoBattlefieldRestOnBottomRandom(7,

@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.g.GreenwoodSentinel;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.m.MirranCrusader;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SilverKnight;
 import com.github.laxika.magicalvibes.cards.t.TorporOrb;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +20,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TorporOrb.class, ViviensInvocation.class, ColossalDreadmaw.class, GreenwoodSentinel.class, Shock.class})
+@CardUsed({HillGiant.class, MirranCrusader.class, SilverKnight.class, TorporOrb.class, ViviensInvocation.class,
+        ColossalDreadmaw.class, GreenwoodSentinel.class, Shock.class})
 class ViviensInvocationTest extends BaseCardTest {
 
     @Test
@@ -168,5 +172,25 @@ class ViviensInvocationTest extends BaseCardTest {
 
     private void setLibrary(Card... cards) {
         harness.setLibrary(player1, List.of(cards));
+    }
+
+    @Test
+    @DisplayName("The damage ability is the green sorcery's: protection from green stops its targeting, protection from the red creature only prevents the damage")
+    void damageAbilityIsTheSorcerysAndDamageTheCreatures() {
+        Permanent protectedFromGreen = harness.addToBattlefieldAndReturn(player2, new MirranCrusader());
+        Permanent protectedFromRed = harness.addToBattlefieldAndReturn(player2, new SilverKnight());
+        Card chosen = new HillGiant();
+        setLibrary(chosen);
+        castInvocation();
+        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(protectedFromRed.getId()).doesNotContain(protectedFromGreen.getId());
+        harness.handlePermanentChosen(player1, protectedFromRed.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player2, "Silver Knight");
+        assertThat(protectedFromRed.getMarkedDamage()).isZero();
     }
 }

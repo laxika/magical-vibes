@@ -418,6 +418,12 @@ Not done with R89: the conditional kind changes the branching and has rulings of
 
 ---
 
+## 114. ReturnTargetEquipmentFromGraveyardAndAttachToCreatedTokenEffect is a returned card attached to the triggering permanent
+
+**Found:** 2026-12-25, entry 86 stage 0. `ReturnCardFromGraveyardEffect.attachTo(Subjects.triggering())`, which Forum Filibuster uses, may already say the same thing: a targeted Equipment returned with `attachTo` attaches without a prompt unless `attachOptional` is set (Magnetic Snuffler). Not done here; compare its "up to one" target and its attachment check with the handler's before folding.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

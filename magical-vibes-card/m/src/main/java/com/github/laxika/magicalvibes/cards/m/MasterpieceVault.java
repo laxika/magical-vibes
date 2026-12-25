@@ -29,7 +29,7 @@ public class MasterpieceVault extends Card {
 
     private static final LibrarySelectionFollowUp ATTACHMENT_FOLLOW_UP = LibrarySelectionFollowUp.inResolution(
             QueueReflexiveAbilityEffect.whenPickedPermanentEnters(
-                SequenceEffect.upToOneTarget(AttachSourceEquipmentToTargetCreatureEffect.forCreatureYouControl())));
+                SequenceEffect.upToOneTarget(AttachSourceEquipmentToTargetCreatureEffect.triggeringToCreatureYouControl())));
 
     public MasterpieceVault() {
         addTrigger(Triggers.dies(ObjectRelation.THIS),

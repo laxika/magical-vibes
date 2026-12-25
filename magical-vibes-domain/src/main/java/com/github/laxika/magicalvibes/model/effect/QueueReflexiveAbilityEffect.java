@@ -25,10 +25,10 @@ import java.util.Objects;
  * @param aboutPickedPermanent whether the reflexive ability is about a permanent an earlier step of the resolution
  *                             picked ("when a creature is put onto the battlefield this way, it deals damage ...",
  *                             "create a token. When you do, ... that token"): the first of the resolving entry's picks
- *                             ({@code StackEntry.recordPicks}) is taken off them and is the source permanent of the
- *                             reflexive ability instead of the permanent whose ability queued it, so one such step
- *                             per picked permanent puts one ability on the stack for each, in order. With no pick
- *                             left the ability is not put on the stack
+ *                             ({@code StackEntry.recordPicks}) is taken off them and is the triggering permanent of
+ *                             the reflexive ability ("it", {@code Subjects.triggering()}), whose source stays the
+ *                             object that made it (CR 113.7), so one such step per picked permanent puts one ability
+ *                             on the stack for each, in order. With no pick left the ability is not put on the stack
  * @param eventValue           "that much", "where X is the number of creatures tapped this way": the reflexive
  *                             ability's event value, evaluated against the resolving entry as the ability is made
  *                             (an {@code AmountThisWay} reads the steps before it, CR 608.2h), so its target
@@ -39,13 +39,6 @@ import java.util.Objects;
  *                             (CR 603.3d), the reflexive ability being about it with no target of its own (its
  *                             "that creature"), or {@code null} when the card-level target belongs to the reflexive
  *                             ability
- * @param actingPermanent      "when one or more Equipment become attached to that creature this way, that creature
- *                             deals damage equal to its power ...": the permanent an earlier step of the resolution
- *                             named ({@code Subjects.target(0)}, {@code Subjects.thisWay(kind)}), found as the ability
- *                             is made, which is the reflexive ability's source permanent, so it is the object that
- *                             deals the damage and whose power is read, as it is or last existed (CR 608.2h); with
- *                             none found the ability is not put on the stack. {@code null} keeps the resolving entry's
- *                             source
  * @param thatPlayer           "choose a player at random. When you do, ... another target creature that player
  *                             controls": the player an earlier step of the resolution named
  *                             ({@code Subjects.playersThisWay(StepKind.CHOOSE)}), found as the ability is made and
@@ -59,7 +52,9 @@ import java.util.Objects;
  *                             CHOOSE step chose that permanent for a player
  *                             ({@link com.github.laxika.magicalvibes.model.StepOutcome.Choice#forId()}), that player
  *                             (its triggering player), which its target restriction reads as it goes on the stack
- *                             (CR 603.3d); with none named no ability is made. {@code null} makes one ability
+ *                             (CR 603.3d); with none named no ability is made. A named target ("that creature deals
+ *                             damage equal to its power ...": {@code Subjects.target(0)}) is one the ability that
+ *                             makes this one declared, never a target of either effect. {@code null} makes one ability
  * @param whenEnters           "return target permanent card ... When that permanent enters, ...": the ability is an
  *                             enters trigger about the permanents this names ({@code Subjects.returnedThisResolution()}),
  *                             which entered earlier in the resolution that makes it. It triggers only on an entry that
@@ -69,21 +64,19 @@ import java.util.Objects;
  *                             permanent's that an opponent of hers controls) makes no ability. Its source stays the
  *                             resolving entry's: a spell's (CR 603.7d). With {@code aboutPickedPermanent} ("when an
  *                             Equipment enters this way, attach it ...") the picked permanent is judged alone and is
- *                             the ability's source permanent. {@code null} is no such condition
+ *                             the ability's triggering permanent. {@code null} is no such condition
  */
 public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTargetAsTriggeringPermanent,
                                            boolean aboutPickedPermanent, DynamicAmount eventValue,
-                                           TargetSpec declaredTarget, PermanentSubject actingPermanent,
-                                           PlayerSubject thatPlayer, PermanentSubject eachAbout,
-                                           PermanentSubject whenEnters)
+                                           TargetSpec declaredTarget, PlayerSubject thatPlayer,
+                                           PermanentSubject eachAbout, PermanentSubject whenEnters)
         implements CardEffect {
 
     public QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTargetAsTriggeringPermanent,
                                        boolean aboutPickedPermanent, DynamicAmount eventValue,
-                                       TargetSpec declaredTarget, PermanentSubject actingPermanent,
-                                       PlayerSubject thatPlayer) {
+                                       TargetSpec declaredTarget, PlayerSubject thatPlayer) {
         this(effect, useEntryTargetAsTriggeringPermanent, aboutPickedPermanent, eventValue, declaredTarget,
-                actingPermanent, thatPlayer, null, null);
+                thatPlayer, null, null);
     }
 
     public QueueReflexiveAbilityEffect(CardEffect effect) {
@@ -93,8 +86,7 @@ public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTar
     public QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTargetAsTriggeringPermanent,
                                        boolean aboutPickedPermanent, DynamicAmount eventValue,
                                        TargetSpec declaredTarget) {
-        this(effect, useEntryTargetAsTriggeringPermanent, aboutPickedPermanent, eventValue, declaredTarget, null,
-                null);
+        this(effect, useEntryTargetAsTriggeringPermanent, aboutPickedPermanent, eventValue, declaredTarget, null);
     }
 
     public QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTargetAsTriggeringPermanent,
@@ -152,17 +144,7 @@ public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTar
      * one a player chose among those already there.
      */
     public static QueueReflexiveAbilityEffect whenPickedPermanentEnters(CardEffect effect) {
-        return new QueueReflexiveAbilityEffect(effect, false, true, null, null, null, null, null, Subjects.picked());
-    }
-
-    /**
-     * The reflexive ability whose source permanent is the one {@code permanent} names in the resolution that makes it
-     * ("that creature deals damage equal to its power to up to one target creature", Thorin, Mountain-king): the
-     * permanent "does" the effect (CR 608.2h).
-     */
-    public static QueueReflexiveAbilityEffect actedBy(CardEffect effect, PermanentSubject permanent) {
-        return new QueueReflexiveAbilityEffect(effect, false, false, null, null,
-                Objects.requireNonNull(permanent, "permanent"), null);
+        return new QueueReflexiveAbilityEffect(effect, false, true, null, null, null, null, Subjects.picked());
     }
 
     /**
@@ -171,7 +153,7 @@ public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTar
      * Strax, Sontaran Nurse): its target restriction and its effect read it as the ability's triggering player.
      */
     public static QueueReflexiveAbilityEffect aboutPlayer(CardEffect effect, PlayerSubject player) {
-        return new QueueReflexiveAbilityEffect(effect, false, false, null, null, null,
+        return new QueueReflexiveAbilityEffect(effect, false, false, null, null,
                 Objects.requireNonNull(player, "player"));
     }
 
@@ -179,10 +161,12 @@ public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTar
      * One reflexive ability for each permanent {@code permanents} names ("for each opponent, tap up to one untapped
      * creature you control. When you do, gain control of target creature that player controls with power less than or
      * equal to the tapped creature's power", Nihiloor, whose rulings make one ability per creature tapped): each about
-     * its own permanent and the player the resolution's CHOOSE step chose it for.
+     * its own permanent and the player the resolution's CHOOSE step chose it for. "That creature deals damage equal to
+     * its power to up to one target creature" (Thorin, Mountain-king) is one about the creature Thorin's ability
+     * targeted, which deals the damage ({@code DealDamageEffect.byTriggeringPermanent()}, CR 608.2h).
      */
     public static QueueReflexiveAbilityEffect eachAbout(CardEffect effect, PermanentSubject permanents) {
-        return new QueueReflexiveAbilityEffect(effect, false, false, null, null, null, null,
+        return new QueueReflexiveAbilityEffect(effect, false, false, null, null, null,
                 Objects.requireNonNull(permanents, "permanents"), null);
     }
 
@@ -196,23 +180,20 @@ public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTar
      */
     public static QueueReflexiveAbilityEffect whenEnters(CardEffect effect, PermanentSubject permanents,
                                                          DynamicAmount eventValue) {
-        return new QueueReflexiveAbilityEffect(effect, false, false, eventValue, null, null, null, null,
+        return new QueueReflexiveAbilityEffect(effect, false, false, eventValue, null, null, null,
                 Objects.requireNonNull(permanents, "permanents"));
     }
 
     public QueueReflexiveAbilityEffect {
         Objects.requireNonNull(effect, "effect");
-        if (actingPermanent != null && aboutPickedPermanent) {
-            throw new IllegalArgumentException("A reflexive ability has one source permanent: " + actingPermanent);
-        }
         if (eachAbout != null && (useEntryTargetAsTriggeringPermanent || aboutPickedPermanent
-                || declaredTarget != null || thatPlayer != null || eachAbout.declaresTarget())) {
+                || declaredTarget != null || thatPlayer != null)) {
             throw new IllegalArgumentException("One ability for each of several permanents is about that permanent: "
                     + eachAbout);
         }
-        if (whenEnters != null && (eachAbout != null || actingPermanent != null)) {
-            throw new IllegalArgumentException("An enters trigger a resolution makes keeps the resolving entry's"
-                    + " source: " + whenEnters);
+        if (whenEnters != null && eachAbout != null) {
+            throw new IllegalArgumentException("An enters trigger is about the permanents that entered: "
+                    + whenEnters);
         }
     }
 

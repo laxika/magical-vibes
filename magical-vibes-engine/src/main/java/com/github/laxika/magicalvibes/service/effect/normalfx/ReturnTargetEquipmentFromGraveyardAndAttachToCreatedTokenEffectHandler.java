@@ -53,8 +53,8 @@ public class ReturnTargetEquipmentFromGraveyardAndAttachToCreatedTokenEffectHand
             return;
         }
 
-        // The token is the permanent the reflexive ability acts for, its source permanent.
-        Permanent token = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
+        // The token is the permanent the reflexive ability is about.
+        Permanent token = gameQueryService.findPermanentById(gameData, entry.getTriggeringPermanentId());
         if (token == null || !equipSupport.canAttachEquipment(gameData, equipment, token)) {
             return;
         }

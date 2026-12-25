@@ -224,40 +224,38 @@ public class GraveyardReturnSupport {
             return;
         }
 
-        // Mandatory attach-to-source path (Hakim, Loreweaver): the Aura is put onto the battlefield
-        // attached to the source permanent itself, so there is no host to choose. The target is
-        // illegal — and the ability fizzles — when the Aura can't legally enchant the source.
-        if (effect.attachToSource() && effect.destination() == GraveyardChoiceDestination.BATTLEFIELD) {
-            Permanent sourcePermanent = entry.getSourcePermanentId() == null ? null
-                    : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
+        // The Aura is put onto the battlefield attached to the permanent the effect names (Hakim, Loreweaver), so
+        // there is no host to choose, and stays in the graveyard when it can't enchant that permanent.
+        if (effect.attachTo() != null && effect.destination() == GraveyardChoiceDestination.BATTLEFIELD) {
+            Permanent host = subjectResolutionService.permanent(gameData, entry, effect, effect.attachTo());
             boolean isEquipment = targetCard.getSubtypes().contains(CardSubtype.EQUIPMENT);
             if (isEquipment) {
                 permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
                 Permanent equipment = putCardOntoBattlefield(gameData, controllerId, targetCard,
                         null, null, effect.enterTapped(), false, null, false);
-                boolean attachable = sourcePermanent != null
-                        && equipSupport.canAttachEquipment(gameData, equipment, sourcePermanent);
+                boolean attachable = host != null
+                        && equipSupport.canAttachEquipment(gameData, equipment, host);
                 // An Equipment that can't be attached to it leaves nothing to choose (CR 608.2d).
-                if (attachable && effect.attachToSourceOptional()) {
-                    gameData.interaction.setPendingEquipmentAttach(equipment.getId(), sourcePermanent.getId());
+                if (attachable && effect.attachOptional()) {
+                    gameData.interaction.setPendingEquipmentAttach(equipment.getId(), host.getId());
                     gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                            sourcePermanent.getCard(), controllerId, List.of(),
+                            host.getCard(), controllerId, List.of(),
                             GameText.builder()
-                                    .ref(FaceDownVisibility.ref(gameData, sourcePermanent))
+                                    .ref(FaceDownVisibility.ref(gameData, host))
                                     .text(" — Attach ")
                                     .ref(FaceDownVisibility.ref(gameData, targetCard))
                                     .text(" to ")
-                                    .ref(FaceDownVisibility.ref(gameData, sourcePermanent))
+                                    .ref(FaceDownVisibility.ref(gameData, host))
                                     .text("?")
                                     .build()));
                     playerInputService.processNextMayAbility(gameData);
                 } else if (attachable) {
-                    equipSupport.attachEquipment(gameData, equipment, sourcePermanent);
+                    equipSupport.attachEquipment(gameData, equipment, host);
                 }
                 return;
             }
-            if (sourcePermanent == null
-                    || !canEnchant(gameData, targetCard, controllerId, sourcePermanent)) {
+            if (host == null
+                    || !canEnchant(gameData, targetCard, controllerId, host)) {
                 gameLogService.append(gameData, GameLog.textCardText(entry.getDescription()
                         + " fizzles (", targetCard, " can't be attached)."));
                 return;
@@ -265,12 +263,12 @@ public class GraveyardReturnSupport {
 
             permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
             Permanent attachedPermanent = new Permanent(targetCard, Zone.GRAVEYARD);
-            attachedPermanent.setAttachedTo(sourcePermanent.getId());
+            attachedPermanent.setAttachedTo(host.getId());
             battlefieldEntryService.enterBattlefield(gameData, controllerId, attachedPermanent);
             gameLogService.append(gameData, GameLog.builder().card(targetCard)
-                    .text(" enters the battlefield attached to ").card(sourcePermanent.getCard()).text(".").build());
+                    .text(" enters the battlefield attached to ").card(host.getCard()).text(".").build());
             log.info("Game {} - {} enters the battlefield attached to {}", gameData.id,
-                    targetCard.getName(), sourcePermanent.getCard().getName());
+                    targetCard.getName(), host.getCard().getName());
             return;
         }
 
@@ -1685,9 +1683,10 @@ public class GraveyardReturnSupport {
             choice.grantOnDeathEffect(effect.grantOnDeathEffect());
         }
 
-        if (effect.attachToSource() && entry.getSourcePermanentId() != null
-                && gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) != null) {
-            choice.attachToSourcePermanentId(entry.getSourcePermanentId());
+        Permanent attachHost = effect.attachTo() == null ? null
+                : subjectResolutionService.permanent(gameData, entry, effect, effect.attachTo());
+        if (attachHost != null) {
+            choice.attachToSourcePermanentId(attachHost.getId());
         }
 
         interactionHandlerRegistry.begin(gameData, choice.build());

@@ -1,12 +1,17 @@
 package com.github.laxika.magicalvibes.cards.t;
 
-import com.github.laxika.magicalvibes.cards.l.LizardBlades;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
+import com.github.laxika.magicalvibes.cards.g.GodsWilling;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
+import com.github.laxika.magicalvibes.cards.l.LizardBlades;
+import com.github.laxika.magicalvibes.cards.m.MirranCrusader;
+import com.github.laxika.magicalvibes.cards.s.SilverKnight;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +21,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ThorinMountainKing.class, ColossalDreadmaw.class, GrizzlyBears.class, LeoninScimitar.class})
+@CardUsed({GodsWilling.class, MirranCrusader.class, SilverKnight.class, ThorinMountainKing.class,
+        ColossalDreadmaw.class, GrizzlyBears.class, LeoninScimitar.class})
 class ThorinMountainKingTest extends BaseCardTest {
 
     @Test
@@ -163,5 +169,67 @@ class ThorinMountainKingTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Thorin, Mountain-king");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(blades.getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("The damage ability is the red Thorin's: protection from red stops its targeting, protection from the green creature's color only prevents the damage")
+    void damageAbilityIsThorinsAndDamageTheEquippedCreatures() {
+        Permanent host = addCreatureReady(player1, new GrizzlyBears());
+        Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
+        Permanent protectedFromRed = addCreatureReady(player2, new SilverKnight());
+        Permanent protectedFromGreen = addCreatureReady(player2, new MirranCrusader());
+
+        castThorin(List.of(host.getId(), equipment.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(protectedFromGreen.getId()).doesNotContain(protectedFromRed.getId());
+        harness.handlePermanentChosen(player1, protectedFromGreen.getId());
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player2, "Mirran Crusader");
+        assertThat(protectedFromGreen.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("A target that gains protection from red is illegal as the damage ability resolves, though a green creature would deal the damage")
+    void protectionFromRedGainedInResponseMakesTheTargetIllegal() {
+        assertThat(damageAfterVictimGainsProtection(CardColor.RED)).isZero();
+        assertThat(gameLogContains("fizzles")).isTrue();
+    }
+
+    @Test
+    @DisplayName("A target that gains protection from green stays legal, and the damage from the green creature is prevented")
+    void protectionFromGreenGainedInResponsePreventsTheDamage() {
+        assertThat(damageAfterVictimGainsProtection(CardColor.GREEN)).isZero();
+        assertThat(gameLogContains("fizzles")).isFalse();
+    }
+
+    @Test
+    @DisplayName("A target that gains protection from another color is dealt the damage")
+    void unrelatedProtectionGainedInResponseChangesNothing() {
+        assertThat(damageAfterVictimGainsProtection(CardColor.BLUE)).isEqualTo(3);
+    }
+
+    private int damageAfterVictimGainsProtection(CardColor color) {
+        Permanent host = addCreatureReady(player1, new GrizzlyBears());
+        Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
+        Permanent victim = addCreatureReady(player2, new ColossalDreadmaw());
+        castThorin(List.of(host.getId(), equipment.getId()));
+        resolveAllTriggers();
+        harness.handlePermanentChosen(player1, victim.getId());
+
+        harness.setHand(player2, List.of(new GodsWilling()));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, victim.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player2, color.name());
+        harness.getGameService().handleInteractionAnswer(gd, player2,
+                new InteractionAnswer.ScryOrder(List.of(0), List.of()));
+        resolveAllTriggers();
+        assertThat(gd.stack).isEmpty();
+        return victim.getMarkedDamage();
     }
 }

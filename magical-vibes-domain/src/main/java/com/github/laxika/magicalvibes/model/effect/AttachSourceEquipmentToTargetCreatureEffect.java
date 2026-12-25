@@ -170,6 +170,15 @@ public record AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
                 null, false, new PermanentControlledBySourceControllerPredicate());
     }
 
+    /**
+     * "When an Equipment enters this way, attach it to target creature you control": attaches the Equipment the ability
+     * is about, whose source is another object.
+     */
+    public static AttachSourceEquipmentToTargetCreatureEffect triggeringToCreatureYouControl() {
+        return new AttachSourceEquipmentToTargetCreatureEffect(Subjects.triggering(), Subjects.target(),
+                new PermanentControlledBySourceControllerPredicate());
+    }
+
     /** Attaches to the triggering creature as a non-targeting reference. */
     public static AttachSourceEquipmentToTargetCreatureEffect forTriggeringCreature() {
         return new AttachSourceEquipmentToTargetCreatureEffect(Subjects.source(), Subjects.triggering());

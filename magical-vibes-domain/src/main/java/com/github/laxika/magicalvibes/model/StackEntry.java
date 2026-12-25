@@ -3333,6 +3333,25 @@ public class StackEntry {
     }
 
     /**
+     * Makes this ability about the permanent {@code permanentId} ("that creature", "it"), whatever its record's event
+     * was about: its triggering permanent, read as it is or last existed (CR 608.2h). The ability's source stays the
+     * object whose ability it is (CR 113.7), also when that permanent is the one that acts.
+     *
+     * @param permanent the permanent as it is now, or {@code null} when it is gone
+     */
+    public void makeAbout(UUID permanentId, Permanent permanent) {
+        this.triggeringPermanentId = permanentId;
+        this.triggeringPermanentIds = List.of();
+        this.triggeringPermanentLastKnownCard = null;
+        this.triggeringPermanentKeywordsAtLeave = null;
+        this.triggeringPermanentControllerId = null;
+        this.triggeringPermanentOwnerId = null;
+        this.triggeringPermanentPowerAtTrigger = null;
+        this.triggeringPermanentToughnessAtTrigger = null;
+        setTriggeringPermanent(permanent);
+    }
+
+    /**
      * Records {@code lastKnown}, a copy of which is kept, as the permanent the trigger event was about, with the Auras
      * and Equipment attached to it just before it left (CR 603.10a).
      */

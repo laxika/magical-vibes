@@ -30,8 +30,9 @@ public class ThorinMountainKing extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 attach,
                 new ConditionalEffect(new HappenedThisWay(StepKind.ATTACH),
-                        QueueReflexiveAbilityEffect.actedBy(
-                                SequenceEffect.upToOneTarget(DealDamageEffect.toTargetCreature(new SourcePower())),
+                        QueueReflexiveAbilityEffect.eachAbout(
+                                SequenceEffect.upToOneTarget(DealDamageEffect.toTargetCreature(new SourcePower())
+                                        .byTriggeringPermanent()),
                                 Subjects.target(0))));
         target(TargetFilters.creatureYouControl()).bindEffect(attach);
         target(new ControlledPermanentPredicateTargetFilter(

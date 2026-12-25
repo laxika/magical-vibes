@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.o.OjerTaqDeepestFoundation;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.t.TrollAscetic;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.cards.y.YavimayaBarbarian;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -23,8 +24,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({FaebloomTrick.class, GrizzlyBears.class, TrollAscetic.class, Unsummon.class, ParallelLives.class,
-        DoublingSeason.class, OjerTaqDeepestFoundation.class, ChatterfangSquirrelGeneral.class})
+@CardUsed({YavimayaBarbarian.class, FaebloomTrick.class, GrizzlyBears.class, TrollAscetic.class, Unsummon.class,
+        ParallelLives.class, DoublingSeason.class, OjerTaqDeepestFoundation.class, ChatterfangSquirrelGeneral.class})
 class FaebloomTrickTest extends BaseCardTest {
 
     @Test
@@ -204,5 +205,19 @@ class FaebloomTrickTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken()
                         && permanent.getCard().getSubtypes().contains(CardSubtype.FAERIE))
                 .toList();
+    }
+
+    @Test
+    @DisplayName("The tapping ability is the blue instant's: it can't target a creature with protection from blue")
+    void cantTargetProtectionFromBlue() {
+        Permanent legal = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent barbarian = harness.addToBattlefieldAndReturn(player2, new YavimayaBarbarian());
+        harness.setHand(player1, List.of(new FaebloomTrick()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castAndResolveInstant(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(legal.getId()).doesNotContain(barbarian.getId());
     }
 }

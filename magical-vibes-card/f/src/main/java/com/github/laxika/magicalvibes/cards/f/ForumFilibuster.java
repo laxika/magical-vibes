@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenThenEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsAuraPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -35,7 +36,7 @@ public class ForumFilibuster extends Card {
                                 new CardSubtypePredicate(CardSubtype.EQUIPMENT))))
                         .targetGraveyard(true)
                         .upTo(true)
-                        .attachToSource(true)
+                        .attachTo(Subjects.triggering())
                         .build()));
     }
 }
