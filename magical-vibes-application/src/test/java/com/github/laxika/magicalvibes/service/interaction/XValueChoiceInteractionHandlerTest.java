@@ -181,7 +181,7 @@ class XValueChoiceInteractionHandlerTest {
             Card card = new Card();
             ChoiceContext.CastStepChoice step = new ChoiceContext.CastStepChoice(
                     new GameData.SpellCastReplay(player, CastRequest.forCard(card.getId()).build(), card.getId(),
-                            null, null, null, null, null, false, null),
+                            null, null, null, null, false, null),
                     CastStep.X, card, Map.of(), List.of());
             PendingInteraction.XValueChoice xChoice = PendingInteraction.XValueChoice.forCastStep(PLAYER1_ID, 0, 4,
                     GameText.plain("Choose X"), GameText.plain("Blaze"), "{X}{R}", step);

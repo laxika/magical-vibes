@@ -105,7 +105,7 @@ class OutcomeCastAndStepChoiceContinuationsTest {
     private GameData.SpellCastReplay castBy(Player player) {
         Card spell = card("Spell");
         return new GameData.SpellCastReplay(player, CastRequest.forCard(spell.getId()).build(), spell.getId(),
-                null, null, null, null, null, false, null);
+                null, null, null, null, false, null);
     }
 
     private void awaitSomething() {

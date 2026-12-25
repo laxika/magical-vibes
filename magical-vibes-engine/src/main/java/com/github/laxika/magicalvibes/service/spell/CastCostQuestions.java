@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -117,6 +118,7 @@ public class CastCostQuestions {
     @Autowired @Lazy private CastingCostService castingCostService;
     @Autowired @Lazy private CastPayability castPayability;
     @Autowired @Lazy private CastCosts castCosts;
+    @Autowired @Lazy private CastTargetSupport castTargetSupport;
     @Autowired @Lazy private PotentialManaService potentialManaService;
     @Autowired @Lazy private GameQueryService gameQueryService;
     @Autowired @Lazy private PredicateEvaluationService predicateEvaluationService;
@@ -254,6 +256,10 @@ public class CastCostQuestions {
                 yield CostCandidates.ofPermanents(key, action, candidates, required, required,
                         "Choose " + required + " " + permanents(sacrifice.description()) + " to sacrifice" + to);
             }
+            case SacrificePermanentCost sacrifice when EffectResolution.sacrificeSetsTargets(cast.face(), sacrifice) ->
+                    CostCandidates.ofPermanents(key, action, candidates, cast.request().xValue(),
+                            cast.request().xValue(), "Choose " + cast.request().xValue() + " "
+                                    + permanents(sacrifice.description()) + " to sacrifice" + to);
             case SacrificePermanentCost sacrifice when sacrifice.anyNumberForm() -> CostCandidates.ofPermanents(key,
                     action, candidates, 0, sacrifice.count(), "Choose any number of "
                             + permanents(sacrifice.description()) + " to sacrifice" + to);
@@ -622,6 +628,18 @@ public class CastCostQuestions {
                 .orElse(0);
     }
 
+    /**
+     * The most the hand cards an additional cost of {@code cast} lets its caster exile, each reducing the cost, could
+     * take off its total cost: they are chosen once X is announced, so they let X go beyond the mana (the March cycle).
+     */
+    int handExileReduction(GameData gameData, UUID playerId, Cast cast) {
+        return cast.face().getCastingCosts().stream()
+                .filter(ExileCardFromHandCost.class::isInstance).map(ExileCardFromHandCost.class::cast)
+                .mapToInt(exile -> exile.genericReductionPerCard() * additionalSpellCostService.costCardCandidates(
+                        gameData, playerId, cast.physicalCard().getId(), exile).size())
+                .sum();
+    }
+
     /** How many counters the cost {@code part} removes in all, X announced by now; 0 for a cost that removes none. */
     static int countersRemoved(Cast cast, CastCosts.PayableCost part) {
         return switch (part.cost()) {
@@ -793,7 +811,7 @@ public class CastCostQuestions {
      *   <li>casualty: a creature with the power it names, or X announced, or greater to sacrifice, or none
      *       (CR 702.153a);</li>
      *   <li>teamwork: untapped creatures with at least the total power it names to tap, or none (one at least when its
-     *       payment chooses every mode);</li>
+     *       payment chooses every mode or its target is legal only if it is paid);</li>
      *   <li>waterbend: up to as many untapped artifacts and creatures to tap as its generic mana, at least as many as
      *       the mana leaves unpaid (CR 701.67a, 701.67b, 601.2h), which may be more than it could tap;</li>
      *   <li>behold: the permanents and hand cards of its quality (CR 701.4a), as many as it beholds, or none for an
@@ -814,11 +832,16 @@ public class CastCostQuestions {
             case CasualtyCost casualty -> casualty(gameData, playerId, key, casualty,
                     casualty.powerAtLeastChosenX() ? CastAnnouncer.announcedX(physicalCard, face, request)
                             : casualty.minimumPower(), face);
-            case TeamworkCost teamwork -> new CostCandidates(key, CostAction.TAP,
-                    additionalSpellCostService.costPermanentCandidates(gameData, playerId, teamwork), List.of(), null,
-                    List.of(), List.of(), allModesCost ? 1 : 0, Integer.MAX_VALUE, teamwork.requiredPower(), null,
-                    (allModesCost ? "Choose" : "You may choose") + " untapped creatures with total power "
-                            + teamwork.requiredPower() + " or greater to tap for teamwork" + to);
+            case TeamworkCost teamwork -> {
+                boolean mustPay = allModesCost || castTargetSupport.needsTeamwork(gameData, face,
+                        face.getCastingCostsAndSpellEffects(), playerId,
+                        CastAnnouncer.announcedX(physicalCard, face, request), request.targetId());
+                yield new CostCandidates(key, CostAction.TAP,
+                        additionalSpellCostService.costPermanentCandidates(gameData, playerId, teamwork), List.of(),
+                        null, List.of(), List.of(), mustPay ? 1 : 0, Integer.MAX_VALUE, teamwork.requiredPower(), null,
+                        (mustPay ? "Choose" : "You may choose") + " untapped creatures with total power "
+                                + teamwork.requiredPower() + " or greater to tap for teamwork" + to);
+            }
             case WaterbendCost waterbend -> {
                 int amount = waterbend.effectiveAmount(CastAnnouncer.announcedX(physicalCard, face, request));
                 List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId,
@@ -1498,7 +1521,9 @@ public class CastCostQuestions {
         String cost = CastAnnouncer.paidMana(gameData, face, request, source, physicalCard.getId()) + mana.manaCost();
         int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, 0, zone);
         ManaPool potential = manaToPay(gameData, playerId, face);
-        return new ManaCost(cost.isEmpty() ? "{0}" : cost).canPay(potential,
+        ManaCost total = castingCostService.applyColoredManaCostReductions(gameData, playerId, face,
+                new ManaCost(cost.isEmpty() ? "{0}" : cost));
+        return total.canPay(potential,
                 spendContext(gameData, playerId, potential, face, source == null ? null : source.resolution()), 0,
                 modifier);
     }

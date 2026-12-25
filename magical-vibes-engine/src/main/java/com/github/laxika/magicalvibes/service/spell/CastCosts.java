@@ -641,7 +641,7 @@ public class CastCosts {
     }
 
     /** {@code face}'s buyback (CR 702.27a), {@code null} when it has none. */
-    static BuybackEffect buybackOf(Card face) {
+    public static BuybackEffect buybackOf(Card face) {
         for (CardEffect effect : face.getStaticEffects()) {
             if (effect instanceof BuybackEffect buyback) {
                 return buyback;

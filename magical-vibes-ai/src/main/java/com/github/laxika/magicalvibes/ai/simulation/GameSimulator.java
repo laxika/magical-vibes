@@ -178,9 +178,10 @@ public class GameSimulator {
         this.castingPermissionService = castingPermissionService;
         this.castDispatch = new PlayCardRequestDispatchService(gameService);
         this.castStepPolicy = new CastStepPolicy(gameService, gameQueryService,
-                new AiCastPayment(manaManager, false),
+                new AiCastPayment(manaManager, gameQueryService, castingCostService),
                 polarityClassifier, sizeGatedRemovalPump,
-                new AiCostPlanner(gameQueryService, castingCostService, CostValuation.byValue(spellEvaluator)));
+                new AiCostPlanner(gameQueryService, castingCostService, manaManager,
+                        CostValuation.byValue(spellEvaluator)));
     }
 
 
@@ -689,7 +690,7 @@ public class GameSimulator {
     private void beginZoneCast(GameData gd, Player player, CastOption option) {
         if (option.landPlay()) {
             if (characteristicsOf(gd, option).isPresent()) {
-                castDispatch.dispatch(gd, senderFor(gd, player), CastOptionRequests.of(option));
+                castDispatch.dispatch(gd, senderFor(gd, player), CastOptionRequests.of(option, player.getId()));
             }
             return;
         }
@@ -706,7 +707,7 @@ public class GameSimulator {
             current = new CastOption(option.zone(), option.zoneOwnerId(), option.cardId(), index, option.face(),
                     option.route(), false);
         }
-        castDispatch.dispatchStepwise(gd, senderFor(gd, player), CastOptionRequests.of(current));
+        castDispatch.dispatchStepwise(gd, senderFor(gd, player), CastOptionRequests.of(current, player.getId()));
     }
 
     /**

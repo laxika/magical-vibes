@@ -33,7 +33,7 @@ class AetherHelixTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.castSorcery(player1, 0, graveyardCard.getId(), List.of(permanent.getId()));
+        harness.castSorcery(player1, 0, List.of(permanent.getId(), graveyardCard.getId()));
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
@@ -54,7 +54,7 @@ class AetherHelixTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, graveyardCard.getId(), List.of()))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(graveyardCard.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -69,7 +69,7 @@ class AetherHelixTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, graveyardCard.getId(), List.of(permanent.getId())))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(permanent.getId(), graveyardCard.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -81,7 +81,7 @@ class AetherHelixTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(graveyardCard));
         prepareHelix();
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, graveyardCard.getId(), List.of(permanent.getId())))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(permanent.getId(), graveyardCard.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -91,7 +91,7 @@ class AetherHelixTest extends BaseCardTest {
         Permanent permanent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         prepareHelix();
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, null, List.of(permanent.getId())))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(permanent.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -103,7 +103,7 @@ class AetherHelixTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(graveyardCard));
         prepareHelix();
 
-        harness.castSorcery(player1, 0, graveyardCard.getId(), List.of(permanent.getId()));
+        harness.castSorcery(player1, 0, List.of(permanent.getId(), graveyardCard.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -119,7 +119,7 @@ class AetherHelixTest extends BaseCardTest {
         Card graveyardCard = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(graveyardCard));
         prepareHelix();
-        harness.castSorcery(player1, 0, graveyardCard.getId(), List.of(permanent.getId()));
+        harness.castSorcery(player1, 0, List.of(permanent.getId(), graveyardCard.getId()));
         harness.getGameData().playerBattlefields.get(player2.getId()).remove(permanent);
         harness.setGraveyard(player2, List.of(permanent.getCard()));
 
@@ -138,7 +138,7 @@ class AetherHelixTest extends BaseCardTest {
         Card graveyardCard = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(graveyardCard));
         prepareHelix();
-        harness.castSorcery(player1, 0, graveyardCard.getId(), List.of(permanent.getId()));
+        harness.castSorcery(player1, 0, List.of(permanent.getId(), graveyardCard.getId()));
         harness.setGraveyard(player1, List.of());
         harness.setExile(player1, List.of(graveyardCard));
 
@@ -158,7 +158,7 @@ class AetherHelixTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(graveyardCard));
         prepareHelix();
 
-        harness.castSorcery(player1, 0, graveyardCard.getId(), List.of(permanent.getId()));
+        harness.castSorcery(player1, 0, List.of(permanent.getId(), graveyardCard.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Forest");
@@ -175,7 +175,7 @@ class AetherHelixTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(graveyardCard));
         prepareHelix();
 
-        harness.castSorcery(player1, 0, graveyardCard.getId(), List.of(permanent.getId()));
+        harness.castSorcery(player1, 0, List.of(permanent.getId(), graveyardCard.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Forest");
@@ -193,7 +193,7 @@ class AetherHelixTest extends BaseCardTest {
         Card graveyardCard = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(graveyardCard));
         prepareHelix();
-        harness.castSorcery(player1, 0, graveyardCard.getId(), List.of(permanent.getId()));
+        harness.castSorcery(player1, 0, List.of(permanent.getId(), graveyardCard.getId()));
         harness.getGameData().playerBattlefields.get(player2.getId()).remove(permanent);
         harness.setGraveyard(player2, List.of(permanent.getCard()));
         harness.setGraveyard(player1, List.of());
@@ -214,7 +214,7 @@ class AetherHelixTest extends BaseCardTest {
         Card graveyardCard = new Forest();
         harness.setGraveyard(player1, List.of(graveyardCard));
         prepareHelix();
-        harness.castSorcery(player1, 0, graveyardCard.getId(), List.of(permanent.getId()));
+        harness.castSorcery(player1, 0, List.of(permanent.getId(), graveyardCard.getId()));
 
         harness.setHand(player2, List.of(new SnakeskinVeil()));
         harness.addMana(player2, ManaColor.GREEN, 1);
@@ -240,7 +240,7 @@ class AetherHelixTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(graveyardCard));
         prepareHelix();
 
-        harness.castSorcery(player1, 0, graveyardCard.getId(), List.of(permanent.getId()));
+        harness.castSorcery(player1, 0, List.of(permanent.getId(), graveyardCard.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");

@@ -108,12 +108,12 @@ class CastOptionRequestsTest extends BaseCardTest {
     }
 
     private void begin(CastOption option) {
-        dispatch.dispatchStepwise(gd, player1, CastOptionRequests.of(option));
+        dispatch.dispatchStepwise(gd, player1, CastOptionRequests.of(option, player1.getId()));
     }
 
     private void play(CastOption option) {
         assertThat(option.landPlay()).isTrue();
-        dispatch.dispatch(gd, player1, CastOptionRequests.of(option));
+        dispatch.dispatch(gd, player1, CastOptionRequests.of(option, player1.getId()));
     }
 
     private StackEntry castSpell(Card card) {
@@ -333,8 +333,8 @@ class CastOptionRequestsTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A card in hand and a card cast face down have no such request")
-    void refusesHandsAndFaceDownCasts() {
+    @DisplayName("A card cast face down has no such request, nor a hand card another zone's cast characteristics")
+    void refusesFaceDownCasts() {
         Card bears = new GrizzlyBears();
         harness.setHand(player1, List.of(bears));
         Card walker = new DogWalker();
@@ -344,9 +344,9 @@ class CastOptionRequestsTest extends BaseCardTest {
         CastOption fromHand = option(bears, Face.FRONT);
         CastOption faceDown = option(walker, Face.FACE_DOWN);
 
-        assertThatThrownBy(() -> CastOptionRequests.of(fromHand)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> castLegality.characteristicsOf(gd, fromHand))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> CastOptionRequests.of(faceDown)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> CastOptionRequests.of(faceDown, player1.getId()))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

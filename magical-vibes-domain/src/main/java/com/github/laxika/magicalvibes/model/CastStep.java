@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.model;
 /**
  * A choice a spell's caster announces as it is cast (CR 601.2b, 601.2c), in the order the cast asks for it. A cast
  * whose {@link CastRequest} leaves a step open ({@link CastRequest#openSteps}) has the engine ask its caster for it
- * ({@code CastAnnouncer}); a cast that announces every choice up front, as a client's, the AI's or a test's does,
- * leaves none open and is asked nothing.
+ * ({@code CastAnnouncer}), as the client and the AI do; a cast that announces every choice up front, as
+ * a test's may, leaves none open and is asked nothing.
  */
 public enum CastStep {
     /**

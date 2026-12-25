@@ -304,7 +304,7 @@ class CastRequestTest {
         private final UUID cardId = UUID.randomUUID();
         private final UUID libraryOwnerId = UUID.randomUUID();
         private final GameData.SpellCastReplay replay = new GameData.SpellCastReplay(player,
-                CastRequest.forCard(0).xValue(2).kicked(true).build(), cardId, null, null, null,
+                CastRequest.forCard(0).xValue(2).kicked(true).build(), cardId, null, null,
                 new CastSource.LibraryTop(libraryOwnerId), "alternative", true, null);
 
         @Test
@@ -340,15 +340,16 @@ class CastRequestTest {
         }
 
         @Test
-        @DisplayName("Stamping the opponent who chose the target keeps the request")
-        void withOpponentChosenTargetPlayerKeepsTheRequest() {
+        @DisplayName("The opponent who chose the target stays named as the cast is made again with another answer")
+        void theOpponentWhoChoseTheTargetIsKept() {
             UUID opponent = UUID.randomUUID();
 
-            GameData.SpellCastReplay stamped = replay.withOpponentChosenTargetPlayerId(opponent);
+            GameData.SpellCastReplay chosen = replay.withRequest(
+                    replay.request().toBuilder().targetChoosingOpponentId(opponent).build());
 
-            assertThat(stamped.opponentChosenTargetPlayerId()).isEqualTo(opponent);
-            assertThat(stamped.request()).isEqualTo(replay.request());
-            assertThat(stamped.castCardId()).isEqualTo(cardId);
+            assertThat(chosen.withRequest(chosen.request().toBuilder().kicked(false).build()).request()
+                    .targetChoosingOpponentId()).isEqualTo(opponent);
+            assertThat(replay.request().targetChoosingOpponentId()).isNull();
         }
     }
 }

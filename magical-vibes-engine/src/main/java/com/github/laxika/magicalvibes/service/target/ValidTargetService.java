@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
+import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.TargetType;
 import com.github.laxika.magicalvibes.model.effect.LinkedCopyScope;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -1665,20 +1666,24 @@ public class ValidTargetService {
         }
 
         if (allowedTargets.contains(TargetType.PLAYER)) {
-            // Check if any position allows player targets (position 0 for hasValidTargets check)
-            boolean anyPositionAllowsPlayers;
             if (!isMultiTarget) {
-                anyPositionAllowsPlayers = true;
+                if (hasValidPlayerTarget(gameData, source, card.getTargetFilter(Boolean.TRUE.equals(kicked)),
+                        controllerId)) {
+                    return true;
+                }
             } else {
-                anyPositionAllowsPlayers = card.doesPositionAllowPlayerTargets(0, Boolean.TRUE.equals(kicked));
-            }
-
-            if (anyPositionAllowsPlayers) {
-                for (UUID playerId : gameData.playerIds) {
-                    if (isValidPlayerTarget(gameData, source, card.getTargetFilter(Boolean.TRUE.equals(kicked)), playerId,
-                            controllerId, null, null)) {
+                int position = 0;
+                for (TargetGroup group : card.getTargetGroups()) {
+                    if (card.doesPositionAllowPlayerTargets(position, Boolean.TRUE.equals(kicked))
+                            && hasValidPlayerTarget(gameData, source, group.getFilter(Boolean.TRUE.equals(kicked)),
+                            controllerId)) {
                         return true;
                     }
+                    if (group.getMinTargets() > 0) {
+                        // Without a target for this group no player chosen for a later one makes the spell castable.
+                        break;
+                    }
+                    position += group.getMaxTargets();
                 }
             }
         }
@@ -1701,6 +1706,12 @@ public class ValidTargetService {
         }
 
         return false;
+    }
+
+    private boolean hasValidPlayerTarget(GameData gameData, TargetSource source, TargetFilter filter,
+                                         UUID controllerId) {
+        return gameData.playerIds.stream().anyMatch(playerId -> isValidPlayerTarget(gameData, source, filter, playerId,
+                controllerId, null, null));
     }
 
     /**
@@ -2218,7 +2229,8 @@ public class ValidTargetService {
                 .orElse(null);
     }
 
-    private boolean hasAvailableTeamworkPayment(GameData gameData, Card card, UUID controllerId) {
+    /** Whether {@code card} has a teamwork cost {@code controllerId}'s untapped creatures have the power to pay. */
+    public boolean hasAvailableTeamworkPayment(GameData gameData, Card card, UUID controllerId) {
         TeamworkCost cost = teamworkCost(card);
         if (cost == null) {
             return false;

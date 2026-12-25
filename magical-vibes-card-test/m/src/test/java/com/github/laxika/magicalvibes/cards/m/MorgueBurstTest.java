@@ -39,7 +39,7 @@ class MorgueBurstTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(player2.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), player2.getId()));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);
@@ -60,7 +60,7 @@ class MorgueBurstTest extends BaseCardTest {
 
         UUID victimId = harness.getPermanentId(player2, "Riot Piker");
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(victimId));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), victimId));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Riot Piker");
@@ -77,7 +77,7 @@ class MorgueBurstTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(player2.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), player2.getId()));
 
         harness.setGraveyard(player1, List.of());
 
@@ -98,7 +98,7 @@ class MorgueBurstTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, graveyardArtifact.getId(), List.of(player2.getId())))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(graveyardArtifact.getId(), player2.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -114,7 +114,7 @@ class MorgueBurstTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, opponentCard.getId(), List.of(player2.getId())))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(opponentCard.getId(), player2.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -128,7 +128,7 @@ class MorgueBurstTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, wurm.getId(), List.of(player2.getId()));
+        harness.castSorcery(player1, 0, List.of(wurm.getId(), player2.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Boneyard Wurm");
@@ -147,7 +147,7 @@ class MorgueBurstTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, creature.getId(), List.of(battle.getId()));
+        harness.castSorcery(player1, 0, List.of(creature.getId(), battle.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Kraul Warrior");
@@ -166,7 +166,7 @@ class MorgueBurstTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, creature.getId(), List.of(victim.getId()));
+        harness.castSorcery(player1, 0, List.of(creature.getId(), victim.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(victim);
         harness.setGraveyard(player2, List.of(victim.getCard()));
         harness.passBothPriorities();

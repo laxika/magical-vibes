@@ -88,15 +88,17 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                     chooseCardsForDistinctFilters(validIds, maxCount, independentTargets, ctx), interaction, ctx.gameData());
         }
         Set<CardType> maxOnePerCardType = maxOnePerCardType(ctx.gameData());
-        boolean differentManaValues = ctx.gameData().graveyardTargetOperation.card != null
-                && ctx.gameData().graveyardTargetOperation.card.getMultiTargetConstraint()
-                == MultiTargetConstraint.DIFFERENT_MANA_VALUES;
-        if (maxOnePerCardType.isEmpty() && !differentManaValues) {
+        MultiTargetConstraint constraint = ctx.gameData().graveyardTargetOperation.card == null ? null
+                : ctx.gameData().graveyardTargetOperation.card.getMultiTargetConstraint();
+        boolean differentManaValues = constraint == MultiTargetConstraint.DIFFERENT_MANA_VALUES;
+        boolean differentNames = constraint == MultiTargetConstraint.DIFFERENT_NAMES;
+        if (maxOnePerCardType.isEmpty() && !differentManaValues && !differentNames) {
             return applyMaximumTotalManaValue(mostValuableFirst(validIds, interaction, ctx), interaction, ctx.gameData());
         }
 
         Map<CardType, Integer> selectedCounts = new EnumMap<>(CardType.class);
-        Set<Integer> selectedManaValues = new java.util.HashSet<>();
+        Set<Integer> selectedManaValues = new HashSet<>();
+        Set<String> selectedNames = new HashSet<>();
         List<UUID> chosen = new ArrayList<>();
         for (UUID cardId : validIds) {
             Card card = ctx.gameQueryService().findCardInGraveyardById(ctx.gameData(), cardId);
@@ -104,6 +106,9 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                 continue;
             }
             if (differentManaValues && !selectedManaValues.add(ctx.gameData().manaValueOf(card))) {
+                continue;
+            }
+            if (differentNames && !selectedNames.add(card.getName())) {
                 continue;
             }
             chosen.add(cardId);

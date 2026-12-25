@@ -34,7 +34,7 @@ class CrawlFromTheCellarTest extends BaseCardTest {
 
         UUID zombieId = harness.getPermanentId(player1, "Siege Zombie");
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(zombieId));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), zombieId));
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
@@ -57,7 +57,7 @@ class CrawlFromTheCellarTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, creature.getId(), List.of());
+        harness.castSorcery(player1, 0, List.of(creature.getId()));
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
@@ -74,7 +74,7 @@ class CrawlFromTheCellarTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CrawlFromTheCellar()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, instant.getId(), List.of()))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(instant.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -89,7 +89,7 @@ class CrawlFromTheCellarTest extends BaseCardTest {
 
         UUID nonZombieId = harness.getPermanentId(player1, "Cathar Commando");
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, creature.getId(), List.of(nonZombieId)))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(creature.getId(), nonZombieId)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -104,7 +104,7 @@ class CrawlFromTheCellarTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(zombieId)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("graveyard");
+                .hasMessageContaining("target");
     }
 
     @Test
@@ -116,7 +116,8 @@ class CrawlFromTheCellarTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castAndResolveFlashback(player1, 0, creature.getId());
+        harness.castFlashback(player1, 0, List.of(creature.getId()));
+        harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
         assertThat(gd.playerHands.get(player1.getId()))
@@ -137,7 +138,7 @@ class CrawlFromTheCellarTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         UUID zombieId = harness.getPermanentId(player1, "Siege Zombie");
-        harness.castFlashback(player1, 0, creature.getId(), List.of(zombieId));
+        harness.castFlashback(player1, 0, List.of(creature.getId(), zombieId));
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Siege Zombie")
@@ -153,7 +154,7 @@ class CrawlFromTheCellarTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CrawlFromTheCellar()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, creature.getId(), List.of()))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(creature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -165,7 +166,7 @@ class CrawlFromTheCellarTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CrawlFromTheCellar()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, creature.getId(), List.of(zombieId)))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(creature.getId(), zombieId)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -177,7 +178,7 @@ class CrawlFromTheCellarTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CrawlFromTheCellar()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        harness.castSorcery(player1, 0, creature.getId(), List.of());
+        harness.castSorcery(player1, 0, List.of(creature.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Cathar Commando");
@@ -192,7 +193,7 @@ class CrawlFromTheCellarTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         harness.setHand(player1, List.of(new CrawlFromTheCellar()));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.castSorcery(player1, 0, creature.getId(), List.of(zombieId));
+        harness.castSorcery(player1, 0, List.of(creature.getId(), zombieId));
 
         harness.setGraveyard(player1, List.of());
         harness.setExile(player1, List.of(creature));
@@ -211,7 +212,7 @@ class CrawlFromTheCellarTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         harness.setHand(player1, List.of(new CrawlFromTheCellar()));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.castSorcery(player1, 0, creature.getId(), List.of(zombie.getId()));
+        harness.castSorcery(player1, 0, List.of(creature.getId(), zombie.getId()));
 
         gd.playerBattlefields.get(player1.getId()).remove(zombie);
         gd.playerBattlefields.get(player2.getId()).add(zombie);

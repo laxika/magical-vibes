@@ -35,7 +35,7 @@ class CruelRevivalTest extends BaseCardTest {
 
         UUID maulerId = harness.getPermanentId(player2, "Barkhide Mauler");
 
-        harness.castSorcery(player1, 0, zombieInGraveyard.getId(), List.of(maulerId));
+        harness.castSorcery(player1, 0, List.of(maulerId, zombieInGraveyard.getId()));
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
@@ -119,7 +119,7 @@ class CruelRevivalTest extends BaseCardTest {
 
         UUID battlefieldMaulerId = harness.getPermanentId(player2, "Barkhide Mauler");
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, mauler.getId(), List.of(battlefieldMaulerId)))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(battlefieldMaulerId, mauler.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -151,7 +151,7 @@ class CruelRevivalTest extends BaseCardTest {
 
         UUID maulerId = harness.getPermanentId(player2, "Barkhide Mauler");
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, zombie.getId(), List.of(maulerId)))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(maulerId, zombie.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -185,7 +185,7 @@ class CruelRevivalTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         UUID maulerId = harness.getPermanentId(player2, "Barkhide Mauler");
 
-        harness.castSorcery(player1, 0, zombie.getId(), List.of(maulerId));
+        harness.castSorcery(player1, 0, List.of(maulerId, zombie.getId()));
         gd.playerBattlefields.get(player2.getId()).removeIf(p -> p.getId().equals(maulerId));
         harness.passBothPriorities();
 
@@ -205,8 +205,8 @@ class CruelRevivalTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, zombie.getId(),
-                List.of(harness.getPermanentId(player2, "Barkhide Mauler")));
+        harness.castSorcery(player1, 0,
+                List.of(harness.getPermanentId(player2, "Barkhide Mauler"), zombie.getId()));
         harness.setGraveyard(player1, List.of());
         harness.passBothPriorities();
 
@@ -226,7 +226,7 @@ class CruelRevivalTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, zombie.getId(), List.of()))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(zombie.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

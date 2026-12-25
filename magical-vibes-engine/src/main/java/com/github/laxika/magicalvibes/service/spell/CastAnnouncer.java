@@ -79,7 +79,6 @@ import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTarget
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -96,6 +95,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueue
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
+import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -160,6 +160,7 @@ public class CastAnnouncer {
     @Autowired @Lazy private AmountEvaluationService amountEvaluationService;
     @Autowired @Lazy private ConditionEvaluationService conditionEvaluationService;
     @Autowired @Lazy private ValidTargetService validTargetService;
+    @Autowired @Lazy private TargetLegalityService targetLegalityService;
     @Autowired @Lazy private PlayerInputService playerInputService;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.battlefield.GameQueryService gameQueryService;
     @Autowired @Lazy private CastingPermissionService castingPermissionService;
@@ -199,7 +200,7 @@ public class CastAnnouncer {
         if (faces.size() == 1) {
             return withFace(request, SpellFace.values()[faces.values().iterator().next()]);
         }
-        GameData.SpellCastReplay cast = new GameData.SpellCastReplay(player, request, card.getId(), null, null, null,
+        GameData.SpellCastReplay cast = new GameData.SpellCastReplay(player, request, card.getId(), null, null,
                 source, null, false, null);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(player.getId(), null, null,
                 new ChoiceContext.CastStepChoice(cast, CastStep.FACE, card, faces, List.of()),
@@ -862,12 +863,15 @@ public class CastAnnouncer {
                     request, paysManaCost, price, alternative));
         }
         if (request.isOpen(CastStep.X)) {
-            ManaCost manaCost = gameData.manaCostOf(face);
+            // A split card's cost is that of the half chosen (CR 709.3a, 709.3b).
+            Card costed = physicalCard.isWholeSplitCard() && face == physicalCard
+                    ? SpellCastingService.selectedModeTimingCharacteristics(face, request.xValue()) : face;
+            ManaCost manaCost = gameData.manaCostOf(costed);
             // A modal spell's X, and a modal double-faced card's back face's, is announced beside the X that
             // selects its modes or its face.
             boolean modalX = modalOf(face) != null || physicalCard.isModalDoubleFaced() && face != physicalCard;
             boolean paysOwnX = paysManaCost && manaCost != null && manaCost.hasX();
-            String xCost = paysOwnX ? gameData.baseManaCostOf(face)
+            String xCost = paysOwnX ? gameData.baseManaCostOf(costed)
                     : SpellCastingService.priceIncludesX(price) ? price : null;
             // An X only in an additional cost ("pay X life") is announced whatever pays the mana cost (CR 107.3a);
             // one also in a mana cost that isn't paid is 0 (CR 107.3b).
@@ -882,11 +886,13 @@ public class CastAnnouncer {
             if (xCost != null || asksCostX || xKicker != null || permissionX != null) {
                 int minimum = Math.max(0, Math.max(face.getMinimumXValue(),
                         xCost == null || paysOwnX ? 0 : priceMinimumX(gameData)));
-                int maximum = Math.min(xTargetCardCap(gameData, playerId, face), xValueCap(gameData, playerId, face));
+                int maximum = Math.min(xTargetCap(gameData, playerId, face, request.kicked()),
+                        xValueCap(gameData, playerId, face));
                 if (xCost != null) {
-                    maximum = Math.min(maximum, maxX(gameData, playerId, zone, physicalCard, face, xCost,
+                    maximum = Math.min(maximum, maxX(gameData, playerId, zone, physicalCard, costed, xCost,
                             request.kicked(), request.repeatedAdditionalCosts(),
-                            castCostQuestions.harmonizeReduction(gameData, playerId, costing, permissionCosts)));
+                            castCostQuestions.harmonizeReduction(gameData, playerId, costing, permissionCosts)
+                                    + castCostQuestions.handExileReduction(gameData, playerId, costing)));
                 }
                 if (xKicker != null) {
                     maximum = Math.min(maximum, kickerMaxX(gameData, playerId, zone, physicalCard, face, xKicker,
@@ -925,6 +931,12 @@ public class CastAnnouncer {
         }
         if (request.isOpen(CastStep.PHYREXIAN)) {
             request = announcePhyrexian(gameData, playerId, face, request, paysManaCost);
+        }
+        if (request.isOpen(CastStep.TARGETS) && SpellCastingService.isOpponentChosenTargetSpell(face)) {
+            if (!spellCastingService.anOpponentCanChooseTheTarget(gameData, playerId, face, request)) {
+                throw new IllegalStateException("The spell has no legal target");
+            }
+            request = request.answering(CastStep.TARGETS);
         }
         if (request.isOpen(CastStep.TARGETS)) {
             if (mutates) {
@@ -984,10 +996,12 @@ public class CastAnnouncer {
                     askTargetsBesideDivision(gameData, playerId, face, prepared, effects, division, request,
                             xValue);
                 }
-            } else if (needsTarget(prepared, effects)) {
-                int announcedX = xValue;
+            } else if (needsTarget(prepared, effects)
+                    || modal && EffectResolution.chosenModesDeclareTarget(prepared)) {
+                // The X a modal spell announced for its cost, beside its modes, which its request's X encodes.
+                int announcedX = modal && request.modalXValue() != null ? request.modalXValue() : xValue;
                 // An X its text defines has its value as the targets are chosen (CR 107.3c, 601.2c): Aether Burst.
-                int targetX = modal ? xValue
+                int targetX = modal ? announcedX
                         : spellCastingService.resolveCastTimeXValue(gameData, prepared, playerId, xValue);
                 List<UUID> candidates = castTargetSupport.firstSlotCandidates(gameData, prepared, effects,
                         playerId, targetX);
@@ -1017,6 +1031,9 @@ public class CastAnnouncer {
                         cast.request().kicked(), candidates, "Choose a target for " + face.getName() + "."));
             }
             request = request.answering(CastStep.TARGETS);
+        }
+        if (SpellCastingService.awaitsTargetsOfOpponents(face, request)) {
+            throw new CastStepStop(request, cast -> spellCastingService.askTargetsOfOpponents(gameData, face, cast));
         }
         if (request.isOpen(CastStep.COSTS)) {
             request = announceCostObjects(gameData, playerId, zone, physicalCard, face, request, faceDown, paysManaCost,
@@ -1266,7 +1283,7 @@ public class CastAnnouncer {
         var valid = validTargetService.computeValidTargetsForSpell(gameData, face, playerId, List.of(), xValue,
                 kicked);
         return gameQueryService.choosablePermanentIds(gameData, valid.validPermanentIds()).size()
-                + valid.validPlayerIds().size();
+                + valid.validPlayerIds().size() + valid.validGraveyardCardIds().size();
     }
 
     /** The most times one option of a repeatable additional cost is asked to be paid. */
@@ -2578,6 +2595,9 @@ public class CastAnnouncer {
                 case PutCounterOnControlledCreatureCost counters when counters.amount() instanceof XValue ->
                         new XBounds(0, Integer.MAX_VALUE, false);
                 case ChooseXValueCost choose -> new XBounds(choose.minValue(), choose.maxValue(), false);
+                case SacrificePermanentCost sacrifice when EffectResolution.sacrificeSetsTargets(face, sacrifice) ->
+                        new XBounds(0, additionalSpellCostService.costPermanentCandidates(gameData, playerId,
+                                sacrifice).size(), false);
                 default -> null;
             };
             if (own != null) {
@@ -2984,21 +3004,16 @@ public class CastAnnouncer {
     }
 
     /**
-     * The most X can be when {@code face} returns exactly X target cards from its caster's graveyard ("Return X target
-     * creature cards from your graveyard to the battlefield"): the number of legal targets, so the X announced leaves a
-     * legal set of targets (CR 601.2c). Unbounded for any other spell.
+     * The most X can be when {@code face} has exactly X targets ("Return X target creature cards from your graveyard to
+     * the battlefield", "Exile X target creatures you control"): the number of legal targets, so the X announced leaves
+     * a legal set of targets (CR 601.2c). Unbounded for any other spell.
      */
-    private int xTargetCardCap(GameData gameData, UUID playerId, Card face) {
-        for (CardEffect effect : face.getCastingCostsAndSpellEffects()) {
-            if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnEffect
-                    && returnEffect.xScaled()) {
-                return (int) gameQueryService.targetableGraveyardCards(gameData, playerId, playerId).stream()
-                        .filter(card -> predicateEvaluationService.matchesCardPredicate(card, returnEffect.filter(),
-                                face.getId(), gameData, playerId))
-                        .count();
-            }
+    private int xTargetCap(GameData gameData, UUID playerId, Card face, boolean kicked) {
+        if (face.getTargetGroups().size() == 1 && face.getTargetGroups().getFirst().isExactlyXScaled()) {
+            return legalTargetCount(gameData, playerId, face, 1, kicked);
         }
-        return Integer.MAX_VALUE;
+        return targetLegalityService.greatestXOfTargetGraveyardCards(gameData, face,
+                face.getCastingCostsAndSpellEffects(), playerId).orElse(Integer.MAX_VALUE);
     }
 
     /** Whether {@code cardId} is a card in a graveyard. */
@@ -3035,7 +3050,7 @@ public class CastAnnouncer {
         return EffectResolution.needsTarget(effects, List.of(), card.isAuraThatRequiresAttachment(),
                 card.isEnchantPlayer())
                 || EffectResolution.needsSpellTarget(effects)
-                || EffectResolution.requiresTargetOnlyThroughTargetGroup(card, effects, card.getTargetFilter());
+                || EffectResolution.targetsOnlyThroughTargetGroup(card, effects, card.getTargetFilter());
     }
 
     /**

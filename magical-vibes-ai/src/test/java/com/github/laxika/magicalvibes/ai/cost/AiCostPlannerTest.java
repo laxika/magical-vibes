@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.c.ChampionOfThePath;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.ai.AiManaManager;
 import com.github.laxika.magicalvibes.ai.BoardEvaluator;
 import com.github.laxika.magicalvibes.ai.SpellEvaluator;
 import com.github.laxika.magicalvibes.cards.b.BeastMode;
@@ -284,7 +285,8 @@ class AiCostPlannerTest {
                 caller.getId(), new CastCosts.CastChoices(null, null, false, false), 0);
 
         assertThat(parts.getFirst().creatureTypes().getFirst()).isEqualTo(CardSubtype.HUMAN);
-        assertThat(planner.chooseCreatureType(gd, player1.getId(), parts.getFirst())).isEqualTo(CardSubtype.ELF);
+        assertThat(planner.chooseCreatureType(gd, player1.getId(), parts.getFirst().creatureTypes()))
+                .isEqualTo(CardSubtype.ELF);
     }
 
     @Test
@@ -345,6 +347,9 @@ class AiCostPlannerTest {
                 return defaults.worthPaying(gameData, playerId, spell, part, cost);
             }
         };
-        return new AiCostPlanner(harness.getGameQueryService(), harness.getCastingCostService(), valuation);
+        return new AiCostPlanner(harness.getGameQueryService(), harness.getCastingCostService(),
+                new AiManaManager(harness.getGameQueryService(),
+                        harness.getGameActionAvailabilityService().potentialManaService(),
+                        harness.getGameActionAvailabilityService().manaSpendRules()), valuation);
     }
 }

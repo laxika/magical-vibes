@@ -149,7 +149,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -162,7 +161,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.networking.message.DeclareBlockersRequest;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -177,7 +175,6 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -187,7 +184,6 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
@@ -487,8 +483,7 @@ class MediumAiDecisionEngineTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(snare);
-        assertThat(gd.stack.getFirst().getTargetId()).isNull();
-        assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(target.getId());
+        assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
         assertThat(gd.stack.getFirst().getChosenSubtype()).isEqualTo(CardSubtype.BEAR);
 
         harness.passBothPriorities();
@@ -2090,7 +2085,7 @@ class MediumAiDecisionEngineTest {
 
             createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-            verify(mockMessageHandler).handlePlayCard(any());
+            verify(mockMessageHandler).beginCast(any(), any());
             verify(mockMessageHandler).handlePassPriority(any());
         }
 
@@ -2112,11 +2107,11 @@ class MediumAiDecisionEngineTest {
             Mockito.doAnswer(inv -> {
                 mockGd.playerHands.get(mockAiPlayer.getId()).removeFirst();
                 return null;
-            }).when(mockMessageHandler).handlePlayCard(any());
+            }).when(mockMessageHandler).beginCast(any(), any());
 
             createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-            verify(mockMessageHandler).handlePlayCard(any());
+            verify(mockMessageHandler).beginCast(any(), any());
             verify(mockMessageHandler, never()).handlePassPriority(any());
         }
 
@@ -2147,11 +2142,11 @@ class MediumAiDecisionEngineTest {
                 revealedLand.setType(CardType.LAND);
                 hand.add(revealedLand);
                 return null;
-            }).when(mockMessageHandler).handlePlayCard(any());
+            }).when(mockMessageHandler).beginCast(any(), any());
 
             createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-            verify(mockMessageHandler).handlePlayCard(any());
+            verify(mockMessageHandler).beginCast(any(), any());
             verify(mockMessageHandler, never()).handlePassPriority(any());
         }
 
@@ -2177,7 +2172,7 @@ class MediumAiDecisionEngineTest {
 
             createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-            verify(mockMessageHandler).handlePlayCard(any());
+            verify(mockMessageHandler).beginCast(any(), any());
             verify(mockMessageHandler).handlePassPriority(any());
         }
 
@@ -2204,188 +2199,10 @@ class MediumAiDecisionEngineTest {
                 revealedLand.setType(CardType.LAND);
                 hand.add(revealedLand);
                 return null;
-            }).when(mockMessageHandler).handlePlayCard(any());
+            }).when(mockMessageHandler).beginCast(any(), any());
 
             assertThatCode(() -> createEngine().handleEvent(AiDecisionKind.GAME_STATE))
                     .doesNotThrowAnyException();
-        }
-
-        @Test
-        @DisplayName("Medium AI builds damage assignments for divided damage spell")
-        void buildsDamageAssignmentsForDividedDamageSpell() throws Exception {
-            Card spell = new Card();
-            spell.setName("Test Divided Damage");
-            spell.setType(CardType.SORCERY);
-            spell.setManaCost("{1}{R}");
-            spell.target(null, 1, 3)
-                    .addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreatures(3));
-            mockGd.playerHands.get(mockAiPlayer.getId()).add(spell);
-
-            ManaPool pool = mockGd.playerManaPools.get(mockAiPlayer.getId());
-            pool.add(ManaColor.RED, 1);
-            pool.add(ManaColor.COLORLESS, 1);
-
-            UUID opponentId = mockGd.orderedPlayerIds.get(1);
-            Card creatureCard = new Card();
-            creatureCard.setName("Opponent Creature");
-            creatureCard.setType(CardType.CREATURE);
-            creatureCard.setPower(2);
-            creatureCard.setToughness(2);
-            Permanent creature = new Permanent(creatureCard);
-            mockGd.playerBattlefields.get(opponentId).add(creature);
-
-            when(mockGameQueryService.isCreature(mockGd, creature)).thenReturn(true);
-            when(mockGameQueryService.getEffectiveToughness(mockGd, creature)).thenReturn(2);
-            when(mockTargetValidationService.checkEffectTargets(any(), any())).thenReturn(Optional.empty());
-
-            Mockito.doAnswer(inv -> {
-                mockGd.playerHands.get(mockAiPlayer.getId()).removeFirst();
-                return null;
-            }).when(mockMessageHandler).handlePlayCard(any());
-
-            createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-            ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
-            verify(mockMessageHandler).handlePlayCard(captor.capture());
-
-            PlayCardRequest request = captor.getValue();
-            assertThat(request.damageAssignments()).isNotNull();
-            assertThat(request.damageAssignments()).containsEntry(creature.getId(), 3);
-        }
-
-        @Test
-        @DisplayName("Medium AI sets X to the number of creatures it divides an X-targets damage spell among")
-        void xTargetsDividedDamageSpellUsesAssignedTargetCountAsX() {
-            mockGd.playerHands.get(mockAiPlayer.getId()).add(xTargetsDividedDamageSpell());
-            mockGd.playerManaPools.get(mockAiPlayer.getId()).add(ManaColor.RED, 6);
-            Permanent first = addOpponentCreatureWithToughness(4);
-            Permanent second = addOpponentCreatureWithToughness(4);
-            addOpponentCreatureWithToughness(4);
-            Mockito.doAnswer(inv -> {
-                mockGd.playerHands.get(mockAiPlayer.getId()).removeFirst();
-                return null;
-            }).when(mockMessageHandler).handlePlayCard(any());
-
-            createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-            ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
-            verify(mockMessageHandler).handlePlayCard(captor.capture());
-            PlayCardRequest request = captor.getValue();
-            assertThat(request.xValue()).isEqualTo(2);
-            assertThat(request.damageAssignments()).containsOnlyKeys(first.getId(), second.getId());
-            assertThat(request.damageAssignments().values().stream().mapToInt(Integer::intValue).sum())
-                    .isEqualTo(8);
-        }
-
-        @Test
-        @DisplayName("Medium AI divides an X-targets damage spell among no more targets than the X it can afford")
-        void xTargetsDividedDamageSpellKeepsTargetsWithinAffordableX() {
-            mockGd.playerHands.get(mockAiPlayer.getId()).add(xTargetsDividedDamageSpell());
-            mockGd.playerManaPools.get(mockAiPlayer.getId()).add(ManaColor.RED, 4);
-            Permanent first = addOpponentCreatureWithToughness(5);
-            addOpponentCreatureWithToughness(5);
-            addOpponentCreatureWithToughness(5);
-            Mockito.doAnswer(inv -> {
-                mockGd.playerHands.get(mockAiPlayer.getId()).removeFirst();
-                return null;
-            }).when(mockMessageHandler).handlePlayCard(any());
-
-            createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-            ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
-            verify(mockMessageHandler).handlePlayCard(captor.capture());
-            PlayCardRequest request = captor.getValue();
-            assertThat(request.xValue()).isEqualTo(1);
-            assertThat(request.damageAssignments()).containsExactly(Map.entry(first.getId(), 8));
-        }
-
-        /** A sorcery shaped like Meteor Swarm: {X}{R}{R}{R}, 8 damage divided among X target creatures. */
-        private Card xTargetsDividedDamageSpell() {
-            Card spell = new Card();
-            spell.setName("Test X-Targets Divided Damage");
-            spell.setType(CardType.SORCERY);
-            spell.setManaCost("{X}{R}{R}{R}");
-            spell.targetExactlyX(new PermanentPredicateTargetFilter(
-                            new PermanentIsCreaturePredicate(), "Targets must be creatures"), 100)
-                    .addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreaturesAndPlaneswalkers(8));
-            return spell;
-        }
-
-        private Permanent addOpponentCreatureWithToughness(int toughness) {
-            Card creatureCard = new Card();
-            creatureCard.setName("Opponent Creature");
-            creatureCard.setType(CardType.CREATURE);
-            creatureCard.setPower(toughness);
-            creatureCard.setToughness(toughness);
-            Permanent creature = new Permanent(creatureCard);
-            mockGd.playerBattlefields.get(mockGd.orderedPlayerIds.get(1)).add(creature);
-            Mockito.lenient().when(mockGameQueryService.isCreature(mockGd, creature)).thenReturn(true);
-            Mockito.lenient().when(mockGameQueryService.getEffectiveToughness(mockGd, creature)).thenReturn(toughness);
-            Mockito.lenient().when(mockTargetValidationService.checkEffectTargets(any(), any()))
-                    .thenReturn(Optional.empty());
-            return creature;
-        }
-
-        @Test
-        @DisplayName("Medium AI does not cast spell when mana tapping triggers awaiting input")
-        void doesNotCastSpellWhenManaTappingTriggersAwaitingInput() throws Exception {
-            Card creature = new Card();
-            creature.setName("Test Knight");
-            creature.setType(CardType.CREATURE);
-            creature.setManaCost("{W}");
-            creature.setPower(2);
-            creature.setToughness(2);
-            mockGd.playerHands.get(mockAiPlayer.getId()).add(creature);
-
-            // Add an untapped Plains so AI needs to tap it for mana
-            Permanent land = new Permanent(plains());
-            land.setSummoningSick(false);
-            mockGd.playerBattlefields.get(mockAiPlayer.getId()).add(land);
-
-            // Allow tapping flow to proceed
-            when(mockGameQueryService.canActivateManaAbility(any(), any())).thenReturn(true);
-
-            // Simulate mana ability triggering awaiting input (e.g. Treasure color choice)
-            Mockito.doAnswer(inv -> {
-                mockGd.interaction.beginInteraction(new PendingInteraction.ColorChoice(null, null, null, null, java.util.List.of(), "Choose a color."));
-                return null;
-            }).when(mockMessageHandler).handleActivateAbility(any());
-
-            createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-            // AI should have tapped but NOT cast the spell or passed priority
-            verify(mockMessageHandler).handleActivateAbility(any());
-            verify(mockMessageHandler, never()).handlePlayCard(any());
-            verify(mockMessageHandler, never()).handlePassPriority(any());
-        }
-
-        @Test
-        @DisplayName("Medium AI does not cast a spell when mana tapping puts a trigger on the stack")
-        void doesNotCastSpellWhenManaTappingPutsTriggerOnStack() throws Exception {
-            Card creature = new Card();
-            creature.setName("Test Knight");
-            creature.setType(CardType.CREATURE);
-            creature.setManaCost("{W}");
-            creature.setPower(2);
-            creature.setToughness(2);
-            mockGd.playerHands.get(mockAiPlayer.getId()).add(creature);
-
-            Permanent land = new Permanent(plains());
-            land.setSummoningSick(false);
-            mockGd.playerBattlefields.get(mockAiPlayer.getId()).add(land);
-
-            when(mockGameQueryService.canActivateManaAbility(any(), any())).thenReturn(true);
-            Mockito.doAnswer(inv -> {
-                mockGd.stack.add(TestStackDoor.triggered(creature,
-                        mockAiPlayer.getId(), "Test trigger", List.of()));
-                return null;
-            }).when(mockMessageHandler).handleActivateAbility(any());
-
-            createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-            verify(mockMessageHandler).handleActivateAbility(any());
-            verify(mockMessageHandler, never()).handlePlayCard(any());
-            verify(mockMessageHandler, never()).handlePassPriority(any());
         }
     }
 
@@ -2863,7 +2680,7 @@ class MediumAiDecisionEngineTest {
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(artifact.getId());
+        assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(artifact.getId());
         assertThat(blightCreature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
     }
 
@@ -2952,17 +2769,13 @@ class MediumAiDecisionEngineTest {
     }
 
     @Test
-    @DisplayName("Medium AI selects Torrent of Souls' optional graveyard and player targets separately")
-    void selectsTorrentOfSoulsTargetsSeparately() {
+    @DisplayName("Medium AI gives Torrent of Souls its player alone when no graveyard card can be targeted")
+    void choosesTorrentOfSoulsPlayerWithoutGraveyardCard() {
         giveAiPriority();
         TorrentOfSouls torrentOfSouls = new TorrentOfSouls();
 
-        AiTargetSelector.SpellTargetSelection selection = ai.targetSelector
-                .chooseSeparateGraveyardTargets(gd, torrentOfSouls, aiPlayer.getId());
-
-        assertThat(selection).isNotNull();
-        assertThat(selection.targetId()).isNull();
-        assertThat(selection.targetIds()).containsExactly(human.getId());
+        assertThat(ai.targetSelector.chooseMultiTargets(gd, torrentOfSouls, aiPlayer.getId()))
+                .containsExactly(human.getId());
     }
 
     @Test

@@ -131,7 +131,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
@@ -147,18 +146,13 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.networking.message.DeclareBlockersRequest;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
@@ -184,7 +178,6 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -842,8 +835,7 @@ class EasyAiDecisionEngineTest {
 
             assertThat(testGd.stack).hasSize(1);
             assertThat(testGd.stack.getFirst().getCard()).isSameAs(snare);
-            assertThat(testGd.stack.getFirst().getTargetId()).isNull();
-            assertThat(testGd.stack.getFirst().getTargetIds()).containsExactly(target.getId());
+            assertThat(testGd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
             assertThat(testGd.stack.getFirst().getChosenSubtype()).isEqualTo(CardSubtype.BEAR);
 
             testHarness.passBothPriorities();
@@ -1382,7 +1374,7 @@ class EasyAiDecisionEngineTest {
         }
 
         @Test
-        @DisplayName("Easy AI sends variable-count modal targets through target slots")
+        @DisplayName("Easy AI gives the one mode it chooses of a variable-count modal spell its target")
         void castsVariableCountModalSpellWithTargetSlot() {
             giveAiPriority();
             giveManaSources(Mountain::new, 1);
@@ -1394,8 +1386,7 @@ class EasyAiDecisionEngineTest {
 
             assertThat(testGd.stack).hasSize(1);
             assertThat(testGd.stack.getFirst().getCard().getName()).isEqualTo("Borrowed Hostility");
-            assertThat(testGd.stack.getFirst().getTargetId()).isNull();
-            assertThat(testGd.stack.getFirst().getTargetIds()).containsExactly(target.getId());
+            assertThat(testGd.stack.getFirst().getTargetId()).isEqualTo(target.getId());
         }
 
         @Test
@@ -1410,7 +1401,7 @@ class EasyAiDecisionEngineTest {
             easyAi.handleEvent(AiDecisionKind.GAME_STATE);
 
             assertThat(testGd.stack).hasSize(1);
-            assertThat(testGd.stack.getFirst().getTargetIds()).containsExactly(artifact.getId());
+            assertThat(testGd.stack.getFirst().getTargetId()).isEqualTo(artifact.getId());
             assertThat(blightCreature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
         }
 
@@ -1691,7 +1682,7 @@ class EasyAiDecisionEngineTest {
         }
 
         @Test
-        @DisplayName("Easy AI keeps Torrent of Souls' optional graveyard target separate from its player target")
+        @DisplayName("Easy AI casts Torrent of Souls at a player without its optional graveyard target")
         void castsTorrentOfSoulsWithoutOptionalGraveyardTarget() {
             giveAiPriority();
             giveManaSources(Swamp::new, 2);
@@ -1771,7 +1762,7 @@ class EasyAiDecisionEngineTest {
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
         // Should NOT attempt to cast A?€�t creature mana requirement not met
-        verify(messageHandler, never()).handlePlayCard(any());
+        verify(messageHandler, never()).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
     }
 
@@ -1794,7 +1785,7 @@ class EasyAiDecisionEngineTest {
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
         // Should attempt to cast A?€�t creature mana requirement met
-        verify(messageHandler).handlePlayCard(any());
+        verify(messageHandler).beginCast(any(), any());
     }
 
     // ===== Sacrifice cost restriction =====
@@ -1815,7 +1806,7 @@ class EasyAiDecisionEngineTest {
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
         // Should NOT attempt to cast A?€�t no artifact to sacrifice
-        verify(messageHandler, never()).handlePlayCard(any());
+        verify(messageHandler, never()).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
     }
 
@@ -1835,150 +1826,8 @@ class EasyAiDecisionEngineTest {
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
         // Should NOT attempt to cast A?€�t no creature to sacrifice
-        verify(messageHandler, never()).handlePlayCard(any());
+        verify(messageHandler, never()).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
-    }
-
-    @Test
-    @DisplayName("Easy AI names the sacrificed permanent as the sacrifice payment of a sacrifice-cost spell")
-    void passesSacrificePermanentIdInPlayCardRequest() throws Exception {
-        Card sacrificeSpell = new Card();
-        sacrificeSpell.setName("Test Sac Spell");
-        sacrificeSpell.setType(CardType.SORCERY);
-        sacrificeSpell.setManaCost("{R}");
-        sacrificeSpell.addCastingCost(SacrificePermanentCost.creature());
-        gd.playerHands.get(aiPlayer.getId()).add(sacrificeSpell);
-
-        ManaPool pool = gd.playerManaPools.get(aiPlayer.getId());
-        pool.add(ManaColor.RED, 1);
-
-        // Add a creature to sacrifice
-        Card creatureCard = new Card();
-        creatureCard.setName("Sacrifice Fodder");
-        creatureCard.setType(CardType.CREATURE);
-        creatureCard.setPower(1);
-        creatureCard.setToughness(1);
-        Permanent creature = new Permanent(creatureCard);
-        gd.playerBattlefields.get(aiPlayer.getId()).add(creature);
-
-        when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
-        Mockito.lenient().when(gameQueryService.getEffectivePower(gd, creature)).thenReturn(1);
-        Mockito.lenient().when(gameQueryService.getEffectiveToughness(gd, creature)).thenReturn(1);
-
-        Mockito.doAnswer(inv -> {
-            gd.playerHands.get(aiPlayer.getId()).removeFirst();
-            return null;
-        }).when(messageHandler).handlePlayCard(any());
-
-        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-        ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
-        verify(messageHandler).handlePlayCard(captor.capture());
-
-        PlayCardRequest request = captor.getValue();
-        assertThat(request.payment(CostKey.additional(0)).permanentId()).isEqualTo(creature.getId());
-    }
-
-    @Test
-    @DisplayName("Easy AI names the creature for a put-counter additional cast cost as the sacrifice payment")
-    void passesSacrificePermanentIdForPutCounterCost() throws Exception {
-        Card counterSpell = new Card();
-        counterSpell.setName("Test Counter Cost Spell");
-        counterSpell.setType(CardType.SORCERY);
-        counterSpell.setManaCost("{R}");
-        counterSpell.addCastingCost(new PutCounterOnControlledCreatureCost(CounterType.MINUS_ONE_MINUS_ONE, 1));
-        gd.playerHands.get(aiPlayer.getId()).add(counterSpell);
-
-        ManaPool pool = gd.playerManaPools.get(aiPlayer.getId());
-        pool.add(ManaColor.RED, 1);
-
-        Card creatureCard = new Card();
-        creatureCard.setName("Counter Bearer");
-        creatureCard.setType(CardType.CREATURE);
-        creatureCard.setPower(2);
-        creatureCard.setToughness(2);
-        Permanent creature = new Permanent(creatureCard);
-        gd.playerBattlefields.get(aiPlayer.getId()).add(creature);
-
-        when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
-
-        Mockito.doAnswer(inv -> {
-            gd.playerHands.get(aiPlayer.getId()).removeFirst();
-            return null;
-        }).when(messageHandler).handlePlayCard(any());
-
-        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-        ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
-        verify(messageHandler).handlePlayCard(captor.capture());
-
-        assertThat(captor.getValue().payment(CostKey.additional(0)).permanentId()).isEqualTo(creature.getId());
-    }
-
-    @Test
-    @DisplayName("Easy AI names the permanent a return-to-hand cast cost returns as the sacrifice payment")
-    void passesSacrificePermanentIdForReturnPermanentToHandCost() throws Exception {
-        Card bounceSpell = new Card();
-        bounceSpell.setName("Test Bounce Cost Spell");
-        bounceSpell.setType(CardType.SORCERY);
-        bounceSpell.setManaCost("{R}");
-        bounceSpell.addCastingCost(ReturnPermanentToHandCost.youControl(
-                new PermanentIsCreaturePredicate(), "creature you control"));
-        gd.playerHands.get(aiPlayer.getId()).add(bounceSpell);
-
-        ManaPool pool = gd.playerManaPools.get(aiPlayer.getId());
-        pool.add(ManaColor.RED, 1);
-
-        Card creatureCard = new Card();
-        creatureCard.setName("Bounce Fodder");
-        creatureCard.setType(CardType.CREATURE);
-        creatureCard.setPower(1);
-        creatureCard.setToughness(1);
-        Permanent creature = new Permanent(creatureCard);
-        gd.playerBattlefields.get(aiPlayer.getId()).add(creature);
-
-        when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
-
-        Mockito.doAnswer(inv -> {
-            gd.playerHands.get(aiPlayer.getId()).removeFirst();
-            return null;
-        }).when(messageHandler).handlePlayCard(any());
-
-        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-        ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
-        verify(messageHandler).handlePlayCard(captor.capture());
-
-        assertThat(captor.getValue().payment(CostKey.additional(0)).permanentId()).isEqualTo(creature.getId());
-    }
-
-    @Test
-    @DisplayName("Easy AI names no sacrifice payment for spells without a sacrifice cost")
-    void passesNullSacrificePermanentIdForNormalSpell() throws Exception {
-        Card creature = new Card();
-        creature.setName("Test Bear");
-        creature.setType(CardType.CREATURE);
-        creature.setManaCost("{1}{G}");
-        creature.setPower(2);
-        creature.setToughness(2);
-        gd.playerHands.get(aiPlayer.getId()).add(creature);
-
-        ManaPool pool = gd.playerManaPools.get(aiPlayer.getId());
-        pool.add(ManaColor.GREEN, 1);
-        pool.add(ManaColor.COLORLESS, 1);
-
-        Mockito.doAnswer(inv -> {
-            gd.playerHands.get(aiPlayer.getId()).removeFirst();
-            return null;
-        }).when(messageHandler).handlePlayCard(any());
-
-        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-        ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
-        verify(messageHandler).handlePlayCard(captor.capture());
-
-        PlayCardRequest request = captor.getValue();
-        assertThat(request.payment(CostKey.additional(0)).permanentId()).isNull();
     }
 
     // ===== tryCastSpell silent failure recovery =====
@@ -2000,7 +1849,7 @@ class EasyAiDecisionEngineTest {
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-        verify(messageHandler).handlePlayCard(any());
+        verify(messageHandler).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
     }
 
@@ -2022,11 +1871,11 @@ class EasyAiDecisionEngineTest {
         Mockito.doAnswer(inv -> {
             gd.playerHands.get(aiPlayer.getId()).removeFirst();
             return null;
-        }).when(messageHandler).handlePlayCard(any());
+        }).when(messageHandler).beginCast(any(), any());
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-        verify(messageHandler).handlePlayCard(any());
+        verify(messageHandler).beginCast(any(), any());
         verify(messageHandler, never()).handlePassPriority(any());
     }
 
@@ -2059,11 +1908,11 @@ class EasyAiDecisionEngineTest {
             // Lands have null manaCost A?€�t this is what triggered the downstream NPE
             hand.add(revealedLand);
             return null;
-        }).when(messageHandler).handlePlayCard(any());
+        }).when(messageHandler).beginCast(any(), any());
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-        verify(messageHandler).handlePlayCard(any());
+        verify(messageHandler).beginCast(any(), any());
         // Cast succeeded (creature is no longer in hand) A?€�t AI must NOT pass priority
         verify(messageHandler, never()).handlePassPriority(any());
     }
@@ -2072,7 +1921,7 @@ class EasyAiDecisionEngineTest {
     @DisplayName("Easy AI still detects genuine silent failure when hand has other cards")
     void detectsGenuineFailureWhenHandHasOtherCards() throws Exception {
         // Hand has two cards A?€�t the castable creature plus a sibling.
-        // Simulate a silent failure (handlePlayCard does nothing). Size-based detection
+        // Simulate a silent failure (beginCast does nothing). Size-based detection
         // would also work here, but identity detection must still see the creature in hand.
         Card creature = new Card();
         creature.setName("Test Bear");
@@ -2093,7 +1942,7 @@ class EasyAiDecisionEngineTest {
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-        verify(messageHandler).handlePlayCard(any());
+        verify(messageHandler).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
     }
 
@@ -2122,7 +1971,7 @@ class EasyAiDecisionEngineTest {
             revealedLand.setType(CardType.LAND);
             hand.add(revealedLand);
             return null;
-        }).when(messageHandler).handlePlayCard(any());
+        }).when(messageHandler).beginCast(any(), any());
 
         assertThatCode(() -> createEngine().handleEvent(AiDecisionKind.GAME_STATE))
                 .doesNotThrowAnyException();
@@ -2203,7 +2052,7 @@ class EasyAiDecisionEngineTest {
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
         // Should NOT attempt to cast A?€�t can't afford with cost increase
-        verify(messageHandler, never()).handlePlayCard(any());
+        verify(messageHandler, never()).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
     }
 
@@ -2229,7 +2078,7 @@ class EasyAiDecisionEngineTest {
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
         // Should attempt to cast A?€�t affordable with cost reduction
-        verify(messageHandler).handlePlayCard(any());
+        verify(messageHandler).beginCast(any(), any());
     }
 
     @Test
@@ -2267,54 +2116,11 @@ class EasyAiDecisionEngineTest {
         engine.handleEvent(AiDecisionKind.GAME_STATE);
 
         // Should NOT attempt to cast A?€�t spell casting restricted
-        verify(messageHandler, never()).handlePlayCard(any());
+        verify(messageHandler, never()).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
     }
 
     // ===== Divided damage spells =====
-
-    @Test
-    @DisplayName("Easy AI builds damage assignments for divided damage spell targeting single creature")
-    void buildsDamageAssignmentsForSingleTarget() throws Exception {
-        Card spell = new Card();
-        spell.setName("Test Divided Damage");
-        spell.setType(CardType.SORCERY);
-        spell.setManaCost("{1}{R}");
-        spell.target(null, 1, 3)
-                .addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreatures(3));
-        gd.playerHands.get(aiPlayer.getId()).add(spell);
-
-        ManaPool pool = gd.playerManaPools.get(aiPlayer.getId());
-        pool.add(ManaColor.RED, 1);
-        pool.add(ManaColor.COLORLESS, 1);
-
-        UUID opponentId = gd.orderedPlayerIds.get(1);
-        Card creatureCard = new Card();
-        creatureCard.setName("Opponent Creature");
-        creatureCard.setType(CardType.CREATURE);
-        creatureCard.setPower(2);
-        creatureCard.setToughness(3);
-        Permanent creature = new Permanent(creatureCard);
-        gd.playerBattlefields.get(opponentId).add(creature);
-
-        when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
-        when(gameQueryService.getEffectiveToughness(gd, creature)).thenReturn(3);
-        when(targetValidationService.checkEffectTargets(any(), any())).thenReturn(Optional.empty());
-
-        Mockito.doAnswer(inv -> {
-            gd.playerHands.get(aiPlayer.getId()).removeFirst();
-            return null;
-        }).when(messageHandler).handlePlayCard(any());
-
-        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-        ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
-        verify(messageHandler).handlePlayCard(captor.capture());
-
-        PlayCardRequest request = captor.getValue();
-        assertThat(request.damageAssignments()).isNotNull();
-        assertThat(request.damageAssignments()).containsEntry(creature.getId(), 3);
-    }
 
     @Test
     @DisplayName("Easy AI does not cast divided damage spell when no valid targets exist")
@@ -2335,174 +2141,11 @@ class EasyAiDecisionEngineTest {
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-        verify(messageHandler, never()).handlePlayCard(any());
+        verify(messageHandler, never()).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
     }
 
-    @Test
-    @DisplayName("Easy AI distributes divided damage among multiple creatures to maximize kills")
-    void distributesDividedDamageToMaximizeKills() throws Exception {
-        Card spell = new Card();
-        spell.setName("Test Divided Damage");
-        spell.setType(CardType.SORCERY);
-        spell.setManaCost("{1}{R}");
-        spell.target(null, 1, 3)
-                .addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreatures(3));
-        gd.playerHands.get(aiPlayer.getId()).add(spell);
-
-        ManaPool pool = gd.playerManaPools.get(aiPlayer.getId());
-        pool.add(ManaColor.RED, 1);
-        pool.add(ManaColor.COLORLESS, 1);
-
-        UUID opponentId = gd.orderedPlayerIds.get(1);
-
-        Card c1 = new Card();
-        c1.setName("Small Creature");
-        c1.setType(CardType.CREATURE);
-        c1.setPower(1);
-        c1.setToughness(1);
-        Permanent creature1 = new Permanent(c1);
-
-        Card c2 = new Card();
-        c2.setName("Medium Creature");
-        c2.setType(CardType.CREATURE);
-        c2.setPower(2);
-        c2.setToughness(2);
-        Permanent creature2 = new Permanent(c2);
-
-        gd.playerBattlefields.get(opponentId).add(creature1);
-        gd.playerBattlefields.get(opponentId).add(creature2);
-
-        when(gameQueryService.isCreature(gd, creature1)).thenReturn(true);
-        when(gameQueryService.isCreature(gd, creature2)).thenReturn(true);
-        when(gameQueryService.getEffectiveToughness(gd, creature1)).thenReturn(1);
-        when(gameQueryService.getEffectiveToughness(gd, creature2)).thenReturn(2);
-        when(targetValidationService.checkEffectTargets(any(), any())).thenReturn(Optional.empty());
-
-        Mockito.doAnswer(inv -> {
-            gd.playerHands.get(aiPlayer.getId()).removeFirst();
-            return null;
-        }).when(messageHandler).handlePlayCard(any());
-
-        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-        ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
-        verify(messageHandler).handlePlayCard(captor.capture());
-
-        PlayCardRequest request = captor.getValue();
-        assertThat(request.damageAssignments()).isNotNull();
-        assertThat(request.damageAssignments()).hasSize(2);
-        // Should assign 1 to the 1/1 and 2 to the 2/2 (kills both)
-        assertThat(request.damageAssignments()).containsEntry(creature1.getId(), 1);
-        assertThat(request.damageAssignments()).containsEntry(creature2.getId(), 2);
-    }
-
-    @Test
-    @DisplayName("Easy AI sets X to the number of creatures it divides an X-targets damage spell among")
-    void xTargetsDividedDamageSpellUsesAssignedTargetCountAsX() {
-        gd.playerHands.get(aiPlayer.getId()).add(xTargetsDividedDamageSpell());
-        gd.playerManaPools.get(aiPlayer.getId()).add(ManaColor.RED, 6);
-        Permanent first = addOpponentCreatureWithToughness(4);
-        Permanent second = addOpponentCreatureWithToughness(4);
-        addOpponentCreatureWithToughness(4);
-        Mockito.doAnswer(inv -> {
-            gd.playerHands.get(aiPlayer.getId()).removeFirst();
-            return null;
-        }).when(messageHandler).handlePlayCard(any());
-
-        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-        ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
-        verify(messageHandler).handlePlayCard(captor.capture());
-        PlayCardRequest request = captor.getValue();
-        assertThat(request.xValue()).isEqualTo(2);
-        assertThat(request.damageAssignments()).containsOnlyKeys(first.getId(), second.getId());
-        assertThat(request.damageAssignments().values().stream().mapToInt(Integer::intValue).sum())
-                .isEqualTo(8);
-    }
-
-    @Test
-    @DisplayName("Easy AI divides an X-targets damage spell among no more targets than the X it can afford")
-    void xTargetsDividedDamageSpellKeepsTargetsWithinAffordableX() {
-        gd.playerHands.get(aiPlayer.getId()).add(xTargetsDividedDamageSpell());
-        gd.playerManaPools.get(aiPlayer.getId()).add(ManaColor.RED, 4);
-        Permanent first = addOpponentCreatureWithToughness(1);
-        addOpponentCreatureWithToughness(1);
-        addOpponentCreatureWithToughness(1);
-        Mockito.doAnswer(inv -> {
-            gd.playerHands.get(aiPlayer.getId()).removeFirst();
-            return null;
-        }).when(messageHandler).handlePlayCard(any());
-
-        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-        ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
-        verify(messageHandler).handlePlayCard(captor.capture());
-        PlayCardRequest request = captor.getValue();
-        assertThat(request.xValue()).isEqualTo(1);
-        assertThat(request.damageAssignments()).containsExactly(Map.entry(first.getId(), 8));
-    }
-
-    /** A sorcery shaped like Meteor Swarm: {X}{R}{R}{R}, 8 damage divided among X target creatures. */
-    private Card xTargetsDividedDamageSpell() {
-        Card spell = new Card();
-        spell.setName("Test X-Targets Divided Damage");
-        spell.setType(CardType.SORCERY);
-        spell.setManaCost("{X}{R}{R}{R}");
-        spell.targetExactlyX(new PermanentPredicateTargetFilter(
-                        new PermanentIsCreaturePredicate(), "Targets must be creatures"), 100)
-                .addSpellEffect(DealDividedDamageEffect.chosenAmongTargetCreaturesAndPlaneswalkers(8));
-        return spell;
-    }
-
-    private Permanent addOpponentCreatureWithToughness(int toughness) {
-        Card creatureCard = new Card();
-        creatureCard.setName("Opponent Creature");
-        creatureCard.setType(CardType.CREATURE);
-        creatureCard.setPower(1);
-        creatureCard.setToughness(toughness);
-        Permanent creature = new Permanent(creatureCard);
-        gd.playerBattlefields.get(gd.orderedPlayerIds.get(1)).add(creature);
-        Mockito.lenient().when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
-        Mockito.lenient().when(gameQueryService.getEffectiveToughness(gd, creature)).thenReturn(toughness);
-        Mockito.lenient().when(targetValidationService.checkEffectTargets(any(), any()))
-                .thenReturn(Optional.empty());
-        return creature;
-    }
-
     // ===== X-spell cost modifier handling =====
-
-    @Test
-    @DisplayName("Easy AI reduces X value when cost modifier is present")
-    void reducesXValueWithCostModifier() throws Exception {
-        // X-cost sorcery: {X}{B}{B}
-        Card xSpell = new Card();
-        xSpell.setName("Test X Spell");
-        xSpell.setType(CardType.SORCERY);
-        xSpell.setManaCost("{X}{B}{B}");
-        gd.playerHands.get(aiPlayer.getId()).add(xSpell);
-
-        // 4 black mana A?†’ without modifier maxX=2, with modifier +1 maxX=1
-        ManaPool pool = gd.playerManaPools.get(aiPlayer.getId());
-        pool.add(ManaColor.BLACK, 4);
-
-        // Cost modifier +1 (e.g. Thalia on opponent's battlefield)
-        when(castingCostService.getCastCostModifier(any(), any(), any())).thenReturn(1);
-
-        Mockito.doAnswer(inv -> {
-            gd.playerHands.get(aiPlayer.getId()).removeFirst();
-            return null;
-        }).when(messageHandler).handlePlayCard(any());
-
-        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-        ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
-        verify(messageHandler).handlePlayCard(captor.capture());
-
-        PlayCardRequest request = captor.getValue();
-        // maxX should be 1 (4 total - 2 for BB - 1 for modifier = 1), so X must be 1
-        assertThat(request.xValue()).isEqualTo(1);
-    }
 
     @Test
     @DisplayName("Easy AI does not cast X-spell when cost modifier makes X=0")
@@ -2524,40 +2167,8 @@ class EasyAiDecisionEngineTest {
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
         // Should NOT attempt to cast A?€�t maxX is 0
-        verify(messageHandler, never()).handlePlayCard(any());
+        verify(messageHandler, never()).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
-    }
-
-    @Test
-    @DisplayName("Easy AI casts X-spell at full X when no cost modifier is present")
-    void castsXSpellAtFullXWithNoCostModifier() throws Exception {
-        // X-cost sorcery: {X}{B}{B}
-        Card xSpell = new Card();
-        xSpell.setName("Test X Spell");
-        xSpell.setType(CardType.SORCERY);
-        xSpell.setManaCost("{X}{B}{B}");
-        gd.playerHands.get(aiPlayer.getId()).add(xSpell);
-
-        // 4 black mana A?†’ maxX=2
-        ManaPool pool = gd.playerManaPools.get(aiPlayer.getId());
-        pool.add(ManaColor.BLACK, 4);
-
-        // No cost modifier
-        when(castingCostService.getCastCostModifier(any(), any(), any())).thenReturn(0);
-
-        Mockito.doAnswer(inv -> {
-            gd.playerHands.get(aiPlayer.getId()).removeFirst();
-            return null;
-        }).when(messageHandler).handlePlayCard(any());
-
-        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-        ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
-        verify(messageHandler).handlePlayCard(captor.capture());
-
-        PlayCardRequest request = captor.getValue();
-        // maxX should be 2, smartX clamps to target toughness but no target A?†’ full maxX
-        assertThat(request.xValue()).isEqualTo(2);
     }
 
     @Nested
@@ -3278,96 +2889,6 @@ class EasyAiDecisionEngineTest {
 
     // ===== ExileCardsFromGraveyardCost (e.g. Skaab Ruinator) =====
 
-    @Test
-    @DisplayName("Easy AI names the exiled graveyard cards as the graveyard-exile payment for ExileCardsFromGraveyardCost")
-    void passesExileGraveyardCardIndicesForExileNCost() throws Exception {
-        Card skaab = new Card();
-        skaab.setName("Skaab Ruinator");
-        skaab.setType(CardType.CREATURE);
-        skaab.setManaCost("{1}{U}{U}");
-        skaab.setPower(5);
-        skaab.setToughness(6);
-        skaab.addCastingCost(new com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost(3, CardType.CREATURE));
-
-        gd.playerHands.get(aiPlayer.getId()).add(skaab);
-
-        // Put 3 creature cards in graveyard
-        for (int i = 0; i < 3; i++) {
-            Card creature = new Card();
-            creature.setName("Bear " + i);
-            creature.setType(CardType.CREATURE);
-            gd.playerGraveyards.get(aiPlayer.getId()).add(creature);
-        }
-
-        // Give AI enough mana
-        gd.playerManaPools.get(aiPlayer.getId()).add(ManaColor.BLUE, 2);
-        gd.playerManaPools.get(aiPlayer.getId()).add(ManaColor.COLORLESS, 1);
-
-        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-        ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
-        verify(messageHandler).handlePlayCard(captor.capture());
-
-        PlayCardRequest request = captor.getValue();
-        assertThat(request.payment(CostKey.additional(0)).graveyardCardIndices()).isNotNull();
-        assertThat(request.payment(CostKey.additional(0)).graveyardCardIndices()).hasSize(3);
-        assertThat(request.payment(CostKey.additional(0)).graveyardCardIndices()).containsExactly(0, 1, 2);
-    }
-
-    @Test
-    @DisplayName("Easy AI selects only creature indices for ExileCardsFromGraveyardCost in mixed graveyard")
-    void selectsOnlyCreatureIndicesForExileNCostInMixedGraveyard() throws Exception {
-        Card skaab = new Card();
-        skaab.setName("Skaab Ruinator");
-        skaab.setType(CardType.CREATURE);
-        skaab.setManaCost("{1}{U}{U}");
-        skaab.setPower(5);
-        skaab.setToughness(6);
-        skaab.addCastingCost(new com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost(3, CardType.CREATURE));
-
-        gd.playerHands.get(aiPlayer.getId()).add(skaab);
-
-        // Mixed graveyard: instant, creature, instant, creature, creature
-        Card instant0 = new Card();
-        instant0.setName("Spell 0");
-        instant0.setType(CardType.INSTANT);
-        gd.playerGraveyards.get(aiPlayer.getId()).add(instant0);
-
-        Card creature1 = new Card();
-        creature1.setName("Bear 1");
-        creature1.setType(CardType.CREATURE);
-        gd.playerGraveyards.get(aiPlayer.getId()).add(creature1);
-
-        Card instant2 = new Card();
-        instant2.setName("Spell 2");
-        instant2.setType(CardType.INSTANT);
-        gd.playerGraveyards.get(aiPlayer.getId()).add(instant2);
-
-        Card creature3 = new Card();
-        creature3.setName("Bear 3");
-        creature3.setType(CardType.CREATURE);
-        gd.playerGraveyards.get(aiPlayer.getId()).add(creature3);
-
-        Card creature4 = new Card();
-        creature4.setName("Bear 4");
-        creature4.setType(CardType.CREATURE);
-        gd.playerGraveyards.get(aiPlayer.getId()).add(creature4);
-
-        gd.playerManaPools.get(aiPlayer.getId()).add(ManaColor.BLUE, 2);
-        gd.playerManaPools.get(aiPlayer.getId()).add(ManaColor.COLORLESS, 1);
-
-        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-        ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
-        verify(messageHandler).handlePlayCard(captor.capture());
-
-        PlayCardRequest request = captor.getValue();
-        assertThat(request.payment(CostKey.additional(0)).graveyardCardIndices()).isNotNull();
-        assertThat(request.payment(CostKey.additional(0)).graveyardCardIndices()).hasSize(3);
-        // Should pick indices 1, 3, 4 (the creature indices, skipping instants at 0 and 2)
-        assertThat(request.payment(CostKey.additional(0)).graveyardCardIndices()).containsExactly(1, 3, 4);
-    }
-
     // ===== Mass damage spell evaluation =====
 
     @Test
@@ -3386,7 +2907,7 @@ class EasyAiDecisionEngineTest {
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-        verify(messageHandler, never()).handlePlayCard(any());
+        verify(messageHandler, never()).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
     }
 
@@ -3429,7 +2950,7 @@ class EasyAiDecisionEngineTest {
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-        verify(messageHandler, never()).handlePlayCard(any());
+        verify(messageHandler, never()).beginCast(any(), any());
         verify(messageHandler).handlePassPriority(any());
     }
 
@@ -3463,11 +2984,11 @@ class EasyAiDecisionEngineTest {
         Mockito.doAnswer(inv -> {
             gd.playerHands.get(aiPlayer.getId()).removeFirst();
             return null;
-        }).when(messageHandler).handlePlayCard(any());
+        }).when(messageHandler).beginCast(any(), any());
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-        verify(messageHandler).handlePlayCard(any());
+        verify(messageHandler).beginCast(any(), any());
     }
 
     // ===== Entrancing Melody (PermanentManaValueEqualsXPredicate) A?€�t harness-based =====
@@ -3934,103 +3455,6 @@ class EasyAiDecisionEngineTest {
     }
 
     // ===== tapManaForSpell awaiting input (mana ability triggers color choice) =====
-
-    @Test
-    @DisplayName("Easy AI does not cast spell when mana tapping triggers awaiting input")
-    void doesNotCastSpellWhenManaTappingTriggersAwaitingInput() throws Exception {
-        Card creature = new Card();
-        creature.setName("Test Knight");
-        creature.setType(CardType.CREATURE);
-        creature.setManaCost("{W}");
-        creature.setPower(2);
-        creature.setToughness(2);
-        gd.playerHands.get(aiPlayer.getId()).add(creature);
-
-        // Add an untapped Plains to the battlefield so AI needs to tap it for mana
-        Permanent land = new Permanent(plains());
-        land.setSummoningSick(false);
-        gd.playerBattlefields.get(aiPlayer.getId()).add(land);
-
-        // Allow tapping flow to proceed
-        when(gameQueryService.canActivateManaAbility(any(), any())).thenReturn(true);
-
-        // Simulate mana ability triggering awaiting input (e.g. Treasure color choice)
-        Mockito.doAnswer(inv -> {
-            gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(null, null, null, null, java.util.List.of(), "Choose a color."));
-            return null;
-        }).when(messageHandler).handleActivateAbility(any());
-
-        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-        // AI should have tapped the land but NOT cast the spell or passed priority
-        verify(messageHandler).handleActivateAbility(any());
-        verify(messageHandler, never()).handlePlayCard(any());
-        verify(messageHandler, never()).handlePassPriority(any());
-    }
-
-    @Test
-    @DisplayName("Easy AI does not cast a spell when mana tapping puts a trigger on the stack")
-    void doesNotCastSpellWhenManaTappingPutsTriggerOnStack() throws Exception {
-        Card creature = new Card();
-        creature.setName("Test Knight");
-        creature.setType(CardType.CREATURE);
-        creature.setManaCost("{W}");
-        creature.setPower(2);
-        creature.setToughness(2);
-        gd.playerHands.get(aiPlayer.getId()).add(creature);
-
-        Permanent land = new Permanent(plains());
-        land.setSummoningSick(false);
-        gd.playerBattlefields.get(aiPlayer.getId()).add(land);
-
-        when(gameQueryService.canActivateManaAbility(any(), any())).thenReturn(true);
-        Mockito.doAnswer(inv -> {
-            gd.stack.add(TestStackDoor.triggered(creature,
-                    aiPlayer.getId(), "Test trigger", List.of()));
-            return null;
-        }).when(messageHandler).handleActivateAbility(any());
-
-        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-        verify(messageHandler).handleActivateAbility(any());
-        verify(messageHandler, never()).handlePlayCard(any());
-        verify(messageHandler, never()).handlePassPriority(any());
-    }
-
-    @Test
-    @DisplayName("Easy AI does not cast instant when mana tapping triggers awaiting input")
-    void doesNotCastInstantWhenManaTappingTriggersAwaitingInput() throws Exception {
-        // Use opponent's turn so the instant-casting path is used
-        gd.currentStep = TurnStep.END_STEP;
-        UUID opponentId = gd.orderedPlayerIds.get(1);
-        gd.activePlayerId = opponentId;
-        gd.stack.clear();
-        // Opponent has already passed priority, so AI holds priority
-        gd.priorityPassedBy.add(opponentId);
-
-        Card instant = new Card();
-        instant.setName("Test Bolt");
-        instant.setType(CardType.INSTANT);
-        instant.setManaCost("{W}");
-        gd.playerHands.get(aiPlayer.getId()).add(instant);
-
-        Permanent land = new Permanent(plains());
-        land.setSummoningSick(false);
-        gd.playerBattlefields.get(aiPlayer.getId()).add(land);
-
-        when(gameQueryService.canActivateManaAbility(any(), any())).thenReturn(true);
-
-        Mockito.doAnswer(inv -> {
-            gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(null, null, null, null, java.util.List.of(), "Choose a color."));
-            return null;
-        }).when(messageHandler).handleActivateAbility(any());
-
-        createEngine().handleEvent(AiDecisionKind.GAME_STATE);
-
-        verify(messageHandler).handleActivateAbility(any());
-        verify(messageHandler, never()).handlePlayCard(any());
-        verify(messageHandler, never()).handlePassPriority(any());
-    }
 
     // ===== Targeting tax handling A?€�t harness-based =====
 

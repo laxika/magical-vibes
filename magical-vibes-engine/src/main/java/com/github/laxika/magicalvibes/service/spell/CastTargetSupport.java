@@ -369,9 +369,22 @@ public class CastTargetSupport {
                 sizes, progress.controllerId(), progress.xValue(), progress.kicked(), progress.spellEffects());
     }
 
+    /** How many targets each group takes from the spell's caster: none for a target an opponent chooses (CR 601.2c). */
     private List<TargetGroupBounds> bounds(GameData gameData, PermanentChoiceContext.FreeCastTargets progress) {
-        return targetLegalityService.spellTargetGroupBounds(gameData, progress.card(), progress.controllerId(),
-                progress.xValue(), progress.kicked());
+        List<TargetGroupBounds> bounds = targetLegalityService.spellTargetGroupBounds(gameData, progress.card(),
+                progress.controllerId(), progress.xValue(), progress.kicked());
+        List<Integer> opponentsTargets = progress.card().getOpponentChosenSpellTargetIndices();
+        if (opponentsTargets.isEmpty()) {
+            return bounds;
+        }
+        List<TargetGroupBounds> castersBounds = new ArrayList<>();
+        int position = 0;
+        for (TargetGroupBounds group : bounds) {
+            castersBounds.add(opponentsTargets.contains(position)
+                    ? new TargetGroupBounds(group.groupIndex(), 0, 0) : group);
+            position += group.max();
+        }
+        return castersBounds;
     }
 
     /**
@@ -409,7 +422,8 @@ public class CastTargetSupport {
     /**
      * Every legal target of the prepared spell's effects, as
      * {@link #effectTargetCandidates(GameData, Card, List, UUID)} gives them, each judged with {@code xValue}, the X
-     * its cast announced (CR 601.2b).
+     * its cast announced (CR 601.2b). A target only a teamwork cost paid would make legal is among them when its caster
+     * could pay that cost, which the cast then asks for ({@link #needsTeamwork}).
      */
     public List<UUID> effectTargetCandidates(GameData gameData, Card card, List<CardEffect> spellEffects,
                                              UUID controllerId, int xValue) {
@@ -423,30 +437,47 @@ public class CastTargetSupport {
                     graveyard.forEach(graveyardCard -> candidates.add(graveyardCard.getId())));
         }
 
+        boolean teamwork = validTargetService.hasAvailableTeamworkPayment(gameData, card, controllerId);
         List<UUID> legal = new ArrayList<>();
         for (UUID candidate : candidates) {
-            Optional<GameText> refusal;
-            if (gameQueryService.findCardInGraveyardById(gameData, candidate) != null) {
-                if (!preparedTargetTypes.contains(TargetType.GRAVEYARD)) {
-                    continue;
-                }
-                refusal = targetLegalityService.checkEffectTargetInZone(
-                        gameData, card, spellEffects, candidate, Zone.GRAVEYARD, xValue, controllerId);
-            } else if (gameQueryService.findCardInExileById(gameData, candidate) != null) {
-                if (!preparedTargetTypes.contains(TargetType.EXILE)) {
-                    continue;
-                }
-                refusal = targetLegalityService.checkEffectTargetInZone(
-                        gameData, card, spellEffects, candidate, Zone.EXILE, xValue, controllerId);
-            } else {
-                refusal = targetLegalityService.checkSpellTargeting(
-                        gameData, card, spellEffects, candidate, null, controllerId, true, xValue);
-            }
-            if (refusal.isEmpty()) {
+            if (isLegalTarget(gameData, card, spellEffects, controllerId, xValue, candidate, false)
+                    || teamwork
+                    && isLegalTarget(gameData, card, spellEffects, controllerId, xValue, candidate, true)) {
                 legal.add(candidate);
             }
         }
         return legal;
+    }
+
+    /**
+     * Whether {@code targetId}, chosen for {@code card}, whose targeting effects are {@code spellEffects}, is legal
+     * only if its teamwork cost is paid ("If this spell's additional cost was paid, instead ..."): paying it is
+     * announced before the targets (CR 601.2b, 601.2c), though a cast made step by step is asked for the creatures
+     * after them.
+     */
+    public boolean needsTeamwork(GameData gameData, Card card, List<CardEffect> spellEffects, UUID controllerId,
+                                 int xValue, UUID targetId) {
+        return targetId != null
+                && !isLegalTarget(gameData, card, spellEffects, controllerId, xValue, targetId, false)
+                && isLegalTarget(gameData, card, spellEffects, controllerId, xValue, targetId, true);
+    }
+
+    /** Whether {@code targetId} is a legal target of {@code card}'s effects, its teamwork cost paid or not. */
+    private boolean isLegalTarget(GameData gameData, Card card, List<CardEffect> spellEffects, UUID controllerId,
+                                  int xValue, UUID targetId, boolean teamworkCostPaid) {
+        List<CardEffect> effects = EffectResolution.resolveEffects(spellEffects, null, null, null, teamworkCostPaid);
+        Set<TargetType> targetTypes = EffectResolution.computeAllowedTargets(
+                effects, List.of(), card.isAuraThatRequiresAttachment(), card.isEnchantPlayer());
+        if (gameQueryService.findCardInGraveyardById(gameData, targetId) != null) {
+            return targetTypes.contains(TargetType.GRAVEYARD) && targetLegalityService.checkEffectTargetInZone(
+                    gameData, card, effects, targetId, Zone.GRAVEYARD, xValue, controllerId).isEmpty();
+        }
+        if (gameQueryService.findCardInExileById(gameData, targetId) != null) {
+            return targetTypes.contains(TargetType.EXILE) && targetLegalityService.checkEffectTargetInZone(
+                    gameData, card, effects, targetId, Zone.EXILE, xValue, controllerId).isEmpty();
+        }
+        return targetLegalityService.checkSpellTargeting(gameData, card, effects, targetId, null, controllerId, true,
+                xValue, false, false, teamworkCostPaid).isEmpty();
     }
 
     /**

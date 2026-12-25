@@ -98,7 +98,7 @@ class ReturnToTheRanksTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, 2))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not enough matching creature cards in graveyard");
+                .hasMessageContaining("Not enough matching cards in graveyard");
     }
 
     @Test
@@ -210,7 +210,7 @@ class ReturnToTheRanksTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
                 .convokeCreatureIds(List.of(firstWarrior.getId(), secondWarrior.getId(), elves.getId())).build()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not enough matching creature cards in graveyard");
+                .hasMessageContaining("Not enough matching cards in graveyard");
 
         assertThat(firstWarrior.isTapped()).isFalse();
         assertThat(secondWarrior.isTapped()).isFalse();

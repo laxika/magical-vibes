@@ -184,99 +184,6 @@ public class AiManaManager {
         return potentialManaService.activatedAbilitiesFor(gameData, permanent, permanent.getCard());
     }
 
-    boolean canPayCost(GameData gameData, UUID playerId, String manaCostStr, int costModifier,
-                       boolean creaturesOnly, Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
-        return canPayCost(gameData, playerId, new ManaCost(manaCostStr), costModifier,
-                creaturesOnly, excludedPermanentIds, paidFor);
-    }
-
-    boolean canPayCost(GameData gameData, UUID playerId, ManaCost cost, int costModifier,
-                       boolean creaturesOnly, Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
-        ManaPool currentPool = gameData.playerManaPools.get(playerId);
-        if (currentPool == null) {
-            return false;
-        }
-        ManaSpendContext context = contextFor(gameData, playerId, currentPool, paidFor);
-        ManaPaymentRequirement requirement = creaturesOnly
-                ? (pool, ignored) -> cost.canPayCreatureOnly(pool, context, costModifier)
-                : (pool, ignored) -> cost.canPay(pool, context, costModifier);
-        if (requirement.isSatisfied(currentPool, Set.of())) {
-            return true;
-        }
-        return findPaymentPlanWithRequirement(gameData, playerId, cost, currentPool,
-                false, creaturesOnly, excludedPermanentIds, requirement) != null;
-    }
-
-    boolean canPayBasicLandCost(GameData gameData, UUID playerId, ManaCost cost,
-                                int costModifier, ManaPaidFor paidFor) {
-        ManaPool virtualPool = potentialManaService.buildVirtualManaPool(gameData, playerId);
-        return cost.canPayBasicLandOnly(virtualPool, contextFor(gameData, playerId, virtualPool, paidFor), 0,
-                costModifier);
-    }
-
-    boolean canPayCostWithConvoke(GameData gameData, UUID playerId, String manaCostStr,
-                                  int additionalGenericCost, Set<UUID> excludedPermanentIds,
-                                  Map<UUID, ManaColor> convokeContributions, ManaPaidFor paidFor) {
-        return canPayCostWithConvoke(gameData, playerId, new ManaCost(manaCostStr),
-                additionalGenericCost, excludedPermanentIds, convokeContributions, paidFor);
-    }
-
-    boolean canPayCostWithConvoke(GameData gameData, UUID playerId, ManaCost cost,
-                                  int additionalGenericCost, Set<UUID> excludedPermanentIds,
-                                  Map<UUID, ManaColor> convokeContributions, ManaPaidFor paidFor) {
-        ManaPool currentPool = gameData.playerManaPools.get(playerId);
-        if (currentPool == null) {
-            return false;
-        }
-        ManaSpendContext context = contextFor(gameData, playerId, currentPool, paidFor);
-        ManaPaymentRequirement requirement = (pool, activatedPermanentIds) -> {
-            List<ManaColor> availableContributions = convokeContributions.entrySet().stream()
-                    .filter(entry -> !activatedPermanentIds.contains(entry.getKey()))
-                    .map(Map.Entry::getValue)
-                    .toList();
-            return cost.canPayWithConvoke(pool, context, additionalGenericCost, availableContributions);
-        };
-        if (requirement.isSatisfied(currentPool, Set.of())) {
-            return true;
-        }
-        List<ManaSourceOptions> sources = collectManaSourceOptions(
-                gameData, playerId, false, false, excludedPermanentIds);
-        if (sources.isEmpty()) {
-            return false;
-        }
-        ManaPool maximumPool = currentPool instanceof VirtualManaPool virtualPool
-                ? new VirtualManaPool(virtualPool)
-                : new ManaPool(currentPool);
-        for (ManaSourceOptions source : sources) {
-            for (ManaOption option : source.options()) {
-                ManaProvenance provenance = source.creature()
-                        ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE;
-                option.output().forEach((color, amount) -> maximumPool.add(color, amount, provenance));
-            }
-        }
-        if (!requirement.isSatisfied(maximumPool, Set.of())) {
-            return false;
-        }
-        return hasPaymentPlan(sources, 0, requirement, new ManaPool(currentPool),
-                new ArrayList<>(), new HashSet<>(), new PaymentSearch());
-    }
-
-    boolean canPayXCost(GameData gameData, UUID playerId, Card card, ManaCost cost,
-                        int xValue, int costModifier, Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
-        ManaPool currentPool = gameData.playerManaPools.get(playerId);
-        if (currentPool == null) {
-            return false;
-        }
-        ManaSpendContext context = contextFor(gameData, playerId, currentPool, paidFor);
-        ManaPaymentRequirement requirement = (pool, ignored) ->
-                isXSpellPaid(cost, card, pool, context, xValue, costModifier);
-        if (requirement.isSatisfied(currentPool, Set.of())) {
-            return true;
-        }
-        return findPaymentPlanWithRequirement(gameData, playerId, cost, currentPool,
-                false, false, excludedPermanentIds, requirement) != null;
-    }
-
     void tapLandsForCost(GameData gameData, UUID aiPlayerId, String manaCostStr, int costModifier, ManaTapAction action,
                          ManaPaidFor paidFor) {
         tapLandsForCost(gameData, aiPlayerId, manaCostStr, costModifier, action, false, paidFor);
@@ -346,12 +253,99 @@ public class AiManaManager {
                 excludedPermanentIds, paidFor, ManaSpendPermissions.NONE);
     }
 
-    /** Taps mana sources for {@code due}, spent as it may be, and {@code moreGeneric} generic mana besides. */
+    /**
+     * Taps {@code playerId}'s mana sources, none of them among {@code excludedPermanentIds}, when they can give their
+     * pool the mana {@code due} takes; none is tapped when they can't.
+     *
+     * @return whether they can
+     */
+    boolean tapSourcesPaying(GameData gameData, UUID playerId, ManaDue due, ManaTapAction action,
+                             Set<UUID> excludedPermanentIds) {
+        if (!canPay(gameData, playerId, due, excludedPermanentIds)) {
+            return false;
+        }
+        tapSourcesFor(gameData, playerId, due, 0, action, excludedPermanentIds);
+        return true;
+    }
+
+    /**
+     * What {@code playerId}'s cast of {@code spell} takes when it pays {@code cost} with X {@code xValue} and
+     * {@code additionalGeneric} more generic mana, spent as their permissions let them.
+     */
+    public ManaDue dueFor(GameData gameData, UUID playerId, Card spell, ManaCost cost, int xValue,
+                          int additionalGeneric) {
+        ManaPaidFor.Spell paidFor = new ManaPaidFor.Spell(spell);
+        return ManaDue.of(cost, xValue, additionalGeneric, List.of(), paidFor,
+                contextFor(gameData, playerId, paidFor).permissions());
+    }
+
+    /**
+     * Whether {@code playerId}'s pool and mana sources, none of them among {@code excludedPermanentIds}, give the mana
+     * {@code due} takes.
+     */
+    public boolean canPay(GameData gameData, UUID playerId, ManaDue due, Set<UUID> excludedPermanentIds) {
+        ManaCost cost = new ManaCost(due.manaCost());
+        Card spell = due.paidFor().card();
+        ManaPool currentPool = gameData.playerManaPools.get(playerId);
+        // Whether mana came from a basic land isn't part of a planned tap, so those lands are judged all together.
+        ManaPool pool = spell.isRequiresBasicLandMana() ? buildVirtualManaPool(gameData, playerId) : currentPool;
+        ManaSpendContext context = contextFor(gameData, playerId, pool, due.paidFor())
+                .withPermissions(due.permissions());
+        return covers(pool, context, cost, due)
+                || !spell.isRequiresBasicLandMana()
+                && findPaymentPlanWithRequirement(gameData, playerId, cost, currentPool, false,
+                spell.isRequiresCreatureMana(), excludedPermanentIds,
+                (planned, ignored) -> covers(planned, context, cost, due)) != null;
+    }
+
+    /**
+     * Taps mana sources for {@code due}, spent as it may be, and {@code moreGeneric} generic mana besides, as many as
+     * there are when they fall short, none of them among {@code excludedPermanentIds}: only creatures, or basic lands,
+     * for a spell only their mana can cast, and for one that restricts the mana its X is paid with, sources of that
+     * mana.
+     */
     void tapSourcesFor(GameData gameData, UUID playerId, ManaDue due, int moreGeneric, ManaTapAction action,
-                       boolean skipChoiceSources) {
-        tapLandsForCostExcluding(gameData, playerId, new ManaCost(due.manaCost()),
-                due.additionalGeneric() + moreGeneric, action, skipChoiceSources, Set.of(), due.paidFor(),
-                due.permissions());
+                       Set<UUID> excludedPermanentIds) {
+        ManaCost cost = new ManaCost(due.manaCost());
+        int generic = due.additionalGeneric() + moreGeneric;
+        Card spell = due.paidFor().card();
+        if (spell.isRequiresBasicLandMana()) {
+            tapBasicLandsForCostExcluding(gameData, playerId, cost, generic, action, excludedPermanentIds,
+                    due.paidFor());
+        } else if (spell.isRequiresCreatureMana()) {
+            tapCreaturesForCostExcluding(gameData, playerId, cost, generic, action, excludedPermanentIds,
+                    due.paidFor());
+        } else if (spell.getXColorRestrictions() != null && due.paidFor().xValue() > 0) {
+            tapLandsForXSpellExcluding(gameData, playerId, spell, withX(cost), due.paidFor().xValue(),
+                    generic - due.paidFor().xValue(), action, excludedPermanentIds, due.paidFor());
+        } else {
+            tapLandsForCostExcluding(gameData, playerId, cost, generic, action, false, excludedPermanentIds,
+                    due.paidFor(), due.permissions());
+        }
+    }
+
+    /** Whether {@code pool} pays {@code due}, with only the mana that may be spent on its spell. */
+    boolean covers(GameData gameData, UUID playerId, ManaPool pool, ManaDue due) {
+        return covers(pool, contextFor(gameData, playerId, pool, due.paidFor()).withPermissions(due.permissions()),
+                new ManaCost(due.manaCost()), due);
+    }
+
+    private static boolean covers(ManaPool pool, ManaSpendContext context, ManaCost cost, ManaDue due) {
+        Card spell = due.paidFor().card();
+        if (spell.isRequiresBasicLandMana()) {
+            return cost.canPayBasicLandOnly(pool, context, 0, due.additionalGeneric());
+        }
+        if (spell.isRequiresCreatureMana()) {
+            return cost.canPayCreatureOnly(pool, context, due.additionalGeneric());
+        }
+        int x = due.paidFor().xValue();
+        return spell.getXColorRestrictions() != null && x > 0
+                ? withX(cost).canPay(pool, context, x, spell.getXColorRestrictions(), due.additionalGeneric() - x)
+                : cost.canPay(pool, context, 0, due.additionalGeneric());
+    }
+
+    private static ManaCost withX(ManaCost cost) {
+        return new ManaCost("{X}" + cost.toManaCostString());
     }
 
     private void tapLandsForCostExcluding(GameData gameData, UUID aiPlayerId, ManaCost cost,
@@ -464,11 +458,6 @@ public class AiManaManager {
                 return;
             }
         }
-    }
-
-    public void tapBasicLandsForCost(GameData gameData, UUID playerId, ManaCost cost,
-                                     int costModifier, ManaTapAction action, ManaPaidFor paidFor) {
-        tapBasicLandsForCostExcluding(gameData, playerId, cost, costModifier, action, Set.of(), paidFor);
     }
 
     private void executePaymentPlan(GameData gameData, UUID playerId, List<Permanent> battlefield,
@@ -785,43 +774,6 @@ public class AiManaManager {
 
         searchPaymentPlans(sources, sourceIndex + 1, requirement, pool, taps,
                 activatedPermanentIds, planCost, search);
-    }
-
-    private boolean hasPaymentPlan(List<ManaSourceOptions> sources, int sourceIndex,
-                                   ManaPaymentRequirement requirement, ManaPool pool,
-                                   List<ManaActivation> activations,
-                                   Set<UUID> activatedPermanentIds, PaymentSearch search) {
-        if (++search.visitedNodes > MAX_PAYMENT_SEARCH_NODES) {
-            return false;
-        }
-        if (requirement.isSatisfied(pool, activatedPermanentIds)
-                && canSatisfyTappedPermanentRequirements(activations)) {
-            return true;
-        }
-        if (sourceIndex >= sources.size()) {
-            return false;
-        }
-
-        ManaSourceOptions source = sources.get(sourceIndex);
-        for (ManaOption option : source.options()) {
-            ManaPool nextPool = new ManaPool(pool);
-            ManaProvenance provenance = source.creature()
-                    ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE;
-            option.output().forEach((color, amount) -> nextPool.add(color, amount, provenance));
-            activations.add(option.activation());
-            activatedPermanentIds.add(option.activation().permanentId());
-            if (hasPaymentPlan(sources, sourceIndex + 1, requirement, nextPool,
-                    activations, activatedPermanentIds, search)) {
-                activatedPermanentIds.remove(option.activation().permanentId());
-                activations.removeLast();
-                return true;
-            }
-            activatedPermanentIds.remove(option.activation().permanentId());
-            activations.removeLast();
-        }
-
-        return hasPaymentPlan(sources, sourceIndex + 1, requirement, pool,
-                activations, activatedPermanentIds, search);
     }
 
     private static boolean canSatisfyTappedPermanentRequirements(List<ManaActivation> activations) {

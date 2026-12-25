@@ -30,9 +30,9 @@ import java.util.UUID;
  * flow is fixed — in its own main phase with an empty stack it plays a land, else casts the best-scored sorcery-speed
  * spell; in any priority window it then casts the best-scored instant whose window is open; otherwise it passes. A
  * subclass supplies only how much a spell is worth casting now ({@link #scoreCast}) and when an instant's window is
- * open ({@link #instantWindowOpen}); planning, paying and sending a cast from hand are the shared
- * {@link #buildSpellCastingPlan} / {@link #executeSpellCast}, and a cast from another zone is begun and answered step by
- * step ({@link #beginZoneCast}).
+ * open ({@link #instantWindowOpen}); a cast from hand is planned by the shared
+ * {@link #buildSpellCastingPlan}, and it, like a cast from another zone ({@link #beginZoneCast}), is begun and answered
+ * step by step.
  */
 @Slf4j
 public abstract class ScoredAiDecisionEngine extends AiDecisionEngine {
@@ -95,9 +95,9 @@ public abstract class ScoredAiDecisionEngine extends AiDecisionEngine {
      * whose window is open), else a non-land, non-instant card. Hand cards with no mana cost are skipped. A cast from
      * another zone is worth its spell less what its permission takes ({@link #zoneCastValue}); among equals one whose
      * permission ends this turn goes first, then the top of a library, the card earliest in hand, and a permission that
-     * stays. A hand card that can't be planned or a cast the engine refuses leaves the next best cast from another zone.
+     * stays. A hand card that can't be planned or a cast given up leaves the next best cast.
      *
-     * @return true if the spell was cast, its cast started or a mana ability opened a decision window
+     * @return true if the spell was cast or is still being cast
      */
     protected boolean castBest(GameData gameData, boolean instants) {
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
@@ -114,7 +114,6 @@ public abstract class ScoredAiDecisionEngine extends AiDecisionEngine {
         // Stable, so equal scores keep the order above.
         casts.sort(Comparator.comparingDouble(ScoredCast::score).reversed());
 
-        boolean handFailed = false;
         for (ScoredCast best : casts) {
             if (best.zoneCast() != null) {
                 log.info("{}: Casting {}{} from {} (value={}) in game {}", logLabel(), instants ? "instant " : "",
@@ -125,16 +124,14 @@ public abstract class ScoredAiDecisionEngine extends AiDecisionEngine {
                 }
                 continue;
             }
-            if (handFailed) continue;
             SpellCastingPlan plan = buildSpellCastingPlan(gameData, best.handIndex(), null, false);
-            if (plan == null) {
-                handFailed = true;
-                continue;
-            }
+            if (plan == null) continue;
             log.info("{}: Casting {}{}{} (value={}) in game {}", logLabel(), instants ? "instant " : "",
                     plan.card().getName(), plan.xValue() != null ? " (X=" + plan.xValue() + ")" : "",
                     String.format("%.1f", best.score()), gameId);
-            return instants ? executeInstantCast(gameData, plan) : executeSpellCast(gameData, plan, logLabel());
+            if (instants ? executeInstantCast(gameData, plan) : executeSpellCast(gameData, plan, logLabel())) {
+                return true;
+            }
         }
         return false;
     }
@@ -169,14 +166,10 @@ public abstract class ScoredAiDecisionEngine extends AiDecisionEngine {
      * disagreement.
      */
     private boolean executeInstantCast(GameData gameData, SpellCastingPlan plan) {
-        CastOutcome outcome = sendPlannedCast(gameData, plan, true);
-        if (outcome != CastOutcome.SENT) {
-            return outcome == CastOutcome.PAUSED;
+        if (beginPlannedCast(gameData, plan)) {
+            return true;
         }
-        if (!plannedCastStarted(gameData, plan)) {
-            log.warn("{}: Instant cast failed silently in game {}", logLabel(), gameId);
-            return false;
-        }
-        return true;
+        log.warn("{}: Instant cast failed silently in game {}", logLabel(), gameId);
+        return false;
     }
 }

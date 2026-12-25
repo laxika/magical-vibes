@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
@@ -166,6 +167,26 @@ public class RaceEvaluator {
         }
 
         return maxDamage;
+    }
+
+    /**
+     * The mode selection that deals {@link #getBurnToFaceDamage}'s damage, or {@code null} for a spell that isn't modal
+     * or whose modes can't be chosen alone.
+     */
+    Integer burnToFaceMode(Card card) {
+        for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
+            if (effect instanceof ChooseOneEffect coe) {
+                int damage = getBurnToFaceDamage(card);
+                for (int mode = 0; mode < coe.options().size(); mode++) {
+                    if (coe.options().get(mode).effects().stream()
+                            .anyMatch(modeEffect -> getSingleEffectFaceDamage(modeEffect) == damage)) {
+                        OptionalInt encoding = coe.encodingOf(List.of(mode));
+                        return encoding.isPresent() ? encoding.getAsInt() : null;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     private int getSingleEffectFaceDamage(CardEffect effect) {

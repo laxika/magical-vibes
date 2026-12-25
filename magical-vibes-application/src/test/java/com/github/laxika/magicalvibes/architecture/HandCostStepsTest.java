@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.cards.h.HogaakArisenNecropolis;
 import com.github.laxika.magicalvibes.cards.i.InspiringStatuary;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.k.KazuulsFury;
+import com.github.laxika.magicalvibes.cards.m.MarchOfSwirlingMist;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.PatronOfTheNezumi;
 import com.github.laxika.magicalvibes.cards.r.RuthlessDisposal;
@@ -463,6 +464,27 @@ class HandCostStepsTest extends BaseCardTest {
 
             assertCast(torgaar);
             harness.assertOnBattlefield(player1, "Giant Spider");
+        }
+
+        @Test
+        @CardUsed({MarchOfSwirlingMist.class, Island.class, GiantSpider.class, Divination.class})
+        @DisplayName("X goes beyond the mana by what the hand cards exiled to reduce the cost take off")
+        void xCountsTheHandCardsThatReduceTheCost() {
+            put(new Island());
+            put(new Island());
+            Card march = new MarchOfSwirlingMist();
+            Card first = new Divination();
+            Card second = new Divination();
+            harness.setHand(player1, List.of(march, first, second, new GiantSpider()));
+
+            begin(0);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(5);
+            harness.handleXValueChosen(player1, 2);
+
+            assertThat(askedCards()).containsExactlyInAnyOrder(first.getId(), second.getId());
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).minCount())
+                    .isEqualTo(1);
         }
 
         @Test

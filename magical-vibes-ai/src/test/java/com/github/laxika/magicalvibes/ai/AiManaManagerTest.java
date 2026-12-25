@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaDue;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
@@ -63,9 +64,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -112,6 +111,10 @@ class AiManaManagerTest {
 
     /** A spell cast whose card the payment doesn't need. */
     private static final ManaPaidFor CAST = new ManaPaidFor.Spell(null);
+
+    private static ManaDue castOf(String manaCost) {
+        return new ManaDue(manaCost, 0, new ManaPaidFor.Spell(new Card()), null);
+    }
 
     private AiManaManager manager;
 
@@ -1280,10 +1283,10 @@ class AiManaManagerTest {
             addUntappedLand("Forest 2", ManaColor.GREEN);
             addUntappedLand("Swamp", ManaColor.BLACK);
 
-            boolean payable = manager.canPayCost(
-                    gd, player1Id, "{3}{G}{G}", 0, false, Set.of(), CAST);
+            AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
 
-            assertThat(payable).isFalse();
+            assertThat(manager.tapSourcesPaying(gd, player1Id, castOf("{3}{G}{G}"), action, Set.of())).isFalse();
+            verify(action, never()).tap(anyInt(), any());
         }
 
         @Test
@@ -1296,10 +1299,10 @@ class AiManaManagerTest {
             addUntappedLand("Forest 2", ManaColor.GREEN);
             addUntappedLand("Swamp", ManaColor.BLACK);
 
-            boolean payable = manager.canPayCost(
-                    gd, player1Id, "{3}{G}{G}", 0, false, Set.of(), CAST);
+            AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
+            manager.tapLandsForCost(gd, player1Id, "{3}{G}{G}", 0, action, CAST);
 
-            assertThat(payable).isTrue();
+            verify(action).tap(eq(0), any());
         }
 
         @Test
@@ -1307,9 +1310,14 @@ class AiManaManagerTest {
         void judgesRestrictedManaByWhatIsPaidFor() {
             new ManaRestriction.Spells().applyTo(gd.playerManaPools.get(player1Id), ManaColor.RED, 1);
 
-            assertThat(manager.canPayCost(gd, player1Id, "{R}", 0, false, Set.of(), CAST)).isTrue();
-            assertThat(manager.canPayCost(gd, player1Id, "{R}", 0, false, Set.of(),
-                    new ManaPaidFor.ResolutionCost())).isFalse();
+            addUntappedLand("Mountain", ManaColor.RED);
+            AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
+
+            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action, CAST);
+            verify(action, never()).tap(anyInt(), any());
+
+            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action, new ManaPaidFor.ResolutionCost());
+            verify(action).tap(eq(0), any());
         }
 
         @Test
@@ -1321,10 +1329,10 @@ class AiManaManagerTest {
             addUntappedLand("Forest 2", ManaColor.GREEN);
             addUntappedLand("Swamp", ManaColor.BLACK);
 
-            boolean payable = manager.canPayCost(
-                    gd, player1Id, "{3}{G}{G}", 0, false, Set.of(), CAST);
+            AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
 
-            assertThat(payable).isFalse();
+            assertThat(manager.tapSourcesPaying(gd, player1Id, castOf("{3}{G}{G}"), action, Set.of())).isFalse();
+            verify(action, never()).tap(anyInt(), any());
         }
 
         /**
@@ -3176,30 +3184,5 @@ class AiManaManagerTest {
 
             assertThat(colors).containsExactly(ManaColor.COLORLESS);
         }
-    }
-
-    @Test
-    @DisplayName("A convoke cost all mana sources together can't pay is refused without trying single plans")
-    void rejectsUnpayableConvokeCostWithoutEnumeratingEveryManaPlan() {
-        for (int i = 0; i < 12; i++) {
-            addUntappedLand("Forest " + i, ManaColor.GREEN);
-        }
-        // Every plan the search judges reads the contributions once.
-        AtomicInteger judgedPlans = new AtomicInteger();
-        Map<UUID, ManaColor> convokeContributions = new LinkedHashMap<>() {
-            @Override
-            public Set<Map.Entry<UUID, ManaColor>> entrySet() {
-                judgedPlans.incrementAndGet();
-                return super.entrySet();
-            }
-        };
-        for (int i = 0; i < 20; i++) {
-            convokeContributions.put(UUID.randomUUID(), ManaColor.GREEN);
-        }
-
-        assertThat(manager.canPayCostWithConvoke(gd, player1Id, "{21}{R}", 0, Set.of(), convokeContributions, CAST))
-                .isFalse();
-
-        assertThat(judgedPlans).as("the mana floating, then every source at once").hasValue(2);
     }
 }

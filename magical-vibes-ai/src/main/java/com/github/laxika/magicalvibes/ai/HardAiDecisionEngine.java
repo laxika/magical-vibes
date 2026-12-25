@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.ai;
 
-import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.UnlessAnswer;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -1247,9 +1246,10 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         try {
             List<SimulationAction> spellRootActions = gameSimulator.getLegalActions(
                             gameData, aiPlayer.getId()).stream()
-                    .filter(action -> action instanceof SimulationAction.BeginCast
-                            || action instanceof SimulationAction.BeginZoneCast cast
-                            && !wasGivenUp(gameData, cast.option())
+                    .filter(action -> action instanceof SimulationAction.BeginCast cast
+                            && !wasGivenUp(gameData, castCard(gameData, cast))
+                            || action instanceof SimulationAction.BeginZoneCast zoneCast
+                            && !wasGivenUp(gameData, zoneCast.option())
                             || action instanceof SimulationAction.PassPriority)
                     .toList();
             SimulationAction bestAction = mctsEngine.search(
@@ -1285,6 +1285,16 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         }
 
         return false;
+    }
+
+    /** The card {@code cast} casts in the real game. */
+    private Card castCard(GameData gameData, SimulationAction.BeginCast cast) {
+        if (cast.commandCardId() != null) {
+            return gameData.playerCommandZones.get(aiPlayer.getId()).stream()
+                    .filter(card -> card.getId().equals(cast.commandCardId())).findFirst().orElseThrow();
+        }
+        return gameData.playerHands.get(cast.handOwnerId() != null ? cast.handOwnerId() : aiPlayer.getId())
+                .get(cast.handIndex());
     }
 
     private double zoneCastValue(GameData gameData, ZoneCast cast) {
@@ -2703,56 +2713,27 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         RaceEvaluator.RaceState raceState = raceEvaluator.evaluate(gameData, aiPlayer.getId(), castableBurn);
         if (!raceState.burnLethal()) return false;
 
-        // We have lethal burn! Cast the most efficient burn spells (highest damage first)
-        // until the opponent is dead.
+        // We have lethal burn! Cast the most efficient burn spell (highest damage first); the next one follows once
+        // this AI decides again.
         UUID opponentId = AiUtils.getOpponentId(gameData, aiPlayer.getId());
-        int opponentLife = gameData.getLife(opponentId);
-
         castableBurn.sort(Comparator.comparingInt(raceEvaluator::getBurnToFaceDamage).reversed());
 
-        int damageDealt = 0;
         for (Card burnCard : castableBurn) {
-            if (damageDealt >= opponentLife) break;
-
             int cardIndex = hand.indexOf(burnCard);
             if (cardIndex < 0) continue;
 
-            BeholdSelection beholdSelection = selectBeholdCost(gameData, burnCard);
-            if (beholdSelection == null) {
-                continue;
-            }
-
+            int damage = raceEvaluator.getBurnToFaceDamage(burnCard);
             log.info("AI (Hard): Burn-to-face lethal! Casting {} for {} damage in game {}",
-                    burnCard.getName(), raceEvaluator.getBurnToFaceDamage(burnCard), gameId);
-
-            List<Integer> delveIndices = hasDelveCost(burnCard)
-                    ? selectDelveGraveyardIndices(gameData, burnCard, null, 0) : List.of();
-            if (delveIndices == null) {
-                continue;
+                    burnCard.getName(), damage, gameId);
+            SpellCastingPlan plan = new SpellCastingPlan(
+                    handOption(burnCard, cardIndex, aiPlayer.getId(), false), burnCard, opponentId, null,
+                    raceEvaluator.burnToFaceMode(burnCard),
+                    EffectResolution.needsDamageDistribution(burnCard) ? Map.of(opponentId, damage) : null,
+                    alternativeCostToName(gameData, burnCard, null, 0));
+            if (beginPlannedCast(gameData, plan)) {
+                return true;
             }
-            List<CostPayment> costPayments = planPermanentCostPayments(gameData, burnCard, null,
-                    AiDecisionEngine::namedBeforeMana, new HashSet<>());
-            if (costPayments == null) {
-                continue;
-            }
-            // Aimed at the opponent with no X, no targeting tax and no other cost objects than the single
-            // permanent its costs take, delve and behold; the cast names only the imposed sacrifice besides them.
-            SpellCastingPlan plan = new SpellCastingPlan(cardIndex, null, burnCard, opponentId, null, null, null,
-                    costPayments, delveIndices, beholdSelection, 0);
-            CastOutcome outcome = sendPlannedCast(gameData, plan, false);
-            if (outcome == CastOutcome.PAUSED) {
-                return true; // Mana ability triggered a pending choice
-            }
-            if (outcome == CastOutcome.NOT_SENT) {
-                continue;
-            }
-            if (!plannedCastStarted(gameData, plan)) {
-                log.warn("AI (Hard): Burn-to-face lethal cast failed in game {}", gameId);
-                return false;
-            }
-
-            damageDealt += raceEvaluator.getBurnToFaceDamage(burnCard);
-            return true; // Cast one spell at a time; will re-enter handleGameState
+            log.warn("AI (Hard): Burn-to-face lethal cast failed in game {}", gameId);
         }
 
         return false;

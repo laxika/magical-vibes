@@ -9,7 +9,9 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
@@ -24,13 +26,16 @@ public class YawgmothsVileOffering extends Card {
     public YawgmothsVileOffering() {
         // Put up to one target creature or planeswalker card from a graveyard
         // onto the battlefield under your control.
-        addSpellEffect(ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
-                .filter(new CardAnyOfPredicate(List.of(
+        CardPredicate creatureOrPlaneswalkerCard = new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
                         new CardTypePredicate(CardType.PLANESWALKER)
-                )))
+                ));
+        target(new GraveyardCardPredicateTargetFilter(
+                creatureOrPlaneswalkerCard, GraveyardSearchScope.ALL_GRAVEYARDS), 0, 1)
+                .addSpellEffect(ReturnCardFromGraveyardEffect.builder()
+                .destination(GraveyardChoiceDestination.BATTLEFIELD)
+                .source(GraveyardSearchScope.ALL_GRAVEYARDS)
+                .filter(creatureOrPlaneswalkerCard)
                 .targetGraveyard(true)
                 .upTo(true)
                 .build());

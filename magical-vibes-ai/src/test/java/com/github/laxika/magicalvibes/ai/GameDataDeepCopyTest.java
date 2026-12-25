@@ -1851,7 +1851,7 @@ class GameDataDeepCopyTest {
                                 com.github.laxika.magicalvibes.model.CastStep.TARGETS))
                         .build();
         GameData.SpellCastReplay cast = new GameData.SpellCastReplay(player1, request, card.getId(), null, null,
-                null, null, null, false, null);
+                null, null, false, null);
         gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(player1.getId(), null, null,
                 new com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice(cast,
                         com.github.laxika.magicalvibes.model.CastStep.MODES, card,

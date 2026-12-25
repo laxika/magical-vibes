@@ -53,7 +53,9 @@ import java.util.UUID;
  * next kind is made again with it added (CR 601.2h). {@code chosenTargetGroups} are the target groups, by index, the
  * first of {@code targetIds} were chosen for, as far as the caster was asked: a graveyard card that fits several "up to
  * one" groups (All Suns' Dawn's red and green card) is a target of the one its caster names (CR 601.2c). {@code assist} is the player who helps pay an assist cost and what
- * they pay, {@code null} until the caster is asked (CR 702.132a).
+ * they pay, {@code null} until the caster is asked (CR 702.132a). {@code targetChoosingOpponentId} is the opponent its
+ * caster had choose the spell's target among their own permanents ("target creature of an opponent's choice they
+ * control"), {@code null} until they chose it and for any other spell.
  *
  * <p>{@code openSteps} are the choices the request leaves for the engine to ask its caster ({@link CastStep}): none by
  * default, a request announcing everything itself. A cast an effect makes while it resolves opens the steps its caster
@@ -69,7 +71,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                           CardSubtype chosenCreatureType, UUID chosenAdditionalCostObjectId, boolean giftPromised, CardType chosenGraveyardType,
                           List<CostPayment> costPayments, CastCostChoices costChoices,
                           List<CounterType> chosenCounterTypes, List<Integer> chosenTargetGroups, CastAssist assist,
-                          Set<CastStep> openSteps,
+                          UUID targetChoosingOpponentId, Set<CastStep> openSteps,
                                 List<ChoiceContext.PlannedCounters> costCounters) {
 
     public CastRequest {
@@ -173,6 +175,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         private List<CounterType> chosenCounterTypes = List.of();
         private List<Integer> chosenTargetGroups = List.of();
         private CastAssist assist;
+        private UUID targetChoosingOpponentId;
         private Set<CastStep> openSteps = Set.of();
         private List<ChoiceContext.PlannedCounters> costCounters;
 
@@ -211,6 +214,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             chosenCounterTypes = request.chosenCounterTypes;
             chosenTargetGroups = request.chosenTargetGroups;
             assist = request.assist;
+            targetChoosingOpponentId = request.targetChoosingOpponentId;
             openSteps = request.openSteps;
             costCounters = request.costCounters;
         }
@@ -253,6 +257,12 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
 
         public Builder forceAlternateCost(boolean forceAlternateCost) {
             this.forceAlternateCost = forceAlternateCost;
+            return this;
+        }
+
+        /** The opponent who chose the spell's target, one they control. */
+        public Builder targetChoosingOpponentId(UUID targetChoosingOpponentId) {
+            this.targetChoosingOpponentId = targetChoosingOpponentId;
             return this;
         }
 
@@ -422,7 +432,8 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                     libraryOwnerId, convokeCreatureIds, phyrexianLifeCount, waterbendPaid, kicked,
                     repeatedAdditionalCosts, buyback, beholdChosenSubtype, chosenCreatureType,
                     chosenAdditionalCostObjectId, giftPromised, chosenGraveyardType,
-                    costPayments, costChoices, chosenCounterTypes, chosenTargetGroups, assist, openSteps, costCounters);
+                    costPayments, costChoices, chosenCounterTypes, chosenTargetGroups, assist,
+                    targetChoosingOpponentId, openSteps, costCounters);
         }
     }
 }

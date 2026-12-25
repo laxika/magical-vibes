@@ -139,11 +139,6 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceLandManaWithColorEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
@@ -570,9 +565,7 @@ class RandomAiDecisionEngineTest {
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getCard()).isSameAs(barrage);
             assertThat(gameData.stack.getFirst().isKicked()).isFalse();
-            // Goblin Barrage declares two target groups (the creature, and the kicked player or
-            // planeswalker), so the creature is announced as group 0 of the target list.
-            assertThat(gameData.stack.getFirst().getTargetIds()).containsExactly(target.getId());
+            assertThat(gameData.stack.getFirst().getTargetId()).isEqualTo(target.getId());
         } finally {
             watcher.uninstall();
         }
@@ -1443,8 +1436,7 @@ class RandomAiDecisionEngineTest {
 
         assertThat(gameData.stack).hasSize(1);
         assertThat(gameData.stack.getFirst().getCard()).isSameAs(tactics);
-        assertThat(gameData.stack.getFirst().getTargetId()).isNotNull();
-        assertThat(gameData.stack.getFirst().getTargetIds()).isEmpty();
+        assertThat(gameData.stack.getFirst().getTargetIds()).hasSize(1);
     }
 
     @Test
@@ -1779,7 +1771,7 @@ class RandomAiDecisionEngineTest {
         }
 
         assertThat(gameData.stack).hasSize(1);
-        assertThat(gameData.stack.getFirst().getTargetIds()).containsExactly(artifact.getId());
+        assertThat(gameData.stack.getFirst().getTargetId()).isEqualTo(artifact.getId());
         assertThat(blightCreature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
     }
 
@@ -2364,87 +2356,6 @@ class RandomAiDecisionEngineTest {
     }
 
     @Test
-    void givesUpWhenManaPaymentCyclesTappedTargetCandidates() {
-        GameTestHarness harness = new GameTestHarness();
-        harness.skipMulligan();
-        GameData gameData = harness.getGameData();
-        Player opponent = harness.getPlayer1();
-        Player aiPlayer = harness.getPlayer2();
-
-        Permanent firstTarget = harness.addToBattlefieldAndReturn(opponent, new GrizzlyBears());
-        Permanent secondTarget = harness.addToBattlefieldAndReturn(opponent, new GrizzlyBears());
-        firstTarget.tap();
-
-        Card spell = new Card();
-        spell.setName("Cycling tapped-target spell");
-        spell.setType(CardType.INSTANT);
-        spell.setManaCost("{3}");
-        spell.target(new PermanentPredicateTargetFilter(
-                new PermanentAllOfPredicate(List.of(
-                        new PermanentIsCreaturePredicate(),
-                        new PermanentIsTappedPredicate())),
-                "Target must be a tapped creature"))
-                .addSpellEffect(ReturnToHandEffect.target());
-
-        harness.addMana(aiPlayer, ManaColor.COLORLESS, 3);
-        harness.setHand(aiPlayer, List.of(spell));
-        harness.forceActivePlayer(aiPlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-
-        RandomAiDecisionEngine engine = new RandomAiDecisionEngine(
-                gameData.id,
-                aiPlayer,
-                harness.getGameRegistry(),
-                harness.getGameService(),
-                harness.getGameQueryService(),
-                harness.getBlockLegalityService(),
-                harness.getCombatAttackService(),
-                harness.getGameActionAvailabilityService(),
-                harness.getCastingCostService(),
-                harness.getCastingPermissionService(),
-                harness.getTargetValidationService(),
-                harness.getTargetLegalityService(),
-                new Random() {
-                    @Override
-                    public int nextInt(int bound) {
-                        return 0;
-                    }
-                },
-                new FuzzTelemetry()) {
-            @Override
-            protected boolean tapManaForSpell(GameData data, Card card, Integer xValue,
-                                              int targetingTax, int delveReduction, int costReduction,
-                                              Set<UUID> excludedPermanentIds) {
-                if (firstTarget.isTapped()) {
-                    firstTarget.untap();
-                } else {
-                    firstTarget.tap();
-                }
-                if (secondTarget.isTapped()) {
-                    secondTarget.untap();
-                } else {
-                    secondTarget.tap();
-                }
-                return false;
-            }
-        };
-
-        FuzzLogWatcher watcher = FuzzLogWatcher.install();
-        try {
-            engine.handleEvent(AiDecisionKind.GAME_STATE);
-
-            assertThat(watcher.drainFailures()).isEmpty();
-        } finally {
-            watcher.uninstall();
-        }
-
-        assertThat(gameData.stack).isEmpty();
-        assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(spell);
-        assertThat(gameData.interaction.isAwaitingInput()).isFalse();
-    }
-
-    @Test
     void doesNotSubmitBattlefieldPermanentAsGraveyardTarget() {
         GameTestHarness harness = new GameTestHarness();
         harness.skipMulligan();
@@ -2481,10 +2392,8 @@ class RandomAiDecisionEngineTest {
             watcher.uninstall();
         }
 
-        assertThat(gameData.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class))
-                .isNotNull();
-        // Graveyard targets are chosen before anything is paid (CR 601.2c, 601.2h): the card waits in hand meanwhile
-        assertThat(gameData.playerHands.get(aiPlayer.getId())).hasSize(1);
+        assertThat(gameData.stack).singleElement().satisfies(entry ->
+                assertThat(entry.getTargetCardIds()).containsExactly(graveyardCreature.getId()));
     }
 
     @Test
@@ -2519,11 +2428,6 @@ class RandomAiDecisionEngineTest {
         FuzzLogWatcher watcher = FuzzLogWatcher.install();
         try {
             engine.handleEvent(AiDecisionKind.GAME_STATE);
-
-            assertThat(gameData.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class))
-                    .isNotNull();
-
-            engine.handleEvent(AiDecisionKind.INTERACTION);
 
             assertThat(watcher.drainFailures()).isEmpty();
         } finally {
@@ -2575,11 +2479,6 @@ class RandomAiDecisionEngineTest {
         FuzzLogWatcher watcher = FuzzLogWatcher.install();
         try {
             engine.handleEvent(AiDecisionKind.GAME_STATE);
-
-            assertThat(gameData.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class))
-                    .isNotNull();
-
-            engine.handleEvent(AiDecisionKind.INTERACTION);
 
             assertThat(watcher.drainFailures()).isEmpty();
         } finally {
@@ -3245,8 +3144,9 @@ class RandomAiDecisionEngineTest {
             StackEntry entry = gameData.stack.getFirst();
             assertThat(entry.getCard()).isSameAs(chokingVines);
             assertThat(entry.getXValue()).isEqualTo(1);
-            assertThat(entry.getTargetId()).isNull();
-            assertThat(entry.getTargetIds()).containsExactly(attacker.getId());
+            assertThat(entry.getTargetId()).isEqualTo(attacker.getId());
+            harness.passBothPriorities();
+            assertThat(attacker.getMarkedDamage()).isEqualTo(1);
         } finally {
             watcher.uninstall();
         }

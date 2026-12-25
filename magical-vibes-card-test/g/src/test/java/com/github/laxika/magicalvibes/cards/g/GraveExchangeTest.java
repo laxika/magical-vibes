@@ -31,7 +31,7 @@ class GraveExchangeTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(player2.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), player2.getId()));
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
@@ -53,7 +53,7 @@ class GraveExchangeTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(player1.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), player1.getId()));
         harness.passBothPriorities();
 
         assertThat(harness.getGameData().playerBattlefields.get(player1.getId())).isEmpty();
@@ -71,7 +71,7 @@ class GraveExchangeTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(player2.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), player2.getId()));
         harness.passBothPriorities();
 
         assertThat(harness.getGameData().playerHands.get(player1.getId()))
@@ -86,7 +86,7 @@ class GraveExchangeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GraveExchange()));
         harness.addMana(player1, ManaColor.BLACK, 6);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, instant.getId(), List.of(player2.getId())))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(instant.getId(), player2.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -112,7 +112,7 @@ class GraveExchangeTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(player2.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), player2.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(graveyardCreature);
@@ -135,7 +135,7 @@ class GraveExchangeTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(player2.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), player2.getId()));
         harness.setGraveyard(player1, List.of());
         harness.setExile(player1, List.of(graveyardCreature));
         harness.passBothPriorities();
@@ -156,7 +156,7 @@ class GraveExchangeTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(player2.getId())))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), player2.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -171,7 +171,7 @@ class GraveExchangeTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(player2.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), player2.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(graveyardCreature);

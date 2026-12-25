@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.service;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.service.cast.CastOption;
 
+import java.util.UUID;
+
 /**
  * The request that casts or plays a card the way a {@link CastOption} lists it, for a caller that takes one of
  * {@link com.github.laxika.magicalvibes.service.cast.CastLegality#legalCasts} as it is. The request names the card, its
@@ -16,17 +18,19 @@ public final class CastOptionRequests {
     }
 
     /**
-     * The request for {@code option}, of a card in a graveyard, in exile, outside the game or on top of a library. The
-     * face is always named, the front face too, so the cast never asks which one the option meant; a split card's half
-     * is a mode, which the cast asks.
+     * The request by which {@code playerId} casts or plays {@code option}. The face is always named, the front face
+     * too, so the cast never asks which one the option meant; a split card's half is a mode, which the cast asks.
      *
-     * @throws IllegalArgumentException for a card in a hand or the command zone, and for a card cast face down, which
-     *                                  can't be cast step by step
+     * @throws IllegalArgumentException for a card cast face down, which can't be cast step by step, and for the faces
+     *                                  no request names: an Omen and the second Adventure of a card granted another
      */
-    public static PlayCardRequest of(CastOption option) {
+    public static PlayCardRequest of(CastOption option, UUID playerId) {
         PlayCardRequest.Builder request = switch (option.zone()) {
             case GRAVEYARD -> fromGraveyard(option);
             case EXILE, OUTSIDE_GAME -> PlayCardRequest.builder().fromExileCardId(option.cardId());
+            case HAND -> PlayCardRequest.forCard(option.index())
+                    .handOwnerId(option.zoneOwnerId().equals(playerId) ? null : option.zoneOwnerId());
+            case COMMAND -> PlayCardRequest.builder().commandCardId(option.cardId());
             case LIBRARY -> PlayCardRequest.builder().fromLibraryTop(true).libraryOwnerId(option.zoneOwnerId());
             default -> throw new IllegalArgumentException("No request for a cast from " + option.zone());
         };

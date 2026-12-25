@@ -39,7 +39,7 @@ class LieInWaitTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(target.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(2);
@@ -58,7 +58,7 @@ class LieInWaitTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(target.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), target.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Goblin Piker");
@@ -76,7 +76,7 @@ class LieInWaitTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(target.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), target.getId()));
         gd.playerGraveyards.get(player1.getId()).clear();
         harness.passBothPriorities();
 
@@ -96,7 +96,7 @@ class LieInWaitTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(target.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), target.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(target);
         harness.passBothPriorities();
 
@@ -115,7 +115,7 @@ class LieInWaitTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, graveyardLand.getId(), List.of(target.getId())))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(graveyardLand.getId(), target.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -130,7 +130,7 @@ class LieInWaitTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(target.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(2);
@@ -149,7 +149,7 @@ class LieInWaitTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(target.getId())))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), target.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

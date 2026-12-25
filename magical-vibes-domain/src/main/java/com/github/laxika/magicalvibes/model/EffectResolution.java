@@ -54,6 +54,7 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.TeamworkCostPaid;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -67,6 +68,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Utility class for computing targeting from a resolved effect list.
@@ -500,14 +502,46 @@ public final class EffectResolution {
      */
     public static boolean requiresTargetOnlyThroughTargetGroup(Card card, List<CardEffect> spellEffects,
                                                                TargetFilter targetFilter) {
+        return targetsOnlyThroughTargetGroup(card, spellEffects, targetFilter)
+                && card.getSpellTargetGroups().stream().anyMatch(group -> group.getMinTargets() > 0);
+    }
+
+    /**
+     * Whether the number of permanents {@code sacrifice}, a cost of {@code card}, takes is the X its targets number
+     * ("sacrifice any number of creatures", "destroy X target creatures"): it is announced as X, before the targets
+     * (CR 601.2b, 601.2c).
+     */
+    public static boolean sacrificeSetsTargets(Card card, SacrificePermanentCost sacrifice) {
+        return sacrifice.anyNumberForm() && card.getTargetGroups().stream().anyMatch(TargetGroup::isExactlyXScaled);
+    }
+
+    /**
+     * As {@link #requiresTargetOnlyThroughTargetGroup}, but true also when every target its groups declare is optional
+     * ("Choose up to four target creatures", each step reading them through a subject).
+     */
+    public static boolean targetsOnlyThroughTargetGroup(Card card, List<CardEffect> spellEffects,
+                                                        TargetFilter targetFilter) {
         return (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))
                 && spellEffects.stream().noneMatch(ChooseOneEffect.class::isInstance)
                 && !needsSpellCastTarget(spellEffects, false, false)
                 && !needsSpellTarget(spellEffects)
-                && card.getSpellTargetGroups().stream().anyMatch(group -> group.getMinTargets() > 0)
+                && !card.getSpellTargetGroups().isEmpty()
                 && targetFilter != null
                 && !(targetFilter instanceof StackEntryPredicateTargetFilter)
                 && !(targetFilter instanceof GraveyardCardPredicateTargetFilter);
+    }
+
+    /**
+     * True for a modal spell, {@code card} holding only the target groups of the modes chosen, that a mode's target
+     * filter gives a permanent or player to target, whether or not one of its effects targets it too (CR 601.2c).
+     */
+    public static boolean chosenModesDeclareTarget(Card card) {
+        return card.getSelectedRoomDoor() == null
+                && Stream.concat(card.getTargetGroups().stream().map(TargetGroup::getFilter),
+                        Stream.ofNullable(card.getCastTimeTargetFilter()))
+                .anyMatch(filter -> filter != null
+                        && !(filter instanceof StackEntryPredicateTargetFilter)
+                        && !(filter instanceof GraveyardCardPredicateTargetFilter));
     }
 
     /**

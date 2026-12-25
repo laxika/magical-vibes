@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
@@ -47,7 +48,7 @@ class XValueChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction
         }
         PendingActivation activation = ctx.gameData().pendingActivation;
         if (interaction.castStep() != null
-                && interaction.castStep().step() == com.github.laxika.magicalvibes.model.CastStep.PHYREXIAN
+                && interaction.castStep().step() == CastStep.PHYREXIAN
                 || activation != null && activation.asksPhyrexianLife()) {
             // Phyrexian mana is paid with mana unless the decision engine chose life (AiDecisionEngine).
             log.info("AI: Paying no Phyrexian mana of {} with life in game {}", interaction.cardName(), ctx.gameId());
@@ -60,7 +61,9 @@ class XValueChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction
             int life = ctx.gameData().getLife(interaction.playerId());
             chosenValue = Math.max(interaction.minValue(), Math.min(chosenValue, Math.max(0, life / 2)));
         }
-        if (interaction.manaPayment()) {
+        boolean announcesRepeats = interaction.castStep() != null
+                && interaction.castStep().step() == CastStep.REPEATS;
+        if (interaction.manaPayment() && !announcesRepeats) {
             ManaPool pool = ctx.gameData().playerManaPools.get(interaction.playerId());
             if (pool == null) {
                 chosenValue = 0;

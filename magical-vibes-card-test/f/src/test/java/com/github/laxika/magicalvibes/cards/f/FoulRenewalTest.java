@@ -29,7 +29,7 @@ class FoulRenewalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoulRenewal()));
         addMana();
 
-        harness.castInstant(player1, 0, graveyardCreature.getId(), target.getId());
+        harness.castInstant(player1, 0, List.of(graveyardCreature.getId(), target.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
@@ -47,7 +47,7 @@ class FoulRenewalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoulRenewal()));
         addMana();
 
-        harness.castInstant(player1, 0, graveyardCreature.getId(), target.getId());
+        harness.castInstant(player1, 0, List.of(graveyardCreature.getId(), target.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(target);
         harness.passBothPriorities();
 
@@ -64,7 +64,7 @@ class FoulRenewalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoulRenewal()));
         addMana();
 
-        harness.castInstant(player1, 0, graveyardCreature.getId(), target.getId());
+        harness.castInstant(player1, 0, List.of(graveyardCreature.getId(), target.getId()));
         gd.playerGraveyards.get(player1.getId()).clear();
         harness.passBothPriorities();
 
@@ -83,7 +83,7 @@ class FoulRenewalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoulRenewal()));
         addMana();
 
-        harness.castInstant(player1, 0, graveyardCreature.getId(), target.getId());
+        harness.castInstant(player1, 0, List.of(graveyardCreature.getId(), target.getId()));
         harness.passBothPriorities();
         harness.forceStep(TurnStep.END_STEP);
         harness.passBothPriorities();
@@ -101,7 +101,7 @@ class FoulRenewalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoulRenewal()));
         addMana();
 
-        assertThatThrownBy(() -> harness.castInstant(player1, 0, graveyardLand.getId(), target.getId()))
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, List.of(graveyardLand.getId(), target.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -114,7 +114,7 @@ class FoulRenewalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoulRenewal()));
         addMana();
 
-        assertThatThrownBy(() -> harness.castInstant(player1, 0, graveyardCreature.getId(), target.getId()))
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, List.of(graveyardCreature.getId(), target.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -127,7 +127,7 @@ class FoulRenewalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoulRenewal(), new Forest(), new Forest(), new Forest()));
         addMana();
 
-        harness.castInstant(player1, 0, graveyardCreature.getId(), target.getId());
+        harness.castInstant(player1, 0, List.of(graveyardCreature.getId(), target.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Maro");
@@ -144,7 +144,7 @@ class FoulRenewalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoulRenewal()));
         addMana();
 
-        harness.castInstant(player1, 0, graveyardCreature.getId(), target.getId());
+        harness.castInstant(player1, 0, List.of(graveyardCreature.getId(), target.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Air Elemental");
@@ -162,7 +162,7 @@ class FoulRenewalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoulRenewal()));
         addMana();
 
-        assertThatThrownBy(() -> harness.castInstant(player1, 0, graveyardCreature.getId(), target.getId()))
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, List.of(graveyardCreature.getId(), target.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 

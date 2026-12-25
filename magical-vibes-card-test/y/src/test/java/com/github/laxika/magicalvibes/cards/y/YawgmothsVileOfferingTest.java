@@ -36,7 +36,7 @@ class YawgmothsVileOfferingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new YawgmothsVileOffering()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, creature.getId(), List.of()))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(creature.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
     }
@@ -50,7 +50,7 @@ class YawgmothsVileOfferingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new YawgmothsVileOffering()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        harness.castSorcery(player1, 0, creature.getId(), List.of());
+        harness.castSorcery(player1, 0, List.of(creature.getId()));
 
         assertThat(harness.getGameData().stack).hasSize(1);
     }
@@ -71,7 +71,7 @@ class YawgmothsVileOfferingTest extends BaseCardTest {
 
         UUID opponentCreatureId = harness.getPermanentId(player2, "Primordial Wurm");
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(opponentCreatureId));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), opponentCreatureId));
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
@@ -105,7 +105,7 @@ class YawgmothsVileOfferingTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, opponentCreature.getId(), List.of());
+        harness.castSorcery(player1, 0, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
@@ -130,7 +130,7 @@ class YawgmothsVileOfferingTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, creature.getId(), List.of());
+        harness.castSorcery(player1, 0, List.of(creature.getId()));
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
@@ -181,7 +181,7 @@ class YawgmothsVileOfferingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new YawgmothsVileOffering()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, nonCreature.getId(), List.of()))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(nonCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -198,7 +198,7 @@ class YawgmothsVileOfferingTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, creature.getId(), List.of());
+        harness.castSorcery(player1, 0, List.of(creature.getId()));
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
@@ -224,7 +224,7 @@ class YawgmothsVileOfferingTest extends BaseCardTest {
 
         UUID opponentCreatureId = harness.getPermanentId(player2, "Primordial Wurm");
 
-        harness.castSorcery(player1, 0, creature.getId(), List.of(opponentCreatureId));
+        harness.castSorcery(player1, 0, List.of(creature.getId(), opponentCreatureId));
 
         // Remove graveyard card before resolution
         gd.playerGraveyards.get(player1.getId()).clear();
@@ -255,7 +255,7 @@ class YawgmothsVileOfferingTest extends BaseCardTest {
 
         UUID opponentCreatureId = harness.getPermanentId(player2, "Primordial Wurm");
 
-        harness.castSorcery(player1, 0, creature.getId(), List.of(opponentCreatureId));
+        harness.castSorcery(player1, 0, List.of(creature.getId(), opponentCreatureId));
 
         // Remove permanent before resolution
         gd.playerBattlefields.get(player2.getId())
@@ -293,7 +293,7 @@ class YawgmothsVileOfferingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new YawgmothsVileOffering()));
         harness.addMana(player1, ManaColor.BLACK, 5);
         UUID target = harness.getPermanentId(player2, "Karn, Scion of Urza");
-        harness.castSorcery(player1, 0, graveyardWalker.getId(), List.of(target));
+        harness.castSorcery(player1, 0, List.of(graveyardWalker.getId(), target));
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Karn, Scion of Urza");
         harness.assertNotOnBattlefield(player2, "Karn, Scion of Urza");
@@ -325,7 +325,7 @@ class YawgmothsVileOfferingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new YawgmothsVileOffering()));
         harness.addMana(player1, ManaColor.BLACK, 5);
         UUID target = harness.getPermanentId(player2, "Primordial Wurm");
-        harness.castSorcery(player1, 0, creature.getId(), List.of(target));
+        harness.castSorcery(player1, 0, List.of(creature.getId(), target));
         harness.setGraveyard(player1, List.of());
         gd.playerBattlefields.get(player2.getId()).removeIf(p -> p.getId().equals(target));
         harness.passBothPriorities();
@@ -343,7 +343,7 @@ class YawgmothsVileOfferingTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         harness.setHand(player1, List.of(new YawgmothsVileOffering()));
         harness.addMana(player1, ManaColor.BLACK, 5);
-        harness.castSorcery(player1, 0, creature.getId(), List.of());
+        harness.castSorcery(player1, 0, List.of(creature.getId()));
         gd.playerBattlefields.get(player1.getId()).clear();
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Primordial Wurm");
@@ -364,7 +364,7 @@ class YawgmothsVileOfferingTest extends BaseCardTest {
         YawgmothsVileOffering offering = new YawgmothsVileOffering();
         harness.setHand(player1, List.of(offering, new Twincast()));
         harness.addMana(player1, ManaColor.BLACK, 5);
-        harness.castSorcery(player1, 0, first.getId(), List.of(wurmId));
+        harness.castSorcery(player1, 0, List.of(first.getId(), wurmId));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player1, 0, offering.getId());
 

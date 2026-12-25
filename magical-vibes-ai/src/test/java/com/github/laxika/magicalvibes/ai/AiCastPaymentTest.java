@@ -62,7 +62,8 @@ class AiCastPaymentTest {
         AiManaManager manaManager = new AiManaManager(harness.getGameQueryService(),
                 harness.getGameActionAvailabilityService().potentialManaService(),
                 harness.getGameActionAvailabilityService().manaSpendRules());
-        castPayment = new AiCastPayment(manaManager, true);
+        castPayment = new AiCastPayment(manaManager, harness.getGameQueryService(),
+                harness.getCastingCostService());
     }
 
     private AiManaManager.ManaTapAction tap() {
@@ -106,7 +107,7 @@ class AiCastPaymentTest {
     void tapsLandsAndPaysACastWorthIt() {
         PendingInteraction.ColorChoice payment = taxedCascadeHitAtPayment();
 
-        String answer = castPayment.answerPayment(gd, player.getId(), payment, () -> true, tap());
+        String answer = castPayment.answerPayment(gd, player.getId(), payment, false, () -> true, tap());
 
         assertThat(answer).isEqualTo(CastAnnouncer.PAY);
         assertThat(mountains()).allMatch(Permanent::isTapped);
@@ -117,7 +118,7 @@ class AiCastPaymentTest {
     void declinesACastNotWorthIt() {
         PendingInteraction.ColorChoice payment = taxedCascadeHitAtPayment();
 
-        String answer = castPayment.answerPayment(gd, player.getId(), payment, () -> false, tap());
+        String answer = castPayment.answerPayment(gd, player.getId(), payment, false, () -> false, tap());
 
         assertThat(answer).isEqualTo(CastAnnouncer.DONT_PAY);
         assertThat(mountains()).noneMatch(Permanent::isTapped);
@@ -205,7 +206,7 @@ class AiCastPaymentTest {
     private void payAndExpect(int tapped) {
         PendingInteraction.ColorChoice payment = atPayment();
 
-        assertThat(castPayment.answerPayment(gd, player.getId(), payment, () -> true, tap()))
+        assertThat(castPayment.answerPayment(gd, player.getId(), payment, false, () -> true, tap()))
                 .isEqualTo(CastAnnouncer.PAY);
         assertThat(tappedPermanents()).isEqualTo(tapped);
         harness.getGameService().handleInteractionAnswer(gd, player,

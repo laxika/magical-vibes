@@ -193,10 +193,10 @@ abstract class ZoneCastAiTestSupport {
         harness.setGraveyard(player1, List.of(firebolt));
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        ai.handleEvent(AiDecisionKind.GAME_STATE);
-        assertThat(gd.interaction.activeInteraction()).as("the cast's target").isNotNull();
+        AiDecisionEngine.ZoneCast cast = ai.castableZoneCasts(gd,
+                ai.manaManager.buildVirtualManaPool(gd, player1.getId()), false).getFirst();
         gd.playerBattlefields.get(player1.getId()).forEach(Permanent::tap);
-        answer();
+        assertThat(ai.beginZoneCast(gd, cast, List.of())).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(firebolt);
 

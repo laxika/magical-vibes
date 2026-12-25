@@ -188,6 +188,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.OwnedPermanentPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
@@ -206,10 +207,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.function.ToIntBiFunction;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -2205,7 +2208,8 @@ public class TargetLegalityService {
                 .map(group -> {
                     int min = xScaledMinTargets(group, kicked ? group.getKickedMinTargets() : group.getMinTargets(),
                             xValue);
-                    int max = effectiveGroupMaxTargets(gameData, card, controllerId, null, group, xValue, kicked);
+                    int max = group.getGiftPromisedMinTargets() > group.getMinTargets() ? min
+                            : effectiveGroupMaxTargets(gameData, card, controllerId, null, group, xValue, kicked);
                     return new TargetGroupBounds(group.getIndex(), Math.min(min, max), max);
                 })
                 .toList();
@@ -3124,6 +3128,55 @@ public class TargetLegalityService {
             total = targets.singleGraveyard() ? Math.max(total, inThisGraveyard) : total + inThisGraveyard;
         }
         return total >= targets.minTargets();
+    }
+
+    /**
+     * The greatest X for which enough cards lie in graveyards to choose the X target cards one of {@code spellEffects}
+     * takes from there, as many different mana values where the card wants its targets to differ in them (CR 601.2c);
+     * empty when no effect takes X of them.
+     */
+    public OptionalInt greatestXOfTargetGraveyardCards(GameData gameData, Card card, List<CardEffect> spellEffects,
+                                                       UUID controllerId) {
+        OptionalInt greatest = OptionalInt.empty();
+        for (CardEffect effect : spellEffects) {
+            long most = switch (effect) {
+                case ExileCardsFromGraveyardEffect exile
+                        when exile.xScaled() && exile.exactSpellGraveyardScope() != null ->
+                        exile.exactSpellGraveyardScope().graveyardOwners(gameData.orderedPlayerIds, controllerId)
+                                .stream().mapToLong(ownerId -> targetCardsIn(gameData, ownerId, controllerId)
+                                        .filter(candidate -> exile.filter() == null
+                                                || predicateEvaluationService.matchesCardPredicate(candidate,
+                                                exile.filter(), card.getId(), gameData, ownerId))
+                                        .count())
+                                .sum() / Math.max(1, exile.maxTargetsForX(1));
+                case ReturnTargetCardsFromGraveyardToBattlefieldEffect returned when returned.xScaled() -> {
+                    Set<UUID> diedThisTurn = returned.fromBattlefieldThisTurn()
+                            ? DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory()) : null;
+                    yield targetCardsIn(gameData, controllerId, controllerId)
+                            .filter(candidate -> diedThisTurn == null || diedThisTurn.contains(candidate.getId()))
+                            .filter(candidate -> predicateEvaluationService.matchesCardPredicate(candidate,
+                                    returned.filter(), card.getId(), gameData, controllerId))
+                            .count();
+                }
+                case ReturnTargetCardsFromGraveyardToHandEffect returned when returned.xScaled() -> {
+                    List<Card> matching = targetCardsIn(gameData, controllerId, controllerId)
+                            .filter(candidate -> predicateEvaluationService.matchesCardPredicate(candidate,
+                                    returned.filter(), card.getId(), gameData))
+                            .toList();
+                    yield card.getMultiTargetConstraint() == MultiTargetConstraint.DIFFERENT_MANA_VALUES
+                            ? matching.stream().map(gameData::manaValueOf).distinct().count() : matching.size();
+                }
+                default -> -1;
+            };
+            if (most >= 0) {
+                greatest = OptionalInt.of((int) Math.min(most, greatest.orElse(Integer.MAX_VALUE)));
+            }
+        }
+        return greatest;
+    }
+
+    private Stream<Card> targetCardsIn(GameData gameData, UUID graveyardOwnerId, UUID controllerId) {
+        return gameQueryService.targetableGraveyardCards(gameData, graveyardOwnerId, controllerId).stream();
     }
 
     /**

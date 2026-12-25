@@ -61,13 +61,16 @@ class PermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInteract
             return;
         }
 
-        // Activated-ability sacrifice costs: keep the outlet, sac cheapest other fodder first
+        // Activated-ability sacrifice costs: keep the outlet, sac cheapest other fodder first, one already tapped for
+        // its mana before one that could still make some
         UUID abilitySourceId = sacrificeAbilitySourceToPreserve(interaction.context());
         if (abilitySourceId != null) {
             UUID fodder = ownField.stream()
                     .filter(p -> validIds.contains(p.getId()))
                     .filter(p -> !p.getId().equals(abilitySourceId))
-                    .min(Comparator.comparingInt(p -> ctx.gameQueryService().getPermanentManaValue(gameData, p)))
+                    .min(Comparator.<Permanent>comparingInt(
+                                    p -> ctx.gameQueryService().getPermanentManaValue(gameData, p))
+                            .thenComparing(p -> !p.isTapped()))
                     .map(Permanent::getId)
                     .orElse(null);
             if (fodder != null) {

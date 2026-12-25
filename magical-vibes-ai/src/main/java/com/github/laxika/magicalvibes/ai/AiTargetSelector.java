@@ -699,14 +699,9 @@ class AiTargetSelector {
                 .toList();
     }
 
-    /**
-     * Returns whether a spell has a cast-time graveyard target carried separately from its
-     * ordinary spell-target groups.
-     */
-    boolean hasSeparateGraveyardTarget(Card card) {
-        boolean hasGroupedGraveyardTarget = card.getTargetGroups().stream()
-                .anyMatch(group -> group.getFilter() instanceof GraveyardCardPredicateTargetFilter);
-        return !hasGroupedGraveyardTarget && card.getCastingCostsAndSpellEffects().stream()
+    /** Whether {@code card} declares no target group and one of its spell effects itself targets a graveyard card. */
+    boolean hasUngroupedGraveyardTarget(Card card) {
+        return card.getTargetGroups().isEmpty() && card.getCastingCostsAndSpellEffects().stream()
                 .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
     }
 
@@ -771,12 +766,15 @@ class AiTargetSelector {
         return fitted;
     }
 
+    /** Whether each payment of {@code card}'s repeatable cost gives the spell one target more (Primitive Justice). */
+    boolean paysForMoreTargets(Card card) {
+        return card.hasXScaledTargets()
+                && card.getCastingCosts().stream().anyMatch(RepeatableAdditionalManaCost.class::isInstance);
+    }
+
     XScaledTargetSelection chooseXScaledTargets(GameData gameData, Card card, UUID aiPlayerId,
                                                  int preferredXValue) {
-        int maximumX = card.getCastingCosts().stream()
-                .anyMatch(RepeatableAdditionalManaCost.class::isInstance)
-                ? 1
-                : preferredXValue;
+        int maximumX = paysForMoreTargets(card) ? 1 : preferredXValue;
         for (int xValue = maximumX; xValue >= 1; xValue--) {
             List<UUID> targets = chooseMultiTargets(gameData, card, aiPlayerId, xValue);
             if (targets != null && (!targets.isEmpty() || !EffectResolution.needsTarget(card))) {
@@ -787,12 +785,11 @@ class AiTargetSelector {
     }
 
     /**
-     * Selects both target channels for spells that combine a graveyard target with ordinary
-     * target groups. The engine stores the graveyard card in {@code targetId} and the ordinary
-     * targets in {@code targetIds}; combining them into one list would make the announcement
-     * invalid even when every individual choice is legal.
+     * Chooses the graveyard card a spell with an {@linkplain #hasUngroupedGraveyardTarget ungrouped graveyard target}
+     * is cast with: the one with the greatest mana value, none for "up to one" when there is no legal card; null when
+     * the spell must have a target and there is none.
      */
-    SpellTargetSelection chooseSeparateGraveyardTargets(GameData gameData, Card card, UUID aiPlayerId) {
+    SpellTargetSelection chooseUngroupedGraveyardTarget(GameData gameData, Card card, UUID aiPlayerId) {
         List<Card> graveyardCandidates = findValidGraveyardTargets(gameData, card, aiPlayerId);
         UUID graveyardTarget = graveyardCandidates.stream()
                 .max(Comparator.comparingInt((Card ranked) -> gameData.manaValueOf(ranked)))
@@ -804,15 +801,8 @@ class AiTargetSelector {
                 .map(this::unwrapConditionalEffect)
                 .anyMatch(effect -> !(effect instanceof ReturnCardFromGraveyardEffect returnEffect)
                         || !returnEffect.upTo());
-        if (graveyardTarget == null && graveyardTargetRequired) {
-            return null;
-        }
-
-        List<UUID> ordinaryTargets = chooseMultiTargets(gameData, card, aiPlayerId);
-        if (ordinaryTargets == null) {
-            return null;
-        }
-        return new SpellTargetSelection(graveyardTarget, ordinaryTargets);
+        return graveyardTarget == null && graveyardTargetRequired ? null
+                : new SpellTargetSelection(graveyardTarget, List.of());
     }
 
     private CardEffect unwrapConditionalEffect(CardEffect effect) {
@@ -916,11 +906,14 @@ class AiTargetSelector {
                     || targetFilterAllowsPermanent(st.getFilter());
 
             if (st.getFilter() instanceof GraveyardCardPredicateTargetFilter graveyardFilter) {
-                List<UUID> chosen = xValue == null
-                        ? List.of()
+                // Cards an X still to be announced limits, and those of a spell that targets nothing else, are
+                // chosen as the cast asks for them.
+                boolean askedLater = xValue == null && (hasOnlyGroupedGraveyardTargets(card)
+                        || gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX());
+                List<UUID> chosen = askedLater ? List.of()
                         : pickGraveyardTargetsForGroup(
                                 gameData, card, aiPlayerId, graveyardFilter, effectiveMaxTargets,
-                                alreadyChosen, xValue);
+                                alreadyChosen, xValue == null ? 0 : xValue);
                 if (chosen.size() < effectiveMinTargets) {
                     return null;
                 }

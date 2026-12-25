@@ -149,7 +149,7 @@ class SecondGuessTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Moorland Inquisitor");
 
         harness.addMana(player1, ManaColor.BLACK, 6);
-        harness.castSorcery(player1, 0, creature.getId(), List.of(player2.getId()));
+        harness.castSorcery(player1, 0, List.of(creature.getId(), player2.getId()));
         harness.passBothPriorities();
         harness.assertInHand(player1, "Moorland Inquisitor");
         harness.addMana(player1, ManaColor.WHITE, 2);

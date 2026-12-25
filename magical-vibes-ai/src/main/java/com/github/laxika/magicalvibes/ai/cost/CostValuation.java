@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.ai.cost;
 import com.github.laxika.magicalvibes.ai.SpellEvaluator;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.CasualtyCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
@@ -33,9 +34,10 @@ public interface CostValuation {
     /**
      * The default valuation: a hand card is worth {@link SpellEvaluator#estimateSpellValue}; a cost is paid when what
      * it buys grows with or needs what it takes — tapping or returning any number of permanents (its spell counts
-     * them), teamwork (its bonus needs the creatures), optional evidence (CR 701.59a) and casualty when a creature it
-     * may sacrifice is worth clearly less than the copy it buys ({@link #copyWorthACreature}) — and is declined
-     * otherwise (an optional sacrifice, a reduction the mana doesn't need).
+     * them), teamwork (its bonus needs the creatures), a behold, which gives nothing up (CR 701.4a), optional
+     * evidence (CR 701.59a) and casualty when a creature it may sacrifice is worth clearly less than the copy it buys
+     * ({@link #copyWorthACreature}) — and is declined otherwise (an optional sacrifice, a reduction the mana doesn't
+     * need).
      */
     static CostValuation byValue(SpellEvaluator spellEvaluator) {
         return new CostValuation() {
@@ -48,6 +50,7 @@ public interface CostValuation {
             public boolean worthPaying(GameData gameData, UUID playerId, Card spell, CostCandidates part,
                                        Object cost) {
                 return AiCostPlanner.scalesWithCount(cost) || cost instanceof TeamworkCost
+                        || cost instanceof BeholdCost
                         || cost instanceof CollectEvidenceCost
                         || cost == null && part.minimumTotalPower() > 0
                         || cost instanceof CasualtyCost

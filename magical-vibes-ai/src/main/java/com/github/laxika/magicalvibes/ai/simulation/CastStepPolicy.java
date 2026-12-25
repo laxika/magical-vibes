@@ -115,7 +115,7 @@ final class CastStepPolicy {
                     when choice.context() instanceof ChoiceContext.CastStepChoice step
                     && step.step() == CastStep.PAYMENT ->
                     new InteractionAnswer.ListOptionChosen(castPayment.answerPayment(gameData, playerId, choice,
-                            () -> true, tapsIn(gameService, gameData, player)));
+                            false, () -> true, tapsIn(gameService, gameData, player)));
             case PendingInteraction.ColorChoice choice when choice.context() instanceof ChoiceContext.CastStepChoice -> {
                 List<String> keys = enabledKeys(choice);
                 yield keys.isEmpty() ? null : new InteractionAnswer.ListOptionChosen(keys.getFirst());

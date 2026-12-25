@@ -140,7 +140,7 @@ class HourOfEternityTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, 2))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not enough creature cards in graveyard");
+                .hasMessageContaining("Not enough matching cards in graveyard");
     }
 
     @Test
@@ -188,7 +188,7 @@ class HourOfEternityTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, 1))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not enough creature cards in graveyard");
+                .hasMessageContaining("Not enough matching cards in graveyard");
     }
 
     @Test

@@ -72,7 +72,7 @@ class BackInTownTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, 2))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not enough matching creature cards in graveyard");
+                .hasMessageContaining("Not enough matching cards in graveyard");
     }
 
     @Test

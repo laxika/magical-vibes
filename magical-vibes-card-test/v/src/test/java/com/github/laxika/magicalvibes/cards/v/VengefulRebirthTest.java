@@ -38,7 +38,7 @@ class VengefulRebirthTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(player2.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), player2.getId()));
         harness.passBothPriorities();
 
         // Deals 2 (Grizzly Bears' mana value) to the target player
@@ -63,7 +63,7 @@ class VengefulRebirthTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(victimId));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), victimId));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Goblin Piker");
@@ -82,7 +82,7 @@ class VengefulRebirthTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardLand.getId(), List.of(player2.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardLand.getId(), player2.getId()));
         harness.passBothPriorities();
 
         // No damage — land has no nonland clause
@@ -106,7 +106,7 @@ class VengefulRebirthTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(player2.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), player2.getId()));
 
         // Graveyard target leaves before resolution — not returned, so no damage this way
         gd.playerGraveyards.get(player1.getId()).clear();
@@ -132,7 +132,7 @@ class VengefulRebirthTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, opponentCard.getId(), List.of(player2.getId())))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(opponentCard.getId(), player2.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -148,7 +148,7 @@ class VengefulRebirthTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, returnedCard.getId(), List.of(victimId));
+        harness.castSorcery(player1, 0, List.of(returnedCard.getId(), victimId));
         gd.playerBattlefields.get(player2.getId()).clear();
         harness.passBothPriorities();
 
@@ -170,7 +170,7 @@ class VengefulRebirthTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, returnedCard.getId(), List.of(victimId));
+        harness.castSorcery(player1, 0, List.of(returnedCard.getId(), victimId));
         gd.playerGraveyards.get(player1.getId()).clear();
         gd.playerBattlefields.get(player2.getId()).clear();
         harness.passBothPriorities();
@@ -191,7 +191,7 @@ class VengefulRebirthTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, returnedCard.getId(), List.of(player1.getId()));
+        harness.castSorcery(player1, 0, List.of(returnedCard.getId(), player1.getId()));
         harness.passBothPriorities();
 
         harness.assertLife(player1, 14);
@@ -211,7 +211,7 @@ class VengefulRebirthTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(battle.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), battle.getId()));
         harness.passBothPriorities();
 
         assertThat(battle.getCounterCount(CounterType.DEFENSE)).isEqualTo(3);

@@ -30,7 +30,7 @@ class TorrentOfSoulsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new TorrentOfSouls()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(player1.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), player1.getId()));
         harness.passBothPriorities();
 
         // Creature reanimated onto the battlefield
@@ -78,7 +78,7 @@ class TorrentOfSoulsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 4);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(player1.getId()));
+        harness.castSorcery(player1, 0, List.of(graveyardCreature.getId(), player1.getId()));
         harness.passBothPriorities();
 
         // Reanimated
@@ -120,7 +120,7 @@ class TorrentOfSoulsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new TorrentOfSouls()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, instant.getId(), List.of(player1.getId())))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(instant.getId(), player1.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -132,7 +132,7 @@ class TorrentOfSoulsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 4);
 
-        harness.castSorcery(player1, 0, creature.getId(), List.of(player1.getId()));
+        harness.castSorcery(player1, 0, List.of(creature.getId(), player1.getId()));
         harness.passBothPriorities();
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
@@ -170,7 +170,7 @@ class TorrentOfSoulsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 4);
 
-        harness.castSorcery(player1, 0, creature.getId(), List.of(player2.getId()));
+        harness.castSorcery(player1, 0, List.of(creature.getId(), player2.getId()));
         harness.passBothPriorities();
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
@@ -211,7 +211,7 @@ class TorrentOfSoulsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new TorrentOfSouls()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 4);
-        harness.castSorcery(player1, 0, creature.getId(), List.of(player1.getId()));
+        harness.castSorcery(player1, 0, List.of(creature.getId(), player1.getId()));
 
         harness.setGraveyard(player1, List.of());
         harness.setExile(player1, List.of(creature));
@@ -229,7 +229,7 @@ class TorrentOfSoulsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new TorrentOfSouls()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, creature.getId(), List.of(player1.getId())))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(creature.getId(), player1.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -241,7 +241,7 @@ class TorrentOfSoulsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new TorrentOfSouls()));
         harness.addMana(player1, ManaColor.RED, 5);
 
-        harness.castSorcery(player1, 0, creature.getId(), List.of(player1.getId()));
+        harness.castSorcery(player1, 0, List.of(creature.getId(), player1.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.k.KinsbaileAspirant;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
-import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
 import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.cards.b.BeastMode;
@@ -15,10 +14,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.cards.t.TreasureCruise;
 import com.github.laxika.magicalvibes.cards.t.TormentingVoice;
-import java.util.HashSet;
-import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.cards.b.BurnAtTheStake;
-import com.github.laxika.magicalvibes.cards.p.PhyrexianTribute;
 import com.github.laxika.magicalvibes.model.effect.CantBeChosenEffect;
 import com.github.laxika.magicalvibes.cards.t.TyphoidRats;
 import com.github.laxika.magicalvibes.cards.d.Drought;
@@ -1233,13 +1229,6 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // The AI started the cast: its graveyard targets are chosen before anything is paid (CR 601.2c, 601.2h),
-        // so the card waits in hand while the graveyard choice is open
-        assertThat(gd.playerHands.get(aiPlayer.getId())).hasSize(1);
-        assertThat(gd.interaction.isAwaitingInput()).isTrue();
-
-        // AI responds to the graveyard choice, putting the spell on the stack
-        ai.handleEvent(AiDecisionKind.INTERACTION);
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Midnight Ritual");
     }
@@ -1256,14 +1245,6 @@ class AiDecisionEngineTest {
         harness.setHand(aiPlayer, List.of(new com.github.laxika.magicalvibes.cards.m.MidnightRitual()));
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
-
-        // The AI started the cast: its graveyard targets are chosen before anything is paid (CR 601.2c, 601.2h),
-        // so the card waits in hand while the graveyard choice is open
-        assertThat(gd.playerHands.get(aiPlayer.getId())).hasSize(1);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
-
-        // AI responds to the graveyard choice
-        ai.handleEvent(AiDecisionKind.INTERACTION);
 
         // AI should cast with X capped at 1 (graveyard creature count), not X=3 (max mana)
         assertThat(gd.stack).hasSize(1);
@@ -1317,13 +1298,6 @@ class AiDecisionEngineTest {
         harness.setHand(aiPlayer, List.of(new ReturnToTheRanks()));
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
-
-        // The AI started the cast: its graveyard targets are chosen before anything is paid (CR 601.2c, 601.2h),
-        // so the card waits in hand while the graveyard choice is open
-        assertThat(gd.playerHands.get(aiPlayer.getId())).hasSize(1);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
-
-        ai.handleEvent(AiDecisionKind.INTERACTION);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Return to the Ranks");
@@ -1496,57 +1470,21 @@ class AiDecisionEngineTest {
     }
 
     @Test
-    @DisplayName("selectNGraveyardIndicesToExile names the cheapest creature cards, skipping other types")
-    void selectNGraveyardIndicesToExileTakesCheapestMatchingCards() {
+    @DisplayName("AI exiles its cheapest creature cards for Skaab Ruinator, keeping its best one")
+    void exilesTheCheapestMatchingCards() {
+        giveAiPriority();
+        harness.addMana(aiPlayer, ManaColor.BLUE, 3);
         SkaabRuinator skaab = new SkaabRuinator();
         harness.setHand(aiPlayer, List.of(skaab));
-        gd.playerGraveyards.get(aiPlayer.getId()).addAll(List.of(new SerraAngel(), new HolyDay(),
+        SerraAngel angel = new SerraAngel();
+        HolyDay holyDay = new HolyDay();
+        gd.playerGraveyards.get(aiPlayer.getId()).addAll(List.of(angel, holyDay,
                 new GrizzlyBears(), new LlanowarElves(), new GrizzlyBears()));
 
-        List<Integer> result = ai.selectNGraveyardIndicesToExile(gd, skaab, ai.findExileNGraveyardCost(skaab));
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        assertThat(result).containsExactly(2, 3, 4);
-    }
-
-    @Test
-    @DisplayName("selectNGraveyardIndicesToExile returns null when not enough matching cards")
-    void selectNGraveyardIndicesToExileReturnsNullWhenNotEnough() {
-        SkaabRuinator skaab = new SkaabRuinator();
-        harness.setHand(aiPlayer, List.of(skaab));
-        gd.playerGraveyards.get(aiPlayer.getId()).addAll(List.of(new GrizzlyBears(), new GrizzlyBears(),
-                new HolyDay()));
-
-        assertThat(ai.selectNGraveyardIndicesToExile(gd, skaab, ai.findExileNGraveyardCost(skaab))).isNull();
-    }
-
-    // ===== findExileNGraveyardCost =====
-
-    @Test
-    @DisplayName("findExileNGraveyardCost returns cost for Skaab Ruinator")
-    void findExileNGraveyardCostReturnsCostForSkaabRuinator() {
-        var result = ai.findExileNGraveyardCost(new SkaabRuinator());
-
-        assertThat(result).isNotNull();
-        assertThat(result.count()).isEqualTo(3);
-        assertThat(result.requiredType()).isEqualTo(CardType.CREATURE);
-    }
-
-    @Test
-    @DisplayName("findExileNGraveyardCost returns the graveyard alternative of an exile-or-pay-mana cost")
-    void findExileNGraveyardCostReturnsAlternativeOfAnyOfCost() {
-        var result = ai.findExileNGraveyardCost(new com.github.laxika.magicalvibes.cards.s.SoaringStoneglider());
-
-        assertThat(result).isNotNull();
-        assertThat(result.count()).isEqualTo(2);
-        assertThat(result.requiredType()).isNull();
-    }
-
-    @Test
-    @DisplayName("findExileNGraveyardCost returns null for card without that cost")
-    void findExileNGraveyardCostReturnsNullForNormalCard() {
-        var result = ai.findExileNGraveyardCost(new GrizzlyBears());
-
-        assertThat(result).isNull();
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(skaab));
+        assertThat(gd.playerGraveyards.get(aiPlayer.getId())).containsExactly(angel, holyDay);
     }
 
     // ===== Modal spell handling (ChooseOneEffect) =====
@@ -2572,7 +2510,7 @@ class AiDecisionEngineTest {
 
             createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-            verify(mockMessageHandler).handlePlayCard(any());
+            verify(mockMessageHandler).playLand(any());
             verify(mockMessageHandler).handlePassPriority(any());
         }
 
@@ -2587,11 +2525,11 @@ class AiDecisionEngineTest {
             Mockito.doAnswer(inv -> {
                 mockGd.playerHands.get(mockAiPlayer.getId()).removeFirst();
                 return null;
-            }).when(mockMessageHandler).handlePlayCard(any());
+            }).when(mockMessageHandler).playLand(any());
 
             createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 
-            verify(mockMessageHandler).handlePlayCard(any());
+            verify(mockMessageHandler).playLand(any());
             verify(mockMessageHandler, never()).handlePassPriority(any());
         }
     }
@@ -3037,47 +2975,6 @@ class AiDecisionEngineTest {
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Berserkers of Blood Ridge");
     }
 
-    // ===== tapManaForSpell awaiting input =====
-
-    @Test
-    @DisplayName("tapManaForSpell returns false when mana pool already has enough")
-    void tapManaForSpellReturnsFalseWhenPoolSufficient() {
-        giveAiPriority();
-        harness.addMana(aiPlayer, ManaColor.GREEN, 1);
-        harness.addMana(aiPlayer, ManaColor.COLORLESS, 1);
-
-        Card bears = new GrizzlyBears();
-        boolean result = ai.tapManaForSpell(gd, bears, null);
-
-        assertThat(result).isFalse();
-        assertThat(gd.interaction.isAwaitingInput()).isFalse();
-    }
-
-    @Test
-    @DisplayName("tapManaForSpell returns false after normal land tapping")
-    void tapManaForSpellReturnsFalseAfterNormalTapping() {
-        giveAiPriority();
-        addUntappedLand(aiPlayer, Forest.class);
-        addUntappedLand(aiPlayer, Forest.class);
-
-        Card bears = new GrizzlyBears();
-        boolean result = ai.tapManaForSpell(gd, bears, null);
-
-        assertThat(result).isFalse();
-        assertThat(gd.interaction.isAwaitingInput()).isFalse();
-    }
-
-    @Test
-    @DisplayName("tapManaForSpell returns false for card with no mana cost")
-    void tapManaForSpellReturnsFalseForNoManaCost() {
-        giveAiPriority();
-
-        Card land = new Plains();
-        boolean result = ai.tapManaForSpell(gd, land, null);
-
-        assertThat(result).isFalse();
-    }
-
     private Permanent owesNafsAspPaymentWithOnePlains() {
         gd.addDelayedAbility(DelayedObligations.loseLifeAtDrawStepUnlessPaid(
                 human.getId(), aiPlayer.getId(), new NafsAsp(), 1, 1));
@@ -3197,7 +3094,7 @@ class AiDecisionEngineTest {
 
         @Test
         @CardUsed({Shock.class})
-        @DisplayName("Plans a targeted spell with a chosen target and no targeting tax")
+        @DisplayName("Plans a targeted spell from its own hand with a chosen target")
         void plansTargetedSpell() {
             giveAiPriority();
             Shock shock = new Shock();
@@ -3207,9 +3104,8 @@ class AiDecisionEngineTest {
 
             assertThat(plan).isNotNull();
             assertThat(plan.card()).isSameAs(shock);
-            assertThat(plan.handOwnerId()).isNull();
+            assertThat(plan.option().zoneOwnerId()).isEqualTo(aiPlayer.getId());
             assertThat(plan.targetId()).isNotNull();
-            assertThat(plan.targetingTax()).isZero();
         }
 
         @Test
@@ -3223,40 +3119,33 @@ class AiDecisionEngineTest {
 
         @Test
         @CardUsed({GrizzlyBears.class, Forest.class})
-        @DisplayName("A plan's payment is payable only when the lands cover its mana")
-        void paymentNeedsMana() {
+        @DisplayName("Gives up a planned cast it can't pay until the battlefield or the step changes")
+        void unpayablePlanIsGivenUp() {
             giveAiPriority();
             GrizzlyBears bears = new GrizzlyBears();
             harness.setHand(aiPlayer, List.of(bears));
             AiDecisionEngine.SpellCastingPlan plan = new AiDecisionEngine.SpellCastingPlan(
-                    0, null, bears, null, null, null, null, null, null,
-                    new AiDecisionEngine.BeholdSelection(null, null), 0);
+                    AiDecisionEngine.handOption(bears, 0, aiPlayer.getId(), false), bears, null, null, null, null,
+                    null);
 
-            assertThat(ai.planCastPayment(gd, plan).payable()).isFalse();
-
-            addUntappedLand(aiPlayer, Forest.class);
-            addUntappedLand(aiPlayer, Forest.class);
-            AiDecisionEngine.CastPayment payment = ai.planCastPayment(gd, plan);
-
-            assertThat(payment.payable()).isTrue();
-            assertThat(payment.delveReduction()).isZero();
-            assertThat(payment.costReduction().permanentIds()).isEmpty();
-        }
-
-        @Test
-        @CardUsed({GrizzlyBears.class})
-        @DisplayName("Sends nothing when the planned cast can't be paid")
-        void unpayablePlanIsNotSent() {
-            giveAiPriority();
-            GrizzlyBears bears = new GrizzlyBears();
-            harness.setHand(aiPlayer, List.of(bears));
-            AiDecisionEngine.SpellCastingPlan plan = new AiDecisionEngine.SpellCastingPlan(
-                    0, null, bears, null, null, null, null, null, null,
-                    new AiDecisionEngine.BeholdSelection(null, null), 0);
-
-            assertThat(ai.sendPlannedCast(gd, plan, true)).isEqualTo(AiDecisionEngine.CastOutcome.NOT_SENT);
+            assertThat(ai.beginPlannedCast(gd, plan)).isFalse();
             assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(bears);
             assertThat(gd.stack).isEmpty();
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+
+            assertThat(ai.wasGivenUp(gd, bears)).isTrue();
+
+            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+            assertThat(ai.wasGivenUp(gd, bears)).isFalse();
+
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            assertThat(ai.beginPlannedCast(gd, plan)).isFalse();
+            assertThat(ai.wasGivenUp(gd, bears)).isTrue();
+            addUntappedLand(aiPlayer, Forest.class);
+            addUntappedLand(aiPlayer, Forest.class);
+            assertThat(ai.wasGivenUp(gd, bears)).isFalse();
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(gd.playerHands.get(aiPlayer.getId())).isEmpty();
         }
 
         @Test
@@ -3305,14 +3194,16 @@ class AiDecisionEngineTest {
 
         @Test
         @CardUsed({KinsbaileAspirant.class, Plains.class})
-        @DisplayName("Beholds a Kithkin it controls rather than paying the {2}, and pays it without one")
+        @DisplayName("Beholds a Kithkin it controls rather than paying the {2}, and casts nothing without either")
         void beholdsRatherThanPays() {
             giveAiPriority();
             harness.setHand(aiPlayer, List.of(new KinsbaileAspirant()));
             addUntappedLand(aiPlayer, Plains.class);
-            assertThat(ai.buildSpellCastingPlan(gd, 0, null, false)).satisfies(plan ->
-                    assertThat(plan == null || !ai.planCastPayment(gd, plan).payable()).isTrue());
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+            assertThat(gd.stack).isEmpty();
 
+            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+            harness.clearPriorityPassed();
             harness.addToBattlefield(aiPlayer, new KinsbaileAspirant());
             assertThat(ai.executeSpellCast(gd, ai.buildSpellCastingPlan(gd, 0, null, false), "AI (test)")).isTrue();
             assertThat(gd.stack).hasSize(1);
@@ -3320,38 +3211,21 @@ class AiDecisionEngineTest {
 
         @Test
         @CardUsed({Shock.class, Mountain.class})
-        @DisplayName("Sends a burn spell aimed at the opponent without pre-filling other cost objects")
-        void sendsForcedTargetWithoutCostObjects() {
+        @DisplayName("Casts a burn spell planned at the opponent at them, not at the target it would choose")
+        void castsAtThePlannedTarget() {
             giveAiPriority();
             Shock shock = new Shock();
             harness.setHand(aiPlayer, List.of(shock));
             giveAiMountains(1);
+            harness.addToBattlefield(human, new GrizzlyBears());
             AiDecisionEngine.SpellCastingPlan plan = new AiDecisionEngine.SpellCastingPlan(
-                    0, null, shock, human.getId(), null, null, null, null, List.of(),
-                    new AiDecisionEngine.BeholdSelection(null, null), 0);
+                    AiDecisionEngine.handOption(shock, 0, aiPlayer.getId(), false), shock, human.getId(), null, null,
+                    null, null);
 
-            assertThat(ai.sendPlannedCast(gd, plan, false)).isEqualTo(AiDecisionEngine.CastOutcome.SENT);
+            assertThat(ai.beginPlannedCast(gd, plan)).isTrue();
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getCard()).isSameAs(shock);
             assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(human.getId());
-        }
-
-        @Test
-        @CardUsed({Shock.class})
-        @DisplayName("A retargeted plan keeps everything but its target and targeting tax")
-        void retargetedPlanKeepsTheRest() {
-            Shock shock = new Shock();
-            UUID first = UUID.randomUUID();
-            UUID second = UUID.randomUUID();
-            AiDecisionEngine.SpellCastingPlan plan = new AiDecisionEngine.SpellCastingPlan(
-                    2, null, shock, first, null, null, null, null, null,
-                    new AiDecisionEngine.BeholdSelection(null, null), 0);
-
-            AiDecisionEngine.SpellCastingPlan retargeted = plan.retargeted(second, 3);
-
-            assertThat(retargeted).isEqualTo(new AiDecisionEngine.SpellCastingPlan(
-                    2, null, shock, second, null, null, null, null, null,
-                    new AiDecisionEngine.BeholdSelection(null, null), 3));
         }
     }
 
@@ -3400,56 +3274,6 @@ class AiDecisionEngineTest {
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Typhoid Rats");
             assertThat(gd.playerBattlefields.get(aiPlayer.getId())).contains(guarded).doesNotContain(swamp);
-        }
-
-        @Test
-        @CardUsed({PhyrexianTribute.class, LlanowarElves.class, GrizzlyBears.class, SerraAngel.class})
-        @DisplayName("Names the weakest creatures for a fixed sacrifice, leaving out those another cost names")
-        void fixedSacrificeTakesWeakestNotYetNamed() {
-            PhyrexianTribute tribute = new PhyrexianTribute();
-            harness.setHand(aiPlayer, List.of(tribute));
-            Permanent elves = new Permanent(new LlanowarElves());
-            Permanent bears = new Permanent(new GrizzlyBears());
-            Permanent angel = new Permanent(new SerraAngel());
-            Permanent otherBears = new Permanent(new GrizzlyBears());
-            gd.playerBattlefields.get(aiPlayer.getId()).addAll(List.of(elves, bears, angel, otherBears));
-            Set<UUID> named = new HashSet<>(Set.of(elves.getId()));
-
-            List<CostPayment> payments = ai.planPermanentCostPayments(gd, tribute, null, part -> true, named);
-
-            assertThat(payments).singleElement().satisfies(payment -> assertThat(payment.permanentIds())
-                    .containsExactlyInAnyOrder(bears.getId(), otherBears.getId()));
-            assertThat(named).containsExactlyInAnyOrder(elves.getId(), bears.getId(), otherBears.getId());
-        }
-
-        @Test
-        @CardUsed({PhyrexianTribute.class, GrizzlyBears.class})
-        @DisplayName("Plans no payment when a cost lacks the permanents it takes")
-        void unpayableCostPlansNothing() {
-            PhyrexianTribute tribute = new PhyrexianTribute();
-            harness.setHand(aiPlayer, List.of(tribute));
-            gd.playerBattlefields.get(aiPlayer.getId()).add(new Permanent(new GrizzlyBears()));
-
-            assertThat(ai.planPermanentCostPayments(gd, tribute, null, part -> true, new HashSet<>())).isNull();
-        }
-
-        @Test
-        @CardUsed({BurnAtTheStake.class, GrizzlyBears.class})
-        @DisplayName("Taps every untapped creature for a cost that taps any number of them")
-        void tapAnyNumberTapsEveryUntappedCreature() {
-            BurnAtTheStake burn = new BurnAtTheStake();
-            harness.setHand(aiPlayer, List.of(burn));
-            Permanent first = new Permanent(new GrizzlyBears());
-            Permanent second = new Permanent(new GrizzlyBears());
-            Permanent tapped = new Permanent(new GrizzlyBears());
-            tapped.tap();
-            gd.playerBattlefields.get(aiPlayer.getId()).addAll(List.of(first, second, tapped));
-
-            List<CostPayment> payments = ai.planPermanentCostPayments(gd, burn, null,
-                    part -> !AiDecisionEngine.namedBeforeMana(part), new HashSet<>());
-
-            assertThat(payments).singleElement().satisfies(payment -> assertThat(payment.permanentIds())
-                    .containsExactlyInAnyOrder(first.getId(), second.getId()));
         }
     }
 
@@ -3833,7 +3657,7 @@ class AiDecisionEngineTest {
             harness.addMana(aiPlayer, ManaColor.RED, 2);
             GameData.SpellCastReplay cast = new GameData.SpellCastReplay(aiPlayer,
                     com.github.laxika.magicalvibes.model.CastRequest.forCard(0).build(), voice.getId(),
-                    null, null, null, null, null, false, null);
+                    null, null, null, null, false, null);
             com.github.laxika.magicalvibes.model.CostKey key = harness.getCastingCostService()
                     .additionalCostParts(gd, aiPlayer.getId(), voice).getFirst().key();
             gd.interaction.beginInteraction(new PendingInteraction.DiscardChoice(aiPlayer.getId(), List.of(1, 2), 1,
@@ -3905,35 +3729,6 @@ class AiDecisionEngineTest {
             ai.handleEvent(AiDecisionKind.GAME_STATE);
 
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(goblin));
-        }
-
-        @Test
-        @CardUsed({Shock.class})
-        @DisplayName("A cast stopped at one of its steps, its card back in hand, counts as started")
-        void castStoppedAtAStepCountsAsStarted() {
-            giveAiPriority();
-            Shock shock = new Shock();
-            harness.setHand(aiPlayer, List.of(shock));
-            harness.addMana(aiPlayer, ManaColor.RED, 1);
-
-            new PlayCardRequestDispatchService(harness.getGameService())
-                    .beginCast(gd, aiPlayer, BeginCastRequest.fromHand(0));
-
-            assertThat(gd.playerHands.get(aiPlayer.getId())).contains(shock);
-            assertThat(ai.castStarted(gd, com.github.laxika.magicalvibes.model.Zone.HAND, aiPlayer.getId(),
-                    shock.getId())).isTrue();
-        }
-
-        @Test
-        @CardUsed({Shock.class})
-        @DisplayName("A card still in hand with no cast of it stopped has not started a cast")
-        void cardStillInHandHasNotStartedACast() {
-            giveAiPriority();
-            Shock shock = new Shock();
-            harness.setHand(aiPlayer, List.of(shock));
-
-            assertThat(ai.castStarted(gd, com.github.laxika.magicalvibes.model.Zone.HAND, aiPlayer.getId(),
-                    shock.getId())).isFalse();
         }
 
         @Test

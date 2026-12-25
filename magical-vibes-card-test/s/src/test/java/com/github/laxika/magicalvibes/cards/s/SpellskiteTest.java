@@ -303,7 +303,7 @@ class SpellskiteTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.setHand(player2, List.of(offering));
         harness.addMana(player2, ManaColor.BLACK, 5);
-        harness.castSorcery(player2, 0, dead.getId(), List.of(bears.getId()));
+        harness.castSorcery(player2, 0, List.of(dead.getId(), bears.getId()));
         redirectTopSpell();
 
         StackEntry spell = spellOnStack(offering);

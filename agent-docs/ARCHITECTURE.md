@@ -61,25 +61,24 @@ application → engine, websocket, ai (config @Imports)
 - **`magical-vibes-ai`**: computer opponents. `AiDecisionEngine` reads live `GameData` and
   `AiGameActions` calls `GameService`; an AI seat is never a transport consumer. The AI picks its
   hand-cast candidates from the engine's `GameActionAvailabilityService.legalHandCasts` (`legalHandCastIds`) and its land
-  plays (`legalLandPlays`) from that and `visibleZoneCasts`, a land in another zone before an equal one in hand, and after sending a cast or land play checks it with one helper, `castStarted` (the card left
-  its zone, or the cast stopped for a question, `StoppedCastQuestion`). Easy and Medium share one priority flow,
+  plays (`legalLandPlays`, sent by `AiGameActions.playLand`) from that and `visibleZoneCasts`, a land in another zone
+  before an equal one in hand. Easy and Medium share one priority flow,
   `ScoredAiDecisionEngine` (land, best-scored sorcery-speed cast, best-scored instant, pass), and supply only
   `scoreCast` and `instantWindowOpen`. A live cast from a graveyard, exile or a library top the AI can see is an option
   of `AiDecisionEngine.castableZoneCasts` (the engine's `visibleZoneCasts`), weighed against the hand's casts in one pass
   by its spell's value less what its permission takes beside mana (`ZoneCastValuation`) and begun with `beginZoneCast`;
   the engine asks its steps, which Hard answers with the line its search settled on (`MCTSEngine.lastBestLine`) while
   they offer it, and every AI else with the modes and targets a hand cast would plan. Hard times instants and flash cards
-  of every zone alike (`tryCastInstantWithTimingEvaluation`). A cast given up isn't begun again
-  in the same step. Every live hand or command-zone cast (Easy,
-  Medium, Hard, a commander, a Sen Triplets hand) is planned by `AiDecisionEngine.buildSpellCastingPlan` /
-  `buildCommanderCastingPlan` into a `SpellCastingPlan` (Hard's
-  burn-to-face fills one in itself) and paid and sent by `sendPlannedCast` / `executeSpellCast`; the permanents its
-  costs take are named per cost key by `planPermanentCostPayments`, the hand and graveyard cards (discards,
-  graveyard exiles, evidence, delve, a March's hand exile) by `planCostCardIndices`, and a behold, a chosen creature or
-  exiled card and a chosen creature type through `costCandidatesFor`, and a cost-reduction sacrifice (Torgaar) by
-  `selectCostReductionPlan` (all the AI's `AiCostPlanner` over the engine's `CastingCostService.costCandidates`);
-  convoke creatures are the engine's `CastingCostService.convokeCandidates` (`fewest` when it pays what the AI still
-  owes, else a prefix of its candidates) in `selectConvokeCreatureIds`. MCTS simulation
+  of every zone alike (`tryCastInstantWithTimingEvaluation`).
+  **The live AI has one way to cast**: `AiGameActions.beginCast` begins a `CastOption` step by step, and the AI answers
+  what the engine asks (`AiDecisionEngine.answerCastSteps`), so it names no cost and no payment up front. A cast from a
+  hand (its own, or another player's under Sen Triplets) or the command zone is planned by `buildSpellCastingPlan` /
+  `buildCommanderCastingPlan` into a `SpellCastingPlan` (Hard's burn-to-face fills one in itself) and begun by
+  `beginPlannedCast`; `CastAnnouncement` answers its modes, X, targets, division and creature type as planned, a cast
+  whose planned target is no longer offered being given up. Its costs are answered by `answerCastCost`, its payment by
+  `answerCastPayment`, any other step by the interaction strategies. `settleCast` alone decides whether a cast was made,
+  is still being asked (also of an opponent) or was given up; one given up isn't begun again in the same step while the
+  battlefield is the same (`wasGivenUp`). MCTS simulation
   is in `ai/simulation`; it casts through the engine's cast session (`SimulationAction.BeginCast` from a hand or the
   command zone, `BeginZoneCast` from a graveyard, exile or a library top; land drops stay the live AI's, but for a land on
   top of its library in the way of the next cast), branching on the

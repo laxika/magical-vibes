@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import lombok.extern.slf4j.Slf4j;
@@ -11,7 +12,9 @@ import lombok.extern.slf4j.Slf4j;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesWithTotalPowerCost;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -113,7 +116,7 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                     validTargets.addAll(validPlayerIds);
                 }
                 if (validCardIds != null) {
-                    validTargets.addAll(validCardIds);
+                    validTargets.addAll(onePerGraveyardIfLimited(interaction, validCardIds, ctx));
                 }
                 chosen = validTargets.stream().limit(interaction.maxCount()).toList();
             }
@@ -151,6 +154,32 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             }
         }
         return List.copyOf(filled);
+    }
+
+    /**
+     * The offered graveyard cards a spell's target group may take together: a spell limited to one target per
+     * graveyard ({@link MultiTargetConstraint#ONE_PER_CONTROLLER_IF_ABLE} or
+     * {@link MultiTargetConstraint#AT_MOST_ONE_PER_CONTROLLER}) keeps only the first offered card of each graveyard,
+     * which still covers every graveyard holding an offered card.
+     */
+    private static List<UUID> onePerGraveyardIfLimited(PendingInteraction.MultiPermanentChoice interaction,
+            List<UUID> validCardIds, AiInteractionContext ctx) {
+        MultiTargetConstraint constraint =
+                interaction.context() instanceof MultiPermanentChoiceContext.FreeCastTargetGroup group
+                        ? group.progress().card().getMultiTargetConstraint() : null;
+        if (constraint != MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER
+                && constraint != MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE) {
+            return validCardIds;
+        }
+        Set<UUID> graveyardOwners = new HashSet<>();
+        List<UUID> kept = new ArrayList<>();
+        for (UUID cardId : validCardIds) {
+            UUID owner = ctx.gameQueryService().findGraveyardOwnerById(ctx.gameData(), cardId);
+            if (owner == null || graveyardOwners.add(owner)) {
+                kept.add(cardId);
+            }
+        }
+        return kept;
     }
 
     /** The fewest of the valid creatures whose total power reaches {@code totalPower}: the most powerful first. */

@@ -2391,9 +2391,7 @@ public class GameData {
      * before its targets were chosen, so that opponents could choose the ones they choose (CR 601.2c): the cast
      * request to make again, with every choice it announced ({@code request}), once every answer is in. Plain data
      * (permanents and cards by id), so a simulation copy casts it on its own state. {@code castCardId} is the card
-     * cast. {@code opponentChosenTargetPlayerId} is the opponent who chose the spell's
-     * target player for an opponent-chosen target spell, stamped on its stack entry after the cast; otherwise
-     * {@code null}. {@code commandCastCardId} is the commander being cast from the command zone (the cast is made
+     * cast. {@code commandCastCardId} is the commander being cast from the command zone (the cast is made
      * again from there), or {@code null} for a cast from hand. {@code foreignHandOwnerId} is the player whose hand
      * the spell is cast from when that isn't the caster's own (Sen Triplets), or {@code null}. {@code castSource} is
      * the zone it is cast from when that is neither a hand nor the command zone ({@link #castSource}), such as the top of
@@ -2405,18 +2403,18 @@ public class GameData {
      * it hasn't stopped for that.
      */
     public record SpellCastReplay(Player player, CastRequest request, UUID castCardId,
-                                  UUID opponentChosenTargetPlayerId, UUID commandCastCardId,
+                                  UUID commandCastCardId,
                                   UUID foreignHandOwnerId, CastSource castSource, String alternativeCostId,
                                   boolean grantedAdventure, ChosenGraveyardTargets graveyardTargets,
                                   CastCostDetermination lockedCosts)
             implements DeathReplacementChoiceReplay {
 
         /** A cast that hasn't stopped for its caster to activate mana abilities, so none of its costs is locked in. */
-        public SpellCastReplay(Player player, CastRequest request, UUID castCardId, UUID opponentChosenTargetPlayerId,
+        public SpellCastReplay(Player player, CastRequest request, UUID castCardId,
                                UUID commandCastCardId, UUID foreignHandOwnerId, CastSource castSource,
                                String alternativeCostId, boolean grantedAdventure,
                                ChosenGraveyardTargets graveyardTargets) {
-            this(player, request, castCardId, opponentChosenTargetPlayerId, commandCastCardId, foreignHandOwnerId,
+            this(player, request, castCardId, commandCastCardId, foreignHandOwnerId,
                     castSource, alternativeCostId, grantedAdventure, graveyardTargets, null);
         }
 
@@ -2427,38 +2425,32 @@ public class GameData {
 
         /** This replay, casting the spell as {@code changed} announces it. */
         public SpellCastReplay withRequest(CastRequest changed) {
-            return new SpellCastReplay(player, changed, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
+            return new SpellCastReplay(player, changed, castCardId, commandCastCardId,
                     foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, graveyardTargets, lockedCosts);
         }
 
         /** This replay, its spell cast as the half {@code half} of a split card ({@link CastSource#withHalfChosen}). */
         public SpellCastReplay withHalfChosen(int half) {
             return castSource == null ? this : new SpellCastReplay(player, request, castCardId,
-                    opponentChosenTargetPlayerId, commandCastCardId, foreignHandOwnerId, castSource.withHalfChosen(half),
+                    commandCastCardId, foreignHandOwnerId, castSource.withHalfChosen(half),
                     alternativeCostId, grantedAdventure, graveyardTargets, lockedCosts);
-        }
-
-        /** This replay, stamping {@code playerId} as the opponent who chose the spell's target player. */
-        public SpellCastReplay withOpponentChosenTargetPlayerId(UUID playerId) {
-            return new SpellCastReplay(player, request, castCardId, playerId, commandCastCardId, foreignHandOwnerId,
-                    castSource, alternativeCostId, grantedAdventure, graveyardTargets, lockedCosts);
         }
 
         /** This replay, casting the spell for the alternative cost with id {@code id}, or for none. */
         public SpellCastReplay withAlternativeCostId(String id) {
-            return new SpellCastReplay(player, request, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
+            return new SpellCastReplay(player, request, castCardId, commandCastCardId,
                     foreignHandOwnerId, castSource, id, grantedAdventure, graveyardTargets, lockedCosts);
         }
 
         /** This replay, casting the spell with the graveyard targets {@code chosen}, chosen before it paid anything. */
         public SpellCastReplay withGraveyardTargets(ChosenGraveyardTargets chosen) {
-            return new SpellCastReplay(player, request, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
+            return new SpellCastReplay(player, request, castCardId, commandCastCardId,
                     foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, chosen, lockedCosts);
         }
 
         /** This replay, casting the spell for the total cost {@code costs} locked in. */
         public SpellCastReplay withLockedCosts(CastCostDetermination costs) {
-            return new SpellCastReplay(player, request, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
+            return new SpellCastReplay(player, request, castCardId, commandCastCardId,
                     foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, graveyardTargets, costs);
         }
     }

@@ -357,7 +357,7 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
         private PermanentChoiceContext.OpponentChosenSpellTarget opponentChoice() {
             Card spell = card("Spell");
             return new PermanentChoiceContext.OpponentChosenSpellTarget(spell, new GameData.SpellCastReplay(alice,
-                    CastRequest.forCard(spell.getId()).build(), spell.getId(), null, null, null, null, null, false,
+                    CastRequest.forCard(spell.getId()).build(), spell.getId(), null, null, null, null, false,
                     null), null);
         }
 

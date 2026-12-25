@@ -331,7 +331,7 @@ class CastTargetSupportTest {
     private static PermanentChoiceContext castChoice(Card card) {
         return new PermanentChoiceContext.CastStepTargets(new GameData.SpellCastReplay(
                 new com.github.laxika.magicalvibes.model.Player(PLAYER1_ID, "Alice"),
-                com.github.laxika.magicalvibes.model.CastRequest.forCard(card.getId()).build(), card.getId(), null,
+                com.github.laxika.magicalvibes.model.CastRequest.forCard(card.getId()).build(), card.getId(),
                 null, null, null, null, false, null));
     }
 

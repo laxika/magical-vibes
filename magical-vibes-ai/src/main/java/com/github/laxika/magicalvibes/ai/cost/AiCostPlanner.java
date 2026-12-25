@@ -1,20 +1,34 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.ai.AiManaManager;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastStep;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
+import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
+import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaDue;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrWarpedCardCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -26,8 +40,13 @@ import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Chooses what an AI's cast pays its costs with: the objects a cost takes, always picked from the candidates and
@@ -41,6 +60,9 @@ import java.util.UUID;
  *       a permanent, which stays on the battlefield (CR 701.4a);</li>
  *   <li>a cost whose spell reads the power of the creature it chooses or reveals (Close Encounter, Monstrous
  *       Emergence) takes the greatest power;</li>
+ *   <li>an "[A] or [B]" cost discards when it can, else gives up other objects, else pays mana, and life only when
+ *       nothing else pays; but the life a permanent offers to take for mana (the Defilers) is paid whenever it leaves
+ *       some ({@link #costWay});</li>
  *   <li>a creature type choice names the type most of its caster's creatures have
  *       ({@link #chooseCreatureType});</li>
  *   <li>a cost its caster may decline is paid only when {@link CostValuation#worthPaying} says so: tapping or returning
@@ -49,7 +71,8 @@ import java.util.UUID;
  *   <li>a cost whose cards must have a number of card types among them (Nethergoyf's escape) takes, one by one, the
  *       card that adds the most types, the cheapest of those;</li>
  *   <li>a forage exiles its three cheapest graveyard cards when it can, else sacrifices a Food (CR 701.61a); convoke
- *       taps the fewest creatures the cast names itself (CR 702.51a); delve exiles the fewest cards the mana needs, the
+ *       taps the fewest creatures the cast names itself (CR 702.51a), or more when its caster's own mana sources can't
+ *       pay the rest ({@link #convoke}); delve exiles the fewest cards the mana needs, the
  *       lowest mana value first (CR 702.66a).</li>
  * </ul>
  *
@@ -59,12 +82,14 @@ public final class AiCostPlanner {
 
     private final GameQueryService gameQueryService;
     private final CastingCostService castingCostService;
+    private final AiManaManager manaManager;
     private final CostValuation valuation;
 
     public AiCostPlanner(GameQueryService gameQueryService, CastingCostService castingCostService,
-                         CostValuation valuation) {
+                         AiManaManager manaManager, CostValuation valuation) {
         this.gameQueryService = gameQueryService;
         this.castingCostService = castingCostService;
+        this.manaManager = manaManager;
         this.valuation = valuation;
     }
 
@@ -92,26 +117,32 @@ public final class AiCostPlanner {
             return cardTypes(gameData, playerId, part);
         }
         if (part.minimum() == 0 && scalesWithCount(cost)) {
-            return part.objectIds().stream().limit(part.maximum()).toList();
+            Set<UUID> kept = neededForMana(gameData, playerId, spell, part.objectIds(), part);
+            return part.objectIds().stream().filter(id -> !kept.contains(id)).limit(part.maximum()).toList();
         }
         List<UUID> ranked = readsChosenPower(cost) ? greatestPowerFirst(gameData, part)
                 : part.action() == CostAction.BEHOLD ? handCardsFirst(gameData, playerId, part)
                 : cheapestFirst(gameData, playerId, part);
+        Set<UUID> kept = neededForMana(gameData, playerId, spell, ranked, part);
+        if (!kept.isEmpty()) {
+            ranked = Stream.concat(ranked.stream().filter(id -> !kept.contains(id)),
+                    ranked.stream().filter(kept::contains)).toList();
+        }
         List<UUID> chosen = fewest(gameData, ranked, part);
         return chosen == null && optional ? List.of() : chosen;
     }
 
     /**
-     * The creature type {@code playerId} names for {@code part}, a creature type choice of their cast: of the types it
+     * The creature type {@code playerId} names for a creature type choice of their cast: of {@code types}, those it
      * offers, the one most of the creatures they control have, ties going to the type the engine offers first (that of
      * the most creatures on the battlefield); {@code null} when it offers none.
      */
-    public CardSubtype chooseCreatureType(GameData gameData, UUID playerId, CostCandidates part) {
+    public CardSubtype chooseCreatureType(GameData gameData, UUID playerId, List<CardSubtype> types) {
         List<Permanent> creatures = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .filter(permanent -> gameQueryService.isCreature(gameData, permanent)).toList();
         CardSubtype best = null;
         long bestCount = -1;
-        for (CardSubtype type : part.creatureTypes()) {
+        for (CardSubtype type : types) {
             long count = creatures.stream().filter(creature -> gameQueryService
                     .effectiveCreatureSubtypes(gameData, creature).contains(type)).count();
             if (count > bestCount) {
@@ -124,7 +155,7 @@ public final class AiCostPlanner {
 
     /**
      * {@code playerId}'s answer to {@code asked}, the prompt of {@code question} for a cost of their cast: the objects
-     * {@link #choose} picks from the ones it offers, or for convoke the fewest it names itself. {@code null} when the
+     * {@link #choose} picks from the ones it offers, or for convoke those {@link #convoke} does. {@code null} when the
      * prompt asks no cost, or none this planner answers.
      */
     public InteractionAnswer answer(GameData gameData, UUID playerId, StoppedCastQuestion question,
@@ -134,9 +165,17 @@ public final class AiCostPlanner {
         }
         Card spell = question.spell(gameData);
         return switch (asked) {
+            case PendingInteraction.ColorChoice choice
+                    when choice.context() instanceof ChoiceContext.CastStepChoice step -> {
+                String key = step.step() == CastStep.COST_WAY ? costWay(gameData, playerId, spell, choice, step)
+                        : step.step() == CastStep.COSTS && Integer.valueOf(ChoiceContext.CastStepChoice.CREATURE_TYPE)
+                        .equals(step.answers().get(ChoiceContext.CastStepChoice.COST_QUESTION))
+                        ? creatureType(gameData, playerId, choice, step) : null;
+                yield key == null ? null : new InteractionAnswer.ListOptionChosen(key);
+            }
             case PendingInteraction.MultiPermanentChoice choice
                     when choice.context() instanceof MultiPermanentChoiceContext.CastStepConvoke convoke ->
-                    new InteractionAnswer.PermanentsChosen(convoke.fewest());
+                    new InteractionAnswer.PermanentsChosen(convoke(gameData, playerId, spell, choice, convoke));
             case PendingInteraction.MultiPermanentChoice choice
                     when choice.context() instanceof MultiPermanentChoiceContext.CastStepCosts costs -> {
                 List<UUID> offered = new ArrayList<>(choice.validIds() == null ? List.of() : choice.validIds());
@@ -162,6 +201,119 @@ public final class AiCostPlanner {
                     discardCost(gameData, playerId, discard);
             default -> null;
         };
+    }
+
+    /**
+     * The permanents tapped for the convoke or improvise {@code asked} asks: the fewest it names itself. That count
+     * includes mana the AI doesn't know how to make (a mana ability that removes a counter, or costs mana), so when its
+     * mana sources can't pay the rest, more of those {@code choice} offers until they can.
+     */
+    private List<UUID> convoke(GameData gameData, UUID playerId, Card spell,
+                               PendingInteraction.MultiPermanentChoice choice,
+                               MultiPermanentChoiceContext.CastStepConvoke asked) {
+        if (spell == null || paysBesideConvoke(gameData, playerId, spell, asked, asked.fewest())) {
+            return asked.fewest();
+        }
+        List<UUID> tapped = new ArrayList<>(asked.fewest());
+        for (UUID id : choice.validIds()) {
+            if (tapped.size() >= choice.maxCount()) {
+                break;
+            }
+            if (tapped.contains(id)) {
+                continue;
+            }
+            tapped.add(id);
+            if (paysBesideConvoke(gameData, playerId, spell, asked, tapped)) {
+                for (UUID each : List.copyOf(tapped)) {
+                    List<UUID> fewer = tapped.stream().filter(kept -> !kept.equals(each)).toList();
+                    if (fewer.size() >= asked.minimum()
+                            && paysBesideConvoke(gameData, playerId, spell, asked, fewer)) {
+                        tapped = new ArrayList<>(fewer);
+                    }
+                }
+                return List.copyOf(tapped);
+            }
+        }
+        return asked.fewest();
+    }
+
+    /** Whether {@code playerId}'s other mana sources pay what {@code tapped} leave of the cost {@code asked} names. */
+    private boolean paysBesideConvoke(GameData gameData, UUID playerId, Card spell,
+                                      MultiPermanentChoiceContext.CastStepConvoke asked, List<UUID> tapped) {
+        ManaCost cost = new ManaCost(asked.totalCost());
+        Map<ManaColor, Integer> colored = new EnumMap<>(ManaColor.class);
+        colored.putAll(cost.getColoredCosts());
+        int generic = cost.getGenericCost() + asked.additionalGeneric();
+        List<ManaColor> paid = new ArrayList<>();
+        for (UUID id : tapped) {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
+            ManaColor color = permanent == null || !asked.keywords().contains(Keyword.CONVOKE)
+                    || !gameQueryService.isCreature(gameData, permanent) ? null
+                    : gameQueryService.getEffectiveColors(gameData, permanent).stream()
+                            .map(own -> ManaColor.fromCode(own.getCode()))
+                            .filter(own -> colored.getOrDefault(own, 0) > 0).findFirst().orElse(null);
+            if (color != null) {
+                colored.merge(color, -1, Integer::sum);
+            } else if (--generic < 0) {
+                return false;
+            }
+            paid.add(color);
+        }
+        return manaManager.canPay(gameData, playerId, ManaDue.of(cost, 0, asked.additionalGeneric(), paid,
+                new ManaPaidFor.Spell(spell), asked.spendContext().permissions()), Set.copyOf(tapped));
+    }
+
+    /**
+     * The side of an "[A] or [B]" cost {@code playerId} pays, of those {@code choice} offers, as its key; {@code null}
+     * when none of them is a side of {@code spell}'s cost.
+     */
+    private String costWay(GameData gameData, UUID playerId, Card spell, PendingInteraction.ColorChoice choice,
+                           ChoiceContext.CastStepChoice step) {
+        Integer position = step.answers().get(ChoiceContext.CastStepChoice.COST_POSITION);
+        if (spell == null || position == null) {
+            return null;
+        }
+        List<Object> ownSides = spell.getCastingCosts().stream().filter(AnyOfCost.class::isInstance)
+                .flatMap(cost -> ((AnyOfCost) cost).alternatives().stream()).map(Object.class::cast).toList();
+        List<CastCosts.PayableCost> parts = castingCostService.additionalCostParts(gameData, playerId, spell);
+        int lifeForMana = parts.stream().map(CastCosts.PayableCost::cost)
+                .filter(cost -> cost instanceof PayLifeCost && !ownSides.contains(cost))
+                .mapToInt(cost -> ((PayLifeCost) cost).amount() instanceof Fixed fixed ? fixed.value() : 0).sum();
+        String best = null;
+        int bestRank = Integer.MAX_VALUE;
+        for (CastCosts.PayableCost part : parts) {
+            if (part.key().group() != CostKey.Group.ADDITIONAL || part.key().part() != position
+                    || !part.key().choosesAlternative()) {
+                continue;
+            }
+            String key = choice.keys().stream()
+                    .filter(offered -> !choice.disabledOptions().contains(offered)
+                            && Integer.valueOf(part.key().alternative()).equals(step.answers().get(offered)))
+                    .findFirst().orElse(null);
+            int rank = switch (part.cost()) {
+                case PayLifeCost life -> ownSides.contains(life) || gameData.getLife(playerId) <= lifeForMana ? 4 : 0;
+                case DiscardCardTypeCost ignored -> 1;
+                case PayManaCost ignored -> 3;
+                case null, default -> 2;
+            };
+            if (key != null && rank < bestRank) {
+                best = key;
+                bestRank = rank;
+            }
+        }
+        return best;
+    }
+
+    /** The key of the creature type {@link #chooseCreatureType} picks among those {@code choice} offers. */
+    private String creatureType(GameData gameData, UUID playerId, PendingInteraction.ColorChoice choice,
+                                ChoiceContext.CastStepChoice step) {
+        List<CardSubtype> types = choice.keys().stream().map(step.answers()::get)
+                .filter(ordinal -> ordinal != null && ordinal != ChoiceContext.CastStepChoice.NONE)
+                .map(ordinal -> CardSubtype.values()[ordinal]).toList();
+        CardSubtype type = chooseCreatureType(gameData, playerId, types);
+        return type == null ? null : choice.keys().stream()
+                .filter(key -> Integer.valueOf(type.ordinal()).equals(step.answers().get(key)))
+                .findFirst().orElse(null);
     }
 
     /**
@@ -363,6 +515,37 @@ public final class AiCostPlanner {
         return part.permanents().stream()
                 .min(Comparator.comparingDouble(id -> permanentValue(gameData, id)))
                 .map(List::of).orElse(null);
+    }
+
+    /**
+     * The mana sources among {@code ranked}, the candidates of {@code part} in the order it would take them, that the
+     * mana cost of {@code spell} needs once those before them are tapped: a permanent tapped for a cost gives no mana
+     * (CR 601.2g, 601.2h), so these are tapped for it last. None for a cost that taps nothing.
+     */
+    private Set<UUID> neededForMana(GameData gameData, UUID playerId, Card spell, List<UUID> ranked,
+                                    CostCandidates part) {
+        ManaCost cost = part.action() == CostAction.TAP && spell != null ? gameData.manaCostOf(spell) : null;
+        if (cost == null) {
+            return Set.of();
+        }
+        ManaDue due = manaManager.dueFor(gameData, playerId, spell, cost, 0,
+                castingCostService.getCastCostModifier(gameData, playerId, spell));
+        Set<UUID> kept = new HashSet<>();
+        Set<UUID> tapped = new HashSet<>();
+        for (UUID id : ranked) {
+            if (part.minimumTotalPower() == 0 && part.maximum() <= tapped.size()) {
+                break;
+            }
+            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
+            tapped.add(id);
+            if (permanent != null && (permanent.getCard().hasType(CardType.LAND)
+                    || !permanent.getCard().getActivatedAbilities().isEmpty())
+                    && !manaManager.canPay(gameData, playerId, due, tapped)) {
+                tapped.remove(id);
+                kept.add(id);
+            }
+        }
+        return kept;
     }
 
     /** Every candidate of {@code part}, the least valuable to give up first. */

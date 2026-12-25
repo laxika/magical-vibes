@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-import com.github.laxika.magicalvibes.model.filter.PermanentIsUnblockedAttackingPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 
 /**
  * "[Subject] becomes blocked." Marks each attacking creature the subject names as blocked even though no creature is
@@ -24,7 +24,7 @@ public record MakeTargetAttackingCreatureBlockedEffect(PermanentSubject subject)
     @Override
     public TargetSpec targetSpec() {
         if (subject instanceof PermanentSubject.Target) {
-            return TargetSpec.harmful(TargetPredicates.creature(), new PermanentIsUnblockedAttackingPredicate());
+            return TargetSpec.harmful(TargetPredicates.creature(), new PermanentIsAttackingPredicate());
         }
         return TargetSpec.NONE;
     }

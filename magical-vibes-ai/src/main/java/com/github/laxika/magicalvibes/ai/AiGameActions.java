@@ -37,6 +37,8 @@ import java.util.UUID;
  * in-game subset of player actions the AI performs, unwrapping the wire request records the AI
  * already builds and invoking the matching {@link GameService} method for the (fixed) AI player.
  *
+ * <p>A spell is cast only step by step ({@link #beginCast}): the engine asks, the AI answers.
+ *
  * <p>This is the AI-side equivalent of what the backend {@code GameMessageHandler} does for human
  * players — but it lives in the AI module and speaks only to {@link GameService}, so the engine
  * never learns about message handlers or connections. The cast dispatch is NOT mirrored here:
@@ -132,28 +134,43 @@ public class AiGameActions {
         }
     }
 
-    public void handlePlayCard(PlayCardRequest request) {
+    /** Plays the land {@code landPlay} names, a special action with nothing to ask (CR 116.2a). */
+    public void playLand(CastOption landPlay) {
         GameData gameData = game();
         if (gameData == null) return;
         try {
-            playCardRequestDispatchService.dispatch(gameData, aiPlayer, request);
+            playCardRequestDispatchService.dispatch(gameData, aiPlayer,
+                    CastOptionRequests.of(landPlay, aiPlayer.getId()));
         } catch (IllegalArgumentException | IllegalStateException e) {
             // Illegal action is a no-op for the AI; logged so fuzz failures show the engine's reason
-            log.info("AI: engine rejected playCard (index={}) in game {}: {}", request.cardIndex(), gameId, e.getMessage());
+            log.info("AI: engine rejected a land play from {} in game {}: {}", landPlay.zone(), gameId, e.getMessage());
         }
     }
 
     /**
-     * Begins the cast {@code option} names, a card in a graveyard, in exile, outside the game or on top of a library;
-     * the engine asks for each of the cast's choices in turn (CR 601.2b).
+     * Begins the cast {@code option} names, paying the alternative cost {@code alternativeCostId} names, its mana cost
+     * when {@code null}; the engine asks for each of the cast's other choices in turn (CR 601.2b).
      */
-    public void beginCast(CastOption option) {
+    public void beginCast(CastOption option, String alternativeCostId) {
         GameData gameData = game();
         if (gameData == null) return;
         try {
-            playCardRequestDispatchService.dispatchStepwise(gameData, aiPlayer, CastOptionRequests.of(option));
+            PlayCardRequest request = CastOptionRequests.of(option, aiPlayer.getId());
+            playCardRequestDispatchService.dispatchStepwise(gameData, aiPlayer,
+                    alternativeCostId == null ? request : request.withAlternativeCostId(alternativeCostId));
         } catch (IllegalArgumentException | IllegalStateException e) {
             log.info("AI: engine rejected a cast from {} in game {}: {}", option.zone(), gameId, e.getMessage());
+        }
+    }
+
+    /** Gives up the cast whose question the AI is being asked, its card back where it was (CR 734.1). */
+    public void cancelCast() {
+        GameData gameData = game();
+        if (gameData == null) return;
+        try {
+            gameService.cancelCast(gameData, aiPlayer);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            log.info("AI: engine rejected cancelling a cast in game {}: {}", gameId, e.getMessage());
         }
     }
 
