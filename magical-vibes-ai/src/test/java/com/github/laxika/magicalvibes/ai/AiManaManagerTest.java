@@ -61,7 +61,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -76,7 +75,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -3181,16 +3179,27 @@ class AiManaManagerTest {
     }
 
     @Test
+    @DisplayName("A convoke cost all mana sources together can't pay is refused without trying single plans")
     void rejectsUnpayableConvokeCostWithoutEnumeratingEveryManaPlan() {
         for (int i = 0; i < 12; i++) {
             addUntappedLand("Forest " + i, ManaColor.GREEN);
         }
-        Map<UUID, ManaColor> convokeContributions = new LinkedHashMap<>();
+        // Every plan the search judges reads the contributions once.
+        AtomicInteger judgedPlans = new AtomicInteger();
+        Map<UUID, ManaColor> convokeContributions = new LinkedHashMap<>() {
+            @Override
+            public Set<Map.Entry<UUID, ManaColor>> entrySet() {
+                judgedPlans.incrementAndGet();
+                return super.entrySet();
+            }
+        };
         for (int i = 0; i < 20; i++) {
             convokeContributions.put(UUID.randomUUID(), ManaColor.GREEN);
         }
 
-        assertTimeout(Duration.ofSeconds(2), () -> assertThat(manager.canPayCostWithConvoke(
-                gd, player1Id, "{21}{R}", 0, Set.of(), convokeContributions, CAST)).isFalse());
+        assertThat(manager.canPayCostWithConvoke(gd, player1Id, "{21}{R}", 0, Set.of(), convokeContributions, CAST))
+                .isFalse();
+
+        assertThat(judgedPlans).as("the mana floating, then every source at once").hasValue(2);
     }
 }
