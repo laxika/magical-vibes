@@ -1087,7 +1087,9 @@ public class CastLegality {
         if (graveyard == null) {
             return List.of();
         }
-        boolean spellsCastable = gameQueryService.canPlayerCastSpellsFromZone(gameData, playerId, Zone.GRAVEYARD);
+        Set<UUID> castableCards = castingPermissionService.cardsWithPossibleGraveyardCasts(gameData, playerId);
+        boolean spellsCastable = !castableCards.isEmpty()
+                && gameQueryService.canPlayerCastSpellsFromZone(gameData, playerId, Zone.GRAVEYARD);
         Set<CastOption> options = new LinkedHashSet<>();
         for (int i = 0; i < graveyard.size(); i++) {
             Card graveyardCard = graveyard.get(i);
@@ -1098,7 +1100,7 @@ public class CastLegality {
                             CastOption.Route.ZONE_CAST, true));
                 }
             }
-            if (!spellsCastable) {
+            if (!spellsCastable || !castableCards.contains(graveyardCard.getId())) {
                 continue;
             }
             for (Map.Entry<CastOption.Face, Card> face : graveyardSpellFaces(graveyardCard)) {

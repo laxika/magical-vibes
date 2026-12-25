@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai.simulation;
 
 import com.github.laxika.magicalvibes.model.CastStep;
+import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 
 import java.util.List;
@@ -22,6 +23,14 @@ public sealed interface SimulationAction {
     record BeginCast(int handIndex, UUID commandCardId, UUID handOwnerId) implements SimulationAction {
         public BeginCast(int handIndex) { this(handIndex, null, null); }
     }
+
+    /**
+     * Begins casting the card {@code option} names from a graveyard, exile, outside the game or the top of a library,
+     * as the face and through the route it names; the cast then goes on step by step like {@link BeginCast}'s. A
+     * library option casts whatever card is on top of that library in the simulated game: the card the option was
+     * found with while its player can see it, a random one deeper in the search.
+     */
+    record BeginZoneCast(CastOption option) implements SimulationAction {}
 
     /**
      * Answers the cast step {@code step} the engine asks of a cast in progress with {@code answer}, one of the step's

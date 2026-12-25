@@ -70,6 +70,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantMayhemToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardPlayPermission;
 import com.github.laxika.magicalvibes.model.effect.LimitSpellsPerTurnEffect;
@@ -85,6 +86,7 @@ import com.github.laxika.magicalvibes.model.effect.PlayLandOrCastSpellFromTopOfL
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlotNonlandCardsFromTopOfLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellCastingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.TopLibraryCardCastPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellsWithChosenNameCantBeCastEffect;
@@ -118,6 +120,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -2319,6 +2322,88 @@ public class CastingPermissionService {
                                                             String manaCost) {
         return new GraveyardCastPermission(kind, cost != null ? cost : manaCost,
                 cost != null ? cost : GraveyardCastPermission.MANA_COST_KEY, null);
+    }
+
+    /**
+     * The ids of the cards in {@code playerId}'s graveyard that could have a way to be cast from there: the first
+     * question of a search over a whole graveyard, answered by one look at the cards and the board instead of one for
+     * each card. It never leaves out a card {@link #graveyardCastPermissions} would list a way for, but may name one it
+     * lists none for. So it asks only whether a source of one exists: the card's own casting option or an effect on it,
+     * or, for every card there, an effect that lasts for a while or a static ability of a permanent, plane or emblem
+     * (its condition, its filter and the loss of abilities aren't judged).
+     */
+    public Set<UUID> cardsWithPossibleGraveyardCasts(GameData gameData, UUID playerId) {
+        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
+        if (graveyard == null || graveyard.isEmpty()) {
+            return Set.of();
+        }
+        if (mayGrantGraveyardCastsToAll(gameData)) {
+            return graveyard.stream().map(Card::getId).collect(Collectors.toSet());
+        }
+        Set<UUID> cardIds = new HashSet<>();
+        for (Card card : graveyard) {
+            if (hasOwnGraveyardCast(card)
+                    || card.getBackFaceCard() != null && hasOwnGraveyardCast(card.getBackFaceCard())
+                    || gameData.perpetualCardSpellCastingAbilityGrants.containsKey(card.getId())
+                    || !gameData.cardEffects(card.getId(), CardEffect.class).isEmpty()) {
+                cardIds.add(card.getId());
+            }
+        }
+        return cardIds;
+    }
+
+    /** Whether something other than a card in a graveyard, or an effect on that one card, could let it be cast. */
+    private static boolean mayGrantGraveyardCastsToAll(GameData gameData) {
+        synchronized (gameData.floatingEffects) {
+            for (FloatingContinuousEffect floating : gameData.floatingEffects) {
+                if (floating.effect() instanceof GameData.GraveyardCastFilterPermission
+                        || floating.effect() instanceof GameData.GraveyardPlayFilterPermission
+                        || floating.effect() instanceof MayCastTopInstantOrSorceryFromGraveyardUntilEndOfTurnEffect
+                        || mayGrantGraveyardCast(floating.effect())) {
+                    return true;
+                }
+            }
+        }
+        return gameData.planechase != null && gameData.planechase.faceUp.stream()
+                .anyMatch(planar -> mayGrantGraveyardCast(planar.getCard().getStaticEffects()))
+                || gameData.emblems.stream().anyMatch(emblem -> mayGrantGraveyardCast(emblem.staticEffects()))
+                || gameData.anyPermanentMatches(permanent -> mayGrantGraveyardCast(
+                        permanent.getCard().getStaticEffects()));
+    }
+
+    private static boolean hasOwnGraveyardCast(Card card) {
+        return card.getCastingOption(FlashbackCast.class).isPresent()
+                || card.getCastingOption(DisturbCast.class).isPresent()
+                || card.getCastingOption(HarmonizeCast.class).isPresent()
+                || card.getCastingOption(JumpStartCast.class).isPresent()
+                || card.getCastingOption(Retrace.class).isPresent()
+                || card.getCastingOption(GraveyardCast.class).isPresent();
+    }
+
+    private static boolean mayGrantGraveyardCast(List<CardEffect> staticEffects) {
+        for (CardEffect effect : staticEffects) {
+            if (mayGrantGraveyardCast(effect)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether {@code effect}, or the one it applies while a condition holds or gives another object, lets cards be cast
+     * from a graveyard.
+     */
+    private static boolean mayGrantGraveyardCast(CardEffect effect) {
+        return switch (effect) {
+            case ConditionalEffect conditional -> mayGrantGraveyardCast(conditional.wrapped());
+            case GrantEffectEffect grant -> mayGrantGraveyardCast(grant.effect());
+            case GrantAbilityToGraveyardCardsEffect ignored -> true;
+            case SpellCastingAbilityGrantingEffect ignored -> true;
+            case CastPermanentSpellsFromGraveyardEffect ignored -> true;
+            case GrantMayhemToGraveyardCardsEffect ignored -> true;
+            case CastSpellsFromGraveyardPermission ignored -> true;
+            case null, default -> false;
+        };
     }
 
     /**

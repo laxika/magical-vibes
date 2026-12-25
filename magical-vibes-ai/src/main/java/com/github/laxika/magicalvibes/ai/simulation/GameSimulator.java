@@ -57,17 +57,22 @@ import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
+import com.github.laxika.magicalvibes.service.CastOptionRequests;
 import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
+import com.github.laxika.magicalvibes.service.cast.CastLegality;
+import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -113,6 +118,8 @@ public class GameSimulator {
      */
     private static final int MAX_TARGET_CANDIDATES = 3;
     private static final int MAX_DOUBLE_BLOCK_PAIRS = 3;
+    /** Cap on the casts from the player's own graveyard, which an effect may open whole (Yawgmoth's Will). */
+    private static final int MAX_GRAVEYARD_CASTS = 6;
     /** Caps list-pick enumeration so huge lists (e.g. card-name choices) don't blow up the tree. */
     private static final int MAX_LIST_OPTIONS = 8;
     /** Cap on the steps the simulated opponent answers for one cast before giving it up. */
@@ -210,7 +217,9 @@ public class GameSimulator {
             boolean isActivePlayer = playerId.equals(gd.activePlayerId);
 
             if (isMainPhase && isActivePlayer && gd.stack.isEmpty()) {
-                actions.addAll(enumerateCastableSpells(gd, playerId));
+                ManaPool virtualPool = manaManager.buildVirtualManaPool(gd, playerId);
+                actions.addAll(enumerateCastableSpells(gd, playerId, virtualPool));
+                actions.addAll(enumerateZoneCasts(gd, playerId, virtualPool));
             }
             actions.addAll(enumerateActivatedAbilities(gd, playerId));
             // Always can pass priority
@@ -387,6 +396,7 @@ public class GameSimulator {
         try {
             switch (action) {
                 case SimulationAction.BeginCast cast -> castDispatch.beginCast(gd, senderFor(gd, player), beginCastRequest(cast));
+                case SimulationAction.BeginZoneCast cast -> beginZoneCast(gd, player, cast.option());
                 case SimulationAction.AnswerCastStep answer ->
                         gameService.handleInteractionAnswer(gd, senderFor(gd, player), answer.answer());
                 case SimulationAction.PassPriority ignored ->
@@ -524,17 +534,18 @@ public class GameSimulator {
      * per card: its targets, X and other choices are asked by the engine's cast session as the cast goes on, and the
      * search answers the ones that branch ({@link #castStepActions}).
      */
-    private List<SimulationAction.BeginCast> enumerateCastableSpells(GameData gd, UUID playerId) {
+    private List<SimulationAction.BeginCast> enumerateCastableSpells(GameData gd, UUID playerId,
+                                                                    ManaPool virtualPool) {
         List<SimulationAction.BeginCast> result = enumerateCastableSpellsFromSource(gd, playerId,
-                gd.playerHands.get(playerId), Zone.HAND, playerId, null);
+                gd.playerHands.get(playerId), Zone.HAND, playerId, null, virtualPool);
         List<Card> commandZone = gd.playerCommandZones.getOrDefault(playerId, List.of());
         for (Card commander : commandZone) {
             if (!gd.isCommander(commander.getId()) || !gameQueryService.canCastSpellFromZone(
                     gd, commander, Zone.COMMAND, playerId)) continue;
             result.addAll(enumerateCastableSpellsFromSource(gd, playerId, commandZone, Zone.COMMAND, playerId,
-                    commander.getId()));
+                    commander.getId(), virtualPool));
         }
-        result.addAll(enumerateCastableSpellsFromHandOf(gd, playerId, gd.handPlayableBy(playerId)));
+        result.addAll(enumerateCastableSpellsFromHandOf(gd, playerId, gd.handPlayableBy(playerId), virtualPool));
         return result;
     }
 
@@ -543,12 +554,12 @@ public class GameSimulator {
      * tagged with that hand's owner; empty without that permission.
      */
     private List<SimulationAction.BeginCast> enumerateCastableSpellsFromHandOf(GameData gd, UUID playerId,
-                                                                             UUID handOwnerId) {
+                                                                             UUID handOwnerId, ManaPool virtualPool) {
         if (!gd.canPlayFromHandOf(playerId, handOwnerId)) {
             return List.of();
         }
         return enumerateCastableSpellsFromSource(gd, playerId, gd.playerHands.get(handOwnerId), Zone.HAND,
-                handOwnerId, null);
+                handOwnerId, null, virtualPool);
     }
 
     /**
@@ -558,13 +569,13 @@ public class GameSimulator {
      */
     private List<SimulationAction.BeginCast> enumerateCastableSpellsFromSource(GameData gd, UUID playerId,
                                                                              List<Card> cards, Zone zone,
-                                                                             UUID zoneOwnerId, UUID commanderId) {
+                                                                             UUID zoneOwnerId, UUID commanderId,
+                                                                             ManaPool virtualPool) {
         List<SimulationAction.BeginCast> castable = new ArrayList<>();
         List<Card> hand = cards;
         if (hand == null) return castable;
         UUID handOwnerId = zone == Zone.HAND && !zoneOwnerId.equals(playerId) ? zoneOwnerId : null;
 
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gd, playerId);
         for (int i = 0; i < hand.size(); i++) {
             Card card = hand.get(i);
             // Policy (which legal moves to try): rollouts don't sequence land drops
@@ -589,26 +600,101 @@ public class GameSimulator {
             if (!castingCostService.canPayAdditionalSpellCosts(gd, playerId, card, virtualPool, zone)) {
                 continue;
             }
-            // Policy: an extra-combat spell that grants no additional attacks (no
-            // surviving attackers to untap, nothing held back after combat) is a dead
-            // cast — the few rollout iterations can't reliably punish it, so skip it.
-            if (card.getSpellEffects().stream()
-                        .anyMatch(effect -> effect instanceof AdditionalCombatPhaseEffect extraCombat
-                                && extraCombat.followedByMainPhase())
-                    && spellEvaluator.extraCombatDamageGain(gd, card, playerId) <= 0) {
-                continue;
-            }
-            // Policy: "can't block this turn" with no attackers (or no blockers to shut
-            // off) is a dead cast — Panic Attack is legal with zero targets, and MCTS
-            // would otherwise explore dumping it.
-            if (card.getSpellEffects().stream()
-                        .anyMatch(CantBlockThisTurnEffect.class::isInstance)
-                    && spellEvaluator.estimateSpellValue(gd, card, playerId) <= 0) {
+            if (isDeadCast(gd, playerId, card)) {
                 continue;
             }
             castable.add(new SimulationAction.BeginCast(i, commanderId, handOwnerId));
         }
         return castable;
+    }
+
+    /**
+     * Whether casting {@code card} now would do nothing, which the few rollout iterations can't reliably punish: an
+     * extra-combat spell that grants no additional attacks (no surviving attackers to untap, nothing held back after
+     * combat), or "can't block this turn" with no attackers or no blockers to shut off (Panic Attack is legal with no
+     * targets).
+     */
+    private boolean isDeadCast(GameData gd, UUID playerId, Card card) {
+        return card.getSpellEffects().stream()
+                        .anyMatch(effect -> effect instanceof AdditionalCombatPhaseEffect extraCombat
+                                && extraCombat.followedByMainPhase())
+                    && spellEvaluator.extraCombatDamageGain(gd, card, playerId) <= 0
+                || card.getSpellEffects().stream()
+                        .anyMatch(CantBlockThisTurnEffect.class::isInstance)
+                    && spellEvaluator.estimateSpellValue(gd, card, playerId) <= 0;
+    }
+
+    /**
+     * The sorcery-speed spells the MCTS player could cast right now from their graveyard, exile, outside the game or
+     * the top of a library, as the engine lists them ({@link CastLegality#legalCasts}), with the same policy as a cast
+     * from hand: no lands, no instants, no dead casts. A card on top of a library its player can't see is left out, as
+     * they couldn't know what they would cast, and so is a card cast face down, which has no step-by-step cast.
+     */
+    private List<SimulationAction.BeginZoneCast> enumerateZoneCasts(GameData gd, UUID playerId, ManaPool virtualPool) {
+        CastLegality legality = actionAvailabilityService.castLegality();
+        List<CastOption> options = new ArrayList<>(bestGraveyardCasts(gd, playerId, worthSearching(gd, playerId,
+                legality.legalCasts(gd, playerId, Zone.GRAVEYARD, playerId, virtualPool, 0))));
+        options.addAll(worthSearching(gd, playerId, legality.exileCasts(gd, playerId, virtualPool)));
+        List<CastOption> libraryTops = worthSearching(gd, playerId, legality.libraryTopCasts(gd, playerId, virtualPool));
+        if (!libraryTops.isEmpty()) {
+            Set<UUID> visible = castingPermissionService.libraryTopsVisibleTo(gd, playerId);
+            libraryTops.stream().filter(option -> visible.contains(option.zoneOwnerId())).forEach(options::add);
+        }
+        return options.stream().map(SimulationAction.BeginZoneCast::new).toList();
+    }
+
+    private List<CastOption> worthSearching(GameData gd, UUID playerId, List<CastOption> options) {
+        return options.stream()
+                .filter(option -> !option.landPlay() && option.face() != CastOption.Face.FACE_DOWN)
+                .filter(option -> characteristicsOf(gd, option)
+                        .filter(card -> !card.hasType(CardType.INSTANT) && !isDeadCast(gd, playerId, card))
+                        .isPresent())
+                .toList();
+    }
+
+    /** The {@link #MAX_GRAVEYARD_CASTS} casts of {@code options} the AI values most, all of them when they are fewer. */
+    private List<CastOption> bestGraveyardCasts(GameData gd, UUID playerId, List<CastOption> options) {
+        if (options.size() <= MAX_GRAVEYARD_CASTS) {
+            return options;
+        }
+        Map<CastOption, Double> values = new HashMap<>();
+        options.forEach(option -> values.put(option, zoneCastValue(gd, playerId, option)));
+        return options.stream()
+                .sorted(Comparator.comparingDouble((CastOption option) -> values.get(option)).reversed())
+                .limit(MAX_GRAVEYARD_CASTS)
+                .toList();
+    }
+
+    /** The characteristics {@code option} casts its card with, empty when the card is no longer there. */
+    private Optional<Card> characteristicsOf(GameData gd, CastOption option) {
+        return actionAvailabilityService.castLegality().characteristicsOf(gd, option);
+    }
+
+    /** What the spell {@code option} casts is worth to {@code playerId}, 0 when its card is no longer there. */
+    double zoneCastValue(GameData gd, UUID playerId, CastOption option) {
+        return characteristicsOf(gd, option)
+                .map(card -> spellEvaluator.estimateSpellValue(gd, card, playerId)).orElse(0.0);
+    }
+
+    /**
+     * Begins the cast {@code option} names, every choice asked by its session. A graveyard is searched for the card
+     * again, as its place may differ from the simulated game the option was found in; a card not there isn't cast.
+     */
+    private void beginZoneCast(GameData gd, Player player, CastOption option) {
+        CastOption current = option;
+        if (option.zone() == Zone.GRAVEYARD) {
+            List<Card> graveyard = gd.playerGraveyards.getOrDefault(option.zoneOwnerId(), List.of());
+            int index = 0;
+            while (index < graveyard.size() && !graveyard.get(index).getId().equals(option.cardId())) {
+                index++;
+            }
+            if (index == graveyard.size()) {
+                return;
+            }
+            current = new CastOption(option.zone(), option.zoneOwnerId(), option.cardId(), index, option.face(),
+                    option.route(), false);
+        }
+        castDispatch.dispatchStepwise(gd, senderFor(gd, player), CastOptionRequests.of(current));
     }
 
     /**

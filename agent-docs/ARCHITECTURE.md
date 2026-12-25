@@ -74,7 +74,8 @@ application → engine, websocket, ai (config @Imports)
   `selectCostReductionPlan` (all the AI's `AiCostPlanner` over the engine's `CastingCostService.costCandidates`);
   convoke creatures are the engine's `CastingCostService.convokeCandidates` (`fewest` when it pays what the AI still
   owes, else a prefix of its candidates) in `selectConvokeCreatureIds`. MCTS simulation
-  is in `ai/simulation`; it casts through the engine's cast session (`SimulationAction.BeginCast`), branching on the
+  is in `ai/simulation`; it casts through the engine's cast session (`SimulationAction.BeginCast` from a hand or the
+  command zone, `BeginZoneCast` from a graveyard, exile or a library top), branching on the
   answers to a cast's face, modes, cost way, kicker, buyback, X and targets (`AnswerCastStep`, taken from each prompt's
   legal options) and answering its other steps by `CastStepPolicy`, which takes the objects a cost pays with from
   `ai.cost.AiCostPlanner` (one strategy over the engine's own candidates and bounds, `CostCandidates`, with a
