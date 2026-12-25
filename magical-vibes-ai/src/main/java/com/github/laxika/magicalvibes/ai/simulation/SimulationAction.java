@@ -29,7 +29,8 @@ public sealed interface SimulationAction {
      * Begins casting the card {@code option} names from a graveyard, exile, outside the game or the top of a library,
      * as the face and through the route it names; the cast then goes on step by step like {@link BeginCast}'s. A
      * library option casts whatever card is on top of that library in the simulated game: the card the option was
-     * found with while its player can see it, a random one deeper in the search.
+     * found with while its player can see it, a random one deeper in the search. An option that plays a land from the
+     * top of a library plays it at once, and only that card.
      */
     record BeginZoneCast(CastOption option) implements SimulationAction {}
 

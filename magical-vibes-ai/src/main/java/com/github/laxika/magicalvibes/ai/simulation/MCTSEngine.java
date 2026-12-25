@@ -729,6 +729,9 @@ public class MCTSEngine {
             return 0.1;
         }
         if (action instanceof SimulationAction.BeginZoneCast cast) {
+            if (cast.option().landPlay()) {
+                return 3.0;
+            }
             return Math.max(simulator.zoneCastValue(simState, aiPlayerId, cast.option()), 0.1);
         }
         if (action instanceof SimulationAction.AnswerCastStep answer) {

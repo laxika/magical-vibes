@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.ai.cost.CostValuation;
 import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.service.CastOptionRequests;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
@@ -139,6 +140,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Map;
 import java.util.Set;
@@ -958,7 +960,7 @@ public abstract class AiDecisionEngine {
     // ===== Land Playing =====
 
     /**
-     * Plays the first land in hand the engine lets the AI play now ({@link #legalLandPlays}).
+     * Plays the first of the lands the engine lets the AI play now ({@link #legalLandPlays}).
      *
      * @return true when the land was played
      */
@@ -968,18 +970,40 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * The lands in the AI's hand it may play now, as the engine lists them ({@link #legalHandCasts}), front faces only
-     * (the AI plays a modal double-faced card's land face as a mode of its cast); empty once the turn's land plays are
-     * used.
+     * The lands the AI may play now, as the engine lists them, empty once the turn's land plays are used: those from
+     * its graveyard, exile, outside the game and the top of a library it can see
+     * ({@link GameActionAvailabilityService#visibleZoneCasts}), then those in its hand ({@link #legalHandCasts}), since
+     * a land from elsewhere keeps a card in hand. The first are the ones whose permission ends this turn, then the tops
+     * of libraries, which make room for the next card, then the graveyard. A modal double-faced card in hand has its
+     * land face played as a mode of its cast; one in another zone is played as a land only when there is no other land
+     * to play, as that gives up its spell.
      */
     protected List<CastOption> legalLandPlays(GameData gameData) {
         if (gameData.landDropsUsedThisTurn(aiPlayer.getId())
                 >= gameQueryService.getMaxLandsThisTurn(gameData, aiPlayer.getId())) {
             return List.of();
         }
-        return legalHandCasts(gameData, manaManager.buildVirtualManaPool(gameData, aiPlayer.getId())).stream()
+        ManaPool pool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
+        List<CastOption> fromZones = visibleZoneCasts(gameData, pool).stream()
+                .filter(CastOption::landPlay)
+                .sorted(Comparator.comparing((CastOption option) -> !zoneCastValuation.endsThisTurn(gameData, option))
+                        .thenComparing(option -> option.zone() != Zone.LIBRARY)
+                        .thenComparing(option -> option.zone() != Zone.GRAVEYARD))
+                .toList();
+        List<CastOption> lands = Stream.concat(fromZones.stream(), legalHandCasts(gameData, pool).stream())
                 .filter(option -> option.landPlay() && option.face() == CastOption.Face.FRONT)
                 .toList();
+        return lands.isEmpty() ? fromZones : lands;
+    }
+
+    /** The land {@code landPlay} plays, with the characteristics of its face; empty when it is no longer there. */
+    protected Optional<Card> landOf(GameData gameData, CastOption landPlay) {
+        if (landPlay.zone() != Zone.HAND) {
+            return actionAvailabilityService.castLegality().characteristicsOf(gameData, landPlay);
+        }
+        List<Card> hand = gameData.playerHands.getOrDefault(aiPlayer.getId(), List.of());
+        return landPlay.index() < 0 || landPlay.index() >= hand.size() ? Optional.empty()
+                : Optional.of(hand.get(landPlay.index()));
     }
 
     /**
@@ -989,13 +1013,15 @@ public abstract class AiDecisionEngine {
      * @return true when the land was played
      */
     protected boolean playLand(GameData gameData, CastOption landPlay) {
-        List<Card> hand = gameData.playerHands.getOrDefault(aiPlayer.getId(), List.of());
-        if (landPlay.index() < 0 || landPlay.index() >= hand.size()) {
+        Card land = landOf(gameData, landPlay).orElse(null);
+        if (land == null) {
             return false;
         }
-        log.info("AI: Playing land {} in game {}", hand.get(landPlay.index()).getName(), gameId);
-        send(() -> gameActions.handlePlayCard(PlayCardRequest.forCard(landPlay.index()).build()));
-        if (!castStarted(gameData, Zone.HAND, aiPlayer.getId(), landPlay.cardId())) {
+        log.info("AI: Playing land {} from {} in game {}", land.getName(), landPlay.zone(), gameId);
+        PlayCardRequest request = landPlay.zone() == Zone.HAND ? PlayCardRequest.forCard(landPlay.index()).build()
+                : CastOptionRequests.of(landPlay);
+        send(() -> gameActions.handlePlayCard(request));
+        if (!castStarted(gameData, landPlay.zone(), landPlay.zoneOwnerId(), landPlay.cardId())) {
             log.warn("AI: Land play failed silently in game {}", gameId);
             return false;
         }
@@ -1009,6 +1035,11 @@ public abstract class AiDecisionEngine {
     protected List<CastOption> legalHandCasts(GameData gameData, ManaPool pool) {
         List<CastOption> options = actionAvailabilityService.legalHandCasts(gameData, aiPlayer.getId(),
                 aiPlayer.getId(), pool);
+        return options != null ? options : List.of();
+    }
+
+    private List<CastOption> visibleZoneCasts(GameData gameData, ManaPool pool) {
+        List<CastOption> options = actionAvailabilityService.visibleZoneCasts(gameData, aiPlayer.getId(), pool);
         return options != null ? options : List.of();
     }
 
@@ -1035,12 +1066,8 @@ public abstract class AiDecisionEngine {
      * ({@link #hasTargetsWorthChoosing}). Those whose permission ends this turn come first, then the tops of libraries.
      */
     protected List<ZoneCast> castableZoneCasts(GameData gameData, ManaPool pool, boolean instants) {
-        List<CastOption> options = actionAvailabilityService.visibleZoneCasts(gameData, aiPlayer.getId(), pool);
-        if (options == null || options.isEmpty()) {
-            return List.of();
-        }
         List<ZoneCast> casts = new ArrayList<>();
-        for (CastOption option : options) {
+        for (CastOption option : visibleZoneCasts(gameData, pool)) {
             if (option.landPlay() || option.face() == CastOption.Face.FACE_DOWN || wasGivenUp(gameData, option)) {
                 continue;
             }

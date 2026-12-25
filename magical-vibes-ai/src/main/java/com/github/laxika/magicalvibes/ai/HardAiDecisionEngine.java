@@ -193,9 +193,9 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
     // ===== Smart Land Selection =====
 
     /**
-     * When the engine lets the AI play more than one land in hand ({@link #legalLandPlays}), picks the land that
-     * maximizes the total value of castable spells this turn. Ties are broken by color coverage — how many colored
-     * mana requirements in hand the land helps satisfy.
+     * When the engine lets the AI play more than one land ({@link #legalLandPlays}), from its hand or another zone,
+     * picks the land that maximizes the total value of castable spells this turn. Ties are broken by color coverage —
+     * how many colored mana requirements in hand the land helps satisfy — and then by the order the lands are listed in.
      */
     @Override
     protected boolean tryPlayLand(GameData gameData) {
@@ -224,7 +224,10 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         int bestColorCoverage = -1;
 
         for (CastOption landPlay : landPlays) {
-            Card landCard = hand.get(landPlay.index());
+            Card landCard = landOf(gameData, landPlay).orElse(null);
+            if (landCard == null) {
+                continue;
+            }
 
             // Build hypothetical pool with this land's mana added
             VirtualManaPool hypotheticalPool = new VirtualManaPool(basePool);
@@ -249,8 +252,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             }
         }
 
-        log.info("AI (Hard): Picked land {} (best of {} options, spell value={}, coverage={}) in game {}",
-                hand.get(bestLandPlay.index()).getName(), landPlays.size(),
+        log.info("AI (Hard): Picked a land from {} (best of {} options, spell value={}, coverage={}) in game {}",
+                bestLandPlay.zone(), landPlays.size(),
                 String.format("%.1f", bestSpellValue), bestColorCoverage, gameId);
         return playLand(gameData, bestLandPlay);
     }
@@ -1263,6 +1266,9 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             }
 
             if (bestAction instanceof SimulationAction.BeginZoneCast(CastOption option)) {
+                if (option.landPlay()) {
+                    return playLand(gameData, option);
+                }
                 Card spell = actionAvailabilityService.castLegality().characteristicsOf(gameData, option).orElse(null);
                 log.info("AI (Hard/MCTS): Casting {} from {} in game {}", spell == null ? "?" : spell.getName(),
                         option.zone(), gameId);

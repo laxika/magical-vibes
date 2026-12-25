@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.ai.simulation;
 import com.github.laxika.magicalvibes.cards.a.AuguryRaven;
 import com.github.laxika.magicalvibes.cards.b.BolassCitadel;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
+import com.github.laxika.magicalvibes.cards.c.CourserOfKruphix;
+import com.github.laxika.magicalvibes.cards.c.CrucibleOfWorlds;
 import com.github.laxika.magicalvibes.cards.f.Firebolt;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
@@ -142,9 +144,8 @@ class GameSimulatorZoneCastTest {
     @DisplayName("Instants and lands in another zone are left to other decisions")
     void offersNoInstantsOrLands() {
         lands(3, Island::new);
-        harness.setGraveyard(player1, List.of(new ThinkTwice()));
-        harness.addToBattlefield(player1, new FutureSight());
-        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        harness.setGraveyard(player1, List.of(new ThinkTwice(), new Forest()));
+        harness.addToBattlefield(player1, new CrucibleOfWorlds());
 
         assertThat(zoneCasts()).isEmpty();
     }
@@ -286,5 +287,37 @@ class GameSimulatorZoneCastTest {
         assertThat(best).isInstanceOfSatisfying(SimulationAction.BeginZoneCast.class,
                 cast -> assertThat(cast.option().cardId()).isEqualTo(firebolt.getId()));
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(firebolt);
+    }
+
+    @Test
+    @DisplayName("A land on top of the library is played when it hides the next cast, while a land play is left")
+    void playsTheLandInTheWayOfTheNextCast() {
+        harness.addToBattlefield(player1, new BolassCitadel());
+        Forest forest = new Forest();
+        HillGiant giant = new HillGiant();
+        harness.setLibrary(player1, List.of(forest, giant, new Forest()));
+
+        CastOption land = zoneCasts().getFirst();
+        assertThat(land.cardId()).isEqualTo(forest.getId());
+        assertThat(new MCTSEngine(simulator, 1, 1).scoreRolloutAction(gd, new SimulationAction.BeginZoneCast(land),
+                player1.getId())).as("a rollout plays it rather than pass").isGreaterThan(1);
+        cast(land);
+        assertThat(onBattlefield(forest)).isTrue();
+        assertThat(zoneCasts()).extracting(CastOption::cardId).containsExactly(giant.getId());
+
+        cast(land);
+        assertThat(gd.stack).as("another card on top").isEmpty();
+
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        assertThat(zoneCasts()).as("the land play is used").isEmpty();
+    }
+
+    @Test
+    @DisplayName("A top land isn't offered where only lands may be played from there")
+    void leavesATopLandWithoutCastsBehindIt() {
+        harness.addToBattlefield(player1, new CourserOfKruphix());
+        harness.setLibrary(player1, List.of(new Forest(), new HillGiant()));
+
+        assertThat(zoneCasts()).isEmpty();
     }
 }

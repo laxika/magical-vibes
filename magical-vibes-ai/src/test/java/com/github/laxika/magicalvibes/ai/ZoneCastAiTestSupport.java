@@ -3,12 +3,14 @@ package com.github.laxika.magicalvibes.ai;
 import com.github.laxika.magicalvibes.cards.a.AuguryRaven;
 import com.github.laxika.magicalvibes.cards.b.BolassCitadel;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
+import com.github.laxika.magicalvibes.cards.c.CrucibleOfWorlds;
 import com.github.laxika.magicalvibes.cards.f.Firebolt;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.k.KazanduMammoth;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -207,5 +209,87 @@ abstract class ZoneCastAiTestSupport {
         turnTo(TurnStep.POSTCOMBAT_MAIN);
         act();
         assertThat(cardsOnStack()).containsExactly(firebolt.getId());
+    }
+
+    private boolean onBattlefield(Card card) {
+        return gd.playerBattlefields.get(player1.getId()).stream()
+                .anyMatch(permanent -> permanent.getOriginalCard().getId().equals(card.getId()));
+    }
+
+    @Test
+    @DisplayName("Plays a land from its graveyard, and no second land once its land play is used")
+    void playsALandFromTheGraveyard() {
+        harness.addToBattlefield(player1, new CrucibleOfWorlds());
+        Forest forest = new Forest();
+        Forest second = new Forest();
+        harness.setGraveyard(player1, List.of(new GrizzlyBears(), forest, second));
+        Mountain inHand = new Mountain();
+        harness.setHand(player1, List.of(inHand));
+
+        act();
+        assertThat(onBattlefield(forest)).isTrue();
+
+        turnTo(TurnStep.POSTCOMBAT_MAIN);
+        act();
+        assertThat(onBattlefield(second)).isFalse();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(inHand);
+    }
+
+    @Test
+    @DisplayName("Plays the land on top of its library before one from its graveyard")
+    void playsTheTopLandOfTheLibrary() {
+        harness.addToBattlefield(player1, new BolassCitadel());
+        harness.addToBattlefield(player1, new CrucibleOfWorlds());
+        Forest inGraveyard = new Forest();
+        harness.setGraveyard(player1, List.of(inGraveyard));
+        Forest top = new Forest();
+        harness.setLibrary(player1, List.of(top, new Forest()));
+
+        act();
+
+        assertThat(onBattlefield(top)).isTrue();
+        assertThat(onBattlefield(inGraveyard)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Plays the land in exile whose permission ends this turn before any other")
+    void playsALandFromExile() {
+        harness.addToBattlefield(player1, new BolassCitadel());
+        Mountain staying = new Mountain();
+        mayPlayFromExile(staying, Duration.PERMANENT);
+        Mountain thisTurn = new Mountain();
+        mayPlayFromExile(thisTurn, Duration.UNTIL_END_OF_TURN);
+        harness.setHand(player1, List.of(new Mountain()));
+
+        act();
+
+        assertThat(onBattlefield(thisTurn)).isTrue();
+        assertThat(onBattlefield(staying)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Plays a land from its hand rather than give up the spell of a modal double-faced card in exile")
+    void playsAnotherLandBeforeALandFace() {
+        KazanduMammoth mammoth = new KazanduMammoth();
+        mayPlayFromExile(mammoth, Duration.PERMANENT);
+        Mountain inHand = new Mountain();
+        harness.setHand(player1, List.of(inHand));
+
+        act();
+
+        assertThat(onBattlefield(inHand)).isTrue();
+        assertThat(onBattlefield(mammoth)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Plays a modal double-faced card in exile as a land without another land to play")
+    void playsALandFace() {
+        KazanduMammoth mammoth = new KazanduMammoth();
+        mayPlayFromExile(mammoth, Duration.PERMANENT);
+
+        act();
+
+        assertThat(onBattlefield(mammoth)).isTrue();
+        assertThat(gd.stack).isEmpty();
     }
 }

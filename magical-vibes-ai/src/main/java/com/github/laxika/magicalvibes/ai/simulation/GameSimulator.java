@@ -627,15 +627,24 @@ public class GameSimulator {
     /**
      * The sorcery-speed spells the MCTS player could cast right now from their graveyard, exile, outside the game or
      * the top of a library they can see, as the engine lists them ({@link CastLegality#visibleZoneCasts}), with the
-     * same policy as a cast from hand: no lands, no instants, no dead casts. A card cast face down is left out, as it
-     * has no step-by-step cast.
+     * same policy as a cast from hand: no lands, no instants, no dead casts. The one land offered is the top card of
+     * their own library while they may cast spells from there, as the next cast waits below it. A card cast face down is
+     * left out, as it has no step-by-step cast.
      */
     private List<SimulationAction.BeginZoneCast> enumerateZoneCasts(GameData gd, UUID playerId, ManaPool virtualPool) {
-        Map<Boolean, List<CastOption>> byGraveyard = worthSearching(gd, playerId,
-                actionAvailabilityService.visibleZoneCasts(gd, playerId, virtualPool)).stream()
+        List<CastOption> visible = actionAvailabilityService.visibleZoneCasts(gd, playerId, virtualPool);
+        if (visible.isEmpty()) {
+            return List.of();
+        }
+        Map<Boolean, List<CastOption>> byGraveyard = worthSearching(gd, playerId, visible).stream()
                 .collect(Collectors.partitioningBy(option -> option.zone() == Zone.GRAVEYARD));
         List<CastOption> options = new ArrayList<>(bestGraveyardCasts(gd, playerId, byGraveyard.get(true)));
         options.addAll(byGraveyard.get(false));
+        visible.stream()
+                .filter(option -> option.landPlay() && option.face() == CastOption.Face.FRONT
+                        && option.zone() == Zone.LIBRARY && option.zoneOwnerId().equals(playerId))
+                .filter(option -> !castingPermissionService.getCastableTypesFromTopOfLibrary(gd, playerId).isEmpty())
+                .forEach(options::add);
         return options.stream().map(SimulationAction.BeginZoneCast::new).toList();
     }
 
@@ -673,10 +682,17 @@ public class GameSimulator {
     }
 
     /**
-     * Begins the cast {@code option} names, every choice asked by its session. A graveyard is searched for the card
-     * again, as its place may differ from the simulated game the option was found in; a card not there isn't cast.
+     * Begins the cast {@code option} names, every choice asked by its session, or plays the land it names. A graveyard
+     * is searched for the card again, as its place may differ from the simulated game the option was found in; a card
+     * not there isn't cast, nor is a land played once another card is on top of the library.
      */
     private void beginZoneCast(GameData gd, Player player, CastOption option) {
+        if (option.landPlay()) {
+            if (characteristicsOf(gd, option).isPresent()) {
+                castDispatch.dispatch(gd, senderFor(gd, player), CastOptionRequests.of(option));
+            }
+            return;
+        }
         CastOption current = option;
         if (option.zone() == Zone.GRAVEYARD) {
             List<Card> graveyard = gd.playerGraveyards.getOrDefault(option.zoneOwnerId(), List.of());

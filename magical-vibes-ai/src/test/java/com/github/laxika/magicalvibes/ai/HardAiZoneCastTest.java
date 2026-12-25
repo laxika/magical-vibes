@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.ai;
 import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
 import com.github.laxika.magicalvibes.ai.simulation.MCTSEngine;
 import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
+import com.github.laxika.magicalvibes.cards.c.CrucibleOfWorlds;
 import com.github.laxika.magicalvibes.cards.f.Firebolt;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -104,5 +106,22 @@ class HardAiZoneCastTest extends ZoneCastAiTestSupport {
         answer();
 
         assertThat(cardsOnStack()).containsExactly(thisTurn.getId());
+    }
+
+    @Test
+    @DisplayName("Plays the land in its hand that lets it cast a spell rather than one in its graveyard that doesn't")
+    void playsTheLandThatEnablesASpell() {
+        harness.addToBattlefield(player1, new CrucibleOfWorlds());
+        Forest inGraveyard = new Forest();
+        harness.setGraveyard(player1, List.of(inGraveyard));
+        Mountain inHand = new Mountain();
+        HillGiant giant = new HillGiant();
+        harness.setHand(player1, List.of(giant, inHand));
+        lands(3, Forest::new);
+
+        act();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(giant);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(inGraveyard);
     }
 }
