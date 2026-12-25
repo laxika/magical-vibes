@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.PermanentsEnteredBattlefieldThisTurn;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
@@ -13,7 +17,6 @@ import com.github.laxika.magicalvibes.model.condition.Metalcraft;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.condition.SourceIntensityThreshold;
 import com.github.laxika.magicalvibes.model.condition.SourceIsTapped;
@@ -79,14 +82,22 @@ public final class ConditionBoardStability {
             // Graveyard contents and the card identities/types they carry are hashed by the board
             // fingerprint, so creature-card thresholds can safely participate in layer 4.
             case GraveyardCardThreshold ignored -> true;
-            // Each player's cards that entered this turn are hashed by the board fingerprint.
-            case PermanentEnteredThisTurn ignored -> true;
+            case AmountComparison c -> readsOnlyFingerprintedState(c.amount()) && readsOnlyFingerprintedState(c.other());
             case NotControllerTurn ignored -> true;
             case ControllerTurn ignored -> true;
             case NotCondition c -> readsOnlyFingerprintedState(c.inner());
             case AllConditions c -> allStable(c.conditions());
             case AllOf c -> allStable(c.conditions());
             case AnyOf c -> allStable(c.conditions());
+            default -> false;
+        };
+    }
+
+    private static boolean readsOnlyFingerprintedState(DynamicAmount amount) {
+        return switch (amount) {
+            case Fixed ignored -> true;
+            // Each player's cards that entered this turn are hashed by the board fingerprint.
+            case PermanentsEnteredBattlefieldThisTurn ignored -> true;
             default -> false;
         };
     }

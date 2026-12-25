@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.NoCreaturesAttackedThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -21,7 +21,7 @@ public class KeldonTwilight extends Card {
         // At the beginning of each player's end step, if no creatures attacked this turn, that
         // player sacrifices a creature they controlled since the beginning of the turn.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new NoCreaturesAttackedThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.noCreaturesAttackedThisTurn()),
                 new SacrificePermanentsEffect(
                         1,
                         new PermanentAllOfPredicate(List.of(

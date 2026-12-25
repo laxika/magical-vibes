@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
 
@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEf
 public class LightUpTheStage extends Card {
 
     public LightUpTheStage() {
-        addCastingOption(AlternateHandCast.spectacle("{R}", new OpponentLostLifeThisTurn(1)));
+        addCastingOption(AlternateHandCast.spectacle("{R}", Conditions.anOpponent(Conditions.lostLifeThisTurn())));
         addSpellEffect(new ExileTopCardMayPlayThisTurnEffect(2, false).until(Duration.UNTIL_END_OF_YOUR_NEXT_TURN));
     }
 }

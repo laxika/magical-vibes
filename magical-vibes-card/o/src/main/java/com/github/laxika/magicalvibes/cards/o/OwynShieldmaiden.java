@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.AnotherPermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -29,7 +29,7 @@ public class OwynShieldmaiden extends Card {
     public OwynShieldmaiden() {
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new AnotherPermanentEnteredThisTurn(new CardSubtypePredicate(CardSubtype.HUMAN))),
+                        Conditions.anotherPermanentEnteredThisTurn(new CardSubtypePredicate(CardSubtype.HUMAN))),
                 SequenceEffect.of(
                         new CreateTokenEffect(
                                 2, "Human Knight", 2, 2, CardColor.RED,

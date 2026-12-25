@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.AttackedWithCreaturesThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceIsSolved;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -32,7 +32,7 @@ public class CaseOfTheGatewayExpress extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AllOf(List.of(
-                                        new AttackedWithCreaturesThisTurn(3),
+                                        Conditions.attackedWithCreaturesThisTurnAtLeast(3),
                                         new NotCondition(new SourceIsSolved())
                                 ))),
                 new SolveSourceEffect());

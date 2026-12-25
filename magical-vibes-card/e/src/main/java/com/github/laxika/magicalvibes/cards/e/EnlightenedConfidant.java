@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.LifeGainedThisTurn;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
@@ -22,7 +22,7 @@ public class EnlightenedConfidant extends Card {
         // value less than or equal to the amount of life you gained this turn into your graveyard this way, put that
         // card into your hand.
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new GainedLifeThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.gainedLifeThisTurn()),
                 new SurveilEffect(1),
                 new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.PUT_INTO_GRAVEYARD,
                         new CardManaValueAtMostAmountPredicate(new LifeGainedThisTurn(CountScope.CONTROLLER)))));

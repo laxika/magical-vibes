@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -22,7 +22,7 @@ public class FollowTheLumarets extends Card {
                 new CardTypePredicate(CardType.LAND)));
 
         addSpellEffect(new ConditionalReplacementEffect(
-                new GainedLifeThisTurn(),
+                Conditions.gainedLifeThisTurn(),
                 LookAtTopCardsEffect.mayRevealOneToHandRestOnBottomRandom(4, creatureOrLand),
                 LookAtTopCardsEffect.mayRevealUpToToHandRestOnBottomRandom(4, creatureOrLand, 2)));
     }

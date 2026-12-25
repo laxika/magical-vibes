@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.c.Cloudshift;
 import com.github.laxika.magicalvibes.cards.g.GlenElendraArchmage;
 import com.github.laxika.magicalvibes.cards.n.NettleSentinel;
 import com.github.laxika.magicalvibes.cards.o.OonasGrace;
@@ -159,5 +160,23 @@ class DreamThiefTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         harness.assertOnBattlefield(player1, "Dream Thief");
+    }
+
+    @Test
+    @DisplayName("Draws when returned to the battlefield: the spell it was cast as is another blue spell")
+    void drawsWhenBlinkedAfterBeingCast() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new NettleSentinel(), new NettleSentinel()));
+        harness.castFromHand(player1, new DreamThief(), "{2}{U}");
+        resolveAllTriggers();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+
+        harness.setHand(player1, List.of(new Cloudshift()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castInstant(player1, 0, harness.getPermanentId(player1, "Dream Thief"));
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 }

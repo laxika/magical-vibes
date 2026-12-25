@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.condition.OpponentDealtNoncombatDamageThisTurn;
+import com.github.laxika.magicalvibes.model.amount.NoncombatDamageDealtToOpponentsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 
@@ -30,7 +31,7 @@ public class GrimRepriser extends Card {
                         .build()),
                 "{B}{R}: Return this card from your graveyard to the battlefield with a finality counter on it. Activate only if an opponent has been dealt noncombat damage this turn."
         ).withActivationCondition(
-                new OpponentDealtNoncombatDamageThisTurn(),
+                AmountComparison.atLeast(new NoncombatDamageDealtToOpponentsThisTurn(), 1),
                 "Activate only if an opponent has been dealt noncombat damage this turn"
         ));
     }

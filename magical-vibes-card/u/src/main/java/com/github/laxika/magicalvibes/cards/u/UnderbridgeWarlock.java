@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasBoon;
-import com.github.laxika.magicalvibes.model.condition.CreaturesDiedThisTurnAtLeast;
 import com.github.laxika.magicalvibes.model.effect.CreateBoonEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -23,7 +23,7 @@ public class UnderbridgeWarlock extends Card {
     public UnderbridgeWarlock() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new CreateBoonEffect(1, new TriggeredAbility(Triggers.endStep(ActivePlayer.YOU),
-                        TriggerOptions.DEFAULT.withInterveningIf(new CreaturesDiedThisTurnAtLeast(3)),
+                        TriggerOptions.DEFAULT.withInterveningIf(Conditions.creaturesDiedThisTurnAtLeast(3)),
                         SequenceEffect.of(
                                 new LoseLifeEffect(5, Subjects.eachOpponent()),
                                 new GainLifeEffect(5)))));

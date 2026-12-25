@@ -5,10 +5,10 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.CardsLeftGraveyardAtLeastThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerSacrificedPermanentSubtypeAtLeastThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 
 import java.util.List;
 
@@ -23,8 +23,8 @@ public class BonecacheOverseer extends Card {
                 "{T}, Pay 1 life: Draw a card. Activate only if three or more cards left your graveyard this turn or if you've sacrificed a Food this turn."
         ).withActivationCondition(
                 new AnyOf(List.of(
-                        new CardsLeftGraveyardAtLeastThisTurn(3),
-                        new ControllerSacrificedPermanentSubtypeAtLeastThisTurn(1, CardSubtype.FOOD)
+                        Conditions.cardsLeftGraveyardThisTurnAtLeast(3),
+                        Conditions.sacrificedPermanentThisTurn(new CardSubtypePredicate(CardSubtype.FOOD))
                 )),
                 "Activate only if three or more cards left your graveyard this turn or if you've sacrificed a Food this turn"
         ));

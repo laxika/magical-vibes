@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.MoveCounterFromSourceToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -34,7 +34,7 @@ public class DiamondCity extends Card {
                 "{T}: Move a shield counter from this land onto target creature. Activate only if two or more creatures entered the battlefield under your control this turn.",
                 TargetFilters.creature()
         ).withActivationCondition(
-                new PermanentEnteredThisTurn(new CardTypePredicate(CardType.CREATURE), 2),
+                Conditions.permanentsEnteredThisTurnAtLeast(2, new CardTypePredicate(CardType.CREATURE)),
                 "Activate only if two or more creatures entered the battlefield under your control this turn."));
     }
 }

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -19,7 +19,7 @@ public class LandloreNavigator extends Card {
         addTrigger(Triggers.attacks(), CreateTokenEffect.ofMapToken(1));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new PermanentEnteredThisTurn(new CardTypePredicate(CardType.ARTIFACT), 2)),
+                        Conditions.permanentsEnteredThisTurnAtLeast(2, new CardTypePredicate(CardType.ARTIFACT))),
                 ConjureCardsEffect.named("UDS", "49", ConjureDestination.ontoBattlefield()));
     }
 }

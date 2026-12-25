@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -23,7 +23,7 @@ public class MotivatedPony extends Card {
         addTrigger(Triggers.attacks(), SequenceEffect.of(
                 BoostEffect.creaturesYouControl(1, 1, attacking),
                 new ConditionalEffect(
-                        new PermanentEnteredThisTurn(new CardSubtypePredicate(CardSubtype.FOOD), 1),
+                        Conditions.permanentsEnteredThisTurnAtLeast(1, new CardSubtypePredicate(CardSubtype.FOOD)),
                         SequenceEffect.of(
                                 new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(), attacking)),
                                 BoostEffect.creaturesYouControl(2, 2, attacking)))));

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.AnotherPermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.VoteResult;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -29,7 +29,7 @@ public class GaladrielElvenQueen extends Card {
     public GaladrielElvenQueen() {
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new AnotherPermanentEnteredThisTurn(new CardSubtypePredicate(CardSubtype.ELF))),
+                        Conditions.anotherPermanentEnteredThisTurn(new CardSubtypePredicate(CardSubtype.ELF))),
                 SequenceEffect.of(
                         VoteEffect.startingWithYou(DOMINION, GUIDANCE),
                         new ConditionalEffect(VoteResult.moreVotes(DOMINION), SequenceEffect.of(

@@ -3,12 +3,13 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.AttackedWithCreaturesOfSubtypeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.DefendingPlayerHasMoreCardsInHandThanController;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -21,7 +22,7 @@ public class RobberOfTheRich extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new DefendingPlayerHasMoreCardsInHandThanController()),
                 new ExileTopCardsToSourceEffect(1, false, false, Subjects.defendingPlayer()));
         addStaticEffect(new ConditionalEffect(
-                new AttackedWithCreaturesOfSubtypeThisTurn(1, CardSubtype.ROGUE),
+                Conditions.attackedWithCreaturesThisTurnAtLeast(1, new CardSubtypePredicate(CardSubtype.ROGUE)),
                 new AllowCastFromCardsExiledWithSourceEffect(
                         true, null, false, false, 0, null,
                         false, false, false, true).withManaAsThoughAnyColor().mayOnlyCast()));

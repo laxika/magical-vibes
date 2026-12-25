@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerDrewAtLeastCardsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -19,7 +19,7 @@ public class JuneBountyHunter extends Card {
 
     public JuneBountyHunter() {
         addStaticEffect(new ConditionalEffect(
-                new ControllerDrewAtLeastCardsThisTurn(2),
+                Conditions.cardsDrawnThisTurnAtLeast(2),
                 new GrantEffectEffect(new CantBeBlockedEffect(), Subjects.source())));
 
         addActivatedAbility(new ActivatedAbility(

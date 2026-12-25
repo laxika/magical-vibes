@@ -1,22 +1,41 @@
 package com.github.laxika.magicalvibes.model.condition;
 
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.amount.CardsDiscardedOrCycledThisTurn;
+import com.github.laxika.magicalvibes.model.amount.CardsDrawnThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
+import com.github.laxika.magicalvibes.model.amount.CardsLeftGraveyardThisTurn;
+import com.github.laxika.magicalvibes.model.amount.CardsPutIntoGraveyardThisTurn;
 import com.github.laxika.magicalvibes.model.amount.Comparison;
 import com.github.laxika.magicalvibes.model.amount.ControllerEnergyCounters;
 import com.github.laxika.magicalvibes.model.amount.ControllerLifeTotal;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.CreatureDeathsThisTurn;
+import com.github.laxika.magicalvibes.model.amount.CreaturesAttackedThisTurn;
+import com.github.laxika.magicalvibes.model.amount.CreaturesLeftBattlefieldThisTurn;
+import com.github.laxika.magicalvibes.model.amount.DamageDealtToControllerThisTurn;
 import com.github.laxika.magicalvibes.model.amount.Divided;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
+import com.github.laxika.magicalvibes.model.amount.LandsPlayedThisTurn;
+import com.github.laxika.magicalvibes.model.amount.LifeGainedThisTurn;
+import com.github.laxika.magicalvibes.model.amount.LifeLostThisTurn;
 import com.github.laxika.magicalvibes.model.amount.MatchingCardsInHand;
 import com.github.laxika.magicalvibes.model.amount.MatchingCardsInLibrary;
+import com.github.laxika.magicalvibes.model.amount.PermanentsEnteredBattlefieldThisTurn;
+import com.github.laxika.magicalvibes.model.amount.PermanentsSacrificedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.PoisonCounters;
+import com.github.laxika.magicalvibes.model.amount.SpellsCastThisTurn;
 import com.github.laxika.magicalvibes.model.amount.StartingLifeTotal;
 import com.github.laxika.magicalvibes.model.amount.Sum;
+import com.github.laxika.magicalvibes.model.amount.TokensCreatedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.TurnsTakenByController;
+import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
 
@@ -120,6 +139,186 @@ public final class Conditions {
     /** "It's your first, second, ... or [last]th turn of the game". */
     public static Condition yourTurnNumberAtMost(int last) {
         return new AllOf(List.of(new ControllerTurn(), AmountComparison.atMost(new TurnsTakenByController(), last)));
+    }
+
+    /** "You've cast a spell this turn". */
+    public static Condition castSpellThisTurn() {
+        return castSpellThisTurn(null);
+    }
+
+    /** "You've cast a [matching] spell this turn", judged as it was cast; the source's own casting counts. */
+    public static Condition castSpellThisTurn(CardPredicate filter) {
+        return spellsCastThisTurnAtLeast(1, filter);
+    }
+
+    /** "You've cast [minimum] or more spells this turn". */
+    public static Condition spellsCastThisTurnAtLeast(int minimum) {
+        return spellsCastThisTurnAtLeast(minimum, null);
+    }
+
+    /** "You've cast [minimum] or more [matching] spells this turn". */
+    public static Condition spellsCastThisTurnAtLeast(int minimum, CardPredicate filter) {
+        return AmountComparison.atLeast(new SpellsCastThisTurn(filter, CountScope.CONTROLLER), minimum);
+    }
+
+    /** "You've cast another spell this turn": one that isn't the source, or the spell it was cast as. */
+    public static Condition castAnotherSpellThisTurn() {
+        return castAnotherSpellThisTurn(null);
+    }
+
+    /** "You've cast another [matching] spell this turn". */
+    public static Condition castAnotherSpellThisTurn(CardPredicate filter) {
+        return AmountComparison.atLeast(new SpellsCastThisTurn(filter, CountScope.CONTROLLER, true), 1);
+    }
+
+    /** "You've cast a spell from your hand this turn". */
+    public static Condition castSpellFromHandThisTurn() {
+        return AmountComparison.atLeast(new SpellsCastThisTurn(null, CountScope.CONTROLLER, false, Zone.HAND), 1);
+    }
+
+    /** "You gained life this turn". */
+    public static Condition gainedLifeThisTurn() {
+        return lifeGainedThisTurnAtLeast(1);
+    }
+
+    /** "You gained [minimum] or more life this turn". */
+    public static Condition lifeGainedThisTurnAtLeast(int minimum) {
+        return AmountComparison.atLeast(new LifeGainedThisTurn(CountScope.CONTROLLER), minimum);
+    }
+
+    /** "You didn't gain life this turn". */
+    public static Condition didntGainLifeThisTurn() {
+        return AmountComparison.atMost(new LifeGainedThisTurn(CountScope.CONTROLLER), 0);
+    }
+
+    /** "You lost life this turn". */
+    public static Condition lostLifeThisTurn() {
+        return lifeLostThisTurnAtLeast(1);
+    }
+
+    /** "You lost [minimum] or more life this turn". */
+    public static Condition lifeLostThisTurnAtLeast(int minimum) {
+        return AmountComparison.atLeast(new LifeLostThisTurn(CountScope.CONTROLLER), minimum);
+    }
+
+    /** "You didn't lose life this turn". */
+    public static Condition didntLoseLifeThisTurn() {
+        return AmountComparison.atMost(new LifeLostThisTurn(CountScope.CONTROLLER), 0);
+    }
+
+    /** "You were dealt damage this turn". */
+    public static Condition wasDealtDamageThisTurn() {
+        return damageDealtToYouThisTurnAtLeast(1);
+    }
+
+    /** "You were dealt [minimum] or more damage this turn". */
+    public static Condition damageDealtToYouThisTurnAtLeast(int minimum) {
+        return AmountComparison.atLeast(new DamageDealtToControllerThisTurn(), minimum);
+    }
+
+    /** "You've drawn [minimum] or more cards this turn". */
+    public static Condition cardsDrawnThisTurnAtLeast(int minimum) {
+        return AmountComparison.atLeast(new CardsDrawnThisTurn(CountScope.CONTROLLER), minimum);
+    }
+
+    /** "You discarded a card this turn". */
+    public static Condition discardedCardThisTurn() {
+        return AmountComparison.atLeast(new CardsDiscardedOrCycledThisTurn(), 1);
+    }
+
+    /** "[minimum] or more creatures died this turn", whoever controlled them; for one, {@link Morbid}. */
+    public static Condition creaturesDiedThisTurnAtLeast(int minimum) {
+        return AmountComparison.atLeast(new CreatureDeathsThisTurn(CountScope.ANY_PLAYER), minimum);
+    }
+
+    /** "A creature died under your control this turn". */
+    public static Condition creatureDiedUnderYourControlThisTurn() {
+        return creatureDiedUnderYourControlThisTurn(null);
+    }
+
+    /** "A [matching] creature died under your control this turn". */
+    public static Condition creatureDiedUnderYourControlThisTurn(CardPredicate filter) {
+        return AmountComparison.atLeast(new CreatureDeathsThisTurn(filter, CountScope.CONTROLLER), 1);
+    }
+
+    /** "A creature left the battlefield under your control this turn". */
+    public static Condition creatureLeftBattlefieldUnderYourControlThisTurn() {
+        return AmountComparison.atLeast(new CreaturesLeftBattlefieldThisTurn(CountScope.CONTROLLER), 1);
+    }
+
+    /** "You sacrificed a permanent this turn". */
+    public static Condition sacrificedPermanentThisTurn() {
+        return sacrificedPermanentThisTurn(null);
+    }
+
+    /** "You sacrificed a [matching] permanent this turn". */
+    public static Condition sacrificedPermanentThisTurn(CardPredicate filter) {
+        return permanentsSacrificedThisTurnAtLeast(1, filter);
+    }
+
+    /** "You sacrificed [minimum] or more [matching] permanents this turn". */
+    public static Condition permanentsSacrificedThisTurnAtLeast(int minimum, CardPredicate filter) {
+        return AmountComparison.atLeast(new PermanentsSacrificedThisTurn(filter, CountScope.CONTROLLER, false),
+                minimum);
+    }
+
+    /** "[minimum] or more [matching] permanents entered the battlefield under your control this turn". */
+    public static Condition permanentsEnteredThisTurnAtLeast(int minimum, CardPredicate filter) {
+        return AmountComparison.atLeast(new PermanentsEnteredBattlefieldThisTurn(filter, CountScope.CONTROLLER),
+                minimum);
+    }
+
+    /** "Another [matching] permanent entered the battlefield under your control this turn". */
+    public static Condition anotherPermanentEnteredThisTurn(CardPredicate filter) {
+        return AmountComparison.atLeast(
+                new PermanentsEnteredBattlefieldThisTurn(filter, CountScope.CONTROLLER, false, true), 1);
+    }
+
+    /** "You created a token this turn". */
+    public static Condition createdTokenThisTurn() {
+        return AmountComparison.atLeast(new TokensCreatedThisTurn(), 1);
+    }
+
+    /** "You attacked with [minimum] or more creatures this turn". */
+    public static Condition attackedWithCreaturesThisTurnAtLeast(int minimum) {
+        return attackedWithCreaturesThisTurnAtLeast(minimum, null);
+    }
+
+    /** "You attacked with [minimum] or more [matching] creatures this turn", judged as they were declared. */
+    public static Condition attackedWithCreaturesThisTurnAtLeast(int minimum, CardPredicate filter) {
+        return AmountComparison.atLeast(new CreaturesAttackedThisTurn(filter, CountScope.CONTROLLER), minimum);
+    }
+
+    /** "No creatures attacked this turn". */
+    public static Condition noCreaturesAttackedThisTurn() {
+        return AmountComparison.atMost(new CreaturesAttackedThisTurn(CountScope.ANY_PLAYER), 0);
+    }
+
+    /** "You played [minimum] or more lands this turn". */
+    public static Condition landsPlayedThisTurnAtLeast(int minimum) {
+        return AmountComparison.atLeast(new LandsPlayedThisTurn(), minimum);
+    }
+
+    /** "You didn't play a land this turn". */
+    public static Condition didntPlayLandThisTurn() {
+        return AmountComparison.atMost(new LandsPlayedThisTurn(), 0);
+    }
+
+    /** "You descended this turn": a permanent card was put into your graveyard from anywhere (CR 700.11). */
+    public static Condition descendedThisTurn() {
+        return AmountComparison.atLeast(
+                new CardsPutIntoGraveyardThisTurn(new CardIsPermanentPredicate(), CountScope.CONTROLLER), 1);
+    }
+
+    /** "A creature card was put into your graveyard from anywhere this turn". */
+    public static Condition creatureCardPutIntoGraveyardThisTurn() {
+        return AmountComparison.atLeast(new CardsPutIntoGraveyardThisTurn(new CardTypePredicate(CardType.CREATURE),
+                CountScope.CONTROLLER), 1);
+    }
+
+    /** "[minimum] or more cards left your graveyard this turn". */
+    public static Condition cardsLeftGraveyardThisTurnAtLeast(int minimum) {
+        return AmountComparison.atLeast(new CardsLeftGraveyardThisTurn(null, CountScope.CONTROLLER), minimum);
     }
 
     /** "An opponent ...": at least one opponent meets {@code condition}. */

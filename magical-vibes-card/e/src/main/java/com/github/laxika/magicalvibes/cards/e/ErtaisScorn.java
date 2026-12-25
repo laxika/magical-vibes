@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.OpponentCastTwoOrMoreSpellsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnColoredCastCostEffect;
@@ -14,7 +14,7 @@ public class ErtaisScorn extends Card {
 
     public ErtaisScorn() {
         addStaticEffect(new ConditionalEffect(
-                new OpponentCastTwoOrMoreSpellsThisTurn(),
+                Conditions.anOpponent(Conditions.spellsCastThisTurnAtLeast(2)),
                 new ReduceOwnColoredCastCostEffect(ManaColor.BLUE, new Fixed(1))));
         addSpellEffect(new CounterSpellEffect());
     }

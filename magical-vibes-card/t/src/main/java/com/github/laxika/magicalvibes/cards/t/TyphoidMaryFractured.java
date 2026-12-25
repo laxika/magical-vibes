@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerDiscardedCardThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -41,10 +41,10 @@ public class TyphoidMaryFractured extends Card {
         // ability is put on the stack (CR 700.2b), so which choice is made is part of the trigger event, an ability of
         // its own for each.
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withEventCondition(new ControllerDiscardedCardThisTurn()),
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.discardedCardThisTurn()),
                 controllerChoice);
         addTrigger(Triggers.attacks(),
-                TriggerOptions.DEFAULT.withEventCondition(new NotCondition(new ControllerDiscardedCardThisTurn())),
+                TriggerOptions.DEFAULT.withEventCondition(new NotCondition(Conditions.discardedCardThisTurn())),
                 randomChoice);
     }
 }

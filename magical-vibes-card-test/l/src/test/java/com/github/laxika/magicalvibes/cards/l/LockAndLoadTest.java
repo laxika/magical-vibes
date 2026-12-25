@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.r.Regrowth;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -155,5 +156,25 @@ class LockAndLoadTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(spell);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Counts its own earlier cast after returning to hand")
+    void countsEarlierCastOfTheSameCard() {
+        LockAndLoad spell = new LockAndLoad();
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
+                new GrizzlyBears()));
+        harness.castFromHand(player1, spell, "{2}{U}");
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of(new Regrowth()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castAndResolveSorcery(player1, 0, spell.getId());
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(spell);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
     }
 }

@@ -120,11 +120,6 @@ public final class AttackHistory {
         return declarations(history).filter(declaration -> playerId.equals(declaration.attackingPlayerId()));
     }
 
-    /** Whether any player declared attackers. */
-    public static boolean anyoneAttacked(TurnHistory history) {
-        return declarations(history).findAny().isPresent();
-    }
-
     /** Whether {@code playerId} declared attackers ("if you attacked this turn", raid). */
     public static boolean attacked(TurnHistory history, UUID playerId) {
         return declarationsBy(history, playerId).findAny().isPresent();
@@ -162,6 +157,13 @@ public final class AttackHistory {
     public static Set<UUID> creaturesAttackedWith(TurnHistory history, UUID playerId) {
         return attacksBy(history, playerId).map(Attack::attackerId)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    /** The distinct creatures {@code playerId} attacked with whose declared snapshot matches {@code filter}. */
+    public static Set<UUID> creaturesAttackedWith(TurnHistory history, UUID playerId, Predicate<Permanent> filter) {
+        return attacksBy(history, playerId)
+                .filter(attack -> attack.declared() != null && filter.test(attack.declared()))
+                .map(Attack::attackerId).collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     /**

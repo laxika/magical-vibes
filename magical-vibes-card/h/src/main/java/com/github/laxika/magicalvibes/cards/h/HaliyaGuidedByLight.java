@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -21,7 +21,7 @@ public class HaliyaGuidedByLight extends Card {
         addTrigger(Triggers.enters(Triggers.ARTIFACT_OR_CREATURE, ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 new GainLifeEffect(1));
         addTrigger(Triggers.endStep(ActivePlayer.YOU), new ConditionalEffect(
-                new GainedLifeThisTurn(3), new DrawCardEffect(1)));
+                Conditions.lifeGainedThisTurnAtLeast(3), new DrawCardEffect(1)));
 
         addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{W}"))));
     }

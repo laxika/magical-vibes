@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.DescendedThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -42,6 +42,6 @@ public class MoltenCollapse extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Destroy target noncreature, nonland permanent with mana value 1 or less",
                         new DestroyTargetPermanentEffect(), noncreatureNonlandManaValueOneOrLess)
-        ), new DescendedThisTurn()));
+        ), Conditions.descendedThisTurn()));
     }
 }

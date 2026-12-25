@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -27,7 +27,7 @@ public class EarthRumbleWrestlers extends Card {
                         new ControlsPermanent(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsLandPredicate(),
                                 new PermanentIsCreaturePredicate()))),
-                        new PermanentEnteredThisTurn(new CardTypePredicate(CardType.LAND), 1))),
+                        Conditions.permanentsEnteredThisTurnAtLeast(1, new CardTypePredicate(CardType.LAND)))),
                 new StaticBoostEffect(1, 0, Set.of(Keyword.TRAMPLE), Subjects.source())));
     }
 }

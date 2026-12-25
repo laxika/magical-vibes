@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.PermanentsSacrificedThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerSacrificedPermanentThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
@@ -38,7 +38,7 @@ public class SawbladeSkinripper extends Card {
                 "{2}, Sacrifice another creature or enchantment: Put a +1/+1 counter on this creature."
         ));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerSacrificedPermanentThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.sacrificedPermanentThisTurn()),
                 DealDamageEffect.toAnyTarget(new PermanentsSacrificedThisTurn()));
     }
 }

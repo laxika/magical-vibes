@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 
 @CardRegistration(set = "RIX", collectorNumber = "80")
@@ -12,6 +12,6 @@ public class OathswornVampire extends Card {
 
     public OathswornVampire() {
         addStaticEffect(new EntersTappedEffect());
-        addCastingOption(new GraveyardCast(new GainedLifeThisTurn()));
+        addCastingOption(new GraveyardCast(Conditions.gainedLifeThisTurn()));
     }
 }

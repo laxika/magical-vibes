@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
-import com.github.laxika.magicalvibes.model.condition.CreatureSubtypeDiedUnderYourControlThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ProliferateEffect;
@@ -46,7 +46,8 @@ public class BrimazBlightOfOreskos extends Card {
         // proliferate.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new CreatureSubtypeDiedUnderYourControlThisTurn(CardSubtype.PHYREXIAN)),
+                        Conditions.creatureDiedUnderYourControlThisTurn(
+                                new CardSubtypePredicate(CardSubtype.PHYREXIAN))),
                 new ProliferateEffect());
     }
 

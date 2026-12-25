@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
-import com.github.laxika.magicalvibes.model.condition.OpponentPermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -21,7 +21,8 @@ public class BalothCageTrap extends Card {
     public BalothCageTrap() {
         addCastingOption(new AlternateHandCast(
                 List.of(new ManaCastingCost("{1}{G}")),
-                new OpponentPermanentEnteredThisTurn(new CardTypePredicate(CardType.ARTIFACT), 1),
+                Conditions.anOpponent(
+                        Conditions.permanentsEnteredThisTurnAtLeast(1, new CardTypePredicate(CardType.ARTIFACT))),
                 false));
 
         addSpellEffect(new CreateTokenEffect(

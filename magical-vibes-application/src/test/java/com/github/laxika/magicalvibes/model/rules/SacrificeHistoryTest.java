@@ -26,7 +26,7 @@ class SacrificeHistoryTest {
                 .append(departure(creature(), ZoneChangeCause.SACRIFICE, Zone.GRAVEYARD), controller)
                 .append(departure(creature(), ZoneChangeCause.DESTROY, Zone.GRAVEYARD), controller);
 
-        assertThat(SacrificeHistory.countSacrificedBy(history, controller, card -> true)).isEqualTo(1);
+        assertThat(SacrificeHistory.sacrificesBy(history, controller)).hasSize(1);
         assertThat(SacrificeHistory.sacrificedBy(history, controller)).isTrue();
         assertThat(SacrificeHistory.sacrificedBy(history, owner)).isFalse();
         assertThat(SacrificeHistory.sacrificedBy(history, null)).isFalse();
@@ -57,8 +57,8 @@ class SacrificeHistoryTest {
 
         assertThat(SacrificeHistory.sacrificedBy(history, controller, card -> card.hasType(CardType.ARTIFACT)))
                 .isTrue();
-        assertThat(SacrificeHistory.countSacrificedBy(history, controller,
-                card -> card.getSubtypes().contains(CardSubtype.GOLEM))).isEqualTo(1);
+        assertThat(SacrificeHistory.sacrificedBy(history, controller,
+                card -> card.getSubtypes().contains(CardSubtype.GOLEM))).isTrue();
         assertThat(printed.hasType(CardType.ARTIFACT)).isFalse();
     }
 

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.CreatureLeftBattlefieldUnderYourControlThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToHandEffect;
@@ -21,7 +21,7 @@ public class TaleOfMomo extends Card {
 
     public TaleOfMomo() {
         addStaticEffect(new ConditionalEffect(
-                new CreatureLeftBattlefieldUnderYourControlThisTurn(),
+                Conditions.creatureLeftBattlefieldUnderYourControlThisTurn(),
                 new ReduceOwnCastCostEffect(new Fixed(2))));
 
         addSpellEffect(new SearchLibraryAndOrGraveyardForCardToHandEffect(

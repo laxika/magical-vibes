@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.condition.CardsLeftGraveyardThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -36,7 +36,7 @@ public class PrimaryResearch extends Card {
 
         // At the beginning of your end step, if a card left your graveyard this turn, draw a card.
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new CardsLeftGraveyardThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsLeftGraveyardThisTurnAtLeast(1)),
                 new DrawCardEffect(1));
     }
 }

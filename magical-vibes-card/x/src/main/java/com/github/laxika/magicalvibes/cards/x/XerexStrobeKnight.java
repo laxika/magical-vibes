@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastTwoOrMoreSpellsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
@@ -25,7 +25,7 @@ public class XerexStrobeKnight extends Card {
                         Set.of(Keyword.VIGILANCE), Set.of())),
                 "{T}: Create a 2/2 white and blue Knight creature token with vigilance. Activate only if you've cast two or more spells this turn."
         ).withActivationCondition(
-                new ControllerCastTwoOrMoreSpellsThisTurn(null),
+                Conditions.spellsCastThisTurnAtLeast(2),
                 "Activate only if you've cast two or more spells this turn."
         ));
     }

@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
-import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
@@ -4371,37 +4370,6 @@ public class GameQueryService {
                 .findAny().isPresent();
     }
 
-    /**
-     * Returns {@code true} if the given player has cast another spell matching {@code filter}
-     * this turn, excluding {@code excludeSpell} (typically the spell currently resolving).
-     */
-    public boolean hasControllerCastAnotherSpellThisTurn(
-            GameData gameData, UUID controllerId, Card excludeSpell, CardPredicate filter) {
-        return hasControllerCastAnotherSpellThisTurn(gameData, controllerId, excludeSpell, filter, false);
-    }
-
-    public boolean hasControllerCastAnotherSpellThisTurn(
-            GameData gameData, UUID controllerId, Card excludeSpell, CardPredicate filter,
-            boolean fromHandOnly) {
-        // "From your hand": the casts from another player's hand (Sen Triplets) aren't among the caster's hand casts.
-        List<SpellEvent.Cast> casts = fromHandOnly ? gameData.getCastsThisTurn(controllerId, Zone.HAND)
-                : gameData.getCastsThisTurn(controllerId);
-        return casts.stream().filter(cast -> cast.spellCard() != excludeSpell)
-                .anyMatch(cast -> predicateEvaluationService.matchesCast(cast, filter, cast.spellCard().getId(), gameData));
-    }
-
-    /**
-     * Returns {@code true} if the given player has cast at least two spells matching
-     * {@code filter} this turn.
-     */
-    public boolean hasControllerCastTwoOrMoreSpellsThisTurn(
-            GameData gameData, UUID controllerId, CardPredicate filter) {
-        return gameData.getCastsThisTurn(controllerId).stream()
-                .filter(cast -> predicateEvaluationService.matchesCast(cast, filter, cast.spellCard().getId(), gameData))
-                .limit(2)
-                .count() == 2;
-    }
-
     public boolean hasSpellCastingAbilityGrant(GameData gameData, UUID playerId, Card card, Keyword ability) {
         return hasSpellCastingAbilityGrant(gameData, playerId, card, ability, Zone.HAND);
     }
@@ -4544,30 +4512,6 @@ public class GameQueryService {
             }
         }
         return values;
-    }
-
-    /**
-     * Returns {@code true} if the given player has cast at least three spells matching
-     * {@code filter} this turn.
-     */
-    public boolean hasControllerCastThreeOrMoreSpellsThisTurn(
-            GameData gameData, UUID controllerId, CardPredicate filter) {
-        return gameData.getCastsThisTurn(controllerId).stream()
-                .filter(cast -> predicateEvaluationService.matchesCast(cast, filter, cast.spellCard().getId(), gameData))
-                .limit(3)
-                .count() == 3;
-    }
-
-    /**
-     * Returns {@code true} if the given player has cast at least four spells matching
-     * {@code filter} this turn.
-     */
-    public boolean hasControllerCastFourOrMoreSpellsThisTurn(
-            GameData gameData, UUID controllerId, CardPredicate filter) {
-        return gameData.getCastsThisTurn(controllerId).stream()
-                .filter(cast -> predicateEvaluationService.matchesCast(cast, filter, cast.spellCard().getId(), gameData))
-                .limit(4)
-                .count() == 4;
     }
 
     /**

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.AnotherPermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.FullParty;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -30,7 +30,7 @@ public class NimbleTrapfinder extends Card {
                 new CardSubtypePredicate(CardSubtype.WARRIOR),
                 new CardSubtypePredicate(CardSubtype.WIZARD)));
         addStaticEffect(new ConditionalEffect(
-                new AnotherPermanentEnteredThisTurn(partySubtype),
+                Conditions.anotherPermanentEnteredThisTurn(partySubtype),
                 new GrantEffectEffect(new CantBeBlockedEffect(), Subjects.source())));
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new FullParty()),

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.CreaturesDiedThisTurnAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
@@ -20,6 +20,6 @@ public class IngaRuneEyes extends Card {
     public IngaRuneEyes() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ScryEffect(3));
         addTrigger(Triggers.dies(ObjectRelation.THIS), new ConditionalEffect(
-                new CreaturesDiedThisTurnAtLeast(3), new DrawCardEffect(3)));
+                Conditions.creaturesDiedThisTurnAtLeast(3), new DrawCardEffect(3)));
     }
 }

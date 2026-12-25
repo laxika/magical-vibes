@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastTwoOrMoreSpellsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -23,7 +23,7 @@ public class LyseHext extends Card {
         addStaticEffect(new ReduceCastCostForMatchingSpellsEffect(
                 noncreatureSpell, 1, CostModificationScope.SELF));
         addStaticEffect(new ConditionalEffect(
-                new ControllerCastTwoOrMoreSpellsThisTurn(noncreatureSpell),
+                Conditions.spellsCastThisTurnAtLeast(2, noncreatureSpell),
                 new GrantKeywordEffect(Keyword.DOUBLE_STRIKE, Subjects.source())));
     }
 }

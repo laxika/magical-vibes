@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -27,8 +27,8 @@ public class EshkiDragonclaw extends Card {
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AllOf(List.of(
-                                        new ControllerCastSpellThisTurn(new CardTypePredicate(CardType.CREATURE)),
-                                        new ControllerCastSpellThisTurn(
+                                        Conditions.castSpellThisTurn(new CardTypePredicate(CardType.CREATURE)),
+                                        Conditions.castSpellThisTurn(
                                                 new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)))
                                 ))),
                 SequenceEffect.of(

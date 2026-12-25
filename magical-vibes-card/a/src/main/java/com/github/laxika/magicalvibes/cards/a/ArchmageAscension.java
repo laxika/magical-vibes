@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.ControllerDrewAtLeastCardsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawReplacementEffect;
@@ -19,7 +19,7 @@ public class ArchmageAscension extends Card {
 
     public ArchmageAscension() {
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerDrewAtLeastCardsThisTurn(2)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsDrawnThisTurnAtLeast(2)),
                 new MayEffect(PutCountersEffect.onSelf(CounterType.QUEST),
                         "Put a quest counter on Archmage Ascension?"));
         addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(6, CounterType.QUEST),

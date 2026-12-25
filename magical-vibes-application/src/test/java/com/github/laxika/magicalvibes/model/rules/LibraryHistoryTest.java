@@ -69,8 +69,6 @@ class LibraryHistoryTest {
         assertThat(LibraryHistory.countCycled(history, player)).isEqualTo(1);
         assertThat(LibraryHistory.discarded(history, opponent)).isTrue();
         assertThat(LibraryHistory.discarded(history, UUID.randomUUID())).isFalse();
-        assertThat(LibraryHistory.anyDiscarded(history)).isTrue();
-        assertThat(LibraryHistory.anyDiscarded(TurnHistory.EMPTY)).isFalse();
     }
 
     @Test

@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.AnotherPermanentEnteredThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceEnteredBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -22,7 +22,7 @@ public class MastersManufactory extends Card {
         ).withActivationCondition(
                 new AnyOf(List.of(
                         new SourceEnteredBattlefieldThisTurn(),
-                        new AnotherPermanentEnteredThisTurn(new CardTypePredicate(CardType.ARTIFACT))
+                        Conditions.anotherPermanentEnteredThisTurn(new CardTypePredicate(CardType.ARTIFACT))
                 )),
                 "Activate only if this artifact or another artifact entered the battlefield under your control this turn"));
     }

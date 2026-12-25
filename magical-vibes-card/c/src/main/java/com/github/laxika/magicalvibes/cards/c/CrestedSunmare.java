@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -29,7 +29,7 @@ public class CrestedSunmare extends Card {
 
         // At the beginning of each end step, if you gained life this turn, create a 5/5 white Horse creature token.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new GainedLifeThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.gainedLifeThisTurn()),
                 new CreateTokenEffect("Horse", 5, 5, CardColor.WHITE, List.of(CardSubtype.HORSE), Set.of(), Set.of()));
     }
 }

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.AnotherPermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -15,7 +15,7 @@ public class SwordswornCavalier extends Card {
 
     public SwordswornCavalier() {
         addStaticEffect(new ConditionalEffect(
-                new AnotherPermanentEnteredThisTurn(new CardSubtypePredicate(CardSubtype.KNIGHT)),
+                Conditions.anotherPermanentEnteredThisTurn(new CardSubtypePredicate(CardSubtype.KNIGHT)),
                 new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.source())));
     }
 }

@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.GreatestManaValueAmongSpellsCastThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -31,7 +31,7 @@ public class RoothaMasteringTheMoment extends Card {
                 new GreatestManaValueAmongSpellsCastThisTurn(instantOrSorcery, CountScope.CONTROLLER);
 
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerCastSpellThisTurn(instantOrSorcery)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.castSpellThisTurn(instantOrSorcery)),
                 new CreateTokenEffect(
                         CardType.CREATURE, new Fixed(1), "Elemental", greatestManaValue, greatestManaValue,
                         CardColor.BLUE, Set.of(CardColor.BLUE, CardColor.RED),

@@ -44,7 +44,6 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.condition.DidntAttack;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.condition.APlayerControlsMoreCreaturesThanEachOtherPlayer;
-import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeLastTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentDealtNoncombatDamageLastTurn;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -75,7 +74,6 @@ import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.NotKicked;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.condition.Raid;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceIsTapped;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -146,9 +144,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 
 @ExtendWith(MockitoExtension.class)
@@ -2107,7 +2107,8 @@ class StepTriggerServiceTest {
         void endStepConditionalMayTriggersWhenOpponentLostLife() {
             Card card = createCardWithName("River Cutthroat");
             card.addTrigger(Triggers.endStep(ActivePlayer.ANY), new ConditionalEffect(
-                    new OpponentLostLifeThisTurn(3), new MayEffect(new GainLifeEffect(1), "Draw?")));
+                    Conditions.anOpponent(Conditions.lifeLostThisTurnAtLeast(3)),
+                            new MayEffect(new GainLifeEffect(1), "Draw?")));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
             LifeHistoryFixtures.lostLife(gd, player2Id, 3);
 
@@ -2121,7 +2122,8 @@ class StepTriggerServiceTest {
         @DisplayName("Triggers.endStep(ActivePlayer.ANY) ConditionalEffect wrapping MayEffect skips when no opponent lost enough life")
         void endStepConditionalMaySkipsWhenThresholdNotMet() {
             Card card = createCardWithName("River Cutthroat");
-            card.addTrigger(Triggers.endStep(ActivePlayer.ANY), TriggerOptions.DEFAULT.withInterveningIf(new OpponentLostLifeThisTurn(3)),
+            card.addTrigger(Triggers.endStep(ActivePlayer.ANY), TriggerOptions.DEFAULT.withInterveningIf(
+                    Conditions.anOpponent(Conditions.lifeLostThisTurnAtLeast(3))),
                     new MayEffect(new GainLifeEffect(1), "Draw?"));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
             LifeHistoryFixtures.lostLife(gd, player2Id, 2);
@@ -2725,7 +2727,7 @@ class StepTriggerServiceTest {
         void skipsUnmetInterveningIf() {
             Card card = createCardWithName("Scheming Silvertongue");
             ConditionalEffect effect = new ConditionalEffect(
-                    new GainedLifeThisTurn(2), new BecomePreparedEffect());
+                    Conditions.lifeGainedThisTurnAtLeast(2), new BecomePreparedEffect());
             card.addTrigger(Triggers.postcombatMainPhase(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(effect.condition()), effect.wrapped());
             Permanent perm = new Permanent(card);
             gd.playerBattlefields.get(player1Id).add(perm);
@@ -2741,7 +2743,7 @@ class StepTriggerServiceTest {
         void firesMetInterveningIf() {
             Card card = createCardWithName("Scheming Silvertongue");
             ConditionalEffect effect = new ConditionalEffect(
-                    new GainedLifeThisTurn(2), new BecomePreparedEffect());
+                    Conditions.lifeGainedThisTurnAtLeast(2), new BecomePreparedEffect());
             card.addTrigger(Triggers.postcombatMainPhase(ActivePlayer.YOU), effect);
             Permanent perm = new Permanent(card);
             gd.playerBattlefields.get(player1Id).add(perm);

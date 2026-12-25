@@ -98,11 +98,6 @@ public final class LibraryHistory {
         return discardsBy(history, playerId).findAny().isPresent();
     }
 
-    /** Whether any player discarded a card. */
-    public static boolean anyDiscarded(TurnHistory history) {
-        return history.events(LibraryEvent.Discarded.class).findAny().isPresent();
-    }
-
     /**
      * How many nonland cards {@code playerId} discarded, as they were discarded; one put into a library unrevealed is
      * none (CR 701.9c).

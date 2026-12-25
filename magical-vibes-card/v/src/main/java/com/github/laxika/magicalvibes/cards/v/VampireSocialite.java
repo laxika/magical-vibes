@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -29,11 +29,11 @@ public class VampireSocialite extends Card {
         ));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new OpponentLostLifeThisTurn(1)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.anOpponent(Conditions.lostLifeThisTurn())),
                 PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, otherVampires));
 
         addStaticEffect(new ConditionalEffect(
-                new OpponentLostLifeThisTurn(1),
+                Conditions.anOpponent(Conditions.lostLifeThisTurn()),
                 new ControlledCreaturesEnterWithAdditionalCountersEffect(CardSubtype.VAMPIRE, 1)));
     }
 }

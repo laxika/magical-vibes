@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.AnotherPermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -17,7 +17,7 @@ public class ThoughtweftCharge extends Card {
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(3, 3));
         addSpellEffect(new ConditionalEffect(
-                new AnotherPermanentEnteredThisTurn(new CardTypePredicate(CardType.CREATURE)),
+                Conditions.anotherPermanentEnteredThisTurn(new CardTypePredicate(CardType.CREATURE)),
                 new DrawCardEffect()));
     }
 }

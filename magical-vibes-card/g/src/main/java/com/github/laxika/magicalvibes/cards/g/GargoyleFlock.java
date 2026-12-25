@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -22,7 +22,7 @@ public class GargoyleFlock extends Card {
     public GargoyleFlock() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new PermanentEnteredThisTurn(new CardTypePredicate(CardType.CREATURE), 1)),
+                        Conditions.permanentsEnteredThisTurnAtLeast(1, new CardTypePredicate(CardType.CREATURE))),
                 new CreateTokenEffect(
                         "Tyranid Gargoyle", 1, 1, CardColor.BLUE,
                         List.of(CardSubtype.TYRANID, CardSubtype.GARGOYLE),

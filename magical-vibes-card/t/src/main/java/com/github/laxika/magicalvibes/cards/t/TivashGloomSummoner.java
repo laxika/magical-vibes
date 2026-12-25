@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.LifeGainedThisTurn;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -29,7 +29,7 @@ public class TivashGloomSummoner extends Card {
                 "Demon", lifeGained, lifeGained, CardColor.BLACK,
                 List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), Set.of());
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new GainedLifeThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.gainedLifeThisTurn()),
                 UnlessPaysEffect.youMayPayLife(lifeGained, demon));
     }
 }

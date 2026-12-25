@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.condition.OpponentDrewAtLeastCardsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
@@ -18,7 +18,7 @@ public class RuneflareTrap extends Card {
     public RuneflareTrap() {
         addCastingOption(new AlternateHandCast(
                 List.of(new ManaCastingCost("{R}")),
-                new OpponentDrewAtLeastCardsThisTurn(3),
+                Conditions.anOpponent(Conditions.cardsDrawnThisTurnAtLeast(3)),
                 false
         ));
         addSpellEffect(DealDamageEffect.to(Subjects.targetPlayer(), new CardsInHand(CountScope.TARGET_PLAYER)));

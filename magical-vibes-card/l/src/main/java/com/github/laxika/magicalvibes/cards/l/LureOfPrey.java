@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.OpponentCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -17,7 +17,7 @@ import java.util.List;
 public class LureOfPrey extends Card {
 
     public LureOfPrey() {
-        setCastCondition(new OpponentCastSpellThisTurn(new CardTypePredicate(CardType.CREATURE)));
+        setCastCondition(Conditions.anOpponent(Conditions.castSpellThisTurn(new CardTypePredicate(CardType.CREATURE))));
         addSpellEffect(new MayEffect(new PutCardToBattlefieldEffect(
                 new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),

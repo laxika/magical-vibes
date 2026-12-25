@@ -11,8 +11,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlsPrimeNumberOfLands;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -32,7 +32,7 @@ public class ZimoneAllQuestioning extends Card {
         PermanentCount landsYouControl = new PermanentCount(
                 new PermanentIsLandPredicate(), CountScope.CONTROLLER);
         AllConditions triggerCondition = new AllConditions(List.of(
-                new PermanentEnteredThisTurn(new CardTypePredicate(CardType.LAND), 1),
+                Conditions.permanentsEnteredThisTurnAtLeast(1, new CardTypePredicate(CardType.LAND)),
                 new ControllerControlsPrimeNumberOfLands()));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),

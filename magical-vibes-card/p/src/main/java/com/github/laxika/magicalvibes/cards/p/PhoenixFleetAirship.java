@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerSacrificedPermanentThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -21,7 +21,7 @@ public class PhoenixFleetAirship extends Card {
 
     public PhoenixFleetAirship() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerSacrificedPermanentThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.sacrificedPermanentThisTurn()),
                 CreateTokenCopyOfTargetPermanentEffect.sourceCopy());
 
         addStaticEffect(new ConditionalEffect(

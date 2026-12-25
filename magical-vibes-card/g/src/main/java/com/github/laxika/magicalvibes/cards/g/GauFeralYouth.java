@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
-import com.github.laxika.magicalvibes.model.condition.CardsLeftGraveyardThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -21,7 +21,7 @@ public class GauFeralYouth extends Card {
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
 
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new CardsLeftGraveyardThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsLeftGraveyardThisTurnAtLeast(1)),
                 DealDamageEffect.to(Subjects.eachOpponent(), new SourcePower()));
     }
 }

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceIsSolved;
 import com.github.laxika.magicalvibes.model.effect.AllowCastMatchingCardsFromGraveyardThisTurnEffect;
@@ -28,7 +28,8 @@ public class CaseOfTheUneatenFeast extends Card {
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new AllOf(List.of(new GainedLifeThisTurn(5), new NotCondition(new SourceIsSolved())))),
+                        new AllOf(List.of(Conditions.lifeGainedThisTurnAtLeast(5),
+                                new NotCondition(new SourceIsSolved())))),
                 new SolveSourceEffect());
 
         addActivatedAbility(new ActivatedAbility(

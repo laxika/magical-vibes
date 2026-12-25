@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.AttackedWithCreaturesThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
@@ -27,7 +27,8 @@ public class CuriousObsession extends Card {
                         new MayEffect(new DrawCardEffect(1), "Draw a card?")),
                         Subjects.attachedCreature()));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new AttackedWithCreaturesThisTurn(1))),
+                TriggerOptions.DEFAULT.withInterveningIf(
+                        new NotCondition(Conditions.attackedWithCreaturesThisTurnAtLeast(1))),
                 new SacrificeSelfEffect());
     }
 }

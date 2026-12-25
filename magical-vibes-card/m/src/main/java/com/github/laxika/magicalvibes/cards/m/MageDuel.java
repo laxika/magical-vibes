@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastAnotherSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
@@ -29,7 +29,7 @@ public class MageDuel extends Card {
 
     public MageDuel() {
         addStaticEffect(new ConditionalEffect(
-                new ControllerCastAnotherSpellThisTurn(INSTANT_OR_SORCERY),
+                Conditions.castAnotherSpellThisTurn(INSTANT_OR_SORCERY),
                 new ReduceOwnCastCostEffect(new Fixed(2))));
 
         target(new ControlledPermanentPredicateTargetFilter(

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StaticAbility;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -32,7 +32,7 @@ public class ThePrydwenSteelFlagship extends Card {
                 List.of(CardSubtype.HUMAN, CardSubtype.KNIGHT), Set.of(), Set.of(),
                 List.of(
                         StaticAbility.of(new ConditionalEffect(
-                        new PermanentEnteredThisTurn(new CardTypePredicate(CardType.ARTIFACT), 1),
+                        Conditions.permanentsEnteredThisTurnAtLeast(1, new CardTypePredicate(CardType.ARTIFACT)),
                         BoostEffect.self(2, 2)))));
 
         addTrigger(Triggers.enters(Triggers.NONTOKEN_ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL), humanKnight);

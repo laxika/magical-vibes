@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.ControllerDrewAtLeastCardsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
@@ -25,7 +25,7 @@ public class LyraTolarianArchangel extends Card {
         // At the beginning of each end step, if you've drawn three or more cards this turn,
         // create a 3/3 blue Angel creature token with flying.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerDrewAtLeastCardsThisTurn(3)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsDrawnThisTurnAtLeast(3)),
                 new CreateTokenEffect(1, "Angel", 3, 3, CardColor.BLUE,
                         List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), Set.of()));
 

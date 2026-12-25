@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.LifeGainedThisTurn;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -53,7 +53,7 @@ public class BreOfClanStoutarm extends Card {
         ));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new GainedLifeThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.gainedLifeThisTurn()),
                 SequenceEffect.of(
                         ExileCardsFromTopUntilEffect.untilNonland(Subjects.you()),
                         CastCardEffect.of(THAT_CARD,

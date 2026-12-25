@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
-import com.github.laxika.magicalvibes.model.condition.AnotherPermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceActivationCostByManaCostEffect;
@@ -21,8 +21,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class FlyingDrone extends Card {
 
     public FlyingDrone() {
-        var anotherFlyingCreatureEntered = new AnotherPermanentEnteredThisTurn(
-                new CardAllOfPredicate(List.of(
+        var anotherFlyingCreatureEntered = Conditions.anotherPermanentEnteredThisTurn(new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
                         new CardKeywordPredicate(Keyword.FLYING))));
         addActivatedAbility(new ActivatedAbility(

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -22,7 +22,7 @@ public class EdgarMoonlitSovereign extends Card {
     public EdgarMoonlitSovereign() {
         // "At the beginning of your end step, if you didn't cast a spell this turn, put two +1/+1 counters on Edgar."
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(new ControllerCastSpellThisTurn(null))),
+                TriggerOptions.DEFAULT.withInterveningIf(new NotCondition(Conditions.castSpellThisTurn())),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 2));
 
         // "{4}{G}: Put a +1/+1 counter on each creature you control with a +1/+1 counter on it."

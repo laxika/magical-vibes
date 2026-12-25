@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastAnotherSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -38,7 +38,7 @@ public class SoulReap extends Card {
         ))
                 .addSpellEffect(new DestroyTargetPermanentEffect())
                 .addSpellEffect(new ConditionalEffect(
-                        new ControllerCastAnotherSpellThisTurn(new CardColorPredicate(CardColor.BLACK)),
+                        Conditions.castAnotherSpellThisTurn(new CardColorPredicate(CardColor.BLACK)),
                         new LoseLifeEffect(3, Subjects.controllerOf(Subjects.target()))));
     }
 }

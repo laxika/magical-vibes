@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerDiscardedCardThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -26,7 +26,7 @@ public class TheRavenMan extends Card {
 
     public TheRavenMan() {
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new AnyPlayerDiscardedCardThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.anyPlayer(Conditions.discardedCardThisTurn())),
                 birdToken());
 
         addActivatedAbility(new ActivatedAbility(

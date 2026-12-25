@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
@@ -40,7 +40,7 @@ public class RagostDeftGastronaut extends Card {
                 "{1}, {T}, Sacrifice a Food: Ragost deals 3 damage to each opponent."));
 
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new GainedLifeThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.gainedLifeThisTurn()),
                 new UntapPermanentsEffect(Subjects.source()));
     }
 

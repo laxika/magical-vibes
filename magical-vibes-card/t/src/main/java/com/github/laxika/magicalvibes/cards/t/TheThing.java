@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DoubleCountersOnTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
@@ -24,7 +24,7 @@ public class TheThing extends Card {
         // put four +1/+1 counters on The Thing.
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new ControllerCastSpellThisTurn(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)))),
+                        Conditions.castSpellThisTurn(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)))),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 4));
 
         // Whenever The Thing attacks, you may pay {R}{G}{W}{U}. When you do, double the number

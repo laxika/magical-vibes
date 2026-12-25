@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
-import com.github.laxika.magicalvibes.model.condition.ControllerLostLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
@@ -39,7 +39,7 @@ public class PapalymoTotolymo extends Card {
                 List.of(
                         new SacrificeSelfCost(),
                         new SacrificePermanentsEffect(
-                                new FixedIfCondition(new ControllerLostLifeThisTurn(1), 1, 0),
+                                new FixedIfCondition(Conditions.lostLifeThisTurn(), 1, 0),
                                 new PermanentAllOfPredicate(List.of(
                                         new PermanentIsCreaturePredicate(),
                                         new PermanentHasGreatestPowerAmongControllerCreaturesPredicate()

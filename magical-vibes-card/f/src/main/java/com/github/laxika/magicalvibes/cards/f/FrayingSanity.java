@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.amount.CardsPutIntoGraveyardByTargetPlayerThisTurn;
+import com.github.laxika.magicalvibes.model.amount.CardsPutIntoGraveyardThisTurn;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -20,6 +21,7 @@ public class FrayingSanity extends Card {
         // At the beginning of each end step, enchanted player mills X cards, where X is the number
         // of cards put into their graveyard from anywhere this turn.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                new MillEffect(new CardsPutIntoGraveyardByTargetPlayerThisTurn(), Subjects.targetPlayer()));
+                new MillEffect(new CardsPutIntoGraveyardThisTurn(null, CountScope.TARGET_PLAYER),
+                        Subjects.targetPlayer()));
     }
 }

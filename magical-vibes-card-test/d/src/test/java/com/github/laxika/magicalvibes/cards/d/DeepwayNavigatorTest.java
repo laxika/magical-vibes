@@ -139,4 +139,20 @@ class DeepwayNavigatorTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, nonattacker)).isEqualTo(1);
         assertThat(gqs.getEffectivePower(gd, opponent)).isEqualTo(1);
     }
+
+    @Test
+    @DisplayName("A Merfolk that attacked in two combats counts once")
+    void merfolkAttackingTwiceCountsOnce() {
+        Permanent navigator = addCreatureReady(player1, new DeepwayNavigator());
+        Permanent merfolk = addCreatureReady(player1, new MerfolkOfThePearlTrident());
+        declareAttackers(player1, List.of(0, 1));
+        resolveCombat();
+        navigator.untap();
+        merfolk.untap();
+
+        declareAttackers(player1, List.of(0, 1));
+
+        assertThat(gqs.getEffectivePower(gd, navigator)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, merfolk)).isEqualTo(1);
+    }
 }

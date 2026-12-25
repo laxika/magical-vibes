@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.CardsLeftGraveyardThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.MarkTargetCreatureExileInsteadOfDieThisTurnEffect;
@@ -16,7 +16,7 @@ public class WiltInTheHeat extends Card {
     public WiltInTheHeat() {
         // This spell costs {2} less to cast if one or more cards left your graveyard this turn.
         addStaticEffect(new ConditionalEffect(
-                new CardsLeftGraveyardThisTurn(), new ReduceOwnCastCostEffect(new Fixed(2))));
+                Conditions.cardsLeftGraveyardThisTurnAtLeast(1), new ReduceOwnCastCostEffect(new Fixed(2))));
 
         // Wilt in the Heat deals 5 damage to target creature. If that creature would die this
         // turn, exile it instead.

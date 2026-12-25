@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerLostLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenWithTriggeredAbilitiesOfExiledCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
@@ -28,7 +28,7 @@ public class TheBookOfVileDarkness extends Card {
 
     public TheBookOfVileDarkness() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerLostLifeThisTurn(2)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.lifeLostThisTurnAtLeast(2)),
                 CreateTokenEffect.blackZombie(1));
 
         PermanentAllOfPredicate eyeOfVecna = artifactNamed("Eye of Vecna");

@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.Condition;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
@@ -92,8 +92,8 @@ class ChooseCardEffectHandlerTest {
     class ConditionalQualities {
 
         private final CardPredicate instants = new CardTypePredicate(CardType.INSTANT);
-        private final Condition instantCast = new ControllerCastSpellThisTurn(instants);
-        private final Condition artifactCast = new ControllerCastSpellThisTurn(new CardTypePredicate(CardType.ARTIFACT));
+        private final Condition instantCast = Conditions.castSpellThisTurn(instants);
+        private final Condition artifactCast = Conditions.castSpellThisTurn(new CardTypePredicate(CardType.ARTIFACT));
         private final ChooseCardEffect choose = ChooseCardEffect.upToOneOfEach(Subjects.revealedThisWay(),
                 new ChooseCardEffect.Each(new CardTypePredicate(CardType.ARTIFACT), "an artifact card")
                         .when(artifactCast),

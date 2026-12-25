@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerDrewAtLeastCardsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -22,7 +22,7 @@ public class EvangelOfSynthesis extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(new DrawCardEffect(1), new DiscardEffect(1, Subjects.you())));
         addStaticEffect(new ConditionalEffect(
-                new ControllerDrewAtLeastCardsThisTurn(2),
+                Conditions.cardsDrawnThisTurnAtLeast(2),
                 new StaticBoostEffect(1, 0, Set.of(Keyword.MENACE), Subjects.source())));
     }
 }

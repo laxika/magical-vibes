@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
-import com.github.laxika.magicalvibes.model.condition.OpponentCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChangeTargetOfTargetSpellWithSingleTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryIsSingleTargetPredicate;
@@ -19,7 +19,7 @@ public class RicochetTrap extends Card {
     public RicochetTrap() {
         addCastingOption(new AlternateHandCast(
                 List.of(new ManaCastingCost("{R}")),
-                new OpponentCastSpellThisTurn(new CardColorPredicate(CardColor.BLUE)),
+                Conditions.anOpponent(Conditions.castSpellThisTurn(new CardColorPredicate(CardColor.BLUE))),
                 false));
         target(new StackEntryPredicateTargetFilter(
                 new StackEntryIsSingleTargetPredicate(),

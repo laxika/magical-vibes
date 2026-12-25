@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
-import com.github.laxika.magicalvibes.model.condition.OpponentDealtDamageThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
@@ -20,7 +20,7 @@ public class SkarrganSkybreaker extends Card {
 
     public SkarrganSkybreaker() {
         addStaticEffect(new ConditionalEffect(
-                new OpponentDealtDamageThisTurn(1),
+                Conditions.anOpponent(Conditions.wasDealtDamageThisTurn()),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(3))));
 
         addActivatedAbility(new ActivatedAbility(

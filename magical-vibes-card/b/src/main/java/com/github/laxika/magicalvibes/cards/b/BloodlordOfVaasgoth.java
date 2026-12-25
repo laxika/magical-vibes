@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.OpponentDealtDamageThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantBloodthirstToCastSpellEffect;
@@ -29,7 +29,7 @@ import java.util.List;
 public class BloodlordOfVaasgoth extends Card {
 
     public BloodlordOfVaasgoth() {
-        addStaticEffect(new ConditionalEffect(new OpponentDealtDamageThisTurn(1),
+        addStaticEffect(new ConditionalEffect(Conditions.anOpponent(Conditions.wasDealtDamageThisTurn()),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(3))));
         addTrigger(Triggers.youCastSpell()
                         .withFilter(new CardAllOfPredicate(List.of(

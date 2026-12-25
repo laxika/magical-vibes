@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -22,7 +22,7 @@ public class ThornfistStriker extends Card {
 
         // Infusion — Creatures you control get +1/+0 and have trample as long as you gained life this turn.
         addStaticEffect(new ConditionalEffect(
-                new GainedLifeThisTurn(),
+                Conditions.gainedLifeThisTurn(),
                 new StaticBoostEffect(1, 0, Set.of(Keyword.TRAMPLE), Subjects.creaturesYouControl())));
     }
 }

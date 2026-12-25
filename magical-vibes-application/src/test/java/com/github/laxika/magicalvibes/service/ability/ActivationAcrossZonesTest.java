@@ -41,7 +41,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
@@ -356,7 +356,8 @@ class ActivationAcrossZonesTest extends BaseCardTest {
         @DisplayName("A scavenge ability keeps its activation restrictions as its counters are fixed")
         void scavengeKeepsItsRestrictions() {
             harness.setGraveyard(player1, List.of(graveyardAbilityCard("Test Scavenger",
-                    Card.scavengeAbility("{1}").withActivationCondition(new OpponentLostLifeThisTurn(1),
+                    Card.scavengeAbility("{1}").withActivationCondition(
+                            Conditions.anOpponent(Conditions.lostLifeThisTurn()),
                             "Activate only if an opponent lost life this turn."))));
             harness.addMana(player1, ManaColor.COLORLESS, 1);
             Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -573,7 +574,8 @@ class ActivationAcrossZonesTest extends BaseCardTest {
         @DisplayName("An ability activated only if an opponent lost life this turn is refused before one has")
         void activationConditionRefusedUntilMet() {
             harness.setHand(player1, List.of(restrictedHandCard(ability -> ability.withActivationCondition(
-                    new OpponentLostLifeThisTurn(1), "Activate only if an opponent lost life this turn."))));
+                    Conditions.anOpponent(Conditions.lostLifeThisTurn()),
+                            "Activate only if an opponent lost life this turn."))));
 
             assertThatThrownBy(() -> harness.activateHandAbility(player1, 0, null))
                     .isInstanceOf(IllegalStateException.class)

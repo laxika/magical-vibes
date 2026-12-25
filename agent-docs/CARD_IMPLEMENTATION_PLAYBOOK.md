@@ -101,7 +101,7 @@ public class ExampleCard extends Card {
 
 - Conditional self cast-cost reduction ("this spell costs {N} less to cast if …"):
   - wrap the single `ReduceOwnCastCostEffect` in a `ConditionalEffect`: `addStaticEffect(new ConditionalEffect(new OpponentControlsMoreCreatures(M), new ReduceOwnCastCostEffect(new Fixed(N))))`
-  - reuse an existing `Condition` (Metalcraft, ControlsPermanent, OpponentControlsMoreCreatures, CardsLeftGraveyardThisTurn, …); "for each …" reductions instead pass a counting `DynamicAmount` directly to `ReduceOwnCastCostEffect`. **Never add a per-variant `ReduceOwnCastCostIf*`/`Per*` record** — see `COST_MODIFICATION_HANDLERS.md`.
+  - reuse an existing `Condition` (Metalcraft, ControlsPermanent, OpponentControlsMoreCreatures, Conditions.cardsLeftGraveyardThisTurnAtLeast(1), …); "for each …" reductions instead pass a counting `DynamicAmount` directly to `ReduceOwnCastCostEffect`. **Never add a per-variant `ReduceOwnCastCostIf*`/`Per*` record** — see `COST_MODIFICATION_HANDLERS.md`.
   - Example: `magical-vibes-card/a/src/main/java/com/github/laxika/magicalvibes/cards/a/AvatarOfMight.java`
 
 - Attacker blocked-only-by-flying-or-subtype:
@@ -306,7 +306,7 @@ Oracle wording and the steps it becomes:
 - "You may pay {X}. When you do, [ability reading X]" → `MayEffect(SequenceEffect.of(EachPlayerPaysAnyManaEffect.byYou(X_MANA),
   QueueReflexiveAbilityEffect.withEventValue(effect, manaPaid())))`.
 - "If you haven't cast a spell this turn, you may cast … If you do, you can't cast additional spells" →
-  `ConditionalEffect(NotCondition(ControllerCastSpellThisTurn(null)), CastCardEffect.of(…).ifCast(
+  `ConditionalEffect(NotCondition(Conditions.castSpellThisTurn()), CastCardEffect.of(…).ifCast(
   PlayerRestrictionEffect.thisTurn(you(), castingSpells())))`.
 - "Return that card to its owner's hand at the beginning of the next end step" → `aboutCardAtNext(endStep(ANY), triggeringCards() |
   sourceCard(), PutCardsIntoHandEffect(same subject))`.
@@ -649,14 +649,14 @@ Which engine layers support each condition. Check this before using a conditiona
 | `ConditionalEffect(Conditions.energyAtLeast(threshold), wrapped)` | - | yes | - | controller has at least N energy counters; an optional energy payment is `UnlessPaysEffect.youMayPay(new PayEnergyCost(N), effect)` |
 | `ConditionalEffect(Conditions.lifeAtMost(threshold), wrapped)` | - | yes | yes (upkeep) |
 | `ConditionalEffect(Conditions.eachPlayer(Conditions.lifeAtMost(threshold)), wrapped)` | - | yes | yes (upkeep) | "if each player has N or less life" (Cryptolith Fragment, 10) |
-| `ConditionalEffect(new GainedLifeThisTurn(), wrapped)` | yes | yes | yes (end step) |
+| `ConditionalEffect(Conditions.gainedLifeThisTurn(), wrapped)` | yes | yes | yes (end step) |
 | `ConditionalEffect(new PlusOnePlusOneCounterPutOnCreatureThisTurn(), wrapped)` | yes | yes | - | controller put a +1/+1 counter on a permanent while it was a creature this turn; the event remains true if that permanent later leaves, loses its counters, or stops being a creature |
-| `ConditionalEffect(new ControllerDealtDamageThisTurn(minimum), wrapped)` | - | yes | yes (end step) | "if you were dealt N or more damage this turn" (Boarded Window, 4) — sums `DamageHistory` damage to the controller, any source |
+| `ConditionalEffect(Conditions.damageDealtToYouThisTurnAtLeast(n), wrapped)` | - | yes | yes (end step) | "if you were dealt N or more damage this turn" (Boarded Window, 4) — sums `DamageHistory` damage to the controller, any source |
 | `ConditionalEffect(new Metalcraft(), wrapped)` | yes | yes | yes (graveyard upkeep) |
 | `ConditionalEffect(new Morbid(), wrapped)` | - | yes | yes (end step) |
-| `ConditionalEffect(new CreatureDiedUnderYourControlThisTurn(), wrapped)` | - | yes | yes (end step) |
-| `ConditionalEffect(new CreatureDiedUnderOpponentControlThisTurn(), wrapped)` | - | yes | yes (end step) |
-| `ConditionalEffect(new CardsLeftGraveyardThisTurn(), wrapped)` | - | yes | yes (end step) |
+| `ConditionalEffect(Conditions.creatureDiedUnderYourControlThisTurn(), wrapped)` | - | yes | yes (end step) |
+| `ConditionalEffect(Conditions.anOpponent(Conditions.creatureDiedUnderYourControlThisTurn()), wrapped)` | - | yes | yes (end step) |
+| `ConditionalEffect(Conditions.cardsLeftGraveyardThisTurnAtLeast(1), wrapped)` | - | yes | yes (end step) |
 | `ConditionalEffect(new DidntActivateLoyaltyAbilityThisTurn(), wrapped)` | - | yes | yes (controller end step) | controller activated no planeswalker loyalty ability this turn (The Chain Veil) — reads `ActivationHistory`, whose event is emitted as the ability is activated |
 | `ConditionalEffect(new Kicked(), wrapped)` | - | yes | - |
 | `ConditionalReplacementEffect(new ControlledMountAsCast(), base, upgraded)` | - | yes | - | cast-time snapshot for "if you controlled a Mount as you cast this spell"; the snapshot is retained even if the Mount leaves before resolution |
@@ -667,7 +667,7 @@ Which engine layers support each condition. Check this before using a conditiona
 | `ConditionalEffect(new SelfDealtDamageToCreatureThisTurn(), wrapped)` | - | yes | yes (end step) | source dealt actual damage to another creature this turn, including a creature that later left the battlefield; combat and noncombat damage are tracked separately from player damage |
 | `ConditionalEffect(new NotCondition(new SourceHasDealtDamage()), wrapped)` | yes | yes | - | source has not dealt damage since it became this game object; use for conditional static abilities such as Palladia-Mors's hexproof. `SourceHasDealtDamage.combat()` counts only combat damage (Ruric Thar). The damage source record is persistent for the permanent object and is not cleared at turn cleanup |
 | `ConditionalEffect(new SelfDealtDamageToOpponentThisTurn(), wrapped)` | - | yes | yes (end step) | source dealt damage to an opponent of its *current* controller this turn (Whirling Dervish) — reads player recipients in `damageRecipientsBySource`, including noncombat damage |
-| `ConditionalEffect(new SelfWasDealtDamageThisTurn(), wrapped)` | - | yes | yes (end step) | source was dealt damage this turn, combat or not (Wall of Resistance); pass a positive minimum to require N or more damage (Rushing-Tide Zubera) — sums `DamageHistory` records dealt to the source |
+| `ConditionalEffect(AmountComparison.atLeast(new DamageDealtToSourceThisTurn(), 1), wrapped)` | - | yes | yes (end step) | source was dealt damage this turn, combat or not (Wall of Resistance); pass a positive minimum to require N or more damage (Rushing-Tide Zubera) — sums `DamageHistory` records dealt to the source |
 | `ConditionalEffect(new Equipped(), wrapped)` | yes | yes | - |
 | `ConditionalEffect(new Enchanted(), wrapped)` | yes | yes | - |
 | `ConditionalEffect(new EnchantedByAtLeastAuras(minimum), wrapped)` | - | yes | yes (end step) | counts Auras attached to the source permanent |
@@ -681,7 +681,7 @@ Which engine layers support each condition. Check this before using a conditiona
 | `ConditionalEffect(new TwoOrMoreSpellsCastLastTurn(), wrapped)` | - | yes | yes (each upkeep) |
 | `ConditionalEffect(new ActivationCount(threshold, abilityIndex), wrapped)` | - | yes | - |
 | `ConditionalEffect(new DidntAttack(), wrapped)` | - | yes | yes (end step) |
-| `ConditionalEffect(new NoCreaturesAttackedThisTurn(), wrapped)` | - | yes | yes (end step) | global turn condition; any player's attack makes it false |
+| `ConditionalEffect(Conditions.noCreaturesAttackedThisTurn(), wrapped)` | - | yes | yes (end step) | global turn condition; any player's attack makes it false |
 | `ConditionalEffect(new CameUnderControlThisTurn(), wrapped)` | yes | yes | - | source is still summoning sick (came under your control this turn); usually wrapped in `NotCondition` |
 | `ConditionalEffect(new SourceEnteredBattlefieldThisTurn(), wrapped)` | yes | yes | - | source entered the battlefield this turn (asks `EntryHistory`, survives control changes unlike `CameUnderControlThisTurn`); Fungus Elemental gate |
 | `ConditionalEffect(new PermanentLeftBattlefieldUnderYourControlThisTurn(), wrapped)` | yes | yes | - | a permanent you controlled left the battlefield this turn; bounce, exile, graveyard, and library moves count while phasing and control changes do not |
@@ -709,7 +709,7 @@ Which engine layers support each condition. Check this before using a conditiona
 | `ConditionalEffect(new SourceAttackedThisTurn(), wrapped)` | yes | - | - | "as long as this permanent attacked this turn" — reads the source's turn attack record, so the condition remains true after combat. The Lunar Whale |
 | `new ExertAsItAttacksEffect(new NotCondition(new SourceExertedThisTurn()))` | yes | - | - | "if this creature hasn't been exerted this turn, you may exert it as it attacks" — reads `KeywordActionHistory.exerted` (every exert path emits the exert event); the condition is judged as the creature attacks, and the exert choice is made then, off the stack. Combat Celebrant |
 | `ConditionalEffect(Conditions.defendingPlayer(Conditions.poisonCountersAtLeast(1)), wrapped)` | - | yes | - |
-| `ConditionalEffect(new PermanentEnteredThisTurn(predicate, minCount), wrapped)` | - | yes | - | Defaults to permanents entering under the controller's control; pass `CountScope.ANY_PLAYER` for an unqualified "a permanent entered" condition, `CountScope.TARGET_PLAYER` for "that player" of a trigger event (as an intervening "if": Tunnel Ignus) |
+| `ConditionalEffect(Conditions.permanentsEnteredThisTurnAtLeast(n, filter), wrapped)` | - | yes | - | Permanents that entered under the controller's control; `Conditions.targetPlayer(...)` around it for "that player" of a trigger event (Tunnel Ignus), `AmountComparison.atLeast(new PermanentsEnteredBattlefieldThisTurn(filter, CountScope.ANY_PLAYER), n)` for an unqualified "a permanent entered" |
 | `ConditionalEffect(new ControllerTurn(), wrapped)` | yes | - | - |
 | `ConditionalEffect(new ControllerMainPhase(), wrapped)` | - | yes | - | source/controller is the active player during precombat or postcombat main |
 | `ConditionalEffect(new NotControllerTurn(), wrapped)` | yes | - | - |

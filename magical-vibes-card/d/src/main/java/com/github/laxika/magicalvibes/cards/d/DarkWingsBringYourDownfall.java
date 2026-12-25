@@ -7,7 +7,8 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.condition.CreatureDeathsThisTurnAtLeast;
+import com.github.laxika.magicalvibes.model.amount.CreatureDeathsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -27,7 +28,8 @@ public class DarkWingsBringYourDownfall extends Card {
                         List.of(CardSubtype.DEMON), Set.of(Keyword.FLYING), true, false));
 
         addTrigger(new TriggerCondition(Triggers.endStep(ActivePlayer.ANY), AbilityZones.COMMAND),
-                TriggerOptions.DEFAULT.withInterveningIf(new CreatureDeathsThisTurnAtLeast(2, CountScope.CONTROLLER)),
+                TriggerOptions.DEFAULT.withInterveningIf(
+                        AmountComparison.atLeast(new CreatureDeathsThisTurn(CountScope.CONTROLLER), 2)),
                 new SacrificeSelfEffect());
     }
 }

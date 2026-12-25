@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastThreeOrMoreSpellsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformedEffect;
@@ -46,7 +46,7 @@ public class Urabrask extends Card {
                 "{R}: Exile Urabrask, then return it to the battlefield transformed under its owner's control. Activate only as a sorcery and only if you've cast three or more instant and/or sorcery spells this turn.",
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
-                new ControllerCastThreeOrMoreSpellsThisTurn(instantOrSorcery),
+                Conditions.spellsCastThisTurnAtLeast(3, instantOrSorcery),
                 "Activate only if you've cast three or more instant and/or sorcery spells this turn"));
     }
 

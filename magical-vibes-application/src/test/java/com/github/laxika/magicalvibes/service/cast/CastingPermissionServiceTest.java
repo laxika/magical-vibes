@@ -33,6 +33,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromTopOfLibraryEffect;
@@ -51,7 +53,6 @@ import com.github.laxika.magicalvibes.model.effect.SpellLimitScope;
 import com.github.laxika.magicalvibes.model.effect.SpellsWithChosenNameCantBeCastEffect;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceHasChosenMode;
 import com.github.laxika.magicalvibes.model.condition.SourceAttackedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.Morbid;
@@ -1653,7 +1654,7 @@ class CastingPermissionServiceTest {
         @Test
         @DisplayName("Rejects a graveyard cast when its condition is not met")
         void rejectsWhenConditionIsNotMet() {
-            GainedLifeThisTurn condition = new GainedLifeThisTurn();
+            Condition condition = Conditions.gainedLifeThisTurn();
             when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(false);
 
             assertThat(svc.isGraveyardCastAvailable(gd, player1Id, new GraveyardCast(condition))).isFalse();
@@ -1662,7 +1663,7 @@ class CastingPermissionServiceTest {
         @Test
         @DisplayName("Allows a graveyard cast when its condition is met")
         void allowsWhenConditionIsMet() {
-            GainedLifeThisTurn condition = new GainedLifeThisTurn();
+            Condition condition = Conditions.gainedLifeThisTurn();
             when(conditionEvaluationService.isMet(eq(gd), eq(condition), any())).thenReturn(true);
 
             assertThat(svc.isGraveyardCastAvailable(gd, player1Id, new GraveyardCast(condition))).isTrue();

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCreatureFromGraveyardToBattlefieldOrHandByManaValueEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -21,8 +21,8 @@ public class AerithLastAncient extends Card {
         // mana-value bound; the two bounds make the threshold branch independent of the target's
         // mana value while preserving one graveyard target.
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new GainedLifeThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.gainedLifeThisTurn()),
                 new ReturnTargetCreatureFromGraveyardToBattlefieldOrHandByManaValueEffect(
-                        new FixedIfCondition(new GainedLifeThisTurn(7), Integer.MAX_VALUE, -1)));
+                        new FixedIfCondition(Conditions.lifeGainedThisTurnAtLeast(7), Integer.MAX_VALUE, -1)));
     }
 }

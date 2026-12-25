@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.CardsExiledThisTurn;
+import com.github.laxika.magicalvibes.model.condition.CardPutIntoExileThisTurn;
 import com.github.laxika.magicalvibes.model.effect.FlickerEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -34,7 +34,7 @@ public class EnnisDebateModerator extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         FlickerEffect.exileTargetReturnAtEndStep());
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new CardsExiledThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(new CardPutIntoExileThisTurn()),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
     }
 }

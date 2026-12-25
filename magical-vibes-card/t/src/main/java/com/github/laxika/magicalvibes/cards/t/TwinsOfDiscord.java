@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.OpponentDealtDamageThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseManaValueParityAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -31,7 +31,7 @@ public class TwinsOfDiscord extends Card {
                                 new PermanentHasChosenParityPredicate(
                                         PermanentHasChosenParityPredicate.Quality.MANA_VALUE))))));
 
-        addStaticEffect(new ConditionalEffect(new OpponentDealtDamageThisTurn(1),
+        addStaticEffect(new ConditionalEffect(Conditions.anOpponent(Conditions.wasDealtDamageThisTurn()),
                         new ControlledPermanentsEnterWithAdditionalCountersEffect(
                                 new PermanentAllOfPredicate(List.of(
                                         new PermanentIsCreaturePredicate(),

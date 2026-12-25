@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.OpponentCastThreeOrMoreSpellsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetSpellEffect;
 
 import java.util.List;
@@ -17,7 +17,8 @@ import java.util.List;
 public class MindbreakTrap extends Card {
 
     public MindbreakTrap() {
-        addCastingOption(new AlternateHandCast(List.of(), new OpponentCastThreeOrMoreSpellsThisTurn(), false));
+        addCastingOption(new AlternateHandCast(List.of(),
+                Conditions.anOpponent(Conditions.spellsCastThisTurnAtLeast(3)), false));
         target(null, 0, Integer.MAX_VALUE).addSpellEffect(new ExileTargetSpellEffect());
     }
 }

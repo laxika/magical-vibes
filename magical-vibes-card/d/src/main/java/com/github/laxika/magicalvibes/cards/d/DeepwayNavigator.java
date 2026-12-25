@@ -3,11 +3,12 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.AttackedWithCreaturesOfSubtypeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
@@ -28,7 +29,7 @@ public class DeepwayNavigator extends Card {
                         new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate()))))));
 
         addStaticEffect(new ConditionalEffect(
-                new AttackedWithCreaturesOfSubtypeThisTurn(3, CardSubtype.MERFOLK),
+                Conditions.attackedWithCreaturesThisTurnAtLeast(3, new CardSubtypePredicate(CardSubtype.MERFOLK)),
                 new StaticBoostEffect(1, 0, Subjects.creaturesYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.MERFOLK))));
     }

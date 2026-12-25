@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.amount.CardsDrawnThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Sum;
-import com.github.laxika.magicalvibes.model.condition.ControllerDrewAtLeastCardsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.NoMaximumHandSizeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -38,7 +38,7 @@ public class ProftsEideticMemory extends Card {
                 "Target must be a creature you control"
         );
         target(targetCreatureYouControl).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerDrewAtLeastCardsThisTurn(2)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsDrawnThisTurnAtLeast(2)),
                 new PutCountersEffect(
                                 CounterType.PLUS_ONE_PLUS_ONE,
                                 new Sum(new CardsDrawnThisTurn(CountScope.CONTROLLER), new Fixed(-1))

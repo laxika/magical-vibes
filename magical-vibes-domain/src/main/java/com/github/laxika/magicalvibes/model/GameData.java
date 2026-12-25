@@ -7930,13 +7930,6 @@ public class GameData {
     }
 
     /**
-     * Returns whether the given player has gained life this turn (for Infusion-style conditions).
-     */
-    public boolean hasGainedLifeThisTurn(UUID playerId) {
-        return getLifeGainedThisTurn(playerId) > 0;
-    }
-
-    /**
      * Adds a card to the given player's hand.
      */
     public void addCardToHand(UUID playerId, Card card) {
@@ -10215,5 +10208,4 @@ public class GameData {
         all.addAll(added);
         return List.copyOf(all);
     }
-
 }

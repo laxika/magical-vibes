@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.w.WildIdea;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BecomePreparedEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -31,7 +31,7 @@ public class SanarUnfinishedGeniusWildIdea extends Card {
                 List.of(CreateTokenEffect.ofTreasureToken(1)),
                 "{T}: Create a Treasure token. Activate only if you've cast an instant or sorcery spell this turn."
         ).withActivationCondition(
-                new ControllerCastSpellThisTurn(instantOrSorcery),
+                Conditions.castSpellThisTurn(instantOrSorcery),
                 "Activate only if you've cast an instant or sorcery spell this turn"
         ));
     }

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.cards.w.WillScholarOfFrost;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControllerDrewAtLeastCardsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
@@ -41,7 +41,7 @@ public class RowanScholarOfSparks extends Card {
         addActivatedAbility(new ActivatedAbility(
                 1,
                 List.of(new ConditionalReplacementEffect(
-                        new ControllerDrewAtLeastCardsThisTurn(3),
+                        Conditions.cardsDrawnThisTurnAtLeast(3),
                         DealDamageEffect.to(Subjects.eachOpponent(), 1),
                         DealDamageEffect.to(Subjects.eachOpponent(), 3))),
                 "+1: Rowan deals 1 damage to each opponent. If you've drawn three or more cards this turn, she deals 3 damage to each opponent instead."));

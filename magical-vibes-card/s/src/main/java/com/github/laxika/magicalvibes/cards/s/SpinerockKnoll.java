@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.OpponentDealtDamageThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.ImprintFromTopCardsEffect;
@@ -34,7 +34,7 @@ public class SpinerockKnoll extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{R}",
-                List.of(new ConditionalEffect(new OpponentDealtDamageThisTurn(7),
+                List.of(new ConditionalEffect(Conditions.anOpponent(Conditions.damageDealtToYouThisTurnAtLeast(7)),
                         new PlayImprintedCardWithoutPayingManaCostEffect())),
                 "{R}, {T}: You may play the exiled card without paying its mana cost if an opponent was dealt 7 or more damage this turn."
         ));

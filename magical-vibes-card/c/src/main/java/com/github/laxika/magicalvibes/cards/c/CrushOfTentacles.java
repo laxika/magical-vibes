@@ -7,11 +7,10 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastAnotherSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 
@@ -25,7 +24,7 @@ public class CrushOfTentacles extends Card {
     public CrushOfTentacles() {
         addCastingOption(new AlternateHandCast(
                 List.of(new ManaCastingCost("{3}{U}{U}")),
-                new ControllerCastAnotherSpellThisTurn(new CardTruePredicate()),
+                Conditions.castAnotherSpellThisTurn(),
                 false));
         addSpellEffect(ReturnToHandEffect.allPermanentsMatching(
                 new PermanentNotPredicate(new PermanentIsLandPredicate())));

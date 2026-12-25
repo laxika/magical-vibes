@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -16,7 +16,7 @@ public class WitheringCurse extends Card {
         // All creatures get -2/-2 until end of turn. Infusion — if you gained life this turn,
         // destroy all creatures instead.
         addSpellEffect(new ConditionalReplacementEffect(
-                new GainedLifeThisTurn(),
+                Conditions.gainedLifeThisTurn(),
                 BoostEffect.allCreatures(-2, -2),
                 DestroyTargetPermanentEffect.all(new PermanentIsCreaturePredicate())));
     }

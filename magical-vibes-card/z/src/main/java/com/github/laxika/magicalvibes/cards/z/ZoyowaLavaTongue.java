@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.z;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.DescendedThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
@@ -20,7 +20,7 @@ public class ZoyowaLavaTongue extends Card {
 
     public ZoyowaLavaTongue() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new DescendedThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.descendedThisTurn()),
                 UnlessPaysEffect.eachUnless(Subjects.eachOpponent(),
                         AnyOfCost.of(new DiscardCardTypeCost(null, null),
                                 new SacrificePermanentCost(new PermanentTruePredicate(), "permanent", false)),

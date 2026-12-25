@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerPlayedAtLeastLandsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PlaysAdditionalLandEachTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -26,7 +26,7 @@ public class Fastbond extends Card {
         // deals 1 damage to you. The outer wrapper checks the intervening-if when the land-play
         // trigger is collected, after this land has been counted.
         addTrigger(Triggers.youPlayLand(),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerPlayedAtLeastLandsThisTurn(2)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.landsPlayedThisTurnAtLeast(2)),
                 DealDamageEffect.to(Subjects.you(), 1));
     }
 }

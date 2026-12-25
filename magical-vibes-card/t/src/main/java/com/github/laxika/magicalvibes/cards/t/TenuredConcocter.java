@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -22,7 +22,7 @@ public class TenuredConcocter extends Card {
 
         // Infusion — This creature gets +2/+0 as long as you gained life this turn.
         addStaticEffect(new ConditionalEffect(
-                new GainedLifeThisTurn(),
+                Conditions.gainedLifeThisTurn(),
                 new StaticBoostEffect(2, 0, Subjects.source())));
     }
 }

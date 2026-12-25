@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.condition.AttackedWithCreaturesThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -20,6 +20,6 @@ public class PickUpThePace extends Card {
                 SequenceEffect.of(
                         ExileTopCardOfOwnLibraryEffect.linkedToSource(Subjects.you()),
                         AllowPlayCardsFromExileEffect.whileYouControlSource(Subjects.cardsThisWay(StepKind.EXILE))
-                                .playableOnlyIf(new AttackedWithCreaturesThisTurn(1))));
+                                .playableOnlyIf(Conditions.attackedWithCreaturesThisTurnAtLeast(1))));
     }
 }

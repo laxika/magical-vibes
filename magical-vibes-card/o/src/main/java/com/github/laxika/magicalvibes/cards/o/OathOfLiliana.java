@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -23,7 +23,7 @@ public class OathOfLiliana extends Card {
                 1, new PermanentIsCreaturePredicate(), Subjects.eachOpponent()));
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new PermanentEnteredThisTurn(new CardTypePredicate(CardType.PLANESWALKER), 1)),
+                        Conditions.permanentsEnteredThisTurnAtLeast(1, new CardTypePredicate(CardType.PLANESWALKER))),
                 CreateTokenEffect.blackZombie(1));
     }
 }

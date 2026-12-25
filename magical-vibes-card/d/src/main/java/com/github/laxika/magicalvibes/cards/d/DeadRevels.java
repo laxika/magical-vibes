@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
-import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -17,7 +17,7 @@ public class DeadRevels extends Card {
     public DeadRevels() {
         addCastingOption(new AlternateHandCast(
                 List.of(new ManaCastingCost("{1}{B}")),
-                new OpponentLostLifeThisTurn(1),
+                Conditions.anOpponent(Conditions.lostLifeThisTurn()),
                 false));
         addSpellEffect(new ReturnTargetCardsFromGraveyardToHandEffect(
                 new CardTypePredicate(CardType.CREATURE), 2));

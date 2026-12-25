@@ -128,7 +128,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPre
 import com.github.laxika.magicalvibes.model.filter.StackEntryAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -173,7 +172,6 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
@@ -418,34 +416,6 @@ class GameQueryServiceTest {
         private void resetBeginPassCount() {
             beginPassCount = 0;
         }
-    }
-
-    @Test
-    @DisplayName("recognizes four matching spells cast this turn")
-    void recognizesFourMatchingSpellsCastThisTurn() {
-        Card first = new Card();
-        first.setName("First Instant");
-        first.setType(CardType.INSTANT);
-        Card second = new Card();
-        second.setName("Second Instant");
-        second.setType(CardType.INSTANT);
-        Card third = new Card();
-        third.setName("Third Instant");
-        third.setType(CardType.INSTANT);
-        Card fourth = new Card();
-        fourth.setName("Fourth Instant");
-        fourth.setType(CardType.INSTANT);
-
-        castEarlierThisTurn(gd, player1Id, first);
-        castEarlierThisTurn(gd, player1Id, second);
-        castEarlierThisTurn(gd, player1Id, third);
-        assertThat(gqs.hasControllerCastFourOrMoreSpellsThisTurn(gd, player1Id, new CardTruePredicate()))
-                .isFalse();
-
-        castEarlierThisTurn(gd, player1Id, fourth);
-
-        assertThat(gqs.hasControllerCastFourOrMoreSpellsThisTurn(gd, player1Id, new CardTruePredicate()))
-                .isTrue();
     }
 
     // ===== Helper methods =====

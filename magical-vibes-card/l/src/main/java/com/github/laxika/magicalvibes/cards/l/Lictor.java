@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.OpponentPermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -24,7 +24,8 @@ public class Lictor extends Card {
         // creature entered the battlefield under an opponent's control this turn.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new OpponentPermanentEnteredThisTurn(new CardTypePredicate(CardType.CREATURE), 1)),
+                        Conditions.anOpponent(Conditions.permanentsEnteredThisTurnAtLeast(1,
+                                new CardTypePredicate(CardType.CREATURE)))),
                 new CreateTokenEffect(
                         "Tyranid Warrior", 3, 3, CardColor.GREEN,
                         List.of(CardSubtype.TYRANID, CardSubtype.WARRIOR),

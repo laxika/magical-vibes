@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
@@ -28,7 +28,7 @@ public class HurkylMasterWizard extends Card {
 
     public HurkylMasterWizard() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerCastSpellThisTurn(NONCREATURE)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.castSpellThisTurn(NONCREATURE)),
                 RevealTopCardOfLibraryEffect.topCards(Subjects.you(), new Fixed(5)),
                 ChooseCardEffect.upToOneOfEach(Subjects.revealedThisWay(),
                                 ifCast(CardType.ARTIFACT, "an artifact card"),
@@ -47,6 +47,6 @@ public class HurkylMasterWizard extends Card {
     private static ChooseCardEffect.Each ifCast(CardType type, String label) {
         CardTypePredicate ofType = new CardTypePredicate(type);
         return new ChooseCardEffect.Each(ofType, label)
-                .when(new ControllerCastSpellThisTurn(new CardAllOfPredicate(List.of(NONCREATURE, ofType))));
+                .when(Conditions.castSpellThisTurn(new CardAllOfPredicate(List.of(NONCREATURE, ofType))));
     }
 }

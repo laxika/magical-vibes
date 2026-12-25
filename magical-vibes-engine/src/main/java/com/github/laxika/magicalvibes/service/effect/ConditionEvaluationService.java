@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
-import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.model.rules.StackHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -63,13 +62,11 @@ import com.github.laxika.magicalvibes.model.condition.AllConditions;
 import com.github.laxika.magicalvibes.model.condition.AllMatchingCreaturesAttack;
 import com.github.laxika.magicalvibes.model.condition.AllNonartifactCreaturesShareColor;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentDiscardedCardThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AnOpponentHasMoreCardsInHandThanController;
 import com.github.laxika.magicalvibes.model.condition.AnOpponentHasMoreLifeThanController;
 import com.github.laxika.magicalvibes.model.condition.AnotherCreatureDiedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AnotherCreatureOnBattlefield;
 import com.github.laxika.magicalvibes.model.condition.AnotherPermanentEnteredLastTurn;
-import com.github.laxika.magicalvibes.model.condition.AnotherPermanentEnteredThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsNoPermanent;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanent;
@@ -77,8 +74,6 @@ import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanent
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCountAtMost;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerDealtCombatDamageAtLeastThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerDealtCombatDamageBySubtypeThisTurn;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerDiscardedCardThisTurn;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AtLeastPlayersLostGame;
 import com.github.laxika.magicalvibes.model.condition.ArtifactOrCreaturePutIntoGraveyardFromBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AttachedPermanentControllerControlsNoOther;
@@ -87,9 +82,6 @@ import com.github.laxika.magicalvibes.model.condition.AttackedTargetIsMonarch;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentAttackedTargetMatches;
 import com.github.laxika.magicalvibes.model.condition.AttacksAlone;
 import com.github.laxika.magicalvibes.model.condition.AttackedTargetMatches;
-import com.github.laxika.magicalvibes.model.condition.AttackedWithCreaturesOfSubtypeThisTurn;
-import com.github.laxika.magicalvibes.model.condition.AttackedWithCreaturesThisTurn;
-import com.github.laxika.magicalvibes.model.condition.AttackedWithTokenThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AttackedWithCommanderThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AttackingCreaturesTotalPowerAtLeast;
 import com.github.laxika.magicalvibes.model.condition.AttackingCreaturesGreaterThanSourceCounters;
@@ -107,7 +99,6 @@ import com.github.laxika.magicalvibes.model.condition.CameUnderControlSinceLastU
 import com.github.laxika.magicalvibes.model.condition.CameUnderControlThisTurn;
 import com.github.laxika.magicalvibes.model.condition.CanBeholdSubtype;
 import com.github.laxika.magicalvibes.model.condition.CardDiscardedThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerDiscardedCardThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceEnteredBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.condition.CardPutIntoExileThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasMoreCardsInLibraryThanTargetPlayer;
@@ -116,9 +107,6 @@ import com.github.laxika.magicalvibes.model.condition.CardDirectlyAboveSelfInGra
 import com.github.laxika.magicalvibes.model.condition.CardTypesAmongCardsInGraveyardAtLeast;
 import com.github.laxika.magicalvibes.model.condition.CardTypesAmongControlledPermanentsAndGraveyardAtLeast;
 import com.github.laxika.magicalvibes.model.condition.CardsAboveSelfInGraveyard;
-import com.github.laxika.magicalvibes.model.condition.CardsExiledThisTurn;
-import com.github.laxika.magicalvibes.model.condition.CardsLeftGraveyardAtLeastThisTurn;
-import com.github.laxika.magicalvibes.model.condition.CardsLeftGraveyardThisTurn;
 import com.github.laxika.magicalvibes.model.condition.CastDuringMainPhase;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.CastForForetellCost;
@@ -134,19 +122,15 @@ import com.github.laxika.magicalvibes.model.condition.CollectEvidenceCostPaid;
 import com.github.laxika.magicalvibes.model.condition.ColorMostCommonAmongAllPermanents;
 import com.github.laxika.magicalvibes.model.condition.ColorSpentToCast;
 import com.github.laxika.magicalvibes.model.condition.Condition;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastAnotherSpellThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellFromGraveyardOrActivatedGraveyardAbilityThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerAndEnchantedPlayerAttackEachOther;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastFourOrMoreSpellsThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerCycledCardNamedAtLeastThisGame;
 import com.github.laxika.magicalvibes.model.condition.ControllerCycledAtLeastCardsThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasNotCastSpellThisGame;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasInitiative;
 import com.github.laxika.magicalvibes.model.condition.ControllerIsMonarch;
 import com.github.laxika.magicalvibes.model.condition.ControllerIsStartingPlayer;
 import com.github.laxika.magicalvibes.model.condition.ControllerIsNotStartingPlayer;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastTwoOrMoreSpellsThisTurn;
 import com.github.laxika.magicalvibes.model.condition.CommittedCrimeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
 import com.github.laxika.magicalvibes.model.condition.ControlledDragonAsCast;
@@ -154,9 +138,7 @@ import com.github.laxika.magicalvibes.model.condition.ControlledMountAsCast;
 import com.github.laxika.magicalvibes.model.condition.ControlledFaerieAsCast;
 import com.github.laxika.magicalvibes.model.condition.ControlledModifiedCreatureAsCast;
 import com.github.laxika.magicalvibes.model.condition.NoManaSpentToCast;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastThreeOrMoreSpellsThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerCreatureSpellCounteredByOpponentThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerCreatedTokenThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlledPermanentExploredThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerDidntPlayCardFromExileThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlsCommander;
@@ -166,7 +148,6 @@ import com.github.laxika.magicalvibes.model.condition.ControllerControlsMoreLand
 import com.github.laxika.magicalvibes.model.condition.ControllerControlsMorePermanentsThanEachOtherPlayer;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasAtLeastOpponents;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlsPrimeNumberOfLands;
-import com.github.laxika.magicalvibes.model.condition.ControllerDealtDamageThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlledSourcesDealtDamageThisTurn;
 import com.github.laxika.magicalvibes.model.condition.RedSourcesControlledDealtNoncombatDamageThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerWasNotDealtCombatDamageSinceLastTurn;
@@ -175,11 +156,7 @@ import com.github.laxika.magicalvibes.model.condition.ControllerWasNotStartingPl
 import com.github.laxika.magicalvibes.model.condition.ControllerHadNoCardsInHandAtTurnStart;
 import com.github.laxika.magicalvibes.model.condition.ControllerWasMonarchAtTurnStart;
 import com.github.laxika.magicalvibes.model.condition.ControllerDealtDamageByAtLeastCreaturesThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerDrewAtLeastCardsThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerDrewAtLeastCardsLastTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerSacrificedPermanentSubtypeAtLeastThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerSacrificedArtifactThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerDidntLoseLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasMoreCardsInHandThanEachOpponent;
 import com.github.laxika.magicalvibes.model.condition.ControllerMaximumHandSizeOtherThanSeven;
 import com.github.laxika.magicalvibes.model.condition.ControllerOwnsCardInExile;
@@ -193,7 +170,6 @@ import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsActivePlayer
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsController;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIs;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsChosenPlayer;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerTurn;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerMatches;
 import com.github.laxika.magicalvibes.model.condition.PermanentMatches;
@@ -202,7 +178,6 @@ import com.github.laxika.magicalvibes.model.condition.TargetPlayerCouldCastSorce
 import com.github.laxika.magicalvibes.model.condition.StackIsEmpty;
 import com.github.laxika.magicalvibes.model.condition.SourceHasAtLeastAttachedEquipment;
 import com.github.laxika.magicalvibes.model.condition.NoCardsExiledWithSource;
-import com.github.laxika.magicalvibes.model.condition.NoCreaturesAttackedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerOrControllerHasMoreLifeThanController;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasMoreLifeThanAnOpponent;
 import com.github.laxika.magicalvibes.model.condition.ControllerMainPhase;
@@ -211,14 +186,9 @@ import com.github.laxika.magicalvibes.model.condition.ControllerEndStep;
 import com.github.laxika.magicalvibes.model.condition.OpponentEndStep;
 import com.github.laxika.magicalvibes.model.condition.ControllerScriedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerSurveiledThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceIsSolved;
 import com.github.laxika.magicalvibes.model.condition.ControllerLostLifeLastTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerPlayedOrCastFromOutsideHandThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerPlayedAtLeastLandsThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerSacrificedPermanentThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerSacrificedNontokenPermanentThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerSacrificedPermanentsAtLeastThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.ColorsAmongControlledPermanentsAtLeast;
 import com.github.laxika.magicalvibes.model.condition.ControlledCreatureCounterCountAtLeast;
@@ -256,32 +226,18 @@ import com.github.laxika.magicalvibes.model.condition.Coven;
 import com.github.laxika.magicalvibes.model.condition.CreatureAttackingController;
 import com.github.laxika.magicalvibes.model.condition.CreatureAttackingAndCreatureBlocking;
 import com.github.laxika.magicalvibes.model.condition.SourceAttacksActivatingPlayer;
-import com.github.laxika.magicalvibes.model.condition.CreatureCardPutIntoYourGraveyardThisTurn;
-import com.github.laxika.magicalvibes.model.condition.CreatureCardLeftGraveyardThisTurn;
-import com.github.laxika.magicalvibes.model.condition.CreatureCardsPutIntoGraveyardThisTurnAtLeast;
-import com.github.laxika.magicalvibes.model.condition.CreatureDeathsThisTurnAtLeast;
-import com.github.laxika.magicalvibes.model.condition.CreatureDiedUnderOpponentControlThisTurn;
-import com.github.laxika.magicalvibes.model.condition.CreatureDiedUnderYourControlThisTurn;
-import com.github.laxika.magicalvibes.model.condition.CreatureOfSubtypeDiedUnderYourControlThisTurn;
-import com.github.laxika.magicalvibes.model.condition.CreatureSubtypeDiedUnderYourControlThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ModifiedCreatureDiedUnderYourControlThisTurn;
-import com.github.laxika.magicalvibes.model.condition.CreatureLeftBattlefieldUnderYourControlThisTurn;
-import com.github.laxika.magicalvibes.model.condition.CreatureWithDifferentNameDiedThisTurn;
-import com.github.laxika.magicalvibes.model.condition.CreaturesDiedThisTurnAtLeast;
 import com.github.laxika.magicalvibes.model.condition.DealtDamageByRedSpellThisTurn;
 import com.github.laxika.magicalvibes.model.condition.DefendingPlayerControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.DefendingPlayerControlsMoreLandsThanController;
 import com.github.laxika.magicalvibes.model.condition.DefendingPlayerHasMoreCardsInHandThanController;
 import com.github.laxika.magicalvibes.model.condition.Delirium;
-import com.github.laxika.magicalvibes.model.condition.DescendedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.DevotionToColorAtLeast;
 import com.github.laxika.magicalvibes.model.condition.DevotionToColorAtLeastCardsInLibrary;
 import com.github.laxika.magicalvibes.model.condition.DevotionToColorsAtLeast;
 import com.github.laxika.magicalvibes.model.condition.DevouredCreature;
 import com.github.laxika.magicalvibes.model.condition.DidntActivateLoyaltyAbilityThisTurn;
 import com.github.laxika.magicalvibes.model.condition.DidntAttack;
-import com.github.laxika.magicalvibes.model.condition.DidntGainLifeThisTurn;
-import com.github.laxika.magicalvibes.model.condition.DidntPlayLandThisTurn;
 import com.github.laxika.magicalvibes.model.condition.DistinctManaValuesAmongCardsInGraveyardAtLeast;
 import com.github.laxika.magicalvibes.model.condition.DuringCombat;
 import com.github.laxika.magicalvibes.model.condition.DuringDeclareAttackers;
@@ -296,7 +252,6 @@ import com.github.laxika.magicalvibes.model.condition.EnchantedPermanentMatches;
 import com.github.laxika.magicalvibes.model.condition.EnchantmentPutIntoGraveyardFromBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.condition.LandPutIntoGraveyardFromBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ExiledCardTypeThreshold;
-import com.github.laxika.magicalvibes.model.condition.EndStepPlayerDidntCastSpell;
 import com.github.laxika.magicalvibes.model.condition.EnteredFromZone;
 import com.github.laxika.magicalvibes.model.condition.Equipped;
 import com.github.laxika.magicalvibes.model.condition.EquippedCreatureDidntDealCombatDamageToCreatureThisTurn;
@@ -309,7 +264,6 @@ import com.github.laxika.magicalvibes.model.condition.FaceDownPermanentEnteredTh
 import com.github.laxika.magicalvibes.model.condition.FirstCombatPhase;
 import com.github.laxika.magicalvibes.model.condition.Freerunning;
 import com.github.laxika.magicalvibes.model.condition.FullParty;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.GiantWizardOrSpellDealtDamageToTargetThisTurn;
 import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
@@ -328,8 +282,6 @@ import com.github.laxika.magicalvibes.model.condition.Morbid;
 import com.github.laxika.magicalvibes.model.condition.NoMonarch;
 import com.github.laxika.magicalvibes.model.condition.NoOtherPermanent;
 import com.github.laxika.magicalvibes.model.condition.NoSpellsCastLastTurn;
-import com.github.laxika.magicalvibes.model.condition.NonSubtypeCreatureDiedUnderYourControlThisTurn;
-import com.github.laxika.magicalvibes.model.condition.NonZombieCreatureDiedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.NoncreaturePermanentDestroyedByOpponentThisTurn;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.PlayerMeets;
@@ -341,34 +293,21 @@ import com.github.laxika.magicalvibes.model.condition.OpponentAttacksPlaneswalke
 import com.github.laxika.magicalvibes.model.condition.PlaneswalkedToPlaneThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentAttacksWithAtLeastCreatures;
 import com.github.laxika.magicalvibes.model.condition.OpponentsAttackWithAtLeastCreatures;
-import com.github.laxika.magicalvibes.model.condition.OpponentCastSpellThisTurn;
-import com.github.laxika.magicalvibes.model.condition.OpponentCastThreeOrMoreSpellsThisTurn;
-import com.github.laxika.magicalvibes.model.condition.OpponentCastTwoOrMoreSpellsThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreCreatures;
 import com.github.laxika.magicalvibes.model.condition.OpponentControlsMoreLands;
 import com.github.laxika.magicalvibes.model.condition.OpponentControlsNoPermanent;
 import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.OpponentControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.condition.OpponentDealtCombatDamageByLegendaryCreatureThisTurn;
-import com.github.laxika.magicalvibes.model.condition.OpponentDealtDamageThisTurn;
-import com.github.laxika.magicalvibes.model.condition.OpponentDealtCombatDamageThisTurn;
-import com.github.laxika.magicalvibes.model.condition.OpponentDrewAtLeastCardsThisTurn;
-import com.github.laxika.magicalvibes.model.condition.OpponentGainedLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentDealtNoncombatDamageLastTurn;
-import com.github.laxika.magicalvibes.model.condition.OpponentDealtNoncombatDamageThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeLastTurn;
-import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentOwnsCardInExile;
 import com.github.laxika.magicalvibes.model.condition.OpponentPermanentDealtExcessDamageThisTurn;
-import com.github.laxika.magicalvibes.model.condition.OpponentPermanentEnteredThisTurn;
-import com.github.laxika.magicalvibes.model.condition.OpponentPutThreeOrMoreCardsIntoGraveyardThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentSearchedLibraryThisTurn;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.condition.TriggeringSpellMatches;
 import com.github.laxika.magicalvibes.model.condition.OwnsCardInAllZones;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
 import com.github.laxika.magicalvibes.model.condition.PermanentLeftBattlefieldUnderYourControlThisTurn;
-import com.github.laxika.magicalvibes.model.condition.PermanentPutIntoGraveyardFromBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.condition.PermanentPutIntoYourHandFromBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.condition.PermanentTurnedFaceUpThisTurn;
 import com.github.laxika.magicalvibes.model.condition.PermanentTypesInGraveyardAtLeast;
@@ -392,7 +331,6 @@ import com.github.laxika.magicalvibes.model.condition.SourceDealtDamageToTargetP
 import com.github.laxika.magicalvibes.model.condition.SourceKeepsPermanentPhasedOut;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerAttackedBySubtypeControllerControlledThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SelfHasKeyword;
-import com.github.laxika.magicalvibes.model.condition.SelfWasDealtDamageThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SnowManaSpentToCast;
 import com.github.laxika.magicalvibes.model.condition.SourceAddedManaThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceExertedThisTurn;
@@ -502,7 +440,6 @@ import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentToughne
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentSharesCreatureTypeWithSource;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentPowerGreaterThanSourcePower;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentHasGreaterPowerOrToughnessThanSource;
-import com.github.laxika.magicalvibes.model.condition.TwoOrMoreCreaturesDiedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.PreviousActivePlayerCastTwoOrMoreSpellsLastTurn;
 import com.github.laxika.magicalvibes.model.condition.TwoOrMoreSpellsCastLastTurn;
 import com.github.laxika.magicalvibes.model.condition.VoidCondition;
@@ -637,6 +574,10 @@ public class ConditionEvaluationService {
         } else {
             players = amountEvaluationService.playersInScope(gameData, meets.players(),
                     amountContext(gameData, ctx, eventValue));
+            if (players.isEmpty() && meets.players() == CountScope.TARGET_PLAYER) {
+                UUID thatPlayer = thatPlayer(gameData, ctx);
+                players = thatPlayer == null ? List.of() : List.of(thatPlayer);
+            }
         }
         return !players.isEmpty() && (meets.each()
                 ? players.stream().allMatch(player -> isMet(gameData, meets.condition(), ctx.withControllerId(player),
@@ -698,8 +639,6 @@ public class ConditionEvaluationService {
                     c.conditions().stream().anyMatch(inner -> isMet(gameData, inner, ctx, eventValue));
             case AnotherPermanentEnteredLastTurn c ->
                     anotherPermanentEnteredLastTurn(gameData, ctx, c);
-            case AnotherPermanentEnteredThisTurn c ->
-                    anotherPermanentEnteredThisTurn(gameData, ctx, c);
             case CameUnderControlThisTurn ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 UUID currentController = source == null ? null
@@ -723,16 +662,6 @@ public class ConditionEvaluationService {
                             && ctx.sourceCard() != null
                             && LibraryHistory.discardedAndInGraveyard(gameData.turnHistory(), ctx.controllerId(),
                             ctx.sourceCard().getId());
-            case AnOpponentDiscardedCardThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.orderedPlayerIds.stream()
-                            .anyMatch(playerId -> !playerId.equals(ctx.controllerId())
-                                    && LibraryHistory.countDiscarded(gameData.turnHistory(), playerId) > 0);
-            case ControllerDiscardedCardThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && LibraryHistory.countDiscarded(gameData.turnHistory(), ctx.controllerId()) > 0;
-            case AnyPlayerDiscardedCardThisTurn ignored ->
-                    LibraryHistory.anyDiscarded(gameData.turnHistory());
             case SourceEnteredThisTurn ignored ->
                     sourceEnteredThisTurn(gameData, ctx);
             case SourceEnteredBattlefieldThisTurn ignored -> {
@@ -776,17 +705,8 @@ public class ConditionEvaluationService {
                     DepartureHistory.creatureDeaths(gameData.turnHistory())
                             .anyMatch(death -> !death.permanent().getId().equals(ctx.targetId()));
             case AnotherCreatureOnBattlefield another -> otherCreatureCount(gameData, ctx) >= another.count();
-            case CreatureWithDifferentNameDiedThisTurn c ->
-                    DepartureHistory.countCreatureDeaths(gameData.turnHistory(),
-                            card -> !card.hasName(c.excludedName())) > 0;
             case Morbid ignored ->
                     gameQueryService.isMorbidMet(gameData);
-            case NonZombieCreatureDiedThisTurn ignored ->
-                    DepartureHistory.countCreatureDeaths(gameData.turnHistory(),
-                            card -> !card.getSubtypes().contains(CardSubtype.ZOMBIE)) > 0;
-            case NonSubtypeCreatureDiedUnderYourControlThisTurn c ->
-                    DepartureHistory.countCreatureDeathsUnder(gameData.turnHistory(), ctx.controllerId(),
-                            card -> !card.getSubtypes().contains(c.excludedSubtype())) > 0;
             case ArtifactOrCreaturePutIntoGraveyardFromBattlefieldThisTurn ignored ->
                     DepartureHistory.deaths(gameData.turnHistory()).map(DepartureHistory::lastKnownCard)
                             .anyMatch(card -> card.hasType(CardType.ARTIFACT) || card.hasType(CardType.CREATURE));
@@ -798,45 +718,9 @@ public class ConditionEvaluationService {
             case LandPutIntoGraveyardFromBattlefieldThisTurn ignored ->
                     DepartureHistory.deathsUnder(gameData.turnHistory(), ctx.controllerId())
                             .anyMatch(death -> DepartureHistory.lastKnownCard(death).hasType(CardType.LAND));
-            case PermanentPutIntoGraveyardFromBattlefieldThisTurn ignored ->
-                    DepartureHistory.deaths(gameData.turnHistory()).findAny().isPresent();
-            case CreaturesDiedThisTurnAtLeast c ->
-                    DepartureHistory.creatureDeaths(gameData.turnHistory()).count() >= c.minimum();
-            case CreatureDiedUnderYourControlThisTurn ignored ->
-                    DepartureHistory.creatureDeathsUnder(gameData.turnHistory(), ctx.controllerId())
-                            .findAny().isPresent();
-            case CreatureOfSubtypeDiedUnderYourControlThisTurn c ->
-                    DepartureHistory.countCreatureDeathsUnder(gameData.turnHistory(), ctx.controllerId(),
-                            card -> card.getSubtypes().contains(c.subtype())) > 0;
-            case CreatureSubtypeDiedUnderYourControlThisTurn c ->
-                    DepartureHistory.countCreatureDeathsUnder(gameData.turnHistory(), ctx.controllerId(),
-                            card -> card.getSubtypes().contains(c.subtype())) > 0;
             case ModifiedCreatureDiedUnderYourControlThisTurn ignored ->
                     DepartureHistory.creatureDeathsUnder(gameData.turnHistory(), ctx.controllerId())
                             .anyMatch(DepartureHistory::wasModified);
-            case CreatureLeftBattlefieldUnderYourControlThisTurn ignored ->
-                    DepartureHistory.departuresUnder(gameData.turnHistory(), ctx.controllerId())
-                            .anyMatch(DepartureHistory::wasCreature);
-            case CreatureDiedUnderOpponentControlThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && DepartureHistory.creatureDeaths(gameData.turnHistory())
-                            .anyMatch(death -> death.controllerId() != null
-                                    && !death.controllerId().equals(ctx.controllerId()));
-            case CreatureCardPutIntoYourGraveyardThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && ZoneMoveHistory.anyArrival(gameData.turnHistory(), ctx.controllerId(), Zone.GRAVEYARD,
-                            ZoneMoveHistory.CardMove::isCreatureCard);
-            case CreatureCardLeftGraveyardThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && ZoneMoveHistory.departures(gameData.turnHistory(), ctx.controllerId(), Zone.GRAVEYARD)
-                            .anyMatch(move -> !move.isToken() && move.isCreatureCard());
-            case CreatureCardsPutIntoGraveyardThisTurnAtLeast c ->
-                    ZoneMoveHistory.countArrivals(gameData.turnHistory(), null, Zone.GRAVEYARD,
-                            ZoneMoveHistory.CardMove::isCreatureCard) >= c.minimum();
-            case CreatureDeathsThisTurnAtLeast c ->
-                    (c.scope() == CountScope.CONTROLLER
-                            ? DepartureHistory.creatureDeathsUnder(gameData.turnHistory(), ctx.controllerId()).count()
-                            : DepartureHistory.creatureDeaths(gameData.turnHistory()).count()) >= c.minimum();
             case Kicked ignored ->
                     ctx.kicked();
             // As an entering permanent's own enters ability judges it, the promise is the permanent's.
@@ -889,31 +773,8 @@ public class ConditionEvaluationService {
                     ctx.overloaded();
             case Raid ignored ->
                     AttackHistory.attacked(gameData.turnHistory(), ctx.controllerId());
-            case ControllerSacrificedPermanentThisTurn ignored ->
-                    SacrificeHistory.sacrificedBy(gameData.turnHistory(), ctx.controllerId());
-            case ControllerSacrificedNontokenPermanentThisTurn ignored ->
-                    SacrificeHistory.sacrificedBy(gameData.turnHistory(), ctx.controllerId(), card -> !card.isToken());
-            case ControllerCreatedTokenThisTurn ignored ->
-                    EntryHistory.createdToken(gameData.turnHistory(), ctx.controllerId());
             case ControllerControlledPermanentExploredThisTurn ignored ->
                     KeywordActionHistory.controlledPermanentThatExplored(gameData.turnHistory(), ctx.controllerId());
-            case ControllerSacrificedPermanentsAtLeastThisTurn c ->
-                    ctx.controllerId() != null && SacrificeHistory.countSacrificedBy(
-                            gameData.turnHistory(), ctx.controllerId(), card -> true) >= c.minimum();
-            case ControllerSacrificedArtifactThisTurn ignored ->
-                    SacrificeHistory.sacrificedBy(gameData.turnHistory(), ctx.controllerId(),
-                            card -> card.hasType(CardType.ARTIFACT));
-            case AttackedWithCreaturesThisTurn c ->
-                    ctx.controllerId() != null
-                            && AttackHistory.creaturesAttackedWith(gameData.turnHistory(), ctx.controllerId()).size()
-                            >= c.minimum();
-            case AttackedWithCreaturesOfSubtypeThisTurn c ->
-                    ctx.controllerId() != null
-                            && AttackHistory.countAttackersDeclaredBy(gameData.turnHistory(), ctx.controllerId(),
-                            declared -> declared.getCard().getSubtypes().contains(c.subtype())) >= c.minimum();
-            case AttackedWithTokenThisTurn ignored ->
-                    AttackHistory.attackedWith(gameData.turnHistory(), ctx.controllerId(),
-                            declared -> declared.getCard().isToken());
             case AttackedWithCommanderThisTurn ignored ->
                     AttackHistory.attackedWith(gameData.turnHistory(), ctx.controllerId(),
                             declared -> !gameData.commanderCardsOf(declared).isEmpty());
@@ -929,10 +790,6 @@ public class ConditionEvaluationService {
                     isSourceEnchanted(gameData, ctx);
             case EnchantedByAtLeastAuras c ->
                     countAurasAttachedToSource(gameData, ctx) >= c.minimum();
-            case EndStepPlayerDidntCastSpell c ->
-                    ctx.targetId() != null
-                            && gameData.getCastsThisTurn(ctx.targetId()).stream()
-                                    .noneMatch(cast -> c.spellType() == null || cast.wasOfType(c.spellType()));
             case ExtraTurn ignored -> gameData.isExtraTurn();
             case EventValueAtLeast c ->
                     (eventValue != null ? eventValue : ctx.eventValue()) >= c.minimum();
@@ -944,9 +801,6 @@ public class ConditionEvaluationService {
                     EntryHistory.faceDownEnteredUnder(gameData.turnHistory(), ctx.controllerId());
             case PermanentTurnedFaceUpThisTurn ignored ->
                     PermanentStatusHistory.permanentTurnedFaceUpUnder(gameData.turnHistory(), ctx.controllerId());
-            case GainedLifeThisTurn gainedLife ->
-                    ctx.controllerId() != null
-                            && gameData.getLifeGainedThisTurn(ctx.controllerId()) >= gainedLife.minimumAmount();
             case ControllerRingLevelAtLeast ringLevel ->
                     ctx.controllerId() != null
                             && gameData.ringLevel(ctx.controllerId()) >= ringLevel.minimumLevel();
@@ -967,8 +821,6 @@ public class ConditionEvaluationService {
                             .and(DamageHistory.byController(ctx.controllerId()))
                             .and(damage -> damage.source().spell() || DamageHistory.bySubtype(CardSubtype.GIANT)
                                     .or(DamageHistory.bySubtype(CardSubtype.WIZARD)).test(damage)));
-            case DidntGainLifeThisTurn ignored ->
-                    ctx.controllerId() != null && !gameData.hasGainedLifeThisTurn(ctx.controllerId());
             case ControlsPermanent c ->
                     controlsMatchingPermanent(gameData, ctx, c.filter());
             case ControlsVillainWithGreaterManaValueThanTarget ignored ->
@@ -1196,9 +1048,6 @@ public class ConditionEvaluationService {
             }
             case TargetPlayerIsActive ignored ->
                     ctx.targetId() != null && ctx.targetId().equals(gameData.activePlayerId);
-            case TargetPlayerLostLifeThisTurn c ->
-                    ctx.targetId() != null
-                            && LifeHistory.lifeLost(gameData.turnHistory(), ctx.targetId()) >= c.minimumAmount();
             case CastFromZone c ->
                     !ctx.copiedSpell() && c.sourceZone() == ctx.sourceZone()
                             && (c.sourceZone() != Zone.HAND || isCastFromControllersHand(gameData, ctx))
@@ -1363,22 +1212,16 @@ public class ConditionEvaluationService {
                     noSpellsCastLastTurn(gameData);
             case IsNight ignored ->
                     gameData.dayNight == DayNight.NIGHT;
-            case NoCreaturesAttackedThisTurn ignored ->
-                    !AttackHistory.anyoneAttacked(gameData.turnHistory());
             case TwoOrMoreSpellsCastLastTurn ignored ->
                     CastHistory.anyPlayerCastAtLeast(gameData.pastTurns.lastTurn(), 2);
             case PreviousActivePlayerCastTwoOrMoreSpellsLastTurn ignored ->
                     CastHistory.countCastBy(gameData.pastTurns.lastTurn(), gameData.previousTurnActivePlayerId) >= 2;
-            case TwoOrMoreCreaturesDiedThisTurn ignored ->
-                    DepartureHistory.creatureDeaths(gameData.turnHistory()).count() >= 2;
             case DefendingPlayerControlsPermanent c ->
                     defendingPlayerControlsMatchingPermanent(gameData, ctx, c.filter());
             case DefendingPlayerControlsMoreLandsThanController ignored ->
                     defendingPlayerControlsMoreLandsThanController(gameData, ctx);
             case DefendingPlayerHasMoreCardsInHandThanController ignored ->
                     defendingPlayerHasMoreCardsInHandThanController(gameData, ctx);
-            case OpponentPutThreeOrMoreCardsIntoGraveyardThisTurn ignored ->
-                    opponentPutThreeOrMoreCardsIntoGraveyardThisTurn(gameData, ctx);
             case OpponentOwnsCardInExile ignored ->
                     opponentOwnsCardInExile(gameData, ctx.controllerId());
             case OwnsCardInAllZones c -> ownsCardInAllZones(gameData, ctx, c.filter());
@@ -1433,17 +1276,9 @@ public class ConditionEvaluationService {
                     ctx.controllerId() != null
                             && !ActivationHistory.activatedBy(gameData.turnHistory(), ctx.controllerId(),
                             ActivationHistory.ability(ActivationHistory::isLoyaltyAbility));
-            case DidntPlayLandThisTurn ignored ->
-                    ctx.controllerId() != null && gameData.landsPlayedThisTurn(ctx.controllerId()) == 0;
-            case ControllerPlayedAtLeastLandsThisTurn c ->
-                    ctx.controllerId() != null && gameData.landsPlayedThisTurn(ctx.controllerId()) >= c.minimum();
             case DealtDamageByRedSpellThisTurn ignored ->
                     DamageHistory.lastRedSpellControllerThatDealtDamageTo(gameData.turnHistory(),
                             ctx.controllerId()) != null;
-            case OpponentDealtDamageThisTurn c ->
-                    wasAnyOpponentDealtDamageThisTurn(gameData, ctx.controllerId(), c.minimumAmount());
-            case OpponentDealtCombatDamageThisTurn ignored ->
-                    wasAnyOpponentDealtCombatDamageThisTurn(gameData, ctx.controllerId());
             case OpponentPermanentDealtExcessDamageThisTurn ignored ->
                     ctx.controllerId() != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.excess()
                             .and(damage -> damage.recipient().creature() || damage.recipient().planeswalker())
@@ -1451,10 +1286,6 @@ public class ConditionEvaluationService {
                                     && !ctx.controllerId().equals(damage.recipient().controllerId())));
             case OpponentDealtCombatDamageByLegendaryCreatureThisTurn ignored ->
                     opponentWasDealtCombatDamageByLegendaryCreatureThisTurn(gameData, ctx.controllerId());
-            case OpponentDrewAtLeastCardsThisTurn c ->
-                    opponentDrewAtLeastCardsThisTurn(gameData, ctx.controllerId(), c.minimum());
-            case OpponentGainedLifeThisTurn c ->
-                    didAnyOpponentGainLifeThisTurn(gameData, ctx.controllerId(), c.minimumAmount());
             case SelfDealtDamageThisTurn c ->
                     ctx.sourcePermanentId() != null
                             && DamageHistory.sum(gameData.turnHistory(), DamageHistory.by(ctx.sourcePermanentId()))
@@ -1470,10 +1301,6 @@ public class ConditionEvaluationService {
                                     ? gameData.permanentsThatHaveDealtCombatDamage
                                     : gameData.permanentsThatHaveDealtDamage)
                                     .contains(ctx.sourcePermanentId());
-            case ControllerDealtDamageThisTurn c ->
-                    ctx.controllerId() != null
-                            && DamageHistory.sum(gameData.turnHistory(), DamageHistory.toPlayer(ctx.controllerId()))
-                                    >= Math.max(1, c.minimumAmount());
             case ControllerControlledSourcesDealtDamageThisTurn c ->
                     ctx.controllerId() != null
                             && DamageHistory.sources(gameData.turnHistory(),
@@ -1500,15 +1327,9 @@ public class ConditionEvaluationService {
             case ControllerDealtDamageByAtLeastCreaturesThisTurn c ->
                     countCreatureDamageSourcesToPlayer(gameData, ctx.controllerId())
                             >= Math.max(1, c.minimumCreatures());
-            case ControllerDrewAtLeastCardsThisTurn c ->
-                    ctx.controllerId() != null
-                            && LibraryHistory.cardsDrawn(gameData.turnHistory(), ctx.controllerId()) >= c.minimum();
             case ControllerDrewAtLeastCardsLastTurn c ->
                     ctx.controllerId() != null
                             && LibraryHistory.cardsDrawn(gameData.pastTurns.lastTurn(), ctx.controllerId()) >= c.minimum();
-            case ControllerSacrificedPermanentSubtypeAtLeastThisTurn c ->
-                    ctx.controllerId() != null && SacrificeHistory.countSacrificedBy(gameData.turnHistory(),
-                            ctx.controllerId(), card -> card.getSubtypes().contains(c.subtype())) >= c.minimum();
             case ControllerSurveiledThisTurn ignored ->
                     ctx.controllerId() != null
                             && LibraryHistory.surveilled(gameData.turnHistory(), ctx.controllerId());
@@ -1527,18 +1348,10 @@ public class ConditionEvaluationService {
                     ctx.sourcePermanentId() != null
                             && !gameData.permanentsPhasedOutBySource
                             .getOrDefault(ctx.sourcePermanentId(), Set.of()).isEmpty();
-            case SelfWasDealtDamageThisTurn c ->
-                    ctx.sourcePermanentId() != null
-                            && DamageHistory.sum(gameData.turnHistory(), DamageHistory.toPermanent(ctx.sourcePermanentId()))
-                            >= Math.max(1, c.minimumAmount());
             case SourceDamagedCreatureDiedThisTurn ignored ->
                     ctx.sourcePermanentId() != null
                             && !DamageHistory.damagedCreatureDeaths(gameData.turnHistory(),
                                     DamageHistory.by(ctx.sourcePermanentId())).isEmpty();
-            case OpponentLostLifeThisTurn c ->
-                    didAnyOpponentLoseLifeThisTurn(gameData, ctx.controllerId(), c.minimumAmount());
-            case AnyPlayerLostLifeThisTurn c ->
-                    didAnyPlayerLoseLifeThisTurn(gameData, c.minimumAmount());
             case AnyPlayerDealtCombatDamageAtLeastThisTurn c ->
                     didAnyPlayerReceiveCombatDamageAtLeast(gameData, c.minimumAmount());
             case AnyPlayerDealtCombatDamageBySubtypeThisTurn c ->
@@ -1546,18 +1359,8 @@ public class ConditionEvaluationService {
             case OpponentDealtNoncombatDamageLastTurn ignored ->
                     ctx.controllerId() != null && DamageHistory.any(gameData.pastTurns.lastTurn(),
                             DamageHistory.noncombat().and(DamageHistory.toPlayerOtherThan(ctx.controllerId())));
-            case OpponentDealtNoncombatDamageThisTurn ignored ->
-                    ctx.controllerId() != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.noncombat()
-                            .and(DamageHistory.toPlayerOtherThan(ctx.controllerId())));
             case OpponentLostLifeLastTurn ignored ->
                     didAnyOpponentLoseLifeLastTurn(gameData, ctx.controllerId());
-            case ControllerDidntLoseLifeThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && LifeHistory.lifeLost(gameData.turnHistory(), ctx.controllerId()) <= 0;
-            case ControllerLostLifeThisTurn c ->
-                    ctx.controllerId() != null
-                            && LifeHistory.lifeLost(gameData.turnHistory(), ctx.controllerId())
-                            >= Math.max(1, c.minimumAmount());
             case ControllerLostLifeLastTurn ignored ->
                     ctx.controllerId() != null
                             && LifeHistory.lifeLost(gameData.pastTurns.lastTurn(), ctx.controllerId()) > 0;
@@ -1568,8 +1371,6 @@ public class ConditionEvaluationService {
             case NthAbilityResolutionThisTurn c ->
                     ctx.sourcePermanentId() != null && AbilityResolutionHistory.countedResolutions(
                             gameData.turnHistory(), ctx.sourcePermanentId()) == c.n();
-            case PermanentEnteredThisTurn c ->
-                    countPermanentsEnteredThisTurn(gameData, ctx, c) >= c.minCount();
             case PutCounterOnCreatureThisTurn ignored ->
                     CounterHistory.putCountersOnCreature(gameData.turnHistory(), ctx.controllerId());
             case PutCounterOnSourceThisTurn c -> {
@@ -1586,26 +1387,17 @@ public class ConditionEvaluationService {
                     CounterHistory.oilCountersRemovedFromPermanentOf(gameData.turnHistory(), ctx.controllerId())
                             || DepartureHistory.deaths(gameData.turnHistory())
                             .anyMatch(death -> death.permanent().getCounterCount(CounterType.OIL) > 0);
-            case ControllerCastAnotherSpellThisTurn c ->
-                    ctx.controllerId() != null && gameQueryService.hasControllerCastAnotherSpellThisTurn(
-                            gameData, ctx.controllerId(), ctx.sourceCard(), c.filter());
             case ControllerCastSpellFromGraveyardOrActivatedGraveyardAbilityThisTurn ignored ->
                     ctx.controllerId() != null
                             && (gameData.getSpellsCastThisTurnCount(ctx.controllerId(), Zone.GRAVEYARD) > 0
                             || ActivationHistory.activatedBy(gameData.turnHistory(), ctx.controllerId(),
                             ActivationHistory.ofGraveyardCard()));
-            case ControllerCastFourOrMoreSpellsThisTurn c ->
-                    ctx.controllerId() != null && gameQueryService.hasControllerCastFourOrMoreSpellsThisTurn(
-                            gameData, ctx.controllerId(), c.filter());
             case ControllerCycledCardNamedAtLeastThisGame c ->
                     ctx.controllerId() != null
                             && gameData.getCardsCycledThisGameByNameCount(ctx.controllerId(), c.cardName()) >= c.minimum();
             case ControllerCycledAtLeastCardsThisTurn c ->
                     ctx.controllerId() != null
                             && LibraryHistory.countCycled(gameData.turnHistory(), ctx.controllerId()) >= c.minimum();
-            case ControllerCastSpellThisTurn c ->
-                    ctx.controllerId() != null && gameQueryService.hasControllerCastAnotherSpellThisTurn(
-                            gameData, ctx.controllerId(), null, c.filter(), c.fromHandOnly());
             case ControllerHasNotCastSpellThisGame ignored ->
                     ctx.controllerId() != null && gameData.getSpellsCastThisGameCount(ctx.controllerId()) == 0;
             case SourceWasSecondSpellCastThisTurn ignored ->
@@ -1614,12 +1406,6 @@ public class ConditionEvaluationService {
                             && gameData.getSpellsCastThisTurn(ctx.controllerId()).size() > 1
                             && ctx.sourceCard().getId().equals(
                             gameData.getSpellsCastThisTurn(ctx.controllerId()).get(1).getId());
-            case ControllerCastTwoOrMoreSpellsThisTurn c ->
-                    ctx.controllerId() != null && gameQueryService.hasControllerCastTwoOrMoreSpellsThisTurn(
-                            gameData, ctx.controllerId(), c.filter());
-            case ControllerCastThreeOrMoreSpellsThisTurn c ->
-                    ctx.controllerId() != null && gameQueryService.hasControllerCastThreeOrMoreSpellsThisTurn(
-                            gameData, ctx.controllerId(), c.filter());
             case ControllerCreatureSpellCounteredByOpponentThisTurn ignored ->
                     StackHistory.creatureSpellCounteredByOpponent(gameData.turnHistory(), ctx.controllerId());
             case ControllerDidntPlayCardFromExileThisTurn ignored ->
@@ -1633,14 +1419,6 @@ public class ConditionEvaluationService {
             case ControllerControlsPrimeNumberOfLands ignored ->
                     isPrime((int) countControlledMatchingPermanents(
                             gameData, ctx, new PermanentIsLandPredicate()));
-            case OpponentCastSpellThisTurn c ->
-                    opponentCastMatchingSpellThisTurn(gameData, ctx, c.filter());
-            case OpponentCastTwoOrMoreSpellsThisTurn ignored ->
-                    opponentCastTwoOrMoreSpellsThisTurn(gameData, ctx);
-            case OpponentCastThreeOrMoreSpellsThisTurn ignored ->
-                    opponentCastThreeOrMoreSpellsThisTurn(gameData, ctx);
-            case OpponentPermanentEnteredThisTurn c ->
-                    opponentPermanentEnteredThisTurn(gameData, ctx, c);
             case NoncreaturePermanentDestroyedByOpponentThisTurn ignored ->
                     DepartureHistory.departuresUnder(gameData.turnHistory(), ctx.controllerId())
                             .anyMatch(departure -> departure.cause() == ZoneChangeCause.DESTROY
@@ -2282,22 +2060,8 @@ public class ConditionEvaluationService {
             }
             case ColorMostCommonAmongAllPermanents c ->
                     isMostCommonPermanentColor(gameData, c.color());
-            case CardsExiledThisTurn ignored ->
-                    ZoneMoveHistory.anyArrival(gameData.turnHistory(), null, Zone.EXILE, move -> true);
             case AllNonartifactCreaturesShareColor ignored ->
                     allNonartifactCreaturesShareColor(gameData);
-            case CardsLeftGraveyardThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && ZoneMoveHistory.departures(gameData.turnHistory(), ctx.controllerId(), Zone.GRAVEYARD)
-                            .findAny().isPresent();
-            case CardsLeftGraveyardAtLeastThisTurn c ->
-                    ctx.controllerId() != null
-                            && ZoneMoveHistory.departures(gameData.turnHistory(), ctx.controllerId(), Zone.GRAVEYARD)
-                            .count() >= c.minimum();
-            case DescendedThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && ZoneMoveHistory.anyArrival(gameData.turnHistory(), ctx.controllerId(), Zone.GRAVEYARD,
-                            ZoneMoveHistory.CardMove::isPermanentCard);
             case WonClash ignored ->
                     ctx.controllerId() != null
                             && gameData.lastClashWonByController.getOrDefault(ctx.controllerId(), false);
@@ -3694,56 +3458,6 @@ public class ConditionEvaluationService {
         return false;
     }
 
-    private boolean opponentCastMatchingSpellThisTurn(GameData gameData, ConditionContext ctx, CardPredicate filter) {
-        if (ctx.controllerId() == null) {
-            return false;
-        }
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (playerId.equals(ctx.controllerId())) continue;
-            if (gameQueryService.hasControllerCastAnotherSpellThisTurn(gameData, playerId, null, filter)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean opponentCastThreeOrMoreSpellsThisTurn(GameData gameData, ConditionContext ctx) {
-        if (ctx.controllerId() == null) return false;
-        return gameData.orderedPlayerIds.stream()
-                .filter(playerId -> !playerId.equals(ctx.controllerId()))
-                .anyMatch(playerId -> gameData.getSpellsCastThisTurnCount(playerId) >= 3);
-    }
-
-    private boolean opponentCastTwoOrMoreSpellsThisTurn(GameData gameData, ConditionContext ctx) {
-        if (ctx.controllerId() == null) return false;
-        return gameData.orderedPlayerIds.stream()
-                .filter(playerId -> !playerId.equals(ctx.controllerId()))
-                .anyMatch(playerId -> gameData.getSpellsCastThisTurnCount(playerId) >= 2);
-    }
-
-    private boolean opponentPutThreeOrMoreCardsIntoGraveyardThisTurn(GameData gameData, ConditionContext ctx) {
-        if (ctx.controllerId() == null) return false;
-        return gameData.orderedPlayerIds.stream()
-                .filter(playerId -> !playerId.equals(ctx.controllerId()))
-                .anyMatch(playerId -> ZoneMoveHistory.countArrivals(gameData.turnHistory(), playerId,
-                        Zone.GRAVEYARD, move -> true) >= 3);
-    }
-
-    private boolean opponentPermanentEnteredThisTurn(GameData gameData, ConditionContext ctx,
-                                                       OpponentPermanentEnteredThisTurn condition) {
-        if (ctx.controllerId() == null) return false;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (playerId.equals(ctx.controllerId())) continue;
-            long count = EntryHistory.cardsEnteredUnder(gameData.turnHistory(), playerId)
-                    .stream()
-                    .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                            card, condition.predicate(), null, gameData))
-                    .count();
-            if (count >= condition.minCount()) return true;
-        }
-        return false;
-    }
-
     private boolean anyPlayerControlsMatchingPermanent(GameData gameData, ConditionContext ctx, PermanentPredicate filter) {
         Boolean layeredResult = gameQueryService.withQueryScope(gameData,
                 () -> anyPlayerControlsMatchingPermanentUnscoped(gameData, ctx, filter));
@@ -4736,25 +4450,6 @@ public class ConditionEvaluationService {
                 defendingPlayerId).contains(attackingPlayerId);
     }
 
-    /** Whether a player other than {@code controllerId} was dealt combat damage this turn. */
-    private boolean wasAnyOpponentDealtCombatDamageThisTurn(GameData gameData, UUID controllerId) {
-        if (controllerId == null) return false;
-        return DamageHistory.any(gameData.turnHistory(), DamageHistory.combat()
-                .and(DamageHistory.toPlayerOtherThan(controllerId)));
-    }
-
-    private boolean wasAnyOpponentDealtDamageThisTurn(GameData gameData, UUID controllerId, int minimumAmount) {
-        if (controllerId == null) return false;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (playerId.equals(controllerId)) continue;
-            int dealt = DamageHistory.sum(gameData.turnHistory(), DamageHistory.toPlayer(playerId));
-            if (dealt >= Math.max(1, minimumAmount)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private boolean opponentWasDealtCombatDamageByLegendaryCreatureThisTurn(GameData gameData,
                                                                               UUID controllerId) {
         if (controllerId == null) return false;
@@ -4766,13 +4461,6 @@ public class ConditionEvaluationService {
             if (legendarySourceDealtDamage) return true;
         }
         return false;
-    }
-
-    private boolean opponentDrewAtLeastCardsThisTurn(GameData gameData, UUID controllerId, int minimum) {
-        if (controllerId == null) return false;
-        return gameData.orderedPlayerIds.stream()
-                .filter(playerId -> !playerId.equals(controllerId))
-                .anyMatch(playerId -> LibraryHistory.cardsDrawn(gameData.turnHistory(), playerId) >= minimum);
     }
 
     /**
@@ -4787,40 +4475,10 @@ public class ConditionEvaluationService {
                         .and(DamageHistory.toPlayer(playerId))));
     }
 
-    private boolean didAnyOpponentLoseLifeThisTurn(GameData gameData, UUID controllerId, int minimumAmount) {
-        if (controllerId == null) return false;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (playerId.equals(controllerId)) continue;
-            int lost = LifeHistory.lifeLost(gameData.turnHistory(), playerId);
-            if (lost >= Math.max(1, minimumAmount)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private long countCreatureDamageSourcesToPlayer(GameData gameData, UUID playerId) {
         if (playerId == null) return 0;
         return DamageHistory.sources(gameData.turnHistory(), DamageHistory.toPlayer(playerId)
                 .and(DamageHistory.byPermanent()).and(DamageHistory.byCreature())).size();
-    }
-
-    private boolean didAnyOpponentGainLifeThisTurn(GameData gameData, UUID controllerId, int minimumAmount) {
-        if (controllerId == null) return false;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (playerId.equals(controllerId)) continue;
-            int gained = gameData.getLifeGainedThisTurn(playerId);
-            if (gained >= Math.max(1, minimumAmount)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean didAnyPlayerLoseLifeThisTurn(GameData gameData, int minimumAmount) {
-        int threshold = Math.max(1, minimumAmount);
-        return gameData.orderedPlayerIds.stream()
-                .anyMatch(playerId -> LifeHistory.lifeLost(gameData.turnHistory(), playerId) >= threshold);
     }
 
     private boolean didAnyPlayerReceiveCombatDamageAtLeast(GameData gameData, int minimumAmount) {
@@ -4851,27 +4509,6 @@ public class ConditionEvaluationService {
         Permanent source = sourcePermanent(gameData, ctx);
         if (source != null) return EntryHistory.permanentEntered(gameData.turnHistory(), source);
         return ctx.sourceCard() != null && EntryHistory.entered(gameData.turnHistory(), ctx.sourceCard().getId());
-    }
-
-    private long countPermanentsEnteredThisTurn(GameData gameData, ConditionContext ctx, PermanentEnteredThisTurn c) {
-        UUID playerId = c.scope() == CountScope.TARGET_PLAYER ? thatPlayer(gameData, ctx) : ctx.controllerId();
-        Stream<Card> entered = c.scope() == CountScope.ANY_PLAYER
-                ? EntryHistory.cardsEntered(gameData.turnHistory())
-                : EntryHistory.cardsEnteredUnder(gameData.turnHistory(), playerId).stream();
-        return entered
-                .filter(card -> predicateEvaluationService.matchesCardPredicate(card, c.predicate(), null, gameData))
-                .count();
-    }
-
-    private boolean anotherPermanentEnteredThisTurn(
-            GameData gameData, ConditionContext ctx, AnotherPermanentEnteredThisTurn condition) {
-        if (ctx.controllerId() == null || ctx.sourceCard() == null) return false;
-        UUID sourceCardId = ctx.sourceCard().getId();
-        return EntryHistory.cardsEnteredUnder(gameData.turnHistory(), ctx.controllerId())
-                .stream()
-                .filter(card -> !card.getId().equals(sourceCardId))
-                .anyMatch(card -> predicateEvaluationService.matchesCardPredicate(
-                        card, condition.predicate(), null, gameData));
     }
 
     private boolean anotherPermanentEnteredLastTurn(

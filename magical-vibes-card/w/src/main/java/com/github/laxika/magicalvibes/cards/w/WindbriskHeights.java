@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.AttackedWithCreaturesThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.ImprintFromTopCardsEffect;
@@ -38,7 +38,7 @@ public class WindbriskHeights extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{W}",
-                List.of(new ConditionalEffect(new AttackedWithCreaturesThisTurn(3),
+                List.of(new ConditionalEffect(Conditions.attackedWithCreaturesThisTurnAtLeast(3),
                         new PlayImprintedCardWithoutPayingManaCostEffect())),
                 "{W}, {T}: You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn."
         ));

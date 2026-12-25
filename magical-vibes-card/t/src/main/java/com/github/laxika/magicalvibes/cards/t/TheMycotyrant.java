@@ -6,12 +6,13 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StaticAbility;
+import com.github.laxika.magicalvibes.model.amount.CardsPutIntoGraveyardThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.amount.DescentsThisTurn;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
+import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -34,7 +35,7 @@ public class TheMycotyrant extends Card {
         addStaticEffect(new SetPowerToughnessToAmountEffect(fungiAndSaprolings, fungiAndSaprolings));
         addTrigger(Triggers.endStep(ActivePlayer.YOU), new CreateTokenEffect(
                 CardType.CREATURE,
-                new DescentsThisTurn(),
+                new CardsPutIntoGraveyardThisTurn(new CardIsPermanentPredicate(), CountScope.CONTROLLER),
                 "Fungus",
                 1,
                 1,

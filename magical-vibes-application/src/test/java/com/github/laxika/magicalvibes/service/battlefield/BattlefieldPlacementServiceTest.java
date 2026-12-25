@@ -35,7 +35,6 @@ import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMo
 import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
-import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.Raid;
 import com.github.laxika.magicalvibes.model.effect.CantHaveCountersEffect;
 import com.github.laxika.magicalvibes.model.rules.CounterHistory;
@@ -53,6 +52,7 @@ import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.NoteControllerLifeTotalEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseRandomNumberOnEnterEffect;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
@@ -1144,7 +1144,7 @@ class BattlefieldPlacementServiceTest {
             sourceCard.setType(CardType.CREATURE);
             sourceCard.setSubtypes(List.of(CardSubtype.VAMPIRE));
             sourceCard.addStaticEffect(new ConditionalEffect(
-                    new OpponentLostLifeThisTurn(1),
+                    Conditions.anOpponent(Conditions.lostLifeThisTurn()),
                     new ControlledCreaturesEnterWithAdditionalCountersEffect(CardSubtype.VAMPIRE, 1)));
             lookaheadGameData.playerBattlefields.get(playerId).add(new Permanent(sourceCard));
 

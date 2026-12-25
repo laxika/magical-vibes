@@ -11,9 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.ControllerDidntLoseLifeThisTurn;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
-import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -35,8 +33,8 @@ public class StarseerMentor extends Card {
         )).addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AnyOf(List.of(
-                                new GainedLifeThisTurn(),
-                                new NotCondition(new ControllerDidntLoseLifeThisTurn())))),
+                                Conditions.gainedLifeThisTurn(),
+                                Conditions.lostLifeThisTurn()))),
                 UnlessPaysEffect.unlessPays(Subjects.targetPlayer(),
                         AnyOfCost.of(new SacrificePermanentCost(new PermanentNotPredicate(new PermanentIsLandPredicate()),
                                 "nonland permanent", false), new DiscardCardTypeCost(null, null)),

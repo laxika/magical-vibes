@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -24,7 +24,7 @@ public class SilversmoteGhoul extends Card {
         // At the beginning of your end step, if you gained 3 or more life this turn, return this
         // card from your graveyard to the battlefield tapped.
         addTrigger(new TriggerCondition(Triggers.endStep(ActivePlayer.YOU), AbilityZones.GRAVEYARD),
-                TriggerOptions.DEFAULT.withInterveningIf(new GainedLifeThisTurn(3)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.lifeGainedThisTurnAtLeast(3)),
                 new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard()).enteringTapped());
 
         // {1}{B}, Sacrifice this creature: Draw a card.

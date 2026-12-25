@@ -13,8 +13,8 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.LifeLostThisTurn;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.Sum;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -55,7 +55,7 @@ public class LolthSpiderQueen extends Card {
                 List.of(new CreateEmblemEffect(new TriggeredAbility(
                         Triggers.creatureYouControlDealsCombatDamageToOpponent().byOneOrMore(),
                         TriggerOptions.DEFAULT.withInterveningIf(
-                                new NotCondition(new TargetPlayerLostLifeThisTurn(8))),
+                                new NotCondition(Conditions.targetPlayer(Conditions.lifeLostThisTurnAtLeast(8)))),
                         new LoseLifeEffect(new Sum(new Fixed(8),
                                 new Scaled(new LifeLostThisTurn(CountScope.TARGET_PLAYER), -1)),
                                 Subjects.triggeringPlayer())), EMBLEM_TEXT)),

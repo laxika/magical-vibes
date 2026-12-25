@@ -5,13 +5,14 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.AttackedWithCreaturesOfSubtypeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardAtRandomEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -39,7 +40,9 @@ public class RahildaWantedCutthroat extends Card {
                 AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()
                         .withManaAsThoughAnyColor()
                         .playableOnlyIf(new AnyOf(List.of(
-                                new AttackedWithCreaturesOfSubtypeThisTurn(1, CardSubtype.WOLF),
-                                new AttackedWithCreaturesOfSubtypeThisTurn(1, CardSubtype.WEREWOLF)))));
+                                Conditions.attackedWithCreaturesThisTurnAtLeast(1,
+                                        new CardSubtypePredicate(CardSubtype.WOLF)),
+                                Conditions.attackedWithCreaturesThisTurnAtLeast(1,
+                                        new CardSubtypePredicate(CardSubtype.WEREWOLF))))));
     }
 }

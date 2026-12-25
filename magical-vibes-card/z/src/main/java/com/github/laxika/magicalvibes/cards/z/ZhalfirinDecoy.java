@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -24,7 +24,7 @@ public class ZhalfirinDecoy extends Card {
                 "{T}: Tap target creature. Activate only if you had a creature enter the battlefield under your control this turn.",
                 TargetFilters.creature()
         ).withActivationCondition(
-                new PermanentEnteredThisTurn(new CardTypePredicate(CardType.CREATURE), 1),
+                Conditions.permanentsEnteredThisTurnAtLeast(1, new CardTypePredicate(CardType.CREATURE)),
                 "Activate only if you had a creature enter the battlefield under your control this turn."));
     }
 }

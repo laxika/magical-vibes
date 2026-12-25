@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
@@ -106,7 +106,7 @@ class SurveilEffectTest extends BaseCardTest {
     void conditionalSurveilWithAdditionalCardsGoesOnToTheNextStep() {
         Card bears = new GrizzlyBears();
         bears.addActivatedAbility(new ActivatedAbility(false, "{0}", List.of(
-                new ConditionalEffect(new GainedLifeThisTurn(), new SurveilEffect(1)),
+                new ConditionalEffect(Conditions.gainedLifeThisTurn(), new SurveilEffect(1)),
                 new DrawCardEffect(new AmountThisWay(StepKind.PUT_INTO_LIBRARY))),
                 "{0}: If you gained life this turn, surveil 1, then draw a card for each card put on top."));
         Permanent permanent = addCreatureReady(player1, bears);

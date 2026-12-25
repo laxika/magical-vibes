@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -35,7 +35,7 @@ public class DavrosDalekCreator extends Card {
         // The "if" follows the effect, not the trigger condition, so it is not an intervening-if (CR 603.4):
         // the ability always triggers and the life-loss condition is checked on resolution.
         addTrigger(Triggers.endStep(ActivePlayer.YOU), new ConditionalEffect(
-                new OpponentLostLifeThisTurn(3),
+                Conditions.anOpponent(Conditions.lifeLostThisTurnAtLeast(3)),
                 SequenceEffect.of(
                         new CreateTokenEffect("Dalek", 3, 3, CardColor.BLACK,
                                 List.of(CardSubtype.DALEK), Set.of(Keyword.MENACE), Set.of(CardType.ARTIFACT)),

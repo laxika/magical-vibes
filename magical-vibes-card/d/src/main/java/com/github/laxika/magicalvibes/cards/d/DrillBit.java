@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
-import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardsFromTargetHandEffect;
 import com.github.laxika.magicalvibes.model.effect.HandChoiceDestination;
 
@@ -17,7 +17,7 @@ public class DrillBit extends Card {
     public DrillBit() {
         addCastingOption(new AlternateHandCast(
                 List.of(new ManaCastingCost("{B}")),
-                new OpponentLostLifeThisTurn(1),
+                Conditions.anOpponent(Conditions.lostLifeThisTurn()),
                 false));
         addSpellEffect(new ChooseCardsFromTargetHandEffect(
                 1, List.of(CardType.LAND), HandChoiceDestination.DISCARD));

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.CreatureDiedUnderYourControlThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -21,7 +21,7 @@ public class BontuTheGlorified extends Card {
     public BontuTheGlorified() {
         // Bontu can't attack or block unless a creature died under your control this turn.
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                new CreatureDiedUnderYourControlThisTurn(),
+                Conditions.creatureDiedUnderYourControlThisTurn(),
                 "a creature died under your control this turn"
         ));
 

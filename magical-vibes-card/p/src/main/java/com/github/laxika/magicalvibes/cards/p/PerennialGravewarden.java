@@ -5,9 +5,10 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.PermanentsEnteredBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.CreaturesDiedThisTurnAtLeast;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
+import com.github.laxika.magicalvibes.model.condition.Morbid;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -32,9 +33,9 @@ public class PerennialGravewarden extends Card {
         addTrigger(new TriggerCondition(Triggers.endStep(ActivePlayer.YOU), AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AllOf(List.of(
-                                new PermanentEnteredThisTurn(
-                                        new CardTypePredicate(CardType.CREATURE), 1, CountScope.ANY_PLAYER),
-                                new CreaturesDiedThisTurnAtLeast(1)))),
+                                AmountComparison.atLeast(new PermanentsEnteredBattlefieldThisTurn(
+                                        new CardTypePredicate(CardType.CREATURE), CountScope.ANY_PLAYER), 1),
+                                new Morbid()))),
                 new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard()).enteringTapped());
     }
 }

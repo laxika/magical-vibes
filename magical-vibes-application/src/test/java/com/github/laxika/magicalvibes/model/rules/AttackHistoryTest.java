@@ -28,8 +28,6 @@ class AttackHistoryTest {
         assertThat(AttackHistory.attacked(history, attacking)).isTrue();
         assertThat(AttackHistory.attacked(history, defending)).isFalse();
         assertThat(AttackHistory.attacked(history, null)).isFalse();
-        assertThat(AttackHistory.anyoneAttacked(history)).isTrue();
-        assertThat(AttackHistory.anyoneAttacked(TurnHistory.EMPTY)).isFalse();
     }
 
     @Test
@@ -43,6 +41,8 @@ class AttackHistoryTest {
 
         assertThat(AttackHistory.creaturesAttackedWith(history, attacking))
                 .containsExactly(first.getId(), second.getId());
+        assertThat(AttackHistory.creaturesAttackedWith(history, attacking,
+                declared -> declared.getId().equals(first.getId()))).containsExactly(first.getId());
         assertThat(AttackHistory.countAttackersDeclaredBy(history, attacking, declared -> true)).isEqualTo(3);
         assertThat(AttackHistory.attacksOf(history, first.getId())).hasSize(2);
     }

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 
@@ -17,7 +17,7 @@ public class Hackrobat extends Card {
 
     public Hackrobat() {
         // Spectacle {B}{R}
-        addCastingOption(AlternateHandCast.spectacle("{B}{R}", new OpponentLostLifeThisTurn(1)));
+        addCastingOption(AlternateHandCast.spectacle("{B}{R}", Conditions.anOpponent(Conditions.lostLifeThisTurn())));
 
         addActivatedAbility(new ActivatedAbility(false, "{B}",
                 List.of(new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.source())),

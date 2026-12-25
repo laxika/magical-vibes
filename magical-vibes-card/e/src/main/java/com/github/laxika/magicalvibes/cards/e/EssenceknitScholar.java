@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.CreatureDiedUnderYourControlThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -34,7 +34,7 @@ public class EssenceknitScholar extends Card {
 
         // At the beginning of your end step, if a creature died under your control this turn, draw a card.
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new CreatureDiedUnderYourControlThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.creatureDiedUnderYourControlThisTurn()),
                 new DrawCardEffect(1));
     }
 }

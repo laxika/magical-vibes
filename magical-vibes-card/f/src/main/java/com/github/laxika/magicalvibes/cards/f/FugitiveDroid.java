@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
@@ -31,7 +31,7 @@ public class FugitiveDroid extends Card {
 
     public FugitiveDroid() {
         addStaticEffect(new ConditionalEffect(
-                new PermanentEnteredThisTurn(new CardTypePredicate(CardType.ARTIFACT), 1),
+                Conditions.permanentsEnteredThisTurnAtLeast(1, new CardTypePredicate(CardType.ARTIFACT)),
                 new GrantEffectEffect(new CantBeBlockedEffect(), Subjects.source())));
 
         PermanentAllOfPredicate controlledArtifactOrCreature = new PermanentAllOfPredicate(List.of(

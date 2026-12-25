@@ -37,11 +37,6 @@ public final class SacrificeHistory {
         return sacrificesBy(history, playerId).map(SacrificeHistory::lastKnownCard);
     }
 
-    /** How many permanents {@code playerId} sacrificed whose last-known card matches {@code filter}. */
-    public static int countSacrificedBy(TurnHistory history, UUID playerId, Predicate<Card> filter) {
-        return (int) cardsSacrificedBy(history, playerId).filter(filter).count();
-    }
-
     /** Whether {@code playerId} sacrificed a permanent. */
     public static boolean sacrificedBy(TurnHistory history, UUID playerId) {
         return sacrificesBy(history, playerId).findAny().isPresent();

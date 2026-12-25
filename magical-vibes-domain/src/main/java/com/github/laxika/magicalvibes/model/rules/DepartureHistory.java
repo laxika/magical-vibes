@@ -70,11 +70,6 @@ public final class DepartureHistory {
                 .filter(filter).count();
     }
 
-    /** How many creatures died whose last-known card matches {@code filter}, whoever controlled them. */
-    public static int countCreatureDeaths(TurnHistory history, Predicate<Card> filter) {
-        return (int) creatureDeaths(history).map(DepartureHistory::lastKnownCard).filter(filter).count();
-    }
-
     /** How many nontoken creatures {@code controllerId} controlled as they died. */
     public static int countNontokenCreatureDeathsUnder(TurnHistory history, UUID controllerId) {
         return (int) creatureDeathsUnder(history, controllerId).filter(death -> !wasToken(death)).count();

@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import java.util.List;
+import com.github.laxika.magicalvibes.cards.c.Cloudshift;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -123,5 +126,20 @@ class SaddledRimestagTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, rimestag)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, rimestag)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Its own earlier entry this turn was another creature's once it has left and returned")
+    void ownEarlierEntryQualifiesAfterReturning() {
+        Permanent rimestag = harness.enterBattlefieldAndReturn(player1, new SaddledRimestag());
+        assertThat(gqs.getEffectivePower(gd, rimestag)).isEqualTo(2);
+        harness.setHand(player1, List.of(new Cloudshift()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castAndResolveInstant(player1, 0, rimestag.getId());
+
+        Permanent returned = findPermanent(player1, "Saddled Rimestag");
+        assertThat(gqs.getEffectivePower(gd, returned)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, returned)).isEqualTo(4);
     }
 }

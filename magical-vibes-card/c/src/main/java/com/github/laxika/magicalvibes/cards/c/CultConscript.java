@@ -6,10 +6,12 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.condition.NonSubtypeCreatureDiedUnderYourControlThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 
 import java.util.List;
 
@@ -33,7 +35,8 @@ public class CultConscript extends Card {
                 "{1}{B}: Return this card from your graveyard to the battlefield. Activate only if a "
                         + "non-Skeleton creature died under your control this turn."
         ).withActivationCondition(
-                new NonSubtypeCreatureDiedUnderYourControlThisTurn(CardSubtype.SKELETON),
+                Conditions.creatureDiedUnderYourControlThisTurn(
+                        new CardNotPredicate(new CardSubtypePredicate(CardSubtype.SKELETON))),
                 "Activate only if a non-Skeleton creature died under your control this turn."
         ));
     }

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentDiscardedCardThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -21,7 +21,7 @@ public class TinybonesTrinketThief extends Card {
 
     public TinybonesTrinketThief() {
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new AnOpponentDiscardedCardThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.anOpponent(Conditions.discardedCardThisTurn())),
                 SequenceEffect.of(new DrawCardEffect(1), new LoseLifeEffect(1)));
 
         addActivatedAbility(new ActivatedAbility(

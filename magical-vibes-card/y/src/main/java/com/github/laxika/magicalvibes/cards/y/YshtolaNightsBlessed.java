@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.y;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerLostLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -27,7 +27,7 @@ public class YshtolaNightsBlessed extends Card {
 
     public YshtolaNightsBlessed() {
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new AnyPlayerLostLifeThisTurn(4)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.anyPlayer(Conditions.lifeLostThisTurnAtLeast(4))),
                 new DrawCardEffect(1));
 
         addTrigger(Triggers.youCastSpell()

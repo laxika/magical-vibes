@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.CardsLeftGraveyardThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -31,7 +31,7 @@ public class EssenceAnchor extends Card {
                 "{T}: Create a 2/2 black Zombie Druid creature token. Activate only during your turn and only if a card left your graveyard this turn.",
                 ActivationTimingRestriction.ONLY_DURING_YOUR_TURN
         ).withActivationCondition(
-                new CardsLeftGraveyardThisTurn(),
+                Conditions.cardsLeftGraveyardThisTurnAtLeast(1),
                 "Activate only if a card left your graveyard this turn"
         ));
     }

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.AttackedWithCreaturesThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCountAtMost;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -39,7 +39,7 @@ public class MinasTirith extends Card {
                 List.of(new DrawCardEffect(1)),
                 "{1}{W}, {T}: Draw a card. Activate only if you attacked with two or more creatures this turn."
         ).withActivationCondition(
-                new AttackedWithCreaturesThisTurn(2),
+                Conditions.attackedWithCreaturesThisTurnAtLeast(2),
                 "Activate only if you attacked with two or more creatures this turn"));
     }
 }

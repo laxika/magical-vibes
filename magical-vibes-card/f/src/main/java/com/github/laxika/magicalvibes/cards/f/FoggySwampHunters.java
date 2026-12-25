@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerDrewAtLeastCardsThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 
@@ -15,7 +15,7 @@ public class FoggySwampHunters extends Card {
 
     public FoggySwampHunters() {
         addStaticEffect(new ConditionalEffect(
-                new ControllerDrewAtLeastCardsThisTurn(2),
+                Conditions.cardsDrawnThisTurnAtLeast(2),
                 new StaticBoostEffect(0, 0, Set.of(Keyword.LIFELINK, Keyword.MENACE), Subjects.source())
         ));
     }

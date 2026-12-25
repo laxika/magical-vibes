@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.CreatureDeathsThisTurnAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.TransformToBackFaceEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -15,7 +15,7 @@ public class Kuon extends Card {
         setFlippedHalf(new KuonsEssence());
 
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new CreatureDeathsThisTurnAtLeast(3)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.creaturesDiedThisTurnAtLeast(3)),
                 new TransformToBackFaceEffect(true));
     }
 

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
-import com.github.laxika.magicalvibes.model.condition.OpponentPermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -21,7 +21,8 @@ public class WhiplashTrap extends Card {
     public WhiplashTrap() {
         addCastingOption(new AlternateHandCast(
                 List.of(new ManaCastingCost("{U}")),
-                new OpponentPermanentEnteredThisTurn(new CardTypePredicate(CardType.CREATURE), 2),
+                Conditions.anOpponent(
+                        Conditions.permanentsEnteredThisTurnAtLeast(2, new CardTypePredicate(CardType.CREATURE))),
                 false));
 
         target(TargetFilters.creature(), 2, 2)

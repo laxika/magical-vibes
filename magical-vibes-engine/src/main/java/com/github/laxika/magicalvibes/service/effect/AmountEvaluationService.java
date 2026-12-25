@@ -79,7 +79,6 @@ import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
 import com.github.laxika.magicalvibes.model.amount.CardsLookedAtWhileScrying;
-import com.github.laxika.magicalvibes.model.amount.CardsPutIntoGraveyardByTargetPlayerThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CardsPutIntoGraveyardFromHandOrLibraryThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CardsPutIntoGraveyardFromLibraryByTargetPlayerThisTurn;
 import com.github.laxika.magicalvibes.model.amount.ArtifactManaSpentToCast;
@@ -147,7 +146,6 @@ import com.github.laxika.magicalvibes.model.amount.DamageDealtToSourceByControll
 import com.github.laxika.magicalvibes.model.amount.DamageDealtToSourceThisTurn;
 import com.github.laxika.magicalvibes.model.amount.DamageDealtToTargetPermanentThisTurn;
 import com.github.laxika.magicalvibes.model.amount.DamageDealtToTargetPlayerThisTurn;
-import com.github.laxika.magicalvibes.model.amount.DescentsThisTurn;
 import com.github.laxika.magicalvibes.model.amount.DevouredCreaturesOfSubtype;
 import com.github.laxika.magicalvibes.model.amount.DistinctColorPairsAmongControlledPermanents;
 import com.github.laxika.magicalvibes.model.amount.DistinctCountersOnSource;
@@ -315,6 +313,9 @@ import com.github.laxika.magicalvibes.model.amount.TriggeringPermanentPower;
 import com.github.laxika.magicalvibes.model.amount.TriggeringPermanentToughness;
 import com.github.laxika.magicalvibes.model.amount.CountersOnTriggeringPermanent;
 import com.github.laxika.magicalvibes.model.amount.AurasAttachedToTriggeringPermanent;
+import com.github.laxika.magicalvibes.model.amount.CardsLeftGraveyardThisTurn;
+import com.github.laxika.magicalvibes.model.amount.CardsPutIntoGraveyardThisTurn;
+import com.github.laxika.magicalvibes.model.amount.LandsPlayedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.LifeLostWhenTriggeringPermanentEntered;
 import com.github.laxika.magicalvibes.model.amount.UnlockedRoomDoorsCount;
 import com.github.laxika.magicalvibes.model.amount.UntappedLandsAtTurnStart;
@@ -340,6 +341,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithTriggeringPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsTriggeringCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithTriggeringSpellPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithTriggeringSpellPredicate;
@@ -1000,10 +1002,24 @@ public class AmountEvaluationService {
             case CardsDiscardedOrCycledThisTurn ignored ->
                     ctx.controllerId() == null ? 0
                             : LibraryHistory.countDiscarded(gameData.turnHistory(), ctx.controllerId());
-            case CardsPutIntoGraveyardByTargetPlayerThisTurn ignored ->
-                    ctx.targetPermanentId() == null ? 0
-                            : ZoneMoveHistory.countArrivals(gameData.turnHistory(), ctx.targetPermanentId(),
-                                    Zone.GRAVEYARD, move -> true);
+            case CardsPutIntoGraveyardThisTurn c -> {
+                int total = 0;
+                for (UUID playerId : playersInScope(gameData, c.scope(), ctx)) {
+                    total += ZoneMoveHistory.countArrivals(gameData.turnHistory(), playerId, Zone.GRAVEYARD,
+                            move -> matchesInGraveyard(gameData, move, c.filter()));
+                }
+                yield total;
+            }
+            case CardsLeftGraveyardThisTurn c -> {
+                long total = 0;
+                for (UUID playerId : playersInScope(gameData, c.scope(), ctx)) {
+                    total += ZoneMoveHistory.departures(gameData.turnHistory(), playerId, Zone.GRAVEYARD)
+                            .filter(move -> !move.isToken() && matchesInGraveyard(gameData, move, c.filter())).count();
+                }
+                yield (int) total;
+            }
+            case LandsPlayedThisTurn ignored ->
+                    ctx.controllerId() == null ? 0 : gameData.landsPlayedThisTurn(ctx.controllerId());
             case CardsPutIntoGraveyardFromLibraryByTargetPlayerThisTurn ignored ->
                     ctx.targetPermanentId() == null ? 0
                             : ZoneMoveHistory.countArrivals(gameData.turnHistory(), ctx.targetPermanentId(),
@@ -1015,9 +1031,6 @@ public class AmountEvaluationService {
                 yield ZoneMoveHistory.countArrivals(gameData.turnHistory(), ctx.controllerId(), Zone.GRAVEYARD,
                         move -> move.from() == Zone.HAND || move.from() == Zone.LIBRARY);
             }
-            case DescentsThisTurn ignored ->
-                    ctx.controllerId() == null ? 0 : ZoneMoveHistory.countArrivals(gameData.turnHistory(),
-                            ctx.controllerId(), Zone.GRAVEYARD, ZoneMoveHistory.CardMove::isPermanentCard);
             case DamageDealtToControllerThisTurn ignored ->
                     ctx.controllerId() == null ? 0
                             : DamageHistory.sum(gameData.turnHistory(), DamageHistory.toPlayer(ctx.controllerId()));
@@ -4095,9 +4108,21 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            total += DepartureHistory.countCreatureDeathsUnder(history, playerId, card -> true);
+            total += DepartureHistory.countCreatureDeathsUnder(history, playerId,
+                    card -> predicateEvaluationService.matchesCardPredicate(card, count.filter(), null, gameData));
         }
         return total;
+    }
+
+    /** Whether the card {@code move} moved to or from a graveyard matches {@code filter} as the card it was there. */
+    private boolean matchesInGraveyard(GameData gameData, ZoneMoveHistory.CardMove move, CardPredicate filter) {
+        return switch (filter) {
+            case null -> true;
+            // A card that is a creature card outside the battlefield (Grist) was one there, wherever it is now.
+            case CardTypePredicate type when type.cardType() == CardType.CREATURE -> move.isCreatureCard();
+            case CardIsPermanentPredicate ignored -> move.isPermanentCard();
+            default -> predicateEvaluationService.matchesCardPredicate(move.card(), filter, null, gameData);
+        };
     }
 
     /**
@@ -4120,8 +4145,11 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            // Counts distinct creatures: one that attacked twice this turn is still one creature attacked with.
-            total += AttackHistory.creaturesAttackedWith(gameData.turnHistory(), playerId).size();
+            total += count.filter() == null
+                    ? AttackHistory.creaturesAttackedWith(gameData.turnHistory(), playerId).size()
+                    : AttackHistory.creaturesAttackedWith(gameData.turnHistory(), playerId,
+                            declared -> predicateEvaluationService.matchesCardPredicate(
+                                    declared.getCard(), count.filter(), null, gameData)).size();
         }
         return total;
     }
@@ -4252,13 +4280,18 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            total += (int) EntryHistory.cardsEnteredUnder(gameData.turnHistory(), playerId)
-                    .stream()
-                    .filter(card -> !count.stillOnBattlefield()
-                            || gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                            .anyMatch(permanent -> permanent.getCard().getId().equals(card.getId())))
-                    .filter(card -> predicateEvaluationService.matchesCardPredicate(card, count.filter(), null, gameData))
-                    .count();
+            List<Card> entered = EntryHistory.cardsEnteredUnder(gameData.turnHistory(), playerId);
+            int ownEntry = count.another() ? lastIndexOfCard(entered, sourceCardId(ctx)) : -1;
+            for (int i = 0; i < entered.size(); i++) {
+                Card card = entered.get(i);
+                if (i != ownEntry
+                        && (!count.stillOnBattlefield()
+                        || gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
+                        .anyMatch(permanent -> permanent.getCard().getId().equals(card.getId())))
+                        && predicateEvaluationService.matchesCardPredicate(card, count.filter(), null, gameData)) {
+                    total++;
+                }
+            }
         }
         return total;
     }
@@ -4293,30 +4326,46 @@ public class AmountEvaluationService {
 
     private int countSpellsCastThisTurn(GameData gameData, SpellsCastThisTurn count, AmountContext ctx) {
         int total = 0;
-        UUID sourceCardId = ctx.sourcePermanent() != null ? ctx.sourcePermanent().getCard().getId()
-                : ctx.stackEntry() != null ? ctx.stackEntry().getCard().getId() : null;
-        UUID resolvingCardId = ctx.stackEntry() != null && ctx.stackEntry().getCard() != null
-                ? ctx.stackEntry().getCard().getId() : null;
+        SpellEvent.Cast own = count.another() ? ownCast(gameData, ctx) : null;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            List<SpellEvent.Cast> spells = gameData.getCastsThisTurn(playerId);
-            // A card cast, returned to hand and cast again is a different spell each time, so only the
-            // latest casting is the spell the source came from ("another spell" still counts the earlier one).
-            int sourceSpellIndex = sourceCardId == null ? -1
-                    : lastIndexOfCard(spells, sourceCardId);
-            for (int i = 0; i < spells.size(); i++) {
-                SpellEvent.Cast spell = spells.get(i);
-                if (count.excludeResolvingSpell() && resolvingCardId != null
-                        && resolvingCardId.equals(spell.spellCard().getId())) {
-                    continue;
-                }
-                if (predicateEvaluationService.matchesCast(
-                        spell, count.filter(), i == sourceSpellIndex ? sourceCardId : null, gameData)) {
+            List<SpellEvent.Cast> spells = count.from() == null ? gameData.getCastsThisTurn(playerId)
+                    : gameData.getCastsThisTurn(playerId, count.from());
+            for (SpellEvent.Cast spell : spells) {
+                if (spell != own && predicateEvaluationService.matchesCast(spell, count.filter(), null, gameData)) {
                     total++;
                 }
             }
         }
         return total;
+    }
+
+    /**
+     * The cast this turn of the spell the source is, or was as it became the source permanent; {@code null} for a source
+     * that is none: a copy, which was never cast (CR 707.10), a permanent put onto the battlefield without being cast,
+     * and a card that is only about to be cast. A card's earlier casts were other objects' (CR 400.7).
+     */
+    private SpellEvent.Cast ownCast(GameData gameData, AmountContext ctx) {
+        StackEntry entry = ctx.stackEntry();
+        if (entry != null && !entry.getEntryType().isAbility()) {
+            return entry.isCopy() && !entry.isCastCopy() ? null
+                    : CastHistory.latestCastOf(gameData.turnHistory(), entry.getCard().getId());
+        }
+        Permanent source = ctx.sourcePermanent();
+        if (source != null) {
+            return source.isCast() ? CastHistory.latestCastOf(gameData.turnHistory(), source.getCard().getId()) : null;
+        }
+        UUID cardId = sourceCardId(ctx);
+        boolean onStack = entry != null || cardId != null && gameData.stack.stream()
+                .anyMatch(onTheStack -> !onTheStack.getEntryType().isAbility() && !onTheStack.isCopy()
+                        && cardId.equals(onTheStack.getCard().getId()));
+        return onStack ? CastHistory.latestCastOf(gameData.turnHistory(), cardId) : null;
+    }
+
+    private static UUID sourceCardId(AmountContext ctx) {
+        return ctx.sourcePermanent() != null ? ctx.sourcePermanent().getCard().getId()
+                : ctx.sourceCard() != null ? ctx.sourceCard().getId()
+                : ctx.stackEntry() != null ? ctx.stackEntry().getCard().getId() : null;
     }
 
     /**
@@ -4377,9 +4426,9 @@ public class AmountEvaluationService {
                 .count();
     }
 
-    private static int lastIndexOfCard(List<SpellEvent.Cast> spells, UUID cardId) {
-        for (int i = spells.size() - 1; i >= 0; i--) {
-            if (cardId.equals(spells.get(i).spellCard().getId())) {
+    private static int lastIndexOfCard(List<Card> cards, UUID cardId) {
+        for (int i = cards.size() - 1; i >= 0; i--) {
+            if (cards.get(i).getId().equals(cardId)) {
                 return i;
             }
         }

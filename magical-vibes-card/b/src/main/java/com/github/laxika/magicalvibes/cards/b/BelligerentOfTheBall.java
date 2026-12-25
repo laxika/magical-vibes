@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -22,7 +22,8 @@ public class BelligerentOfTheBall extends Card {
     public BelligerentOfTheBall() {
         target(TargetFilters.creatureYouControl()).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new PermanentEnteredThisTurn(new CardNotPredicate(new CardTypePredicate(CardType.LAND)), 2)),
+                        Conditions.permanentsEnteredThisTurnAtLeast(2,
+                                new CardNotPredicate(new CardTypePredicate(CardType.LAND)))),
                 SequenceEffect.of(
                         BoostEffect.target(1, 0),
                         new GrantKeywordEffect(Keyword.MENACE, Subjects.target())));

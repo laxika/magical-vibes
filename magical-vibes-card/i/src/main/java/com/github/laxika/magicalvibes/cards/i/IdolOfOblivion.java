@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.ControllerCreatedTokenThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
@@ -33,7 +33,7 @@ public class IdolOfOblivion extends Card {
                 List.of(new DrawCardEffect()),
                 "{T}: Draw a card. Activate only if you created a token this turn."
         ).withActivationCondition(
-                new ControllerCreatedTokenThisTurn(),
+                Conditions.createdTokenThisTurn(),
                 "Activate only if you created a token this turn."));
 
         addActivatedAbility(new ActivatedAbility(

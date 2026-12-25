@@ -1,11 +1,10 @@
 package com.github.laxika.magicalvibes.cards.c;
 
-import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentControlledByPlayerToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -19,8 +18,8 @@ public class ConfoundingConundrum extends Card {
     public ConfoundingConundrum() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new DrawCardEffect());
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.OPPONENT_CONTROLS),
-                TriggerOptions.DEFAULT.withInterveningIf(new PermanentEnteredThisTurn(
-                        new CardTypePredicate(CardType.LAND), 2, CountScope.TARGET_PLAYER)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.targetPlayer(
+                        Conditions.permanentsEnteredThisTurnAtLeast(2, new CardTypePredicate(CardType.LAND)))),
                 new ReturnPermanentControlledByPlayerToHandEffect(new PermanentIsLandPredicate(), "land"));
     }
 }

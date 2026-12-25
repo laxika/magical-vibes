@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerDealtDamageThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -25,7 +25,7 @@ public class BoardedWindow extends Card {
         // At the beginning of each end step, if you were dealt 4 or more damage this turn,
         // exile this artifact.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerDealtDamageThisTurn(4)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.damageDealtToYouThisTurnAtLeast(4)),
                 new ExileTargetPermanentEffect(Subjects.source()));
     }
 }

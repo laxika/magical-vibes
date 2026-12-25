@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.d.DemonicTutor;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.TwoOrMoreCreaturesDiedThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BecomePreparedEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -18,7 +18,7 @@ public class EmeritusOfWoeDemonicTutor extends Card {
 
         addStaticEffect(new BecomePreparedEffect());
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new TwoOrMoreCreaturesDiedThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.creaturesDiedThisTurnAtLeast(2)),
                 new BecomePreparedEffect());
     }
 

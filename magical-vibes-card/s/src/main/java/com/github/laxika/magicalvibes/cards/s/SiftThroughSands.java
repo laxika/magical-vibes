@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastAnotherSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -24,8 +24,8 @@ public class SiftThroughSands extends Card {
         addSpellEffect(new DiscardEffect(1, Subjects.you(), false));
         addSpellEffect(new ConditionalEffect(
                 new AllOf(List.of(
-                        new ControllerCastAnotherSpellThisTurn(new CardNamedPredicate("Peer Through Depths")),
-                        new ControllerCastAnotherSpellThisTurn(new CardNamedPredicate("Reach Through Mists")))),
+                        Conditions.castAnotherSpellThisTurn(new CardNamedPredicate("Peer Through Depths")),
+                        Conditions.castAnotherSpellThisTurn(new CardNamedPredicate("Reach Through Mists")))),
                 new MayEffect(new SearchLibraryEffect(
                         new CardNamedPredicate("The Unspeakable"), LibrarySearchDestination.BATTLEFIELD),
                         "Search your library for a card named The Unspeakable?")));

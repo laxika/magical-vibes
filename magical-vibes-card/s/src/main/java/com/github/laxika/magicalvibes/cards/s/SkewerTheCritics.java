@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
-import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 
 import java.util.List;
@@ -19,7 +19,7 @@ public class SkewerTheCritics extends Card {
     public SkewerTheCritics() {
         addCastingOption(new AlternateHandCast(
                 List.of(new ManaCastingCost("{R}")),
-                new OpponentLostLifeThisTurn(1),
+                Conditions.anOpponent(Conditions.lostLifeThisTurn()),
                 false));
         addSpellEffect(DealDamageEffect.toAnyTarget(3));
     }

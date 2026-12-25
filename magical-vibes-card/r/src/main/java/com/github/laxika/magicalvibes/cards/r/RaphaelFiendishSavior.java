@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.CreatureCardPutIntoYourGraveyardThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -41,7 +41,7 @@ public class RaphaelFiendishSavior extends Card {
         List<Ability> devilTokenEffects =
                 List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(1)));
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new CreatureCardPutIntoYourGraveyardThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.creatureCardPutIntoGraveyardThisTurn()),
                 new CreateTokenEffect(1, "Devil", 1, 1, CardColor.RED,
                         List.of(CardSubtype.DEVIL), Set.of(), Set.of(), devilTokenEffects));
     }

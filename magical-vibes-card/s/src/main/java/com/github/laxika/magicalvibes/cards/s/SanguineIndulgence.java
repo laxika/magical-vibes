@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
@@ -15,7 +15,7 @@ public class SanguineIndulgence extends Card {
 
     public SanguineIndulgence() {
         addStaticEffect(new ConditionalEffect(
-                new GainedLifeThisTurn(3), new ReduceOwnCastCostEffect(new Fixed(3))));
+                Conditions.lifeGainedThisTurnAtLeast(3), new ReduceOwnCastCostEffect(new Fixed(3))));
         addSpellEffect(new ReturnTargetCardsFromGraveyardToHandEffect(
                 new CardTypePredicate(CardType.CREATURE), 2));
     }

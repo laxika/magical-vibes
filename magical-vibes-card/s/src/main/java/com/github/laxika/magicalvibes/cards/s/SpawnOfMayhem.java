@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
-import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -24,7 +23,7 @@ public class SpawnOfMayhem extends Card {
         // Spectacle {1}{B}{B}
         addCastingOption(new AlternateHandCast(
                 List.of(new ManaCastingCost("{1}{B}{B}")),
-                new OpponentLostLifeThisTurn(1),
+                Conditions.anOpponent(Conditions.lostLifeThisTurn()),
                 false));
 
         // At the beginning of your upkeep, this creature deals 1 damage to each player. Then if

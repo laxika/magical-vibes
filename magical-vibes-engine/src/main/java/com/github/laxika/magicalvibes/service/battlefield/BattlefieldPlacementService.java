@@ -37,7 +37,7 @@ import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.condition.OpponentDealtDamageThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -2290,7 +2290,8 @@ public class BattlefieldPlacementService {
 
         ConditionContext conditionContext = new ConditionContext(controllerId, null, permanent,
                 permanent.getCard(), false, false, false, false, permanent.getCastFromZone(), 0, null, null, false);
-        if (!conditionEvaluationService.isMet(gameData, new OpponentDealtDamageThisTurn(1), conditionContext)) {
+        if (!conditionEvaluationService.isMet(gameData,
+                Conditions.anOpponent(Conditions.wasDealtDamageThisTurn()), conditionContext)) {
             return;
         }
 

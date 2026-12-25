@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.CreaturesDiedThisTurnAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatedPermanentsAtEndStepEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
@@ -35,7 +35,7 @@ public class LagomosHandOfHatred extends Card {
                 List.of(new SearchLibraryEffect()),
                 "{T}: Search your library for a card, put it into your hand, then shuffle. Activate only if five or more creatures died this turn."
         ).withActivationCondition(
-                new CreaturesDiedThisTurnAtLeast(5),
+                Conditions.creaturesDiedThisTurnAtLeast(5),
                 "Activate only if five or more creatures died this turn."
         ));
     }

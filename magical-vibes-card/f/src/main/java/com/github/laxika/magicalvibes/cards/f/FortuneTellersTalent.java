@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromTopOfLibraryEffect;
@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayLandsFromTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceNonHandSpellCastCostEffect;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -24,7 +23,6 @@ import java.util.List;
 @CardRegistration(set = "BLC", collectorNumber = "14")
 public class FortuneTellersTalent extends Card {
 
-    private static final CardTruePredicate ANY_CARD = new CardTruePredicate();
     private static final EnumSet<CardType> SPELL_TYPES = EnumSet.of(
             CardType.CREATURE,
             CardType.ENCHANTMENT,
@@ -52,12 +50,12 @@ public class FortuneTellersTalent extends Card {
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
                         new SourceCounterThreshold(1, CounterType.LEVEL),
-                        new ControllerCastSpellThisTurn(ANY_CARD))),
+                        Conditions.castSpellThisTurn())),
                 new PlayLandsFromTopOfLibraryEffect()));
         addStaticEffect(new ConditionalEffect(
                 new AllOf(List.of(
                         new SourceCounterThreshold(1, CounterType.LEVEL),
-                        new ControllerCastSpellThisTurn(ANY_CARD))),
+                        Conditions.castSpellThisTurn())),
                 new AllowCastFromTopOfLibraryEffect(SPELL_TYPES)));
 
         addActivatedAbility(new ActivatedAbility(

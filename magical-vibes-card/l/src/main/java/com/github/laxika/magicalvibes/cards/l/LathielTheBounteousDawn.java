@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.LifeGainedThisTurn;
-import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -37,7 +37,7 @@ public class LathielTheBounteousDawn extends Card {
         targetUpTo(new LifeGainedThisTurn(CountScope.CONTROLLER),
                 new PermanentPredicateTargetFilter(otherCreature, "Target must be another creature"), Integer.MAX_VALUE)
                 .addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                        TriggerOptions.DEFAULT.withInterveningIf(new GainedLifeThisTurn()),
+                        TriggerOptions.DEFAULT.withInterveningIf(Conditions.gainedLifeThisTurn()),
                         distribution);
     }
 }

@@ -5,10 +5,11 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
-import com.github.laxika.magicalvibes.model.condition.AttackedWithCreaturesOfSubtypeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceActivationCostEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -22,7 +23,8 @@ public class ThaumatonTorpedo extends Card {
                 "{6}",
                 List.of(
                         new ReduceActivationCostEffect(new FixedIfCondition(
-                                new AttackedWithCreaturesOfSubtypeThisTurn(1, CardSubtype.SPACECRAFT), 3, 0)),
+                                Conditions.attackedWithCreaturesThisTurnAtLeast(1,
+                                        new CardSubtypePredicate(CardSubtype.SPACECRAFT)), 3, 0)),
                         new SacrificeSelfCost(),
                         new DestroyTargetPermanentEffect()),
                 "{6}, {T}, Sacrifice this artifact: Destroy target nonland permanent. "

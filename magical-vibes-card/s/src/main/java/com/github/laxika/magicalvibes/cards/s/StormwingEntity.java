@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnColoredCastCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
@@ -21,7 +21,7 @@ public class StormwingEntity extends Card {
     public StormwingEntity() {
         // This spell costs {2}{U} less to cast if you've cast an instant or sorcery spell this turn.
         addStaticEffect(new ConditionalEffect(
-                new ControllerCastSpellThisTurn(new CardAnyOfPredicate(List.of(
+                Conditions.castSpellThisTurn(new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.INSTANT),
                         new CardTypePredicate(CardType.SORCERY)))),
                 new ReduceOwnColoredCastCostEffect("{2}{U}")));

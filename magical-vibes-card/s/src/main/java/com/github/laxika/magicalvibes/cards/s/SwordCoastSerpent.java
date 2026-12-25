@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.c.CapsizingWave;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
@@ -20,7 +20,7 @@ public class SwordCoastSerpent extends Card {
         setBackFaceCard(new CapsizingWave());
         addCastingOption(new AdventureCast("{1}{U}"));
         addStaticEffect(new ConditionalEffect(
-                new ControllerCastSpellThisTurn(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
+                Conditions.castSpellThisTurn(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
                 new GrantEffectEffect(new CantBeBlockedEffect(), Subjects.source())));
     }
 

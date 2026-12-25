@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
@@ -32,12 +32,12 @@ public class LilypadVillage extends Card {
                 List.of(new SurveilEffect(2)),
                 "{U}, {T}: Surveil 2."
         ).withActivationCondition(
-                new PermanentEnteredThisTurn(new CardAnyOfPredicate(List.of(
+                Conditions.permanentsEnteredThisTurnAtLeast(1, new CardAnyOfPredicate(List.of(
                         new CardSubtypePredicate(CardSubtype.BIRD),
                         new CardSubtypePredicate(CardSubtype.FROG),
                         new CardSubtypePredicate(CardSubtype.OTTER),
                         new CardSubtypePredicate(CardSubtype.RAT)
-                )), 1),
+                ))),
                 "Activate only if a Bird, Frog, Otter, or Rat entered the battlefield under your control this turn"
         ));
     }

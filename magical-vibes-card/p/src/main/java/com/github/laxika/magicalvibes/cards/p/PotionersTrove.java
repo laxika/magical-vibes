@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -33,7 +33,7 @@ public class PotionersTrove extends Card {
                 List.of(new GainLifeEffect(2)),
                 "{T}: You gain 2 life. Activate only if you've cast an instant or sorcery spell this turn."
         ).withActivationCondition(
-                new ControllerCastSpellThisTurn(INSTANT_OR_SORCERY),
+                Conditions.castSpellThisTurn(INSTANT_OR_SORCERY),
                 "Activate only if you've cast an instant or sorcery spell this turn."
         ));
     }

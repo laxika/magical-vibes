@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.d.DoubleCleave;
 import com.github.laxika.magicalvibes.cards.n.NettleSentinel;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -116,5 +117,24 @@ class HotheadedGiantTest extends BaseCardTest {
 
         Permanent giant = findPermanent(player1, "Hotheaded Giant");
         assertThat(giant.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Its own earlier cast this turn is another red spell once it has returned to hand")
+    void earlierCastOfTheSameCardPreventsCounters() {
+        harness.castFromHand(player1, new HotheadedGiant(), "{3}{R}");
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Hotheaded Giant"));
+        harness.addMana(player1, ManaColor.RED, 4);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Hotheaded Giant")
+                .getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
     }
 }

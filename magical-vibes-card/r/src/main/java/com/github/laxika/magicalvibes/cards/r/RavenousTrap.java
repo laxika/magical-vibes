@@ -3,7 +3,10 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.OpponentPutThreeOrMoreCardsIntoGraveyardThisTurn;
+import com.github.laxika.magicalvibes.model.amount.CardsPutIntoGraveyardThisTurn;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 
@@ -16,7 +19,8 @@ public class RavenousTrap extends Card {
     public RavenousTrap() {
         addCastingOption(new AlternateHandCast(
                 List.of(),
-                new OpponentPutThreeOrMoreCardsIntoGraveyardThisTurn(),
+                Conditions.anOpponent(
+                        AmountComparison.atLeast(new CardsPutIntoGraveyardThisTurn(null, CountScope.CONTROLLER), 3)),
                 false));
         addSpellEffect(new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE));
     }

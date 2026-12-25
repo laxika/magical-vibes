@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.ControllerSacrificedPermanentThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
 
@@ -12,6 +12,6 @@ public class CountNefaria extends Card {
 
     public CountNefaria() {
         addStaticEffect(new ConditionalEffect(
-                new ControllerSacrificedPermanentThisTurn(), new ReduceOwnCastCostEffect(new Fixed(3))));
+                Conditions.sacrificedPermanentThisTurn(), new ReduceOwnCastCostEffect(new Fixed(3))));
     }
 }

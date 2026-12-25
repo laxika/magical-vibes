@@ -4,9 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastAnotherSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -18,7 +17,7 @@ public class BoulderSalvo extends Card {
     public BoulderSalvo() {
         addCastingOption(new AlternateHandCast(
                 List.of(new ManaCastingCost("{1}{R}")),
-                new ControllerCastAnotherSpellThisTurn(new CardTruePredicate()), false));
+                Conditions.castAnotherSpellThisTurn(), false));
         target(TargetFilters.creature())
                 .addSpellEffect(DealDamageEffect.toTargetCreature(4));
     }

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -24,8 +24,8 @@ public class BespokeBattlegarb extends Card {
         target(TargetFilters.creatureYouControl(), 0, 1)
                 .addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                         TriggerOptions.DEFAULT.withInterveningIf(
-                                new PermanentEnteredThisTurn(
-                                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)), 2)),
+                                Conditions.permanentsEnteredThisTurnAtLeast(2,
+                                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)))),
                         new AttachSourceEquipmentToTargetCreatureEffect());
 
         addActivatedAbility(new EquipActivatedAbility("{2}"));

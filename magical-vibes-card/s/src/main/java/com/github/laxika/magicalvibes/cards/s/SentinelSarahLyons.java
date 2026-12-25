@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -27,7 +27,7 @@ public class SentinelSarahLyons extends Card {
 
     public SentinelSarahLyons() {
         addStaticEffect(new ConditionalEffect(
-                new PermanentEnteredThisTurn(new CardTypePredicate(CardType.ARTIFACT), 1),
+                Conditions.permanentsEnteredThisTurnAtLeast(1, new CardTypePredicate(CardType.ARTIFACT)),
                 new StaticBoostEffect(2, 2, Subjects.creaturesYouControl())));
 
         target(new PlayerPredicateTargetFilter(

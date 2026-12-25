@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.CardsLeftGraveyardThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -16,7 +16,7 @@ public class RelicRetriever extends Card {
         // At the beginning of each end step, if a card left your graveyard this turn, create a
         // Treasure token.
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new CardsLeftGraveyardThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsLeftGraveyardThisTurnAtLeast(1)),
                 CreateTokenEffect.ofTreasureToken(1));
     }
 }

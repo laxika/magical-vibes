@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
@@ -29,7 +29,7 @@ public class SearingBlaze extends Card {
         target(TargetFilters.creature());
 
         addSpellEffect(new ConditionalReplacementEffect(
-                new PermanentEnteredThisTurn(new CardTypePredicate(CardType.LAND), 1),
+                Conditions.permanentsEnteredThisTurnAtLeast(1, new CardTypePredicate(CardType.LAND)),
                 DealDamageEffect.toEachTarget(new Fixed(1)),
                 DealDamageEffect.toEachTarget(new Fixed(3))
         ));

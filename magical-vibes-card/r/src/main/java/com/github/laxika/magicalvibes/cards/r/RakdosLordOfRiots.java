@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.LifeLostThisTurn;
-import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -18,7 +18,7 @@ public class RakdosLordOfRiots extends Card {
 
     public RakdosLordOfRiots() {
         // You can't cast this unless an opponent lost life this turn
-        setCastCondition(new OpponentLostLifeThisTurn(1));
+        setCastCondition(Conditions.anOpponent(Conditions.lostLifeThisTurn()));
         // Flying, trample — loaded from Scryfall
         // Creature spells you cast cost {1} less for each 1 life your opponents have lost this turn
         addStaticEffect(new ReduceCastCostForMatchingSpellsEffect(

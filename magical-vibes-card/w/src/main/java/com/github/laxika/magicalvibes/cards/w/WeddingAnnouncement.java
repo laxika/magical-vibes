@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.AttackedWithCreaturesThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -45,7 +45,7 @@ public class WeddingAnnouncement extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.YOU), SequenceEffect.of(
                 PutCountersEffect.onSelf(CounterType.INVITATION),
                 new ConditionalReplacementEffect(
-                        new AttackedWithCreaturesThisTurn(2),
+                        Conditions.attackedWithCreaturesThisTurnAtLeast(2),
                         new CreateTokenEffect("Human", 1, 1,
                                 CardColor.WHITE, List.of(CardSubtype.HUMAN), Set.of(), Set.of()),
                         new DrawCardEffect(1)),

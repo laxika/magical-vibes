@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
 import com.github.laxika.magicalvibes.model.amount.OpponentsWhoLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.amount.Sum;
-import com.github.laxika.magicalvibes.model.condition.ControllerLostLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -36,7 +36,7 @@ public class StrefanMaurerProgenitor extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 CreateTokenEffect.ofBloodToken(new Sum(
                         new OpponentsWhoLostLifeThisTurn(),
-                        new FixedIfCondition(new ControllerLostLifeThisTurn(1), 1, 0))));
+                        new FixedIfCondition(Conditions.lostLifeThisTurn(), 1, 0))));
         addTrigger(Triggers.attacks(),
                 new MayEffect(
                         SequenceEffect.of(

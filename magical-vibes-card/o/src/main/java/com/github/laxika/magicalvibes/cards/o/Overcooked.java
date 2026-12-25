@@ -3,8 +3,9 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
@@ -22,8 +23,8 @@ public class Overcooked extends Card {
     public Overcooked() {
         addStaticEffect(new PlayersCantGainLifeEffect());
 
-        PermanentEnteredThisTurn celebration = new PermanentEnteredThisTurn(
-                new CardNotPredicate(new CardTypePredicate(CardType.LAND)), 2);
+        Condition celebration = Conditions.permanentsEnteredThisTurnAtLeast(2,
+                new CardNotPredicate(new CardTypePredicate(CardType.LAND)));
         addTrigger(Triggers.endStep(ActivePlayer.YOU), SequenceEffect.of(
                 new ConditionalEffect(celebration,
                         ConjureCardsEffect.named("WOE", "129", ConjureDestination.ontoBattlefield())),

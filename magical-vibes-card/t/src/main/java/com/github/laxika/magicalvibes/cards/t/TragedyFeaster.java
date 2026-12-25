@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.DidntGainLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -25,7 +25,7 @@ public class TragedyFeaster extends Card {
         // Infusion — At the beginning of your end step, sacrifice a permanent unless you gained
         // life this turn. The sacrifice only happens at resolution if you didn't gain life.
         addTrigger(Triggers.endStep(ActivePlayer.YOU), new ConditionalEffect(
-                new DidntGainLifeThisTurn(),
+                Conditions.didntGainLifeThisTurn(),
                 new SacrificePermanentsEffect(1, new PermanentTruePredicate(), Subjects.you())));
     }
 }

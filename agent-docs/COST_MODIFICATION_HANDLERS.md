@@ -92,7 +92,7 @@ colored components are exhausted (CR 118.7c).
   `ConditionalCostModificationHandler` (mirrors `ConditionalStaticEffectHandler`) evaluates the
   `Condition` via `ConditionEvaluationService` against `ConditionContext.forCasting(...)` and, when
   met, delegates to the wrapped effect's registered spell-self handler. Reuse existing conditions
-  (`Metalcraft`, `ControlsPermanent`, `OpponentControlsMoreCreatures`, `CardsLeftGraveyardThisTurn`,
+  (`Metalcraft`, `ControlsPermanent`, `OpponentControlsMoreCreatures`, `Conditions.cardsLeftGraveyardThisTurnAtLeast(1)`,
   …); add a new `Condition` (sealed permit + `ConditionEvaluationService.isMet`) only for a genuinely
   new game-state check — never a new cost effect.
 

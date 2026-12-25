@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
-import com.github.laxika.magicalvibes.model.condition.OpponentGainedLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -20,7 +20,7 @@ public class NeedlebiteTrap extends Card {
     public NeedlebiteTrap() {
         addCastingOption(new AlternateHandCast(
                 List.of(new ManaCastingCost("{B}")),
-                new OpponentGainedLifeThisTurn(),
+                Conditions.anOpponent(Conditions.gainedLifeThisTurn()),
                 false));
 
         target(new PlayerPredicateTargetFilter(

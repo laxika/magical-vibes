@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -47,7 +47,7 @@ public class HallOfOracles extends Card {
                 null,
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
-                new ControllerCastSpellThisTurn(INSTANT_OR_SORCERY),
+                Conditions.castSpellThisTurn(INSTANT_OR_SORCERY),
                 "Activate only if you've cast an instant or sorcery spell this turn"
         ));
     }

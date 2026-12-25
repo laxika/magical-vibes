@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -33,9 +33,9 @@ public class CleavingReaper extends Card {
                 "Pay 3 life: Return this card from your graveyard to your hand. Activate only if you had "
                         + "an Angel or Berserker enter the battlefield under your control this turn."
         ).withActivationCondition(
-                new PermanentEnteredThisTurn(new CardAnyOfPredicate(List.of(
+                Conditions.permanentsEnteredThisTurnAtLeast(1, new CardAnyOfPredicate(List.of(
                         new CardSubtypePredicate(CardSubtype.ANGEL),
-                        new CardSubtypePredicate(CardSubtype.BERSERKER))), 1),
+                        new CardSubtypePredicate(CardSubtype.BERSERKER)))),
                 "Activate only if you had an Angel or Berserker enter the battlefield under your control this turn."));
     }
 }

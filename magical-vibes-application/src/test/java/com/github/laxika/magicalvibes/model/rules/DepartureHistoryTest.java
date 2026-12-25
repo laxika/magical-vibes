@@ -65,7 +65,7 @@ class DepartureHistoryTest {
 
         ZoneChangeEvent death = DepartureHistory.creatureDeaths(history).findFirst().orElseThrow();
         assertThat(DepartureHistory.lastKnownPower(death)).isEqualTo(5);
-        assertThat(DepartureHistory.countCreatureDeaths(history,
+        assertThat(DepartureHistory.countCreatureDeathsUnder(history, controller,
                 card -> card.getSubtypes().contains(CardSubtype.ELEMENTAL))).isEqualTo(1);
         assertThat(DepartureHistory.nonlandPermanentLeft(history)).isTrue();
     }

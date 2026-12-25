@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
@@ -57,7 +57,7 @@ public class ElugeTheShorelessSea extends Card {
                         new GrantSubtypeToTargetWhileHasCounterEffect(CardSubtype.ISLAND, CounterType.FLOOD));
 
         addStaticEffect(new ConditionalEffect(
-                new NotCondition(new ControllerCastSpellThisTurn(INSTANT_OR_SORCERY)),
+                new NotCondition(Conditions.castSpellThisTurn(INSTANT_OR_SORCERY)),
                 new ReduceColoredCastCostForMatchingSpellsByAmountEffect(
                         INSTANT_OR_SORCERY, ManaColor.BLUE, floodedLands,
                         CostModificationScope.SELF)));

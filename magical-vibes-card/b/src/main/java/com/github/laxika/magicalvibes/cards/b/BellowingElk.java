@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.AnotherPermanentEnteredThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -19,7 +19,7 @@ public class BellowingElk extends Card {
         // As long as you had another creature enter the battlefield under your control this turn,
         // this creature has trample and indestructible.
         addStaticEffect(new ConditionalEffect(
-                new AnotherPermanentEnteredThisTurn(new CardTypePredicate(CardType.CREATURE)),
+                Conditions.anotherPermanentEnteredThisTurn(new CardTypePredicate(CardType.CREATURE)),
                 new GrantKeywordEffect(Set.of(Keyword.TRAMPLE, Keyword.INDESTRUCTIBLE), Subjects.source())));
     }
 }

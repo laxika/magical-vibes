@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerDidntLoseLifeThisTurn;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -26,7 +26,7 @@ public class LuminarchAscension extends Card {
         // At the beginning of each opponent's end step, if you didn't lose life this turn,
         // you may put a quest counter on this enchantment.
         addTrigger(Triggers.endStep(ActivePlayer.OPPONENT),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerDidntLoseLifeThisTurn()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.didntLoseLifeThisTurn()),
                 new MayEffect(PutCountersEffect.onSelf(CounterType.QUEST),
                         "Put a quest counter on Luminarch Ascension?"));
 
