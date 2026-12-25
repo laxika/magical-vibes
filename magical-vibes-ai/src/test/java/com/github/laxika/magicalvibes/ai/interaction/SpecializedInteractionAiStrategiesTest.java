@@ -87,6 +87,20 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
+    @DisplayName("In a search for cards with different names, the AI finds the first card of each name")
+    void differentNameSearchFindsTheFirstOfEachName() throws Exception {
+        List<Card> pool = List.of(card("First", "{1}"), card("First", "{1}"), card("Second", "{2}"),
+                card("Third", "{3}"));
+        var interaction = new PendingInteraction.IntuitionSearchChoice(aiPlayerId, pool, 2, true, null, false,
+                Set.of());
+
+        AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
+
+        assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.CardsChosen(
+                List.of(pool.get(0).getId(), pool.get(2).getId())));
+    }
+
+    @Test
     void turtlesForeverSearchChoosesDifferentNamesAcrossBothSources() throws Exception {
         Card first = card("First", "{1}");
         Card duplicate = card("First", "{1}");

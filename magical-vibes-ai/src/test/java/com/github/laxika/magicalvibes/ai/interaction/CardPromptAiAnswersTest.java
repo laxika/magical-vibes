@@ -51,6 +51,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -153,7 +154,23 @@ class CardPromptAiAnswersTest {
                 prompt("hand cards to reveal as a permanent enters", 3,
                         upTo(3, new CardChoiceContext.AmplifyReveal(null))),
                 prompt("up to five hand cards to reveal", 3, upTo(3, forEffect(
-                        new RevealUpToFiveNonlandCardsFromHandThenCreateTreasureTokensEffect()))));
+                        new RevealUpToFiveNonlandCardsFromHandThenCreateTreasureTokensEffect()))),
+                prompt("cards of library and graveyard to keep", 2,
+                        new PendingInteraction.DoomsdayChoice(AI, CARDS, 2)),
+                prompt("library cards to reveal", 3, new PendingInteraction.IntuitionSearchChoice(
+                        AI, CARDS, 3, false, null, false, Set.of())),
+                prompt("library cards to put on top", 2, new PendingInteraction.SearchLibraryToTopChoice(
+                        AI, CARDS, "creature", -1, 2, true)),
+                prompt("two library cards to put on top", 2, new PendingInteraction.SearchLibraryToTopChoice(
+                        AI, CARDS, "card", 2, 3, false)),
+                prompt("revealed cards for the searcher's hand", 2,
+                        new PendingInteraction.TurtlesForeverOpponentChoice(AI, OPPONENT, CARDS)),
+                prompt("basic land cards to reveal", 3,
+                        new PendingInteraction.VerdantMasterySearchChoice(AI, CARDS, true, null)),
+                prompt("a revealed land for the opponent", 1,
+                        new PendingInteraction.VerdantMasteryLandChoice(AI, OPPONENT, null, CARDS, true)),
+                prompt("revealed lands for its own battlefield", 2,
+                        new PendingInteraction.VerdantMasteryLandChoice(AI, null, null, CARDS, false)));
     }
 
     private static PendingInteraction costs(SelectionCount count, CostEffect cost) {
