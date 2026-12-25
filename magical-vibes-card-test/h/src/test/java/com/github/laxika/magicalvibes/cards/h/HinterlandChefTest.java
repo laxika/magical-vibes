@@ -43,8 +43,8 @@ class HinterlandChefTest extends BaseCardTest {
         Permanent chef = harness.enterBattlefieldAndReturn(player1, new HinterlandChef());
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
         assertThat(choice.cards()).extracting(Card::getName).doesNotHaveDuplicates();
@@ -118,8 +118,8 @@ class HinterlandChefTest extends BaseCardTest {
 
     private Card completeDraft() {
         resolveAllTriggers();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         Card drafted = choice.cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(drafted.getId()));

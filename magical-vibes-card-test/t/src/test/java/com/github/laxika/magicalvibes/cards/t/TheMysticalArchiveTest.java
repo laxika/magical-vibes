@@ -41,8 +41,8 @@ class TheMysticalArchiveTest extends BaseCardTest {
     void draftsFaceDownCardWithSourceAndReturnsItToHand() {
         Permanent archive = harness.enterLandBattlefieldAndReturn(player1, new TheMysticalArchive());
 
-        PendingInteraction.SpellbookDraftToExileChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftToExileChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         Card drafted = choice.cards().getFirst();
 
@@ -105,8 +105,8 @@ class TheMysticalArchiveTest extends BaseCardTest {
         harness.setHand(player1, List.of(new TheMysticalArchive()));
         harness.playLand(player1, 0);
 
-        PendingInteraction.SpellbookDraftToExileChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftToExileChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(gd.stack).isEmpty();
         assertThat(choice.cards()).hasSize(3);

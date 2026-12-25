@@ -57,8 +57,8 @@ class ChargedConjurationTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         UUID selectedId = choice.validCardIds().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(selectedId));
 
@@ -81,8 +81,8 @@ class ChargedConjurationTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.activateAbility(player1, 0, null, null);
         resolveAllTriggers();
-        PendingInteraction.SpellbookCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(choice.validCardIds().getFirst()));
 
         harness.addMana(player1, ManaColor.RED, 1);
@@ -215,8 +215,8 @@ class ChargedConjurationTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Charged Conjuration");
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.cards()).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Empty the Warrens", "Galvanic Relay", "Grapeshot");
         UUID selectedId = choice.cards().stream()
@@ -236,8 +236,8 @@ class ChargedConjurationTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        PendingInteraction.SpellbookCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(choice.validCardIds().getFirst()));
         resolveAllTriggers();
 

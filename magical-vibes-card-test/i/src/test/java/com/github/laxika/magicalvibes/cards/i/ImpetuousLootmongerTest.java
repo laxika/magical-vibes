@@ -40,8 +40,8 @@ class ImpetuousLootmongerTest extends BaseCardTest {
         assertThat(discardChoice.playerId()).isEqualTo(player1.getId());
         harness.handleCardChosen(player1, discardChoice.validIndices().getFirst());
 
-        PendingInteraction.HeistCardChoice heistChoice =
-                gd.interaction.activeInteraction(PendingInteraction.HeistCardChoice.class);
+        PendingInteraction.CardPick heistChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(heistChoice).isNotNull();
         assertThat(heistChoice.cards()).hasSize(3)
                 .allMatch(card -> !card.hasType(CardType.LAND));

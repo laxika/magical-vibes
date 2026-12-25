@@ -91,14 +91,6 @@ public class InteractionPromptProjectionRegistry {
         registerForRecipient(PendingInteraction.TurnFaceUpXValueChoice.class, this::projectTurnFaceUpXValueChoice);
         register(PendingInteraction.Scry.class, this::projectScry);
         register(PendingInteraction.LookedAtCardsDistribution.class, this::projectLookedAtCardsDistribution);
-        register(PendingInteraction.PlanarCardChoice.class, this::projectPlanarCardChoice);
-        registerForRecipient(PendingInteraction.SpellbookDraftChoice.class, this::projectSpellbookDraftChoice);
-        register(PendingInteraction.SpellbookDraftToExileChoice.class,
-                this::projectSpellbookDraftToExileChoice);
-        register(PendingInteraction.RevealedMatchingHandCardChoice.class,
-                this::projectRevealedMatchingHandCardChoice);
-        register(PendingInteraction.StingingStudyCommanderChoice.class,
-                this::projectStingingStudyCommanderChoice);
         register(PendingInteraction.LibraryReorder.class, this::projectLibraryReorder);
         registerForRecipient(PendingInteraction.MayAbilityChoice.class, this::projectMayAbilityChoice);
         registerForRecipient(PendingInteraction.YesNoPick.class, (gameData, interaction, recipientId) ->
@@ -115,13 +107,7 @@ public class InteractionPromptProjectionRegistry {
                 this::projectPlarggAndNassariCardChoice);
         register(PendingInteraction.EyeOfTheStormCastChoice.class,
                 this::projectEyeOfTheStormCastChoice);
-        registerForRecipient(PendingInteraction.ExiledCreatureCopyChoice.class,
-                this::projectExiledCreatureCopyChoice);
         register(PendingInteraction.ExiledCardMayPlayChoice.class, this::projectExiledCardMayPlayChoice);
-        register(PendingInteraction.HeistCardChoice.class, this::projectHeistCardChoice);
-        register(PendingInteraction.LudevicCopyChoice.class, this::projectLudevicCopyChoice);
-        register(PendingInteraction.KohExiledCreatureChoice.class,
-                this::projectKohExiledCreatureChoice);
         register(PendingInteraction.ExileInstantOrSorcerySpellCostChoice.class,
                 this::projectExileInstantOrSorcerySpellCostChoice);
         register(PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice.class,
@@ -196,6 +182,7 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.PerpetualHandOrGraveyardCardChoice.class,
                 this::projectPerpetualHandOrGraveyardCardChoice);
         registerForRecipient(PendingInteraction.HandCardPick.class, this::projectHandCardPick);
+        registerForRecipient(PendingInteraction.CardPick.class, this::projectCardPick);
         registerForRecipient(PendingInteraction.TargetedHandCardChoice.class,
                 (gameData, interaction, recipientId) -> projectHandChoice(interaction,
                         renderFor(interaction.prompt(), recipientId), interaction.declinable()));
@@ -214,13 +201,9 @@ public class InteractionPromptProjectionRegistry {
                 this::projectLibrarySearchDestinationChoice);
         register(PendingInteraction.SylvanLibraryChoice.class, this::projectSylvanLibraryChoice);
         register(PendingInteraction.LibraryRevealChoice.class, this::projectLibraryRevealChoice);
-        registerForRecipient(PendingInteraction.SpellbookCardChoice.class, this::projectSpellbookCardChoice);
-        register(PendingInteraction.ApplejackToyChoice.class, this::projectApplejackToyChoice);
         registerForRecipient(PendingInteraction.LibrarySearch.class, this::projectLibrarySearch);
         register(PendingInteraction.ExchangeOutsideGameCardChoice.class,
                 this::projectExchangeOutsideGameCardChoice);
-        register(PendingInteraction.SuspendedCardTimeCounterChoice.class,
-                this::projectSuspendedCardTimeCounterChoice);
         register(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class,
                 this::projectOpponentOwnedExiledCardToGraveyardChoice);
         register(PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice.class,
@@ -401,45 +384,6 @@ public class InteractionPromptProjectionRegistry {
                 cardViews(gameData, interaction.cards()), interaction.prompt());
     }
 
-    private InteractionPromptMessage projectPlanarCardChoice(
-            GameData gameData, PendingInteraction.PlanarCardChoice interaction) {
-        Map<UUID, Card> cardsById = interaction.revealedCards().stream()
-                .collect(Collectors.toMap(Card::getId, Function.identity(), (left, right) -> left));
-        List<CardView> cardViews = interaction.validPlaneCardIds().stream()
-                .map(cardsById::get)
-                .map(card -> cardView(gameData, card))
-                .toList();
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validPlaneCardIds()), cardViews, 1, interaction.prompt());
-    }
-
-    private InteractionPromptMessage projectSpellbookDraftChoice(
-            GameData gameData, PendingInteraction.SpellbookDraftChoice interaction, UUID recipientId) {
-        return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(gameData, interaction.cards()), 1,
-                "Choose a card from " + interaction.sourceCardName().renderFor(recipientId) + "'s spellbook.");
-    }
-
-    private InteractionPromptMessage projectSpellbookDraftToExileChoice(
-            GameData gameData, PendingInteraction.SpellbookDraftToExileChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(gameData, interaction.cards()), 1,
-                "Choose a card from " + interaction.sourceCardName() + "'s spellbook.");
-    }
-
-    private InteractionPromptMessage projectRevealedMatchingHandCardChoice(
-            GameData gameData, PendingInteraction.RevealedMatchingHandCardChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(gameData, interaction.cards()), 1, interaction.prompt());
-    }
-
-    private InteractionPromptMessage projectStingingStudyCommanderChoice(
-            GameData gameData, PendingInteraction.StingingStudyCommanderChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(gameData, interaction.commanders()), 1,
-                "Choose a commander to determine X for Stinging Study.");
-    }
-
     /**
      * The question as {@code recipientId} reads it: a face-down object it names is named only to a recipient who may
      * look at it (CR 708.5, 708.6).
@@ -514,17 +458,6 @@ public class InteractionPromptProjectionRegistry {
                         : "Choose any number of Eye of the Storm copies to cast without paying their mana costs.");
     }
 
-    /** The copy pick, naming its source as {@code recipientId} may see it (CR 708.5, 708.6). */
-    private InteractionPromptMessage projectExiledCreatureCopyChoice(
-            GameData gameData, PendingInteraction.ExiledCreatureCopyChoice interaction, UUID recipientId) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
-                1,
-                "Choose a creature card exiled with " + interaction.sourceName().renderFor(recipientId)
-                        + " to copy.");
-    }
-
     private InteractionPromptMessage projectExiledCardMayPlayChoice(
             GameData gameData, PendingInteraction.ExiledCardMayPlayChoice interaction) {
         String duration = Duration.UNTIL_END_OF_TURN.equals(interaction.duration())
@@ -538,33 +471,6 @@ public class InteractionPromptProjectionRegistry {
                 exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
                 1,
                 "Choose a card exiled this way to play " + duration + ".");
-    }
-
-    private InteractionPromptMessage projectHeistCardChoice(
-            GameData gameData, PendingInteraction.HeistCardChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                cardViews(gameData, interaction.cards()),
-                1,
-                "Choose one nonland card to exile face down and cast for as long as it remains exiled.");
-    }
-
-    private InteractionPromptMessage projectLudevicCopyChoice(
-            GameData gameData, PendingInteraction.LudevicCopyChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                cardViews(gameData, interaction.cards()),
-                1,
-                "Choose a creature card exiled with Ludevic to copy.");
-    }
-
-    private InteractionPromptMessage projectKohExiledCreatureChoice(
-            GameData gameData, PendingInteraction.KohExiledCreatureChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
-                1,
-                "Choose a creature card exiled with Koh to copy.");
     }
 
     private InteractionPromptMessage projectExileInstantOrSorcerySpellCostChoice(
@@ -1328,21 +1234,6 @@ public class InteractionPromptProjectionRegistry {
                 interaction.prompt());
     }
 
-    private InteractionPromptMessage projectSpellbookCardChoice(
-            GameData gameData, PendingInteraction.SpellbookCardChoice interaction, UUID recipientId) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews(gameData, interaction.cards()),
-                interaction.minCount(), interaction.maxCount(),
-                interaction.prompt().renderFor(recipientId));
-    }
-
-    private InteractionPromptMessage projectApplejackToyChoice(
-            GameData gameData, PendingInteraction.ApplejackToyChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews(gameData, interaction.toys()), 1,
-                "Choose a toy.");
-    }
-
     /** The library pick, its prompt rendered for {@code recipientId} (CR 708.5, 708.6). */
     private InteractionPromptMessage projectLibrarySearch(
             GameData gameData, PendingInteraction.LibrarySearch interaction, UUID recipientId) {
@@ -1369,16 +1260,6 @@ public class InteractionPromptProjectionRegistry {
                 new ArrayList<>(interaction.validCardIds()), cardViews(gameData, interaction.cards()), 1,
                 "You may reveal a " + cardDescription
                         + " you own from outside the game to exchange with a card in your hand.");
-    }
-
-    private InteractionPromptMessage projectSuspendedCardTimeCounterChoice(
-            GameData gameData, PendingInteraction.SuspendedCardTimeCounterChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
-                1,
-                interaction.sourceCardName() + " — choose a suspended card you own to remove "
-                        + interaction.amount() + " time counter(s) from.");
     }
 
     private InteractionPromptMessage projectOpponentOwnedExiledCardToGraveyardChoice(
@@ -1553,6 +1434,14 @@ public class InteractionPromptProjectionRegistry {
                 .filter(permanent -> permanentId.equals(permanent.getId()))
                 .findFirst()
                 .orElse(null);
+    }
+
+    private InteractionPromptMessage projectCardPick(
+            GameData gameData, PendingInteraction.CardPick interaction, UUID recipientId) {
+        return InteractionPromptMessage.multiCardPick(new ArrayList<>(interaction.validCardIds()),
+                interaction.cards().stream()
+                        .map(card -> exiledCardView(gameData, interaction.decidingPlayerId(), card)).toList(),
+                interaction.count().max(), interaction.prompt().renderFor(recipientId));
     }
 
     /** The exiled cards as {@code viewerId} may see them: a face-down one nameless (CR 406.3). */

@@ -77,8 +77,8 @@ class OyaminartokPolarWerebearTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Food")).isEmpty();
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         Card drafted = choice.cards().getFirst();
 
@@ -97,8 +97,8 @@ class OyaminartokPolarWerebearTest extends BaseCardTest {
     @DisplayName("Drafting creates a separate mana trigger that players can respond to")
     void draftingCreatesRespondableManaTrigger() {
         beginDraft();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.cards()).hasSize(3);
         assertThat(choice.cards().stream().map(Card::getName).toList()).doesNotHaveDuplicates();
         Card drafted = choice.cards().getFirst();
@@ -173,13 +173,13 @@ class OyaminartokPolarWerebearTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNotNull();
     }
 
     private void finishDraft() {
         beginDraft();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(choice.cards().getFirst().getId()));
         resolveAllTriggers();
     }

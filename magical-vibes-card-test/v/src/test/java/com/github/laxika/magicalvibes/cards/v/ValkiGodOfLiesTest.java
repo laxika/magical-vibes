@@ -287,7 +287,7 @@ class ValkiGodOfLiesTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.KohExiledCreatureChoice) {
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.CardPick) {
             harness.handleMultipleCardsChosen(player1, List.of(pyromancer.getId()));
         }
 

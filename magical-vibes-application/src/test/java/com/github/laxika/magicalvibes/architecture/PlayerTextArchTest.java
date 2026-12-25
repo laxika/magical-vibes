@@ -149,7 +149,6 @@ class PlayerTextArchTest {
             entry("MaySearchLibraryChoice#searchPrompt", FIXED),
             entry("PerpetualCreatureCardOrPermanentChoice#prompt", FIXED),
             entry("PerpetualHandOrGraveyardCardChoice#prompt", FIXED),
-            entry("PlanarCardChoice#prompt", FIXED),
             entry("PutCardFromHandOrGraveyardChoice#label", FIXED),
             entry("RemoveTimeCounterCostChoice#prompt", FIXED),
             entry("RevealedHandChoice#prompt", FIXED),
@@ -190,9 +189,6 @@ class PlayerTextArchTest {
             entry("LibraryRevealChoice#prompt", PUBLIC + " or fixed text"),
             entry("ArtifactPermanentOrGraveyardCardChoice#prompt", TO_CONTROLLER),
             entry("AttachAurasChoice#sourceName", TO_CONTROLLER),
-            entry("RevealedMatchingHandCardChoice#prompt", TO_CONTROLLER),
-            entry("SpellbookDraftToExileChoice#sourceCardName", TO_CONTROLLER),
-            entry("SuspendedCardTimeCounterChoice#sourceCardName", TO_CONTROLLER),
             entry("ChooseOpponentThenSearchLandDifference#sourceCardName", "the source of a leaves-the-battlefield "
                     + "trigger, which its owner revealed as it left if it was face down (CR 708.9)"),
             entry("BalduvianWarlordChoosesAttacker#sourceCardName", NEVER_SHOWN),

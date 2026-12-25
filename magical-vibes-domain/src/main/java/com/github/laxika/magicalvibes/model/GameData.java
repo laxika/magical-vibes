@@ -2515,8 +2515,8 @@ public class GameData {
      * anything, to apply again once the death replacements it asked about are chosen (CR 616.1): the player who
      * answered, the prompt that was answered ({@code carrier}, a {@link PendingInteraction.ColorChoice},
      * {@link PendingInteraction.PermanentChoice}, {@link PendingInteraction.MultiPermanentChoice},
-     * {@link PendingInteraction.YesNoPick}, {@link PendingInteraction.HandCardPick} or
-     * {@link PendingInteraction.LibraryReorder}) and the answer the continuation was given, which the engine's continuation registry checked the first time and doesn't check again.
+     * {@link PendingInteraction.YesNoPick}, {@link PendingInteraction.HandCardPick},
+     * {@link PendingInteraction.CardPick} or {@link PendingInteraction.LibraryReorder}) and the answer the continuation was given, which the engine's continuation registry checked the first time and doesn't check again.
      * The answer is the engine's answer value, which this module can't name.
      */
     public record ContinuationReplay(Player player, PendingInteraction carrier,

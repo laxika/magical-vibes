@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MishrasFactory;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -72,6 +74,29 @@ class PhantomSteedTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0, 0, opponentBear.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("another creature you control");
+    }
+
+    @Test
+    @DisplayName("With two cards exiled with it, a noncreature one may be chosen to copy")
+    void copiesTheChosenExiledNoncreatureCard() {
+        Permanent steed = addCreatureReady(player1, new PhantomSteed());
+        Card bears = new GrizzlyBears();
+        Card factory = new MishrasFactory();
+        gd.addToExile(player1.getId(), bears, steed.getId());
+        gd.addToExile(player1.getId(), factory, steed.getId());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(steed)));
+            resolveAllTriggers();
+
+            PendingInteraction.CardPick choice =
+                    gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+            assertThat(choice.cards()).containsExactly(bears, factory);
+            harness.handleMultipleCardsChosen(player1, List.of(factory.getId()));
+
+            assertThat(findPermanent(player1, "Mishra's Factory").getCard().isToken()).isTrue();
+            assertThat(findPermanents(player1, "Grizzly Bears")).isEmpty();
+        });
     }
 
     private Permanent castSteed(UUID targetId) {

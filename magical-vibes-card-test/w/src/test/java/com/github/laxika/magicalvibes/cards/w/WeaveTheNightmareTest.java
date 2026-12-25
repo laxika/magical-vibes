@@ -39,8 +39,8 @@ class WeaveTheNightmareTest extends BaseCardTest {
                 new int[]{0}, List.of(player2.getId()));
         harness.passBothPriorities();
 
-        PendingInteraction.HeistCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.HeistCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(2).allMatch(card -> !card.hasType(CardType.LAND));
 

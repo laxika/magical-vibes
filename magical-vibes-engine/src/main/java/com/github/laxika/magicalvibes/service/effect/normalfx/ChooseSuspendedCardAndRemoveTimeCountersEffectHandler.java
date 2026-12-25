@@ -1,12 +1,15 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseSuspendedCardAndRemoveTimeCountersEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -39,21 +42,28 @@ public class ChooseSuspendedCardAndRemoveTimeCountersEffectHandler implements No
         }
 
         UUID controllerId = entry.getControllerId();
-        List<UUID> validCardIds;
+        List<Card> suspended;
         synchronized (gameData.exiledCards) {
-            validCardIds = gameData.exiledCards.stream()
-                    .filter(exiled -> controllerId.equals(exiled.ownerId()) && !exiled.faceDown())
-                    .filter(exiled -> RemoveTimeCounterFromExiledCardEffectHandler.isSuspended(gameData, exiled))
+            suspended = gameData.exiledCards.stream()
+                    .filter(exiled -> isChoosable(gameData, exiled, controllerId))
                     .map(ExiledCardEntry::card)
-                    .map(Card::getId)
                     .toList();
         }
-        if (validCardIds.isEmpty()) {
+        if (suspended.isEmpty()) {
             return;
         }
 
         interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.SuspendedCardTimeCounterChoice(
-                        controllerId, validCardIds, amount, entry.getCard().getName()));
+                PendingInteraction.CardPick.one(controllerId, suspended,
+                        GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
+                                .text(" — choose a suspended card you own to remove " + amount + " time counter"
+                                        + (amount == 1 ? "" : "s") + " from.").build(),
+                        new CardChoiceContext.RemoveTimeCounters(amount)));
+    }
+
+    /** Whether {@code exiled} is a suspended card {@code ownerId} owns. */
+    public static boolean isChoosable(GameData gameData, ExiledCardEntry exiled, UUID ownerId) {
+        return ownerId.equals(exiled.ownerId()) && !exiled.faceDown()
+                && RemoveTimeCounterFromExiledCardEffectHandler.isSuspended(gameData, exiled);
     }
 }

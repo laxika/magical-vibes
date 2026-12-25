@@ -35,8 +35,8 @@ class PorcinePortentTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         Card chosenPig = choice.cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(chosenPig.getId()));
@@ -83,8 +83,8 @@ class PorcinePortentTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.cards()).extracting(Card::getName)
                 .containsExactlyInAnyOrder("First Little Pig", "Second Little Pig", "Third Little Pig");
         Card chosen = choice.cards().getFirst();
@@ -100,8 +100,8 @@ class PorcinePortentTest extends BaseCardTest {
         harness.castFromHand(player1, new PorcinePortent(), "{3}{W}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         Card chosen = choice.cards().stream()
                 .filter(card -> card.getName().equals("First Little Pig"))
                 .findFirst().orElseThrow();
@@ -154,8 +154,8 @@ class PorcinePortentTest extends BaseCardTest {
         harness.castFromExile(player1, card.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(choice.cards().getFirst().getId()));
 
         harness.assertOnBattlefield(player1, "Porcine Portent");
@@ -171,8 +171,8 @@ class PorcinePortentTest extends BaseCardTest {
         harness.castFromHand(player1, new PorcinePortent(), "{3}{W}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(choice.cards().getFirst().getId()));
 
         assertThat(gqs.getEffectivePower(gd, opponentBoar)).isEqualTo(powerBefore);
@@ -218,8 +218,8 @@ class PorcinePortentTest extends BaseCardTest {
         harness.castFromHand(player1, new PorcinePortent(), "{3}{W}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(choice.cards().getFirst().getId()));
         resolveAllTriggers();
 

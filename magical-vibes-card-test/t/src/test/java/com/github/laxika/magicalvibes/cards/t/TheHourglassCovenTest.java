@@ -24,8 +24,8 @@ class TheHourglassCovenTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new TheHourglassCoven());
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice firstDraft = gd.interaction
-                .activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick firstDraft = gd.interaction
+                .activeInteraction(PendingInteraction.CardPick.class);
         assertThat(firstDraft).isNotNull();
         assertThat(firstDraft.playerId()).isEqualTo(player1.getId());
         assertThat(firstDraft.cards()).hasSize(3);
@@ -33,8 +33,8 @@ class TheHourglassCovenTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(firstDraft.cards().getFirst().getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
-        PendingInteraction.SpellbookDraftChoice secondDraft = gd.interaction
-                .activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick secondDraft = gd.interaction
+                .activeInteraction(PendingInteraction.CardPick.class);
         assertThat(secondDraft).isNotNull();
         assertThat(secondDraft.cards()).hasSize(3);
         harness.handleMultipleCardsChosen(player1, List.of(secondDraft.cards().getFirst().getId()));
@@ -86,10 +86,10 @@ class TheHourglassCovenTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new TheHourglassCoven());
         harness.passBothPriorities();
 
-        Card first = gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class).cards().getFirst();
+        Card first = gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(first);
-        Card second = gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class).cards().getFirst();
+        Card second = gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Card;
@@ -65,10 +66,12 @@ public class CreateTokenCopyOfExiledCreatureWithSourceEffectHandler implements N
         gameData.rerunCurrentEffectAfterInteraction = true;
         GameText sourceName = entry.getCard() == null
                 ? GameText.plain("the source permanent") : GameText.of(FaceDownVisibility.ref(gameData, entry));
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ExiledCreatureCopyChoice(
-                entry.getControllerId(), sourcePermanentId,
-                eligible.stream().map(exiled -> exiled.card().getId()).toList(),
-                sourceName));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.one(
+                entry.getControllerId(), eligible.stream().map(ExiledCardEntry::card).toList(),
+                GameText.builder()
+                        .text(anyExiledCard(effect) ? "Choose a card exiled with " : "Choose a creature card exiled with ")
+                        .append(sourceName).text(" to copy.").build(),
+                new CardChoiceContext.CopyExiledCard(sourcePermanentId)));
     }
 
     private List<ExiledCardEntry> eligibleCards(GameData gameData, StackEntry entry,

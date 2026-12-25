@@ -64,7 +64,7 @@ class KohTheFaceStealerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.KohExiledCreatureChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(sorcerer.getId()));
 
         harness.activateAbility(player1, 0, 1, null, player2.getId());

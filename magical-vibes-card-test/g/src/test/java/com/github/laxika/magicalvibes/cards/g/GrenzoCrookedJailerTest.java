@@ -31,8 +31,8 @@ class GrenzoCrookedJailerTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.HeistCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.HeistCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3).allMatch(card -> !card.hasType(CardType.LAND));
 

@@ -32,8 +32,8 @@ class DroverOfTheSwineTest extends BaseCardTest {
         harness.handleListChoice(player1, CONJURE_MODE);
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.cards()).hasSize(3);
         Card chosenPig = choice.cards().getFirst();
 
@@ -137,8 +137,8 @@ class DroverOfTheSwineTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, CONJURE_MODE);
         harness.passBothPriorities();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         Card pig = choice.cards().stream()
                 .filter(card -> card.getName().equals("First Little Pig"))
                 .findFirst().orElseThrow();

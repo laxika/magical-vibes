@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import org.springframework.stereotype.Component;
 
@@ -44,7 +46,8 @@ public class ApplejackFamilyGatheringEffectHandler implements NormalEffectHandle
                 .filter(card -> card.getSubtypes().contains(CardSubtype.TOY)).toList();
         if (!toys.isEmpty()) {
             interactionHandlerRegistry.begin(gameData,
-                    new PendingInteraction.ApplejackToyChoice(controllerId, toys));
+                    PendingInteraction.CardPick.one(controllerId, toys,
+                            GameText.plain("Choose a toy."), new CardChoiceContext.MakeTokenOfOutsideGameToy()));
         }
     }
 

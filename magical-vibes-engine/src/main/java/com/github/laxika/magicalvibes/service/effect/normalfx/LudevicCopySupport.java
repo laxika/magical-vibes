@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -56,7 +58,9 @@ public class LudevicCopySupport {
         }
 
         interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.LudevicCopyChoice(controllerId, source.getId(), creatureCards));
+                PendingInteraction.CardPick.one(controllerId, creatureCards,
+                        GameText.plain("Choose a creature card exiled with Ludevic to copy."),
+                        new CardChoiceContext.BecomeCopyWithCounters(source.getId(), creatureCards.size())));
     }
 
     public void applyCopy(Permanent source, Card target, int creatureCardCount) {

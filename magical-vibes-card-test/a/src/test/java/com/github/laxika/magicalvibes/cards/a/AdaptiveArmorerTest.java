@@ -36,8 +36,8 @@ class AdaptiveArmorerTest extends BaseCardTest {
 
         castAndResolveArmorer();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
 

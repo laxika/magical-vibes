@@ -46,8 +46,8 @@ class MarchTowardPerfectionTest extends BaseCardTest {
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
 
@@ -67,8 +67,8 @@ class MarchTowardPerfectionTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(choice.cards().getFirst().getId()));
 
         harness.castCreature(player1, 0);
@@ -99,8 +99,8 @@ class MarchTowardPerfectionTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(choice.cards().getFirst().getId()));
 
         harness.castCreature(player1, 0);
@@ -121,8 +121,8 @@ class MarchTowardPerfectionTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(choice.cards().getFirst().getId()));
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
@@ -153,8 +153,8 @@ class MarchTowardPerfectionTest extends BaseCardTest {
         for (int i = 0; i < 2; i++) {
             harness.castSorcery(player1, 0);
             harness.passBothPriorities();
-            PendingInteraction.SpellbookDraftChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+            PendingInteraction.CardPick choice =
+                    gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
             harness.handleMultipleCardsChosen(player1, List.of(choice.cards().getFirst().getId()));
         }
 
@@ -178,8 +178,8 @@ class MarchTowardPerfectionTest extends BaseCardTest {
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
         assertThat(choice.cards().stream().map(Card::getName).toList())

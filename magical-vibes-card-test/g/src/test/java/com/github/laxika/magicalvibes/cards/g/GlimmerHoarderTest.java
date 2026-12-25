@@ -36,12 +36,14 @@ class GlimmerHoarderTest extends BaseCardTest {
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(19);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.SpellbookCardChoice.class);
-        PendingInteraction.SpellbookCardChoice choice =
-                (PendingInteraction.SpellbookCardChoice) gd.interaction.activeInteraction();
+                .isInstanceOf(PendingInteraction.CardPick.class);
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.cards()).hasSize(3);
 
         Card selected = choice.cards().getFirst();
+        assertHiddenFrom(player2, choice.cards().toArray(Card[]::new));
+        assertThat(connectionOf(player1).getSentMessages()).anyMatch(message -> message.contains(selected.getName()));
         harness.handleMultipleCardsChosen(player1, java.util.List.of(selected.getId()));
 
         Card drafted = gd.playerHands.get(player1.getId()).stream()
@@ -49,6 +51,7 @@ class GlimmerHoarderTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(drafted.getAdditionalTypes()).contains(CardType.ENCHANTMENT);
+        assertHiddenFrom(player2, selected);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -117,7 +120,7 @@ class GlimmerHoarderTest extends BaseCardTest {
 
         advanceToPostcombatMain(player1);
         harness.passBothPriorities();
-        Card selected = ((PendingInteraction.SpellbookCardChoice) gd.interaction.activeInteraction())
+        Card selected = ((PendingInteraction.CardPick) gd.interaction.activeInteraction())
                 .cards().getFirst();
         harness.handleMultipleCardsChosen(player1, java.util.List.of(selected.getId()));
 

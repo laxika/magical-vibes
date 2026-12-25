@@ -42,8 +42,8 @@ class ImperialBlademasterTest extends BaseCardTest {
         declareAttackers(player1, List.of(1));
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.cards()).hasSize(3);
         assertThat(choice.cards()).extracting(Card::getName).allMatch(Set.of(
                 "Adamant Will", "Akki Ronin", "Ancestral Katana", "Asari Captain", "Eater of Virtue",
@@ -60,8 +60,8 @@ class ImperialBlademasterTest extends BaseCardTest {
         declareAttackers(player1, List.of(1));
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.cards()).hasSize(3);
     }
 
@@ -73,7 +73,7 @@ class ImperialBlademasterTest extends BaseCardTest {
         declareAttackers(player1, List.of(1));
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
     }
 
     @Test
@@ -85,7 +85,7 @@ class ImperialBlademasterTest extends BaseCardTest {
         declareAttackers(player1, List.of(1, 2));
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
     }
 
     @Test
@@ -97,8 +97,8 @@ class ImperialBlademasterTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.cards()).extracting(Card::getName).doesNotHaveDuplicates();
@@ -108,7 +108,7 @@ class ImperialBlademasterTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(chosen);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
     }
 
     @Test
@@ -119,7 +119,7 @@ class ImperialBlademasterTest extends BaseCardTest {
         declareAttackers(player2, List.of(0));
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
     }
 
     @Test
@@ -131,6 +131,6 @@ class ImperialBlademasterTest extends BaseCardTest {
         declareAttackers(player1, List.of(1, 2));
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
     }
 }

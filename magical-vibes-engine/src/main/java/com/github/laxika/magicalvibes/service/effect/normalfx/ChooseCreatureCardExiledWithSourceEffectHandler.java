@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -10,12 +11,13 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureCardExiledWithSourceEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.UUID;
 
 @Component
 public class ChooseCreatureCardExiledWithSourceEffectHandler implements NormalEffectHandlerBean {
@@ -53,8 +55,10 @@ public class ChooseCreatureCardExiledWithSourceEffectHandler implements NormalEf
             return;
         }
 
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.KohExiledCreatureChoice(
-                entry.getControllerId(), source.getId(),
-                eligible.stream().map(exiled -> exiled.card().getId()).toList(), scope));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.one(
+                entry.getControllerId(), eligible.stream().map(ExiledCardEntry::card).toList(),
+                GameText.builder().text("Choose a creature card exiled with ")
+                        .ref(FaceDownVisibility.ref(gameData, entry)).text(".").build(),
+                new CardChoiceContext.RememberExiledCard(source.getId(), scope)));
     }
 }

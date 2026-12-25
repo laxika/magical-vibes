@@ -30,8 +30,8 @@ class RazorDemonTest extends BaseCardTest {
         harness.castCreature(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookCardChoice choice =
-                (PendingInteraction.SpellbookCardChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.cards()).hasSize(3);
         assertThat(choice.cards()).extracting(Card::getName)
@@ -85,8 +85,8 @@ class RazorDemonTest extends BaseCardTest {
         harness.castCreature(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         Card everAfter = choice.cards().stream()
                 .filter(card -> card instanceof EverAfter)
                 .findFirst().orElseThrow();
@@ -107,8 +107,8 @@ class RazorDemonTest extends BaseCardTest {
         harness.castCreature(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         Card pact = choice.cards().stream()
                 .filter(card -> card instanceof DemonicPact)
                 .findFirst().orElseThrow();

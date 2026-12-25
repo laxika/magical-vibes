@@ -120,7 +120,7 @@ class TheMasterFormedAnewTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
-        var choice = (PendingInteraction.ExiledCreatureCopyChoice) gd.interaction.activeInteraction();
+        var choice = (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(ownMarked.getId(), opponentMarked.getId());
         harness.handleMultipleCardsChosen(player1, List.of(opponentMarked.getId()));
 
@@ -144,7 +144,7 @@ class TheMasterFormedAnewTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
-        var choice = (PendingInteraction.ExiledCreatureCopyChoice) gd.interaction.activeInteraction();
+        var choice = (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         UUID decisionId = gd.interaction.activeDecisionId();
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(opponentMarked.getId())))
                 .isInstanceOf(IllegalStateException.class)

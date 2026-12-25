@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.cards.s.SerraParagon;
 import com.github.laxika.magicalvibes.cards.s.SkyshipStalker;
 import com.github.laxika.magicalvibes.cards.s.StarCrownedStag;
 import com.github.laxika.magicalvibes.cards.s.SteelPlumeMarshal;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -39,8 +40,8 @@ class ProteanWarEngineTest extends BaseCardTest {
     void draftsThreeSpellbookCardsAndExilesTheChosenCard() {
         Permanent engine = harness.enterBattlefieldAndReturn(player1, new ProteanWarEngine());
 
-        PendingInteraction.SpellbookDraftToExileChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftToExileChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
 
@@ -82,13 +83,13 @@ class ProteanWarEngineTest extends BaseCardTest {
         harness.castFromHand(player1, new ProteanWarEngine(), "{R}{W}");
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftToExileChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftToExileChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         harness.handleMultipleCardsChosen(player1, List.of(choice.cards().getFirst().getId()));
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.getCardsExiledByPermanent(choice.sourcePermanentId()))
+        assertThat(gd.getCardsExiledByPermanent(((CardChoiceContext.ExileSpellbookCard) choice.context()).sourcePermanentId()))
                 .containsExactly(choice.cards().getFirst());
     }
 

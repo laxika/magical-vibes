@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -129,10 +130,10 @@ public class MayCopyHandlerService {
             if (copyEffect.choosesFromExile() && candidates.size() > 1) {
                 gameLogService.append(gameData, GameLog.text(
                         player.getUsername() + " accepts — choosing a creature card in exile to copy."));
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ExiledCreatureCopyChoice(
-                        ability.controllerId(), null,
-                        candidates.stream().map(Card::getId).toList(),
-                        ability.sourceCard().getName()));
+                interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.one(
+                        ability.controllerId(), candidates,
+                        GameText.plain("Choose a creature card in exile to copy."),
+                        new CardChoiceContext.EnterAsCopy()));
                 return;
             }
             if (candidates.size() >= requiredCards) {

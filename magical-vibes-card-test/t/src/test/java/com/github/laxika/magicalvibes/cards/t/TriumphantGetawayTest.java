@@ -79,8 +79,8 @@ class TriumphantGetawayTest extends BaseCardTest {
     }
 
     private void chooseHeistCard() {
-        PendingInteraction.HeistCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.HeistCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         harness.handleMultipleCardsChosen(player1, List.of(choice.cards().getFirst().getId()));
     }

@@ -89,7 +89,7 @@ class LudevicNecrogeniusTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), giant.getId()));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LudevicCopyChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(giant.getId()));
 
         assertThat(ludevic.getCard().getName()).isEqualTo("Olag, Ludevic's Hubris");

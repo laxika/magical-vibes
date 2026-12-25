@@ -497,19 +497,6 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
-    void exiledCreatureCopyChoiceChoosesAnEligibleCard() throws Exception {
-        UUID first = UUID.randomUUID();
-
-        new ExiledCreatureCopyChoiceAiStrategy().answer(
-                new PendingInteraction.ExiledCreatureCopyChoice(
-                        aiPlayerId, UUID.randomUUID(), List.of(first, UUID.randomUUID())),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.CardsChosen(List.of(first)));
-    }
-
-    @Test
     void exileFromOpponentHandOrGraveyardChoosesHighestManaValue() throws Exception {
         UUID opponentId = UUID.randomUUID();
         Card handCard = card("Hand card", "{2}");

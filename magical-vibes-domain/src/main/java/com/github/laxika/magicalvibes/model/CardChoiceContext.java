@@ -1,16 +1,21 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
+import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
- * What the choice of one card ({@link PendingInteraction.HandCardPick}) does. Each record is answered by the engine's
- * card choice continuation for its class.
+ * What the choice of a card in a hand ({@link PendingInteraction.HandCardPick}) or of offered cards
+ * ({@link PendingInteraction.CardPick}) does. Each record is answered by the engine's card choice continuation for its
+ * class.
  */
 public sealed interface CardChoiceContext {
 
@@ -61,5 +66,100 @@ public sealed interface CardChoiceContext {
     /** The chosen card in hand pays the cost of a planar ability whose mana is paid. */
     record PlanarAbilityCost(UUID sourceId, int abilityIndex, int xValue, UUID targetId, Zone targetZone)
             implements CardChoiceContext {
+    }
+
+    /** The chosen card outside the game leaves it, and the resolving ability makes the token that card describes. */
+    record MakeTokenOfOutsideGameToy() implements CardChoiceContext {
+    }
+
+    /**
+     * The step that asked goes on with the chosen card, one exiled with {@code sourcePermanentId}, as the one it copies.
+     */
+    record CopyExiledCard(UUID sourcePermanentId) implements CardChoiceContext {
+    }
+
+    /** The permanent entering now enters as a copy of the chosen card. */
+    record EnterAsCopy() implements CardChoiceContext {
+    }
+
+    /**
+     * {@code sourcePermanentId} remembers the chosen card, one exiled with it. {@code scope} is the copy effect of the
+     * resolving ability's card and the gain the ability came through, which the choice is recorded under.
+     */
+    record RememberExiledCard(UUID sourcePermanentId, LinkedScope scope) implements CardChoiceContext {
+    }
+
+    /**
+     * {@code permanentId}, which has just transformed, becomes a copy of the chosen card, a 4/4 legendary Zombie with
+     * {@code counters} more +1/+1 counters.
+     */
+    record BecomeCopyWithCounters(UUID permanentId, int counters) implements CardChoiceContext {
+    }
+
+    /** {@code amount} time counters are removed from the chosen card, a suspended one the deciding player owns. */
+    record RemoveTimeCounters(int amount) implements CardChoiceContext {
+    }
+
+    /**
+     * The chosen card of {@code libraryOwnerId}'s library is exiled face down, and the deciding player may cast it for
+     * as long as it remains exiled, spending mana of any type.
+     */
+    record Heist(UUID libraryOwnerId) implements CardChoiceContext {
+    }
+
+    /**
+     * Of {@code topCards}, the top two of the planar deck, the chosen one goes on its bottom and the other on its top;
+     * then the planeswalk goes on.
+     */
+    record OrderTopPlanarCards(List<Card> topCards) implements CardChoiceContext {
+
+        public OrderTopPlanarCards {
+            topCards = List.copyOf(topCards);
+        }
+    }
+
+    /** The chosen card in hand is revealed, so the land of {@code ability} enters untapped. */
+    record RevealAsLandEnters(PendingMayAbility ability) implements CardChoiceContext {
+    }
+
+    /** The deciding player draws cards and loses life equal to the mana value of the chosen commander. */
+    record DrawAndLoseLifeByManaValue() implements CardChoiceContext {
+    }
+
+    /**
+     * The chosen spellbook cards go into the deciding player's hand as {@code mode} says. {@code conjure} marks them as
+     * conjured rather than drafted, so "whenever you conjure" abilities trigger.
+     */
+    record PutSpellbookCardsIntoHand(DraftFromSpellbookEffect.DraftMode mode, boolean conjure)
+            implements CardChoiceContext {
+
+        public PutSpellbookCardsIntoHand {
+            if (conjure && mode == DraftFromSpellbookEffect.DraftMode.PERPETUALLY_BECOMES_ENCHANTMENT) {
+                throw new IllegalArgumentException("Conjured spellbook cards are not changed perpetually");
+            }
+        }
+    }
+
+    /**
+     * The chosen card of {@code sourceName}'s spellbook goes where {@code draft} says; {@code draftsLeft} more drafts
+     * follow this one before the resolution goes on.
+     */
+    record DraftSpellbookCard(DraftCardFromSpellbookEffect draft, GameText sourceName, int draftsLeft)
+            implements CardChoiceContext {
+    }
+
+    /**
+     * The chosen spellbook card is exiled with {@code sourcePermanentId}. {@code asEnters} says which entry the answer
+     * continues when the draft is the source's "as this enters" choice (CR 614.12), or that it is a resolving ability's.
+     */
+    record ExileSpellbookCard(UUID sourcePermanentId, boolean faceDown, AsEnters asEnters)
+            implements CardChoiceContext {
+
+        /** Which entry an as-enters draft belongs to, or {@link #NONE} for a resolving ability's draft. */
+        public enum AsEnters { NONE, LAND, PERMANENT }
+
+        public ExileSpellbookCard {
+            Objects.requireNonNull(asEnters, "asEnters");
+        }
     }
 }

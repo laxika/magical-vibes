@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawAndLoseLifeEqualToChosenCommanderManaValueEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -44,24 +46,23 @@ public class DrawAndLoseLifeEqualToChosenCommanderManaValueEffectHandler
             return;
         }
 
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.StingingStudyCommanderChoice(
-                entry.getControllerId(), commanders));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.one(
+                entry.getControllerId(), commanders,
+                GameText.plain("Choose a commander to determine X for Stinging Study."),
+                new CardChoiceContext.DrawAndLoseLifeByManaValue()));
     }
 
-    public void completeChoice(GameData gameData,
-                               PendingInteraction.StingingStudyCommanderChoice interaction,
-                               UUID selectedCommanderId) {
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry == null) {
-            return;
-        }
+    /** Whether {@code commanderId} is a commander {@code ownerId} may still choose. */
+    public boolean isEligible(GameData gameData, UUID ownerId, UUID commanderId) {
+        return eligibleCommanders(gameData, ownerId).stream().anyMatch(card -> card.getId().equals(commanderId));
+    }
 
-        List<Card> commanders = eligibleCommanders(gameData, interaction.playerId());
-        if (commanders.stream().noneMatch(card -> card.getId().equals(selectedCommanderId))) {
-            throw new IllegalStateException("Selected commander is no longer eligible");
+    /** Has the resolving ability draw cards and lose life for the chosen commander. */
+    public void completeChoice(GameData gameData, UUID playerId, UUID commanderId) {
+        StackEntry entry = gameData.pendingEffectResolutionEntry;
+        if (entry != null) {
+            insertDrawAndLifeLoss(gameData, entry, gameData.pendingEffectResolutionIndex, playerId, commanderId);
         }
-        insertDrawAndLifeLoss(gameData, entry, gameData.pendingEffectResolutionIndex,
-                interaction.playerId(), selectedCommanderId);
     }
 
     private void insertDrawAndLifeLoss(GameData gameData, StackEntry entry, int insertionIndex,

@@ -91,7 +91,7 @@ class CardImmutabilityArchTest {
             "UnspecializeLukaminaEffectHandler", // restores a fresh runtime copy of the base face
             "WerewhatSupport", // assembles fresh front and back face runtime copies
             "MayCastHandlerService", // evaluates suspend cost on a fresh runtime copy
-            "SpellbookCardChoiceInteractionHandler", // decorates a newly conjured spellbook card
+            "SpellbookCardContinuation", // decorates a newly conjured spellbook card
             "ExileArtifactThenSeekArtifactAndPerpetuallyBecomeCreatureEffectHandler", // alters a fresh runtime copy
             "ExileTargetCreatureCardThenConjureSkeletonDuplicateEffectHandler", // decorates a fresh conjured duplicate
             "PutRandomCreatureFromTargetOpponentLibraryOntoBattlefieldEffectHandler", // alters a fresh runtime copy

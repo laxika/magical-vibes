@@ -155,8 +155,8 @@ class BindToSecrecyTest extends BaseCardTest {
         harness.castModalInstantWithModes(player1, 0, 1, 1, new int[]{0}, spellbook.getId(), List.of());
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
         assertThat(choice.cards()).extracting(Card::getName).allMatch(SPELLBOOK::contains);

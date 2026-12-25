@@ -30,8 +30,8 @@ class SaintElendaTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookCardChoice choice =
-                (PendingInteraction.SpellbookCardChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.cards()).hasSize(4);
 
@@ -86,8 +86,8 @@ class SaintElendaTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-        PendingInteraction.SpellbookCardChoice choice =
-                (PendingInteraction.SpellbookCardChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         harness.handleMultipleCardsChosen(player1, java.util.List.of(choice.cards().getFirst().getId()));
         harness.handleMayAbilityChosen(player1, false);
         resolveAllTriggers();
@@ -103,7 +103,7 @@ class SaintElendaTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-        Card selected = ((PendingInteraction.SpellbookCardChoice) gd.interaction.activeInteraction())
+        Card selected = ((PendingInteraction.CardPick) gd.interaction.activeInteraction())
                 .cards().getFirst();
         harness.handleMultipleCardsChosen(player1, java.util.List.of(selected.getId()));
         harness.handleMayAbilityChosen(player1, false);

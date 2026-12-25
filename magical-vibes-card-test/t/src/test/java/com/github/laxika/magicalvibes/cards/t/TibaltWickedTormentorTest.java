@@ -31,8 +31,8 @@ class TibaltWickedTormentorTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice interaction =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick interaction =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         Card chosen = interaction.cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 

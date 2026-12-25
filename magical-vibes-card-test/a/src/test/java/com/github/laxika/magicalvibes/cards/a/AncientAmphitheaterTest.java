@@ -149,7 +149,10 @@ class AncientAmphitheaterTest extends BaseCardTest {
 
         harness.playLand(player1, 0);
         harness.handleMayAbilityChosen(player1, true);
+        assertHiddenFrom(player2, first, second);
+        assertThat(connectionOf(player1).getSentMessages()).anyMatch(message -> message.contains(second.getName()));
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+        assertHiddenFrom(player2, first);
 
         assertThat(findLand(player1).isTapped()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(first, second);

@@ -1,9 +1,10 @@
 package com.github.laxika.magicalvibes.model;
 
 /**
- * How many of the objects a {@link PendingInteraction.MultiPermanentChoice} offers its answer picks: between
+ * How many of the objects a {@link PendingInteraction.MultiPermanentChoice} or {@link PendingInteraction.CardPick} offers its
+ * answer picks: between
  * {@code min} and {@code max} of them, or none at all when {@code noneAllowed} (a cost or option declined by choosing
- * nothing). A {@link MultiPermanentChoiceContext} declares it through
+ * nothing). A card pick holds it; a {@link MultiPermanentChoiceContext} declares it through
  * {@link MultiPermanentChoiceContext#selectionCount(int)}; the answer is checked against it before the choice is
  * cleared, and the AI's legal answers are built from it.
  */
@@ -40,12 +41,17 @@ public record SelectionCount(int min, int max, boolean noneAllowed) {
         return size == 0 && noneAllowed || size >= min && size <= max;
     }
 
-    /** Why an answer of {@code size} objects is refused, for the error the answering player is shown. */
+    /** Why an answer of {@code size} permanents is refused, for the error the answering player is shown. */
     public String refusal(int size) {
+        return refusal(size, "permanent");
+    }
+
+    /** Why an answer of {@code size} objects, each a {@code noun}, is refused. */
+    public String refusal(int size, String noun) {
         if (size > max) {
-            return "Too many permanents selected: " + size + " > " + max;
+            return "Too many " + noun + "s selected: " + size + " > " + max;
         }
         String count = min == max ? "exactly " + min : "at least " + min;
-        return "Must select " + count + " permanent" + (min == 1 ? "" : "s") + (noneAllowed ? " or none" : "");
+        return "Must select " + count + " " + noun + (min == 1 ? "" : "s") + (noneAllowed ? " or none" : "");
     }
 }

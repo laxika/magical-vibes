@@ -44,8 +44,8 @@ class TirelessAnglerTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
 
@@ -63,7 +63,7 @@ class TirelessAnglerTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNotNull();
     }
 
@@ -75,7 +75,7 @@ class TirelessAnglerTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNull();
     }
 
@@ -88,7 +88,7 @@ class TirelessAnglerTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNotNull();
     }
 
@@ -100,7 +100,7 @@ class TirelessAnglerTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNotNull();
     }
 
@@ -114,14 +114,14 @@ class TirelessAnglerTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
-        var choice = gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        var choice = gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         var drafted = choice.cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(drafted.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drafted);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNull();
     }
 
@@ -132,7 +132,7 @@ class TirelessAnglerTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player2, new Island());
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNull();
     }
 
@@ -146,7 +146,7 @@ class TirelessAnglerTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(2);
         for (int i = 0; i < 2; i++) {
             harness.passBothPriorities();
-            var choice = gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+            var choice = gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
             assertThat(choice).isNotNull();
             harness.handleMultipleCardsChosen(player1, List.of(choice.cards().getFirst().getId()));
         }
@@ -163,7 +163,7 @@ class TirelessAnglerTest extends BaseCardTest {
 
         harness.playLand(player1, 0);
         harness.passBothPriorities();
-        var drafted = gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class)
+        var drafted = gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                 .cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(drafted.getId()));
 

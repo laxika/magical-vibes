@@ -49,8 +49,8 @@ class KeyToTheArchiveTest extends BaseCardTest {
         Permanent key = findPermanent(player1, "Key to the Archive");
         assertThat(key.isTapped()).isTrue();
 
-        PendingInteraction.SpellbookDraftChoice draft =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick draft =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(draft).isNotNull();
         assertThat(draft.cards()).hasSize(3);
 
@@ -91,8 +91,8 @@ class KeyToTheArchiveTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        PendingInteraction.SpellbookDraftChoice draft =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick draft =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(draft).isNotNull();
         assertThat(draft.playerId()).isEqualTo(player1.getId());
         assertThat(draft.cards()).hasSize(3);

@@ -38,8 +38,8 @@ class RelicsOfTheRubblebeltTest extends BaseCardTest {
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice firstDraft =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick firstDraft =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(firstDraft).isNotNull();
         assertThat(firstDraft.cards()).hasSize(3);
 
@@ -47,8 +47,8 @@ class RelicsOfTheRubblebeltTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(firstChoice.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstChoice);
-        PendingInteraction.SpellbookDraftChoice secondDraft =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick secondDraft =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(secondDraft).isNotNull();
         assertThat(secondDraft.cards()).hasSize(3);
 
@@ -81,10 +81,10 @@ class RelicsOfTheRubblebeltTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
-        Card firstChoice = gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class)
+        Card firstChoice = gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                 .cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(firstChoice.getId()));
-        Card secondChoice = gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class)
+        Card secondChoice = gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                 .cards().stream().filter(card -> !card.getName().equals(firstChoice.getName()))
                 .findFirst().orElseThrow();
         harness.handleMultipleCardsChosen(player1, List.of(secondChoice.getId()));

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSupertype;
@@ -12,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.model.PermanentView;
@@ -25,7 +27,6 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -110,8 +111,8 @@ class InGameCardViewTest extends BaseCardTest {
         Card hidden = changed();
         gd.addToExile(player2.getId(), hidden, null, true);
 
-        List<CardView> cards = prompted(new PendingInteraction.KohExiledCreatureChoice(player1.getId(), UUID.randomUUID(),
-                List.of(faceUp.getId(), hidden.getId()), null));
+        List<CardView> cards = prompted(PendingInteraction.CardPick.one(player1.getId(),
+                List.of(faceUp, hidden), GameText.plain("Choose."), new CardChoiceContext.EnterAsCopy()));
 
         assertChanged(cards.getFirst());
         assertThat(cards.getLast().name()).isEqualTo("Face-down card");

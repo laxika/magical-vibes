@@ -1,12 +1,14 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.HeistTargetLibraryEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -54,6 +56,9 @@ public class HeistTargetLibraryEffectHandler implements NormalEffectHandlerBean 
         Collections.shuffle(nonlandCards);
         List<Card> choices = List.copyOf(nonlandCards.subList(0, Math.min(3, nonlandCards.size())));
         interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.HeistCardChoice(entry.getControllerId(), libraryOwnerId, choices));
+                PendingInteraction.CardPick.one(entry.getControllerId(), choices,
+                        GameText.plain("Choose one nonland card to exile face down and cast for as long as it remains "
+                                + "exiled."),
+                        new CardChoiceContext.Heist(libraryOwnerId)));
     }
 }

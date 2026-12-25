@@ -72,8 +72,8 @@ class IshkanahBroodmotherTest extends BaseCardTest {
                 .toList());
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1);
@@ -111,12 +111,12 @@ class IshkanahBroodmotherTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(retained);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(firstCost, secondCost);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
         assertThat(ishkanah.isTapped()).isFalse();
 
         harness.passBothPriorities();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.cards()).extracting(Card::getName).doesNotHaveDuplicates().hasSize(3)
@@ -149,8 +149,8 @@ class IshkanahBroodmotherTest extends BaseCardTest {
                         .limit(2).map(Card::getId).toList());
             }
             harness.passBothPriorities();
-            PendingInteraction.SpellbookDraftChoice choice =
-                    gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+            PendingInteraction.CardPick choice =
+                    gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
             assertThat(choice).isNotNull();
             harness.handleMultipleCardsChosen(player1, List.of(choice.cards().getFirst().getId()));
         }

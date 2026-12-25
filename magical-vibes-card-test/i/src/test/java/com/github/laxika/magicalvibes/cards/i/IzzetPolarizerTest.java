@@ -32,8 +32,8 @@ class IzzetPolarizerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.cards())
                 .extracting(Card::getName)
                 .containsExactlyInAnyOrder("Ionize", "Electrolyze");

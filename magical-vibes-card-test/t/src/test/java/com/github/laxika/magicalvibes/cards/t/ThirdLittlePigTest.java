@@ -80,8 +80,8 @@ class ThirdLittlePigTest extends BaseCardTest {
         harness.setHand(player, List.of(new SwineRebellion()));
         harness.addMana(player, ManaColor.GREEN, 3);
         harness.castAndResolveSorcery(player, 0, 0);
-        PendingInteraction.SpellbookCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         List<Card> cards = choice.cards().stream()
                 .filter(card -> !card.getName().equals("Third Little Pig"))
                 .toList();

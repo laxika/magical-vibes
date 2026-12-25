@@ -25,16 +25,8 @@ public final class AiInteractionStrategies {
         register(new VerdantMasteryLandChoiceAiStrategy());
         register(new PutCardsFromHandOnLibraryCardChoiceAiStrategy());
         register(new LibraryReorderAiStrategy());
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.PlanarCardChoice.class, 1));
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.SpellbookDraftChoice.class, 1));
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.SpellbookDraftToExileChoice.class, 1));
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.ApplejackToyChoice.class, 1));
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.StingingStudyCommanderChoice.class, 1));
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.SpellbookCardChoice.class, 1));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.PerpetualHandOrGraveyardCardChoice.class, 1));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.PerpetualCreatureCardOrPermanentChoice.class, 1));
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.RevealedMatchingHandCardChoice.class, 1));
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.HeistCardChoice.class, 1));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.AminatousAuguryChoice.class, 0));
         register(new MayAbilityChoiceAiStrategy());
         register(new KnowledgePoolCastChoiceAiStrategy());
@@ -42,10 +34,8 @@ public final class AiInteractionStrategies {
         register(new PlarggAndNassariOpponentChoiceAiStrategy());
         register(new PlarggAndNassariCardChoiceAiStrategy());
         register(new EyeOfTheStormCastChoiceAiStrategy());
-        register(new ExiledCreatureCopyChoiceAiStrategy());
-        register(new KohExiledCreatureChoiceAiStrategy());
-        register(new LudevicCopyChoiceAiStrategy());
         register(new HandCardPickAiStrategy());
+        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.CardPick.class, 1));
         register(new ExiledCardMayPlayChoiceAiStrategy());
         register(new CommanderReturnChoiceAiStrategy());
         register(new ExileInstantOrSorcerySpellCostChoiceAiStrategy());
@@ -53,7 +43,6 @@ public final class AiInteractionStrategies {
         register(new BrilliantUltimatumPileSeparationChoiceAiStrategy());
         register(new BrilliantUltimatumPlayChoiceAiStrategy());
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.WerewhatOnEnterChoice.class, 0));
-        register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.SuspendedCardTimeCounterChoice.class, 1));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.ArtifactPermanentOrGraveyardCardChoice.class, 1));
         register(new PutUpToCardsFromHandOntoBattlefieldChoiceAiStrategy());
         register(new EachPlayerMayPutCardFromHandChoiceAiStrategy());

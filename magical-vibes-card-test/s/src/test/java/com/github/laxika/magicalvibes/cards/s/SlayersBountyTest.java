@@ -79,8 +79,8 @@ class SlayersBountyTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         harness.assertInGraveyard(player1, "Slayer's Bounty");
 
@@ -103,7 +103,7 @@ class SlayersBountyTest extends BaseCardTest {
         harness.activateAbility(player1, clueIndex, null, null);
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNotNull();
         harness.assertOnBattlefield(player1, "Slayer's Bounty");
     }
@@ -117,8 +117,8 @@ class SlayersBountyTest extends BaseCardTest {
         harness.castSorcery(player1, 0);
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
         Card drafted = choice.cards().getFirst();
@@ -126,7 +126,7 @@ class SlayersBountyTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Slayer's Bounty");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drafted);
     }
@@ -143,15 +143,15 @@ class SlayersBountyTest extends BaseCardTest {
         harness.activateAbility(player2, 0, null, null);
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         Card drafted = choice.cards().getFirst();
         harness.handleMultipleCardsChosen(player2, List.of(drafted.getId()));
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNull();
         assertThat(gd.playerHands.get(player2.getId())).containsExactlyInAnyOrder(drawCard, drafted);
         harness.assertOnBattlefield(player1, "Slayer's Bounty");
@@ -166,7 +166,7 @@ class SlayersBountyTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Slayer's Bounty");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNull();
     }
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.model.Card;
@@ -51,7 +52,7 @@ public class DraftCardFromSpellbookEffectHandler implements NormalEffectHandlerB
 
     /**
      * Offers {@code draft}'s cards to {@code draftPlayerId}, the draft's prompt ending its step; {@code draftsLeft} more
-     * drafts follow from {@code SpellbookDraftChoiceInteractionHandler} as each is answered. A spellbook with no
+     * drafts follow from {@code SpellbookCardContinuation} as each is answered. A spellbook with no
      * implemented card offers nothing.
      *
      * @return whether a prompt began
@@ -78,10 +79,9 @@ public class DraftCardFromSpellbookEffectHandler implements NormalEffectHandlerB
                 .text(gameData.playerIdToName.get(controllerId)
                         + (draft.conjure() ? " conjures" : " drafts") + " a card from ")
                 .text(sourceCardName).text("'s spellbook.").build());
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.SpellbookDraftChoice(
-                draftPlayerId, offeredCards, sourceCardName, draft.revealChosenCard(),
-                draft.exileChosenCard(), draft.putChosenCardOntoBattlefield(), draft.chosenCardEffects(),
-                draft.conjure(), draft, draftsLeft));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.one(draftPlayerId, offeredCards,
+                GameText.builder().text("Choose a card from ").append(sourceCardName).text("'s spellbook.").build(),
+                new CardChoiceContext.DraftSpellbookCard(draft, sourceCardName, draftsLeft)));
         return true;
     }
 }

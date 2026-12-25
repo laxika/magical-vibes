@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -56,9 +59,10 @@ public class RevealSubtypeOrEntersTappedHandler implements MayEffectHandlerBean 
                         .toList();
                 if (eligible.size() > 1) {
                     interactionHandlerRegistry.begin(gameData,
-                            new PendingInteraction.RevealedMatchingHandCardChoice(
-                                    ability.controllerId(), ability.controllerId(), eligible, null,
-                                    "Choose a card to reveal for " + ability.sourceCard().getName(), true, ability));
+                            PendingInteraction.CardPick.one(ability.controllerId(), eligible,
+                                    GameText.builder().text("Choose a card to reveal for ")
+                                            .ref(FaceDownVisibility.ref(gameData, ability.sourceCard())).build(),
+                                    new CardChoiceContext.RevealAsLandEnters(ability)));
                     return;
                 }
                 Card revealed = eligible.isEmpty() ? null : eligible.getFirst();

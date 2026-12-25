@@ -2,11 +2,13 @@ package com.github.laxika.magicalvibes.service.planar;
 
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.cards.CardSet;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.model.effect.*;
 import com.github.laxika.magicalvibes.model.planar.*;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -282,9 +284,9 @@ public class PlanechaseService {
         List<Card> revealed = List.of(state.deck.removeFirst(), state.deck.removeFirst());
         logs.append(game, GameLog.text(game.playerIdToName.get(state.controllerId)
                 + " looks at the top two cards of the planar deck."));
-        interactions.begin(game, new PendingInteraction.PlanarCardChoice(
-                state.controllerId, revealed, revealed.stream().map(Card::getId).toList(),
-                "Choose one card to put on the bottom of the planar deck, then planeswalk."));
+        interactions.begin(game, PendingInteraction.CardPick.one(state.controllerId, revealed,
+                GameText.plain("Choose one card to put on the bottom of the planar deck, then planeswalk."),
+                new CardChoiceContext.OrderTopPlanarCards(revealed)));
         return true;
     }
 

@@ -19,7 +19,7 @@ import java.util.Set;
  *
  * @param <C> the context record type (or a common supertype when one continuation serves several near copies)
  * @param <A> the answer: a {@link ListAnswer}, a chosen id, the chosen ids, whether it was accepted, the
- *            chosen card, or the ordered cards
+ *            chosen cards, or the ordered cards
  */
 public interface ChoiceContinuation<C, A> {
 

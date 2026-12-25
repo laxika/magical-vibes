@@ -2,11 +2,14 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookToExileEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -30,8 +33,8 @@ public class DraftCardFromSpellbookToExileEffectHandler implements NormalEffectH
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        beginDraft(gameData, entry.getControllerId(), entry.getSourcePermanentId(), entry.getCard().getName(),
-                (DraftCardFromSpellbookToExileEffect) effect, PendingInteraction.SpellbookDraftToExileChoice.AsEnters.NONE);
+        beginDraft(gameData, entry.getControllerId(), entry.getSourcePermanentId(), FaceDownVisibility.ref(gameData, entry),
+                (DraftCardFromSpellbookToExileEffect) effect, CardChoiceContext.ExileSpellbookCard.AsEnters.NONE);
     }
 
     /**
@@ -41,9 +44,9 @@ public class DraftCardFromSpellbookToExileEffectHandler implements NormalEffectH
      *
      * @return whether a choice was begun (a spellbook with no implemented card offers none)
      */
-    public boolean beginDraft(GameData gameData, UUID controllerId, UUID sourcePermanentId, String sourceName,
+    public boolean beginDraft(GameData gameData, UUID controllerId, UUID sourcePermanentId, GameText.ObjectRef source,
                               DraftCardFromSpellbookToExileEffect draft,
-                              PendingInteraction.SpellbookDraftToExileChoice.AsEnters asEnters) {
+                              CardChoiceContext.ExileSpellbookCard.AsEnters asEnters) {
         List<Card> spellbook = draft.spellbook().stream()
                 .map(reference -> cardCatalog.createCardIfImplemented(
                         reference.setCode(), reference.collectorNumber()))
@@ -56,8 +59,9 @@ public class DraftCardFromSpellbookToExileEffectHandler implements NormalEffectH
         Collections.shuffle(spellbook);
         List<Card> offeredCards = new ArrayList<>(spellbook.subList(0, Math.min(3, spellbook.size())));
         offeredCards.forEach(card -> card.setOwnerId(controllerId));
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.SpellbookDraftToExileChoice(
-                controllerId, sourcePermanentId, offeredCards, sourceName, draft.faceDown(), asEnters));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.one(controllerId, offeredCards,
+                GameText.builder().text("Choose a card from ").ref(source).text("'s spellbook.").build(),
+                new CardChoiceContext.ExileSpellbookCard(sourcePermanentId, draft.faceDown(), asEnters)));
         return true;
     }
 }

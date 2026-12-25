@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedUnlessEffect;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
@@ -18,7 +20,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookToExileEffect;
@@ -208,8 +209,9 @@ public class EtbTriggerService {
         // A permanent that already drafted as it entered has a card exiled with it: draft once per entry.
         if (spellbookDraftEffect != null
                 && gameData.getCardsExiledByPermanent(enteringPermanent.getId()).isEmpty()
-                && spellbookDraft.beginDraft(gameData, controllerId, enteringPermanent.getId(), card.getName(),
-                spellbookDraftEffect, PendingInteraction.SpellbookDraftToExileChoice.AsEnters.LAND)) {
+                && spellbookDraft.beginDraft(gameData, controllerId, enteringPermanent.getId(),
+                FaceDownVisibility.ref(gameData, card),
+                spellbookDraftEffect, CardChoiceContext.ExileSpellbookCard.AsEnters.LAND)) {
             return;
         }
         processCreatureETBEffects(gameData, controllerId, card, null, false);
@@ -331,8 +333,9 @@ public class EtbTriggerService {
         // Draft once per entry, as above.
         if (enteringPermanent != null && asEntersDraft != null
                 && gameData.getCardsExiledByPermanent(enteringPermanent.getId()).isEmpty()
-                && spellbookDraft.beginDraft(gameData, controllerId, enteringPermanent.getId(), card.getName(),
-                asEntersDraft, PendingInteraction.SpellbookDraftToExileChoice.AsEnters.PERMANENT)) {
+                && spellbookDraft.beginDraft(gameData, controllerId, enteringPermanent.getId(),
+                FaceDownVisibility.ref(gameData, card),
+                asEntersDraft, CardChoiceContext.ExileSpellbookCard.AsEnters.PERMANENT)) {
             return;
         }
 

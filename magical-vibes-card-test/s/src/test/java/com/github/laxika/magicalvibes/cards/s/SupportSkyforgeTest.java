@@ -96,8 +96,8 @@ class SupportSkyforgeTest extends BaseCardTest {
         assertThat(skyforge.isTapped()).isFalse();
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice = gd.interaction
+                .activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
         assertThat(choice.cards().stream().map(Card::getName).toList())
@@ -154,8 +154,8 @@ class SupportSkyforgeTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice = gd.interaction
+                .activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
 
@@ -179,7 +179,7 @@ class SupportSkyforgeTest extends BaseCardTest {
         harness.passBothPriorities();
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        Card selected = gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class)
+        Card selected = gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                 .cards().stream().filter(card -> !card.hasType(CardType.CREATURE)).findFirst().orElseThrow();
         harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
         gd.playerHands.get(player1.getId()).remove(selected);
@@ -212,7 +212,7 @@ class SupportSkyforgeTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        Card selected = gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class)
+        Card selected = gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                 .cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
 
@@ -245,6 +245,6 @@ class SupportSkyforgeTest extends BaseCardTest {
     }
 
     private List<Card> draftOffer() {
-        return gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class).cards();
+        return gd.interaction.activeInteraction(PendingInteraction.CardPick.class).cards();
     }
 }

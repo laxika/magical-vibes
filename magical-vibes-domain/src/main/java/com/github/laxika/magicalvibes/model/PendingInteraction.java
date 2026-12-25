@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.replacement.DrawEvent;
 import com.github.laxika.magicalvibes.model.effect.BeholdEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileArtifactThenSeekArtifactAndPerpetuallyBecomeCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
@@ -39,12 +38,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.TurnFaceUpXValueChoice,
         PendingInteraction.Scry,
         PendingInteraction.LookedAtCardsDistribution,
-        PendingInteraction.PlanarCardChoice,
-        PendingInteraction.SpellbookDraftChoice,
-        PendingInteraction.SpellbookDraftToExileChoice,
-        PendingInteraction.RevealedMatchingHandCardChoice,
-        PendingInteraction.StingingStudyCommanderChoice,
-        PendingInteraction.ApplejackToyChoice,
         PendingInteraction.LibraryReorder,
         PendingInteraction.MayAbilityChoice, PendingInteraction.KnowledgePoolCastChoice,
         PendingInteraction.ImprovisationCapstoneCastChoice,
@@ -52,10 +45,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.PlarggAndNassariOpponentChoice,
         PendingInteraction.PlarggAndNassariCardChoice,
         PendingInteraction.EyeOfTheStormCastChoice,
-        PendingInteraction.ExiledCardMayPlayChoice, PendingInteraction.HeistCardChoice,
-        PendingInteraction.CommandZoneCardChoice, PendingInteraction.CommanderReturnChoice,
-        PendingInteraction.LudevicCopyChoice,
-         PendingInteraction.KohExiledCreatureChoice,
+        PendingInteraction.ExiledCardMayPlayChoice,        PendingInteraction.CommandZoneCardChoice, PendingInteraction.CommanderReturnChoice,
          PendingInteraction.ExileInstantOrSorcerySpellCostChoice,
          PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice,
          PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice,
@@ -101,14 +91,12 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.ImprintFromHandChoice,
         PendingInteraction.DiscardCostChoice,
         PendingInteraction.HandCardPick,
+        PendingInteraction.CardPick,
         PendingInteraction.PerpetualHandOrGraveyardCardChoice,
         PendingInteraction.LibraryRevealChoice,
-        PendingInteraction.SpellbookCardChoice,
         PendingInteraction.LibrarySearch,
         PendingInteraction.MaySearchLibraryChoice,
         PendingInteraction.ExchangeOutsideGameCardChoice,
-        PendingInteraction.ExiledCreatureCopyChoice,
-        PendingInteraction.SuspendedCardTimeCounterChoice,
         PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice,
         PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice,
         PendingInteraction.PermanentChoice,
@@ -538,166 +526,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * The planeswalk replacement's choice of the top two planar cards: the chosen one goes on the bottom, the other on
-     * top, then the planeswalk goes on.
-     */
-    record PlanarCardChoice(UUID playerId, java.util.List<Card> revealedCards,
-                            java.util.List<UUID> validPlaneCardIds, String prompt)
-            implements PendingInteraction {
-
-        public PlanarCardChoice {
-            revealedCards = java.util.List.copyOf(revealedCards);
-            validPlaneCardIds = java.util.List.copyOf(validPlaneCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validPlaneCardIds, 1, 1);
-        }
-    }
-
-    /**
-     * The controller chooses one of the cards offered from a spellbook, named after {@code sourceCardName}, which
-     * names a face-down source only to the players who may look at it (CR 708.5). {@code conjure} marks the
-     * chosen card as conjured rather than drafted, so "whenever you conjure" abilities trigger.
-     * {@code draftsLeft} more drafts of {@code draft} follow this one before the resolution goes on.
-     */
-    record SpellbookDraftChoice(UUID playerId, java.util.List<Card> cards,
-                                GameText sourceCardName, boolean revealChosenCard,
-                                boolean exileChosenCard,
-                                boolean putChosenCardOntoBattlefield,
-                                java.util.List<CardEffect> chosenCardEffects,
-                                boolean conjure,
-                                com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect draft,
-                                int draftsLeft) implements PendingInteraction {
-
-        public SpellbookDraftChoice {
-            cards = java.util.List.copyOf(cards);
-            chosenCardEffects = java.util.List.copyOf(chosenCardEffects);
-            if (draftsLeft > 0 && draft == null) {
-                throw new IllegalArgumentException("A further draft needs the draft step it repeats");
-            }
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 1, 1);
-        }
-    }
-
-    /**
-     * The controller chooses one spellbook card to exile with a source permanent. {@code asEnters} says whether the
-     * draft is the source's "as this enters" choice (CR 614.12), and which entry the answer then continues, or a
-     * resolving ability's step.
-     */
-    record SpellbookDraftToExileChoice(UUID playerId, UUID sourcePermanentId,
-                                       java.util.List<Card> cards, String sourceCardName,
-                                       boolean faceDown, AsEnters asEnters)
-            implements PendingInteraction {
-
-        /** Which entry an as-enters draft belongs to, or {@link #NONE} for a resolving ability's draft. */
-        public enum AsEnters { NONE, LAND, PERMANENT }
-
-        public SpellbookDraftToExileChoice(UUID playerId, UUID sourcePermanentId,
-                                           java.util.List<Card> cards, String sourceCardName) {
-            this(playerId, sourcePermanentId, cards, sourceCardName, true, AsEnters.NONE);
-        }
-
-        public SpellbookDraftToExileChoice {
-            cards = java.util.List.copyOf(cards);
-            java.util.Objects.requireNonNull(asEnters, "asEnters");
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 1, 1);
-        }
-    }
-
-    /** Chooses which owned commander determines Stinging Study's draw and life-loss amount. */
-    record StingingStudyCommanderChoice(UUID playerId, java.util.List<Card> commanders)
-            implements PendingInteraction {
-
-        public StingingStudyCommanderChoice {
-            commanders = java.util.List.copyOf(commanders);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return commanders.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 1, 1);
-        }
-    }
-
-    /** The controller chooses one of the matching cards revealed from a target player's hand. */
-    record RevealedMatchingHandCardChoice(UUID choosingPlayerId, UUID targetPlayerId,
-                                          java.util.List<Card> cards, CardEffect thenEffect,
-                                          String prompt, boolean keepInHand,
-                                          PendingMayAbility entryRevealAbility) implements PendingInteraction {
-
-        public RevealedMatchingHandCardChoice(UUID choosingPlayerId, UUID targetPlayerId,
-                                              java.util.List<Card> cards, CardEffect thenEffect,
-                                              String prompt, boolean keepInHand) {
-            this(choosingPlayerId, targetPlayerId, cards, thenEffect, prompt, keepInHand, null);
-        }
-
-        public RevealedMatchingHandCardChoice(UUID choosingPlayerId, UUID targetPlayerId,
-                                              java.util.List<Card> cards, CardEffect thenEffect,
-                                              String prompt) {
-            this(choosingPlayerId, targetPlayerId, cards, thenEffect, prompt, false);
-        }
-
-        public RevealedMatchingHandCardChoice {
-            cards = java.util.List.copyOf(cards);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return choosingPlayerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 1, 1);
-        }
-    }
-
-    /**
      * Accept/decline prompt for the head of {@link GameData#pendingMayAbilities}.
      * {@code description} and {@code manaCost} mirror that head entry; whether the player
      * can currently pay {@code manaCost} is computed at prompt time from their mana pool.
@@ -945,75 +773,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
 
         public ExiledCardMayPlayChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
-        }
-    }
-
-    /** Choose one of the random nonland cards shown by a heist. */
-    record HeistCardChoice(UUID playerId, UUID libraryOwnerId, java.util.List<Card> cards)
-            implements PendingInteraction {
-
-        public HeistCardChoice {
-            cards = java.util.List.copyOf(cards);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 1, 1);
-        }
-    }
-
-    /** Chooses which creature card exiled with Ludevic is copied by Olag. */
-    record LudevicCopyChoice(UUID playerId, UUID sourcePermanentId, java.util.List<Card> cards)
-            implements PendingInteraction {
-
-        public LudevicCopyChoice {
-            cards = java.util.List.copyOf(cards);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 1, 1);
-        }
-    }
-
-    /**
-     * Chooses which creature card exiled with Koh is used for ability copying; {@code scope} is the copy effect of the
-     * resolving ability's card and the gain the ability came through, which the choice is recorded under.
-     */
-    record KohExiledCreatureChoice(UUID playerId, UUID sourcePermanentId,
-                                   java.util.List<UUID> validCardIds, LinkedScope scope)
-            implements PendingInteraction {
-
-        public KohExiledCreatureChoice {
             validCardIds = java.util.List.copyOf(validCardIds);
         }
 
@@ -2994,6 +2753,42 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
+    /**
+     * Chooses as many of {@code cards} as {@code count} allows, for what {@code context} says. The deciding player sees
+     * the cards, but one exiled face down only when they may look at it.
+     */
+    record CardPick(UUID playerId, java.util.List<Card> cards, SelectionCount count, GameText prompt,
+                    CardChoiceContext context) implements PendingInteraction {
+
+        public CardPick {
+            cards = java.util.List.copyOf(cards);
+            if (count.min() > cards.size() && !count.noneAllowed()) {
+                throw new IllegalArgumentException("Cannot choose " + count.min() + " of " + cards.size() + " cards");
+            }
+        }
+
+        /** Exactly one of {@code cards}. */
+        public static CardPick one(UUID playerId, java.util.List<Card> cards, GameText prompt,
+                                   CardChoiceContext context) {
+            return new CardPick(playerId, cards, SelectionCount.exactly(1), prompt, context);
+        }
+
+        public java.util.List<UUID> validCardIds() {
+            return cards.stream().map(Card::getId).toList();
+        }
+
+        @Override
+        public UUID decidingPlayerId() {
+            return playerId;
+        }
+
+        @Override
+        public InteractionOptions legalOptions() {
+            return new InteractionOptions.MultiCardPick(validCardIds(), count.noneAllowed() ? 0 : count.min(),
+                    Math.min(count.max(), cards.size()));
+        }
+    }
+
     /** Chooses a matching card from hand or graveyard for a perpetual incorporation. */
     record PerpetualHandOrGraveyardCardChoice(UUID playerId, java.util.List<Card> cards, String prompt,
                                               String perpetualManaCostIncrease, CardEffect selfCastAbility)
@@ -4133,41 +3928,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * Chooses cards from the cards currently offered by a spellbook. {@code prompt} names the spellbook's source,
-     * a face-down one only to the players who may look at it (CR 708.5). {@code conjure} marks the chosen
-     * cards as conjured rather than drafted, so "whenever you conjure" abilities trigger.
-     */
-    record SpellbookCardChoice(UUID playerId, java.util.List<Card> cards, GameText prompt,
-                               DraftFromSpellbookEffect.DraftMode draftMode,
-                               int minCount, int maxCount, boolean conjure)
-            implements PendingInteraction {
-
-                        public SpellbookCardChoice {
-            cards = java.util.List.copyOf(cards);
-            if (minCount < 1 || maxCount < minCount || maxCount > cards.size()) {
-                throw new IllegalArgumentException("Invalid spellbook choice bounds");
-            }
-            if (conjure && draftMode == DraftFromSpellbookEffect.DraftMode.PERPETUALLY_BECOMES_ENCHANTMENT) {
-                throw new IllegalArgumentException("Conjured spellbook cards are not changed perpetually");
-            }
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), minCount, maxCount);
-        }
-    }
-
-    /**
      * Search-style pick of one card from a presented library subset (tutors, look-at-top-N
      * picks, Head Games, Sphinx Ambassador, ...). {@code params} is the immutable
      * {@link LibrarySearchParams} the begin site built - the multi-pick countdown
@@ -4239,29 +3999,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds(), 0, 1);
-        }
-    }
-
-    /** Selects one owned outside-the-game toy to use as Applejack's token profile. */
-    record ApplejackToyChoice(UUID playerId, java.util.List<Card> toys)
-            implements PendingInteraction {
-
-        public ApplejackToyChoice {
-            toys = java.util.List.copyOf(toys);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return toys.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 1, 1);
         }
     }
 
@@ -4522,57 +4259,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds, 0, 1);
-        }
-    }
-
-    /**
-     * Chooses a creature card exiled with a source to copy. {@code sourceName} is {@link GameText}, rendered for the
-     * player it is sent to, so a face-down source is named only to a player who may look at it (CR 708.5, 708.6).
-     */
-    record ExiledCreatureCopyChoice(UUID playerId, UUID sourcePermanentId,
-                                    java.util.List<UUID> validCardIds, GameText sourceName)
-            implements PendingInteraction {
-        public ExiledCreatureCopyChoice(UUID playerId, UUID sourcePermanentId,
-                                        java.util.List<UUID> validCardIds) {
-            this(playerId, sourcePermanentId, validCardIds, "Lazav");
-        }
-
-        /** A choice whose source names no face-down object. */
-        public ExiledCreatureCopyChoice(UUID playerId, UUID sourcePermanentId,
-                                        java.util.List<UUID> validCardIds, String sourceName) {
-            this(playerId, sourcePermanentId, validCardIds, plainText(sourceName));
-        }
-
-        public ExiledCreatureCopyChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-            sourceName = sourceName == null ? GameText.plain("the source permanent") : sourceName;
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
-        }
-    }
-
-    record SuspendedCardTimeCounterChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                          int amount, String sourceCardName) implements PendingInteraction {
-        public SuspendedCardTimeCounterChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
         }
     }
 

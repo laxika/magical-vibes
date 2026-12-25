@@ -35,8 +35,8 @@ class BoseijuPathlighterTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new BoseijuPathlighter());
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
 
@@ -51,8 +51,8 @@ class BoseijuPathlighterTest extends BaseCardTest {
         harness.castFromHand(player1, new BoseijuPathlighter(), "{2}{G}");
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.cards()).hasSize(3);
@@ -81,8 +81,8 @@ class BoseijuPathlighterTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player2, new BoseijuPathlighter());
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         Card drafted = choice.cards().getFirst();
@@ -100,8 +100,8 @@ class BoseijuPathlighterTest extends BaseCardTest {
         gd.playerGraveyards.get(player1.getId()).add(permanent.getCard());
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         Card drafted = choice.cards().getFirst();
 

@@ -94,7 +94,7 @@ class AmyPondTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.SuspendedCardTimeCounterChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(vision.getId()));
 
         assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(vision.getId(), 3);
@@ -135,8 +135,8 @@ class AmyPondTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.SuspendedCardTimeCounterChoice.class);
-        var choice = (PendingInteraction.SuspendedCardTimeCounterChoice) gd.interaction.activeInteraction();
+                .isInstanceOf(PendingInteraction.CardPick.class);
+        var choice = (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
 
@@ -194,7 +194,7 @@ class AmyPondTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.SuspendedCardTimeCounterChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(rory.getId()));
 
         assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).contains(

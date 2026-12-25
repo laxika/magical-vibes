@@ -23,8 +23,8 @@ class CelestialVaultTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftToExileChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftToExileChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         Card drafted = choice.cards().getFirst();
 
@@ -42,8 +42,8 @@ class CelestialVaultTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftToExileChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftToExileChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         Card drafted = choice.cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(drafted.getId()));
 

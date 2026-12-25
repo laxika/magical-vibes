@@ -47,10 +47,10 @@ class SusanForemanTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.planeswalk(gd));
 
-        PendingInteraction.PlanarCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PlanarCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.revealedCards()).containsExactly(bottom, top);
+        assertThat(choice.cards()).containsExactly(bottom, top);
 
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardsChosen(List.of(bottom.getId())));
 
@@ -108,7 +108,7 @@ class SusanForemanTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.planeswalk(gd));
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PlanarCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
         assertThat(gd.planechase.faceUp).singleElement().extracting(PlanarObject::getCard)
                 .isSameAs(first);
     }

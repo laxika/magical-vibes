@@ -54,7 +54,7 @@ class SalacinderAndSootRascalsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }

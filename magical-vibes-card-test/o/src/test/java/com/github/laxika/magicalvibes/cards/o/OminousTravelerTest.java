@@ -40,8 +40,8 @@ class OminousTravelerTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new OminousTraveler());
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
 
@@ -55,8 +55,8 @@ class OminousTravelerTest extends BaseCardTest {
     void draftedCardCanUseAnyColorAndReturnsAnOminousTravelerWhenCast() {
         Permanent traveler = harness.enterBattlefieldAndReturn(player1, new OminousTraveler());
         resolveAllTriggers();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         Card drafted = chooseCardWithoutEnterChoices(choice);
         harness.handleMultipleCardsChosen(player1, List.of(drafted.getId()));
 
@@ -76,8 +76,8 @@ class OminousTravelerTest extends BaseCardTest {
     void canReturnADifferentTravelerAndLeavesTheOriginalAndOpponentsTraveler() {
         Permanent original = harness.enterBattlefieldAndReturn(player1, new OminousTraveler());
         resolveAllTriggers();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         Card drafted = chooseCardWithoutEnterChoices(choice);
         harness.handleMultipleCardsChosen(player1, List.of(drafted.getId()));
         Permanent other = harness.addToBattlefieldAndReturn(player1, new OminousTraveler());
@@ -100,8 +100,8 @@ class OminousTravelerTest extends BaseCardTest {
     void grantedAbilitiesPersistAcrossZonesAndCastingNeedsNoTraveler() {
         Permanent traveler = harness.enterBattlefieldAndReturn(player1, new OminousTraveler());
         resolveAllTriggers();
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         Card drafted = chooseCardWithoutEnterChoices(choice);
         harness.handleMultipleCardsChosen(player1, List.of(drafted.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(traveler);
@@ -122,7 +122,7 @@ class OminousTravelerTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
-    private Card chooseCardWithoutEnterChoices(PendingInteraction.SpellbookDraftChoice choice) {
+    private Card chooseCardWithoutEnterChoices(PendingInteraction.CardPick choice) {
         return choice.cards().stream()
                 .filter(card -> !(card instanceof DominatingVampire) && !(card instanceof ShipwreckSifters))
                 .findFirst().orElseThrow();

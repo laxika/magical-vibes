@@ -46,7 +46,7 @@ import java.util.function.Supplier;
  * A refused answer throws before the clear, so the same prompt, under the same decision id, stays awaited.
  *
  * <p>Every context of these choices has a continuation, so {@code YesNoPickInteractionHandler},
- * {@code HandCardPickInteractionHandler},
+ * {@code HandCardPickInteractionHandler}, {@code CardPickInteractionHandler},
  * {@code ChoiceHandlerService.handleListChoice}, {@code PermanentChoiceHandlerService.handlePermanentChosen} and
  * {@code MultiPermanentChoiceHandlerService.handleMultiplePermanentsChosen} hand every answer here, and
  * {@code LibraryReorderInteractionHandler} the answer to every order with a context.
@@ -172,19 +172,37 @@ public class ChoiceContinuationRegistry {
 
     /**
      * Completes the card at {@code cardIndex} of the hand {@code choice} is made from as {@code player}'s answer to it.
-     * Index -1 declines a choice that may be declined, which its continuation is given as a {@code null} card.
+     * Index -1 declines a choice that may be declined, which its continuation is given as no card.
      */
     public void completeHandCard(GameData gameData, Player player, PendingInteraction.HandCardPick choice,
                                  int cardIndex) {
         requireDecider(player, choice);
-        Card chosen = null;
+        List<Card> chosen = List.of();
         if (cardIndex != -1 || !choice.canDecline()) {
             List<Card> hand = gameData.playerHands.getOrDefault(choice.handOwnerId(), List.of());
             if (!choice.validIndices().contains(cardIndex) || cardIndex >= hand.size()) {
                 throw new IllegalStateException("Invalid card index: " + cardIndex);
             }
-            chosen = hand.get(cardIndex);
+            chosen = List.of(hand.get(cardIndex));
         }
+        complete(gameData, player, choice, cardChoiceContinuation(choice.context()), choice.context(), chosen);
+    }
+
+    /** Completes the cards {@code chosenIds} name as {@code player}'s answer to the card choice {@code choice}. */
+    public void completeCards(GameData gameData, Player player, PendingInteraction.CardPick choice,
+                              List<UUID> chosenIds) {
+        requireDecider(player, choice);
+        List<UUID> ids = chosenIds == null ? List.of() : List.copyOf(chosenIds);
+        if (new HashSet<>(ids).size() != ids.size()) {
+            throw new IllegalStateException("Duplicate card IDs in selection");
+        }
+        if (!choice.count().allows(ids.size())) {
+            throw new IllegalStateException(choice.count().refusal(ids.size(), "card"));
+        }
+        List<Card> chosen = ids.stream()
+                .map(id -> choice.cards().stream().filter(card -> card.getId().equals(id)).findFirst()
+                        .orElseThrow(() -> new IllegalStateException("Invalid selection: " + id)))
+                .toList();
         complete(gameData, player, choice, cardChoiceContinuation(choice.context()), choice.context(), chosen);
     }
 
@@ -215,7 +233,9 @@ public class ChoiceContinuationRegistry {
             case PendingInteraction.YesNoPick choice -> applyAndEnd(gameData, replay.player(), choice,
                     yesNoContinuation(choice.context()), choice.context(), (Boolean) replay.answer());
             case PendingInteraction.HandCardPick choice -> applyAndEnd(gameData, replay.player(), choice,
-                    cardChoiceContinuation(choice.context()), choice.context(), (Card) replay.answer());
+                    cardChoiceContinuation(choice.context()), choice.context(), castCards(replay.answer()));
+            case PendingInteraction.CardPick choice -> applyAndEnd(gameData, replay.player(), choice,
+                    cardChoiceContinuation(choice.context()), choice.context(), castCards(replay.answer()));
             case PendingInteraction.LibraryReorder choice -> applyAndEnd(gameData, replay.player(), choice,
                     cardOrderContinuation(choice.context()), choice.context(), castCards(replay.answer()));
             default -> throw new IllegalStateException("Not a choice continuation's carrier: " + replay.carrier());
@@ -355,8 +375,8 @@ public class ChoiceContinuationRegistry {
     }
 
     @SuppressWarnings("unchecked")
-    private ChoiceContinuation<CardChoiceContext, Card> cardChoiceContinuation(CardChoiceContext context) {
-        return (ChoiceContinuation<CardChoiceContext, Card>) required(cardChoiceContinuations, context);
+    private ChoiceContinuation<CardChoiceContext, List<Card>> cardChoiceContinuation(CardChoiceContext context) {
+        return (ChoiceContinuation<CardChoiceContext, List<Card>>) required(cardChoiceContinuations, context);
     }
 
     @SuppressWarnings("unchecked")

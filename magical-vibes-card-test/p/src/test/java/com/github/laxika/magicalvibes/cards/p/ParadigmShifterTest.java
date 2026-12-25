@@ -32,8 +32,8 @@ class ParadigmShifterTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new ParadigmShifter());
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.cards()).extracting(Card::getName).containsExactly(
                 "Restoration Seminar",
                 "Echocasting Symposium",
@@ -138,7 +138,7 @@ class ParadigmShifterTest extends BaseCardTest {
         gd.playerGraveyards.get(player2.getId()).add(shifter.getCard());
         harness.passBothPriorities();
 
-        var choice = gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        var choice = gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         Card selected = choice.cards().getFirst();
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(selected.getId())))
                 .isInstanceOf(IllegalStateException.class);

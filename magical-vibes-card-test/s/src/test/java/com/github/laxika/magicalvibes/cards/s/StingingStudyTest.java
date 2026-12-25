@@ -74,7 +74,7 @@ class StingingStudyTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0);
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.StingingStudyCommanderChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(highValueCommander.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(5);

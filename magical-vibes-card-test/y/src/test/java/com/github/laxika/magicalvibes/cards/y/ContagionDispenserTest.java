@@ -56,8 +56,8 @@ class ContagionDispenserTest extends BaseCardTest {
         harness.castArtifact(player1, 0);
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
         assertThat(choice.cards()).extracting(Card::getName).allMatch(SPELLBOOK::contains);
@@ -83,8 +83,8 @@ class ContagionDispenserTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0);
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         resolveAllTriggers();
-        PendingInteraction.SpellbookDraftChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(firstChoice).isNotNull();
         harness.handleMultipleCardsChosen(player1, List.of(firstChoice.cards().getFirst().getId()));
         resolveAllTriggers();
@@ -93,7 +93,7 @@ class ContagionDispenserTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNull();
     }
 
@@ -114,7 +114,7 @@ class ContagionDispenserTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNull();
     }
 
@@ -133,21 +133,21 @@ class ContagionDispenserTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(dispenser.getCounterCount(CounterType.CHARGE)).isEqualTo(2);
-        PendingInteraction.SpellbookDraftChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick firstChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(firstChoice).isNotNull();
         Card firstDraft = firstChoice.cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(firstDraft.getId()));
         resolveAllTriggers();
-        PendingInteraction.SpellbookDraftChoice secondChoice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick secondChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(secondChoice).isNotNull();
         Card secondDraft = secondChoice.cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(secondDraft.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(firstDraft, secondDraft);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNull();
     }
 
@@ -165,7 +165,7 @@ class ContagionDispenserTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(dispenser.getCounterCount(CounterType.CHARGE)).isEqualTo(1);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNotNull();
     }
 
@@ -184,7 +184,7 @@ class ContagionDispenserTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0);
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }

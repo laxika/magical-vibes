@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -39,11 +40,10 @@ class SwineRebellionTest extends BaseCardTest {
     void fewerThanThreeDistinctBoarsConjureTwoChoicesAndPutOneOntoTheBattlefield() {
         castSwineRebellion();
 
-        PendingInteraction.SpellbookCardChoice spellbookChoice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick spellbookChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(spellbookChoice).isNotNull();
-        assertThat(spellbookChoice.minCount()).isEqualTo(2);
-        assertThat(spellbookChoice.maxCount()).isEqualTo(2);
+        assertThat(spellbookChoice.count()).isEqualTo(SelectionCount.exactly(2));
 
         List<Card> chosenCards = spellbookChoice.cards().subList(0, 2);
         harness.handleMultipleCardsChosen(player1, chosenCards.stream().map(Card::getId).toList());
@@ -67,7 +67,7 @@ class SwineRebellionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FirstLittlePig());
         castSwineRebellion();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNotNull();
     }
 
@@ -79,7 +79,7 @@ class SwineRebellionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SecondLittlePig());
         castSwineRebellion();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNotNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(3);
     }
@@ -92,7 +92,7 @@ class SwineRebellionTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ThirdLittlePig());
         castSwineRebellion();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNotNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(1);
@@ -106,8 +106,8 @@ class SwineRebellionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        PendingInteraction.SpellbookCardChoice spellbookChoice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick spellbookChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         List<Card> chosenCards = spellbookChoice.cards().stream()
                 .filter(card -> !card.getName().equals("Third Little Pig"))
                 .toList();
@@ -138,8 +138,8 @@ class SwineRebellionTest extends BaseCardTest {
         Permanent evokers = harness.addToBattlefieldAndReturn(player1, new ThayanEvokers());
         castSwineRebellion();
 
-        PendingInteraction.SpellbookCardChoice spellbookChoice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick spellbookChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, spellbookChoice.cards().subList(0, 2).stream()
                 .map(Card::getId).toList());
         chooseOfferedCards(player1, 0);
@@ -152,8 +152,8 @@ class SwineRebellionTest extends BaseCardTest {
     @DisplayName("The log names the conjured card put onto the battlefield, not the one left in hand")
     void logNamesNoConjuredCardLeftInHand() {
         castSwineRebellion();
-        PendingInteraction.SpellbookCardChoice spellbookChoice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick spellbookChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         Card first = spellbookChoice.cards().getFirst();
         Card second = spellbookChoice.cards().stream()
                 .filter(card -> !card.getName().equals(first.getName())).findFirst().orElseThrow();

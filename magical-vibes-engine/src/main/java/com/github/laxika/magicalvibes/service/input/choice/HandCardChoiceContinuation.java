@@ -53,7 +53,7 @@ public class HandCardChoiceContinuation implements CardChoiceContinuation<CardCh
     }
 
     @Override
-    public void validate(GameData gameData, Player player, CardChoiceContext context, Card chosen) {
+    public void validate(GameData gameData, Player player, CardChoiceContext context, List<Card> chosen) {
         // The outside card does not change zones until both sides of the exchange are chosen.
         if (context instanceof CardChoiceContext.ExchangeWithOutsideGameCard exchange
                 && OutsideGameCards.view(gameData, player.getId()).stream()
@@ -63,7 +63,8 @@ public class HandCardChoiceContinuation implements CardChoiceContinuation<CardCh
     }
 
     @Override
-    public Epilogue apply(GameData gameData, Player player, CardChoiceContext context, Card chosen) {
+    public Epilogue apply(GameData gameData, Player player, CardChoiceContext context, List<Card> cards) {
+        Card chosen = cards.getFirst();
         return switch (context) {
             case CardChoiceContext.ExchangeWithOutsideGameCard exchange -> {
                 exchange(gameData, player, chosen, exchange.outsideCard());

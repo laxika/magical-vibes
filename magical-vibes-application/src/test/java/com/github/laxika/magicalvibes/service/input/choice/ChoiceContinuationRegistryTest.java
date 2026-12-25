@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.normalfx.VotingSupport;
@@ -678,9 +679,9 @@ class ChoiceContinuationRegistryTest {
 
                 @Override
                 public Epilogue apply(GameData gameData, Player player,
-                                      CardChoiceContext.ControlledPlayerPlays context, Card chosen) {
+                                      CardChoiceContext.ControlledPlayerPlays context, List<Card> chosen) {
                     assertThat(gameData.interaction.isAwaitingInput()).isFalse();
-                    answers.add(chosen == null ? "none" : chosen);
+                    answers.add(chosen.isEmpty() ? "none" : chosen.getFirst());
                     return Epilogue.FINISH;
                 }
             });
@@ -738,9 +739,94 @@ class ChoiceContinuationRegistryTest {
             PendingInteraction.HandCardPick pick = pick(false);
             gameData.interaction.clearAwaitingInput();
 
-            registry.reapply(gameData, new GameData.ContinuationReplay(alice, pick, second));
+            registry.reapply(gameData, new GameData.ContinuationReplay(alice, pick, List.of(second)));
 
             assertThat(answers).containsExactly(second);
+            verify(inputCompletionService).end(gameData, Epilogue.FINISH);
+        }
+    }
+
+    @Nested
+    @DisplayName("Completing a choice of offered cards")
+    class CompleteCards {
+
+        private final List<Card> offered = List.of(new Card(), new Card(), new Card());
+        private final List<UUID> ids = offered.stream().map(Card::getId).toList();
+        private final List<List<Card>> answers = new ArrayList<>();
+        private boolean available = true;
+
+        private PendingInteraction.CardPick pick(SelectionCount count) {
+            registry.register(new CardChoiceContinuation<CardChoiceContext.EnterAsCopy>() {
+                @Override
+                public Set<Class<? extends CardChoiceContext.EnterAsCopy>> contextTypes() {
+                    return Set.of(CardChoiceContext.EnterAsCopy.class);
+                }
+
+                @Override
+                public void validate(GameData gameData, Player player, CardChoiceContext.EnterAsCopy context,
+                                     List<Card> chosen) {
+                    if (!available) {
+                        throw new IllegalStateException("Gone");
+                    }
+                }
+
+                @Override
+                public Epilogue apply(GameData gameData, Player player, CardChoiceContext.EnterAsCopy context,
+                                      List<Card> chosen) {
+                    assertThat(gameData.interaction.isAwaitingInput()).isFalse();
+                    answers.add(chosen);
+                    return Epilogue.FINISH;
+                }
+            });
+            PendingInteraction.CardPick pick = new PendingInteraction.CardPick(alice.getId(), offered, count,
+                    GameText.plain("Choose"), new CardChoiceContext.EnterAsCopy());
+            gameData.interaction.beginInteraction(pick);
+            return pick;
+        }
+
+        @Test
+        @DisplayName("The chosen cards are given in the order they were chosen")
+        void cardsKeepTheirOrder() {
+            registry.completeCards(gameData, alice, pick(SelectionCount.atLeast(1, 2)), List.of(ids.get(2), ids.get(0)));
+
+            assertThat(answers).containsExactly(List.of(offered.get(2), offered.get(0)));
+            verify(inputCompletionService).end(gameData, Epilogue.FINISH);
+        }
+
+        @Test
+        @DisplayName("Too few, too many, repeated and unoffered cards, and another player's answer, are refused")
+        void refusedAnswersKeepThePrompt() {
+            PendingInteraction.CardPick pick = pick(SelectionCount.exactly(2));
+            UUID decision = gameData.interaction.activeDecisionId();
+
+            assertThatThrownBy(() -> registry.completeCards(gameData, alice, pick, null))
+                    .hasMessage("Must select exactly 2 cards");
+            assertThatThrownBy(() -> registry.completeCards(gameData, alice, pick, ids))
+                    .hasMessage("Too many cards selected: 3 > 2");
+            assertThatThrownBy(() -> registry.completeCards(gameData, alice, pick, List.of(ids.get(0), ids.get(0))))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> registry.completeCards(gameData, alice, pick, List.of(ids.get(0), UUID.randomUUID())))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> registry.completeCards(gameData, bob, pick, ids.subList(0, 2)))
+                    .isInstanceOf(IllegalStateException.class);
+            available = false;
+            assertThatThrownBy(() -> registry.completeCards(gameData, alice, pick, ids.subList(0, 2)))
+                    .hasMessage("Gone");
+
+            assertThat(answers).isEmpty();
+            assertThat(gameData.interaction.activeInteraction()).isSameAs(pick);
+            assertThat(gameData.interaction.activeDecisionId()).isEqualTo(decision);
+        }
+
+        @Test
+        @DisplayName("Stored cards are applied again without a prompt, then ended")
+        void storedCardsAreAppliedAgain() {
+            PendingInteraction.CardPick pick = pick(SelectionCount.exactly(1));
+            gameData.interaction.clearAwaitingInput();
+
+            registry.reapply(gameData, new GameData.ContinuationReplay(alice, pick, List.of(offered.get(1))));
+
+            assertThat(answers).containsExactly(List.of(offered.get(1)));
             verify(inputCompletionService).end(gameData, Epilogue.FINISH);
         }
     }

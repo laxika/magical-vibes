@@ -54,10 +54,12 @@ class PolterheistTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.HeistCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.HeistCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3).allMatch(card -> !card.hasType(CardType.LAND));
+        assertHiddenFrom(player2, first);
+        assertThat(connectionOf(player1).getSentMessages()).anyMatch(message -> message.contains(first.getName()));
 
         UUID chosenId = choice.cards().getFirst().getId();
         harness.handleMultipleCardsChosen(player1, List.of(chosenId));
@@ -70,6 +72,7 @@ class PolterheistTest extends BaseCardTest {
                 .hasSize(3)
                 .contains(land)
                 .allMatch(card -> !card.getId().equals(chosenId));
+        assertHiddenFrom(player2, first);
     }
 
     @Test
@@ -135,8 +138,8 @@ class PolterheistTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.HeistCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.HeistCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).containsExactly(stolen);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
@@ -162,7 +165,7 @@ class PolterheistTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HeistCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(land);
         assertThat(gd.stack).isEmpty();
     }

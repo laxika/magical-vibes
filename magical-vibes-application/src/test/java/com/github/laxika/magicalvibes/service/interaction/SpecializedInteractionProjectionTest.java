@@ -321,7 +321,8 @@ class SpecializedInteractionProjectionTest {
                 new PendingInteraction.ImprovisationCapstoneCastChoice(controllerId, ids, 1),
                 new PendingInteraction.ExiledCardMayPlayChoice(controllerId, ids),
                 new PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice(controllerId, ids),
-                new PendingInteraction.SuspendedCardTimeCounterChoice(controllerId, ids, 1, "Source"),
+                PendingInteraction.CardPick.one(controllerId, List.of(hidden), GameText.plain("Choose"),
+                        new CardChoiceContext.RemoveTimeCounters(1)),
                 new PendingInteraction.BrilliantUltimatumPlayChoice(controllerId, ids, 1),
                 new PendingInteraction.BrilliantUltimatumPileSeparationChoice(controllerId, ids));
 

@@ -173,7 +173,7 @@ class ApplejackTest extends BaseCardTest {
     void ordinarySideboardCardIsNotAnOwnedToy() {
         gatherWith(new Forest());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ApplejackToyChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
         assertThat(findPermanents(player1, "Food")).isEmpty();
     }
 
@@ -189,7 +189,7 @@ class ApplejackTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.END_STEP);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ApplejackToyChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
         assertThat(findPermanents(player1, "Plain Toy")).isEmpty();
         assertThat(findPermanents(player1, "Food")).isEmpty();
     }
@@ -199,7 +199,7 @@ class ApplejackTest extends BaseCardTest {
     void noOwnedToyDoesNotCreateFood() {
         gatherWith();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ApplejackToyChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
         assertThat(findPermanents(player1, "Food")).isEmpty();
     }
 
@@ -210,14 +210,14 @@ class ApplejackTest extends BaseCardTest {
 
         gatherWith();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ApplejackToyChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
         harness.assertNotOnBattlefield(player1, "Friendly Teddy");
         assertThat(findPermanents(player1, "Food")).isEmpty();
     }
 
     private void beginGathering(Card... toys) {
         gatherWith(toys);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ApplejackToyChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isNotNull();
     }
 

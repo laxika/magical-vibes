@@ -66,8 +66,8 @@ class BladeholdCleaverTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, creature.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
 
@@ -122,8 +122,8 @@ class BladeholdCleaverTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, rebel.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
         assertThat(choice.cards()).extracting(Card::getName).doesNotHaveDuplicates();
@@ -150,8 +150,8 @@ class BladeholdCleaverTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Bladehold Cleaver");
         harness.assertInGraveyard(player1, "Ardent Recruit");
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
         Card drafted = choice.cards().getFirst();

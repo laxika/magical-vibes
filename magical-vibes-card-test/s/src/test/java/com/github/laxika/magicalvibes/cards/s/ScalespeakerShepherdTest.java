@@ -41,8 +41,8 @@ class ScalespeakerShepherdTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new ScalespeakerShepherd());
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
         assertThat(choice.cards()).extracting(Card::getName).doesNotHaveDuplicates()

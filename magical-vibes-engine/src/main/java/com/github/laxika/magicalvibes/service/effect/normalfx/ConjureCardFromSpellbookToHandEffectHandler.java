@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.cards.CardPrinting;
 import com.github.laxika.magicalvibes.cards.CardSet;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -57,8 +59,9 @@ public class ConjureCardFromSpellbookToHandEffectHandler implements NormalEffect
         GameText prompt = GameText.builder()
                 .text(conjure.count() == 1 ? "Choose a card from " : "Choose " + conjure.count() + " cards from ")
                 .ref(FaceDownVisibility.ref(gameData, entry)).text("'s spellbook.").build();
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.SpellbookCardChoice(
-                entry.getControllerId(), spellbookCards, prompt,
-                DraftFromSpellbookEffect.DraftMode.CONJURE_TO_HAND, conjure.count(), conjure.count(), true));
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.CardPick(
+                entry.getControllerId(), spellbookCards, SelectionCount.exactly(conjure.count()), prompt,
+                new CardChoiceContext.PutSpellbookCardsIntoHand(
+                        DraftFromSpellbookEffect.DraftMode.CONJURE_TO_HAND, true)));
     }
 }

@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.cards.w.Whirlermaker;
 import com.github.laxika.magicalvibes.cards.c.ColossalPlow;
 import com.github.laxika.magicalvibes.cards.f.FiftyFeetOfRope;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -58,11 +59,11 @@ class BreakExpectationsTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(firstQualifyingCard.getId()));
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(firstQualifyingCard);
-        PendingInteraction.SpellbookDraftChoice draft =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick draft =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(draft).isNotNull();
         assertThat(draft.playerId()).isEqualTo(player2.getId());
-        assertThat(draft.revealChosenCard()).isTrue();
+        assertThat(((CardChoiceContext.DraftSpellbookCard) draft.context()).draft().revealChosenCard()).isTrue();
 
         Card drafted = draft.cards().getFirst();
         harness.handleMultipleCardsChosen(player2, List.of(drafted.getId()));
@@ -98,13 +99,13 @@ class BreakExpectationsTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
 
-        PendingInteraction.SpellbookDraftChoice draft =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick draft =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(draft).isNotNull();
         assertThat(draft.playerId()).isEqualTo(player1.getId());
         assertThat(draft.cards()).hasSize(3);
         assertThat(draft.cards()).extracting(Card::getName).doesNotHaveDuplicates();
-        assertThat(draft.revealChosenCard()).isTrue();
+        assertThat(((CardChoiceContext.DraftSpellbookCard) draft.context()).draft().revealChosenCard()).isTrue();
         Card drafted = draft.cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(drafted.getId()));
 

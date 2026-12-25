@@ -31,8 +31,8 @@ class LooseInTheParkTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, forest.getId());
         resolveAllTriggers();
 
-        PendingInteraction.SpellbookDraftToExileChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftToExileChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         Card drafted = choice.cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(drafted.getId()));

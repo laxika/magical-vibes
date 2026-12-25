@@ -37,9 +37,10 @@ public class PerpetualChangeContinuation implements CardChoiceContinuation<CardC
     }
 
     @Override
-    public Epilogue apply(GameData gameData, Player player, CardChoiceContext.ChangePerpetually context, Card chosen) {
-        if (chosen != null) {
-            context.changes().forEach(change -> change(gameData, player, chosen, change));
+    public Epilogue apply(GameData gameData, Player player, CardChoiceContext.ChangePerpetually context,
+                          List<Card> chosen) {
+        if (!chosen.isEmpty()) {
+            chosen.forEach(card -> context.changes().forEach(change -> change(gameData, player, card, change)));
         } else if (gameData.pendingEffectResolutionEntry != null) {
             grantStaticEffectHandler.resolveFallback(
                     gameData, gameData.pendingEffectResolutionEntry, context.ifDeclined());

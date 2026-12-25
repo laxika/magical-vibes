@@ -89,6 +89,13 @@ class SelectionCountTest {
             assertThat(SelectionCount.atLeast(2, 3).refusal(1)).isEqualTo("Must select at least 2 permanents");
             assertThat(new SelectionCount(2, 2, true).refusal(1)).isEqualTo("Must select exactly 2 permanents or none");
         }
+
+        @Test
+        @DisplayName("A choice of cards names cards")
+        void choiceOfCardsNamesCards() {
+            assertThat(SelectionCount.exactly(1).refusal(0, "card")).isEqualTo("Must select exactly 1 card");
+            assertThat(SelectionCount.exactly(1).refusal(2, "card")).isEqualTo("Too many cards selected: 2 > 1");
+        }
     }
 
     @Nested

@@ -3051,15 +3051,13 @@ public class GameTestHarness {
 
     /** Has the active spellbook draft offer {@code cards} in place of the ones it picked at random. */
     public void offerFromSpellbook(Card... cards) {
-        PendingInteraction.SpellbookDraftChoice offered =
-                gameData.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick offered =
+                gameData.interaction.activeInteraction(PendingInteraction.CardPick.class);
         for (Card card : cards) {
             card.setOwnerId(offered.playerId());
         }
-        gameData.interaction.replaceActiveInteraction(new PendingInteraction.SpellbookDraftChoice(offered.playerId(),
-                List.of(cards), offered.sourceCardName(), offered.revealChosenCard(), offered.exileChosenCard(),
-                offered.putChosenCardOntoBattlefield(), offered.chosenCardEffects(), offered.conjure(),
-                offered.draft(), offered.draftsLeft()));
+        gameData.interaction.replaceActiveInteraction(new PendingInteraction.CardPick(offered.playerId(),
+                List.of(cards), offered.count(), offered.prompt(), offered.context()));
     }
 
     public UUID getPermanentId(Player player, String cardName) {

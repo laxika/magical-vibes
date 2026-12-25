@@ -50,8 +50,8 @@ class AxavarFateThiefTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
         harness.handleCardChosen(player1, 0);
 
-        PendingInteraction.HeistCardChoice search = gd.interaction.activeInteraction(
-                PendingInteraction.HeistCardChoice.class);
+        PendingInteraction.CardPick search = gd.interaction.activeInteraction(
+                PendingInteraction.CardPick.class);
         assertThat(search).isNotNull();
         assertThat(search.cards()).hasSize(3)
                 .allMatch(card -> !card.hasType(com.github.laxika.magicalvibes.model.CardType.LAND));
@@ -112,8 +112,8 @@ class AxavarFateThiefTest extends BaseCardTest {
         enterEndStep();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        PendingInteraction.HeistCardChoice search = gd.interaction.activeInteraction(
-                PendingInteraction.HeistCardChoice.class);
+        PendingInteraction.CardPick search = gd.interaction.activeInteraction(
+                PendingInteraction.CardPick.class);
         assertThat(search).isNotNull();
         assertThat(search.cards()).containsExactly(stolen);
         harness.handleMultipleCardsChosen(player1, List.of(stolen.getId()));
@@ -172,11 +172,11 @@ class AxavarFateThiefTest extends BaseCardTest {
 
         // Axavar's trigger and warp's delayed exile share the stack, in either order.
         harness.passBothPriorities();
-        if (gd.interaction.activeInteraction(PendingInteraction.HeistCardChoice.class) == null) {
+        if (gd.interaction.activeInteraction(PendingInteraction.CardPick.class) == null) {
             harness.passBothPriorities();
         }
-        PendingInteraction.HeistCardChoice search = gd.interaction.activeInteraction(
-                PendingInteraction.HeistCardChoice.class);
+        PendingInteraction.CardPick search = gd.interaction.activeInteraction(
+                PendingInteraction.CardPick.class);
         assertThat(search).isNotNull();
         Card stolen = search.cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(stolen.getId()));

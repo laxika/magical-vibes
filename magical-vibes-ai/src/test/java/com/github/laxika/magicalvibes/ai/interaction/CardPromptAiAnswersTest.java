@@ -2,14 +2,18 @@ package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.SelectionCount;
+import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -22,6 +26,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class CardPromptAiAnswersTest {
 
@@ -31,39 +36,35 @@ class CardPromptAiAnswersTest {
     private static final List<Card> CARDS = List.of(new Card(), new Card(), new Card());
     private static final List<UUID> IDS = CARDS.stream().map(Card::getId).toList();
     private static final GameText TEXT = GameText.plain("Choose");
+    private static final CardChoiceContext SPELLBOOK = new CardChoiceContext.PutSpellbookCardsIntoHand(
+            DraftFromSpellbookEffect.DraftMode.CONJURE_TO_HAND, true);
 
     static Stream<Arguments> prompts() {
         return Stream.of(
-                prompt("a toy outside the game", 1, new PendingInteraction.ApplejackToyChoice(AI, CARDS)),
-                prompt("an exiled creature card to copy", 1,
-                        new PendingInteraction.ExiledCreatureCopyChoice(AI, SOURCE, IDS)),
-                prompt("an exiled creature card to enter as a copy of", 1,
-                        new PendingInteraction.ExiledCreatureCopyChoice(AI, null, IDS)),
-                prompt("a card of the opponent's library to heist", 1,
-                        new PendingInteraction.HeistCardChoice(AI, OPPONENT, CARDS)),
-                prompt("an exiled creature card whose abilities are copied", 1,
-                        new PendingInteraction.KohExiledCreatureChoice(AI, SOURCE, IDS, null)),
-                prompt("an exiled creature card a transformed permanent becomes", 1,
-                        new PendingInteraction.LudevicCopyChoice(AI, SOURCE, CARDS)),
-                prompt("a planar card for the bottom of the planar deck", 1,
-                        new PendingInteraction.PlanarCardChoice(AI, CARDS, IDS, "Choose")),
-                prompt("a card in hand to reveal as a land enters", 1,
-                        new PendingInteraction.RevealedMatchingHandCardChoice(AI, AI, CARDS, null, "Choose", true)),
-                prompt("a spellbook card to put into hand", 1, spellbook(1)),
-                prompt("two spellbook cards to put into hand", 2, spellbook(2)),
-                prompt("a drafted spellbook card", 1, new PendingInteraction.SpellbookDraftChoice(AI, CARDS, TEXT,
-                        false, false, false, List.of(), false, null, 0)),
-                prompt("a spellbook card to exile", 1,
-                        new PendingInteraction.SpellbookDraftToExileChoice(AI, SOURCE, CARDS, "Source")),
-                prompt("a commander whose mana value is used", 1,
-                        new PendingInteraction.StingingStudyCommanderChoice(AI, CARDS)),
-                prompt("a suspended card to remove time counters from", 1,
-                        new PendingInteraction.SuspendedCardTimeCounterChoice(AI, IDS, 2, "Source")));
+                prompt("a toy outside the game", new CardChoiceContext.MakeTokenOfOutsideGameToy()),
+                prompt("an exiled creature card to copy", new CardChoiceContext.CopyExiledCard(SOURCE)),
+                prompt("an exiled creature card to enter as a copy of", new CardChoiceContext.EnterAsCopy()),
+                prompt("a card of the opponent's library to heist", new CardChoiceContext.Heist(OPPONENT)),
+                prompt("an exiled creature card whose abilities are copied",
+                        new CardChoiceContext.RememberExiledCard(SOURCE, null)),
+                prompt("an exiled creature card a transformed permanent becomes",
+                        new CardChoiceContext.BecomeCopyWithCounters(SOURCE, 3)),
+                prompt("a planar card for the bottom of the planar deck",
+                        new CardChoiceContext.OrderTopPlanarCards(CARDS)),
+                prompt("a card in hand to reveal as a land enters", new CardChoiceContext.RevealAsLandEnters(null)),
+                prompt("a spellbook card to put into hand", SPELLBOOK),
+                prompt("two spellbook cards to put into hand", 2, new PendingInteraction.CardPick(
+                        AI, CARDS, SelectionCount.exactly(2), TEXT, SPELLBOOK)),
+                prompt("a drafted spellbook card", new CardChoiceContext.DraftSpellbookCard(
+                        new DraftCardFromSpellbookEffect(List.of()), TEXT, 0)),
+                prompt("a spellbook card to exile", new CardChoiceContext.ExileSpellbookCard(
+                        SOURCE, true, CardChoiceContext.ExileSpellbookCard.AsEnters.NONE)),
+                prompt("a commander whose mana value is used", new CardChoiceContext.DrawAndLoseLifeByManaValue()),
+                prompt("a suspended card to remove time counters from", new CardChoiceContext.RemoveTimeCounters(2)));
     }
 
-    private static PendingInteraction spellbook(int count) {
-        return new PendingInteraction.SpellbookCardChoice(AI, CARDS, TEXT,
-                DraftFromSpellbookEffect.DraftMode.CONJURE_TO_HAND, count, count, true);
+    private static Arguments prompt(String description, CardChoiceContext context) {
+        return prompt(description, 1, PendingInteraction.CardPick.one(AI, CARDS, TEXT, context));
     }
 
     private static Arguments prompt(String description, int chosen, PendingInteraction interaction) {
@@ -83,5 +84,18 @@ class CardPromptAiAnswersTest {
         ArgumentCaptor<InteractionAnswer> answer = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(answer.capture());
         assertThat(answer.getValue()).isEqualTo(new InteractionAnswer.CardsChosen(IDS.subList(0, chosen)));
+    }
+
+    @Test
+    @DisplayName("The AI doesn't answer a card prompt another player is asked")
+    void anotherPlayersPromptIsNotAnswered() throws Exception {
+        AiGameActions gameActions = mock(AiGameActions.class);
+        GameData gameData = new GameData(UUID.randomUUID(), "test", AI, "AI");
+        PendingInteraction interaction = PendingInteraction.CardPick.one(OPPONENT, CARDS, TEXT, SPELLBOOK);
+
+        AiInteractionStrategies.forInteraction(interaction).answer(interaction,
+                new AiInteractionContext(gameData, gameData.id, AI, mock(GameQueryService.class), gameActions));
+
+        verifyNoInteractions(gameActions);
     }
 }

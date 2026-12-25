@@ -41,8 +41,8 @@ class CurseboundWitchTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, witch.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.SpellbookDraftChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
 
@@ -65,7 +65,7 @@ class CurseboundWitchTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, witch.getId());
         harness.passBothPriorities();
 
-        var choice = gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        var choice = gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.cards()).hasSize(3);
@@ -89,14 +89,14 @@ class CurseboundWitchTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, witch.getId());
         harness.passBothPriorities();
 
-        var choice = gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);
+        var choice = gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
                 List.of(choice.cards().get(0).getId(), choice.cards().get(1).getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class))
                 .isEqualTo(choice);
 
         var drafted = choice.cards().getFirst();

@@ -48,8 +48,8 @@ class ThoughtstealSpritesTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0);
 
-        PendingInteraction.SpellbookCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.cards()).hasSize(3);
 
@@ -72,8 +72,8 @@ class ThoughtstealSpritesTest extends BaseCardTest {
         enterOpponentTurn();
 
         harness.castAndResolveInstant(player1, 0);
-        PendingInteraction.SpellbookCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         harness.handleMultipleCardsChosen(player1, List.of(choice.cards().getFirst().getId()));
         harness.handleCardChosen(player1, gd.playerHands.get(player1.getId()).indexOf(discard));
@@ -106,8 +106,8 @@ class ThoughtstealSpritesTest extends BaseCardTest {
         enterOpponentTurn();
 
         harness.castAndResolveInstant(player1, 0);
-        PendingInteraction.SpellbookCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.SpellbookCardChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         Card drafted = choice.cards().getFirst();
         harness.handleMultipleCardsChosen(player1, List.of(drafted.getId()));
