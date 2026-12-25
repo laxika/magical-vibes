@@ -209,39 +209,6 @@ the records and cases. Update agent-docs that list them. Run the affected card t
 
 ---
 
-## 101. The AI never casts from a graveyard, exile or the top of a library
-
-**Status:** open · **Found:** 2026-12-20, refactors entry 77 (one cast legality); filed instead of a stage
-
-**Problem.** `CastLegality.legalCasts` now lists every legal cast and land play from the hand, the command zone, a
-hand Sen Triplets opens, the graveyard (one `CastOption` per permission route), exile, outside the game and the top
-of a library. `CastOption` is immutable and holds no live `Card`, so the AI can keep it across deep copies. But the
-AI reads only the hand and commander façades on `GameActionAvailabilityService`. `AiDecisionEngine`, its Easy,
-Medium and Hard subclasses and `GameSimulator` have no move that calls `playFlashbackSpell`, `playCardFromExile`,
-`playCardFromLibraryTop`, `playGraveyardLand`, `playLandFromExile` or `playLandFromLibraryTop`.
-
-**Why it matters.** An AI with flashback cards, a foretold card, an adventurer on an Adventure, Bolas's Citadel,
-Future Sight, Crucible of Worlds or a "you may cast that card" exile permission never uses them. That weakens AI decks
-built around those mechanics and leaves the simulator's move list incomplete for MCTS.
-
-**Proposed direction.** The AI iterates `legalCasts` and turns each non-hand `CastOption` into its `CastRequest` and
-the matching `GameService` call. The route names the graveyard permission; the zone owner and card id name the
-exile or library card. `GameSimulator` generates the same moves. Evaluation scores them like hand casts, plus the
-card advantage of casting from a zone other than the hand. Keep the MCTS iteration counts CI-safe.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 101: let the AI cast and play lands from the graveyard, exile and the library top through
-CastLegality.legalCasts. Read AGENTS.md, agent-docs/ARCHITECTURE.md (AI section, deep copies) and
-agent-docs/architecture/casting-stack.md (availability listing entries). Map each CastOption route to the GameService
-call and CastRequest it needs, then add the moves to AiDecisionEngine and GameSimulator with tests per zone
-(flashback, foretell, Adventure from exile, Bolas's Citadel, Crucible of Worlds). Run the AI module tests and the
-touched card tests by FQCN. Don't commit.
-```
-
----
-
 ## 103. The live AI pre-fills whole cast requests instead of answering the cast session's steps
 
 **Status:** open · **Found:** 2026-12-21, refactors entry 79 (decision D1)

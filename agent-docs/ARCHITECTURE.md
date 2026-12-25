@@ -59,16 +59,17 @@ application → engine, websocket, ai (config @Imports)
 - **`magical-vibes-websocket`**: `WebSocketSessionManager`, `WebSocketHandler`.
   `WebSocketConnection` turns typed outbound messages into JSON as it writes them.
 - **`magical-vibes-ai`**: computer opponents. `AiDecisionEngine` reads live `GameData` and
-  `AiGameActions` calls `GameService`; an AI seat is never a transport consumer. The AI picks its land plays and
-  hand-cast candidates from the engine's `GameActionAvailabilityService.legalHandCasts` (`legalLandPlays`,
-  `legalHandCastIds`), and after sending a cast or land play checks it with one helper, `castStarted` (the card left
+  `AiGameActions` calls `GameService`; an AI seat is never a transport consumer. The AI picks its
+  hand-cast candidates from the engine's `GameActionAvailabilityService.legalHandCasts` (`legalHandCastIds`) and its land
+  plays (`legalLandPlays`) from that and `visibleZoneCasts`, a land in another zone before an equal one in hand, and after sending a cast or land play checks it with one helper, `castStarted` (the card left
   its zone, or the cast stopped for a question, `StoppedCastQuestion`). Easy and Medium share one priority flow,
   `ScoredAiDecisionEngine` (land, best-scored sorcery-speed cast, best-scored instant, pass), and supply only
   `scoreCast` and `instantWindowOpen`. A live cast from a graveyard, exile or a library top the AI can see is an option
   of `AiDecisionEngine.castableZoneCasts` (the engine's `visibleZoneCasts`), weighed against the hand's casts in one pass
   by its spell's value less what its permission takes beside mana (`ZoneCastValuation`) and begun with `beginZoneCast`;
   the engine asks its steps, which Hard answers with the line its search settled on (`MCTSEngine.lastBestLine`) while
-  they offer it, and every AI else with the modes and targets a hand cast would plan. A cast given up isn't begun again
+  they offer it, and every AI else with the modes and targets a hand cast would plan. Hard times instants and flash cards
+  of every zone alike (`tryCastInstantWithTimingEvaluation`). A cast given up isn't begun again
   in the same step. Every live hand or command-zone cast (Easy,
   Medium, Hard, a commander, a Sen Triplets hand) is planned by `AiDecisionEngine.buildSpellCastingPlan` /
   `buildCommanderCastingPlan` into a `SpellCastingPlan` (Hard's
@@ -80,7 +81,8 @@ application → engine, websocket, ai (config @Imports)
   convoke creatures are the engine's `CastingCostService.convokeCandidates` (`fewest` when it pays what the AI still
   owes, else a prefix of its candidates) in `selectConvokeCreatureIds`. MCTS simulation
   is in `ai/simulation`; it casts through the engine's cast session (`SimulationAction.BeginCast` from a hand or the
-  command zone, `BeginZoneCast` from a graveyard, exile or a library top), branching on the
+  command zone, `BeginZoneCast` from a graveyard, exile or a library top; land drops stay the live AI's, but for a land on
+  top of its library in the way of the next cast), branching on the
   answers to a cast's face, modes, cost way, kicker, buyback, X and targets (`AnswerCastStep`, taken from each prompt's
   legal options) and answering its other steps by `CastStepPolicy`, which takes the objects a cost pays with from
   `ai.cost.AiCostPlanner` (one strategy over the engine's own candidates and bounds, `CostCandidates`, with a
