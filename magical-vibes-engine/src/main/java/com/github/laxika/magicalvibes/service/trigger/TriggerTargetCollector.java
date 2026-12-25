@@ -46,15 +46,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Shared helper for collecting the list of valid UUIDs that can be chosen as the target of a
- * pending triggered ability. Centralises the logic that was previously duplicated across
- * {@code TriggeredAbilityQueueService.processNextDeathTriggerTarget},
- * {@code TriggeredAbilityQueueService.processNextAttackTriggerTarget}, and
- * {@code StepTriggerService.processNextEndStepTriggerTarget}.
- *
- * <p>By going through a single method we guarantee that trigger-slot–specific quirks (such as
- * {@link PlayerRelationPredicate} restricting targets to opponents only) are honoured consistently
- * across every slot that offers targets via the {@code pendingXxxTriggerTargets} queues.
+ * Collects what a triggered ability may target as it is put on the stack (CR 603.3d), the same for every kind of trigger.
  */
 @Service
 public class TriggerTargetCollector {
@@ -64,21 +56,21 @@ public class TriggerTargetCollector {
             com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption option,
             UUID controllerId, Card sourceCard) {
         if (option.targetFilters() != null) {
-            return hasLegalTargetForEachFilter(gameData, option, controllerId, sourceCard, Options.END_STEP, null, null);
+            return hasLegalTargetForEachFilter(gameData, option, controllerId, sourceCard, null, null);
         }
         if (option.minTargets() == 0) return true;
         if (!hasLegalGraveyardTarget(gameData, option.targetFilter(), controllerId, sourceCard)) return false;
         List<CardEffect> exileEffects = option.effectsForSelection().stream()
                 .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD)).toList();
         if (!exileEffects.isEmpty() && collect(gameData, exileEffects, option.targetFilter(),
-                controllerId, sourceCard, Options.END_STEP).validTargets().isEmpty()) {
+                controllerId, sourceCard).validTargets().isEmpty()) {
             return false;
         }
         if (!hasLegalSpellTarget(gameData, option, controllerId)) return false;
         List<CardEffect> permanentEffects = option.effectsForSelection().stream()
                 .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT)).toList();
         return permanentEffects.isEmpty() || !collect(gameData, permanentEffects, option.targetFilter(),
-                controllerId, sourceCard, Options.END_STEP).validTargets().isEmpty();
+                controllerId, sourceCard).validTargets().isEmpty();
     }
 
     /**
@@ -89,7 +81,7 @@ public class TriggerTargetCollector {
      */
     public boolean hasLegalTargetForEachFilter(GameData gameData,
             com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption option, UUID controllerId,
-            Card sourceCard, Options options, Permanent source, UUID defendingPlayerId) {
+            Card sourceCard, Permanent source, UUID defendingPlayerId) {
         List<TargetFilter> filters = option.targetFilters();
         for (int i = 0; i < filters.size(); i++) {
             TargetFilter filter = filters.get(i);
@@ -102,7 +94,7 @@ public class TriggerTargetCollector {
             List<CardEffect> effects = i < option.effects().size()
                     && option.effects().get(i).targetSpec().declaredTarget() != null
                     ? List.of(option.effects().get(i)) : option.effects();
-            if (collect(gameData, effects, filter, controllerId, sourceCard, options, source, defendingPlayerId)
+            if (collect(gameData, effects, filter, controllerId, sourceCard, source, defendingPlayerId)
                     .validTargets().isEmpty()) {
                 return false;
             }
@@ -197,45 +189,6 @@ public class TriggerTargetCollector {
     }
 
     /**
-     * Options controlling trigger-slot–specific differences. Use the predefined constants:
-     * {@link #DEATH}, {@link #DELAYED_DEATH}, {@link #ATTACK}, {@link #END_STEP},
-     * {@link #UPKEEP}, {@link #DAY_NIGHT}.
-     *
-     * @param creaturesOnly            when {@code true}, permanent candidates are restricted to
-     *                                 creatures. Used by death triggers such as Black Cat.
-     * @param supportControlledFilter  when {@code true}, a target filter of type
-     *                                 {@link ControlledPermanentPredicateTargetFilter} is consulted
-     *                                 via {@link com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService#matchesFilters}. Death, attack,
-     *                                 and end-step trigger pipelines support this.
-     * @param unwrapConditional        when {@code true}, {@link ConditionalEffect} wrappers are
-     *                                 unwrapped before inspecting {@code canTarget*} /
-     *                                 {@code targetPredicate}. End-step wraps effects in morbid /
-     *                                 metalcraft / etc.
-     * @param useEffectTargetPredicate when {@code true}, effects' own targeting predicate (read via
-     *                                 {@code EffectResolution.targetPredicateOf}) further filters
-     *                                 permanent candidates (in addition to the card-level target
-     *                                 filter). Used by end-step and death triggers — a death
-     *                                 trigger granted by another card (Showstopper's "creatures you
-     *                                 control gain 'when this creature dies, it deals 2 damage to
-     *                                 target creature an opponent controls'") has no card-level
-     *                                 filter to carry its restriction, since the dying creature's
-     *                                 card is not the card that granted the ability.
-     */
-    public record Options(boolean creaturesOnly,
-                          boolean supportControlledFilter,
-                          boolean unwrapConditional,
-                          boolean useEffectTargetPredicate) {
-
-        public static final Options DEATH = new Options(true, true, false, true);
-        public static final Options DELAYED_DEATH = new Options(false, true, false, true);
-        public static final Options ATTACK = new Options(false, true, false, true);
-        public static final Options EXPLOIT = new Options(false, true, false, true);
-        public static final Options END_STEP = new Options(false, true, true, true);
-        public static final Options UPKEEP = new Options(false, true, true, true);
-        public static final Options DAY_NIGHT = new Options(false, true, true, true);
-    }
-
-    /**
      * Collects the UUIDs that are valid targets for the given triggered-ability context.
      *
      * @param gameData     current game state.
@@ -243,16 +196,14 @@ public class TriggerTargetCollector {
      * @param targetFilter the card-level {@link TargetFilter} (may be {@code null}).
      * @param controllerId the controller of the trigger — used for opponent-only filtering.
      * @param sourceCard   the source card (used for {@link FilterContext}).
-     * @param options      trigger-slot–specific behaviour toggles.
      * @return the collected {@link Result}; {@link Result#validTargets} may be empty.
      */
     public Result collect(GameData gameData,
                           List<CardEffect> effects,
                           TargetFilter targetFilter,
                           UUID controllerId,
-                          Card sourceCard,
-                          Options options) {
-        return collect(gameData, effects, targetFilter, controllerId, sourceCard, options, null);
+                          Card sourceCard) {
+        return collect(gameData, effects, targetFilter, controllerId, sourceCard, null);
     }
 
     /**
@@ -264,9 +215,8 @@ public class TriggerTargetCollector {
                           TargetFilter targetFilter,
                           UUID controllerId,
                           Card sourceCard,
-                          Options options,
                           Permanent sourcePermanentSnapshot) {
-        return collect(gameData, effects, targetFilter, controllerId, sourceCard, options,
+        return collect(gameData, effects, targetFilter, controllerId, sourceCard,
                 sourcePermanentSnapshot, null);
     }
 
@@ -280,25 +230,24 @@ public class TriggerTargetCollector {
                           TargetFilter targetFilter,
                           UUID controllerId,
                           Card sourceCard,
-                          Options options,
                           Permanent sourcePermanentSnapshot,
                           UUID defendingPlayerId) {
-        return collect(gameData, effects, targetFilter, controllerId, sourceCard, options,
+        return collect(gameData, effects, targetFilter, controllerId, sourceCard,
                 sourcePermanentSnapshot, defendingPlayerId, null);
     }
 
     public Result collect(GameData gameData, List<CardEffect> effects, TargetFilter targetFilter,
-                          UUID controllerId, Card sourceCard, Options options,
+                          UUID controllerId, Card sourceCard,
                           Permanent sourcePermanentSnapshot, UUID defendingPlayerId, Integer xValue) {
-        return collect(gameData, effects, targetFilter, controllerId, sourceCard, options,
+        return collect(gameData, effects, targetFilter, controllerId, sourceCard,
                 sourcePermanentSnapshot, defendingPlayerId, xValue, null);
     }
 
     public Result collect(GameData gameData, List<CardEffect> effects, TargetFilter targetFilter,
-                          UUID controllerId, Card sourceCard, Options options,
+                          UUID controllerId, Card sourceCard,
                           Permanent sourcePermanentSnapshot, UUID defendingPlayerId, Integer xValue,
                           UUID triggeringPermanentId) {
-        return collect(gameData, effects, targetFilter, controllerId, sourceCard, options,
+        return collect(gameData, effects, targetFilter, controllerId, sourceCard,
                 sourcePermanentSnapshot, defendingPlayerId, xValue, triggeringPermanentId, null);
     }
 
@@ -307,10 +256,10 @@ public class TriggerTargetCollector {
      * damage), for the filters that read "that player controls" ({@code PermanentControlledByTriggeringPlayerPredicate}).
      */
     public Result collect(GameData gameData, List<CardEffect> effects, TargetFilter targetFilter,
-                          UUID controllerId, Card sourceCard, Options options,
+                          UUID controllerId, Card sourceCard,
                           Permanent sourcePermanentSnapshot, UUID defendingPlayerId, Integer xValue,
                           UUID triggeringPermanentId, UUID triggeringPlayerId) {
-        return collect(gameData, effects, targetFilter, controllerId, sourceCard, options, sourcePermanentSnapshot,
+        return collect(gameData, effects, targetFilter, controllerId, sourceCard, sourcePermanentSnapshot,
                 defendingPlayerId, xValue, triggeringPermanentId, triggeringPlayerId, null);
     }
 
@@ -320,10 +269,10 @@ public class TriggerTargetCollector {
      * ({@code PermanentControlledByTriggeringPermanentControllerPredicate}: Necrotic Plague).
      */
     public Result collect(GameData gameData, List<CardEffect> effects, TargetFilter targetFilter,
-                          UUID controllerId, Card sourceCard, Options options,
+                          UUID controllerId, Card sourceCard,
                           Permanent sourcePermanentSnapshot, UUID defendingPlayerId, Integer xValue,
                           UUID triggeringPermanentId, UUID triggeringPlayerId, UUID triggeringPermanentControllerId) {
-        return collect(gameData, effects, targetFilter, controllerId, sourceCard, options, sourcePermanentSnapshot,
+        return collect(gameData, effects, targetFilter, controllerId, sourceCard, sourcePermanentSnapshot,
                 defendingPlayerId, xValue, triggeringPermanentId, triggeringPlayerId, triggeringPermanentControllerId,
                 null);
     }
@@ -334,11 +283,11 @@ public class TriggerTargetCollector {
      * to the excess damage", Unleash the Inferno).
      */
     public Result collect(GameData gameData, List<CardEffect> effects, TargetFilter targetFilter,
-                          UUID controllerId, Card sourceCard, Options options,
+                          UUID controllerId, Card sourceCard,
                           Permanent sourcePermanentSnapshot, UUID defendingPlayerId, Integer xValue,
                           UUID triggeringPermanentId, UUID triggeringPlayerId, UUID triggeringPermanentControllerId,
                           Integer eventValue) {
-        return collect(gameData, effects, targetFilter, controllerId, sourceCard, options, sourcePermanentSnapshot,
+        return collect(gameData, effects, targetFilter, controllerId, sourceCard, sourcePermanentSnapshot,
                 defendingPlayerId, xValue, triggeringPermanentId, triggeringPlayerId, triggeringPermanentControllerId,
                 eventValue, null);
     }
@@ -349,11 +298,11 @@ public class TriggerTargetCollector {
      * "choose up to one target creature card exiled this way", Espers to Magicite).
      */
     public Result collect(GameData gameData, List<CardEffect> effects, TargetFilter targetFilter,
-                          UUID controllerId, Card sourceCard, Options options,
+                          UUID controllerId, Card sourceCard,
                           Permanent sourcePermanentSnapshot, UUID defendingPlayerId, Integer xValue,
                           UUID triggeringPermanentId, UUID triggeringPlayerId, UUID triggeringPermanentControllerId,
                           Integer eventValue, ResolutionResults stepResults) {
-        return collect(gameData, effects, targetFilter, controllerId, sourceCard, options, sourcePermanentSnapshot,
+        return collect(gameData, effects, targetFilter, controllerId, sourceCard, sourcePermanentSnapshot,
                 defendingPlayerId, xValue, triggeringPermanentId, triggeringPlayerId, triggeringPermanentControllerId,
                 eventValue, stepResults, null);
     }
@@ -364,13 +313,13 @@ public class TriggerTargetCollector {
      * for a gained ability whose choice wasn't gained with it (CR 607.5a).
      */
     public Result collect(GameData gameData, List<CardEffect> effects, TargetFilter targetFilter,
-                          UUID controllerId, Card sourceCard, Options options,
+                          UUID controllerId, Card sourceCard,
                           Permanent sourcePermanentSnapshot, UUID defendingPlayerId, Integer xValue,
                           UUID triggeringPermanentId, UUID triggeringPlayerId, UUID triggeringPermanentControllerId,
                           Integer eventValue, ResolutionResults stepResults, String gainLink) {
 
         List<CardEffect> unwrappedEffects = effects.stream()
-                .map(e -> unwrap(e, options))
+                .map(TriggerTargetCollector::unwrap)
                 .toList();
         boolean canTargetPlayers = unwrappedEffects.stream()
                 .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.PLAYER));
@@ -465,40 +414,32 @@ public class TriggerTargetCollector {
 
             PermanentPredicate effectPredicate = null;
             FilterContext effectFilterCtx = null;
-            if (options.useEffectTargetPredicate()) {
-                List<CardEffect> targetingEffects = effects.stream()
-                        .map(e -> unwrap(e, options))
-                        .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.PERMANENT))
-                        .toList();
-                effectPredicate = EffectResolution.declaredPermanentRestriction(targetingEffects)
-                        .orElse(null);
-                if (effectPredicate != null) {
-                    effectFilterCtx = new FilterContext(gameData, sourceCard.getId(), controllerId, xValue,
-                            sourcePermanentSnapshot)
-                            .withSourcePermanentId(sourcePermanentSnapshot == null
-                                    ? null : sourcePermanentSnapshot.getId())
-                            .withDefendingPlayerId(defendingPlayerId)
-                            .withTriggeringPermanentId(triggeringPermanentId)
-                            .withTriggeringPermanentControllerId(triggeringPermanentControllerId)
-                            .withTriggeringPlayerId(triggeringPlayerId)
-                            .withEventValue(eventValue)
-                            .withGainLink(gainLink);
-                }
+            List<CardEffect> targetingEffects = effects.stream()
+                    .map(TriggerTargetCollector::unwrap)
+                    .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.PERMANENT))
+                    .toList();
+            effectPredicate = EffectResolution.declaredPermanentRestriction(targetingEffects)
+                    .orElse(null);
+            if (effectPredicate != null) {
+                effectFilterCtx = new FilterContext(gameData, sourceCard.getId(), controllerId, xValue,
+                        sourcePermanentSnapshot)
+                        .withSourcePermanentId(sourcePermanentSnapshot == null
+                                ? null : sourcePermanentSnapshot.getId())
+                        .withDefendingPlayerId(defendingPlayerId)
+                        .withTriggeringPermanentId(triggeringPermanentId)
+                        .withTriggeringPermanentControllerId(triggeringPermanentControllerId)
+                        .withTriggeringPlayerId(triggeringPlayerId)
+                        .withEventValue(eventValue)
+                        .withGainLink(gainLink);
             }
 
-            // An explicit PermanentPredicateTargetFilter fully governs which permanents are legal
-            // targets, so the death pipeline's default "creatures only" narrowing must not intersect
-            // it away (e.g. Fire Snake's "destroy target land"). The permanent side of an
-            // AnyTargetPredicateTargetFilter governs in the same way (Scuttling Doom Engine's death
-            // trigger reaches planeswalkers, not creatures).
+            // A permanent filter of the ability fully governs which permanents are legal targets (Fire Snake's "destroy
+            // target land"), as the permanent side of an AnyTargetPredicateTargetFilter does (Scuttling Doom Engine's
+            // death trigger reaches planeswalkers, not creatures).
             boolean explicitPermanentFilter = targetFilter instanceof PermanentPredicateTargetFilter
                     || targetFilter instanceof ControlledPermanentPredicateTargetFilter
                     || targetFilter instanceof OwnedPermanentPredicateTargetFilter
                     || targetFilter instanceof AnyTargetPredicateTargetFilter;
-            boolean creaturesOnly = options.creaturesOnly() && !explicitPermanentFilter;
-            if (effectPredicate != null) {
-                creaturesOnly = false;
-            }
 
             // Effects that declare a cross-kind target — CR 115.4's anyTarget() (Flameblast Dragon
             // attack trigger, Form of the Dragon upkeep) or playerOrPlaneswalker() (Scalding Tongs)
@@ -509,7 +450,7 @@ public class TriggerTargetCollector {
             // planeswalker a type-replacing effect turned into a land is no longer an any target.
             // An explicit PermanentPredicateTargetFilter fully governs instead (e.g. destroy land).
             List<CardEffect> permanentEffects = effects.stream()
-                    .map(e -> unwrap(e, options))
+                    .map(TriggerTargetCollector::unwrap)
                     .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.PERMANENT))
                     .toList();
             TargetPredicate declaredPermanentTarget = null;
@@ -522,9 +463,6 @@ public class TriggerTargetCollector {
                     }
                 }
             }
-            if (declaredPermanentTarget != null) {
-                creaturesOnly = false;
-            }
             PermanentPredicate declaredTargetRestriction = declaredPermanentTarget != null
                     ? declaredPermanentTarget.permanentRestriction().orElseThrow()
                     : null;
@@ -536,14 +474,12 @@ public class TriggerTargetCollector {
                 List<Permanent> battlefield = gameData.playerBattlefields.get(pid);
                 if (battlefield == null) continue;
                 for (Permanent p : battlefield) {
-                    if (creaturesOnly && !gameQueryService.isCreature(gameData, p)) continue;
                     if (declaredTargetRestriction != null && !predicateEvaluationService.matchesPermanentPredicate(
                             p, declaredTargetRestriction, declaredTargetFilterCtx)) {
                         continue;
                     }
 
-                    if (options.supportControlledFilter()
-                            && targetFilter instanceof ControlledPermanentPredicateTargetFilter cpf) {
+                    if (targetFilter instanceof ControlledPermanentPredicateTargetFilter cpf) {
                         if (!predicateEvaluationService.matchesFilters(p, Set.of(cpf), filterCtx)) continue;
                     } else if (targetFilter instanceof OwnedPermanentPredicateTargetFilter opf) {
                         if (!predicateEvaluationService.matchesFilters(p, Set.of(opf), filterCtx)) continue;
@@ -583,7 +519,7 @@ public class TriggerTargetCollector {
 
         if (canTargetExiledCards && targetValidationService != null) {
             List<CardEffect> exiledEffects = effects.stream()
-                    .map(e -> unwrap(e, options))
+                    .map(TriggerTargetCollector::unwrap)
                     .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD))
                     .toList();
             for (var exiledEntry : gameData.exiledCards) {
@@ -609,7 +545,7 @@ public class TriggerTargetCollector {
         List<UUID> validGraveyardCardIds = new ArrayList<>();
         if (canTargetGraveyardCards && targetValidationService != null) {
             List<CardEffect> graveyardEffects = effects.stream()
-                    .map(e -> unwrap(e, options))
+                    .map(TriggerTargetCollector::unwrap)
                     .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
                     .toList();
             for (List<Card> graveyard : gameData.playerGraveyards.values()) {
@@ -690,16 +626,16 @@ public class TriggerTargetCollector {
      *
      * <p>{@link MayEffect} and {@link UnlessPaysEffect} carry the target restriction on the
      * effective wrapped or else effect, while the target of the ability as a whole is still chosen
-     * when the trigger is put on the stack. {@link ConditionalEffect} is unwrapped only for the slots whose
-     * {@link Options#unwrapConditional()} says so.
+     * when the trigger is put on the stack. A {@link ConditionalEffect} hides
+     * nothing but the class of the effect it wraps.
      */
-    private static CardEffect unwrap(CardEffect effect, Options options) {
+    private static CardEffect unwrap(CardEffect effect) {
         CardEffect unwrapped = switch (effect) {
             case MayEffect may -> effectiveTargetEffect(may.wrapped(), may.elseEffect(), effect);
             case UnlessPaysEffect unless -> effectiveTargetEffect(unless.ifPaid(), unless.ifNotPaid(), effect);
             default -> effect;
         };
-        return options.unwrapConditional() && unwrapped instanceof ConditionalEffect ce ? ce.wrapped() : unwrapped;
+        return unwrapped instanceof ConditionalEffect ce ? ce.wrapped() : unwrapped;
     }
 
     private static CardEffect effectiveTargetEffect(CardEffect wrapped, CardEffect elseEffect,

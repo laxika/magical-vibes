@@ -129,7 +129,7 @@ public class ETBTokenTargetService {
                         ? null : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
                 TriggerTargetCollector.Result permanentTargets = triggerTargetCollector.collect(
                         gameData, pending.effects(), pending.sourceCard().getTargetFilter(),
-                        pending.controllerId(), pending.sourceCard(), TriggerTargetCollector.Options.ATTACK,
+                        pending.controllerId(), pending.sourceCard(),
                         sourcePermanent);
                 validPermanentTargetIds.addAll(gameQueryService.choosablePermanentIds(gameData,
                         permanentTargets.validTargets().stream()
@@ -530,7 +530,6 @@ public class ETBTokenTargetService {
         if (canTargetExiledCard) {
             TriggerTargetCollector.Result exiledTargets = triggerTargetCollector.collect(
                     gameData, groupEffects, groupFilter, pending.controllerId(), card,
-                    TriggerTargetCollector.Options.ATTACK,
                     pending.sourcePermanentId() == null
                             ? null
                             : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId()));

@@ -221,7 +221,7 @@ public class StackedDividedDamageTriggerService {
                                     int total) {
         return total <= 0 ? List.of() : triggerTargetCollector.collect(
                 gameData, List.of(divided.targetingEquivalent()), null, divided.choosingPlayerId(), entry.getCard(),
-                TriggerTargetCollector.Options.ATTACK, source).validTargets();
+                source).validTargets();
     }
 
     private static Division unannouncedDivision(StackEntry entry) {

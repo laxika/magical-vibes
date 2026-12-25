@@ -928,7 +928,7 @@ public class TriggeredAbilityStackService extends StackDoor {
             }
             TargetFilter targetFilter = mode.targetFilter() != null ? mode.targetFilter() : sourceCard.getTargetFilter();
             if (!triggerTargetCollector.collect(gameData, modeEffects, targetFilter, controllerId, sourceCard,
-                    TriggerTargetCollector.Options.END_STEP, sourcePermanent).validTargets().isEmpty()) {
+                    sourcePermanent).validTargets().isEmpty()) {
                 eligible.add(mode);
             }
         }
@@ -1524,7 +1524,7 @@ public class TriggeredAbilityStackService extends StackDoor {
         TargetFilter targetFilter = entry.getTargetFilter() != null ? entry.getTargetFilter()
                 : triggeredAbilityQueueService.targetFilterForTriggeredEffects(card, randomlyTargeting);
         List<UUID> candidates = triggerTargetCollector.collect(gameData, randomlyTargeting, targetFilter,
-                entry.getControllerId(), card, TriggerTargetCollector.Options.END_STEP,
+                entry.getControllerId(), card,
                 sourcePermanent).validTargets();
         if (candidates.isEmpty()) {
             gameLogService.append(gameData, GameLog.cardThen(card, "'s ability has no valid targets."));

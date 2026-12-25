@@ -294,7 +294,6 @@ public class TriggeredAbilityQueueService {
                     abilityTargetFilter,
                     pending.controllerId(),
                     targetingSourceCard,
-                    TriggerTargetCollector.Options.ATTACK,
                     sourcePermanent,
                     defendingPlayerId(gameData, pending.attackedTargetId()),
                     pending.xValue(), pending.triggeringPermanentId(), pending.triggeringPlayerId(), null,
@@ -442,7 +441,6 @@ public class TriggeredAbilityQueueService {
                     targetFilter,
                     pending.controllerId(),
                     pending.sourceCard(),
-                    TriggerTargetCollector.Options.ATTACK,
                     pending.sourcePermanentId() == null
                             ? null
                             : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId()),
@@ -607,7 +605,7 @@ public class TriggeredAbilityQueueService {
                 : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
         if (oneFilterPerTarget) {
             return triggerTargetCollector.hasLegalTargetForEachFilter(gameData, option, pending.controllerId(),
-                    pending.sourceCard(), TriggerTargetCollector.Options.ATTACK, source,
+                    pending.sourceCard(), source,
                     defendingPlayerId(gameData, pending.attackedTargetId()));
         }
         TriggerTargetCollector.Result result = triggerTargetCollector.collect(
@@ -616,7 +614,6 @@ public class TriggeredAbilityQueueService {
                 option.targetFilter(),
                 pending.controllerId(),
                 pending.sourceCard(),
-                TriggerTargetCollector.Options.ATTACK,
                 source,
                 defendingPlayerId(gameData, pending.attackedTargetId()));
         return !result.validTargets().isEmpty();

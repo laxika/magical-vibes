@@ -499,7 +499,7 @@ public class StackedModalTriggerService {
                 ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         TriggerTargetCollector.Result result = triggerTargetCollector.collect(
                 gameData, mode.effects(), mode.targetFilter(), entry.getControllerId(), entry.getCard(),
-                TriggerTargetCollector.Options.ATTACK, source, defendingPlayerId(gameData, entry));
+                source, defendingPlayerId(gameData, entry));
         return result.validTargets().isEmpty() ? null : List.copyOf(result.validTargets());
     }
 

@@ -188,8 +188,7 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
                 : gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
         UUID defendingPlayerId = combatContextPlayerTarget ? pendingEntry.getTargetId() : null;
         TriggerTargetCollector.Result result = triggerTargetCollector.collect(
-                gameData, effects, targetFilter, ctx.controllerId(), ctx.sourceCard(),
-                TriggerTargetCollector.Options.ATTACK, source, defendingPlayerId);
+                gameData, effects, targetFilter, ctx.controllerId(), ctx.sourceCard(), source, defendingPlayerId);
         if (result.validTargets().isEmpty()) {
             return false;
         }

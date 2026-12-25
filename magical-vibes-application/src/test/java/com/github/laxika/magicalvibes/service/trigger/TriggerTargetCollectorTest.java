@@ -141,7 +141,7 @@ class TriggerTargetCollectorTest {
                 .thenReturn(java.util.Optional.of(GameText.plain("Shroud")));
 
         var result = collector.collect(gd, List.of(new DestroyTargetPermanentEffect()), null,
-                player1Id, sourceCard, TriggerTargetCollector.Options.ATTACK);
+                player1Id, sourceCard);
 
         assertThat(result.validTargets()).containsExactly(legalPermanent.getId());
     }
@@ -171,7 +171,7 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(new MillEffect(1, Subjects.targetPlayer()));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, null, player1Id, sourceCard, TriggerTargetCollector.Options.DEATH);
+                gd, effects, null, player1Id, sourceCard);
 
         assertThat(result.canTargetPlayers()).isTrue();
         assertThat(result.canTargetPermanents()).isFalse();
@@ -187,43 +187,21 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(new MillEffect(1, Subjects.targetPlayer()));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, filter, player1Id, sourceCard, TriggerTargetCollector.Options.DEATH);
+                gd, effects, filter, player1Id, sourceCard);
 
         assertThat(result.opponentOnly()).isTrue();
         assertThat(result.validTargets()).containsExactly(player2Id);
     }
 
     @Test
-    @DisplayName("Opponent-only filter is honoured consistently for ATTACK and END_STEP options")
-    void opponentOnlyHonouredForEveryOptionPreset() {
-        TargetFilter filter = new PlayerPredicateTargetFilter(
-                new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Must be an opponent");
-        List<CardEffect> effects = List.of(new MillEffect(1, Subjects.targetPlayer()));
-
-        assertThat(collector.collect(gd, effects, filter, player1Id, sourceCard,
-                TriggerTargetCollector.Options.ATTACK).validTargets())
-                .containsExactly(player2Id);
-        assertThat(collector.collect(gd, effects, filter, player1Id, sourceCard,
-                TriggerTargetCollector.Options.END_STEP).validTargets())
-                .containsExactly(player2Id);
-    }
-
-    @Test
-    @DisplayName("ConditionalEffect delegates canTarget* to the wrapped effect in every mode")
+    @DisplayName("A conditional effect targets what the effect it wraps targets")
     void conditionalEffectDelegatesTargeting() {
-        // The generic ConditionalEffect delegates canTargetPlayer to its wrapped effect,
-        // so target visibility no longer depends on the unwrapConditional option.
         List<CardEffect> effects = List.of(new ConditionalEffect(new DidntAttack(), new MillEffect(1, Subjects.targetPlayer())));
 
-        TriggerTargetCollector.Result withUnwrap = collector.collect(
-                gd, effects, null, player1Id, sourceCard, TriggerTargetCollector.Options.END_STEP);
-        assertThat(withUnwrap.canTargetPlayers()).isTrue();
-        assertThat(withUnwrap.validTargets()).containsExactly(player1Id, player2Id);
-
-        TriggerTargetCollector.Result withoutUnwrap = collector.collect(
-                gd, effects, null, player1Id, sourceCard, TriggerTargetCollector.Options.DEATH);
-        assertThat(withoutUnwrap.canTargetPlayers()).isTrue();
-        assertThat(withoutUnwrap.validTargets()).containsExactly(player1Id, player2Id);
+        TriggerTargetCollector.Result result = collector.collect(
+                gd, effects, null, player1Id, sourceCard);
+        assertThat(result.canTargetPlayers()).isTrue();
+        assertThat(result.validTargets()).containsExactly(player1Id, player2Id);
     }
 
     @Test
@@ -236,10 +214,8 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(new DestroyTargetPermanentEffect(
                 new PermanentControlledByTriggeringPlayerPredicate()));
 
-        TriggerTargetCollector.Result withPlayer = collector.collect(gd, effects, null, player1Id, sourceCard,
-                TriggerTargetCollector.Options.ATTACK, null, player2Id, null, null, player2Id);
-        TriggerTargetCollector.Result withoutPlayer = collector.collect(gd, effects, null, player1Id, sourceCard,
-                TriggerTargetCollector.Options.ATTACK, null, player2Id, null, null);
+        TriggerTargetCollector.Result withPlayer = collector.collect(gd, effects, null, player1Id, sourceCard, null, player2Id, null, null, player2Id);
+        TriggerTargetCollector.Result withoutPlayer = collector.collect(gd, effects, null, player1Id, sourceCard, null, player2Id, null, null);
 
         assertThat(withPlayer.validTargets()).containsExactly(damagedPlayers.getId());
         assertThat(withoutPlayer.validTargets()).isEmpty();
@@ -259,7 +235,7 @@ class TriggerTargetCollectorTest {
                 "Exile target permanent?"));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, null, player1Id, sourceCard, TriggerTargetCollector.Options.ATTACK);
+                gd, effects, null, player1Id, sourceCard);
 
         assertThat(result.validTargets()).containsExactly(opponentCreature.getId());
     }
@@ -277,14 +253,14 @@ class TriggerTargetCollectorTest {
                         new PermanentIsSpecificPermanentPredicate(opponentCreature.getId()))));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, null, player1Id, sourceCard, TriggerTargetCollector.Options.ATTACK);
+                gd, effects, null, player1Id, sourceCard);
 
         assertThat(result.validTargets()).containsExactly(opponentCreature.getId());
     }
 
     @Test
-    @DisplayName("DEATH option skips non-creature permanents")
-    void deathCreaturesOnly() {
+    @DisplayName("Any target skips a permanent that is no creature, planeswalker or battle")
+    void anyTargetSkipsOtherPermanents() {
         Permanent creature = new Permanent(new Card());
         Permanent noncreature = new Permanent(new Card());
         gd.playerBattlefields.get(player2Id).add(creature);
@@ -296,7 +272,7 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(DealDamageEffect.toAnyTarget(1));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, null, player1Id, sourceCard, TriggerTargetCollector.Options.DEATH);
+                gd, effects, null, player1Id, sourceCard);
 
         assertThat(result.canTargetPermanents()).isTrue();
         assertThat(result.validTargets()).contains(creature.getId());
@@ -304,8 +280,8 @@ class TriggerTargetCollectorTest {
     }
 
     @Test
-    @DisplayName("DEATH option with an explicit permanent filter allows non-creature targets")
-    void deathExplicitPermanentFilterAllowsNonCreatures() {
+    @DisplayName("A permanent filter allows permanents any target doesn't")
+    void permanentFilterGoverns() {
         Permanent noncreature = new Permanent(new Card());
         gd.playerBattlefields.get(player2Id).add(noncreature);
         lenient().when(gameQueryService.isCreature(gd, noncreature)).thenReturn(false);
@@ -313,20 +289,20 @@ class TriggerTargetCollectorTest {
                         any(Permanent.class), any(PermanentPredicate.class), any(FilterContext.class)))
                 .thenReturn(true);
 
-        // Fire Snake's "destroy target land": the filter's predicate governs, not creaturesOnly.
+        // Fire Snake's "destroy target land": the filter's predicate governs.
         TargetFilter filter = new PermanentPredicateTargetFilter(
                 new PermanentTruePredicate(), "Target can be any permanent");
         List<CardEffect> effects = List.of(DealDamageEffect.toAnyTarget(1));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, filter, player1Id, sourceCard, TriggerTargetCollector.Options.DEATH);
+                gd, effects, filter, player1Id, sourceCard);
 
         assertThat(result.validTargets()).contains(noncreature.getId());
     }
 
     @Test
-    @DisplayName("DEATH option with a controlled land filter allows non-creature targets")
-    void deathControlledLandFilterAllowsNonCreatures() {
+    @DisplayName("A \"land you control\" filter allows permanents any target doesn't")
+    void controlledLandFilterGoverns() {
         Permanent noncreature = new Permanent(new Card());
         gd.playerBattlefields.get(player1Id).add(noncreature);
         lenient().when(gameQueryService.isCreature(gd, noncreature)).thenReturn(false);
@@ -340,14 +316,14 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(DealDamageEffect.toAnyTarget(1));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, filter, player1Id, sourceCard, TriggerTargetCollector.Options.DEATH);
+                gd, effects, filter, player1Id, sourceCard);
 
         assertThat(result.validTargets()).contains(noncreature.getId());
     }
 
     @Test
-    @DisplayName("ATTACK any-target excludes lands (creature / planeswalker / player only)")
-    void attackAnyTargetExcludesLands() {
+    @DisplayName("Any target excludes lands (creature / planeswalker / player only)")
+    void anyTargetExcludesLands() {
         Permanent creature = new Permanent(new Card());
         Permanent land = new Permanent(new Card());
         gd.playerBattlefields.get(player2Id).add(creature);
@@ -358,7 +334,7 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(DealDamageEffect.toAnyTarget(1));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, null, player1Id, sourceCard, TriggerTargetCollector.Options.ATTACK);
+                gd, effects, null, player1Id, sourceCard);
 
         assertThat(result.canTargetPlayers()).isTrue();
         assertThat(result.canTargetPermanents()).isTrue();
@@ -374,8 +350,8 @@ class TriggerTargetCollectorTest {
      * creature is not.
      */
     @Test
-    @DisplayName("ATTACK any-target offers a layer-4 planeswalker that is not a creature")
-    void attackAnyTargetOffersLayeredPlaneswalker() {
+    @DisplayName("Any target offers a layer-4 planeswalker that is not a creature")
+    void anyTargetOffersLayeredPlaneswalker() {
         Permanent planeswalker = new Permanent(new Card());
         gd.playerBattlefields.get(player2Id).add(planeswalker);
         lenient().when(gameQueryService.isCreature(gd, planeswalker)).thenReturn(false);
@@ -384,14 +360,14 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(DealDamageEffect.toAnyTarget(1));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, null, player1Id, sourceCard, TriggerTargetCollector.Options.ATTACK);
+                gd, effects, null, player1Id, sourceCard);
 
         assertThat(result.validTargets()).contains(planeswalker.getId());
     }
 
     @Test
-    @DisplayName("UPKEEP option honors creature-you-control filters")
-    void upkeepControlledPermanentFilter() {
+    @DisplayName("A \"creature you control\" filter leaves out an opponent's creature")
+    void controlledPermanentFilter() {
         Permanent ownCreature = new Permanent(new Card());
         Permanent opponentCreature = new Permanent(new Card());
         gd.playerBattlefields.get(player1Id).add(ownCreature);
@@ -406,8 +382,7 @@ class TriggerTargetCollectorTest {
         List<CardEffect> effects = List.of(new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE));
 
         TriggerTargetCollector.Result result = collector.collect(
-                gd, effects, TargetFilters.creatureYouControl(), player1Id, sourceCard,
-                TriggerTargetCollector.Options.UPKEEP);
+                gd, effects, TargetFilters.creatureYouControl(), player1Id, sourceCard);
 
         assertThat(result.validTargets()).contains(ownCreature.getId()).doesNotContain(opponentCreature.getId());
     }
@@ -427,7 +402,7 @@ class TriggerTargetCollectorTest {
                 new com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValueXPredicate(),
                 "Mana value must not exceed X");
         var result = collector.collect(gd, List.of(new DestroyTargetPermanentEffect()), filter,
-                player1Id, sourceCard, TriggerTargetCollector.Options.ATTACK, null, null, 3);
+                player1Id, sourceCard, null, null, 3);
 
         assertThat(result.validTargets()).containsExactly(cheap.getId());
     }
