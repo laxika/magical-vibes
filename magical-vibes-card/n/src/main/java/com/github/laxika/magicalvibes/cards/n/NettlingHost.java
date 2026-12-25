@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.OpponentPoisoned;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardNamedIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ToxicEffect;
@@ -27,7 +27,7 @@ public class NettlingHost extends Card {
                 "Corrupted — Exile Nettling Host from your graveyard: Conjure a card named Nettlecyst into your hand. "
                         + "Activate only if an opponent has three or more poison counters."
         ).withActivationCondition(
-                new OpponentPoisoned(3),
+                Conditions.anOpponent(Conditions.poisonCountersAtLeast(3)),
                 "An opponent must have at least 3 poison counters"
         ));
     }

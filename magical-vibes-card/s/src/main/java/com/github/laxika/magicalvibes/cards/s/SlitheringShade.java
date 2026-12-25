@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CanAttackAsThoughNoDefenderEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -22,7 +22,7 @@ public class SlitheringShade extends Card {
         ));
 
         addStaticEffect(new ConditionalEffect(
-                new ControllerHandEmpty(),
+                Conditions.noCardsInHand(),
                 new CanAttackAsThoughNoDefenderEffect()
         ));
     }

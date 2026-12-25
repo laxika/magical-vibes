@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * permanent matching {@code defenderPermanentPredicate}, or, with {@link #whileDefendingPlayer(Condition)}, as long as
  * {@code defendingPlayerCondition} holds for the defending player. The condition is judged with the defending player
  * (CR 508.5) as the condition context's target, as blockers are declared (CR 509.1b): "as long as defending player
- * has a rad counter" is {@code TargetPlayerHasRadCounters}, "unless defending player controls …" a
+ * has a rad counter" is {@code Conditions.targetPlayer(...)} over their rad counters, "unless defending player controls …" a
  * {@code NotCondition}. Exactly one of the two is set.
  *
  * <p>{@code landwalk} marks the snow-landwalk uses of this shape (Rime Dryad, Legions of Lim-Dûl),

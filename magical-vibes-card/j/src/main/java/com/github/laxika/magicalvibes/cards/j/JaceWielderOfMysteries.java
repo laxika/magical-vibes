@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.j;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.CardsInLibraryAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -36,7 +36,7 @@ public class JaceWielderOfMysteries extends Card {
                 List.of(
                         new DrawCardEffect(7),
                         new ConditionalEffect(
-                                new NotCondition(new CardsInLibraryAtLeast(1)),
+                                new NotCondition(Conditions.cardsInLibraryAtLeast(1)),
                                 new WinGameEffect()
                         )
                 ),

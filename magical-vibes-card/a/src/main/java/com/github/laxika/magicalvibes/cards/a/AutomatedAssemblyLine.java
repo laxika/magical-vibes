@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
@@ -38,7 +38,7 @@ public class AutomatedAssemblyLine extends Card {
                         new CreateTokenEffect(1, "Robot", 3, 3, null,
                                 List.of(CardSubtype.ROBOT), Set.of(), Set.of(CardType.ARTIFACT), true)),
                 "Pay {E}{E}{E}: Create a tapped 3/3 colorless Robot artifact creature token."
-        ).withActivationCondition(new ControllerEnergyAtLeast(3),
+        ).withActivationCondition(Conditions.energyAtLeast(3),
                 "You need at least three energy counters to activate this ability."));
     }
 }

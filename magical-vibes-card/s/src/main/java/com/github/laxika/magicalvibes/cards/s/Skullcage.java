@@ -2,9 +2,8 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerHandAtLeast;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerHandAtMost;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -21,7 +20,7 @@ public class Skullcage extends Card {
         // The "unless" clause is checked only as the triggered ability resolves, so the trigger
         // must still be put on the stack when the opponent has exactly three or four cards.
         addTrigger(Triggers.upkeep(ActivePlayer.OPPONENT), new ConditionalEffect(
-                new AnyOf(List.of(new ActivePlayerHandAtMost(2), new ActivePlayerHandAtLeast(5))),
+                new AnyOf(List.of(Conditions.activePlayer(Conditions.cardsInHandAtMost(2)), Conditions.activePlayer(Conditions.cardsInHandAtLeast(5)))),
                 DealDamageEffect.to(Subjects.triggeringPlayer(), 2)));
     }
 }

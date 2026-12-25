@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.condition.CardsInLibraryAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
@@ -24,7 +24,7 @@ public class HedgeShredder extends Card {
 
     public HedgeShredder() {
         addTrigger(Triggers.attacks(),
-                new ConditionalEffect(new CardsInLibraryAtLeast(2),
+                new ConditionalEffect(Conditions.cardsInLibraryAtLeast(2),
                         new MayEffect(new MillEffect(2, Subjects.you()), "Mill two cards?")));
         addTrigger(new TriggerCondition(Triggers.putIntoGraveyardFrom(Zone.LIBRARY, Triggers.LAND_CARD,
                 ObjectRelation.YOU_OWN)),

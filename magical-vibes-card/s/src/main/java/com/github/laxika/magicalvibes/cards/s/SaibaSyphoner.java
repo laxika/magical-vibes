@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandMatchingAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
@@ -27,7 +27,7 @@ public class SaibaSyphoner extends Card {
                 new CardTypePredicate(CardType.SORCERY)));
 
         addStaticEffect(new ConditionalEffect(
-                new NotCondition(new CardsInHandMatchingAtLeast(1, instantOrSorcery)),
+                new NotCondition(Conditions.cardsInHandAtLeast(1, instantOrSorcery)),
                 new ReduceOwnCastCostEffect(new Fixed(2))));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), ReturnCardFromGraveyardEffect.builder()

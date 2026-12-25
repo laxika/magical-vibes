@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.TriggeringPermanentToughness;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -29,7 +29,7 @@ public class RighteousValkyrie extends Card {
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 new GainLifeEffect(new TriggeringPermanentToughness()));
         addStaticEffect(new ConditionalEffect(
-                        new ControllerLifeAtLeast(7, true),
+                        Conditions.lifeAboveStartingLifeAtLeast(7),
                         new StaticBoostEffect(2, 2, Subjects.creaturesYouControl())));
     }
 }

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -37,7 +37,7 @@ public class OldOneEye extends Card {
         // resolve within the one resolution, and the prompt is skipped with fewer than two cards.
         addTrigger(new TriggerCondition(Triggers.precombatMainPhase(ActivePlayer.YOU), AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT, new MayEffect(
-                new ConditionalEffect(new CardsInHandAtLeast(2),
+                new ConditionalEffect(Conditions.cardsInHandAtLeast(2),
                         SequenceEffect.of(
                                 new DiscardEffect(2, Subjects.you()),
                                 new ConditionalEffect(HappenedThisWay.atLeast(StepKind.DISCARD, 2),

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 
 import java.util.List;
@@ -21,7 +21,7 @@ public class SeaGateWreckage extends Card {
                 "{2}{C}",
                 List.of(new DrawCardEffect(1)),
                 "{2}{C}, {T}: Draw a card. Activate only if you have no cards in hand."
-        ).withActivationCondition(new ControllerHandEmpty(),
+        ).withActivationCondition(Conditions.noCardsInHand(),
                 "Activate only if you have no cards in hand"));
     }
 }

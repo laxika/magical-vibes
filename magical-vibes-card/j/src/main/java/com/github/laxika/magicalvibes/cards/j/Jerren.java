@@ -9,8 +9,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -60,7 +59,7 @@ public class Jerren extends Card {
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new AllOf(List.of(new ControllerLifeAtLeast(13), new ControllerLifeAtMost(13)))),
+                        new AllOf(List.of(Conditions.lifeAtLeast(13), Conditions.lifeAtMost(13)))),
                 UnlessPaysEffect.youMayPay("{4}{B}{B}", new TransformSelfEffect())
                         .withPrompt("Pay {4}{B}{B} to transform Jerren?"));
     }

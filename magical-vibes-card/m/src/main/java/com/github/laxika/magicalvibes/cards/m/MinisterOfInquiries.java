@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
@@ -32,7 +32,7 @@ public class MinisterOfInquiries extends Card {
                         new PlayerRelationPredicate(PlayerRelation.ANY),
                         "Target must be a player"
                 )
-        ).withActivationCondition(new ControllerEnergyAtLeast(1),
+        ).withActivationCondition(Conditions.energyAtLeast(1),
                 "You need at least one energy counter to activate this ability."));
     }
 }

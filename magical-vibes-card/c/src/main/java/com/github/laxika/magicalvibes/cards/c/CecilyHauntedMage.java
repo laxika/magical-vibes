@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -24,7 +24,7 @@ public class CecilyHauntedMage extends Card {
         addTrigger(Triggers.attacks(), SequenceEffect.of(
                 new DrawCardEffect(1),
                 new LoseLifeEffect(1),
-                new ConditionalEffect(new CardsInHandAtLeast(11),
+                new ConditionalEffect(Conditions.cardsInHandAtLeast(11),
                         new MayCastAnySpellFromHandWithoutPayingManaCostEffect(new CardAnyOfPredicate(List.of(
                                 new CardTypePredicate(CardType.INSTANT),
                                 new CardTypePredicate(CardType.SORCERY)))))));

@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.n;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.OpponentPoisoned;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardNamedIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -28,9 +28,9 @@ public class NornsFetchling extends Card {
                 new CardNotPredicate(new CardTypePredicate(CardType.LAND)));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                new ConditionalEffect(new OpponentPoisoned(3),
+                new ConditionalEffect(Conditions.anOpponent(Conditions.poisonCountersAtLeast(3)),
                         new MayEffect(seekNonland, "Seek a nonland card instead?", conjurePlains)),
-                new ConditionalEffect(new NotCondition(new OpponentPoisoned(3)), conjurePlains)
+                new ConditionalEffect(new NotCondition(Conditions.anOpponent(Conditions.poisonCountersAtLeast(3))), conjurePlains)
         ));
     }
 }

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.SourceCardPower;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.EntryFactCondition;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
@@ -1980,6 +1981,16 @@ public class Card {
     }
 
     /**
+     * The {@link #getOwnEntryEffects()} of the abilities that will trigger once this enters: those without an
+     * intervening "if", or with one about a fact fixed by then ({@link EntryFactCondition}, "if it was kicked"). An
+     * ability with another one ("if you control an artifact") chooses its targets only if it triggers (CR 603.4), so
+     * what targets this card's enters abilities will want is read from these.
+     */
+    public List<CardEffect> getOwnEntryEffectsSureToTrigger() {
+        return abilityIndex().ownEntrySureToTrigger();
+    }
+
+    /**
      * The registrations of this card's "when this enters" abilities, with their trigger modes, each effect in the form
      * {@link #getOwnEntryEffects()} says.
      */
@@ -2224,7 +2235,7 @@ public class Card {
      */
     private record AbilityIndex(List<StaticAbility> staticAbilities,
                              List<CardEffect> staticEffects, Map<Trigger, TriggerView> byTrigger,
-                             TriggerView ownEntry,
+                             TriggerView ownEntry, List<CardEffect> ownEntrySureToTrigger,
                              Map<TriggeredAbility, List<EffectRegistration>> ownEntryByAbility) {
 
         static AbilityIndex of(List<Ability> abilities) {
@@ -2232,6 +2243,7 @@ public class Card {
             List<CardEffect> staticEffects = new ArrayList<>();
             Map<Trigger, List<EffectRegistration>> registrationsByTrigger = new LinkedHashMap<>();
             List<EffectRegistration> ownEntryRegistrations = new ArrayList<>();
+            List<CardEffect> ownEntrySureToTrigger = new ArrayList<>();
             Map<TriggeredAbility, List<EffectRegistration>> ownEntryByAbility = new IdentityHashMap<>();
             for (Ability ability : abilities) {
                 if (ability instanceof StaticAbility statik) {
@@ -2245,6 +2257,10 @@ public class Card {
                         List<EffectRegistration> ownEntry = triggered.ownEntryEffects();
                         ownEntryByAbility.put(triggered, ownEntry);
                         ownEntryRegistrations.addAll(ownEntry);
+                        Condition interveningIf = triggered.options().interveningIf();
+                        if (interveningIf == null || EntryFactCondition.isEntryFact(interveningIf)) {
+                            ownEntry.forEach(registration -> ownEntrySureToTrigger.add(registration.effect()));
+                        }
                     }
                 }
             }
@@ -2252,7 +2268,7 @@ public class Card {
             TriggerView ownEntry = new TriggerView(List.copyOf(ownEntryRegistrations),
                     ownEntryRegistrations.stream().map(EffectRegistration::effect).toList());
             return new AbilityIndex(List.copyOf(statics), List.copyOf(staticEffects),
-                    byTrigger, ownEntry, Collections.unmodifiableMap(ownEntryByAbility));
+                    byTrigger, ownEntry, List.copyOf(ownEntrySureToTrigger), Collections.unmodifiableMap(ownEntryByAbility));
         }
 
         private static Map<Trigger, TriggerView> viewsByTrigger(

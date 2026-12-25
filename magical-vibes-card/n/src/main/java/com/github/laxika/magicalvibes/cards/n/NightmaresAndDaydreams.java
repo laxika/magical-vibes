@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.AnyGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -36,7 +37,7 @@ public class NightmaresAndDaydreams extends Card {
         addMillChapter(2);
         addMillChapter(3);
 
-        AnyGraveyardAtLeast twentyCards = new AnyGraveyardAtLeast(20);
+        Condition twentyCards = Conditions.anyPlayer(Conditions.cardsInGraveyardAtLeast(20));
         addTrigger(Triggers.chapter(4),
                 new ConditionalEffect(twentyCards, new DrawCardEffect(3)),
                 new ConditionalEffect(new NotCondition(twentyCards), new DrawCardEffect(1)));

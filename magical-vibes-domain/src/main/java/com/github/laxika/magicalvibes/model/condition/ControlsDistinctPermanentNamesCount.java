@@ -14,9 +14,4 @@ public record ControlsDistinctPermanentNamesCount(int minCount, PermanentPredica
     public String conditionNotMetReason() {
         return "controller controls fewer than " + minCount + " matching permanents with different names";
     }
-
-    @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
 }

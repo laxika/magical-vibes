@@ -605,12 +605,12 @@ boolean sharesType = (aIsChangeling && (bIsChangeling || !typesB.isEmpty()))
    - Override `getBackFaceClassName()` returning `"BackFaceName"`
 3. **Transform trigger** — Choose the right pattern:
    - Werewolf: `addTrigger(Triggers.upkeep(ActivePlayer.ANY), TriggerOptions.DEFAULT.withInterveningIf(new NoSpellsCastLastTurn()), wrapped)` (front) / `withInterveningIf(new TwoOrMoreSpellsCastLastTurn())` (back)
-   - Life threshold: `ConditionalEffect(new ControllerLifeAtLeast(N), TransformSelfEffect())` or `ConditionalEffect(new ControllerLifeAtMost(N), MayEffect(TransformSelfEffect(), "..."))`; on an "At the beginning of …, if …" ability the condition is the option `TriggerOptions.DEFAULT.withInterveningIf(condition)` instead (Arguel's Blood Fast)
-   - Every player's life: `addTrigger(Triggers.upkeep(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(new EachPlayerLifeAtMost(N)), TransformSelfEffect())` (Cryptolith Fragment)
+   - Life threshold: `ConditionalEffect(Conditions.lifeAtLeast(N), TransformSelfEffect())` or `ConditionalEffect(Conditions.lifeAtMost(N), MayEffect(TransformSelfEffect(), "..."))`; on an "At the beginning of …, if …" ability the condition is the option `TriggerOptions.DEFAULT.withInterveningIf(condition)` instead (Arguel's Blood Fast)
+   - Every player's life: `addTrigger(Triggers.upkeep(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(Conditions.eachPlayer(Conditions.lifeAtMost(N))), TransformSelfEffect())` (Cryptolith Fragment)
    - Counter threshold: `PutCountersEffect.onSelf(type)` then `ConditionalEffect(new SourceCounterThreshold(N, type), SequenceEffect.of(RemoveCountersEffect.allFromSelf(type), new TransformSelfEffect()))` (a `MayEffect` around the sequence for "you may"; Treasure Map)
    - Creature count: `ConditionalEffect(new ControlsPermanentCount(N, PermanentIsCreaturePredicate), TransformSelfEffect())`
    - Activated ability: `ActivatedAbility(tap, null, List.of(TransformSelfEffect()), "...")` with optional subtype restriction
-   - Inline conditional: chain effects in activated ability list, e.g. `[GainLifeEffect(1), ConditionalEffect(new ControllerLifeAtLeast(30), TransformSelfEffect())]`
+   - Inline conditional: chain effects in activated ability list, e.g. `[GainLifeEffect(1), ConditionalEffect(Conditions.lifeAtLeast(30), TransformSelfEffect())]`
 4. **Tests** — See TEST_RECIPES.md "Transform DFC" recipe
 
 ### Transform card template
@@ -645,10 +645,10 @@ Which engine layers support each condition. Check this before using a conditiona
 
 | ConditionalEffect | Static | Effect Resolution | Trigger Time |
 |---|---|---|---|
-| `ConditionalEffect(new ControllerLifeAtLeast(threshold), wrapped)` | yes | yes | - |
-| `ConditionalEffect(new ControllerEnergyAtLeast(threshold), wrapped)` | - | yes | - | controller has at least N energy counters; an optional energy payment is `UnlessPaysEffect.youMayPay(new PayEnergyCost(N), effect)` |
-| `ConditionalEffect(new ControllerLifeAtMost(threshold), wrapped)` | - | yes | yes (upkeep) |
-| `ConditionalEffect(new EachPlayerLifeAtMost(threshold), wrapped)` | - | yes | yes (upkeep) | "if each player has N or less life" (Cryptolith Fragment, 10) |
+| `ConditionalEffect(Conditions.lifeAtLeast(threshold), wrapped)` | yes | yes | - |
+| `ConditionalEffect(Conditions.energyAtLeast(threshold), wrapped)` | - | yes | - | controller has at least N energy counters; an optional energy payment is `UnlessPaysEffect.youMayPay(new PayEnergyCost(N), effect)` |
+| `ConditionalEffect(Conditions.lifeAtMost(threshold), wrapped)` | - | yes | yes (upkeep) |
+| `ConditionalEffect(Conditions.eachPlayer(Conditions.lifeAtMost(threshold)), wrapped)` | - | yes | yes (upkeep) | "if each player has N or less life" (Cryptolith Fragment, 10) |
 | `ConditionalEffect(new GainedLifeThisTurn(), wrapped)` | yes | yes | yes (end step) |
 | `ConditionalEffect(new PlusOnePlusOneCounterPutOnCreatureThisTurn(), wrapped)` | yes | yes | - | controller put a +1/+1 counter on a permanent while it was a creature this turn; the event remains true if that permanent later leaves, loses its counters, or stops being a creature |
 | `ConditionalEffect(new ControllerDealtDamageThisTurn(minimum), wrapped)` | - | yes | yes (end step) | "if you were dealt N or more damage this turn" (Boarded Window, 4) — sums `DamageHistory` damage to the controller, any source |
@@ -696,8 +696,8 @@ Which engine layers support each condition. Check this before using a conditiona
 | `ConditionalEffect(new SourceCardSuspended(), wrapped)` | - | yes | yes (suspended-card triggers) | intervening-if for abilities that require the source card to remain exiled with a positive time-counter entry. Curse of the Cabal |
 | `ConditionalEffect(new CardsAboveSelfInGraveyard(threshold, filter), wrapped)` | - | yes | yes (graveyard upkeep) | source's controller graveyard is ordered; counts filter-matching cards positioned *above* self (higher index). Nether Shadow: `(3, new CardTypePredicate(CardType.CREATURE))` |
 | `ConditionalEffect(new CardDirectlyAboveSelfInGraveyard(filter), wrapped)` | - | yes | yes (graveyard upkeep / graveyard end step) | like the above but matches only the single card *immediately* above self in the ordered graveyard. Krovikan Horror: `new CardTypePredicate(CardType.CREATURE)` |
-| `ConditionalEffect(new CardsInLibraryAtLeast(threshold), wrapped)` | - | yes | yes (upkeep) |
-| `ConditionalEffect(new CardsInHandAtLeast(threshold), wrapped)` | - | yes | yes (upkeep) |
+| `ConditionalEffect(Conditions.cardsInLibraryAtLeast(threshold), wrapped)` | - | yes | yes (upkeep) |
+| `ConditionalEffect(Conditions.cardsInHandAtLeast(threshold), wrapped)` | - | yes | yes (upkeep) |
 | `ConditionalEffect(new SourceIsTapped(), wrapped)` | - | yes | - | intervening-if "if this permanent is tapped" — reads `source.isTapped()`. Mana Vault's `Triggers.drawStep(ActivePlayer.YOU)` ability, authored with `TriggerOptions.DEFAULT.withInterveningIf(new SourceIsTapped())`, deals 1 damage to controller only while tapped |
 | `ConditionalEffect(new SourceStartedTurnUntapped(), wrapped)` | - | yes | - | intervening-if "if this permanent started the turn untapped" — reads the source's status before its controller's untap step; use for Rasputin Dreamweaver's upkeep trigger |
 | `ConditionalEffect(new SourceIsCreature(), wrapped)` | - | yes | - | intervening-if "if this permanent is a creature" — reads the source's effective creature type |
@@ -708,7 +708,7 @@ Which engine layers support each condition. Check this before using a conditiona
 | `ConditionalEffect(new SourceIsAttackingOrBlocking(), wrapped)` | yes | - | - | "unless it's attacking or blocking" — reads the source's current combat flags. Tromokratis's conditional hexproof |
 | `ConditionalEffect(new SourceAttackedThisTurn(), wrapped)` | yes | - | - | "as long as this permanent attacked this turn" — reads the source's turn attack record, so the condition remains true after combat. The Lunar Whale |
 | `new ExertAsItAttacksEffect(new NotCondition(new SourceExertedThisTurn()))` | yes | - | - | "if this creature hasn't been exerted this turn, you may exert it as it attacks" — reads `KeywordActionHistory.exerted` (every exert path emits the exert event); the condition is judged as the creature attacks, and the exert choice is made then, off the stack. Combat Celebrant |
-| `ConditionalEffect(new DefendingPlayerPoisoned(), wrapped)` | - | yes | - |
+| `ConditionalEffect(Conditions.defendingPlayer(Conditions.poisonCountersAtLeast(1)), wrapped)` | - | yes | - |
 | `ConditionalEffect(new PermanentEnteredThisTurn(predicate, minCount), wrapped)` | - | yes | - | Defaults to permanents entering under the controller's control; pass `CountScope.ANY_PLAYER` for an unqualified "a permanent entered" condition, `CountScope.TARGET_PLAYER` for "that player" of a trigger event (as an intervening "if": Tunnel Ignus) |
 | `ConditionalEffect(new ControllerTurn(), wrapped)` | yes | - | - |
 | `ConditionalEffect(new ControllerMainPhase(), wrapped)` | - | yes | - | source/controller is the active player during precombat or postcombat main |
@@ -720,7 +720,7 @@ Which engine layers support each condition. Check this before using a conditiona
 | `ConditionalEffect(new TopCardOfLibraryColor(color), wrapped)` | yes | - | - |
 | `ConditionalEffect(new BlockedByMinCreatures(minBlockers), wrapped)` | yes | - | - |
 | `ConditionalEffect(new SourceBlocksWithAtLeastAndOnlyMatchingBlockers(minimumBlockers, blockerPredicate), wrapped)` | - | yes | yes (block) | retains the blocked attacker as trigger context, counts its complete blocking group, and requires every blocker to match the supplied predicate |
-| `ConditionalEffect(new OpponentPoisoned(), wrapped)` | yes | - | - |
+| `ConditionalEffect(Conditions.anOpponent(Conditions.poisonCountersAtLeast(1)), wrapped)` | yes | - | - |
 
 **Key:** "yes" = supported; "-" = not supported. If you need a conditional in a context marked "-", you must add a handler in the corresponding service (`staticfx` `StaticEffectHandlerBean`, `EffectResolutionService.evaluateCondition()`, or `StepTriggerService`).
 

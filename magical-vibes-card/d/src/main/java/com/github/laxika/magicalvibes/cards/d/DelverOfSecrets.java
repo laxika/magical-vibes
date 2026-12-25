@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.i.InsectileAberration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.CardsInLibraryAtLeast;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -17,6 +16,7 @@ import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import java.util.List;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -39,7 +39,7 @@ public class DelverOfSecrets extends Card {
         // transform Delver of Secrets.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 LookAtTopCardsOfTargetLibraryEffect.lookingAt(1, Subjects.you()),
-                new ConditionalEffect(new CardsInLibraryAtLeast(1),
+                new ConditionalEffect(Conditions.cardsInLibraryAtLeast(1),
                         new MayEffect(new RevealTopCardOfLibraryEffect(Subjects.you()), "Reveal the top card of your library?")),
                 new ConditionalEffect(HappenedThisWay.toACard(StepKind.REVEAL, new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY)))),

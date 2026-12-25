@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
@@ -29,7 +29,7 @@ public class SolarTransformer extends Card {
                 null,
                 List.of(new PayEnergyCost(1), new AwardAnyColorManaEffect()),
                 "{T}, Pay {E}: Add one mana of any color."
-        ).withActivationCondition(new ControllerEnergyAtLeast(1),
+        ).withActivationCondition(Conditions.energyAtLeast(1),
                 "You need at least one energy counter to activate this ability."));
     }
 }

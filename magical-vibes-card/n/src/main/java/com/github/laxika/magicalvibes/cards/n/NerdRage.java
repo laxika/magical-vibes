@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.n;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
@@ -25,7 +25,7 @@ public class NerdRage extends Card {
                         new NoMaximumHandSizeEffect(), Subjects.attachedCreature()))
                 .addStaticEffect(new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.attacks(),
-                                TriggerOptions.DEFAULT.withInterveningIf(new CardsInHandAtLeast(10)),
+                                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsInHandAtLeast(10)),
                                 BoostEffect.self(10, 10)),
                         Subjects.attachedCreature()));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new DrawCardEffect(2));

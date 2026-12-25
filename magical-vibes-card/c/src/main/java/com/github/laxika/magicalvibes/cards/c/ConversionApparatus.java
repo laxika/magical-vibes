@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
@@ -29,7 +29,7 @@ public class ConversionApparatus extends Card {
                 null,
                 List.of(new PayEnergyCost(3), new AwardAnyColorManaEffect(3, true)),
                 "{T}, Pay {E}{E}{E}: Add three mana in any combination of colors."
-        ).withActivationCondition(new ControllerEnergyAtLeast(3),
+        ).withActivationCondition(Conditions.energyAtLeast(3),
                 "You need at least three energy counters to activate this ability."));
     }
 }

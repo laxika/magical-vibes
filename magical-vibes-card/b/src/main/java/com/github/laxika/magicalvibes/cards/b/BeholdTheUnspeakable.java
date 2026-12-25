@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.v.VisionOfTheUnspeakable;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtMost;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -27,7 +28,7 @@ public class BeholdTheUnspeakable extends Card {
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()),
                 Duration.UNTIL_YOUR_NEXT_TURN));
 
-        CardsInHandAtMost oneOrFewerCards = new CardsInHandAtMost(1);
+        Condition oneOrFewerCards = Conditions.cardsInHandAtMost(1);
         addTrigger(Triggers.chapter(2),
                 new ConditionalReplacementEffect(
                         oneOrFewerCards,

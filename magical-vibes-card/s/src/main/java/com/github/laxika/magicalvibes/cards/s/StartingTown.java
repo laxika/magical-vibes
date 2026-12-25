@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ControllerOwnTurnCountAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -19,7 +19,7 @@ public class StartingTown extends Card {
 
     public StartingTown() {
         addStaticEffect(new ConditionalReplacementEffect(
-                new NotCondition(new ControllerOwnTurnCountAtMost(3)),
+                new NotCondition(Conditions.yourTurnNumberAtMost(3)),
                 new EntersTappedEffect()));
 
         // {T}: Add {C}.

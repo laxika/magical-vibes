@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.amount.FixedIfTargetMatches;
+import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
+import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -37,7 +38,7 @@ public class KrothussLordOfTheDeep extends Card {
         CreateTokenCopyOfTargetPermanentEffect copy = new CreateTokenCopyOfTargetPermanentEffect(
                 List.of(), Set.of(), null, null, Map.of(), false, false, false, true,
                 false, false, null, Set.of(), false, List.of(), List.of(), false, false,
-                new FixedIfTargetMatches(seaMonster, 2, 1), false, Set.of(), true);
+                new FixedIfCondition(new TargetPermanentMatches(seaMonster), 2, 1), false, Set.of(), true);
 
         target(new PermanentPredicateTargetFilter(
                 anotherAttackingCreature, "Target must be another attacking creature"));

@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerHasRadCounters;
+import com.github.laxika.magicalvibes.model.amount.ControllerRadCounters;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedIfDefenderControlsMatchingPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.GiveRadCountersEffect;
@@ -27,6 +29,6 @@ public class NightkinAmbusher extends Card {
                 new GiveRadCountersEffect(4, Subjects.targetPlayer()));
 
         addStaticEffect(CantBeBlockedIfDefenderControlsMatchingPermanentEffect.whileDefendingPlayer(
-                new TargetPlayerHasRadCounters()));
+                Conditions.targetPlayer(AmountComparison.atLeast(new ControllerRadCounters(), 1))));
     }
 }

@@ -21,14 +21,4 @@ public record AnyOf(List<Condition> conditions) implements Condition {
     public String conditionNotMetReason() {
         return conditions.stream().map(Condition::conditionNotMetReason).collect(Collectors.joining(" and "));
     }
-
-    /**
-     * Acts as an ETB intervening-"if" gate (CR 603.4) only when every inner condition is itself a
-     * game-state gate — otherwise a cast-time-choice condition (e.g. Kicked) buried inside an OR
-     * would be silently treated as a gate.
-     */
-    @Override
-    public boolean isEtbTriggerGate() {
-        return !conditions.isEmpty() && conditions.stream().allMatch(Condition::isEtbTriggerGate);
-    }
 }

@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Max;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.Sum;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -31,7 +31,7 @@ public class KozilekTheGreatDistortion extends Card {
     public KozilekTheGreatDistortion() {
         CardsInHand cardsInHand = new CardsInHand(CountScope.CONTROLLER);
         addTrigger(Triggers.youCastThisSpell(),
-                TriggerOptions.DEFAULT.withInterveningIf(new CardsInHandAtMost(6)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsInHandAtMost(6)),
                 new DrawCardEffect(new Max(new Fixed(0), new Sum(new Fixed(7), new Scaled(cardsInHand, -1)))));
 
         addActivatedAbility(new ActivatedAbility(

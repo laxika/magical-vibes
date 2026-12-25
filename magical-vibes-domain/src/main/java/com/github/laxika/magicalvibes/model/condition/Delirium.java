@@ -12,9 +12,4 @@ public record Delirium() implements Condition {
     public String conditionNotMetReason() {
         return "fewer than four card types among cards in graveyard";
     }
-
-    @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
 }

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandMatchingAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -39,7 +39,7 @@ public class DrEggman extends Card {
                         // An option that is impossible may still be chosen and then does nothing (CR 701.55b).
                         new ChooseOneEffect.ChooseOneOption(
                                 "Let the controller put a " + PUT_LABEL + " card onto the battlefield",
-                                new ConditionalEffect(new CardsInHandMatchingAtLeast(1, constructRobotOrVehicle),
+                                new ConditionalEffect(Conditions.cardsInHandAtLeast(1, constructRobotOrVehicle),
                                         new MayEffect(
                                                 new PutCardToBattlefieldEffect(constructRobotOrVehicle, PUT_LABEL),
                                                 "Put a " + PUT_LABEL + " card onto the battlefield?")))))));

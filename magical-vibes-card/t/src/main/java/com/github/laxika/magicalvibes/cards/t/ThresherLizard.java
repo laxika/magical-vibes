@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -15,6 +15,6 @@ public class ThresherLizard extends Card {
 
     public ThresherLizard() {
         // This creature gets +1/+2 as long as you have one or fewer cards in hand.
-        addStaticEffect(new ConditionalEffect(new CardsInHandAtMost(1), new StaticBoostEffect(1, 2, Subjects.source())));
+        addStaticEffect(new ConditionalEffect(Conditions.cardsInHandAtMost(1), new StaticBoostEffect(1, 2, Subjects.source())));
     }
 }

@@ -12,9 +12,4 @@ public record Coven() implements Condition {
     public String conditionNotMetReason() {
         return "fewer than three creatures with different powers";
     }
-
-    @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
 }

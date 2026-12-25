@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.n;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.OpponentGraveyardAtLeast;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
@@ -31,7 +31,7 @@ public class NezumiGraverobber extends Card {
                 "{1}{B}",
                 List.of(
                         new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD),
-                        new ConditionalEffect(new NotCondition(new OpponentGraveyardAtLeast(1)),
+                        new ConditionalEffect(new NotCondition(Conditions.anOpponent(Conditions.cardsInGraveyardAtLeast(1))),
                                 new TransformToBackFaceEffect(true))
                 ),
                 "{1}{B}: Exile target card from an opponent's graveyard. If no cards are in that graveyard, flip this creature."

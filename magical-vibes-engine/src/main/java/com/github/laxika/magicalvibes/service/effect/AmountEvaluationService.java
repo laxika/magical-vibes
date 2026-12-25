@@ -172,9 +172,6 @@ import com.github.laxika.magicalvibes.model.amount.StartingLifeTotal;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
 import com.github.laxika.magicalvibes.model.amount.FixedIfAllTargetsControlledByController;
 import com.github.laxika.magicalvibes.model.amount.FixedIfControlMoreCreaturesThanEachOtherPlayer;
-import com.github.laxika.magicalvibes.model.amount.FixedIfControlledCreaturesTotalToughnessAtLeast;
-import com.github.laxika.magicalvibes.model.amount.FixedIfControlsAllNamed;
-import com.github.laxika.magicalvibes.model.amount.FixedIfTargetMatches;
 import com.github.laxika.magicalvibes.model.amount.FixedIfTargetPlayerControlsMoreLands;
 import com.github.laxika.magicalvibes.model.amount.ForetoldCardsInExile;
 import com.github.laxika.magicalvibes.model.amount.GraveyardsAtLeast;
@@ -479,14 +476,8 @@ public class AmountEvaluationService {
                             ? a.amount() : a.otherwise();
             case FixedIfControlMoreCreaturesThanEachOtherPlayer a ->
                     controlsMoreCreaturesThanEachOtherPlayer(gameData, ctx) ? a.amount() : a.otherwise();
-            case FixedIfControlledCreaturesTotalToughnessAtLeast a ->
-                    totalToughnessOfControlledCreatures(gameData, ctx) >= a.minTotalToughness() ? a.amount() : 0;
-            case FixedIfControlsAllNamed a ->
-                    controlsAllNamed(gameData, a, ctx) ? a.amount() : a.otherwise();
             case FixedIfAllTargetsControlledByController a ->
                     allTargetsControlledByController(gameData, a, ctx) ? a.amount() : a.otherwise();
-            case FixedIfTargetMatches a ->
-                    targetMatches(gameData, a, ctx) ? a.amount() : a.otherwise();
             case FixedIfTargetPlayerControlsMoreLands a ->
                     targetPlayerControlsMoreLands(gameData, ctx) ? a.amount() : a.otherwise();
             case XValue ignored ->
@@ -815,7 +806,7 @@ public class AmountEvaluationService {
                     // Null controller happens transiently while the source is still entering the
                     // battlefield (e.g. a CDA evaluated from an entry-time query); playerLifeTotals
                     // is a ConcurrentHashMap, which rejects null keys.
-                    ctx.controllerId() == null ? 0 : gameData.playerLifeTotals.getOrDefault(ctx.controllerId(), 0);
+                    ctx.controllerId() == null ? 0 : gameData.getLife(ctx.controllerId());
             case TurnsTakenByController ignored ->
                     ctx.controllerId() == null ? 0 : gameData.turnsTakenByPlayer.getOrDefault(ctx.controllerId(), 0);
             case TurnsBegunSinceForetell ignored -> {
@@ -1079,6 +1070,7 @@ public class AmountEvaluationService {
             case UnspentMana a ->
                     ctx.controllerId() == null || gameData.playerManaPools.get(ctx.controllerId()) == null
                             ? 0
+                            : a.color() == null ? gameData.playerManaPools.get(ctx.controllerId()).getTotalAllMana()
                             : gameData.playerManaPools.get(ctx.controllerId())
                                     .getColoredManaTotals().getOrDefault(a.color(), 0);
             case LastDiscardedCardManaValue ignored ->
@@ -3652,27 +3644,6 @@ public class AmountEvaluationService {
         return total;
     }
 
-    private boolean controlsAllNamed(GameData gameData, FixedIfControlsAllNamed amount, AmountContext ctx) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
-        if (battlefield == null) return false;
-        FilterContext filterContext = GameQueryService.isStaticEvaluationActive()
-                ? FilterContext.empty()
-                : FilterContext.of(gameData);
-        for (String requiredName : amount.requiredNames()) {
-            boolean found = battlefield.stream().anyMatch(permanent ->
-                    CardNames.share(predicateEvaluationService.names(permanent, filterContext), List.of(requiredName)));
-            if (!found) return false;
-        }
-        return true;
-    }
-
-    private boolean targetMatches(GameData gameData, FixedIfTargetMatches amount, AmountContext ctx) {
-        if (ctx.targetPermanentId() == null) return false;
-        Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetPermanentId());
-        return target != null
-                && predicateEvaluationService.matchesPermanentPredicate(gameData, target, amount.filter());
-    }
-
     private boolean allTargetsControlledByController(GameData gameData,
                                                       FixedIfAllTargetsControlledByController amount,
                                                       AmountContext ctx) {
@@ -5103,6 +5074,15 @@ public class AmountEvaluationService {
                     .and(DamageHistory.toPlayer(playerId)));
         }
         return total;
+    }
+
+    /** The players of {@code scope} still in the game, in turn order; without a controller nobody is an opponent. */
+    List<UUID> playersInScope(GameData gameData, CountScope scope, AmountContext ctx) {
+        if (scope == CountScope.OPPONENTS && ctx.controllerId() == null) {
+            return List.of();
+        }
+        return gameData.orderedPlayerIds.stream()
+                .filter(playerId -> isPlayerInScope(gameData, playerId, scope, ctx)).toList();
     }
 
     private boolean isPlayerInScope(GameData gameData, UUID playerId, CountScope scope, AmountContext ctx) {

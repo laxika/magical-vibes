@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.n;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -41,7 +41,7 @@ public class NihilisticGlee extends Card {
                 List.of(new PayLifeCost(2), new DrawCardEffect()),
                 "Hellbent — {1}, Pay 2 life: Draw a card. Activate only if you have no cards in hand."
         ).withActivationCondition(
-                new ControllerHandEmpty(),
+                Conditions.noCardsInHand(),
                 "Activate only if you have no cards in hand"
         ));
     }

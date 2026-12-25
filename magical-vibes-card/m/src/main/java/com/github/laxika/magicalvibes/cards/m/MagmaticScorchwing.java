@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.NoCardsInLibraryMatching;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.MatchingCardsInLibrary;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -22,9 +24,9 @@ public class MagmaticScorchwing extends Card {
     public MagmaticScorchwing() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new NoCardsInLibraryMatching(new CardAllOfPredicate(List.of(
+                        AmountComparison.atMost(new MatchingCardsInLibrary(CountScope.CONTROLLER, new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.LAND),
-                                new CardNotPredicate(new CardSupertypePredicate(CardSupertype.BASIC)))))),
+                                new CardNotPredicate(new CardSupertypePredicate(CardSupertype.BASIC))))), 0)),
                 DealDamageEffect.toAnyTarget(3));
     }
 }

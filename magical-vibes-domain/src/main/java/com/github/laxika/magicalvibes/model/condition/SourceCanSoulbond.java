@@ -15,9 +15,4 @@ public record SourceCanSoulbond() implements Condition {
     public String conditionNotMetReason() {
         return "no unpaired creature to pair with";
     }
-
-    @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
 }

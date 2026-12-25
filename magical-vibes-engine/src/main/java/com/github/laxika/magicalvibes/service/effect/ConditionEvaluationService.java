@@ -33,7 +33,6 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaSpentOnCast;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -44,6 +43,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.amount.Comparison;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.AmountComparison;
@@ -58,26 +58,18 @@ import com.github.laxika.magicalvibes.model.condition.FirstUpkeepThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ActivationCount;
 import com.github.laxika.magicalvibes.model.condition.ActivePlayerControlsMoreLandsThanEachOtherPlayer;
 import com.github.laxika.magicalvibes.model.condition.ActivePlayerControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerHandAtLeast;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerHandAtMost;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerHandEmpty;
 import com.github.laxika.magicalvibes.model.condition.AllBendingTypesCompletedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
 import com.github.laxika.magicalvibes.model.condition.AllMatchingCreaturesAttack;
 import com.github.laxika.magicalvibes.model.condition.AllNonartifactCreaturesShareColor;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.AnOpponentDiscardedCardThisTurn;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentHandEmpty;
 import com.github.laxika.magicalvibes.model.condition.AnOpponentHasMoreCardsInHandThanController;
 import com.github.laxika.magicalvibes.model.condition.AnOpponentHasMoreLifeThanController;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentLifeAtMost;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentLifeAtOrBelowHalfStartingLife;
 import com.github.laxika.magicalvibes.model.condition.AnotherCreatureDiedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AnotherCreatureOnBattlefield;
 import com.github.laxika.magicalvibes.model.condition.AnotherPermanentEnteredLastTurn;
 import com.github.laxika.magicalvibes.model.condition.AnotherPermanentEnteredThisTurn;
-import com.github.laxika.magicalvibes.model.condition.AnyGraveyardAtLeast;
-import com.github.laxika.magicalvibes.model.condition.AnyLibraryAtMost;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsNoPermanent;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanent;
@@ -86,7 +78,6 @@ import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanent
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerDealtCombatDamageAtLeastThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerDealtCombatDamageBySubtypeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerDiscardedCardThisTurn;
-import com.github.laxika.magicalvibes.model.condition.AnyPlayerHandAtMost;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.AtLeastPlayersLostGame;
 import com.github.laxika.magicalvibes.model.condition.ArtifactOrCreaturePutIntoGraveyardFromBattlefieldThisTurn;
@@ -118,15 +109,7 @@ import com.github.laxika.magicalvibes.model.condition.CanBeholdSubtype;
 import com.github.laxika.magicalvibes.model.condition.CardDiscardedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerDiscardedCardThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceEnteredBattlefieldThisTurn;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtLeast;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtMost;
-import com.github.laxika.magicalvibes.model.condition.CardsInExileAtLeast;
-import com.github.laxika.magicalvibes.model.condition.CardsInExileMatchingAtLeast;
 import com.github.laxika.magicalvibes.model.condition.CardPutIntoExileThisTurn;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandMatchingAtLeast;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandGraveyardAndLibraryMatchingAtLeast;
-import com.github.laxika.magicalvibes.model.condition.CardsInLibraryAtLeast;
-import com.github.laxika.magicalvibes.model.condition.NoCardsInLibraryMatching;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasMoreCardsInLibraryThanTargetPlayer;
 import com.github.laxika.magicalvibes.model.condition.StartingDeckAtLeast;
 import com.github.laxika.magicalvibes.model.condition.CardDirectlyAboveSelfInGraveyard;
@@ -197,14 +180,9 @@ import com.github.laxika.magicalvibes.model.condition.ControllerDrewAtLeastCards
 import com.github.laxika.magicalvibes.model.condition.ControllerSacrificedPermanentSubtypeAtLeastThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerSacrificedArtifactThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerDidntLoseLifeThisTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
-import com.github.laxika.magicalvibes.model.condition.ControllerHasNoLandCardsInHand;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasMoreCardsInHandThanEachOpponent;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
 import com.github.laxika.magicalvibes.model.condition.ControllerMaximumHandSizeOtherThanSeven;
 import com.github.laxika.magicalvibes.model.condition.ControllerOwnsCardInExile;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerHandEmpty;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerHasRadCounters;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerHasMoreCardsInHandThanController;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerControlsMoreCreaturesThanController;
@@ -215,8 +193,6 @@ import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsActivePlayer
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsController;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIs;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsChosenPlayer;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerLifeTotalEquals;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerLifeAtMost;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerTurn;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerMatches;
@@ -229,9 +205,6 @@ import com.github.laxika.magicalvibes.model.condition.NoCardsExiledWithSource;
 import com.github.laxika.magicalvibes.model.condition.NoCreaturesAttackedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerOrControllerHasMoreLifeThanController;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasMoreLifeThanAnOpponent;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtMost;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeBelowStartingLife;
 import com.github.laxika.magicalvibes.model.condition.ControllerMainPhase;
 import com.github.laxika.magicalvibes.model.condition.ControllerRingLevelAtLeast;
 import com.github.laxika.magicalvibes.model.condition.ControllerEndStep;
@@ -241,15 +214,12 @@ import com.github.laxika.magicalvibes.model.condition.ControllerSurveiledThisTur
 import com.github.laxika.magicalvibes.model.condition.ControllerLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceIsSolved;
 import com.github.laxika.magicalvibes.model.condition.ControllerLostLifeLastTurn;
-import com.github.laxika.magicalvibes.model.condition.EachPlayerLifeAtMost;
-import com.github.laxika.magicalvibes.model.condition.ControllerOwnTurnCountAtMost;
 import com.github.laxika.magicalvibes.model.condition.ControllerPlayedOrCastFromOutsideHandThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerPlayedAtLeastLandsThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerSacrificedPermanentThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerSacrificedNontokenPermanentThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerSacrificedPermanentsAtLeastThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
-import com.github.laxika.magicalvibes.model.condition.ControllerUnspentManaAtLeast;
 import com.github.laxika.magicalvibes.model.condition.ColorsAmongControlledPermanentsAtLeast;
 import com.github.laxika.magicalvibes.model.condition.ControlledCreatureCounterCountAtLeast;
 import com.github.laxika.magicalvibes.model.condition.ControlledCreatureCounterKindsAtLeast;
@@ -301,9 +271,7 @@ import com.github.laxika.magicalvibes.model.condition.CreaturesDiedThisTurnAtLea
 import com.github.laxika.magicalvibes.model.condition.DealtDamageByRedSpellThisTurn;
 import com.github.laxika.magicalvibes.model.condition.DefendingPlayerControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.DefendingPlayerControlsMoreLandsThanController;
-import com.github.laxika.magicalvibes.model.condition.DefendingPlayerHandAtMost;
 import com.github.laxika.magicalvibes.model.condition.DefendingPlayerHasMoreCardsInHandThanController;
-import com.github.laxika.magicalvibes.model.condition.DefendingPlayerPoisoned;
 import com.github.laxika.magicalvibes.model.condition.Delirium;
 import com.github.laxika.magicalvibes.model.condition.DescendedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.DevotionToColorAtLeast;
@@ -359,12 +327,12 @@ import com.github.laxika.magicalvibes.model.condition.MinimumMatchingAttackers;
 import com.github.laxika.magicalvibes.model.condition.Morbid;
 import com.github.laxika.magicalvibes.model.condition.NoMonarch;
 import com.github.laxika.magicalvibes.model.condition.NoOtherPermanent;
-import com.github.laxika.magicalvibes.model.condition.NoPlayerHasCardsInHand;
 import com.github.laxika.magicalvibes.model.condition.NoSpellsCastLastTurn;
 import com.github.laxika.magicalvibes.model.condition.NonSubtypeCreatureDiedUnderYourControlThisTurn;
 import com.github.laxika.magicalvibes.model.condition.NonZombieCreatureDiedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.NoncreaturePermanentDestroyedByOpponentThisTurn;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.condition.PlayerMeets;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.NotKicked;
 import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
@@ -386,7 +354,6 @@ import com.github.laxika.magicalvibes.model.condition.OpponentDealtDamageThisTur
 import com.github.laxika.magicalvibes.model.condition.OpponentDealtCombatDamageThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentDrewAtLeastCardsThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentGainedLifeThisTurn;
-import com.github.laxika.magicalvibes.model.condition.OpponentGraveyardAtLeast;
 import com.github.laxika.magicalvibes.model.condition.OpponentDealtNoncombatDamageLastTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentDealtNoncombatDamageThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeLastTurn;
@@ -394,7 +361,6 @@ import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentOwnsCardInExile;
 import com.github.laxika.magicalvibes.model.condition.OpponentPermanentDealtExcessDamageThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentPermanentEnteredThisTurn;
-import com.github.laxika.magicalvibes.model.condition.OpponentPoisoned;
 import com.github.laxika.magicalvibes.model.condition.OpponentPutThreeOrMoreCardsIntoGraveyardThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentSearchedLibraryThisTurn;
 import com.github.laxika.magicalvibes.model.condition.Overloaded;
@@ -521,7 +487,6 @@ import com.github.laxika.magicalvibes.model.condition.TeamworkCostPaid;
 import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryColor;
 import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryMatchesPredicate;
 import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryType;
-import com.github.laxika.magicalvibes.model.condition.TotalCreatureCardsInGraveyardsAtLeast;
 import com.github.laxika.magicalvibes.model.condition.TotalPermanentCountEven;
 import com.github.laxika.magicalvibes.model.condition.TreasureManaSpentToActivate;
 import com.github.laxika.magicalvibes.model.condition.TreasureManaSpentToCast;
@@ -562,7 +527,6 @@ import com.github.laxika.magicalvibes.model.effect.RemovalEffect;
 import com.github.laxika.magicalvibes.model.effect.RemovalKind;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentHasUniqueGreatestPowerAmongAllCreatures;
-import com.github.laxika.magicalvibes.model.filter.CardHasAdventurePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
@@ -653,9 +617,32 @@ public class ConditionEvaluationService {
 
     private boolean amountComparison(GameData gameData, AmountComparison compared, ConditionContext ctx,
                                      Integer eventValue) {
+        if (ctx.controllerId() == null && compared.comparison() != Comparison.AT_LEAST
+                && compared.comparison() != Comparison.GREATER_THAN) {
+            // The source is still entering: "you have ten or less life" says nothing while there is no "you".
+            return false;
+        }
         AmountContext context = amountContext(gameData, ctx, eventValue);
         return compared.comparison().holds(amountEvaluationService.evaluate(gameData, compared.amount(), context),
                 amountEvaluationService.evaluate(gameData, compared.other(), context));
+    }
+
+    private boolean playerMeets(GameData gameData, PlayerMeets meets, ConditionContext ctx,
+                                Integer eventValue) {
+        List<UUID> players;
+        if (meets.players() == CountScope.DEFENDING_PLAYER) {
+            // Also asked before an attack is declared ("can't attack unless defending player is poisoned").
+            UUID defender = defendingPlayer(gameData, ctx);
+            players = defender == null ? List.of() : List.of(defender);
+        } else {
+            players = amountEvaluationService.playersInScope(gameData, meets.players(),
+                    amountContext(gameData, ctx, eventValue));
+        }
+        return !players.isEmpty() && (meets.each()
+                ? players.stream().allMatch(player -> isMet(gameData, meets.condition(), ctx.withControllerId(player),
+                eventValue))
+                : players.stream().anyMatch(player -> isMet(gameData, meets.condition(), ctx.withControllerId(player),
+                eventValue)));
     }
 
     /**
@@ -950,6 +937,7 @@ public class ConditionEvaluationService {
             case EventValueAtLeast c ->
                     (eventValue != null ? eventValue : ctx.eventValue()) >= c.minimum();
             case AmountComparison c -> amountComparison(gameData, c, ctx, eventValue);
+            case PlayerMeets c -> playerMeets(gameData, c, ctx, eventValue);
             case FaceDownCreatureEnteredThisTurn ignored ->
                     EntryHistory.faceDownCreatureEnteredUnder(gameData.turnHistory(), ctx.controllerId());
             case FaceDownPermanentEnteredThisTurn ignored ->
@@ -1095,53 +1083,16 @@ public class ConditionEvaluationService {
                 yield targetPlayerId != null && ctx.controllerId() != null
                         && gameData.getLife(targetPlayerId) > gameData.getLife(ctx.controllerId());
             }
-            case ControllerLifeAtLeast c ->
-                    ctx.controllerId() != null
-                            && gameData.playerLifeTotals.getOrDefault(ctx.controllerId(), 20)
-                            >= c.threshold() + (c.relativeToStartingLifeTotal() ? gameData.format.startingLife() : 0);
-            case ControllerLifeBelowStartingLife c ->
-                    ctx.controllerId() != null
-                            && gameData.playerLifeTotals.getOrDefault(ctx.controllerId(), gameData.startingLife())
-                            < gameData.startingLife();
-            case ControllerLifeAtMost c ->
-                    ctx.controllerId() != null
-                            && gameData.playerLifeTotals.getOrDefault(ctx.controllerId(), 20)
-                            <= (c.halfStartingLife() ? gameData.startingLife() / 2 : c.threshold());
             case ColorsAmongControlledPermanentsAtLeast c ->
                     countColorsAmongControlledPermanents(gameData, ctx) >= c.threshold();
             case CardTypesAmongControlledPermanentsAndGraveyardAtLeast c ->
                     countCardTypesAmongControlledPermanentsAndGraveyard(gameData, ctx) >= c.threshold();
-            case ControllerEnergyAtLeast c ->
-                    ctx.controllerId() != null
-                            && gameData.playerEnergyCounters.getOrDefault(ctx.controllerId(), 0) >= c.threshold();
-            case ControllerUnspentManaAtLeast c ->
-                    ctx.controllerId() != null
-                            && gameData.playerManaPools.getOrDefault(ctx.controllerId(), new ManaPool())
-                            .getTotalAllMana() >= c.threshold();
-            case AnOpponentLifeAtMost c ->
-                    ctx.controllerId() != null
-                            && gameData.orderedPlayerIds.stream()
-                            .filter(pid -> !pid.equals(ctx.controllerId()))
-                            .anyMatch(pid -> gameData.getLife(pid) <= (c.belowHalfStartingLife()
-                                    ? (gameData.startingLife() - 1) / 2 : c.threshold()));
-            case AnOpponentLifeAtOrBelowHalfStartingLife ignored ->
-                    ctx.controllerId() != null
-                            && gameData.orderedPlayerIds.stream()
-                            .filter(pid -> !pid.equals(ctx.controllerId()))
-                            .anyMatch(pid -> gameData.getLife(pid) <= gameData.startingLife() / 2);
-            case EachPlayerLifeAtMost c ->
-                    gameData.orderedPlayerIds.stream()
-                            .allMatch(pid -> gameData.playerLifeTotals.getOrDefault(pid, 20) <= c.threshold());
             case GraveyardCardThreshold c ->
                     countMatchingGraveyardCards(gameData, ctx, c.filter()) >= c.threshold();
             case CardsAboveSelfInGraveyard c ->
                     countCardsAboveSelfInGraveyard(gameData, ctx, c) >= c.threshold();
             case CardDirectlyAboveSelfInGraveyard c ->
                     matchesCardDirectlyAboveSelfInGraveyard(gameData, ctx, c);
-            case CardsInLibraryAtLeast c ->
-                    countCardsInLibrary(gameData, ctx.controllerId()) >= c.threshold();
-            case NoCardsInLibraryMatching c ->
-                    countMatchingCardsInLibrary(gameData, ctx.controllerId(), c.filter()) == 0;
             case ControllerHasMoreCardsInLibraryThanTargetPlayer ignored ->
                     ctx.controllerId() != null
                             && ctx.targetId() != null
@@ -1150,29 +1101,8 @@ public class ConditionEvaluationService {
             case StartingDeckAtLeast c ->
                     startingDeckSize(gameData, ctx.controllerId())
                             >= gameData.format.minimumDeckSize() + c.cardsOverMinimum();
-            case AnyGraveyardAtLeast c ->
-                    anyGraveyardAtLeast(gameData, c.threshold());
-            case TotalCreatureCardsInGraveyardsAtLeast c ->
-                    totalCreatureCardsInGraveyards(gameData) >= c.threshold();
-            case AnyLibraryAtMost c ->
-                    anyLibraryAtMost(gameData, c.threshold());
-            case AnyPlayerHandAtMost c ->
-                    anyPlayerHandAtMost(gameData, c.threshold());
-            case CardsInHandAtLeast c ->
-                    countCardsInHand(gameData, ctx.controllerId()) >= c.threshold();
-            case CardsInHandAtMost c ->
-                    countCardsInHand(gameData, ctx.controllerId()) <= c.threshold();
-            case CardsInExileAtLeast c ->
-                    gameData.exiledCards.size() >= c.threshold();
-            case CardsInExileMatchingAtLeast c ->
-                    countMatchingCardsInExile(gameData, ctx.controllerId(), c.filter()) >= c.threshold();
             case CardPutIntoExileThisTurn ignored ->
                     ZoneMoveHistory.anyArrival(gameData.turnHistory(), null, Zone.EXILE, move -> true);
-            case CardsInHandMatchingAtLeast c ->
-                    countMatchingCardsInHand(gameData, ctx.controllerId(), c.filter()) >= c.threshold();
-            case CardsInHandGraveyardAndLibraryMatchingAtLeast c ->
-                    countMatchingCardsInHandGraveyardAndLibrary(gameData, ctx.controllerId(), c.filter())
-                            >= c.threshold();
             case ActivePlayerControlsPermanent c ->
                     activePlayerControlsMatchingPermanent(gameData, ctx, c.filter());
             case ActivePlayerControlsMoreLandsThanEachOtherPlayer ignored ->
@@ -1182,24 +1112,12 @@ public class ConditionEvaluationService {
                             && (!c.requireDampingRestrictionActive()
                             || ctx.sourcePermanent() != null
                             && !gameData.ignoresEffectOf(ctx.sourcePermanent().getId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class, ctx.controllerId()));
-            case ActivePlayerHandAtLeast c ->
-                    countCardsInHand(gameData, gameData.activePlayerId) >= c.threshold();
-            case ActivePlayerHandAtMost c ->
-                    countCardsInHand(gameData, gameData.activePlayerId) <= c.threshold();
-            case ActivePlayerHandEmpty ignored ->
-                    countCardsInHand(gameData, gameData.activePlayerId) == 0;
             case NoCardsExiledWithSource ignored ->
                     ctx.sourcePermanentId() != null
                             && gameData.exiledCards.stream()
                                     .noneMatch(e -> e.exiledWith(ctx.sourcePermanentId(), ctx.sourceCard()));
             case ExiledCardTypeThreshold c ->
                     countExiledCardTypesWithSource(gameData, ctx) >= c.threshold();
-            case ControllerHandEmpty ignored ->
-                    countCardsInHand(gameData, ctx.controllerId()) == 0;
-            case ControllerHasNoLandCardsInHand ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playerHands.getOrDefault(ctx.controllerId(), List.of()).stream()
-                            .noneMatch(card -> card.hasType(CardType.LAND));
             case ControllerMaximumHandSizeOtherThanSeven ignored ->
                     isMaximumHandSizeOtherThanSeven(gameData, ctx);
             case ControllerOwnsCardInExile ignored ->
@@ -1207,8 +1125,6 @@ public class ConditionEvaluationService {
             case ControllerHadNoCardsInHandAtTurnStart ignored ->
                     ctx.controllerId() != null
                             && gameData.turnRecords.handSizeAtTurnStart.getOrDefault(ctx.controllerId(), -1) == 0;
-            case TargetPlayerHandEmpty ignored ->
-                    ctx.targetId() != null && countCardsInHand(gameData, ctx.targetId()) == 0;
             case TargetPlayerHasMoreCardsInHandThanController ignored ->
                     ctx.targetId() != null
                             && ctx.controllerId() != null
@@ -1280,16 +1196,9 @@ public class ConditionEvaluationService {
             }
             case TargetPlayerIsActive ignored ->
                     ctx.targetId() != null && ctx.targetId().equals(gameData.activePlayerId);
-            case TargetPlayerLifeTotalEquals c ->
-                    ctx.targetId() != null && gameData.getLife(ctx.targetId()) == c.lifeTotal();
-            case TargetPlayerLifeAtMost c ->
-                    ctx.targetId() != null && gameData.getLife(ctx.targetId()) <= c.threshold();
             case TargetPlayerLostLifeThisTurn c ->
                     ctx.targetId() != null
                             && LifeHistory.lifeLost(gameData.turnHistory(), ctx.targetId()) >= c.minimumAmount();
-            case TargetPlayerHasRadCounters ignored ->
-                    ctx.targetId() != null
-                            && gameData.playerRadCounters.getOrDefault(ctx.targetId(), 0) > 0;
             case CastFromZone c ->
                     !ctx.copiedSpell() && c.sourceZone() == ctx.sourceZone()
                             && (c.sourceZone() != Zone.HAND || isCastFromControllersHand(gameData, ctx))
@@ -1448,12 +1357,8 @@ public class ConditionEvaluationService {
                     countAttackingCreaturesOfSubtype(gameData, ctx.controllerId(), c.subtype()) >= c.minimum();
             case HasAttacker c ->
                     hasMatchingAttacker(gameData, ctx, c.predicate());
-            case NoPlayerHasCardsInHand ignored ->
-                    noPlayerHasCardsInHand(gameData);
             case TotalPermanentCountEven ignored ->
                     totalPermanentCount(gameData) % 2 == 0;
-            case AnOpponentHandEmpty ignored ->
-                    isAnyOpponentHandEmpty(gameData, ctx.controllerId());
             case NoSpellsCastLastTurn ignored ->
                     noSpellsCastLastTurn(gameData);
             case IsNight ignored ->
@@ -1472,14 +1377,6 @@ public class ConditionEvaluationService {
                     defendingPlayerControlsMoreLandsThanController(gameData, ctx);
             case DefendingPlayerHasMoreCardsInHandThanController ignored ->
                     defendingPlayerHasMoreCardsInHandThanController(gameData, ctx);
-            case DefendingPlayerHandAtMost c ->
-                    defendingPlayerHandAtMost(gameData, ctx, c.threshold());
-            case DefendingPlayerPoisoned ignored ->
-                    isDefendingPlayerPoisoned(gameData, defendingPlayer(gameData, ctx));
-            case OpponentPoisoned c ->
-                    isAnyOpponentPoisoned(gameData, ctx.controllerId(), c.minimumPoisonCounters());
-            case OpponentGraveyardAtLeast c ->
-                    anyOpponentGraveyardAtLeast(gameData, ctx.controllerId(), c.threshold());
             case OpponentPutThreeOrMoreCardsIntoGraveyardThisTurn ignored ->
                     opponentPutThreeOrMoreCardsIntoGraveyardThisTurn(gameData, ctx);
             case OpponentOwnsCardInExile ignored ->
@@ -1824,9 +1721,6 @@ public class ConditionEvaluationService {
                     ctx.controllerId() != null
                             && ctx.controllerId().equals(gameData.activePlayerId)
                             && gameData.currentStep == TurnStep.END_STEP;
-            case ControllerOwnTurnCountAtMost c ->
-                    ctx.controllerId() != null && ctx.controllerId().equals(gameData.activePlayerId)
-                            && gameData.turnsTakenByPlayer.getOrDefault(ctx.controllerId(), 0) <= c.maxTurns();
             case ControllerPlayedOrCastFromOutsideHandThisTurn ignored ->
                     CastHistory.playedOrCastFromOutsideHand(gameData.turnHistory(), ctx.controllerId());
             case NotControllerTurn ignored ->
@@ -2520,24 +2414,6 @@ public class ConditionEvaluationService {
             }
         }
         return false;
-    }
-
-    private boolean attackedOpponentHasMoreLifeThanAnotherOpponent(GameData gameData,
-                                                                    ConditionContext ctx) {
-        UUID controllerId = ctx.controllerId();
-        UUID attackedOpponentId = ctx.targetId();
-        if (controllerId == null
-                || attackedOpponentId == null
-                || !gameData.playerIds.contains(attackedOpponentId)
-                || controllerId.equals(attackedOpponentId)) {
-            return false;
-        }
-
-        int attackedOpponentLife = gameData.getLife(attackedOpponentId);
-        return gameData.orderedPlayerIds.stream()
-                .filter(playerId -> !playerId.equals(controllerId)
-                        && !playerId.equals(attackedOpponentId))
-                .anyMatch(playerId -> attackedOpponentLife > gameData.getLife(playerId));
     }
 
     private boolean anOpponentHasMoreCardsInHandThanController(GameData gameData, UUID controllerId,
@@ -3967,12 +3843,6 @@ public class ConditionEvaluationService {
         return battlefield.stream().anyMatch(p -> matchesPermanent(gameData, p, filter, ctx));
     }
 
-    private boolean defendingPlayerHandAtMost(GameData gameData, ConditionContext ctx, int threshold) {
-        if (ctx.controllerId() == null) return false;
-        UUID defendingPlayerId = defendingPlayer(gameData, ctx);
-        return defendingPlayerId != null && countCardsInHand(gameData, defendingPlayerId) <= threshold;
-    }
-
     private boolean defendingPlayerHasMoreCardsInHandThanController(GameData gameData,
                                                                      ConditionContext ctx) {
         if (ctx.controllerId() == null) return false;
@@ -4844,16 +4714,6 @@ public class ConditionEvaluationService {
                 .allMatch(Permanent::isAttacking);
     }
 
-    private boolean noPlayerHasCardsInHand(GameData gameData) {
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Card> hand = gameData.playerHands.get(playerId);
-            if (hand != null && !hand.isEmpty()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     /** Total permanents on the battlefield across every player. */
     private int totalPermanentCount(GameData gameData) {
         int count = 0;
@@ -4874,34 +4734,6 @@ public class ConditionEvaluationService {
     private static boolean attackedDuringLastTurn(GameData gameData, UUID attackingPlayerId, UUID defendingPlayerId) {
         return AttackHistory.playersWhoAttackedPlayer(gameData.pastTurns.lastTurnOf(attackingPlayerId),
                 defendingPlayerId).contains(attackingPlayerId);
-    }
-
-    private boolean isDefendingPlayerPoisoned(GameData gameData, UUID defendingPlayerId) {
-        if (defendingPlayerId == null) return false;
-        return gameData.playerPoisonCounters.getOrDefault(defendingPlayerId, 0) > 0;
-    }
-
-    private boolean isAnyOpponentHandEmpty(GameData gameData, UUID controllerId) {
-        if (controllerId == null) return false;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (playerId.equals(controllerId)) continue;
-            List<Card> hand = gameData.playerHands.get(playerId);
-            if (hand == null || hand.isEmpty()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean isAnyOpponentPoisoned(GameData gameData, UUID controllerId, int minimumPoisonCounters) {
-        if (controllerId == null) return false;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (!playerId.equals(controllerId)
-                    && gameData.playerPoisonCounters.getOrDefault(playerId, 0) >= minimumPoisonCounters) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** Whether a player other than {@code controllerId} was dealt combat damage this turn. */
@@ -5086,45 +4918,11 @@ public class ConditionEvaluationService {
         return deck == null ? 0 : deck.size();
     }
 
-    private int countMatchingCardsInLibrary(GameData gameData, UUID controllerId, CardPredicate filter) {
-        if (controllerId == null) return 0;
-        return countMatchingCards(gameData.playerDecks.get(controllerId), gameData, controllerId, filter);
-    }
-
     private int startingDeckSize(GameData gameData, UUID controllerId) {
         if (controllerId == null) return 0;
         Integer startingDeckSize = gameData.startingDeckSizes.get(controllerId);
         if (startingDeckSize != null) return startingDeckSize;
         return countCardsInLibrary(gameData, controllerId);
-    }
-
-    private boolean anyGraveyardAtLeast(GameData gameData, int threshold) {
-        return gameData.playerGraveyards.values().stream().anyMatch(graveyard -> graveyard.size() >= threshold);
-    }
-
-    private int totalCreatureCardsInGraveyards(GameData gameData) {
-        int total = 0;
-        for (Map.Entry<UUID, List<Card>> graveyard : gameData.playerGraveyards.entrySet()) {
-            for (Card card : graveyard.getValue()) {
-                if (!card.isToken()
-                        && gameQueryService.cardHasType(card, CardType.CREATURE, gameData, graveyard.getKey())) {
-                    total++;
-                }
-            }
-        }
-        return total;
-    }
-
-    private boolean anyOpponentGraveyardAtLeast(GameData gameData, UUID controllerId, int threshold) {
-        if (controllerId == null) return false;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (playerId.equals(controllerId)) continue;
-            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-            if (graveyard != null && graveyard.size() >= threshold) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private boolean didAnyOpponentLoseLifeLastTurn(GameData gameData, UUID controllerId) {
@@ -5150,48 +4948,10 @@ public class ConditionEvaluationService {
                 .anyMatch(entry -> controllerId.equals(entry.ownerId()));
     }
 
-    private boolean anyLibraryAtMost(GameData gameData, int threshold) {
-        return gameData.playerDecks.values().stream().anyMatch(deck -> deck.size() <= threshold);
-    }
-
-    private boolean anyPlayerHandAtMost(GameData gameData, int threshold) {
-        return gameData.orderedPlayerIds.stream()
-                .anyMatch(playerId -> countCardsInHand(gameData, playerId) <= threshold);
-    }
-
     private int countCardsInHand(GameData gameData, UUID controllerId) {
         if (controllerId == null) return 0;
         List<Card> hand = gameData.playerHands.get(controllerId);
         return hand == null ? 0 : hand.size();
-    }
-
-    private int countMatchingCardsInHand(GameData gameData, UUID controllerId,
-                                         com.github.laxika.magicalvibes.model.filter.CardPredicate filter) {
-        if (controllerId == null) return 0;
-        List<Card> hand = gameData.playerHands.get(controllerId);
-        if (hand == null) return 0;
-        return (int) hand.stream()
-                .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                        card, filter, null, gameData, controllerId))
-                .count();
-    }
-
-    private int countMatchingCardsInHandGraveyardAndLibrary(GameData gameData, UUID controllerId,
-                                                            CardPredicate filter) {
-        if (controllerId == null) return 0;
-        return countMatchingCards(gameData.playerHands.get(controllerId), gameData, controllerId, filter)
-                + countMatchingCards(gameData.playerGraveyards.get(controllerId), gameData, controllerId, filter)
-                + countMatchingCards(gameData.playerDecks.get(controllerId), gameData, controllerId, filter);
-    }
-
-    private int countMatchingCards(List<Card> cards, GameData gameData, UUID controllerId,
-                                   CardPredicate filter) {
-        if (cards == null) return 0;
-        return (int) cards.stream()
-                .filter(card -> !card.isToken())
-                .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                        card, filter, null, gameData, controllerId))
-                .count();
     }
 
     private boolean cardsStillInZone(GameData gameData, ConditionContext ctx, CardsStillInZone condition) {
@@ -5202,21 +4962,6 @@ public class ConditionEvaluationService {
             case EXILE -> gameData.isInExileStay(card.getKey(), card.getValue());
             default -> throw new IllegalArgumentException("No cards-still-in-zone condition reads " + condition.zone());
         });
-    }
-
-    private int countMatchingCardsInExile(GameData gameData, UUID ownerId, CardPredicate filter) {
-        if (ownerId == null) return 0;
-        int count = 0;
-        for (var entry : gameData.exiledCards) {
-            if (!ownerId.equals(entry.ownerId()) || entry.card().isToken()) continue;
-            if (entry.faceDown() && filter instanceof CardHasAdventurePredicate) continue;
-            boolean matches = GameQueryService.isStaticEvaluationActive()
-                    ? predicateEvaluationService.matchesCardPredicate(entry.card(), filter, null, gameData)
-                    : filter == null || predicateEvaluationService.matchesCardPredicate(
-                            entry.card(), filter, null, gameData, ownerId);
-            if (matches) count++;
-        }
-        return count;
     }
 
     private boolean sourceExiledCardsMatchingAtLeast(GameData gameData, ConditionContext ctx,

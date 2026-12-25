@@ -543,7 +543,7 @@ class AiTargetSelector {
             return chooseMultiTargets(gameData, card, aiPlayerId) != null;
         }
         if (EffectResolution.needsTarget(card.getCastingCostsAndSpellEffects(),
-                card.getOwnEntryEffects(), false, false)) {
+                card.getOwnEntryEffectsSureToTrigger(), false, false)) {
             return chooseTarget(gameData, card, aiPlayerId) != null;
         }
         return true;

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
@@ -28,7 +28,7 @@ public class ElectrostaticPummeler extends Card {
                         BoostEffect.self(new SourcePower(), new SourcePower())
                 ),
                 "Pay {E}{E}{E}: This creature gets +X/+X until end of turn, where X is its power."
-        ).withActivationCondition(new ControllerEnergyAtLeast(3),
+        ).withActivationCondition(Conditions.energyAtLeast(3),
                 "You need at least three energy counters to activate this ability."));
     }
 }

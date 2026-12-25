@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AdditionalLifeGainEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -14,6 +14,6 @@ public class HonorTroll extends Card {
     public HonorTroll() {
         addStaticEffect(new AdditionalLifeGainEffect(1));
         addStaticEffect(new ConditionalEffect(
-                new ControllerLifeAtLeast(25), new StaticBoostEffect(2, 1, Subjects.source())));
+                Conditions.lifeAtLeast(25), new StaticBoostEffect(2, 1, Subjects.source())));
     }
 }

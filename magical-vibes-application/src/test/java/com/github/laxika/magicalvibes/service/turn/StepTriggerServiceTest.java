@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerHandAtMost;
 import com.github.laxika.magicalvibes.model.condition.SourceUntapped;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
@@ -44,7 +43,6 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.condition.DidntAttack;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerHandEmpty;
 import com.github.laxika.magicalvibes.model.condition.APlayerControlsMoreCreaturesThanEachOtherPlayer;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeLastTurn;
@@ -93,8 +91,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.condition.TwoOrMoreSpellsCastLastTurn;
-import com.github.laxika.magicalvibes.model.condition.EachPlayerLifeAtMost;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.condition.ControlledCreaturesTotalPowerAtLeast;
@@ -150,6 +146,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
@@ -800,7 +797,7 @@ class StepTriggerServiceTest {
         void playerTargetingInterveningIfSkipsWhenConditionFails() {
             gd.turnNumber = 2;
             Card card = createCardWithName("Brink of Madness");
-            card.addTrigger(Triggers.upkeep(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(new ActivePlayerHandEmpty()), new DrawCardEffect(1, Subjects.targetPlayer()));
+            card.addTrigger(Triggers.upkeep(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(Conditions.activePlayer(Conditions.noCardsInHand())), new DrawCardEffect(1, Subjects.targetPlayer()));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
             gd.playerHands.get(player1Id).add(createCardWithName("Card in hand"));
 
@@ -901,7 +898,7 @@ class StepTriggerServiceTest {
             gd.turnNumber = 2;
             Card card = createCardWithName("Cryptolith Fragment");
             card.addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                    new ConditionalEffect(new EachPlayerLifeAtMost(10), new TransformSelfEffect()));
+                    new ConditionalEffect(Conditions.eachPlayer(Conditions.lifeAtMost(10)), new TransformSelfEffect()));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
             gd.playerLifeTotals.put(player1Id, 10);
             gd.playerLifeTotals.put(player2Id, 3);
@@ -918,7 +915,7 @@ class StepTriggerServiceTest {
             gd.turnNumber = 2;
             Card card = createCardWithName("Cryptolith Fragment");
             card.addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                    TriggerOptions.DEFAULT.withInterveningIf(new EachPlayerLifeAtMost(10)),
+                    TriggerOptions.DEFAULT.withInterveningIf(Conditions.eachPlayer(Conditions.lifeAtMost(10))),
                     new TransformSelfEffect());
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
             gd.playerLifeTotals.put(player1Id, 10);
@@ -935,7 +932,7 @@ class StepTriggerServiceTest {
             gd.turnNumber = 2;
             Card card = createCardWithName("Felidar Sovereign");
             card.addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                    new ConditionalEffect(new ControllerLifeAtLeast(40), new WinGameEffect()));
+                    new ConditionalEffect(Conditions.lifeAtLeast(40), new WinGameEffect()));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
             gd.playerLifeTotals.put(player1Id, 40);
 
@@ -951,7 +948,7 @@ class StepTriggerServiceTest {
             gd.turnNumber = 2;
             Card card = createCardWithName("Felidar Sovereign");
             card.addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                    TriggerOptions.DEFAULT.withInterveningIf(new ControllerLifeAtLeast(40)),
+                    TriggerOptions.DEFAULT.withInterveningIf(Conditions.lifeAtLeast(40)),
                     new WinGameEffect());
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
             gd.playerLifeTotals.put(player1Id, 39);
@@ -1283,7 +1280,7 @@ class StepTriggerServiceTest {
             gd.turnNumber = 2;
             Card card = createCardWithName("Punisher Card");
             card.addTrigger(Triggers.upkeep(ActivePlayer.OPPONENT),
-                    TriggerOptions.DEFAULT.withInterveningIf(new ActivePlayerHandAtMost(3)),
+                    TriggerOptions.DEFAULT.withInterveningIf(Conditions.activePlayer(Conditions.cardsInHandAtMost(3))),
                     DealDamageEffect.to(Subjects.triggeringPlayer(), 2));
             gd.playerBattlefields.get(player2Id).add(new Permanent(card));
 
@@ -1302,7 +1299,7 @@ class StepTriggerServiceTest {
             gd.turnNumber = 2;
             Card card = createCardWithName("Punisher Card");
             card.addTrigger(Triggers.upkeep(ActivePlayer.OPPONENT),
-                    TriggerOptions.DEFAULT.withInterveningIf(new ActivePlayerHandAtMost(3)),
+                    TriggerOptions.DEFAULT.withInterveningIf(Conditions.activePlayer(Conditions.cardsInHandAtMost(3))),
                     DealDamageEffect.to(Subjects.triggeringPlayer(), 2));
             gd.playerBattlefields.get(player2Id).add(new Permanent(card));
 

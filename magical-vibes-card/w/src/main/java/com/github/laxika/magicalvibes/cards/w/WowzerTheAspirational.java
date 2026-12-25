@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasCityBlessing;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasInitiative;
 import com.github.laxika.magicalvibes.model.condition.ControllerIsMonarch;
@@ -24,7 +24,7 @@ public class WowzerTheAspirational extends Card {
         addTrigger(Triggers.attacks(),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AllOf(List.of(
-                                        new ControllerEnergyAtLeast(1),
+                                        Conditions.energyAtLeast(1),
                                         controlsToken(CardSubtype.BLOOD),
                                         controlsToken(CardSubtype.CLUE),
                                         controlsToken(CardSubtype.FOOD),

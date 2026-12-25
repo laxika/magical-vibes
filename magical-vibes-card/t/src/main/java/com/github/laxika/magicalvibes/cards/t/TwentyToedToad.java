@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.MinimumAttackers;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -33,7 +33,7 @@ public class TwentyToedToad extends Card {
                 new ConditionalEffect(
                         new AnyOf(List.of(
                                 new SourceCounterThreshold(20, CounterType.PLUS_ONE_PLUS_ONE),
-                                new CardsInHandAtLeast(20))),
+                                Conditions.cardsInHandAtLeast(20))),
                         new WinGameEffect()));
     }
 }

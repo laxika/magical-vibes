@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -29,10 +29,10 @@ public class ElendaSaintOfDusk extends Card {
         // "As long as your life total is greater than your starting life total" and
         // "at least 10 greater than your starting life total" (relative to the format's starting life).
         addStaticEffect(new ConditionalEffect(
-                new ControllerLifeAtLeast(1, true),
+                Conditions.lifeAboveStartingLifeAtLeast(1),
                 new StaticBoostEffect(1, 1, Set.of(Keyword.MENACE), Subjects.source())));
         addStaticEffect(new ConditionalEffect(
-                new ControllerLifeAtLeast(10, true),
+                Conditions.lifeAboveStartingLifeAtLeast(10),
                 new StaticBoostEffect(5, 5, Subjects.source())));
     }
 }

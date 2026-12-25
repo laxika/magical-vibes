@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.CardsInLibraryAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -25,7 +25,7 @@ public class StillnessInMotion extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 new MillEffect(3, Subjects.you()),
                 new ConditionalEffect(
-                        new NotCondition(new CardsInLibraryAtLeast(1)),
+                        new NotCondition(Conditions.cardsInLibraryAtLeast(1)),
                         SequenceEffect.of(
                                 new ExileTargetPermanentEffect(Subjects.source()),
                                 new ChooseCardEffect(Subjects.cardsInYourGraveyard(null),

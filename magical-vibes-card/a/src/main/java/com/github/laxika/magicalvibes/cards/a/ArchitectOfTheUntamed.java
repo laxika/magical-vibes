@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
@@ -31,7 +31,7 @@ public class ArchitectOfTheUntamed extends Card {
                                 List.of(CardSubtype.BEAST), Set.of(), Set.of(CardType.ARTIFACT))
                 ),
                 "Pay eight {E}: Create a 6/6 colorless Beast artifact creature token."
-        ).withActivationCondition(new ControllerEnergyAtLeast(8),
+        ).withActivationCondition(Conditions.energyAtLeast(8),
                 "You need at least eight energy counters to activate this ability."));
     }
 }

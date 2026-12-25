@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CanBlockAnyNumberOfCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -105,7 +105,7 @@ class AbilityLimitMarkTest extends BaseCardTest {
     void onceEachTurnAttackAbilityIsUsedOnlyWhenItTriggers() {
         Card card = creature("Late Bloomer");
         card.addTrigger(Triggers.attacks(),
-                ONCE_EACH_TURN.withInterveningIf(new ControllerLifeAtLeast(30, false)), new GainLifeEffect(1));
+                ONCE_EACH_TURN.withInterveningIf(Conditions.lifeAtLeast(30)), new GainLifeEffect(1));
         Permanent bloomer = addCreatureReady(player1, card);
         harness.setLife(player1, 20);
 
@@ -125,7 +125,7 @@ class AbilityLimitMarkTest extends BaseCardTest {
     @DisplayName("\"Attacks for the first time each turn\" is the first attack, whether or not its \"if\" let it trigger")
     void firstTimeEachTurnAttackAbilityIsTheFirstAttack() {
         TriggerOptions firstTime = TriggerOptions.DEFAULT.withLimit(TriggerLimit.FIRST_TIME_EACH_TURN)
-                .withInterveningIf(new ControllerLifeAtLeast(30, false));
+                .withInterveningIf(Conditions.lifeAtLeast(30));
         Card late = creature("Missed Chance");
         late.addTrigger(Triggers.attacks(), firstTime, new GainLifeEffect(1));
         Permanent missed = addCreatureReady(player1, late);

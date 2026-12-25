@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
@@ -31,7 +31,7 @@ public class DynavoltTower extends Card {
                 null,
                 List.of(new PayEnergyCost(5), DealDamageEffect.toAnyTarget(3)),
                 "{T}, Pay five {E}: This artifact deals 3 damage to any target."
-        ).withActivationCondition(new ControllerEnergyAtLeast(5),
+        ).withActivationCondition(Conditions.energyAtLeast(5),
                 "You need at least five energy counters to activate this ability."));
     }
 }

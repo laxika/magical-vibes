@@ -12,9 +12,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentLifeAtMost;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedByCreaturesMatchingPredicateEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -67,7 +66,7 @@ public class ShadowheartSharranCleric extends Card {
                         + basicLandType.name().toLowerCase() + ")",
                 ActivationTimingRestriction.SORCERY_SPEED)
                 .withActivationCondition(
-                        new AnyOf(List.of(new ControllerLifeAtMost(13), new AnOpponentLifeAtMost(13))),
+                        new AnyOf(List.of(Conditions.lifeAtMost(13), Conditions.anOpponent(Conditions.lifeAtMost(13)))),
                         "Activate only if a player has 13 or less life"));
     }
 

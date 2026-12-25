@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
@@ -38,7 +38,7 @@ public class MultiformWonder extends Card {
                                         "Lifelink",
                                         new GrantKeywordEffect(Keyword.LIFELINK, Subjects.source()))))),
                 "Pay {E}: This creature gains your choice of flying, vigilance, or lifelink until end of turn."
-        ).withActivationCondition(new ControllerEnergyAtLeast(1),
+        ).withActivationCondition(Conditions.energyAtLeast(1),
                 "You need at least one energy counter to activate this ability."));
 
         addActivatedAbility(new ActivatedAbility(
@@ -54,7 +54,7 @@ public class MultiformWonder extends Card {
                                         "Gets -2/+2",
                                         BoostEffect.self(-2, 2))))),
                 "Pay {E}: This creature gets +2/-2 or -2/+2 until end of turn."
-        ).withActivationCondition(new ControllerEnergyAtLeast(1),
+        ).withActivationCondition(Conditions.energyAtLeast(1),
                 "You need at least one energy counter to activate this ability."));
     }
 }

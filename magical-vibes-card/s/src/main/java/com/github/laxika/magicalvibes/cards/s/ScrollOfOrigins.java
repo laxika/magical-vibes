@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 
@@ -17,7 +17,7 @@ public class ScrollOfOrigins extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}",
-                List.of(new ConditionalEffect(new CardsInHandAtLeast(7), new DrawCardEffect(1))),
+                List.of(new ConditionalEffect(Conditions.cardsInHandAtLeast(7), new DrawCardEffect(1))),
                 "{2}, {T}: Draw a card if you have seven or more cards in hand."
         ));
     }

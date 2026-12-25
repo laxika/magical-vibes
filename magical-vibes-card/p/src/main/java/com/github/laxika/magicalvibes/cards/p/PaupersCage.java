@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerHandAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -16,7 +16,7 @@ public class PaupersCage extends Card {
         // "At the beginning of each opponent's upkeep, if that player has two or fewer cards in
         // hand, this artifact deals 2 damage to that player."
         addTrigger(Triggers.upkeep(ActivePlayer.OPPONENT),
-                TriggerOptions.DEFAULT.withInterveningIf(new ActivePlayerHandAtMost(2)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.activePlayer(Conditions.cardsInHandAtMost(2))),
                 DealDamageEffect.to(Subjects.triggeringPlayer(), 2));
     }
 }

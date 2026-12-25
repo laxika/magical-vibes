@@ -13,11 +13,6 @@ public record EnteredFromZone(Zone sourceZone, boolean fromControllersZone) impl
     }
 
     @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
-
-    @Override
     public String conditionName() {
         return "entered from " + sourceZone.name().toLowerCase();
     }

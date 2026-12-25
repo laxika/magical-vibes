@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.OpponentPoisoned;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -29,7 +29,7 @@ public class SinewDancer extends Card {
                 "Corrupted — {W}, {T}: Tap target creature. Activate only if an opponent has three or more poison counters.",
                 TargetFilters.creature()
         ).withActivationCondition(
-                new OpponentPoisoned(3),
+                Conditions.anOpponent(Conditions.poisonCountersAtLeast(3)),
                 "Activate only if an opponent has three or more poison counters."
         ));
     }

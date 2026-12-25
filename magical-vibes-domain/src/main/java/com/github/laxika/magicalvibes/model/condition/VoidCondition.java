@@ -12,9 +12,4 @@ public record VoidCondition() implements Condition {
     public String conditionNotMetReason() {
         return "no nonland permanent left the battlefield and no spell was warped this turn";
     }
-
-    @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
 }

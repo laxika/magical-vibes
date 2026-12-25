@@ -7,7 +7,8 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandMatchingAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -422,7 +423,7 @@ class RepeatEffectHandlerTest {
         @Test
         @DisplayName("Asks the question only while its condition holds")
         void asksOnlyWhileTheConditionHolds() {
-            CardsInHandMatchingAtLeast condition = new CardsInHandMatchingAtLeast(1, null);
+            Condition condition = Conditions.cardsInHandAtLeast(1);
             RepeatEffect repeat = RepeatEffect.youMayRepeat(DRAW, "Again?", condition);
             StackEntry entry = resolving(repeat);
 

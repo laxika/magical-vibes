@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.s.StabwhiskerTheOdious;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformToBackFaceEffect;
@@ -27,7 +27,7 @@ public class NezumiShortfang extends Card {
                 true, "{1}{B}",
                 List.of(
                         new DiscardEffect(1, Subjects.targetPlayer(), false),
-                        new ConditionalEffect(new TargetPlayerHandEmpty(), new TransformToBackFaceEffect(true))
+                        new ConditionalEffect(Conditions.targetPlayer(Conditions.noCardsInHand()), new TransformToBackFaceEffect(true))
                 ),
                 "{1}{B}, {T}: Target opponent discards a card. Then if that player has no cards in "
                         + "hand, flip this creature.",

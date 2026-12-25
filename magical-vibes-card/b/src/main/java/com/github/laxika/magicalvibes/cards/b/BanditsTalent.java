@@ -13,8 +13,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PlayersWithCardsInHandAtMost;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerHandAtMost;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
@@ -59,7 +59,7 @@ public class BanditsTalent extends Card {
 
         addTrigger(Triggers.upkeep(ActivePlayer.OPPONENT),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(1, CounterType.LEVEL))
-                        .withInterveningIf(new ActivePlayerHandAtMost(1)),
+                        .withInterveningIf(Conditions.activePlayer(Conditions.cardsInHandAtMost(1))),
                 new LoseLifeEffect(2, Subjects.targetPlayer()));
         addTrigger(Triggers.drawStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(2, CounterType.LEVEL)),

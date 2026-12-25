@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
@@ -24,7 +24,7 @@ public class ShieldedAetherThief extends Card {
                 null,
                 List.of(new PayEnergyCost(3), new DrawCardEffect(1)),
                 "{T}, Pay {E}{E}{E}: Draw a card."
-        ).withActivationCondition(new ControllerEnergyAtLeast(3),
+        ).withActivationCondition(Conditions.energyAtLeast(3),
                 "You need at least three energy counters to activate this ability."));
     }
 }

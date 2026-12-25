@@ -4,9 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandGraveyardAndLibraryMatchingAtLeast;
 import com.github.laxika.magicalvibes.model.condition.WasCast;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
@@ -34,7 +34,7 @@ public class InquisitorCaptain extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AllOf(List.of(
                                 new WasCast(true),
-                                new CardsInHandGraveyardAndLibraryMatchingAtLeast(20, eligibleCreature)))),
+                                Conditions.cardsInHandGraveyardAndLibraryAtLeast(20, eligibleCreature)))),
                 SequenceEffect.of(
                         new SeekLibraryEffect(2, eligibleCreature),
                         ChooseCardEffect.oneOf(Subjects.cardsThisWay(StepKind.SEEK),

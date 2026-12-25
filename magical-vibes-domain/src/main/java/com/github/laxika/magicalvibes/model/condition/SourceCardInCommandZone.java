@@ -17,9 +17,4 @@ public record SourceCardInCommandZone() implements Condition {
     public String conditionNotMetReason() {
         return "source is not in the command zone";
     }
-
-    @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
 }

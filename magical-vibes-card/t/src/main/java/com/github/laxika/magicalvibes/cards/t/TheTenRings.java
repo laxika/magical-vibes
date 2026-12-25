@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Max;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.Sum;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SetControllerMaximumHandSizeEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -21,7 +21,7 @@ public class TheTenRings extends Card {
     public TheTenRings() {
         addStaticEffect(new SetControllerMaximumHandSizeEffect(10));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new CardsInHandAtMost(9)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsInHandAtMost(9)),
                 new DrawCardEffect(new Max(
                         new Fixed(0),
                         new Sum(new Fixed(10), new Scaled(new CardsInHand(CountScope.CONTROLLER), -1)))));

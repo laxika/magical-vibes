@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.condition.CardsInLibraryAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryMatchesPredicate;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -30,7 +30,7 @@ public class WolfSkullShaman extends Card {
         // If it shares a creature type with this creature, you may reveal it. If you do, create a
         // 2/2 green Wolf creature token.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                new ConditionalEffect(new CardsInLibraryAtLeast(1), new MayEffect(SequenceEffect.of(
+                new ConditionalEffect(Conditions.cardsInLibraryAtLeast(1), new MayEffect(SequenceEffect.of(
                         LookAtTopCardsOfTargetLibraryEffect.lookingAt(1, Subjects.you()),
                         new ConditionalEffect(
                                 new TopCardOfLibraryMatchesPredicate(new CardSharesCreatureTypeWithSourcePredicate()),

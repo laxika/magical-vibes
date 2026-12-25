@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControllerIsStartingPlayer;
-import com.github.laxika.magicalvibes.model.condition.ControllerOwnTurnCountAtMost;
 import com.github.laxika.magicalvibes.model.effect.AwardChosenColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -20,7 +20,7 @@ public class CaptivatingCrossroads extends Card {
         addStaticEffect(new ConditionalReplacementEffect(
                 new AllConditions(List.of(
                         new ControllerIsStartingPlayer(),
-                        new ControllerOwnTurnCountAtMost(3))),
+                        Conditions.yourTurnNumberAtMost(3))),
                 new EntersTappedEffect()));
 
         addStaticEffect(new ChooseColorOnEnterEffect());

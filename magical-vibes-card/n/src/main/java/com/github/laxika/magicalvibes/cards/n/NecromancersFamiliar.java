@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -18,7 +18,7 @@ public class NecromancersFamiliar extends Card {
 
     public NecromancersFamiliar() {
         addStaticEffect(new ConditionalEffect(
-                new ControllerHandEmpty(),
+                Conditions.noCardsInHand(),
                 new GrantKeywordEffect(Keyword.LIFELINK, Subjects.source())));
 
         addActivatedAbility(new ActivatedAbility(

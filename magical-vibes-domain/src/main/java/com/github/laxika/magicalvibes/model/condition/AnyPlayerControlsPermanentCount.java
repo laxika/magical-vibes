@@ -19,9 +19,4 @@ public record AnyPlayerControlsPermanentCount(int minCount, PermanentPredicate f
     public String conditionNotMetReason() {
         return "fewer than " + minCount + " matching permanents on the battlefield";
     }
-
-    @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
 }

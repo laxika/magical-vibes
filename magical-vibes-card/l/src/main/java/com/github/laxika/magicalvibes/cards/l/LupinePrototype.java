@@ -2,9 +2,8 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentHandEmpty;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 import java.util.List;
@@ -17,7 +16,7 @@ public class LupinePrototype extends Card {
 
     public LupinePrototype() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                new AnyOf(List.of(new ControllerHandEmpty(), new AnOpponentHandEmpty())),
+                new AnyOf(List.of(Conditions.noCardsInHand(), Conditions.anOpponent(Conditions.noCardsInHand()))),
                 "a player has no cards in hand"
         ));
     }

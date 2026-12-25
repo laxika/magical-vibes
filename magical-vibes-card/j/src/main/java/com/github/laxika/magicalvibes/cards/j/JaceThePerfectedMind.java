@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.AnyGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -37,7 +38,7 @@ public class JaceThePerfectedMind extends Card {
 
         // −2: Target player mills three cards. Then if a graveyard has twenty or more cards in it,
         // you draw three cards. Otherwise, you draw a card.
-        AnyGraveyardAtLeast twentyCards = new AnyGraveyardAtLeast(20);
+        Condition twentyCards = Conditions.anyPlayer(Conditions.cardsInGraveyardAtLeast(20));
         addActivatedAbility(new ActivatedAbility(
                 -2,
                 List.of(

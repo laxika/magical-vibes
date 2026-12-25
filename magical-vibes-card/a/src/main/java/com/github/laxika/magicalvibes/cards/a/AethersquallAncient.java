@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
@@ -37,7 +37,7 @@ public class AethersquallAncient extends Card {
                 ),
                 "Pay eight {E}: Return all other creatures to their owners' hands. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED
-        ).withActivationCondition(new ControllerEnergyAtLeast(8),
+        ).withActivationCondition(Conditions.energyAtLeast(8),
                 "You need at least eight energy counters to activate this ability."));
     }
 }

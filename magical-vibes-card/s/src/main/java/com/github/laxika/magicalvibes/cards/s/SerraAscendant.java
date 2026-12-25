@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 
@@ -19,6 +19,6 @@ public class SerraAscendant extends Card {
 
     public SerraAscendant() {
         // As long as you have 30 or more life, Serra Ascendant gets +5/+5 and has flying.
-        addStaticEffect(new ConditionalEffect(new ControllerLifeAtLeast(30), new StaticBoostEffect(5, 5, Set.of(Keyword.FLYING), Subjects.source())));
+        addStaticEffect(new ConditionalEffect(Conditions.lifeAtLeast(30), new StaticBoostEffect(5, 5, Set.of(Keyword.FLYING), Subjects.source())));
     }
 }

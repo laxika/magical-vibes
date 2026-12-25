@@ -3,10 +3,10 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MadnessCast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipDrawStepEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
@@ -19,7 +19,7 @@ public class GibberingDescent extends Card {
 
     public GibberingDescent() {
         addCastingOption(new MadnessCast("{2}{B}{B}"));
-        addStaticEffect(new ConditionalEffect(new ControllerHandEmpty(),
+        addStaticEffect(new ConditionalEffect(Conditions.noCardsInHand(),
                 new SkipDrawStepEffect(SkipStepOrPhaseKind.UPKEEP_STEP)));
         addTrigger(Triggers.upkeep(ActivePlayer.ANY), SequenceEffect.of(
                 new LoseLifeEffect(1, Subjects.activePlayer()),

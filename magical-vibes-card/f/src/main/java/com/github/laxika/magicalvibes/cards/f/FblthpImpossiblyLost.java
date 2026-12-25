@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.CardsInLibraryAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -24,7 +24,7 @@ public class FblthpImpossiblyLost extends Card {
         addTrigger(Triggers.creaturesDealCombatDamageToOpponents(),
                 TriggerOptions.DEFAULT.withEventCondition(new ControllerTurn()),
                 new DrawCardEffect(2),
-                new ConditionalEffect(new NotCondition(new CardsInLibraryAtLeast(1)), new WinGameEffect()),
+                new ConditionalEffect(new NotCondition(Conditions.cardsInLibraryAtLeast(1)), new WinGameEffect()),
                 ShuffleTargetPermanentIntoLibraryEffect.of(Subjects.source()));
     }
 }

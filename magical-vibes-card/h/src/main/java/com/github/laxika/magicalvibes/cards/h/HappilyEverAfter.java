@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.CardTypesAmongControlledPermanentsAndGraveyardAtLeast;
 import com.github.laxika.magicalvibes.model.condition.ColorsAmongControlledPermanentsAtLeast;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -32,7 +32,7 @@ public class HappilyEverAfter extends Card {
                         new AllOf(List.of(
                                 new ColorsAmongControlledPermanentsAtLeast(5),
                                 new CardTypesAmongControlledPermanentsAndGraveyardAtLeast(6),
-                                new ControllerLifeAtLeast(0, true)))),
+                                Conditions.lifeAboveStartingLifeAtLeast(0)))),
                 new WinGameEffect());
     }
 }

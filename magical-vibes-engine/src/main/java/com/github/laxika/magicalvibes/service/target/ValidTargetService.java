@@ -226,7 +226,7 @@ public class ValidTargetService {
         boolean isMultiTarget = card.getMaxTargets() > 1 || modalTargetFilters.size() > 1;
 
         List<CardEffect> spellEffects = card.getCastingCostsAndSpellEffects();
-        List<CardEffect> etbEffects = card.getOwnEntryEffects();
+        List<CardEffect> etbEffects = card.getOwnEntryEffectsSureToTrigger();
         if (spellEffects.stream()
                 .filter(com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect.class::isInstance)
                 .map(com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect.class::cast)
@@ -1649,7 +1649,7 @@ public class ValidTargetService {
                     gameData, card, controllerId, xValue, Boolean.TRUE.equals(kicked)).isEmpty();
         }
         Set<TargetType> allowedTargets = EffectResolution.computeAllowedTargets(
-                spellEffects, card.getOwnEntryEffects(),
+                spellEffects, card.getOwnEntryEffectsSureToTrigger(),
                 card.isAuraThatRequiresAttachment(), card.isEnchantPlayer());
         boolean isMultiTarget = card.getMaxTargets() > 1;
         TargetSource source = targetabilityService.spell(gameData, card, controllerId);

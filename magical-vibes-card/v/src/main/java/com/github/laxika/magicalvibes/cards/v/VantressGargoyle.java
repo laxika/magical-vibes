@@ -3,8 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtLeast;
-import com.github.laxika.magicalvibes.model.condition.OpponentGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 
@@ -17,10 +16,10 @@ public class VantressGargoyle extends Card {
 
     public VantressGargoyle() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                new OpponentGraveyardAtLeast(7),
+                Conditions.anOpponent(Conditions.cardsInGraveyardAtLeast(7)),
                 "defending player has seven or more cards in their graveyard"));
         addStaticEffect(CantAttackOrBlockUnlessEffect.block(
-                new CardsInHandAtLeast(4),
+                Conditions.cardsInHandAtLeast(4),
                 "you have four or more cards in hand"));
         addActivatedAbility(new ActivatedAbility(
                 true,

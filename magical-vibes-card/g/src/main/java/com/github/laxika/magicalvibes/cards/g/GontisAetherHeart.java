@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ControllerExtraTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
@@ -33,7 +33,7 @@ public class GontisAetherHeart extends Card {
                 null,
                 List.of(new PayEnergyCost(8), new ExileSelfCost(), new ControllerExtraTurnEffect(1)),
                 "Pay eight {E}, Exile Gonti's Aether Heart: Take an extra turn after this one."
-        ).withActivationCondition(new ControllerEnergyAtLeast(8),
+        ).withActivationCondition(Conditions.energyAtLeast(8),
                 "You need at least eight energy counters to activate this ability."));
     }
 }

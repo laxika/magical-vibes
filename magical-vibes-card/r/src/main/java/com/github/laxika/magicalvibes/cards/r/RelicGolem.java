@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.OpponentGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 
@@ -15,7 +15,7 @@ public class RelicGolem extends Card {
 
     public RelicGolem() {
         addStaticEffect(CantAttackOrBlockUnlessEffect.attackOrBlock(
-                new OpponentGraveyardAtLeast(8),
+                Conditions.anOpponent(Conditions.cardsInGraveyardAtLeast(8)),
                 "an opponent has eight or more cards in their graveyard"
         ));
         addActivatedAbility(new ActivatedAbility(

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.n;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.OpponentGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 
@@ -14,7 +14,7 @@ import java.util.Set;
 public class NimanaSkitterSneak extends Card {
 
     public NimanaSkitterSneak() {
-        addStaticEffect(new ConditionalEffect(new OpponentGraveyardAtLeast(8),
+        addStaticEffect(new ConditionalEffect(Conditions.anOpponent(Conditions.cardsInGraveyardAtLeast(8)),
                 new StaticBoostEffect(1, 0, Set.of(Keyword.MENACE), Subjects.source())));
     }
 }

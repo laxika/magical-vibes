@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
 
@@ -12,6 +12,6 @@ public class AvatarOfWill extends Card {
 
     public AvatarOfWill() {
         addStaticEffect(new ConditionalEffect(
-                new AnOpponentHandEmpty(), new ReduceOwnCastCostEffect(new Fixed(6))));
+                Conditions.anOpponent(Conditions.noCardsInHand()), new ReduceOwnCastCostEffect(new Fixed(6))));
     }
 }

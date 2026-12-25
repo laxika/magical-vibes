@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.condition.OpponentGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
@@ -43,6 +43,6 @@ public class SeeDouble extends Card {
                         "Create a token that's a copy of target creature",
                         new CreateTokenCopyOfTargetPermanentEffect(),
                         creature)
-        ), new OpponentGraveyardAtLeast(8)));
+        ), Conditions.anOpponent(Conditions.cardsInGraveyardAtLeast(8))));
     }
 }

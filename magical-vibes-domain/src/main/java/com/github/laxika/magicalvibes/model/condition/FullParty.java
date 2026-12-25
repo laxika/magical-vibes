@@ -12,9 +12,4 @@ public record FullParty() implements Condition {
     public String conditionNotMetReason() {
         return "fewer than four creatures filling distinct party roles";
     }
-
-    @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
 }

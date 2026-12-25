@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.AnyLibraryAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.ImprintFromTopCardsEffect;
@@ -30,7 +30,7 @@ public class ShelldockIsle extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{U}",
-                List.of(new ConditionalEffect(new AnyLibraryAtMost(20),
+                List.of(new ConditionalEffect(Conditions.anyPlayer(Conditions.cardsInLibraryAtMost(20)),
                         new PlayImprintedCardWithoutPayingManaCostEffect())),
                 "{U}, {T}: You may play the exiled card without paying its mana cost if a library has twenty or fewer cards in it."
         ));

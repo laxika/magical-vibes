@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceActivationCostEffect;
@@ -29,6 +29,6 @@ public class ArmMountedAnchor extends Card {
                 UnlessPaysEffect.unlessYouPay(new DiscardCardTypeCost(new CardSubtypePredicate(CardSubtype.PIRATE), "Pirate"),
                 new DiscardEffect(2, Subjects.you())));
         addActivatedAbility(new EquipActivatedAbility("{2}", new ReduceActivationCostEffect(
-                new FixedIfCondition(new CardsInHandAtMost(1), 2, 0))));
+                new FixedIfCondition(Conditions.cardsInHandAtMost(1), 2, 0))));
     }
 }

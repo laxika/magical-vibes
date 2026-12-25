@@ -28,8 +28,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentPowerGreaterThanSourcePower;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -149,24 +148,24 @@ class TriggerPipelineTest extends BaseCardTest {
     @Test
     void aFalseInterveningIfKeepsItFromTriggeringAndATrueOneIsCheckedAgainOnResolution() {
         Permanent unmet = battlefieldCreatureWith(new TriggerCondition(Triggers.dies(ObjectRelation.THIS)),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerLifeAtLeast(40, false)), DRAW);
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.lifeAtLeast(40)), DRAW);
         Permanent met = battlefieldCreatureWith(new TriggerCondition(Triggers.dies(ObjectRelation.THIS)),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerLifeAtLeast(1, false)), DRAW);
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.lifeAtLeast(1)), DRAW);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, unmet));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, met));
 
         assertThat(triggersOf(unmet.getCard())).isEmpty();
         assertThat(onlyTriggerOf(met.getCard()).getEffectsToResolve())
-                .containsExactly(new ConditionalEffect(new ControllerLifeAtLeast(1, false), DRAW));
+                .containsExactly(new ConditionalEffect(Conditions.lifeAtLeast(1), DRAW));
     }
 
     @Test
     void aFalseEventConditionKeepsItFromTriggeringAndATrueOneIsNotCheckedAgainOnResolution() {
         Permanent unmet = battlefieldCreatureWith(new TriggerCondition(Triggers.dies(ObjectRelation.THIS)),
-                TriggerOptions.DEFAULT.withEventCondition(new ControllerLifeAtLeast(40, false)), DRAW);
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.lifeAtLeast(40)), DRAW);
         Permanent met = battlefieldCreatureWith(new TriggerCondition(Triggers.dies(ObjectRelation.THIS)),
-                TriggerOptions.DEFAULT.withEventCondition(new ControllerLifeAtLeast(1, false)), DRAW);
+                TriggerOptions.DEFAULT.withEventCondition(Conditions.lifeAtLeast(1)), DRAW);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, unmet));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, met));
@@ -665,10 +664,10 @@ class TriggerPipelineTest extends BaseCardTest {
     void aWhenThisEntersInterveningIfIsCheckedAsItTriggersAndAgainAsItResolves() {
         Card first = new GrizzlyBears();
         first.addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerLifeAtMost(10)), DRAW);
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.lifeAtMost(10)), DRAW);
         Card second = new GrizzlyBears();
         second.addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerLifeAtMost(10)), DRAW);
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.lifeAtMost(10)), DRAW);
         harness.setHand(player1, List.of(first, second));
         harness.addMana(player1, ManaColor.GREEN, 4);
 

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -24,7 +24,7 @@ public class NehebTheWorthy extends Card {
 
         // As long as you have one or fewer cards in hand, Minotaurs you control get +2/+0.
         // ALL_OWN_CREATURES because this creature is itself a Minotaur and qualifies.
-        addStaticEffect(new ConditionalEffect(new CardsInHandAtMost(1),
+        addStaticEffect(new ConditionalEffect(Conditions.cardsInHandAtMost(1),
                 new StaticBoostEffect(2, 0, Subjects.creaturesYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.MINOTAUR))));
 

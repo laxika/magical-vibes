@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -23,10 +23,10 @@ public class ClingingMists extends Card {
 
         // Fateful hour — If you have 5 or less life, tap all attacking creatures.
         // Those creatures don't untap during their controller's next untap step.
-        addSpellEffect(new ConditionalEffect(new ControllerLifeAtMost(5), new TapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),
+        addSpellEffect(new ConditionalEffect(Conditions.lifeAtMost(5), new TapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),
                 new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
                         new PermanentIsAttackingPredicate()))))));
-        addSpellEffect(new ConditionalEffect(new ControllerLifeAtMost(5), new SkipNextUntapEffect(
+        addSpellEffect(new ConditionalEffect(Conditions.lifeAtMost(5), new SkipNextUntapEffect(
                 Subjects.controlledBy(Subjects.eachPlayer(), new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(), new PermanentIsAttackingPredicate()))))));
     }

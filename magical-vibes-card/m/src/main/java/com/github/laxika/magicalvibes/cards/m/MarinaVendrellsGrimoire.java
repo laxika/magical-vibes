@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.WasCast;
 import com.github.laxika.magicalvibes.model.effect.CantLoseGameFromLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -31,6 +31,6 @@ public class MarinaVendrellsGrimoire extends Card {
         addTrigger(Triggers.youGainLife(), new DrawCardEffect(new EventValue()));
         addTrigger(Triggers.youLoseLife(), SequenceEffect.of(
                 new DiscardEffect(new EventValue(), Subjects.you()),
-                new ConditionalEffect(new ControllerHandEmpty(), new ControllerLosesGameEffect())));
+                new ConditionalEffect(Conditions.noCardsInHand(), new ControllerLosesGameEffect())));
     }
 }

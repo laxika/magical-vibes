@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -19,6 +19,6 @@ public class AnthemOfRakdos extends Card {
                 BoostEffect.target(2, 0),
                 DealDamageEffect.to(Subjects.you(), 1)));
         addStaticEffect(new ConditionalEffect(
-                new ControllerHandEmpty(), new DoubleControllerDamageEffect(null, true)));
+                Conditions.noCardsInHand(), new DoubleControllerDamageEffect(null, true)));
     }
 }

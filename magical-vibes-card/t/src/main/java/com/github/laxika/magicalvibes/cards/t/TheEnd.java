@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsWithSameNameEffect;
@@ -30,7 +30,7 @@ public class TheEnd extends Card {
         ));
 
         addStaticEffect(new ConditionalEffect(
-                new ControllerLifeAtMost(5), new ReduceOwnCastCostEffect(new Fixed(2))));
+                Conditions.lifeAtMost(5), new ReduceOwnCastCostEffect(new Fixed(2))));
         target(new PermanentPredicateTargetFilter(
                 creatureOrPlaneswalker,
                 "Target must be a creature or planeswalker"

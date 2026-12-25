@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtMost;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
+import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
@@ -82,7 +84,7 @@ class CardAbilitiesTest {
     void aStaticEffectFunctionsFromTheZonesItsRuleNames() {
         KickerEffect kicker = new KickerEffect("{1}");
         SpliceEffect splice = SpliceEffect.ontoInstantOrSorcery("{1}");
-        CardEffect conditionalReduction = new ConditionalEffect(new ControllerLifeAtMost(10),
+        CardEffect conditionalReduction = new ConditionalEffect(Conditions.lifeAtMost(10),
                 new ReduceOwnCastCostEffect(new Fixed(1)));
         card.addStaticEffect(kicker);
         card.addStaticEffect(splice);
@@ -536,7 +538,7 @@ class CardAbilitiesTest {
 
     @Test
     void theOwnEntryEffectsWrapEachEffectInItsAbilitysInterveningIfOnce() {
-        ControllerLifeAtMost lowLife = new ControllerLifeAtMost(10);
+        Condition lowLife = Conditions.lifeAtMost(10);
         card.addTrigger(Triggers.enters(ObjectRelation.THIS), DRAW_ONE);
         card.addTrigger(Triggers.enters(ObjectRelation.THIS), TriggerOptions.DEFAULT.withInterveningIf(lowLife),
                 GAIN_ONE);
@@ -550,6 +552,20 @@ class CardAbilitiesTest {
         assertThat(card.getOwnEntryEffectRegistrations(card.getOwnEntryAbilities().get(1)).getFirst().effect())
                 .isSameAs(ownEntry.get(1));
         assertThat(card.getTriggerEffects(Triggers.enters(ObjectRelation.THIS))).containsExactly(DRAW_ONE, GAIN_ONE);
+    }
+
+    @Test
+    @DisplayName("Only an enters ability whose intervening \"if\" depends on the game may not trigger")
+    void theOwnEntryEffectsSureToTriggerLeaveOutAnInterveningIfTheGameDecides() {
+        CardEffect ordinaryIf = new ConditionalEffect(Conditions.lifeAtMost(10), DRAW_ONE);
+        card.addTrigger(Triggers.enters(ObjectRelation.THIS), ordinaryIf);
+        card.addTrigger(Triggers.enters(ObjectRelation.THIS),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.lifeAtMost(10)), GAIN_ONE);
+        card.addTrigger(Triggers.enters(ObjectRelation.THIS), TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
+                GAIN_ONE);
+
+        assertThat(card.getOwnEntryEffectsSureToTrigger())
+                .containsExactly(ordinaryIf, new ConditionalEffect(new Kicked(), GAIN_ONE));
     }
 
     @Test

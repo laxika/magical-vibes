@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 
 import java.util.List;
@@ -22,7 +22,7 @@ public class GatherTheTownsfolk extends Card {
         // five of those tokens instead. Both counts come from one creation event so that the tokens
         // enter together.
         addSpellEffect(new CreateTokenEffect(
-                new FixedIfCondition(new ControllerLifeAtMost(5), 5, 2), "Human", 1, 1,
+                new FixedIfCondition(Conditions.lifeAtMost(5), 5, 2), "Human", 1, 1,
                 CardColor.WHITE, List.of(CardSubtype.HUMAN), Set.of(), Set.of()));
     }
 }

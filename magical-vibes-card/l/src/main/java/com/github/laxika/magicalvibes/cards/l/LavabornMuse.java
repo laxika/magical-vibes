@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerHandAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -16,7 +16,7 @@ public class LavabornMuse extends Card {
 
     public LavabornMuse() {
         addTrigger(Triggers.upkeep(ActivePlayer.OPPONENT),
-                TriggerOptions.DEFAULT.withInterveningIf(new ActivePlayerHandAtMost(2)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.activePlayer(Conditions.cardsInHandAtMost(2))),
                 DealDamageEffect.to(Subjects.triggeringPlayer(), 3));
     }
 }

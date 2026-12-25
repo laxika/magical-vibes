@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
@@ -33,7 +33,7 @@ public class StoneIdolGenerator extends Card {
                 ),
                 "Pay six {E}: Create a 6/12 colorless Construct artifact creature token with trample.",
                 ActivationTimingRestriction.SORCERY_SPEED
-        ).withActivationCondition(new ControllerEnergyAtLeast(6),
+        ).withActivationCondition(Conditions.energyAtLeast(6),
                 "You need at least six energy counters to activate this ability."));
     }
 }

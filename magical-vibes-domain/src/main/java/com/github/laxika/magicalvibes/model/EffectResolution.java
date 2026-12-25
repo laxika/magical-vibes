@@ -297,13 +297,6 @@ public final class EffectResolution {
             // after the permanent enters (CR 603.3d), never at cast time. Cast-time targeting
             // would miss the entering permanent itself as a legal target.
             if (e instanceof UnlessPaysEffect) continue;
-            // A gate-conditional ETB ("Metalcraft — When ~ enters, ... target player loses
-            // 4 life") is an intervening-if trigger (CR 603.4): whether it triggers at all
-            // depends on game state as the permanent enters, so the target can't be a
-            // cast-time requirement. The target is chosen as the trigger goes on the stack
-            // (CR 603.3d) by the stack door — and never chosen at all when
-            // the gate isn't met.
-            if (e instanceof ConditionalEffect ce && ce.condition().isEtbTriggerGate()) continue;
             TargetSpec spec = e.targetSpec();
             if (spec.admits(TargetPredicate.Kind.PLAYER)) result.add(TargetType.PLAYER);
             if (spec.admits(TargetPredicate.Kind.PERMANENT)) result.add(TargetType.PERMANENT);
@@ -542,7 +535,7 @@ public final class EffectResolution {
         }
         List<CardEffect> etbEffects = card.getOwnEntryEffects();
         return !card.getTargetGroups().isEmpty()
-                || !computeAllowedTargets(List.of(), etbEffects, false, false).isEmpty()
+                || !computeAllowedTargets(List.of(), card.getOwnEntryEffectsSureToTrigger(), false, false).isEmpty()
                 || etbEffects.stream().anyMatch(EffectResolution::targetsSpellOnStack)
                 || etbEffects.stream().anyMatch(EffectResolution::hasTargetedModalOption);
     }

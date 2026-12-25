@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -35,7 +35,7 @@ public class BespokeBattlewagon extends Card {
                         Subjects.target(), new PermanentIsCreaturePredicate())),
                 "{T}, Pay {E}{E}: Tap target creature.",
                 TargetFilters.creature()
-        ).withActivationCondition(new ControllerEnergyAtLeast(2),
+        ).withActivationCondition(Conditions.energyAtLeast(2),
                 "You need at least two energy counters to activate this ability."));
 
         addActivatedAbility(new ActivatedAbility(
@@ -43,7 +43,7 @@ public class BespokeBattlewagon extends Card {
                 null,
                 List.of(new PayEnergyCost(3), new DrawCardEffect(1)),
                 "{T}, Pay {E}{E}{E}: Draw a card."
-        ).withActivationCondition(new ControllerEnergyAtLeast(3),
+        ).withActivationCondition(Conditions.energyAtLeast(3),
                 "You need at least three energy counters to activate this ability."));
 
         addActivatedAbility(new ActivatedAbility(
@@ -55,7 +55,7 @@ public class BespokeBattlewagon extends Card {
                                 Subjects.source(), Duration.UNTIL_END_OF_TURN, null).asArtifactCreature()
                 ),
                 "Pay {E}{E}{E}{E}: This Vehicle becomes an artifact creature until end of turn."
-        ).withActivationCondition(new ControllerEnergyAtLeast(4),
+        ).withActivationCondition(Conditions.energyAtLeast(4),
                 "You need at least four energy counters to activate this ability."));
     }
 }

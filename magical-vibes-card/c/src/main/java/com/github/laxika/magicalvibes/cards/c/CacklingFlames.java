@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 
@@ -12,7 +12,7 @@ public class CacklingFlames extends Card {
 
     public CacklingFlames() {
         addSpellEffect(new ConditionalReplacementEffect(
-                new ControllerHandEmpty(),
+                Conditions.noCardsInHand(),
                 DealDamageEffect.toAnyTarget(3),
                 DealDamageEffect.toAnyTarget(5)
         ));

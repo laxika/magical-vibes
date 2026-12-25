@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.LastDiscardedCardManaValue;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandMatchingAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -23,6 +23,6 @@ public class KindleTheCarnage extends Card {
                         new ConditionalEffect(new HappenedThisWay(StepKind.DISCARD),
                                 DealDamageEffect.toEachCreature(new LastDiscardedCardManaValue()))),
                 "Repeat the discard and damage process?",
-                new CardsInHandMatchingAtLeast(1, null)));
+                Conditions.cardsInHandAtLeast(1, null)));
     }
 }

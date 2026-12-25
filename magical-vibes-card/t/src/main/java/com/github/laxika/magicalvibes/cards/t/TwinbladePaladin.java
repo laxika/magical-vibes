@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -19,7 +19,7 @@ public class TwinbladePaladin extends Card {
         addTrigger(Triggers.youGainLife(),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
         addStaticEffect(new ConditionalEffect(
-                new ControllerLifeAtLeast(25),
+                Conditions.lifeAtLeast(25),
                 new GrantKeywordEffect(Keyword.DOUBLE_STRIKE, Subjects.source())));
     }
 }

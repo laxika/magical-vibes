@@ -1480,7 +1480,7 @@ public class TargetLegalityService {
                 return Optional.of(GameText.plain(handFilter.errorMessage()));
             }
             Set<TargetType> allowedTargets = EffectResolution.computeAllowedTargets(
-                    spellEffects, card.getOwnEntryEffects(),
+                    spellEffects, card.getOwnEntryEffectsSureToTrigger(),
                     card.isAuraThatRequiresAttachment(), card.isEnchantPlayer());
             if (needsTarget && !allowedTargets.contains(TargetType.HAND)) {
                 return Optional.of(GameText.plain("This spell cannot target cards in hand"));
@@ -1517,7 +1517,7 @@ public class TargetLegalityService {
                     .anyMatch(ChooseOneEffect::isCastersModal);
             if (!isModal) {
                 Set<TargetType> allowedTargets = EffectResolution.computeAllowedTargets(
-                        spellEffects, card.getOwnEntryEffects(),
+                        spellEffects, card.getOwnEntryEffectsSureToTrigger(),
                         card.isAuraThatRequiresAttachment(), card.isEnchantPlayer());
 
                 if (target != null && !allowedTargets.contains(TargetType.PERMANENT)
@@ -1680,7 +1680,7 @@ public class TargetLegalityService {
         List<CardEffect> spellEffects = source.effects();
         UUID controllerId = source.controllerId();
         if (!EffectResolution.computeAllowedTargets(
-                spellEffects, card.getOwnEntryEffects(),
+                spellEffects, card.getOwnEntryEffectsSureToTrigger(),
                 card.isAuraThatRequiresAttachment(), card.isEnchantPlayer()).contains(TargetType.PLAYER)) {
             return false;
         }
@@ -1709,7 +1709,7 @@ public class TargetLegalityService {
         List<CardEffect> spellEffects = source.effects();
         UUID controllerId = source.controllerId();
         if (!EffectResolution.computeAllowedTargets(
-                spellEffects, card.getOwnEntryEffects(),
+                spellEffects, card.getOwnEntryEffectsSureToTrigger(),
                 card.isAuraThatRequiresAttachment(), card.isEnchantPlayer()).contains(TargetType.PERMANENT)) {
             return false;
         }

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -22,7 +22,7 @@ public class InfernalTutor extends Card {
     public InfernalTutor() {
         // Reveal a card from your hand. Search your library for a card with the same name as that card, reveal it,
         // put it into your hand, then shuffle.
-        addSpellEffect(new ConditionalEffect(new NotCondition(new ControllerHandEmpty()), SequenceEffect.of(
+        addSpellEffect(new ConditionalEffect(new NotCondition(Conditions.noCardsInHand()), SequenceEffect.of(
                 ChooseCardEffect.oneOf(Subjects.cardsInYourHand(new CardTruePredicate()),
                         "a card in your hand to reveal"),
                 RevealCardsFromHandEffect.cards(Subjects.you(), Subjects.cardsThisWay(StepKind.CHOOSE)),
@@ -30,6 +30,6 @@ public class InfernalTutor extends Card {
                         LibrarySearchDestination.HAND))));
         // Hellbent — If you have no cards in hand, instead search your library for a card, put it into your hand,
         // then shuffle. The hand is checked as the spell resolves; the search above puts a card into it.
-        addSpellEffect(new ConditionalEffect(new ControllerHandEmpty(), new SearchLibraryEffect()));
+        addSpellEffect(new ConditionalEffect(Conditions.noCardsInHand(), new SearchLibraryEffect()));
     }
 }

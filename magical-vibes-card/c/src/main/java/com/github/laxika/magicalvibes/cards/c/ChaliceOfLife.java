@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
@@ -25,7 +25,7 @@ public class ChaliceOfLife extends Card {
                 List.of(
                         new GainLifeEffect(1),
                         new ConditionalEffect(
-                                new ControllerLifeAtLeast(10, true),
+                                Conditions.lifeAboveStartingLifeAtLeast(10),
                                 new TransformSelfEffect()
                         )
                 ),

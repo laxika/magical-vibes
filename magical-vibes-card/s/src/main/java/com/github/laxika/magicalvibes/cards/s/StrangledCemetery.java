@@ -4,9 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentLifeAtMost;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
@@ -19,8 +18,8 @@ public class StrangledCemetery extends Card {
     public StrangledCemetery() {
         addStaticEffect(new ConditionalReplacementEffect(
                 new NotCondition(new AnyOf(List.of(
-                        new ControllerLifeAtMost(13),
-                        new AnOpponentLifeAtMost(13)))), new EntersTappedEffect()));
+                        Conditions.lifeAtMost(13),
+                        Conditions.anOpponent(Conditions.lifeAtMost(13))))), new EntersTappedEffect()));
 
         // {T}: Add {B} or {G}.
         addActivatedAbility(ManaAbilities.tapFor(ManaColor.BLACK));

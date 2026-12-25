@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.CardsInLibraryAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -17,7 +17,7 @@ import java.util.Set;
 public class LivingConundrum extends Card {
 
     public LivingConundrum() {
-        NotCondition emptyLibrary = new NotCondition(new CardsInLibraryAtLeast(1));
+        NotCondition emptyLibrary = new NotCondition(Conditions.cardsInLibraryAtLeast(1));
         addStaticEffect(new ConditionalEffect(emptyLibrary, new SkipDrawsEffect(Subjects.you())));
         addStaticEffect(new ConditionalEffect(
                 emptyLibrary,

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.condition.OpponentGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -25,7 +25,7 @@ public class Anticognition extends Card {
                 )),
                 "Target must be a creature or planeswalker spell."
         )).addSpellEffect(new ConditionalReplacementEffect(
-                new OpponentGraveyardAtLeast(8),
+                Conditions.anOpponent(Conditions.cardsInGraveyardAtLeast(8)),
                 UnlessPaysEffect.counterUnlessPays(2),
                 SequenceEffect.of(new CounterSpellEffect(), new ScryEffect(2))
         ));

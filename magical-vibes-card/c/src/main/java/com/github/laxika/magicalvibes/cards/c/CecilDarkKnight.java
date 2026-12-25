@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtMost;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -10,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformToBackFaceEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "FIN", collectorNumber = "91")
@@ -24,7 +24,7 @@ public class CecilDarkKnight extends Card {
         addTrigger(Triggers.dealsDamage(), SequenceEffect.of(
                 new LoseLifeEffect(new EventValue(), Subjects.you()),
                 new ConditionalEffect(
-                        ControllerLifeAtMost.atHalfStartingLife(),
+                        Conditions.lifeAtMostHalfStartingLife(),
                         SequenceEffect.of(
                                 new UntapPermanentsEffect(Subjects.source()),
                                 new TransformToBackFaceEffect()))));

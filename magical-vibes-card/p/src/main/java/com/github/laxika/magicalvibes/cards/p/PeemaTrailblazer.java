@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.GreatestPowerAmongControlled;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
@@ -33,7 +33,7 @@ public class PeemaTrailblazer extends Card {
                 ),
                 "Exhaust — Pay six {E}: Put two +1/+1 counters on this creature. Then draw cards "
                         + "equal to the greatest power among creatures you control."
-        ).withActivationCondition(new ControllerEnergyAtLeast(6),
+        ).withActivationCondition(Conditions.energyAtLeast(6),
                 "You need at least six energy counters to activate this ability.")
                 .withMaxActivationsPerGame(1)
                 .withExhaust());

@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Max;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.Sum;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.SourceUntapped;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -36,6 +36,6 @@ public class IymrithDesertDoom extends Card {
                 new Sum(new Fixed(3), new Scaled(controllerHand, -1)));
         addTrigger(Triggers.dealsCombatDamageToPlayer(), SequenceEffect.of(
                 new DrawCardEffect(1),
-                new ConditionalEffect(new CardsInHandAtMost(2), new DrawCardEffect(additionalDraws))));
+                new ConditionalEffect(Conditions.cardsInHandAtMost(2), new DrawCardEffect(additionalDraws))));
     }
 }

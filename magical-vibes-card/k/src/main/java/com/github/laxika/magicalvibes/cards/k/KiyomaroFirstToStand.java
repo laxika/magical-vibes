@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -21,10 +21,10 @@ public class KiyomaroFirstToStand extends Card {
         CardsInHand cardsInHand = new CardsInHand(CountScope.CONTROLLER);
         addStaticEffect(new SetPowerToughnessToAmountEffect(cardsInHand, cardsInHand));
         addStaticEffect(new ConditionalEffect(
-                new CardsInHandAtLeast(4),
+                Conditions.cardsInHandAtLeast(4),
                 new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.source())));
         addTrigger(Triggers.dealsDamage(),
-                TriggerOptions.DEFAULT.withInterveningIf(new CardsInHandAtLeast(7)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsInHandAtLeast(7)),
                 new GainLifeEffect(7));
     }
 }

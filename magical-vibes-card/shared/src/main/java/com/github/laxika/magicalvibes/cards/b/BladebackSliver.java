@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
@@ -18,7 +18,7 @@ public class BladebackSliver extends Card {
 
     public BladebackSliver() {
         addStaticEffect(new ConditionalEffect(
-                new ControllerHandEmpty(),
+                Conditions.noCardsInHand(),
                 new GrantActivatedAbilityEffect(
                         new ActivatedAbility(
                                 true,

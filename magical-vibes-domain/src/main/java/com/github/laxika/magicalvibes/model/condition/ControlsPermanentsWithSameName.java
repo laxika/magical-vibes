@@ -14,9 +14,4 @@ public record ControlsPermanentsWithSameName(int minCount, PermanentPredicate fi
     public String conditionNotMetReason() {
         return "controller controls fewer than " + minCount + " matching permanents with the same name";
     }
-
-    @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
 }

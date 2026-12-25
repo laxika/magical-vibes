@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
-import com.github.laxika.magicalvibes.model.condition.OpponentPoisoned;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ToxicEffect;
 
@@ -40,6 +40,6 @@ public class ViralSpawning extends Card {
                 0,
                 Set.of()
         ));
-        addCastingOption(new FlashbackCast("{2}{G}", new OpponentPoisoned(3)));
+        addCastingOption(new FlashbackCast("{2}{G}", Conditions.anOpponent(Conditions.poisonCountersAtLeast(3))));
     }
 }

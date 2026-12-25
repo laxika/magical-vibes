@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MadnessCast;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -24,10 +24,10 @@ public class AsylumVisitor extends Card {
         // At the beginning of each player's upkeep, if that player has no cards in hand,
         // you draw a card and you lose 1 life.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new ActivePlayerHandEmpty()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.activePlayer(Conditions.noCardsInHand())),
                 SequenceEffect.of(new DrawCardEffect(1), new LoseLifeEffect(1)));
         addTrigger(Triggers.upkeep(ActivePlayer.OPPONENT),
-                TriggerOptions.DEFAULT.withInterveningIf(new ActivePlayerHandEmpty()),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.activePlayer(Conditions.noCardsInHand())),
                 SequenceEffect.of(new DrawCardEffect(1), new LoseLifeEffect(1)));
     }
 }

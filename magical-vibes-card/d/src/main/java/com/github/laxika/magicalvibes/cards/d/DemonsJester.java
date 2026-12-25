@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -15,7 +15,7 @@ public class DemonsJester extends Card {
     public DemonsJester() {
         // This creature gets +2/+1 as long as you have no cards in hand.
         addStaticEffect(new ConditionalEffect(
-                new ControllerHandEmpty(),
+                Conditions.noCardsInHand(),
                 new StaticBoostEffect(2, 1, Subjects.source())));
     }
 }

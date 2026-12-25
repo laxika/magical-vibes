@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.FlickerEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
@@ -37,7 +37,7 @@ public class AethergeodeMiner extends Card {
                         false
                 )),
                 "Pay {E}{E}: Exile this creature, then return it to the battlefield under its owner's control."
-        ).withActivationCondition(new ControllerEnergyAtLeast(2),
+        ).withActivationCondition(Conditions.energyAtLeast(2),
                 "You need at least two energy counters to activate this ability."));
     }
 }

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
@@ -29,7 +29,7 @@ public class AethersphereHarvester extends Card {
                 null,
                 List.of(new PayEnergyCost(1), new GrantKeywordEffect(Keyword.LIFELINK, Subjects.source())),
                 "Pay {E}: This Vehicle gains lifelink until end of turn."
-        ).withActivationCondition(new ControllerEnergyAtLeast(1),
+        ).withActivationCondition(Conditions.energyAtLeast(1),
                 "You need at least one energy counter to activate this ability."));
 
         addActivatedAbility(new ActivatedAbility(

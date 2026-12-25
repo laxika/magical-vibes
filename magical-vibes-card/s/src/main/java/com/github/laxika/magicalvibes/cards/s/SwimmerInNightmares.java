@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.AnyGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -21,7 +21,7 @@ public class SwimmerInNightmares extends Card {
 
     public SwimmerInNightmares() {
         addStaticEffect(new ConditionalEffect(
-                new AnyGraveyardAtLeast(10),
+                Conditions.anyPlayer(Conditions.cardsInGraveyardAtLeast(10)),
                 new StaticBoostEffect(3, 0, Subjects.source())));
 
         addStaticEffect(new ConditionalEffect(

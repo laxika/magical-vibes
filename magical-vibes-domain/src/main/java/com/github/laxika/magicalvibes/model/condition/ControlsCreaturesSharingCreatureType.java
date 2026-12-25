@@ -12,9 +12,4 @@ public record ControlsCreaturesSharingCreatureType(int minimum) implements Condi
     public String conditionNotMetReason() {
         return "controller controls fewer than " + minimum + " creatures sharing a creature type";
     }
-
-    @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
 }

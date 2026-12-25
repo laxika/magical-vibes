@@ -8,9 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtLeast;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtMost;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayRevealMatchingToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -38,8 +36,8 @@ public class TheBiblioplex extends Card {
                         + "exactly zero or seven cards in hand."
         ).withActivationCondition(
                 new AnyOf(List.of(
-                        new ControllerHandEmpty(),
-                        new AllOf(List.of(new CardsInHandAtLeast(7), new CardsInHandAtMost(7)))
+                        Conditions.noCardsInHand(),
+                        new AllOf(List.of(Conditions.cardsInHandAtLeast(7), Conditions.cardsInHandAtMost(7)))
                 )),
                 "Activate only if you have exactly zero or seven cards in hand"
         ));

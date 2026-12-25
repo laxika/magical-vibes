@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ImprintFromTopCardsEffect;
@@ -19,7 +19,7 @@ public class Wiretapping extends Card {
         addTrigger(Triggers.youDrawFirstCardInDrawStep(),
                 SequenceEffect.of(
                         new DrawCardEffect(1),
-                        new ConditionalEffect(new CardsInHandAtLeast(9),
+                        new ConditionalEffect(Conditions.cardsInHandAtLeast(9),
                                 new PlayImprintedCardWithoutPayingManaCostEffect())
                 ));
     }

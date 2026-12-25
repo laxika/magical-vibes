@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerHandAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -19,7 +19,7 @@ public class DavrielRogueShadowmage extends Card {
 
     public DavrielRogueShadowmage() {
         addTrigger(Triggers.upkeep(ActivePlayer.OPPONENT),
-                TriggerOptions.DEFAULT.withInterveningIf(new ActivePlayerHandAtMost(1)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.activePlayer(Conditions.cardsInHandAtMost(1))),
                 DealDamageEffect.to(Subjects.triggeringPlayer(), 2));
 
         addActivatedAbility(new ActivatedAbility(

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.j;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
@@ -36,7 +36,7 @@ public class JanjeetSentry extends Card {
                         )),
                         "Target must be an artifact or creature"
                 )
-        ).withActivationCondition(new ControllerEnergyAtLeast(2),
+        ).withActivationCondition(Conditions.energyAtLeast(2),
                 "You need at least two energy counters to activate this ability."));
     }
 }

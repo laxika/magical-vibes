@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
@@ -45,7 +45,7 @@ public class DeadlockTrap extends Card {
                         )),
                         "Target must be a creature or planeswalker"
                 )
-        ).withActivationCondition(new ControllerEnergyAtLeast(1),
+        ).withActivationCondition(Conditions.energyAtLeast(1),
                 "You need at least one energy counter to activate this ability."));
     }
 }

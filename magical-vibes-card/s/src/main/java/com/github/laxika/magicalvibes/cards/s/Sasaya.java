@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandMatchingAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealHandCost;
 import com.github.laxika.magicalvibes.model.effect.TransformToBackFaceEffect;
@@ -24,7 +24,7 @@ public class Sasaya extends Card {
                 List.of(
                         new RevealHandCost(),
                         new ConditionalEffect(
-                                new CardsInHandMatchingAtLeast(7, new CardTypePredicate(CardType.LAND)),
+                                Conditions.cardsInHandAtLeast(7, new CardTypePredicate(CardType.LAND)),
                                 new TransformToBackFaceEffect(true))),
                 "Reveal your hand: If you have seven or more land cards in your hand, flip Sasaya."));
     }

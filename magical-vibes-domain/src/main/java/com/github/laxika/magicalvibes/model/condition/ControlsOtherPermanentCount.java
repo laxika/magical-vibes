@@ -18,9 +18,4 @@ public record ControlsOtherPermanentCount(int minCount, PermanentPredicate filte
     public String conditionNotMetReason() {
         return "controller controls fewer than " + minCount + " other matching permanents";
     }
-
-    @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
 }

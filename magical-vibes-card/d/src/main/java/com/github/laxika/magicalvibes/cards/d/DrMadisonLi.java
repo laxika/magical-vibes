@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
@@ -42,7 +42,7 @@ public class DrMadisonLi extends Card {
                 ),
                 "{T}, Pay {E}: Target creature gets +1/+0 and gains trample and haste until end of turn.",
                 TargetFilters.creature()
-        ).withActivationCondition(new ControllerEnergyAtLeast(1),
+        ).withActivationCondition(Conditions.energyAtLeast(1),
                 "You need at least one energy counter to activate this ability."));
 
         addActivatedAbility(new ActivatedAbility(
@@ -50,7 +50,7 @@ public class DrMadisonLi extends Card {
                 null,
                 List.of(new PayEnergyCost(3), new DrawCardEffect()),
                 "{T}, Pay {E}{E}{E}: Draw a card."
-        ).withActivationCondition(new ControllerEnergyAtLeast(3),
+        ).withActivationCondition(Conditions.energyAtLeast(3),
                 "You need at least three energy counters to activate this ability."));
 
         addActivatedAbility(new ActivatedAbility(
@@ -66,7 +66,7 @@ public class DrMadisonLi extends Card {
                                 .build()
                 ),
                 "{T}, Pay {E}{E}{E}{E}{E}: Return target artifact card from your graveyard to the battlefield tapped."
-        ).withActivationCondition(new ControllerEnergyAtLeast(5),
+        ).withActivationCondition(Conditions.energyAtLeast(5),
                 "You need at least five energy counters to activate this ability."));
     }
 }

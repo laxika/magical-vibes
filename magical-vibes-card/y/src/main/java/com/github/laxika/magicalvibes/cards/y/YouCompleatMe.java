@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
@@ -30,7 +30,7 @@ public class YouCompleatMe extends Card {
 
     public YouCompleatMe() {
         addSpellEffect(new ConditionalEffect(
-                new ControllerLifeAtLeast(11), new SetLifeTotalEffect(10)));
+                Conditions.lifeAtLeast(11), new SetLifeTotalEffect(10)));
         addSpellEffect(new SetMaximumLifeTotalEffect(10));
         addSpellEffect(new CreateEmblemEffect(
                 List.of(),

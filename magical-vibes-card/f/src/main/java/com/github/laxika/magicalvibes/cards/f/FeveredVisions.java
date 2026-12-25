@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerHandAtLeast;
 import com.github.laxika.magicalvibes.model.condition.AllConditions;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -25,7 +25,7 @@ public class FeveredVisions extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.ANY), SequenceEffect.of(
                 new DrawCardEffect(1, Subjects.triggeringPlayer()),
                 new ConditionalEffect(
-                        new AllConditions(List.of(new NotControllerTurn(), new ActivePlayerHandAtLeast(4))),
+                        new AllConditions(List.of(new NotControllerTurn(), Conditions.activePlayer(Conditions.cardsInHandAtLeast(4)))),
                         DealDamageEffect.to(Subjects.triggeringPlayer(), new Fixed(2)))));
     }
 }

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceIsSolved;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -31,7 +31,7 @@ public class CaseOfTheCrimsonPulse extends Card {
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new AllOf(List.of(new ControllerHandEmpty(), new NotCondition(new SourceIsSolved())))),
+                        new AllOf(List.of(Conditions.noCardsInHand(), new NotCondition(new SourceIsSolved())))),
                 new SolveSourceEffect());
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),

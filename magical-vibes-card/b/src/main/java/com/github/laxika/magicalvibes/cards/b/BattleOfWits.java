@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.CardsInLibraryAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.WinGameEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -17,7 +17,7 @@ public class BattleOfWits extends Card {
     public BattleOfWits() {
         // At the beginning of your upkeep, if you have 200 or more cards in your library, you win the game.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new CardsInLibraryAtLeast(200)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsInLibraryAtLeast(200)),
                 new WinGameEffect());
     }
 }

@@ -134,7 +134,6 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
 import com.github.laxika.magicalvibes.model.effect.CantBeCounteredEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDoesNotCauseLifeLossEffect;
@@ -176,6 +175,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DamageLifeFloorEffect;
 import com.github.laxika.magicalvibes.model.effect.LifeFloorCondition;
 import com.github.laxika.magicalvibes.model.effect.ReplaceLandManaWithColorEffect;
@@ -3434,8 +3435,8 @@ class GameQueryServiceTest {
         @DisplayName("returns 2 for a conditional controller damage multiplier when its condition is met")
         void returnsTwoForConditionalControllerDamageMultiplier() {
             addPermanent(player1Id, createCreatureWithStaticEffect("Anthem of Rakdos", 0, 0, CardColor.RED,
-                    new ConditionalEffect(new ControllerHandEmpty(), new DoubleControllerDamageEffect(null, true))));
-            when(conditionEvaluationService.isMet(eq(gd), any(ControllerHandEmpty.class), any(ConditionContext.class)))
+                    new ConditionalEffect(Conditions.noCardsInHand(), new DoubleControllerDamageEffect(null, true))));
+            when(conditionEvaluationService.isMet(eq(gd), any(AmountComparison.class), any(ConditionContext.class)))
                     .thenReturn(true);
 
             assertThat(gqs.getControllerDamageMultiplier(gd, player1Id, null, true)).isEqualTo(2);
@@ -3445,8 +3446,8 @@ class GameQueryServiceTest {
         @DisplayName("does not apply a conditional controller damage multiplier when its condition is not met")
         void doesNotApplyConditionalControllerDamageMultiplierWhenConditionIsNotMet() {
             addPermanent(player1Id, createCreatureWithStaticEffect("Anthem of Rakdos", 0, 0, CardColor.RED,
-                    new ConditionalEffect(new ControllerHandEmpty(), new DoubleControllerDamageEffect(null, true))));
-            when(conditionEvaluationService.isMet(eq(gd), any(ControllerHandEmpty.class), any(ConditionContext.class)))
+                    new ConditionalEffect(Conditions.noCardsInHand(), new DoubleControllerDamageEffect(null, true))));
+            when(conditionEvaluationService.isMet(eq(gd), any(AmountComparison.class), any(ConditionContext.class)))
                     .thenReturn(false);
 
             assertThat(gqs.getControllerDamageMultiplier(gd, player1Id, null, true)).isEqualTo(1);

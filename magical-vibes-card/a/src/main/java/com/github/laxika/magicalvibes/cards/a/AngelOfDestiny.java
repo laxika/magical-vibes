@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -22,7 +22,7 @@ public class AngelOfDestiny extends Card {
                 new GainLifeEffect(new EventValue(), Subjects.allOf(Subjects.you(), Subjects.triggeringPlayer())));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerLifeAtLeast(15, true)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.lifeAboveStartingLifeAtLeast(15)),
                 new ControllerLosesGameEffect(Subjects.matching(
                         Subjects.eachPlayer(), new PlayerAttackedBySourceThisTurnPredicate())));
     }

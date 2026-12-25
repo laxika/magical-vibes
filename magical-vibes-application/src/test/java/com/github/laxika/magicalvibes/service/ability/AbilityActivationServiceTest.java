@@ -39,7 +39,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.amount.FixedIfTargetMatches;
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfChosenNameCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
@@ -57,6 +56,8 @@ import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.amount.FixedIfCondition;
+import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveOneOrMoreCountersFromControlledPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.ReduceActivationCostEffect;
@@ -758,8 +759,7 @@ class AbilityActivationServiceTest {
             artifact.addActivatedAbility(new ActivatedAbility(
                     false,
                     "{3}",
-                    List.of(new ReduceActivationCostEffect(new FixedIfTargetMatches(
-                                    new PermanentIsColorlessPredicate(), 2, 0)),
+                    List.of(new ReduceActivationCostEffect(new FixedIfCondition(new TargetPermanentMatches(new PermanentIsColorlessPredicate()), 2, 0)),
                             PutCountersEffect.onSelf(CounterType.CHARGE)),
                     "Pay less mana to add a counter"
             ));

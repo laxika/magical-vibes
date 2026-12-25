@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.ManaSpentToCast;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
@@ -29,7 +29,7 @@ public class AetherfluxConduit extends Card {
                         MayCastAnySpellFromHandWithoutPayingManaCostEffect.anyNumber()
                 ),
                 "{T}, Pay fifty {E}: Draw seven cards. You may cast any number of spells from your hand without paying their mana costs."
-        ).withActivationCondition(new ControllerEnergyAtLeast(50),
+        ).withActivationCondition(Conditions.energyAtLeast(50),
                 "You need at least fifty energy counters to activate this ability."));
     }
 }

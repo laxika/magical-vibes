@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
  * <ul>
  *   <li>{@link #attack} — "can't attack unless": Desperate Castaways ({@code ControlsPermanentCount(1, artifact)}),
  *       Sea Monster ({@code DefendingPlayerControlsPermanent(Island)}), Chained Throatseeker
- *       ({@code DefendingPlayerPoisoned()});</li>
+ *       ({@code Conditions.defendingPlayer(Conditions.poisonCountersAtLeast(1))});</li>
  *   <li>{@link #block} — "can't block unless": Marauding Boneslasher ({@code ControlsOtherPermanentCount(1, Zombie)});</li>
  *   <li>{@link #attackOrBlock} — "can't attack or block unless": Blind-Spot Giant
  *       ({@code ControlsAnotherPermanent(Giant)}).</li>

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.condition.CardsInLibraryAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -24,7 +24,7 @@ public class TheMaelstrom extends Card {
 
     public TheMaelstrom() {
         var permanentCard = new CardIsPermanentPredicate();
-        var revealPermanent = new ConditionalEffect(new CardsInLibraryAtLeast(1), new MayEffect(SequenceEffect.of(
+        var revealPermanent = new ConditionalEffect(Conditions.cardsInLibraryAtLeast(1), new MayEffect(SequenceEffect.of(
                                 new RevealTopCardOfLibraryEffect(Subjects.you()),
                                 new ConditionalEffect(HappenedThisWay.toACard(StepKind.REVEAL, permanentCard),
                                         new MayEffect(new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(permanentCard)),

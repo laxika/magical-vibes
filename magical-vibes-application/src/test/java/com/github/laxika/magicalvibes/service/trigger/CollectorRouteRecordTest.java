@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
@@ -279,7 +279,7 @@ class CollectorRouteRecordTest extends BaseCardTest {
     void allyCreatureLeavesAbilityKeepsAnEffectWhoseIfIsFalseAsItTriggers() {
         Card card = creature("Patient Watcher");
         card.addTrigger(Triggers.leavesBattlefield(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
-                new ConditionalEffect(new ControllerLifeAtLeast(30, false), new DrawCardEffect(1)));
+                new ConditionalEffect(Conditions.lifeAtLeast(30), new DrawCardEffect(1)));
         addCreatureReady(player1, card);
         Permanent leaving = addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player1, List.of());

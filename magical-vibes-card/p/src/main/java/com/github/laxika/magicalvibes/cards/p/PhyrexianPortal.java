@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardPileDisposition;
-import com.github.laxika.magicalvibes.model.condition.CardsInLibraryAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardsAndSeparateEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -25,7 +25,7 @@ public class PhyrexianPortal extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}",
-                List.of(new ConditionalEffect(new CardsInLibraryAtLeast(10),
+                List.of(new ConditionalEffect(Conditions.cardsInLibraryAtLeast(10),
                         new RevealTopCardsAndSeparateEffect(10, CardPileDisposition.SEARCH_ONE_TO_HAND,
                                 false, true, true))),
                 "{3}: If your library has ten or more cards in it, target opponent looks at the top ten "

@@ -4,11 +4,6 @@ package com.github.laxika.magicalvibes.model.condition;
 public record PermanentLeftBattlefieldUnderYourControlThisTurn() implements Condition {
 
     @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
-
-    @Override
     public String conditionName() {
         return "a permanent left the battlefield under your control this turn";
     }

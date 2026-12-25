@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.t.TheTrueScriptures;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.OpponentGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformedEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -44,7 +44,7 @@ public class Sheoldred extends Card {
                 "{4}{B}: Exile Sheoldred, then return it to the battlefield transformed under its owner's control. Activate only as a sorcery and only if an opponent has eight or more cards in their graveyard.",
                 ActivationTimingRestriction.SORCERY_SPEED
         ).withActivationCondition(
-                new OpponentGraveyardAtLeast(8),
+                Conditions.anOpponent(Conditions.cardsInGraveyardAtLeast(8)),
                 "Activate only if an opponent has eight or more cards in their graveyard."));
     }
 

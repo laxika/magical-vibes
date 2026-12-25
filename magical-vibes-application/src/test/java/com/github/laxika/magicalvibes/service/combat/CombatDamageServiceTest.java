@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -86,6 +85,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PlayerCounterType;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 
 @ExtendWith(MockitoExtension.class)
 // Prevention stubs guard paths the combat damage events now take through the replacement pool.
@@ -1410,7 +1411,7 @@ class CombatDamageServiceTest {
         @Test
         @DisplayName("Conditional combat damage discard effect snapshots the damage amount")
         void conditionalCombatDamageDiscardEffectSnapshotsDamageAmount() {
-            ControllerHandEmpty condition = new ControllerHandEmpty();
+            Condition condition = Conditions.noCardsInHand();
             addAttackerWithEffect("Jagged Poppet", 3, 3,
                     Triggers.dealsCombatDamageToPlayer(),
                     new ConditionalEffect(condition,

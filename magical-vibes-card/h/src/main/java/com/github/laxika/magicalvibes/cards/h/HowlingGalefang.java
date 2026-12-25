@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.CardsInExileMatchingAtLeast;
+import com.github.laxika.magicalvibes.model.amount.CardsInExile;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -16,7 +18,7 @@ public class HowlingGalefang extends Card {
 
     public HowlingGalefang() {
         addStaticEffect(new ConditionalEffect(
-                new CardsInExileMatchingAtLeast(1, new CardHasAdventurePredicate()),
+                AmountComparison.atLeast(new CardsInExile(new CardHasAdventurePredicate(), CountScope.CONTROLLER), 1),
                 new StaticBoostEffect(0, 0, Set.of(Keyword.HASTE), Subjects.source())
         ));
     }

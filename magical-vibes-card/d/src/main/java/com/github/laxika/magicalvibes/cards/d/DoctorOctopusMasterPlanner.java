@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Max;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.Sum;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SetControllerMaximumHandSizeEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -29,7 +29,7 @@ public class DoctorOctopusMasterPlanner extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.VILLAIN)));
         addStaticEffect(new SetControllerMaximumHandSizeEffect(8));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new CardsInHandAtMost(7)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsInHandAtMost(7)),
                 new DrawCardEffect(new Max(
                         new Fixed(0),
                         new Sum(new Fixed(8), new Scaled(new CardsInHand(CountScope.CONTROLLER), -1)))));

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 
@@ -16,7 +16,7 @@ public class AkkiUnderling extends Card {
     public AkkiUnderling() {
         // As long as you have seven or more cards in hand, this creature gets +2/+1 and has first strike.
         addStaticEffect(new ConditionalEffect(
-                new CardsInHandAtLeast(7),
+                Conditions.cardsInHandAtLeast(7),
                 new StaticBoostEffect(2, 1, Set.of(Keyword.FIRST_STRIKE), Subjects.source())));
     }
 }

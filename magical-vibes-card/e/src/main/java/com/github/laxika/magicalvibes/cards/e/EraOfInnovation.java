@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
@@ -37,7 +37,7 @@ public class EraOfInnovation extends Card {
                 null,
                 List.of(new PayEnergyCost(6), new SacrificeSelfCost(), new DrawCardEffect(3)),
                 "Pay six {E}, Sacrifice Era of Innovation: Draw three cards."
-        ).withActivationCondition(new ControllerEnergyAtLeast(6),
+        ).withActivationCondition(Conditions.energyAtLeast(6),
                 "You need at least six energy counters to activate this ability."));
     }
 }

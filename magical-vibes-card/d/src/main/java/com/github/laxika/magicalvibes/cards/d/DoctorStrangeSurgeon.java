@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleLifeGainEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -19,7 +19,7 @@ public class DoctorStrangeSurgeon extends Card {
     public DoctorStrangeSurgeon() {
         addStaticEffect(new DoubleLifeGainEffect());
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControllerLifeAtLeast(10, true)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.lifeAboveStartingLifeAtLeast(10)),
                 SequenceEffect.of(
                         BoostEffect.creaturesYouControl(2, 2),
                         new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.creaturesYouControl())));

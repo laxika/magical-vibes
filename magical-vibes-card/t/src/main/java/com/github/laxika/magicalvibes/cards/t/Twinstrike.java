@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -14,7 +14,7 @@ public class Twinstrike extends Card {
 
     public Twinstrike() {
         target(TargetFilters.creature(), 2, 2).addSpellEffect(new ConditionalReplacementEffect(
-                new ControllerHandEmpty(),
+                Conditions.noCardsInHand(),
                 DealDamageEffect.toEachTarget(new Fixed(2)),
                 DestroyTargetPermanentEffect.eachTarget()
         ));

@@ -753,7 +753,8 @@ public record ConditionContext(
                 .withMadness(amount.madness())
                 .withXValue(amount.xValue())
                 .withTargetId(amount.targetPermanentId())
-                .withEventValue(amount.eventValue());
+                .withEventValue(amount.eventValue())
+                .withStaticEvaluation(amount.staticEvaluation());
     }
 
     public static ConditionContext forPermanent(Permanent permanent, UUID controllerId) {

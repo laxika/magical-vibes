@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MadnessCast;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -21,7 +21,7 @@ public class BloodhallPriest extends Card {
 
         // Whenever this creature enters or attacks, if you have no cards in hand,
         // this creature deals 2 damage to any target.
-        TriggerOptions emptyHand = TriggerOptions.DEFAULT.withInterveningIf(new ControllerHandEmpty());
+        TriggerOptions emptyHand = TriggerOptions.DEFAULT.withInterveningIf(Conditions.noCardsInHand());
         DealDamageEffect damage = DealDamageEffect.toAnyTarget(2);
         addTrigger(Triggers.enters(ObjectRelation.THIS), emptyHand, damage);
         addTrigger(Triggers.attacks(), emptyHand, damage);

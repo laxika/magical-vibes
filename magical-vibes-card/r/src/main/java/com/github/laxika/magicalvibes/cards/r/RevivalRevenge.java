@@ -8,8 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.ControllerLifeTotal;
 import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.TargetPlayerLifeTotal;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -50,9 +49,9 @@ public class RevivalRevenge extends Card {
                         "Revenge — Double your life total. Target opponent loses half their life, rounded up",
                         List.of(
                                 // CR 701.10d: doubling a negative life total means losing life (gaining a negative amount does nothing).
-                                new ConditionalEffect(new ControllerLifeAtLeast(0),
+                                new ConditionalEffect(Conditions.lifeAtLeast(0),
                                         new GainLifeEffect(new ControllerLifeTotal())),
-                                new ConditionalEffect(new ControllerLifeAtMost(-1),
+                                new ConditionalEffect(Conditions.lifeAtMost(-1),
                                         new LoseLifeEffect(new Scaled(new ControllerLifeTotal(), -1),
                                                 Subjects.you())),
                                 new LoseLifeEffect(

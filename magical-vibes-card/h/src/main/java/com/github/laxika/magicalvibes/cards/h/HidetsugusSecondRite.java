@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerLifeTotalEquals;
+import com.github.laxika.magicalvibes.model.amount.ControllerLifeTotal;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -14,7 +16,7 @@ public class HidetsugusSecondRite extends Card {
 
     public HidetsugusSecondRite() {
         addSpellEffect(new ConditionalEffect(
-                new TargetPlayerLifeTotalEquals(10),
+                Conditions.targetPlayer(AmountComparison.exactly(new ControllerLifeTotal(), 10)),
                 DealDamageEffect.to(Subjects.targetPlayer(), 10)));
     }
 }

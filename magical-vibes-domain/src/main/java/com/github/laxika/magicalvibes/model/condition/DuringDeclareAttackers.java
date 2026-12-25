@@ -12,9 +12,4 @@ public record DuringDeclareAttackers() implements Condition {
     public String conditionNotMetReason() {
         return "not during the declare attackers step";
     }
-
-    @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
 }

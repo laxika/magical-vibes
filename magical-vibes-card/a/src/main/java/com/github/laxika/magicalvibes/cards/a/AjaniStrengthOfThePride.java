@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.Sum;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
@@ -53,7 +53,7 @@ public class AjaniStrengthOfThePride extends Card {
         addActivatedAbility(new ActivatedAbility(
                 0,
                 List.of(new ConditionalEffect(
-                        new ControllerLifeAtLeast(15, true),
+                        Conditions.lifeAboveStartingLifeAtLeast(15),
                         ExileTargetPermanentEffect.all(new PermanentAnyOfPredicate(List.of(
                                 new PermanentIsSourceCardPredicate(),
                                 new PermanentAllOfPredicate(List.of(

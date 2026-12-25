@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.Sum;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipDrawStepEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -24,7 +24,7 @@ public class DamiaSageOfStone extends Card {
         // At the beginning of your upkeep, if you have fewer than seven cards in hand, draw cards
         // equal to the difference.
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new CardsInHandAtMost(6)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.cardsInHandAtMost(6)),
                 new DrawCardEffect(new Sum(new Fixed(7), new Scaled(new CardsInHand(CountScope.CONTROLLER), -1))));
     }
 }

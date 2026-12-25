@@ -54,15 +54,18 @@ public record AmountComparison(DynamicAmount amount, Comparison comparison, Dyna
 
     @Override
     public String conditionName() {
-        return "amount is " + compared();
+        return words(amount) + " " + comparison.words() + " " + words(other);
     }
 
     @Override
     public String conditionNotMetReason() {
-        return "amount isn't " + compared();
+        return words(amount) + " not " + comparison.words() + " " + words(other);
     }
 
-    private String compared() {
-        return comparison.words() + " " + (other instanceof Fixed fixed ? fixed.value() : "the compared amount");
+    /** What an amount counts, for the game log: {@code ControllerLifeTotal} is "life total". */
+    private static String words(DynamicAmount amount) {
+        return amount instanceof Fixed fixed ? String.valueOf(fixed.value())
+                : amount.getClass().getSimpleName().replaceFirst("^Controller", "")
+                .replaceAll("(?<=[a-z])(?=[A-Z])", " ").toLowerCase();
     }
 }

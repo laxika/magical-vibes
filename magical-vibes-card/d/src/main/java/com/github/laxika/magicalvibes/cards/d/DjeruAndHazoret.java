@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.CardsInHandAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
@@ -27,7 +27,7 @@ public class DjeruAndHazoret extends Card {
 
     public DjeruAndHazoret() {
         addStaticEffect(new ConditionalEffect(
-                new CardsInHandAtMost(1),
+                Conditions.cardsInHandAtMost(1),
                 new StaticBoostEffect(0, 0, Set.of(Keyword.VIGILANCE, Keyword.HASTE), Subjects.source())));
 
         addTrigger(Triggers.attacks(),

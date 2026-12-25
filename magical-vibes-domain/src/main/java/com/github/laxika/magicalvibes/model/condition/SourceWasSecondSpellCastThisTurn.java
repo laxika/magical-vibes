@@ -14,9 +14,4 @@ public record SourceWasSecondSpellCastThisTurn() implements Condition {
     public String conditionNotMetReason() {
         return "this was not your second spell this turn";
     }
-
-    @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
 }

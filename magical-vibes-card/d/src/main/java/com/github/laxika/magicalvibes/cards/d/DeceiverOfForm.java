@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.condition.CardsInLibraryAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryType;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -34,7 +34,7 @@ public class DeceiverOfForm extends Card {
                                         .untilEndOfTurn(),
                                 "Have other creatures you control become copies of that card until end of turn?")),
                 new ConditionalEffect(
-                        new CardsInLibraryAtLeast(1),
+                        Conditions.cardsInLibraryAtLeast(1),
                         new MayEffect(
                                 new PutTopCardsOfLibraryOnBottomEffect(1),
                                 "Put that card on the bottom of your library?"))));

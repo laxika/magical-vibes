@@ -18,9 +18,4 @@ public record CardTypesAmongCardsInGraveyardAtLeast(int threshold) implements Co
     public String conditionNotMetReason() {
         return "fewer than " + threshold + " card types among cards in graveyard";
     }
-
-    @Override
-    public boolean isEtbTriggerGate() {
-        return true;
-    }
 }

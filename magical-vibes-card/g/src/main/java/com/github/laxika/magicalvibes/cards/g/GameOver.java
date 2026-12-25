@@ -3,9 +3,8 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentLifeAtOrBelowHalfStartingLife;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtMost;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
@@ -19,8 +18,8 @@ public class GameOver extends Card {
     public GameOver() {
         addStaticEffect(new ConditionalEffect(
                 new AnyOf(List.of(
-                        ControllerLifeAtMost.atHalfStartingLife(),
-                        new AnOpponentLifeAtOrBelowHalfStartingLife())),
+                        Conditions.lifeAtMostHalfStartingLife(),
+                        Conditions.anOpponent(Conditions.lifeAtMostHalfStartingLife()))),
                 new ReduceOwnCastCostEffect(new Fixed(2))));
         addSpellEffect(DestroyTargetPermanentEffect.all(new PermanentIsCreaturePredicate()));
     }

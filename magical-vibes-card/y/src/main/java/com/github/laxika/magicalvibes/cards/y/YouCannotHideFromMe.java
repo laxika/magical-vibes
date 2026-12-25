@@ -2,13 +2,12 @@ package com.github.laxika.magicalvibes.cards.y;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeCreatureUnblockableEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
-import com.github.laxika.magicalvibes.model.condition.TargetPlayerLifeAtMost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -25,7 +24,7 @@ public class YouCannotHideFromMe extends Card {
                         new MakeCreatureUnblockableEffect());
         addTrigger(Triggers.endStep(ActivePlayer.OPPONENT),
                 TriggerOptions.DEFAULT.withInterveningIf(
-                        new TargetPlayerLifeAtMost(GameData.STARTING_LIFE_TOTAL / 2 - 1)),
+                        Conditions.targetPlayer(Conditions.lifeBelowHalfStartingLife())),
                 new SacrificeSelfEffect());
     }
 }

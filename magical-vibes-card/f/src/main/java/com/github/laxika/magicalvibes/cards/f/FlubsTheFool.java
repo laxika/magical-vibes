@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerHandEmpty;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -21,7 +21,7 @@ public class FlubsTheFool extends Card {
 
     private static ConditionalReplacementEffect drawOrDiscard() {
         return new ConditionalReplacementEffect(
-                new ControllerHandEmpty(),
+                Conditions.noCardsInHand(),
                 new DiscardEffect(1, Subjects.you()),
                 new DrawCardEffect(1));
     }

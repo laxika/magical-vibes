@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerLifeEffect;
@@ -18,6 +18,6 @@ public class AGoodThing extends Card {
         addStaticEffect(new OwnEffectsCantAffectSourceEffect());
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 new DoubleControllerLifeEffect(),
-                new ConditionalEffect(new ControllerLifeAtLeast(1_000), new ControllerLosesGameEffect())));
+                new ConditionalEffect(Conditions.lifeAtLeast(1_000), new ControllerLosesGameEffect())));
     }
 }
