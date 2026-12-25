@@ -205,7 +205,7 @@ class AccessDeniedTest extends BaseCardTest {
 
         harness.castCreatureWithMorph(player1, 0);
         harness.passPriority(player1);
-        harness.castAndResolveInstant(player2, 0, lorian.getId());
+        harness.castAndResolveInstant(player2, 0, harness.stackIdOf(lorian));
 
         harness.assertInGraveyard(player1, "Branchsnap Lorian");
         assertThat(thopters(player2)).isEmpty();

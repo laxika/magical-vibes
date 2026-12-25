@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.TestCards;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -183,8 +182,7 @@ class BloodHypnotistTest extends BaseCardTest {
     void nontokenBloodDoesNotTrigger() {
         addCreatureReady(player1, new BloodHypnotist());
         Permanent target = addCreatureReady(player2, new TravelingMinister());
-        Permanent blood = addBloodToken(player1);
-        TestCards.mutableCard(blood).setToken(false);
+        Permanent blood = addSacrificeArtifact(player1, "Blood", CardSubtype.BLOOD, false);
 
         sacrificeToken(player1, blood, target);
 
@@ -212,10 +210,14 @@ class BloodHypnotistTest extends BaseCardTest {
     }
 
     private Permanent addSacrificeToken(Player player, String name, CardSubtype subtype) {
+        return addSacrificeArtifact(player, name, subtype, true);
+    }
+
+    private Permanent addSacrificeArtifact(Player player, String name, CardSubtype subtype, boolean token) {
         Card tokenCard = new Card();
         tokenCard.setName(name);
         tokenCard.setType(CardType.ARTIFACT);
-        tokenCard.setToken(true);
+        tokenCard.setToken(token);
         tokenCard.setSubtypes(List.of(subtype));
         tokenCard.addActivatedAbility(new ActivatedAbility(
                 false,
