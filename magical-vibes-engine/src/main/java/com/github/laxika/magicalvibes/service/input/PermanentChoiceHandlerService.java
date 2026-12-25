@@ -63,20 +63,6 @@ public class PermanentChoiceHandlerService {
     }
 
     /**
-     * Runs {@code decline}, the completion of {@code player} declining {@code ability}, a "you may
-     * sacrifice" prompt whose decline changes nothing before it sacrifices the picks collected from
-     * the players before (Innocent Traveler, Brain Gorgers). A creature it would kill that has
-     * competing death replacements is then asked about before it leaves (CR 616.1), and the decline
-     * is completed again through {@code ability}'s may handler once its controller has chosen.
-     * {@code decline} must close the window (an {@link InputCompletionService} epilogue does) before
-     * anything that isn't part of that sacrifice.
-     */
-    public void declineAskingDeathReplacementsFirst(GameData gameData, Player player, PendingMayAbility ability,
-                                                    Runnable decline) {
-        answerAskingDeathReplacementsFirst(gameData, player, ability, false, decline);
-    }
-
-    /**
      * Runs {@code answer}, the completion of {@code player} answering {@code ability} with
      * {@code accepted}, a "you may" prompt whose answer changes nothing before it sacrifices or
      * destroys (Rishadan Cutpurse's unpaid "or sacrifice", Fandaniel's accepted sacrifice, ...). A

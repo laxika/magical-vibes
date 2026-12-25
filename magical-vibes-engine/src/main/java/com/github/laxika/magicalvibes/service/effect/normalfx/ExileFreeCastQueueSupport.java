@@ -389,11 +389,11 @@ public class ExileFreeCastQueueSupport {
     }
 
     /**
-     * Leaves the queue's first card {@code card}, already taken out of the queue, uncast, as it has no face to cast
-     * now, and goes on with the queue; the log tells why it
-     * isn't cast: it is a land that can't be played now, no face may be cast from exile now (CR 601.3), none has a legal mode or target (CR 601.2b, 601.2c),
-     * none's additional costs can be paid (CR 601.2h), or none fits the mana value the queue has left. A copy ceases
-     * to exist (CR 707.10a); a card stays exiled for the effect to put where it puts the cards it doesn't cast.
+     * Leaves the queue's first card {@code card}, already taken out of the queue, uncast, as it has no face to cast or
+     * play now, and goes on with the queue; the log tells why: it is a land that can't be played now, no face may be
+     * cast from exile now (CR 601.3), none has a legal mode or target (CR 601.2b, 601.2c), none's additional costs can
+     * be paid (CR 601.2h), or none fits the mana value the queue has left. A copy ceases to exist (CR 707.10a); a card
+     * stays exiled for the effect to put where it puts the cards it doesn't cast.
      */
     private void skipUncastableCard(GameData gameData, UUID playerId, UUID cardId, Card card, boolean asCopy) {
         java.util.Set<SpellFace> admitted = admittedFaces(gameData, card);

@@ -826,20 +826,6 @@ public class LibrarySearchSupport {
         return pendingEntry == null ? null : pendingEntry.getControllerId();
     }
 
-    public String formatCardTypeSetForPrompt(Set<CardType> cardTypes) {
-        if (cardTypes == null || cardTypes.isEmpty()) {
-            return "matching";
-        }
-        List<String> names = cardTypes.stream()
-                .map(type -> type.name().toLowerCase())
-                .sorted()
-                .toList();
-        if (names.size() == 1) {
-            return names.getFirst();
-        }
-        return String.join(" or ", names);
-    }
-
     /** Whether {@code card}, in a library, has one of {@code cardTypes}. */
     public boolean matchesCardTypes(GameData gameData, Card card, Set<CardType> cardTypes) {
         return cardTypes.stream().anyMatch(type -> gameQueryService.cardHasType(card, type, gameData));

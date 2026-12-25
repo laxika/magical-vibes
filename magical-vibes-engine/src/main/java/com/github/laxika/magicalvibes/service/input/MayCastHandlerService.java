@@ -1881,27 +1881,6 @@ public class MayCastHandlerService {
         }
     }
 
-    /**
-     * Undoes a cast from a hand that turned out illegal (no legal target, a target gone as it is chosen): the game
-     * returns to before the cast was proposed, so {@code physicalCard} is back in {@code ownerId}'s hand as the same
-     * object (CR 601.2, 734.1), and the offer it was accepted from is no longer proposed.
-     */
-    static void returnFailedHandCastCard(GameData gameData, UUID ownerId, Card physicalCard) {
-        gameData.playerHands.computeIfAbsent(ownerId, ignored -> new ArrayList<>()).add(physicalCard);
-        CastOfferRounds.forget(gameData, physicalCard.getId());
-    }
-
-    /**
-     * A spell cast from another player's hand (Extract Brain, Mindclaw Shaman) records its owner, so a permanent it
-     * becomes stays with the player it entered under (CR 110.2) and its card goes to its owner's zones (CR 400.3).
-     */
-    static void keepOwnerOfForeignHandCard(GameData gameData, StackEntry entry) {
-        UUID ownerId = gameData.ownerOf(entry.getPhysicalCard());
-        if (ownerId != null && !ownerId.equals(entry.getControllerId()) && gameData.playerIds.contains(ownerId)) {
-            entry.setOwnerIdOverride(ownerId);
-        }
-    }
-
     /** Whether a hand cast of {@code card} is a permanent spell, whose effects wait for it to enter the battlefield. */
     private static boolean isHandCastPermanentSpell(Card card) {
         return card.hasType(CardType.CREATURE)

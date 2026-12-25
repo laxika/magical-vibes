@@ -284,8 +284,6 @@ public class GraveyardChoiceHandlerService {
         CardColor grantColor = graveyardChoice.grantColor();
         CardSubtype grantSubtype = graveyardChoice.grantSubtype();
         int exileRemainingCount = graveyardChoice.exileRemainingCount();
-        int gainLifeIfCreatureAmount = graveyardChoice.gainLifeIfCreatureAmount();
-        UUID gainLifeIfCreaturePlayerId = graveyardChoice.gainLifeIfCreaturePlayerId();
         UUID trackWithSourcePermanentId = graveyardChoice.trackWithSourcePermanentId();
         CardSubtype grantSourceHasteIfSubtype = graveyardChoice.grantSourceHasteIfSubtype();
         UUID grantSourceHasteSourcePermanentId = graveyardChoice.grantSourceHasteSourcePermanentId();
@@ -578,12 +576,6 @@ public class GraveyardChoiceHandlerService {
                                 List.of(card.getId()),
                                 List.of(cardGraveyardOwnerId != null ? cardGraveyardOwnerId : playerId))
                                 .withLastKnownCards(exiledAsInGraveyard));
-                    }
-
-                    // Conditional life gain (e.g. Graveyard Shovel: "If it's a creature card, you gain 2 life.")
-                    if (gainLifeIfCreatureAmount > 0 && gainLifeIfCreaturePlayerId != null
-                            && gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) {
-                        lifeSupport.applyGainLife(gameData, gainLifeIfCreaturePlayerId, gainLifeIfCreatureAmount);
                     }
 
                     // "If you do" riders of the exile are queued into the paused resolution now that

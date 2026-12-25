@@ -1370,7 +1370,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                            GraveyardChoiceDestination destination, java.util.List<Card> cardPool,
                            boolean gainLifeEqualToManaValue, UUID attachToSourcePermanentId,
                            CardColor grantColor, CardSubtype grantSubtype, int exileRemainingCount,
-                           int gainLifeIfCreatureAmount, UUID gainLifeIfCreaturePlayerId,
                            UUID trackWithSourcePermanentId, Card mayAbilitySourceCard,
                            UUID mayAbilityControllerId, java.util.List<CardEffect> mayAbilityEffects,
                            UUID mayAbilitySourcePermanentId,
@@ -1381,32 +1380,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                            com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect returnEffect,
                            PermanentChoiceContext auraHostContext, DrawEvent draw)
             implements PendingInteraction {
-
-        public GraveyardChoice(UUID playerId, java.util.List<Integer> validIndices,
-                           GraveyardChoiceDestination destination, java.util.List<Card> cardPool,
-                           boolean gainLifeEqualToManaValue, UUID attachToSourcePermanentId,
-                           CardColor grantColor, CardSubtype grantSubtype, int exileRemainingCount,
-                           int gainLifeIfCreatureAmount, UUID gainLifeIfCreaturePlayerId,
-                           UUID trackWithSourcePermanentId, Card mayAbilitySourceCard,
-                           UUID mayAbilityControllerId, java.util.List<CardEffect> mayAbilityEffects,
-                           UUID mayAbilitySourcePermanentId,
-                           CardSubtype grantSourceHasteIfSubtype, UUID grantSourceHasteSourcePermanentId,
-                           boolean enterTapped, CounterType enterWithCounter, int enterWithCounterCount,
-                           Set<CounterType> enterWithCounters, boolean exileIfLeavesBattlefield,
-                           UUID destinationControllerId, boolean mandatory, String prompt) {
-            this(playerId, validIndices, destination, cardPool, gainLifeEqualToManaValue, attachToSourcePermanentId, grantColor, grantSubtype, exileRemainingCount, gainLifeIfCreatureAmount, gainLifeIfCreaturePlayerId, trackWithSourcePermanentId, mayAbilitySourceCard, mayAbilityControllerId, mayAbilityEffects, mayAbilitySourcePermanentId, grantSourceHasteIfSubtype, grantSourceHasteSourcePermanentId, enterTapped, enterWithCounter, enterWithCounterCount, enterWithCounters, exileIfLeavesBattlefield, destinationControllerId, mandatory, prompt, null, null, null, null);
-        }
-
-        /** The same choice going on with {@code context} once it is answered. */
-        public GraveyardChoice withAuraHostContext(PermanentChoiceContext context) {
-            return new GraveyardChoice(playerId, validIndices, destination, cardPool, gainLifeEqualToManaValue,
-                    attachToSourcePermanentId, grantColor, grantSubtype, exileRemainingCount, gainLifeIfCreatureAmount,
-                    gainLifeIfCreaturePlayerId, trackWithSourcePermanentId, mayAbilitySourceCard,
-                    mayAbilityControllerId, mayAbilityEffects, mayAbilitySourcePermanentId, grantSourceHasteIfSubtype,
-                    grantSourceHasteSourcePermanentId, enterTapped, enterWithCounter, enterWithCounterCount,
-                    enterWithCounters, exileIfLeavesBattlefield, destinationControllerId, mandatory, prompt,
-                    grantOnDeathEffect, returnEffect, context, draw);
-        }
 
         public static Builder builder(UUID playerId, java.util.List<Integer> validIndices,
                                       GraveyardChoiceDestination destination, String prompt) {
@@ -1440,8 +1413,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             private CardColor grantColor;
             private CardSubtype grantSubtype;
             private int exileRemainingCount;
-            private int gainLifeIfCreatureAmount;
-            private UUID gainLifeIfCreaturePlayerId;
             private UUID trackWithSourcePermanentId;
             private Card mayAbilitySourceCard;
             private UUID mayAbilityControllerId;
@@ -1516,12 +1487,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 return this;
             }
 
-            public Builder gainLifeIfCreature(int amount, UUID playerId) {
-                this.gainLifeIfCreatureAmount = amount;
-                this.gainLifeIfCreaturePlayerId = playerId;
-                return this;
-            }
-
             public Builder trackWithSourcePermanentId(UUID permanentId) {
                 this.trackWithSourcePermanentId = permanentId;
                 return this;
@@ -1581,8 +1546,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             public GraveyardChoice build() {
                 return new GraveyardChoice(playerId, validIndices, destination, cardPool,
                         gainLifeEqualToManaValue, attachToSourcePermanentId, grantColor, grantSubtype,
-                        exileRemainingCount, gainLifeIfCreatureAmount, gainLifeIfCreaturePlayerId,
-                        trackWithSourcePermanentId, mayAbilitySourceCard, mayAbilityControllerId,
+                        exileRemainingCount, trackWithSourcePermanentId, mayAbilitySourceCard, mayAbilityControllerId,
                         mayAbilityEffects, mayAbilitySourcePermanentId,
                         grantSourceHasteIfSubtype, grantSourceHasteSourcePermanentId,
                         enterTapped, enterWithCounter, enterWithCounterCount, enterWithCounters,

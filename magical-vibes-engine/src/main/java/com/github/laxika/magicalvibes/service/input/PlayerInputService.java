@@ -423,13 +423,6 @@ public class PlayerInputService {
                 returnToHandAtEndStep, cloaked, thenEffect, thenCondition, null, null);
     }
 
-    public void beginCardChoiceWithArtifactCounters(GameData gameData, UUID playerId, List<Integer> validIndices,
-                                                     String prompt, CounterType counterType, int counterCount) {
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.HandCardChoice(
-                playerId, new ArrayList<>(validIndices), prompt, false, false, false, null, false, null,
-                false, null, null, false, false, 0, 0, Set.of(), null, null, counterType, counterCount));
-    }
-
     public void beginCardChoiceWithEntryCounters(GameData gameData, UUID playerId, List<Integer> validIndices,
                                                   String prompt, CounterType counterType, int counterCount,
                                                   CardPredicate condition) {
@@ -437,13 +430,6 @@ public class PlayerInputService {
                 playerId, new ArrayList<>(validIndices), prompt, false, false, false, null, false, null,
                 false, null, null, false, false, 0, 0, Set.of(), null, null, null, 0, false,
                 false, null, null, null, null, null, Set.of(), counterType, counterCount, condition));
-    }
-
-    public void beginCardChoiceThenReturnSourceToHand(GameData gameData, UUID playerId, List<Integer> validIndices,
-                                                       String prompt, UUID sourcePermanentId) {
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.HandCardChoice(
-                playerId, new ArrayList<>(validIndices), prompt, false, false, false, null, false, null,
-                false, null, null, false, sourcePermanentId));
     }
 
     /** Flash-style: choose a creature to put onto the battlefield, then pay its cost reduced by N or sacrifice it. */

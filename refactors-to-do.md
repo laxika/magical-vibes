@@ -310,40 +310,6 @@ mocks handlePlayCard; propose the stage order and show me. Run only the touched 
 
 ---
 
-## 105. Card-named interactions still have their own records, handlers and projectors
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (choices); stage two of entry 80, left open when
-stage one landed 2026-12-22
-
-**Problem.** Entry 80 put every `ChoiceContext`, `PermanentChoiceContext` and `MultiPermanentChoiceContext` record
-behind one `ChoiceContinuationRegistry` (validate, clear, apply, epilogue). The other `PendingInteraction` kinds still
-answer by hand, and many are named after one card: `PlarggAndNassari*`, `BrilliantUltimatum*`, `HostileNegotiations*`,
-`Werewhat*`, `DoomsdayChoice`, `AminatousAuguryChoice`, `ForbiddenRitualRepeatChoice`, `LimDulsVault*`,
-`TurtlesForever*`, `VerdantMastery*`, … Each has its own `*InteractionHandler`, a projector in the ~1,800-line
-`InteractionPromptProjectionRegistry` and `instanceof` cases in `InteractionState.deepCopy`. The opponent-pick
-continuations (`ChosenOpponentChoiceContinuation`) still keep five identical `ChooseOpponent*` records that differ only
-in what follows the pick.
-
-**Why it matters.** Each handler gets the clear-after-validate order and its ending right or wrong on its own, as the
-list, permanent and multi-permanent handlers did before entry 80 (it found four live wedges there).
-
-**Proposed direction.** Fold the card-named records into generic card, pile, order and list shapes whose answers run
-through the registry with a continuation per record (or per follow-up), and project them through the generic
-projectors. Fold the five `ChooseOpponent*` records into `ChooseOpponentThen` with a follow-up.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 105: fold the card-named PendingInteraction records onto generic shapes answered through
-ChoiceContinuationRegistry. Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/resolution.md (the
-choice continuation section). Inventory every PendingInteraction record that is not ColorChoice, PermanentChoice or
-MultiPermanentChoice: its handler, projector, deepCopy case, which generic shape it fits, and where its handler clears
-before validating. Propose the shapes and the stage order and show me. Run only the touched test classes by FQCN.
-Don't commit.
-```
-
----
-
 ## 108. One Hard AI search iteration costs about 0.5 s of CPU, against the 18-28 ms its Javadoc assumes
 
 **Found:** 2026-12-24, while measuring the simulation copy (entry 92)
