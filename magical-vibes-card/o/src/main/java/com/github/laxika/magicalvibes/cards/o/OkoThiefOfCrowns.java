@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExchangeControlOfTargetPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
@@ -55,7 +56,8 @@ public class OkoThiefOfCrowns extends Card {
                 List.of(
                         new SetCardTypesEffect(Set.of(CardType.CREATURE), Subjects.target()),
                         BecomeColorsEffect.of(CardColor.GREEN, Subjects.target(), Duration.PERMANENT),
-                        new GrantSubtypeEffect(CardSubtype.ELK, Subjects.target(), true),
+                        new GrantStaticEffectToPermanentsEffect(
+                                GrantSubtypeEffect.becomes(CardSubtype.ELK), Subjects.target()).onAnyPermanent(),
                         new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT),
                         new SetBasePowerToughnessEffect(3, 3, Subjects.target(), Duration.PERMANENT)
                 ),

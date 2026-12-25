@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -47,7 +48,8 @@ public class CommenceTheEndgame extends Card {
                                         "an Army you control"),
                                 new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE),
                                         CounterType.PLUS_ONE_PLUS_ONE, handSize),
-                                new GrantSubtypeEffect(CardSubtype.ZOMBIE, Subjects.thisWay(StepKind.CHOOSE)))));
+                                new GrantStaticEffectToPermanentsEffect(
+                                        GrantSubtypeEffect.adds(CardSubtype.ZOMBIE), Subjects.thisWay(StepKind.CHOOSE)))));
         addSpellEffect(new ConditionalEffect(new NotCondition(controlsArmy),
                         SequenceEffect.of(
                                 new CreateTokenEffect(

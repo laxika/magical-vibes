@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -31,6 +32,7 @@ public class AntarcticResearchBase extends Card {
                         new PutCountersEffect(
                                 CounterType.PLUS_ONE_PLUS_ONE,
                                 artifactsYouControl),
-                        new GrantSubtypeEffect(CardSubtype.PLANT, Subjects.target())));
+                        new GrantStaticEffectToPermanentsEffect(
+                                GrantSubtypeEffect.adds(CardSubtype.PLANT), Subjects.target())));
     }
 }

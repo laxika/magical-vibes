@@ -63,7 +63,8 @@ public class TheCurseOfFenric extends Card {
         addTrigger(Triggers.chapter(2),
                 new SetNameEffect("Fenric", Subjects.target()),
                 new SetCardTypesEffect(Set.of(CardType.CREATURE), Subjects.target()),
-                new GrantSubtypeEffect(CardSubtype.HORROR, Subjects.target(), true),
+                new GrantStaticEffectToPermanentsEffect(
+                        GrantSubtypeEffect.becomes(CardSubtype.HORROR), Subjects.target()),
                 new GrantStaticEffectToPermanentsEffect(GrantSupertypeEffect.adds(CardSupertype.LEGENDARY),
                         Subjects.target()),
                 new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT),

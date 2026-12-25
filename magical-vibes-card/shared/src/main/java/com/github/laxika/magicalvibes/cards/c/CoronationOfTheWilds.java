@@ -47,7 +47,8 @@ public class CoronationOfTheWilds extends Card {
         target(TargetFilters.creatureYouControl())
                 .addSpellEffect(new GrantStaticEffectToPermanentsEffect(
                         GrantSupertypeEffect.adds(CardSupertype.LEGENDARY), Subjects.target()))
-                .addSpellEffect(new GrantSubtypeEffect(CardSubtype.NOBLE, Subjects.target()))
+                .addSpellEffect(new GrantStaticEffectToPermanentsEffect(
+                        GrantSubtypeEffect.adds(CardSubtype.NOBLE), Subjects.target()))
                 .addSpellEffect(new GrantActivatedAbilityEffect(
                         ManaAbilities.tapForAnyColor(), Subjects.target(), null, Duration.PERMANENT))
                 .addSpellEffect(new DrawCardEffect(1));

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
@@ -41,7 +42,8 @@ public class CrushDissent extends Card {
                                         "an Army you control"),
                                 new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE),
                                         CounterType.PLUS_ONE_PLUS_ONE, 2),
-                                new GrantSubtypeEffect(CardSubtype.ZOMBIE, Subjects.thisWay(StepKind.CHOOSE)))));
+                                new GrantStaticEffectToPermanentsEffect(
+                                        GrantSubtypeEffect.adds(CardSubtype.ZOMBIE), Subjects.thisWay(StepKind.CHOOSE)))));
         addSpellEffect(new ConditionalEffect(new NotCondition(controlsArmy),
                         SequenceEffect.of(
                                 new CreateTokenEffect(

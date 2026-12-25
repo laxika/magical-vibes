@@ -27,9 +27,12 @@ import java.util.Objects;
  *                            (CR 611.2b)
  * @param whileCounterRemains the permanent has it only for as long as such a counter stays on it, ending for good with
  *                            the last one; {@code null} for no such condition
+ * @param anyPermanent        whether a target that gets a creature type may be a permanent that is no creature yet
+ *                            ({@link #onAnyPermanent()})
  */
 public record GrantStaticEffectToPermanentsEffect(CardEffect staticEffect, PermanentSubject subject, Duration duration,
-                                                  CounterType whileCounterRemains) implements CardEffect {
+                                                  CounterType whileCounterRemains, boolean anyPermanent)
+        implements CardEffect {
 
     public GrantStaticEffectToPermanentsEffect {
         Objects.requireNonNull(staticEffect, "staticEffect");
@@ -46,7 +49,7 @@ public record GrantStaticEffectToPermanentsEffect(CardEffect staticEffect, Perma
 
     /** "[Subject] become(s) ..." for {@code duration}. */
     public GrantStaticEffectToPermanentsEffect(CardEffect staticEffect, PermanentSubject subject, Duration duration) {
-        this(staticEffect, subject, duration, null);
+        this(staticEffect, subject, duration, null, false);
     }
 
     /** "[Subject] become(s) ..." with no stated duration, until the end of the game (CR 611.2a). */
@@ -65,7 +68,12 @@ public record GrantStaticEffectToPermanentsEffect(CardEffect staticEffect, Perma
                                                                           PermanentSubject subject,
                                                                           CounterType counter) {
         return new GrantStaticEffectToPermanentsEffect(staticEffect, subject, Duration.PERMANENT,
-                Objects.requireNonNull(counter, "counter"));
+                Objects.requireNonNull(counter, "counter"), false);
+    }
+
+    /** This effect with a target that needn't be a creature, for one that makes it a creature too ("target artifact"). */
+    public GrantStaticEffectToPermanentsEffect onAnyPermanent() {
+        return new GrantStaticEffectToPermanentsEffect(staticEffect, subject, duration, whileCounterRemains, true);
     }
 
     /** The target player whose permanents these are, or the target permanent: a creature when it gets a creature type. */
@@ -75,7 +83,7 @@ public record GrantStaticEffectToPermanentsEffect(CardEffect staticEffect, Perma
             return TargetSpec.benign(TargetPredicates.player());
         }
         if (subject.declaresTarget()) {
-            TargetPredicate permanent = staticEffect instanceof GrantSubtypeEffect grant
+            TargetPredicate permanent = !anyPermanent && staticEffect instanceof GrantSubtypeEffect grant
                     && grant.subtype().isCreatureType() ? TargetPredicates.creature() : TargetPredicates.permanent();
             return TargetSpec.benign(permanent);
         }

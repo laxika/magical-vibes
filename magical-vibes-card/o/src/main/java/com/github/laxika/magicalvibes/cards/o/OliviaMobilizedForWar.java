@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -33,7 +34,8 @@ public class OliviaMobilizedForWar extends Card {
                                                 new PutCountersEffect(
                                                         Subjects.triggering(), CounterType.PLUS_ONE_PLUS_ONE),
                                                 new GrantKeywordEffect(Keyword.HASTE, Subjects.triggering()),
-                                                new GrantSubtypeEffect(CardSubtype.VAMPIRE, Subjects.triggering())))),
+                                                new GrantStaticEffectToPermanentsEffect(
+                                                        GrantSubtypeEffect.adds(CardSubtype.VAMPIRE), Subjects.triggering())))),
                         "Discard a card to put a +1/+1 counter on that creature, give it haste, and make it a Vampire?"));
     }
 }

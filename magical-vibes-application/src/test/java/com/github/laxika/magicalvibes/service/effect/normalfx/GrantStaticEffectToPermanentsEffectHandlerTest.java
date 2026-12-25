@@ -238,6 +238,8 @@ class GrantStaticEffectToPermanentsEffectHandlerTest extends BaseCardTest {
         CardEffect frog = GrantSubtypeEffect.becomes(CardSubtype.FROG);
         assertThat(new GrantStaticEffectToPermanentsEffect(frog, Subjects.target()).targetSpec())
                 .isEqualTo(TargetSpec.benign(TargetPredicates.creature()));
+        assertThat(new GrantStaticEffectToPermanentsEffect(frog, Subjects.target()).onAnyPermanent().targetSpec())
+                .isEqualTo(TargetSpec.benign(TargetPredicates.permanent()));
         assertThat(new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.becomes(CardSubtype.TREASURE),
                 Subjects.target()).targetSpec()).isEqualTo(TargetSpec.benign(TargetPredicates.permanent()));
         assertThat(new GrantStaticEffectToPermanentsEffect(new LoseSupertypeEffect(CardSupertype.SNOW),

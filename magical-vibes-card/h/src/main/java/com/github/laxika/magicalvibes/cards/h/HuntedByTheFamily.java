@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
@@ -41,7 +42,8 @@ public class HuntedByTheFamily extends Card {
                                         new SetCardTypesEffect(Set.of(CardType.CREATURE), Subjects.target(),
                                                 Duration.PERMANENT),
                                         BecomeColorsEffect.of(CardColor.WHITE, Subjects.target(), Duration.PERMANENT),
-                                        new GrantSubtypeEffect(CardSubtype.HUMAN, Subjects.target(), true),
+                                        new GrantStaticEffectToPermanentsEffect(
+                                                GrantSubtypeEffect.becomes(CardSubtype.HUMAN), Subjects.target()),
                                         new SetBasePowerToughnessEffect(1, 1, Subjects.target(), Duration.PERMANENT),
                                         new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT))),
                                 new ChooseOneEffect.ChooseOneOption(COPY_OPTION,

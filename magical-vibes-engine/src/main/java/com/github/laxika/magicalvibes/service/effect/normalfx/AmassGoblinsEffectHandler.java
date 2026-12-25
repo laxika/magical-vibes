@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.AmassGoblinsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -84,8 +85,9 @@ public class AmassGoblinsEffectHandler implements NormalEffectHandlerBean {
         steps.add(new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE), CounterType.PLUS_ONE_PLUS_ONE,
                 new Fixed(count)).placedByEachController());
         // "If it isn't a [subtype]": an Army that is one as this step applies gets no type-changing effect.
-        steps.add(new GrantSubtypeEffect(amass.subtype(), Subjects.thisWay(StepKind.CHOOSE,
-                new PermanentNotPredicate(new PermanentHasSubtypePredicate(amass.subtype())))));
+        steps.add(new GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(amass.subtype()),
+                Subjects.thisWay(StepKind.CHOOSE,
+                        new PermanentNotPredicate(new PermanentHasSubtypePredicate(amass.subtype())))));
         entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, steps);
     }
 

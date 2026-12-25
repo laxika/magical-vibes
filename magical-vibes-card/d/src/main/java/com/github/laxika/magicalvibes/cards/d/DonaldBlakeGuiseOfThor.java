@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 
@@ -21,9 +22,12 @@ public class DonaldBlakeGuiseOfThor extends Card {
                 List.of(
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 2),
                         PutCountersEffect.onSelf(CounterType.FLYING),
-                        new GrantSubtypeEffect(CardSubtype.GOD, Subjects.source(), true),
-                        new GrantSubtypeEffect(CardSubtype.WARRIOR, Subjects.source()),
-                        new GrantSubtypeEffect(CardSubtype.HERO, Subjects.source())
+                        new GrantStaticEffectToPermanentsEffect(
+                                GrantSubtypeEffect.becomes(CardSubtype.GOD), Subjects.source()),
+                        new GrantStaticEffectToPermanentsEffect(
+                                GrantSubtypeEffect.adds(CardSubtype.WARRIOR), Subjects.source()),
+                        new GrantStaticEffectToPermanentsEffect(
+                                GrantSubtypeEffect.adds(CardSubtype.HERO), Subjects.source())
                 ),
                 "Power-up — {4}{W}{W}: Put two +1/+1 counters and a flying counter on Donald Blake. "
                         + "He becomes a God Warrior Hero. (He loses all other creature types. Activate each "

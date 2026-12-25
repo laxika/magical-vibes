@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -44,6 +45,7 @@ public class TheFloodOfMars extends Card {
                         BecomeCopyOfSubjectEffect.of(Subjects.source()).by(Subjects.target())),
                         new ConditionalEffect(
                         new TargetPermanentMatches(new PermanentIsLandPredicate()),
-                        new GrantSubtypeEffect(CardSubtype.ISLAND, Subjects.target())));
+                        new GrantStaticEffectToPermanentsEffect(
+                                GrantSubtypeEffect.adds(CardSubtype.ISLAND), Subjects.target())));
     }
 }

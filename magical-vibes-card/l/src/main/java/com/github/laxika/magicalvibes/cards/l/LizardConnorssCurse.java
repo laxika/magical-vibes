@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -39,7 +40,8 @@ public class LizardConnorssCurse extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT),
                         new GrantColorEffect(CardColor.GREEN, Subjects.target(), true),
-                        new GrantSubtypeEffect(CardSubtype.LIZARD, Subjects.target(), true),
+                        new GrantStaticEffectToPermanentsEffect(
+                                GrantSubtypeEffect.becomes(CardSubtype.LIZARD), Subjects.target()),
                         new AnimatePermanentsEffect(
                                 new Fixed(4), new Fixed(4), List.of(), Set.of(), null,
                                 Set.of(CardType.CREATURE), Subjects.target(), Duration.PERMANENT,

@@ -9,8 +9,8 @@ import java.util.Objects;
  * Static effect that grants a subtype to permanents matching the given subject.
  * For equipment: "equipped creature is a [color] Zombie" adds the subtype.
  * For auras: "enchanted creature is a [type]" similarly.
- * With {@link Subjects#target()}, it can also be used by a resolving ability to permanently
- * replace the target's creature subtypes when {@code overriding} is true.
+ * A resolution gives a type through {@link GrantStaticEffectToPermanentsEffect}, which floats {@link #becomes} or
+ * {@link #adds}.
  * For global enchantments: "each [filter] is an Equipment" with ALL_PERMANENTS subject.
  *
  * @param subtype    the subtype to grant
@@ -104,12 +104,5 @@ public record GrantSubtypeEffect(CardSubtype subtype, PermanentSubject subject, 
             case SOURCE_CHOSEN -> source == null ? null : source.getChosenSubtype();
             case SOURCE_SECOND_CHOSEN -> source == null ? null : source.getSecondChosenSubtype();
         };
-    }
-
-    @Override
-    public TargetSpec targetSpec() {
-        return subject instanceof PermanentSubject.Target
-                ? TargetSpec.benign(TargetPredicates.permanent())
-                : TargetSpec.NONE;
     }
 }

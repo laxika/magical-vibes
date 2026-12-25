@@ -284,7 +284,7 @@ Oracle wording and the steps it becomes:
   `CardHasCardTypeChosenThisResolutionPredicate`; "choose a number" is `ChooseNumberAtResolutionEffect` (sets X).
 - "Put counters on a [permanent] you control. It becomes …" → `ChoosePermanentsEffect.exactly(1, controlledBy(you(), filter), label)` +
   the verbs over `thisWay(CHOOSE)`. Amass = that choice over Armies + `PutCountersEffect(thisWay(CHOOSE), …)` +
-  `GrantSubtypeEffect(subtype, thisWay(CHOOSE))`.
+  `GrantStaticEffectToPermanentsEffect(GrantSubtypeEffect.adds(subtype), thisWay(CHOOSE))`.
 - "Tap any number of untapped [f] you control" → `ChoosePermanentsEffect.anyNumber(controlledBy(you(), allOf(f,
   PermanentCanBecomeTappedPredicate)))` + `TapPermanentsEffect(thisWay(CHOOSE))` + the verb over `AmountThisWay(TAP)` / `thisWay(TAP)`.
 - "Remove all [kind] counters from this. If no counters were removed" → `RemoveCountersEffect.allFromSelf(kind)` +

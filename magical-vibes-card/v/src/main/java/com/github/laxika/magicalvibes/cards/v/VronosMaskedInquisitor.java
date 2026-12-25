@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -87,7 +88,8 @@ public class VronosMaskedInquisitor extends Card {
                                 Duration.PERMANENT,
                                 false
                         ),
-                        new GrantSubtypeEffect(CardSubtype.CONSTRUCT, Subjects.target(), true)
+                        new GrantStaticEffectToPermanentsEffect(
+                                GrantSubtypeEffect.becomes(CardSubtype.CONSTRUCT), Subjects.target()).onAnyPermanent()
                 ),
                 "−7: Target artifact you control becomes a 9/9 Construct artifact creature and gains vigilance, indestructible, and \"This creature can't be blocked.\"",
                 artifactYouControl
