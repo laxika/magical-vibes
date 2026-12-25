@@ -76,7 +76,8 @@ public class ResolutionPlayFaces {
         return null;
     }
 
-    private Map<String, SpellFace> landFaces(GameData gameData, UUID playerId, Card card, Zone zone) {
+    /** The faces {@code playerId} may now play {@code card} from {@code zone} as a land with, by their option keys. */
+    public Map<String, SpellFace> landFaces(GameData gameData, UUID playerId, Card card, Zone zone) {
         Map<String, SpellFace> faces = new LinkedHashMap<>();
         // The card is judged as it exists in the zone, by its front face (CR 712.6a), for what may enter from there.
         if (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, zone)) {

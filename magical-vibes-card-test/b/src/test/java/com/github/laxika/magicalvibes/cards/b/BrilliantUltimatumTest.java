@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HagraMauling;
+import com.github.laxika.magicalvibes.cards.h.HengegatePathway;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -595,5 +597,67 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player2, List.of(card.getId()));
         harness.handleMayAbilityChosen(player1, true);
+    }
+
+    @Test
+    @CardUsed(HagraMauling.class)
+    @DisplayName("A modal double-faced card with a land back may be played as that land (CR 712.9)")
+    void landBackFaceMayBePlayed() {
+        HagraMauling mauling = new HagraMauling();
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        choosePileOf(mauling);
+        harness.handleMultipleCardsChosen(player1, List.of(mauling.getId()));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Play Hagra Broodpit", "Cast Hagra Mauling");
+        harness.handleListChoice(player1, "Play Hagra Broodpit");
+
+        harness.assertOnBattlefield(player1, "Hagra Broodpit");
+        assertThat(gd.findExiledCard(mauling.getId())).isNull();
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed(HagraMauling.class)
+    @DisplayName("With no legal target for its front face, a card with a land back is played as the land unasked")
+    void landBackFaceIsPlayedWhenTheFrontCantBeCast() {
+        HagraMauling mauling = new HagraMauling();
+        choosePileOf(mauling);
+        harness.handleMultipleCardsChosen(player1, List.of(mauling.getId()));
+
+        harness.assertOnBattlefield(player1, "Hagra Broodpit");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed(HagraMauling.class)
+    @DisplayName("With no land play left, a card with a land back can only be cast as its front face")
+    void landBackFaceNeedsALandPlay() {
+        gd.payLandDrop(player1.getId());
+        HagraMauling mauling = new HagraMauling();
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        choosePileOf(mauling);
+        harness.handleMultipleCardsChosen(player1, List.of(mauling.getId()));
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Hagra Mauling"));
+        harness.assertNotOnBattlefield(player1, "Hagra Broodpit");
+    }
+
+    @Test
+    @CardUsed(HengegatePathway.class)
+    @DisplayName("A modal double-faced card that is a land on both faces is played with the face its player chooses")
+    void eitherLandFaceMayBePlayed() {
+        HengegatePathway pathway = new HengegatePathway();
+        choosePileOf(pathway);
+        harness.handleMultipleCardsChosen(player1, List.of(pathway.getId()));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Play Hengegate Pathway", "Play Mistgate Pathway");
+        harness.handleListChoice(player1, "Play Mistgate Pathway");
+
+        harness.assertOnBattlefield(player1, "Mistgate Pathway");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 }

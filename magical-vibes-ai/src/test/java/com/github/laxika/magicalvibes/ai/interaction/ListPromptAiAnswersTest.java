@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.ai.interaction;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.planar.PlanarDieResult;
@@ -15,6 +16,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -46,7 +48,8 @@ class ListPromptAiAnswersTest {
                                 List.of("0", "1"), "Choose a face")),
                 prompt("a land with an Adventure is played as the land", "Play Land",
                         new PendingInteraction.ColorChoice(AI, null, null,
-                                new ChoiceContext.PlayLandOrCastChoice(UUID.randomUUID()),
+                                new ChoiceContext.PlayLandOrCastChoice(UUID.randomUUID(),
+                                        Map.of("Play Land", SpellFace.CARD)),
                                 List.of("Play Land", "Cast Adventure"), "Play or cast?")));
     }
 

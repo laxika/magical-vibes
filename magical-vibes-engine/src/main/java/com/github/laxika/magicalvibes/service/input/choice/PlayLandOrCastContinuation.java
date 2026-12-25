@@ -23,7 +23,8 @@ public class PlayLandOrCastContinuation implements ListChoiceContinuation<Choice
     @Override
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.PlayLandOrCastChoice context,
                           ListAnswer answer) {
-        freeCastQueue.playLandOrCast(gameData, player.getId(), context.cardId(), answer.index() == 0);
+        freeCastQueue.playLandOrCast(gameData, player.getId(), context.cardId(),
+                context.landFaces().get(answer.key()));
         return Epilogue.NONE;
     }
 }

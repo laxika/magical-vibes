@@ -815,10 +815,14 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * Whether the exiled land card {@code cardId}, next of the cards being played without paying their mana costs, is
-     * played as a land, the first option, or cast as its Adventure or back face that is a spell (CR 716.3).
+     * Whether the exiled card {@code cardId}, next of the cards being played without paying their mana costs, is played
+     * with one of {@code landFaces} up (CR 712.9), the faces by their option keys, or, by any other option, cast as its
+     * face or Adventure that is a spell (CR 716.3).
      */
-    record PlayLandOrCastChoice(UUID cardId) implements ChoiceContext {
+    record PlayLandOrCastChoice(UUID cardId, java.util.Map<String, SpellFace> landFaces) implements ChoiceContext {
+        public PlayLandOrCastChoice {
+            landFaces = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(landFaces));
+        }
     }
 
     /**

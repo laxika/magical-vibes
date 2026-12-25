@@ -109,7 +109,7 @@ public class ExileTopCardsAndMayCastSpellsEffectHandler implements NormalEffectH
                                 .text(" from the top of their library.")
                                 .build());
 
-                boolean playableLand = e.playLands() && card.hasType(CardType.LAND);
+                boolean playableLand = e.playLands() && ExileFreeCastQueueSupport.hasLandFace(card);
                 if (offer(gameData, e, entry, card, manaValueLimit) || playableLand) {
                     castableSpellIds.add(card.getId());
                 }
