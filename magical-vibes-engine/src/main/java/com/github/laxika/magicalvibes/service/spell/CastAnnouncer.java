@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -48,6 +49,8 @@ import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
 import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
+import com.github.laxika.magicalvibes.model.effect.RemoveCountersForCostReductionEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
@@ -808,13 +811,16 @@ public class CastAnnouncer {
      *                     cost): its X is announced instead (CR 107.3b, 601.2b); {@code null} for neither
      * @param permissionCosts the costs beyond its mana the cast owes for the permission it is made through
      *                     ({@link CastCosts#permissionCosts}), whose objects the costs step asks too
+     * @param alternative  the alternative cost the cast pays rather than its mana cost, whose objects the costs step
+     *                     asks too; {@code null} for none
      * @param mutates      whether the spell is cast for its mutate cost, so it has a target (CR 702.140a)
      * @throws CastStepStop whenever a step was open
      * @throws IllegalStateException when the spell has no legal target
      */
     void announceCosts(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
                        CastRequest request, boolean faceDown, boolean paysManaCost, String price,
-                       List<CastCosts.PayableCost> permissionCosts, boolean mutates) {
+                       List<CastCosts.PayableCost> permissionCosts, HandAlternativeCost alternative,
+                       boolean mutates) {
         if (!request.isOpen(CastStep.COST_WAY) && !request.isOpen(CastStep.KICKER)
                 && !request.isOpen(CastStep.BUYBACK) && !request.isOpen(CastStep.REPEATS)
                 && !request.isOpen(CastStep.X) && !request.isOpen(CastStep.PHYREXIAN)
@@ -851,6 +857,10 @@ public class CastAnnouncer {
             }
             request = repeat.answered();
         }
+        if (request.isOpen(CastStep.X) && alternative != null) {
+            request = announceXOfExiledCard(gameData, playerId, new CastCostQuestions.Cast(zone, physicalCard, face,
+                    request, paysManaCost, price, alternative));
+        }
         if (request.isOpen(CastStep.X)) {
             ManaCost manaCost = gameData.manaCostOf(face);
             // A modal spell's X, and a modal double-faced card's back face's, is announced beside the X that
@@ -864,7 +874,7 @@ public class CastAnnouncer {
             XBounds costX = additionalCostX(gameData, playerId, physicalCard, face);
             boolean asksCostX = xCost == null && costX != null && (manaCost == null || !manaCost.hasX());
             CastCostQuestions.Cast costing = new CastCostQuestions.Cast(zone, physicalCard, face, request,
-                    paysManaCost, price);
+                    paysManaCost, price, alternative);
             // The X of a cost its permission has it pay is its X whatever its mana cost has (CR 107.3a).
             XBounds permissionX = castCostQuestions.permissionX(gameData, playerId, costing, permissionCosts);
             // A kicker with {X} has its X announced when it is paid, whatever pays the mana cost (CR 107.3a).
@@ -891,7 +901,7 @@ public class CastAnnouncer {
                     maximum = Math.min(maximum, costX.maximum());
                 }
                 maximum = Math.min(maximum, waterbendXCap(gameData, playerId, physicalCard, face, request,
-                        paysManaCost, price));
+                        paysManaCost, price, alternative));
                 maximum = Math.min(maximum, exactlyXDivisionCap(gameData, playerId, face, request.kicked()));
                 if (maximum > minimum) {
                     CastRequest asked = request;
@@ -1009,18 +1019,19 @@ public class CastAnnouncer {
             request = request.answering(CastStep.TARGETS);
         }
         if (request.isOpen(CastStep.COSTS)) {
-            request = announceCostObjects(gameData, playerId, zone, physicalCard, face, request, paysManaCost, price,
-                    permissionCosts);
+            request = announceCostObjects(gameData, playerId, zone, physicalCard, face, request, faceDown, paysManaCost,
+                    price, permissionCosts, alternative);
         }
         if (request.isOpen(CastStep.REVEAL)) {
             request = announceReveal(gameData, playerId, face, request);
         }
         if (request.isOpen(CastStep.DELVE)) {
-            request = announceDelve(gameData, playerId, zone, physicalCard, face, request, paysManaCost, price);
+            request = announceDelve(gameData, playerId, zone, physicalCard, face, request, paysManaCost, price,
+                    alternative);
         }
         if (request.isOpen(CastStep.CONVOKE)) {
             request = announceConvoke(gameData, playerId, zone, physicalCard, face, request, faceDown, paysManaCost,
-                    price);
+                    price, alternative);
         }
         if (request.isOpen(CastStep.ASSIST)) {
             Consumer<GameData.SpellCastReplay> question = faceDown ? null
@@ -1398,7 +1409,8 @@ public class CastAnnouncer {
      * @throws CastStepStop when its caster is asked
      */
     private CastRequest announceDelve(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
-                                      CastRequest request, boolean paysManaCost, String price) {
+                                      CastRequest request, boolean paysManaCost, String price,
+                                      HandAlternativeCost alternative) {
         CostKey key = castCosts.additionalCosts(gameData, playerId, face).stream()
                 .filter(part -> part.cost() instanceof com.github.laxika.magicalvibes.model.effect.DelveCost)
                 .map(CastCosts.PayableCost::key).findFirst().orElse(null);
@@ -1406,7 +1418,7 @@ public class CastAnnouncer {
             return request.answering(CastStep.DELVE);
         }
         CostCandidates question = castCostQuestions.delve(gameData, playerId,
-                new CastCostQuestions.Cast(zone, physicalCard, face, request, paysManaCost, price), key);
+                new CastCostQuestions.Cast(zone, physicalCard, face, request, paysManaCost, price, alternative), key);
         if (question == null) {
             return request.answering(CastStep.DELVE);
         }
@@ -1419,23 +1431,26 @@ public class CastAnnouncer {
     }
 
     /**
-     * Announces the creatures {@code face}, a spell with convoke, taps for its total cost (CR 702.51a), once that cost
-     * is known (CR 702.51b): its caster's untapped creatures, up to one for each mana of the mana cost or the price it
-     * pays with its cost changes and X (CR 601.2f), at least as many as their mana and mana abilities leave unpaid
-     * (CR 601.2h). A spell without convoke, one cast face down (CR 708.4), one with no mana to pay or a caster with no
-     * creature to tap taps none unasked, as does one even every creature couldn't help pay: its payment decides.
+     * Announces the permanents {@code face}, a spell with convoke or improvise, taps for its total cost (CR 702.51a,
+     * 702.126a), once that cost is known (CR 702.51b, 702.126b): its caster's untapped creatures for convoke and
+     * artifacts for improvise, up to one for each mana, or generic mana, of the mana cost or the price it pays with its
+     * cost changes and X (CR 601.2f), at least as many as their mana and mana abilities leave unpaid (CR 601.2h). A
+     * spell without either, one cast face down (CR 708.4), one with no mana to pay or a caster with nothing to tap taps
+     * none unasked, as does one even all of them couldn't help pay: its payment decides.
      *
      * @return the request with the step closed
      * @throws CastStepStop when its caster is asked
      */
     private CastRequest announceConvoke(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
-                                        CastRequest request, boolean faceDown, boolean paysManaCost, String price) {
+                                        CastRequest request, boolean faceDown, boolean paysManaCost, String price,
+                                        HandAlternativeCost alternative) {
         CastRequest answered = request.answering(CastStep.CONVOKE);
         if (!request.convokeCreatureIds().isEmpty()) {
             return answered;
         }
         CastCostQuestions.ConvokeCandidates convoke = castCostQuestions.convoke(gameData, playerId,
-                new CastCostQuestions.Cast(zone, physicalCard, face, request, paysManaCost, price), faceDown);
+                new CastCostQuestions.Cast(zone, physicalCard, face, request, paysManaCost, price, alternative),
+                faceDown);
         if (convoke == null) {
             return answered;
         }
@@ -1444,7 +1459,7 @@ public class CastAnnouncer {
             return answered.toBuilder().convokeCreatureIds(candidates).build();
         }
         throw new CastStepStop(request, cast -> playerInputService.beginMultiPermanentChoice(gameData, playerId,
-                candidates, convoke.maximum(), new MultiPermanentChoiceContext.CastStepConvoke(cast,
+                candidates, convoke.maximum(), new MultiPermanentChoiceContext.CastStepConvoke(cast, convoke.keywords(),
                         convoke.minimum(), convoke.totalCost(), convoke.additionalGeneric(), convoke.spendContext(),
                         convoke.fewest()), convoke.prompt()));
     }
@@ -1461,7 +1476,7 @@ public class CastAnnouncer {
      * and one for each generic mana their mana and mana abilities could pay beside the rest of the cast's cost.
      */
     private int waterbendXCap(GameData gameData, UUID playerId, Card physicalCard, Card face, CastRequest request,
-                              boolean paysManaCost, String price) {
+                              boolean paysManaCost, String price, HandAlternativeCost alternative) {
         int most = Integer.MAX_VALUE;
         for (CostEffect cost : face.getCastingCosts()) {
             if (cost instanceof WaterbendCost waterbend && waterbend.scalesWithX()) {
@@ -1469,7 +1484,7 @@ public class CastAnnouncer {
                 int mana = potentialManaService.buildManaWindowPool(gameData, playerId).getTotalAllMana();
                 int generic = 0;
                 CastCostQuestions.Cast cast = new CastCostQuestions.Cast(null, physicalCard, face, request,
-                        paysManaCost, price);
+                        paysManaCost, price, alternative);
                 while (generic < mana && castCostQuestions.totalPayable(gameData, playerId, cast,
                         "{" + (generic + 1) + "}", 0)) {
                     generic++;
@@ -1865,11 +1880,12 @@ public class CastAnnouncer {
      * of the costs {@link #asksPermanents} names, the graveyard or hand cards of those {@link #asksCards} names
      * ({@link #askCostCards}), a forage's Food or graveyard cards ({@link #announceForage}), each also as the side of an
      * "[A] or [B]" cost the cast announced, the objects of the costs {@code permissionCosts} the permission it is made
-     * through has it pay ({@link #announcePermissionCost}), and the cards each payment of a repeatable cost exiles or
-     * discards. A cost
-     * whose only legal answer takes every object that could pay it names them unasked, and one nothing could pay that
-     * may take none is left unpaid; a single sacrifice, and a single discard that isn't a side, is asked as the cast
-     * pays it ({@code SpellCastingService.unnamedSourceCastCost}). Each answer is made again through
+     * through has it pay and of the {@code alternative} cost it pays ({@link #announceCastingCost}), the cards each
+     * payment of a repeatable cost exiles or discards, the sacrifices a permanent imposes on it, and last what it gives
+     * up to reduce its cost ({@link #announceReduction}). A cost whose only legal answer takes every object that could
+     * pay it names them unasked, and one nothing could pay that may take none is left unpaid; a single sacrifice, and a
+     * single discard that isn't a side, is asked as the cast pays it
+     * ({@code SpellCastingService.unnamedSourceCastCost}). Each answer is made again through
      * {@link CastSessionService#answerCosts} or {@link CastSessionService#answerCostCards}.
      *
      * @return the request with every such cost named, the step closed
@@ -1877,18 +1893,26 @@ public class CastAnnouncer {
      * @throws IllegalStateException when a cost can't be paid
      */
     private CastRequest announceCostObjects(GameData gameData, UUID playerId, Zone zone, Card physicalCard,
-                                            Card face, CastRequest request, boolean paysManaCost, String price,
-                                            List<CastCosts.PayableCost> permissionCosts) {
+                                            Card face, CastRequest request, boolean faceDown, boolean paysManaCost,
+                                            String price, List<CastCosts.PayableCost> permissionCosts,
+                                            HandAlternativeCost alternative) {
         request = announceCostChoices(gameData, playerId, face, request);
         List<CastCosts.PayableCost> parts = new ArrayList<>(castCosts.additionalCosts(gameData, playerId, face));
+        List<CastCosts.PayableCost> reductions = parts.stream()
+                .filter(part -> part.cost() instanceof SacrificeCreaturesForCostReductionEffect
+                        || part.cost() instanceof RemoveCountersForCostReductionEffect).toList();
+        parts.removeAll(reductions);
         parts.addAll(permissionCosts);
+        if (alternative != null) {
+            parts.addAll(CastCosts.alternativeCostParts(alternative));
+        }
         parts.addAll(castCosts.optionalCosts(gameData, face, request.kicked(), request.buyback(),
                 request.repeatedAdditionalCosts()));
         for (CastCosts.PayableCost part : parts) {
             CostKey key = part.key();
-            if (key.group() == CostKey.Group.PERMISSION) {
-                request = announcePermissionCost(gameData, playerId, new CastCostQuestions.Cast(zone, physicalCard,
-                        face, request, paysManaCost, price), part);
+            if (key.group() == CostKey.Group.PERMISSION || key.group() == CostKey.Group.ALTERNATIVE) {
+                request = announceCastingCost(gameData, playerId, new CastCostQuestions.Cast(zone, physicalCard,
+                        face, request, paysManaCost, price, alternative), part);
                 continue;
             }
             if (key.choosesAlternative() ? !request.names(key) || !request.payment(key).isEmpty()
@@ -1896,7 +1920,7 @@ public class CastAnnouncer {
                 continue;
             }
             CastCostQuestions.Cast costing = new CastCostQuestions.Cast(zone, physicalCard, face, request,
-                    paysManaCost, price);
+                    paysManaCost, price, alternative);
             if (key.group() == CostKey.Group.REPEATED) {
                 request = askCostCards(gameData, playerId, face, request,
                         castCostQuestions.repeatedCards(gameData, playerId, costing, part));
@@ -1964,19 +1988,83 @@ public class CastAnnouncer {
                     candidates, most, new MultiPermanentChoiceContext.CastStepCosts(cast, key, question.minimum()),
                     question.prompt()));
         }
+        if (!faceDown && !request.names(CastCosts.IMPOSED_SACRIFICE)) {
+            CostCandidates imposed = castCostQuestions.imposedSacrifice(gameData, playerId, face,
+                    CastCosts.IMPOSED_SACRIFICE);
+            if (imposed != null) {
+                request = askPartObjects(gameData, playerId, face, request, imposed,
+                        "The sacrifices imposed on " + face.getName() + " can't be paid");
+            }
+        }
+        // What reduces the cost comes last: how much of it the mana needs depends on every other cost.
+        for (CastCosts.PayableCost part : reductions) {
+            request = announceReduction(gameData, playerId, new CastCostQuestions.Cast(zone, physicalCard, face,
+                    request, paysManaCost, price, alternative), part);
+        }
         return request.answering(CastStep.COSTS);
     }
 
     /**
-     * Names or asks the objects {@code part}, a cost of the permission the cast is made through, takes
-     * ({@link CastCostQuestions#permissionCost}): counters are named one at a time, as one permanent may lose several,
-     * and unasked when only one permanent has any left to lose or every counter offered is needed.
+     * Names or asks the creatures {@code part} sacrifices, or those it removes a counter from, to reduce the cost of
+     * {@code cast} (CR 601.2f): the sacrifices at once, the counters one at a time, as one creature may lose several,
+     * until its caster names none, which ends the step ({@link CastSessionService#answerCosts}), or no counter is left.
+     *
+     * @return the request with them named
+     * @throws CastStepStop when its caster is asked
+     */
+    private CastRequest announceReduction(GameData gameData, UUID playerId, CastCostQuestions.Cast cast,
+                                          CastCosts.PayableCost part) {
+        CastRequest request = cast.request();
+        CostKey key = part.key();
+        boolean counters = part.cost() instanceof RemoveCountersForCostReductionEffect;
+        if (request.names(key) && (!counters || request.payment(key).isEmpty())) {
+            return request;
+        }
+        CostCandidates question = castCostQuestions.candidates(gameData, playerId, cast, part);
+        List<UUID> candidates = question.permanents();
+        if (candidates.isEmpty()) {
+            return request;
+        }
+        if (question.minimum() == candidates.size()) {
+            CastRequest named = request.toBuilder().pay(CostPayment.permanents(key, candidates)).build();
+            return counters ? announceReduction(gameData, playerId, cast.with(named), part) : named;
+        }
+        throw new CastStepStop(request, stopped -> playerInputService.beginMultiPermanentChoice(gameData, playerId,
+                candidates, Math.min(question.maximum(), candidates.size()),
+                new MultiPermanentChoiceContext.CastStepCosts(stopped, key, question.minimum()), question.prompt()));
+    }
+
+    /**
+     * Announces the X of a spell whose alternative cost exiles a hand card with mana value X (CR 107.3a, 601.2b): its
+     * caster chooses the card, which sets X to its mana value, so X is never one no card of theirs has. Leaves X open
+     * for a cost that exiles no such card.
+     *
+     * @throws CastStepStop when its caster is asked
+     * @throws IllegalStateException when no card could be exiled
+     */
+    private CastRequest announceXOfExiledCard(GameData gameData, UUID playerId, CastCostQuestions.Cast cast) {
+        for (CastCosts.PayableCost part : CastCosts.alternativeCostParts(cast.alternative())) {
+            if (part.cost() instanceof ExileCardsFromHandCastingCost exile && exile.manaValueEqualsX()) {
+                CastRequest request = announceCastingCost(gameData, playerId, cast, part);
+                Card exiled = CastCostQuestions.countedHandCards(gameData, playerId, cast.physicalCard().getId())
+                        .get(request.payment(part.key()).handCardIndices().getFirst());
+                return request.toBuilder().xValue(gameData.manaValueOf(exiled)).build().answering(CastStep.X);
+            }
+        }
+        return cast.request();
+    }
+
+    /**
+     * Names or asks the objects {@code part}, a cost of the permission the cast is made through or of the alternative
+     * cost it pays, takes ({@link CastCostQuestions#castingCostObjects}): counters are named one at a time, as one
+     * permanent may lose several, and unasked when only one permanent has any left to lose or every counter offered is
+     * needed.
      *
      * @return the request with the objects named
      * @throws CastStepStop when its caster is asked
      * @throws IllegalStateException when the cost can't be paid
      */
-    private CastRequest announcePermissionCost(GameData gameData, UUID playerId, CastCostQuestions.Cast cast,
+    private CastRequest announceCastingCost(GameData gameData, UUID playerId, CastCostQuestions.Cast cast,
                                                CastCosts.PayableCost part) {
         CastRequest request = cast.request();
         CostKey key = part.key();
@@ -1998,7 +2086,7 @@ public class CastAnnouncer {
                 throw new IllegalStateException("The additional cost of " + cast.face().getName() + " can't be paid");
             }
         }
-        CostCandidates question = castCostQuestions.permissionCost(gameData, playerId, cast, part);
+        CostCandidates question = castCostQuestions.castingCostObjects(gameData, playerId, cast, part);
         if (question == null) {
             return request;
         }

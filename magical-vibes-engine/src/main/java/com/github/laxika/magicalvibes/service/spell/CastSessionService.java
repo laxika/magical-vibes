@@ -437,6 +437,9 @@ public class CastSessionService {
         CastRequest request;
         if (context.chosenObject()) {
             request = cast.request().toBuilder().chosenAdditionalCostObjectId(permanentIds.getFirst()).build();
+        } else if (permanentIds.isEmpty() && !cast.request().payment(context.key()).isEmpty()) {
+            // No further counter for a cost that names them one at a time, which the step asks last.
+            request = cast.request().answering(CastStep.COSTS);
         } else if (permanentIds.isEmpty()) {
             request = cast.request().toBuilder().announce(context.key()).build();
         } else if (context.forage() && gameData.playerGraveyards.getOrDefault(cast.player().getId(), List.of()).stream()

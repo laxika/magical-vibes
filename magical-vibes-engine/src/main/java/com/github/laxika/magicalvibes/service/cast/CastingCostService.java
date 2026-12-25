@@ -3104,7 +3104,11 @@ public class CastingCostService {
         return true;
     }
 
-    private boolean matchesExileFromHandCostCard(GameData gameData, Card card, CardPredicate predicate) {
+    /**
+     * Whether {@code card} may be exiled from hand for an alternative cost that takes cards of {@code predicate}: a
+     * color is read from the card's color as effects have changed it.
+     */
+    public boolean matchesExileFromHandCostCard(GameData gameData, Card card, CardPredicate predicate) {
         if (predicate instanceof CardColorPredicate colorPredicate) {
             return gameQueryService.getEffectiveCardColors(gameData, card).contains(colorPredicate.color());
         }
@@ -3776,8 +3780,8 @@ public class CastingCostService {
     }
 
     /**
-     * The creatures {@code playerId}'s cast of the card {@code castCardId}, a spell with convoke, made with
-     * {@code choices} and X {@code xValue}, may tap for its total cost, with the fewest that pay it
+     * The permanents {@code playerId}'s cast of the card {@code castCardId}, a spell with convoke or improvise, made
+     * with {@code choices} and X {@code xValue}, may tap for its total cost, with the fewest that pay it
      * ({@link CastCostQuestions#convoke}); {@code null} when it taps none. A pure read.
      *
      * @throws IllegalArgumentException when the card is in none of the zones a cast is judged from
@@ -3822,6 +3826,7 @@ public class CastingCostService {
                 .repeatedAdditionalCosts(choices.repeatedPayments() == null ? List.of() : choices.repeatedPayments())
                 .build();
         return new CastCostQuestions.Cast(zone, card, card, request, choices.alternativeCost() == null,
-                choices.alternativeCost() == null ? null : manaOf(choices.alternativeCost()));
+                choices.alternativeCost() == null ? null : manaOf(choices.alternativeCost()),
+                choices.alternativeCost());
     }
 }

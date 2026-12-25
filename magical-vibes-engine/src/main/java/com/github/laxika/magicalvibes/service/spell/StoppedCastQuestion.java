@@ -36,7 +36,7 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
     public static final String TARGET_GROUP = "TARGET_GROUP";
     /** Which cost a cast an effect makes while it resolves pays (CR 601.2b, 118.9a). */
     public static final String ALTERNATIVE_COST = "ALTERNATIVE_COST";
-    /** The object an unnamed single cost of a cast announced in full takes (CR 601.2b). */
+    /** The object a single sacrifice, discard or behold the cast leaves unnamed takes (CR 601.2b). */
     public static final String COST_OBJECT = "COST_OBJECT";
     /** The graveyard targets a cast asks for before it pays (CR 601.2c). */
     public static final String GRAVEYARD_TARGETS = "GRAVEYARD_TARGETS";

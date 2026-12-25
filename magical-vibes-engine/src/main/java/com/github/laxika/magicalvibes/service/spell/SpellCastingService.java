@@ -3554,9 +3554,10 @@ public class SpellCastingService {
                             ? sourceUse.replacementManaCost() : null,
                     castingFaceDown ? List.of()
                             : owedPermissionCosts(gameData, playerId, handCardForTiming, castSource, sourceUse),
+                    castingFaceDown ? null : chosenAlternativeCost,
                     targetingCast != null && targetingCast.mutate());
         }
-        if (castSource != null && !castingFaceDown) {
+        if ((castSource != null || !castRequest.openSteps().isEmpty()) && !castingFaceDown) {
             UnnamedCastCost unnamed = unnamedSourceCastCost(gameData, playerId, handCardForTiming, castRequest);
             if (unnamed != null) {
                 throw new CastStoppedForUnnamedCost(unnamed);
@@ -12266,29 +12267,30 @@ public class SpellCastingService {
     }
 
     /**
-     * The single sacrifice, discard or behold that {@code request}, a cast of {@code face} from outside its caster's
-     * hand, leaves unnamed when it is the spell's only additional cost, or {@code null}. The cast must name it
-     * (CR 601.2b), and a client casting from exile, from outside the game or from the battlefield doesn't yet, so the
-     * cast stops before paying anything to ask for it and is made again with the answer
-     * ({@link #completeCastCostChoice}). Nothing is asked when no object can pay it: the cast then fails as a hand
-     * cast naming nothing does. A discard is asked only for a spell that targets nothing, whose targets the question
-     * would come before.
+     * The next single sacrifice, discard or behold that {@code request}, a cast of {@code face} begun step by step or
+     * made from outside its caster's hand, leaves unnamed, or {@code null}. The cast must name it (CR 601.2b), so it
+     * stops before paying anything to ask for it and is made again with the answer ({@link #completeCastCostChoice}).
+     * Nothing is asked when no object can pay it: the cast then fails as one naming nothing does. Unless the cast's
+     * steps already chose its targets, a discard is asked only for a spell that targets nothing, whose targets the
+     * question would come before.
      */
     private UnnamedCastCost unnamedSourceCastCost(GameData gameData, UUID playerId, Card face, CastRequest request) {
         List<CastCosts.PayableCost> parts = castCosts.additionalCosts(gameData, playerId, face);
+        boolean targetsAnnounced = !request.openSteps().isEmpty()
+                && !request.isOpen(com.github.laxika.magicalvibes.model.CastStep.TARGETS);
         // A side of an "[A] or [B]" cost the cast announced without naming its object (CR 601.2b).
         for (CastCosts.PayableCost part : parts) {
             if (part.key().choosesAlternative() && request.names(part.key()) && request.payment(part.key()).isEmpty()
                     && part.cost() instanceof CostEffect cost) {
-                UnnamedCastCost unnamed = unnamedObject(gameData, playerId, face, part.key(), cost,
-                        !request.openSteps().isEmpty()
-                                && !request.isOpen(com.github.laxika.magicalvibes.model.CastStep.TARGETS));
+                UnnamedCastCost unnamed = unnamedObject(gameData, playerId, face, part.key(), cost, request,
+                        targetsAnnounced);
                 if (unnamed != null) {
                     return unnamed;
                 }
             }
         }
-        List<CostEffect> costs = face.getCastingCosts();
+        List<CostEffect> costs = new ArrayList<>(face.getCastingCosts());
+        costs.addAll(chosenModeCosts(face, request));
         if (costs.stream().noneMatch(SpellCastingService::asksForUnnamedCost)) {
             return null;
         }
@@ -12298,7 +12300,7 @@ public class SpellCastingService {
             if (key == null || request.names(key)) {
                 continue;
             }
-            UnnamedCastCost unnamed = unnamedObject(gameData, playerId, face, key, cost, false);
+            UnnamedCastCost unnamed = unnamedObject(gameData, playerId, face, key, cost, request, targetsAnnounced);
             if (unnamed != null) {
                 return unnamed;
             }
@@ -12306,25 +12308,40 @@ public class SpellCastingService {
         return null;
     }
 
+    /** The costs inside the modes {@code request} chose of {@code face}, a modal spell (Kazuul's Fury's sacrifice). */
+    private static List<CostEffect> chosenModeCosts(Card face, CastRequest request) {
+        return face.getSpellEffects().stream().filter(ChooseOneEffect::isCastersModal).map(ChooseOneEffect.class::cast)
+                .flatMap(modal -> modal.decodeModeIndices(request.xValue()).stream()
+                        .filter(mode -> mode < modal.options().size())
+                        .flatMap(mode -> modal.options().get(mode).effectsForSelection().stream()))
+                .filter(CostEffect.class::isInstance).map(CostEffect.class::cast).toList();
+    }
+
     /**
      * The question for the object {@code cost}, a single sacrifice, discard or behold keyed {@code key}, takes for the
-     * cast of {@code face}, or {@code null} when it is none of those or no object can pay it. A discard is asked only
-     * for a spell that targets nothing, whose targets the question would come before, unless
-     * {@code targetsAnnounced}.
+     * cast of {@code face}, among those {@code request} names for no other cost, or {@code null} when it is none of
+     * those or no object can pay it. A discard is asked only for a spell that targets nothing, whose targets the
+     * question would come before, unless {@code targetsAnnounced}.
      */
     private UnnamedCastCost unnamedObject(GameData gameData, UUID playerId, Card face, CostKey key, CostEffect cost,
-                                          boolean targetsAnnounced) {
+                                          CastRequest request, boolean targetsAnnounced) {
         if (cost instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple() && !sacrifice.optional()
                 || cost instanceof BeholdAndExileCost) {
             CostCandidates question = castCostQuestions.singleObject(gameData, playerId, face, key, cost);
-            return question == null || question.available() == 0 ? null
-                    : new UnnamedCastCost(key, question.objectIds(), List.of(), question.prompt());
+            Set<UUID> named = request.costPayments().stream().filter(payment -> !payment.key().equals(key))
+                    .flatMap(payment -> payment.permanentIds().stream()).collect(Collectors.toSet());
+            List<UUID> candidates = question == null ? List.of()
+                    : question.objectIds().stream().filter(id -> !named.contains(id)).toList();
+            return candidates.isEmpty() ? null
+                    : new UnnamedCastCost(key, candidates, List.of(), question.prompt());
         }
         if (cost instanceof DiscardCardTypeCost discard && discard.count() == 1 && (targetsAnnounced
                 || !EffectResolution.needsTarget(face)
                 && !EffectResolution.needsSpellTarget(face.getCastingCostsAndSpellEffects()))) {
-            List<Integer> indices = additionalSpellCostService.validDiscardCostIndices(gameData, playerId, face,
-                    discard);
+            List<Integer> indices = new ArrayList<>(additionalSpellCostService.validDiscardCostIndices(gameData,
+                    playerId, face, discard));
+            request.costPayments().stream().filter(payment -> !payment.key().equals(key))
+                    .forEach(payment -> indices.removeAll(payment.handCardIndices()));
             return indices.isEmpty() ? null : new UnnamedCastCost(key, List.of(), indices,
                     "Choose a card to discard to cast " + face.getName() + ".");
         }
@@ -15100,18 +15117,6 @@ public class SpellCastingService {
     }
 
     /**
-     * Validates exile-from-hand alternate casting cost. The supplied indices are into the
-     * pre-removal hand (including the spell at {@code spellCardIndex}); the returned indices are
-     * into the current hand after the spell has been removed, in descending order for safe removal.
-     */
-    private boolean matchesExileFromHandCostCard(GameData gameData, Card card, CardPredicate predicate) {
-        if (predicate instanceof CardColorPredicate colorPredicate) {
-            return gameQueryService.getEffectiveCardColors(gameData, card).contains(colorPredicate.color());
-        }
-        return predicateEvaluationService.matchesCardPredicate(card, predicate, card.getId(), gameData);
-    }
-
-    /**
      * Checks the hand cards at {@code requestedIndices} (indices of the hand with the spell still in it) pay
      * {@code cost}, a pitch cost exiling cards from hand, and returns their indices in the hand as it is now, highest
      * first.
@@ -15143,7 +15148,7 @@ public class SpellCastingService {
                     : requestedIndex > spellCardIndex ? requestedIndex - 1 : requestedIndex;
             Card toExile = hand.get(validationIndex);
             if (cost.predicate() != null
-                    && !matchesExileFromHandCostCard(gameData, toExile, cost.predicate())) {
+                    && !castingCostService.matchesExileFromHandCostCard(gameData, toExile, cost.predicate())) {
                 throw new IllegalStateException("Exiled card must be " + label);
             }
             // Shoal cycle: the exiled card's mana value must be the X chosen for the spell.

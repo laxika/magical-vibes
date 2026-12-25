@@ -45,11 +45,12 @@ public enum CastStep {
      */
     TARGETS,
     /**
-     * The objects each of its additional costs takes that the cast still has to name: the permanents it sacrifices,
-     * taps, returns, exiles or puts counters on, the graveyard cards it exiles or collects as evidence, the hand cards
-     * it discards or exiles, a forage's Food or cards, and the cards each payment of a repeatable cost takes, one cost
-     * at a time in the order of its costs (CR 601.2b, 601.2h). Declining an optional cost, or taking none for a cost of
-     * "any number", is one of its answers.
+     * The objects each of its costs takes that the cast still has to name, its additional costs, its permission's and
+     * those of the alternative cost it pays: the permanents it sacrifices, taps, returns, exiles or puts counters on,
+     * the graveyard cards it exiles or collects as evidence, the hand cards it discards, exiles or reveals, a forage's
+     * Food or cards, and the cards each payment of a repeatable cost takes, one cost at a time in the order of its
+     * costs (CR 601.2b, 601.2h); last what it gives up to reduce its cost. Declining an optional cost, or taking none
+     * for a cost of "any number", is one of its answers.
      */
     COSTS,
     /** The card it reveals from its caster's hand for an additional cost, or, for an optional one, none (CR 601.2b). */
@@ -60,8 +61,9 @@ public enum CastStep {
      */
     DELVE,
     /**
-     * The untapped creatures its caster taps for convoke, each paying for one mana of its total cost: a colored mana
-     * of the creature's color or a generic mana (CR 702.51a), once that total cost is known (CR 702.51b).
+     * The untapped permanents its caster taps to help pay, once its total cost is known (CR 702.51b, 702.126b):
+     * creatures for convoke, each paying for a colored mana of its color or a generic mana (CR 702.51a), and artifacts
+     * for improvise, each paying for a generic mana (CR 702.126a).
      */
     CONVOKE,
     /**

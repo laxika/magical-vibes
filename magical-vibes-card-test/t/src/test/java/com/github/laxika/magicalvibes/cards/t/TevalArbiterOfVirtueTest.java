@@ -251,7 +251,7 @@ class TevalArbiterOfVirtueTest extends BaseCardTest {
             assertThat(harness.publishedGameState(player1).playableCardIndices()).contains(0);
 
             CostCandidates question = GameTestEngineContext.get().getBean(CastCostQuestions.class).delve(gd,
-                    player1.getId(), new CastCostQuestions.Cast(Zone.HAND, spell, spell, request, true, null), key);
+                    player1.getId(), new CastCostQuestions.Cast(Zone.HAND, spell, spell, request, true, null, null), key);
             assertThat(question.maximum()).isEqualTo(generic);
             assertThat(question.minimum()).isEqualTo(generic);
 

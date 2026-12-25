@@ -305,14 +305,16 @@ public sealed interface MultiPermanentChoiceContext {
     }
 
     /**
-     * The untapped creatures a spell with convoke cast through the cast session taps to pay for its total cost
-     * (CR 702.51a, 702.51b): at least {@code minimum} of those offered, as many as its caster's mana and mana abilities
-     * leave unpaid, and together with that mana able to pay {@code totalCost} with {@code additionalGeneric} more
-     * generic mana (its cost changes and X, CR 601.2f), spent as {@code spendContext} lets it be. {@code fewest} is a
-     * set of {@code minimum} of them that pays it. {@code cast} is the stopped cast, made again with them named.
+     * The untapped permanents a spell with {@code keywords}, convoke or improvise or both, cast through the cast
+     * session taps to pay for its total cost, creatures for convoke and artifacts for improvise (CR 702.51a, 702.126a):
+     * at least {@code minimum} of those offered, as many as its caster's mana and mana abilities leave unpaid, and
+     * together with that mana able to pay {@code totalCost} with {@code additionalGeneric} more generic mana (its cost
+     * changes and X, CR 601.2f), spent as {@code spendContext} lets it be. {@code fewest} is a set of {@code minimum}
+     * of them that pays it. {@code cast} is the stopped cast, made again with them named.
      */
-    record CastStepConvoke(GameData.SpellCastReplay cast, int minimum, String totalCost, int additionalGeneric,
-                           ManaSpendContext spendContext, List<UUID> fewest) implements MultiPermanentChoiceContext {
+    record CastStepConvoke(GameData.SpellCastReplay cast, Set<Keyword> keywords, int minimum, String totalCost,
+                           int additionalGeneric, ManaSpendContext spendContext, List<UUID> fewest)
+            implements MultiPermanentChoiceContext {
         public CastStepConvoke {
             fewest = List.copyOf(fewest);
         }

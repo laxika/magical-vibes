@@ -72,6 +72,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import com.github.laxika.magicalvibes.model.Keyword;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -581,7 +582,8 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         @Test
         @DisplayName("A convoke's creatures are checked against the cost, then make the cast again")
         void convokeIsCheckedThenCastAgain() {
-            var context = new MultiPermanentChoiceContext.CastStepConvoke(null, 0, "{2}", 0, null, List.of());
+            var context = new MultiPermanentChoiceContext.CastStepConvoke(null, Set.of(Keyword.CONVOKE), 0,
+                    "{2}", 0, null, List.of());
 
             continuation.validate(gameData, alice, context, List.of());
             Epilogue epilogue = continuation.apply(gameData, alice, context, List.of());

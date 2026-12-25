@@ -163,9 +163,10 @@ class CastCostQuestionsTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("Sacrificing creatures to reduce the cost offers any number of those that may be chosen")
+        @DisplayName("Sacrificing creatures to reduce a cost the mana pays offers any number that may be chosen")
         void reductionSacrificeOffersAnyNumber() {
             Card torgaar = inHand(new TorgaarFamineIncarnate());
+            harness.addMana(player1, ManaColor.BLACK, 8);
             UUID bears = permanent(new GrizzlyBears());
             unchoosable(new GrizzlyBears());
 
@@ -385,7 +386,7 @@ class CastCostQuestionsTest extends BaseCardTest {
             Card cruise = inHand(new TreasureCruise());
 
             CastCostQuestions.Cast cast = new CastCostQuestions.Cast(Zone.HAND, cruise, cruise,
-                    CastRequest.forCard(cruise.getId()).build(), true, null);
+                    CastRequest.forCard(cruise.getId()).build(), true, null, null);
 
             assertThat(questions().costChoices(gd, player1.getId(), cast)).isEmpty();
             assertThat(questions().delve(gd, player1.getId(), cast, CostKey.additional(0))).isNull();
