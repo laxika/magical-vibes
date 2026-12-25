@@ -228,3 +228,17 @@ Promising a gift is an additional cost chosen as the spell is cast (CR 702.174a,
 The target step still asks for the target group that exists only "if the gift was promised" (`targetWhenGiftPromised`): choosing a target there
 makes the cast fail ("Must target between 1 and 1 targets"), choosing none works. About 50 cards name a gift. **Fix.** A gift step (which
 opponent, or none) before the targets, and the group left out when none was promised.
+
+---
+
+## 700. Eight card tests of three cards fail, and did before the refactors of December 2026
+
+**Found:** 2026-12-25, entry 97's card runs; they fail the same way on de2853f33dc. The causes are not known yet.
+
+- `SwarmOfLocusTest` (6 tests; MB1 48): the attack boost counts no Swarm of Locus as a Locus, only lands such as Cloudpost.
+- `BootleggersStashTest.stashGrantsTreasureAbilityToItselfWhenItIsALand` (SNC 134): the Stash, a land through Ashaya, has its Treasure ability
+  activated, but nothing goes on the stack.
+- `RootpathPurifierTest`, "A Rootpath Purifier that lost its abilities doesn't make library land cards basic" (BRC 44): under Humility the land
+  cards in the library are still basic.
+
+**Fix.** Check each card's Oracle text and rulings first, as the test may be what is wrong, then fix the engine or the test.
