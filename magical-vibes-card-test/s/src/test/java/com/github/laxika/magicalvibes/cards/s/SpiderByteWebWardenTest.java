@@ -37,7 +37,7 @@ class SpiderByteWebWardenTest extends BaseCardTest {
     void canChooseNoTarget() {
         harness.castFromHand(player1, new SpiderByteWebWarden(), "{2}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -66,7 +66,7 @@ class SpiderByteWebWardenTest extends BaseCardTest {
 
         harness.castFromHand(player1, new SpiderByteWebWarden(), "{2}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -111,7 +111,7 @@ class SpiderByteWebWardenTest extends BaseCardTest {
     void canBounceItself() {
         harness.castFromHand(player1, new SpiderByteWebWarden(), "{2}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Spider-Byte, Web Warden"));
+        harness.handleMultiplePermanentsChosen(player1, List.of(harness.getPermanentId(player1, "Spider-Byte, Web Warden")));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Spider-Byte, Web Warden");

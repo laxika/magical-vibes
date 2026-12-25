@@ -63,8 +63,8 @@ class TheMindStoneTest extends BaseCardTest {
         assertThat(stone.isHarnessed()).isTrue();
 
         advanceToEndStep();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, bearsId);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
         harness.passBothPriorities();
 
         assertThat(harness.getPermanentId(player1, "Grizzly Bears")).isNotEqualTo(bearsId);
@@ -115,7 +115,7 @@ class TheMindStoneTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         advanceToEndStep();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(harness.getPermanentId(player1, "Grizzly Bears")).isEqualTo(bears.getId());
@@ -164,7 +164,7 @@ class TheMindStoneTest extends BaseCardTest {
                         Duration.PERMANENT, null, "Test setup"));
 
         advanceToEndStep();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -181,7 +181,7 @@ class TheMindStoneTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Boomerang()));
 
         advanceToEndStep();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.addMana(player2, ManaColor.BLUE, 2);
         harness.ensurePriority(player2);
         harness.castInstant(player2, 0, stone.getId());
@@ -220,7 +220,7 @@ class TheMindStoneTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Boomerang()));
 
         advanceToEndStep();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.addMana(player2, ManaColor.BLUE, 2);
         harness.ensurePriority(player2);
         harness.castInstant(player2, 0, bears.getId());

@@ -37,7 +37,7 @@ class CurseOfTheWerefoxTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, target, Keyword.TRAMPLE)).isTrue();
 
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Llanowar Elves");
@@ -50,7 +50,7 @@ class CurseOfTheWerefoxTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player2, new LlanowarElves());
         castAndResolveCurse(target);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Llanowar Elves");
@@ -122,7 +122,7 @@ class CurseOfTheWerefoxTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponent = addCreatureReady(player2, new LlanowarElves());
         castAndResolveCurse(target);
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
 
         harness.setHand(player2, List.of(new CandyGrapple()));
         harness.addMana(player2, ManaColor.BLACK, 2);
@@ -143,9 +143,9 @@ class CurseOfTheWerefoxTest extends BaseCardTest {
         addCreatureReady(player2, new LlanowarElves());
         castAndResolveCurse(target);
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ally.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(ally.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(ally.getMarkedDamage()).isZero();
@@ -158,7 +158,7 @@ class CurseOfTheWerefoxTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponent = addCreatureReady(player2, new LlanowarElves());
         castAndResolveCurse(target);
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
 
         harness.setHand(player2, List.of(new CandyGrapple()));
         harness.addMana(player2, ManaColor.BLACK, 2);
@@ -177,7 +177,7 @@ class CurseOfTheWerefoxTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponent = addCreatureReady(player2, new GrizzlyBears());
         castAndResolveCurse(target);
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
@@ -200,7 +200,7 @@ class CurseOfTheWerefoxTest extends BaseCardTest {
         assertThat(order).isNotNull();
         harness.handleListChoice(player1, order.options().stream()
                 .filter(option -> option.startsWith("Anointed Procession")).findFirst().orElseThrow());
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Llanowar Elves");

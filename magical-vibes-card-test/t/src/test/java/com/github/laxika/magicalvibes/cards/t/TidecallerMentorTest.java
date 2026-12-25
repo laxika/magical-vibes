@@ -26,9 +26,9 @@ class TidecallerMentorTest extends BaseCardTest {
 
         castTidecallerMentor();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class))
                 .isNotNull();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -55,9 +55,9 @@ class TidecallerMentorTest extends BaseCardTest {
 
         castTidecallerMentor();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class))
                 .isNotNull();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Tidecaller Mentor");
@@ -72,8 +72,8 @@ class TidecallerMentorTest extends BaseCardTest {
 
         castTidecallerMentor();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(creature.getId());
         assertThat(choice.validIds()).doesNotContain(land.getId());
     }
@@ -85,7 +85,7 @@ class TidecallerMentorTest extends BaseCardTest {
         harness.setGraveyard(player1, graveyardCards(7));
 
         castTidecallerMentor();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         assertThat(gd.stack).hasSize(1);
         harness.setGraveyard(player1, graveyardCards(6));
         harness.passBothPriorities();
@@ -114,8 +114,7 @@ class TidecallerMentorTest extends BaseCardTest {
         harness.setGraveyard(player1, graveyardCards(7));
 
         castTidecallerMentor();
-        harness.handlePermanentChosen(player1,
-                harness.getPermanentId(player1, "Tidecaller Mentor"));
+        harness.handleMultiplePermanentsChosen(player1, List.of(harness.getPermanentId(player1, "Tidecaller Mentor")));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Tidecaller Mentor");
@@ -132,8 +131,7 @@ class TidecallerMentorTest extends BaseCardTest {
         harness.setGraveyard(player1, lands);
 
         castTidecallerMentor();
-        harness.handlePermanentChosen(player1,
-                harness.getPermanentId(player1, "Tidecaller Mentor"));
+        harness.handleMultiplePermanentsChosen(player1, List.of(harness.getPermanentId(player1, "Tidecaller Mentor")));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Tidecaller Mentor");

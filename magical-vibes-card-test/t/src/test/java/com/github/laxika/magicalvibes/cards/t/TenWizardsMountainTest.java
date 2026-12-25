@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -51,10 +52,10 @@ class TenWizardsMountainTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.completeRoll(gd, player1.getId(), PlanarDieResult.BLANK));
         harness.beginTriggerChoices();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPlayerIds()).contains(player1.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validPlayerIds()).isEmpty();
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -146,7 +147,7 @@ class TenWizardsMountainTest extends BaseCardTest {
     private void rollBlankAndChooseTarget(java.util.UUID targetId) {
         harness.inMutationScope(() -> planar.completeRoll(gd, player1.getId(), PlanarDieResult.BLANK));
         harness.beginTriggerChoices();
-        harness.handlePermanentChosen(player1, targetId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetId));
         harness.passBothPriorities();
     }
 }

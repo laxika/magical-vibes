@@ -39,7 +39,7 @@ public class StackEntry {
 
     private StackEntryType entryType;
     private StackEntryType bombardmentOriginalEntryType;
-    private final Card card;
+    private Card card;
     private UUID planarAbilityId = UUID.randomUUID();
 
     /**
@@ -93,18 +93,10 @@ public class StackEntry {
      * to resolve: what one resolution did isn't part of another object.
      */
     public StackEntry copyForNewStackObject() {
-        return copyForNewStackObject(card);
-    }
-
-    /**
-     * {@link #copyForNewStackObject()} with {@code card} as the copy's card: a parked triggered ability finished with
-     * the modes chosen for it on a runtime copy of its card ({@link StackDoor}).
-     */
-    StackEntry copyForNewStackObject(Card card) {
         if (resolvingEffectIndex >= 0 || leftStackResolving) {
             throw new IllegalStateException("A resolving ability is no template for a new stack object: " + description);
         }
-        StackEntry copy = new StackEntry(card);
+        StackEntry copy = new StackEntry();
         StateCopier.fill(StackEntry.class, this, copy);
         copy.planarAbilityId = UUID.randomUUID();
         return copy;
@@ -131,6 +123,8 @@ public class StackEntry {
      * the door ({@code TriggeredAbilityStackService.finishParked}) rather than building an entry of its own.
      */
     @Getter(AccessLevel.NONE) @Setter private boolean parkedAtStackDoor;
+    /** How far this entry's choices have come, or {@code null}; read by its kind ({@link #progress(Class)}). */
+    @Getter(AccessLevel.NONE) @Setter private EntryProgress progress;
     /**
      * Whether this entry is an ability a resolving spell or ability made ({@code TriggeredAbilityStackService.putMade}):
      * a reflexive ability (CR 603.12) or a delayed one (CR 603.7). Its targets are those its effects declare, or the
@@ -1721,13 +1715,12 @@ public class StackEntry {
      * Cards and effects are shared, as they never change.
      */
     public StackEntry(StackEntry source) {
-        this(source.card);
+        this();
         StateCopier.fill(StackEntry.class, source, this);
     }
 
-    /** An entry of {@code card} with nothing else said, for {@link StateCopier} to fill. */
-    private StackEntry(Card card) {
-        this.card = freezeCard(card);
+    /** An entry with nothing said, for {@link StateCopier} to fill. */
+    private StackEntry() {
     }
 
     /**
@@ -2021,6 +2014,24 @@ public class StackEntry {
     /** Whether the stack door holds this entry while its controller makes a choice (see {@link #parkedAtStackDoor}). */
     public boolean isParkedAtStackDoor() {
         return parkedAtStackDoor;
+    }
+
+    /** This entry's progress of kind {@code type}, or {@code null} when it has none of that kind. */
+    public <T extends EntryProgress> T progress(Class<T> type) {
+        return type.isInstance(progress) ? type.cast(progress) : null;
+    }
+
+    /**
+     * Makes this parked triggered ability the one of its chosen modes (CR 603.3c): it resolves {@code effects}, and
+     * {@code card}, a runtime copy of its card, declares their targets, so each mode's effects keep their own target
+     * group.
+     */
+    public void chooseModes(Card card, List<CardEffect> effects) {
+        if (!parkedAtStackDoor) {
+            throw new IllegalStateException("Not parked at the stack door: " + description);
+        }
+        this.card = freezeCard(card);
+        replaceEffectsToResolve(effects);
     }
 
     /** Whether this entry was given its collector's record of the trigger event ({@link #carryTriggerRecord}). */

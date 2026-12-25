@@ -29,7 +29,7 @@ class RhoxVeteranTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
 
         harness.handlePermanentChosen(player1, opponentBears.getId());
         harness.passBothPriorities();
@@ -77,7 +77,7 @@ class RhoxVeteranTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
     }
 
     @Test

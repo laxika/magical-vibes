@@ -34,7 +34,7 @@ class GhostlyTouchTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
     }
 
     @Test
@@ -93,7 +93,7 @@ class GhostlyTouchTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
 
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
     }
 
@@ -108,9 +108,8 @@ class GhostlyTouchTest extends BaseCardTest {
 
         declareAttackers(player2, List.of(0));
 
-        PermanentChoiceContext.AttackTriggerTarget context =
-                (PermanentChoiceContext.AttackTriggerTarget) gd.interaction.permanentChoiceContext();
-        assertThat(context.choosingPlayerId()).isEqualTo(player2.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
+                .isEqualTo(player2.getId());
         harness.handlePermanentChosen(player2, victim.getId());
         assertThat(gd.stack.getLast().getControllerId()).isEqualTo(player2.getId());
         harness.passBothPriorities();

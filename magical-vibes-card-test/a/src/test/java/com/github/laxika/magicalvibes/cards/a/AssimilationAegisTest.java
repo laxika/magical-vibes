@@ -28,7 +28,7 @@ class AssimilationAegisTest extends BaseCardTest {
         harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
         harness.castFromHand(player1, new AssimilationAegis(), "{1}{W}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
@@ -44,7 +44,7 @@ class AssimilationAegisTest extends BaseCardTest {
         harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
         harness.castFromHand(player1, new AssimilationAegis(), "{1}{W}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
 
         disenchant(findPermanent(player1, "Assimilation Aegis"));
         resolveAllTriggers();
@@ -276,7 +276,7 @@ class AssimilationAegisTest extends BaseCardTest {
         harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
         harness.castFromHand(player1, new AssimilationAegis(), "{1}{W}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         return gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof AssimilationAegis)

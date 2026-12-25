@@ -120,10 +120,10 @@ class AloraRogueCompanionTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(player1, List.of(1));
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).contains(player1.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validPlayerIds()).isEmpty();
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
         returnAttackerAtEndStep();
 
@@ -289,10 +289,10 @@ class AloraRogueCompanionTest extends BaseCardTest {
     private void attackWithAlora(Permanent attacker) {
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(attacker.getId());
-        harness.handlePermanentChosen(player1, attacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(attacker.getId()));
         resolveAllTriggers();
     }
 

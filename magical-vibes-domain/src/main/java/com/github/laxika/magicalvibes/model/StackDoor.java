@@ -43,15 +43,6 @@ public abstract class StackDoor {
     }
 
     /**
-     * {@code record}, a triggered ability's entry the door parked for a choice, as a new stack object whose card is
-     * {@code card} (a runtime copy of the record's card that declares the targets of the modes chosen), with everything
-     * else the record holds.
-     */
-    protected static StackEntry parkedOn(StackEntry record, Card card) {
-        return record.copyForNewStackObject(card);
-    }
-
-    /**
      * Releases {@code entry} and puts it toward the stack ({@link GameData#enqueueTrigger}): on the stack, or held while
      * a mana ability resolves or a subgame runs.
      */

@@ -41,7 +41,7 @@ class MoonsnareSpecialistTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Moonsnare Specialist");
@@ -69,7 +69,7 @@ class MoonsnareSpecialistTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerHands.get(player1.getId())).contains(ninja);
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, harness::passBothPriorities);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, this::resolveAllTriggers);
 
         Permanent specialist = findPermanent(player1, "Moonsnare Specialist");
@@ -86,7 +86,7 @@ class MoonsnareSpecialistTest extends BaseCardTest {
         MoonsnareSpecialist card = new MoonsnareSpecialist();
         Permanent specialist = harness.enterBattlefieldAndReturn(player1, card);
 
-        harness.handlePermanentChosen(player1, specialist.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(specialist.getId()));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Moonsnare Specialist");
@@ -101,7 +101,7 @@ class MoonsnareSpecialistTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, targetCard);
         Permanent source = harness.enterBattlefieldAndReturn(player1, new MoonsnareSpecialist());
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(targetCard);
@@ -123,7 +123,7 @@ class MoonsnareSpecialistTest extends BaseCardTest {
 
         harness.activateHandAbility(player1, 0, attacker.getId());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, harness::passBothPriorities);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, this::resolveAllTriggers);
 
         harness.assertInHand(player1, "Grizzly Bears");

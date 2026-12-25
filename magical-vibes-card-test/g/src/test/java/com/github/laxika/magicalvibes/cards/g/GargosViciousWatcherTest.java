@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -47,11 +46,10 @@ class GargosViciousWatcherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castInstant(player1, 0, ownCreature.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
 
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         assertThat(gd.stack).anyMatch(entry ->
                 entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY
                         && entry.getCard().getName().equals("Gargos, Vicious Watcher")
@@ -108,7 +106,7 @@ class GargosViciousWatcherTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GiantGrowth()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castInstant(player1, 0, ownCreature.getId());
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, gargos));
 
         harness.passBothPriorities();
@@ -125,7 +123,7 @@ class GargosViciousWatcherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.castInstant(player1, 0, gargos.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponent);
@@ -140,7 +138,7 @@ class GargosViciousWatcherTest extends BaseCardTest {
         harness.setHand(player1, List.of(new TurnToFrog(), new GiantGrowth()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castInstant(player1, 0, gargos.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -168,7 +166,7 @@ class GargosViciousWatcherTest extends BaseCardTest {
         harness.castInstant(player1, 0, artifact.getId());
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(opponent);
     }

@@ -55,9 +55,9 @@ class WerefoxBodyguardTest extends BaseCardTest {
 
         harness.enterBattlefieldAndReturn(player1, new WerefoxBodyguard());
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, fox.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(fox.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         resolveAllTriggers();
         harness.assertOnBattlefield(player2, "Werefox Bodyguard");
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -101,7 +101,7 @@ class WerefoxBodyguardTest extends BaseCardTest {
     void canDeclineExileEvenWithALegalCreatureAvailable() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.enterBattlefieldAndReturn(player1, new WerefoxBodyguard());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(findPermanent(player2, "Grizzly Bears").getId()).isEqualTo(bears.getId());

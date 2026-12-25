@@ -60,7 +60,7 @@ class MageRingResponderTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
     }
 
     @Test

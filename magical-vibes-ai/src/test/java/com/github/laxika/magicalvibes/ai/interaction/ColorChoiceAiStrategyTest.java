@@ -241,13 +241,15 @@ class ColorChoiceAiStrategyTest {
                                 permanentMode,
                                 com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect.target())),
                         true, 0, 1);
+        var trigger = com.github.laxika.magicalvibes.testutil.TestStackDoor.triggered(
+                new com.github.laxika.magicalvibes.model.Card(), aiPlayerId, "Trigger", List.of());
+        trigger.setProgress(com.github.laxika.magicalvibes.model.TriggerChoices.ofModal(modal));
 
         PendingInteraction.ColorChoice interaction = new PendingInteraction.ColorChoice(
                 aiPlayerId,
                 null,
                 null,
-                new ChoiceContext.TriggeredModalChoice(null, aiPlayerId, modal, null, false, false, List.of(),
-                        null, null, null, false),
+                new ChoiceContext.TriggeredModalChoice(trigger),
                 List.of(permanentMode,
                         com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.NO_MODE_LABEL),
                 "Choose up to one.");

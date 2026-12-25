@@ -29,10 +29,10 @@ class HulklingYoungAvengerTest extends BaseCardTest {
 
         castDivination();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(bears.getId()).doesNotContain(hulkling.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(bears.getId()).doesNotContain(hulkling.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         resolveAllTriggers();
 
         assertThat(hulkling.getCard().getName()).isEqualTo("Hulkling, Young Avenger");
@@ -49,13 +49,13 @@ class HulklingYoungAvengerTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         castDivination();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         resolveAllTriggers();
 
         castDivination();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
-        harness.handlePermanentChosen(player1, player1.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
         assertThat(hulkling.getCard().getName()).isEqualTo("Hulkling, Young Avenger");
     }
@@ -80,7 +80,7 @@ class HulklingYoungAvengerTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         castDivination();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gqs.hasEffectiveSubtype(gd, hulkling, CardSubtype.BEAR)).isFalse();
@@ -95,7 +95,7 @@ class HulklingYoungAvengerTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         castDivination();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         resolveAllTriggers();
         assertThat(gqs.hasEffectiveSubtype(gd, hulkling, CardSubtype.BEAR)).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(hulkling);
@@ -109,7 +109,7 @@ class HulklingYoungAvengerTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player2, TurnStep.END_STEP);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
         castDivination();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         resolveAllTriggers();
         assertThat(gqs.hasEffectiveSubtype(gd, hulkling, CardSubtype.BEAR)).isTrue();
     }
@@ -123,7 +123,7 @@ class HulklingYoungAvengerTest extends BaseCardTest {
         hulkling.setSummoningSick(false);
 
         castDivination();
-        harness.handlePermanentChosen(player1, titan.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(titan.getId()));
         resolveAllTriggers();
         declareAttackers(List.of(0));
 

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -56,10 +55,9 @@ class SurlyBadgersaurTest extends BaseCardTest {
 
         discardOneCard(scribe);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(opponentCreature);
@@ -76,7 +74,7 @@ class SurlyBadgersaurTest extends BaseCardTest {
 
         discardOneCard(scribe);
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownCreature.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -88,7 +86,7 @@ class SurlyBadgersaurTest extends BaseCardTest {
         Permanent scribe = prepareDiscard(new Shock(), new Forest());
 
         discardOneCard(scribe);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentCreature);
@@ -123,7 +121,7 @@ class SurlyBadgersaurTest extends BaseCardTest {
         Permanent scribe = prepareDiscard(new Shock(), new Forest());
 
         discardOneCard(scribe);
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, opponentCreature.getId());

@@ -31,9 +31,9 @@ class SokkaAndSukiTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
                 .validIds()).contains(equipment.getId());
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.passBothPriorities();
 
         Permanent sokkaAndSuki = findPermanent(player1, "Sokka and Suki");
@@ -51,9 +51,9 @@ class SokkaAndSukiTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
                 .validIds()).contains(equipment.getId());
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.passBothPriorities();
 
         Permanent ally = findPermanent(player1, "Reckless Cohort");
@@ -104,7 +104,7 @@ class SokkaAndSukiTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isNull();
@@ -138,9 +138,9 @@ class SokkaAndSukiTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
                 .validIds()).contains(ownEquipment.getId()).doesNotContain(opponentEquipment.getId());
-        harness.handlePermanentChosen(player1, ownEquipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownEquipment.getId()));
         harness.passBothPriorities();
 
         assertThat(ownEquipment.getAttachedTo()).isEqualTo(findPermanent(player1, "Sokka and Suki").getId());
@@ -179,7 +179,7 @@ class SokkaAndSukiTest extends BaseCardTest {
 
         Permanent ally = findPermanent(player1, "Ally");
         Permanent equipment = findPermanent(player1, "Leonin Scimitar");
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(ally.getId());
@@ -200,8 +200,8 @@ class SokkaAndSukiTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
-        harness.handlePermanentChosen(player1, equipment.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(findPermanent(player1, "Sokka and Suki").getId());

@@ -40,7 +40,7 @@ class ThrowingKnifeTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
 
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
 
         harness.passBothPriorities();

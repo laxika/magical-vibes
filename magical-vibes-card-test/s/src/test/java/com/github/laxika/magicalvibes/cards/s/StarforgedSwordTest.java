@@ -75,7 +75,7 @@ class StarforgedSwordTest extends BaseCardTest {
         prepareCast();
         harness.castArtifactWithGift(player1, 0, null, true);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, hawk.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(hawk.getId()));
 
         harness.setHand(player2, List.of(new Savor()));
         harness.addMana(player2, ManaColor.BLACK, 2);
@@ -112,7 +112,7 @@ class StarforgedSwordTest extends BaseCardTest {
         harness.castArtifactWithGift(player1, 0, null, giftPromised);
         harness.passBothPriorities();
         if (giftPromised) {
-            harness.handlePermanentChosen(player1, targetId);
+            harness.handleMultiplePermanentsChosen(player1, List.of(targetId));
         }
         resolveAllTriggers();
     }

@@ -30,11 +30,11 @@ class ProtectiveParentsTest extends BaseCardTest {
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(bear.getId()).doesNotContain(opposingBear.getId());
 
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         Permanent role = findPermanent(player1, "Young Hero");
@@ -138,7 +138,7 @@ class ProtectiveParentsTest extends BaseCardTest {
 
         harness.runStateBasedActions();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         return creature;

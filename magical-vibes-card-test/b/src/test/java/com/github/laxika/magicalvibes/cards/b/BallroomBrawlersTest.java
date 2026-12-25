@@ -24,7 +24,7 @@ class BallroomBrawlersTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new BackupAgent());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
         harness.handleListChoice(player1, "First strike");
 
@@ -39,7 +39,7 @@ class BallroomBrawlersTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new BackupAgent());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Lifelink");
 
@@ -54,7 +54,7 @@ class BallroomBrawlersTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new BackupAgent());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
         harness.handleListChoice(player1, "First strike");
 
@@ -87,12 +87,12 @@ class BallroomBrawlersTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, brawlers.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(brawlers.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponentBear.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(opponentBear.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handlePermanentChosen(player1, ownBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownBear.getId()));
     }
 
     @Test
@@ -102,7 +102,7 @@ class BallroomBrawlersTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new BallroomBrawlers());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "First strike");
 
@@ -118,7 +118,7 @@ class BallroomBrawlersTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new BallroomBrawlers());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, other.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(other.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(other);
         gd.playerGraveyards.get(player1.getId()).add(other.getCard());
         harness.passBothPriorities();
@@ -135,7 +135,7 @@ class BallroomBrawlersTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new BackupAgent());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerBattlefields.get(player2.getId()).add(target);
         harness.passBothPriorities();
@@ -154,7 +154,7 @@ class BallroomBrawlersTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new BackupAgent());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(brawlers);
         gd.playerBattlefields.get(player2.getId()).add(brawlers);
         harness.passBothPriorities();
@@ -173,7 +173,7 @@ class BallroomBrawlersTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new BallroomBrawlers());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, other.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(other.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(brawlers);
         gd.playerGraveyards.get(player1.getId()).add(brawlers.getCard());
         harness.passBothPriorities();

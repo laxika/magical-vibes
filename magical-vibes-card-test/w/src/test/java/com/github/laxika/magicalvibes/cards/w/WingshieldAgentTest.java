@@ -53,7 +53,7 @@ class WingshieldAgentTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
 
-        harness.handlePermanentChosen(player1, other.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(other.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, other, Keyword.FLYING)).isTrue();
@@ -73,7 +73,7 @@ class WingshieldAgentTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, agent.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(agent.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -115,7 +115,7 @@ class WingshieldAgentTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new WingshieldAgent());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, other.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(other.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, other, Keyword.FLYING)).isTrue();
@@ -129,7 +129,7 @@ class WingshieldAgentTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new WingshieldAgent());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, agent, Keyword.FLYING)).isFalse();

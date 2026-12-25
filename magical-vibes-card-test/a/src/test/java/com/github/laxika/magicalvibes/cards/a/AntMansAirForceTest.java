@@ -25,7 +25,7 @@ class AntMansAirForceTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(-1);
@@ -39,7 +39,7 @@ class AntMansAirForceTest extends BaseCardTest {
         Permanent bystander = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -55,7 +55,7 @@ class AntMansAirForceTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, gd.playerBattlefields.get(player1.getId()).getFirst().getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(gd.playerBattlefields.get(player1.getId()).getFirst().getId()));
         resolveAllTriggers();
         resolveCombat();
 
@@ -70,9 +70,9 @@ class AntMansAirForceTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, forest.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid permanent");
+                .hasMessageContaining("Invalid selection");
     }
 
     @Test
@@ -82,7 +82,7 @@ class AntMansAirForceTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -111,7 +111,7 @@ class AntMansAirForceTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new AntMansAirForce());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, attacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(attacker.getId()));
         resolveAllTriggers();
 
         assertThat(PermanentGrants.powerBoostOf(gd, attacker)).isEqualTo(-1);
@@ -125,7 +125,7 @@ class AntMansAirForceTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new AntMansAirForce());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(-1);
@@ -140,7 +140,7 @@ class AntMansAirForceTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new AntMansAirForce());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(attacker);
         resolveAllTriggers();
@@ -157,7 +157,7 @@ class AntMansAirForceTest extends BaseCardTest {
         Permanent originalTarget = addCreatureReady(player2, targetCard);
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, originalTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(originalTarget.getId()));
         assertThat(gd.stack).hasSize(1);
 
         gd.playerBattlefields.get(player2.getId()).remove(originalTarget);

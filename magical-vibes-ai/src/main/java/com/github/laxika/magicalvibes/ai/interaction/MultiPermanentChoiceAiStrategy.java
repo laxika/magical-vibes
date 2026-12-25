@@ -88,9 +88,8 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         } else if (interaction.context() instanceof MultiPermanentChoiceContext.ResolutionCostPayment payment
                 && payment.cost() instanceof SacrificeCreaturesWithTotalPowerCost power) {
             chosen = creaturesReachingPower(validPermanentIds, ctx, power.totalPower());
-        } else if (interaction.context() instanceof MultiPermanentChoiceContext.AttackTriggerTargets targets
-                && targets.pending().sourceCard() != null
-                && targets.pending().sourceCard().getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_PLAYER) {
+        } else if (interaction.context() instanceof MultiPermanentChoiceContext.TriggerTargets targets
+                && targets.pending().triggerRecord().getCard().getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_PLAYER) {
             chosen = onePermanentPerPlayer(validPermanentIds, ctx);
         } else {
             chosen = opponentField.stream()

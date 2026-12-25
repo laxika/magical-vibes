@@ -89,10 +89,10 @@ class ThendarTheOverminerTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(fieldOfRuinId);
-        harness.handlePermanentChosen(player1, fieldOfRuinId);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(fieldOfRuinId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(fieldOfRuinId));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Field of Ruin");
@@ -126,7 +126,7 @@ class ThendarTheOverminerTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
-        harness.handlePermanentChosen(player1, landId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(landId));
         bears.untap();
         harness.passBothPriorities();
 
@@ -147,11 +147,11 @@ class ThendarTheOverminerTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(landId).doesNotContain(basicId);
-        assertThat(choice.validPlayerIds()).contains(player1.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(landId).doesNotContain(basicId);
+        assertThat(choice.validPlayerIds()).isEmpty();
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Field of Ruin");

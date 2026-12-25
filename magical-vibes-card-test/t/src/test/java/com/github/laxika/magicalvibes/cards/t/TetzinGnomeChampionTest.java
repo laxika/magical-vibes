@@ -74,10 +74,10 @@ class TetzinGnomeChampionTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(doubleFacedArtifact.getId()).doesNotContain(ordinaryArtifact.getId());
-        harness.handlePermanentChosen(player1, doubleFacedArtifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(doubleFacedArtifact.getId()));
         harness.passBothPriorities();
 
         assertThat(doubleFacedArtifact.isTransformed()).isTrue();
@@ -240,7 +240,7 @@ class TetzinGnomeChampionTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.handleMultipleCardsChosen(player1, materials.stream().map(Card::getId).toList());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(artifact.isTransformed()).isTrue();
@@ -269,7 +269,7 @@ class TetzinGnomeChampionTest extends BaseCardTest {
         Permanent artifact = addReady(player1, new DireFlail());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(artifact.isTransformed()).isFalse();
@@ -287,11 +287,11 @@ class TetzinGnomeChampionTest extends BaseCardTest {
         Permanent opponentArtifact = addReady(player2, new DireFlail());
 
         declareAttackers(player1, List.of(0));
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(artifact.getId())
                 .doesNotContain(colossus.getId(), opponentArtifact.getId());
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(artifact.isTransformed()).isFalse();
@@ -305,10 +305,10 @@ class TetzinGnomeChampionTest extends BaseCardTest {
         Permanent cauldron = addReady(player1, new PestilentCauldron());
 
         declareAttackers(player1, List.of(0));
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(cauldron.getId());
-        harness.handlePermanentChosen(player1, cauldron.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(cauldron.getId()));
         harness.passBothPriorities();
 
         assertThat(cauldron.isTransformed()).isFalse();
@@ -324,10 +324,10 @@ class TetzinGnomeChampionTest extends BaseCardTest {
         Permanent flail = addReady(player1, new DireFlail());
 
         declareAttackers(player1, List.of(0));
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(flail.getId()).doesNotContain(meldArtifact.getId());
-        harness.handlePermanentChosen(player1, flail.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(flail.getId()));
         harness.passBothPriorities();
 
         assertThat(meldArtifact.isTransformed()).isFalse();

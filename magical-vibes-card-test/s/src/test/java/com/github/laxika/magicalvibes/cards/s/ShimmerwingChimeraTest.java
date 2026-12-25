@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,12 +27,12 @@ class ShimmerwingChimeraTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).containsExactly(enchantment.getId());
-        assertThat(choice.validPlayerIds()).containsExactly(player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(enchantment.getId());
+        assertThat(choice.validPlayerIds()).isEmpty();
 
-        harness.handlePermanentChosen(player1, enchantment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(enchantment.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -51,9 +52,9 @@ class ShimmerwingChimeraTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class))
                 .isNotNull();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -99,7 +100,7 @@ class ShimmerwingChimeraTest extends BaseCardTest {
         setOwnerAndController(enchantment, player2, player1);
 
         advanceToUpkeep(player1);
-        harness.handlePermanentChosen(player1, enchantment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(enchantment.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Banishing Light");
@@ -114,7 +115,7 @@ class ShimmerwingChimeraTest extends BaseCardTest {
         Permanent enchantment = harness.addToBattlefieldAndReturn(player1, new BanishingLight());
 
         advanceToUpkeep(player1);
-        harness.handlePermanentChosen(player1, enchantment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(enchantment.getId()));
         setOwnerAndController(enchantment, player1, player2);
         harness.passBothPriorities();
 
@@ -130,7 +131,7 @@ class ShimmerwingChimeraTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new NyxbornColossus());
 
         advanceToUpkeep(player1);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Nyxborn Colossus");
@@ -145,7 +146,7 @@ class ShimmerwingChimeraTest extends BaseCardTest {
         Permanent enchantment = harness.addToBattlefieldAndReturn(player1, new BanishingLight());
 
         advanceToUpkeep(player1);
-        harness.handlePermanentChosen(player1, enchantment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(enchantment.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, chimera));
         harness.passBothPriorities();
 

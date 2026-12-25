@@ -165,7 +165,7 @@ class EmptinessTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(harness.getGameData().interaction.isAwaitingInput()).isTrue();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(target.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();

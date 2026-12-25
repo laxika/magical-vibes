@@ -92,8 +92,8 @@ class TheLegendOfYangchenTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.castInstant(player1, 0, player2.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(target.getOriginalCard().getId())).isNotNull();
@@ -187,8 +187,8 @@ class TheLegendOfYangchenTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.castInstant(player1, 0, player2.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, player1.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
@@ -211,7 +211,7 @@ class TheLegendOfYangchenTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.castInstant(player1, 0, player2.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         assertThat(gd.findExiledCard(target.getOriginalCard().getId())).isNotNull();
         harness.passBothPriorities();

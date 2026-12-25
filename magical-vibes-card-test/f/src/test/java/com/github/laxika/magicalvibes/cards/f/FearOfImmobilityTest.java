@@ -43,7 +43,7 @@ class FearOfImmobilityTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(opponentCreature.isTapped()).isFalse();
@@ -86,7 +86,7 @@ class FearOfImmobilityTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
         Permanent fear = gd.playerBattlefields.get(player1.getId()).getFirst();
-        harness.handlePermanentChosen(player1, fear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(fear.getId()));
         resolveAllTriggers();
 
         assertThat(fear.isTapped()).isTrue();

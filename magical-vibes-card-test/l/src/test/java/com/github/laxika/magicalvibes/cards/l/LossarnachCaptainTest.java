@@ -27,7 +27,7 @@ class LossarnachCaptainTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, victim.getId());
         harness.passBothPriorities();
 
@@ -44,7 +44,7 @@ class LossarnachCaptainTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, victim.getId());
         harness.passBothPriorities();
 
@@ -91,7 +91,7 @@ class LossarnachCaptainTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownVictim.getId()))
                 .isInstanceOf(IllegalStateException.class);
         harness.handlePermanentChosen(player1, opponentVictim.getId());
@@ -110,7 +110,7 @@ class LossarnachCaptainTest extends BaseCardTest {
 
         assertThat(countPermanents(player1, "Human Soldier")).isEqualTo(1);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, victim.getId());
         harness.passBothPriorities();
         assertThat(victim.isTapped()).isTrue();
@@ -151,7 +151,7 @@ class LossarnachCaptainTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, victim.getId());
         harness.passBothPriorities();
         assertThat(victim.isTapped()).isTrue();

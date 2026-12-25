@@ -87,7 +87,7 @@ class GuardianOfGhirapurTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Grizzly Bears").getId()).isEqualTo(bears.getId());

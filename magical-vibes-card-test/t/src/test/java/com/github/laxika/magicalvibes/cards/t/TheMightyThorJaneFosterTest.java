@@ -27,8 +27,8 @@ class TheMightyThorJaneFosterTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(opponentCreature.getId(), equipment.getId())
                 .doesNotContain(land.getId());
     }
@@ -40,7 +40,7 @@ class TheMightyThorJaneFosterTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         Permanent returned = findPermanent(player2, "Grizzly Bears");
@@ -68,7 +68,7 @@ class TheMightyThorJaneFosterTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "The Mighty Thor, Jane Foster")).isSameAs(thor);
@@ -81,7 +81,7 @@ class TheMightyThorJaneFosterTest extends BaseCardTest {
         Permanent thor = addCreatureReady(player1, new TheMightyThorJaneFoster());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, thor.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(thor.getId()));
         resolveAllTriggers();
 
         Permanent returned = findPermanent(player1, "The Mighty Thor, Jane Foster");
@@ -100,7 +100,7 @@ class TheMightyThorJaneFosterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         resolveAllTriggers();
 
         Permanent returned = findPermanent(player1, "Leonin Scimitar");
@@ -136,7 +136,7 @@ class TheMightyThorJaneFosterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Leonin Scimitar");

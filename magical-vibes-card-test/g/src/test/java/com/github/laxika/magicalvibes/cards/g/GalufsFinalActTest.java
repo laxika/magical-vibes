@@ -31,9 +31,9 @@ class GalufsFinalActTest extends BaseCardTest {
         target.tap();
         destroyWithAssassinate(target.getId());
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(recipient.getId());
-        harness.handlePermanentChosen(player1, recipient.getId());
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(recipient.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(recipient.getId()));
         harness.passBothPriorities();
 
         assertThat(recipient.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -50,8 +50,8 @@ class GalufsFinalActTest extends BaseCardTest {
         target.tap();
         destroyWithAssassinate(target.getId());
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(recipient.getId()).doesNotContain(anthem.getId());
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(recipient.getId()).doesNotContain(anthem.getId());
     }
 
     @Test
@@ -64,8 +64,8 @@ class GalufsFinalActTest extends BaseCardTest {
         target.tap();
         destroyWithAssassinate(target.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, player1.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(recipient.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -82,7 +82,7 @@ class GalufsFinalActTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
         target.tap();
         destroyWithAssassinate(target.getId());
-        harness.handlePermanentChosen(player1, recipient.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(recipient.getId()));
         harness.passBothPriorities();
 
         assertThat(recipient.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
@@ -99,9 +99,9 @@ class GalufsFinalActTest extends BaseCardTest {
         target.tap();
         destroyWithAssassinate(target.getId());
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(friendlyRecipient.getId(), opposingRecipient.getId());
-        harness.handlePermanentChosen(player2, friendlyRecipient.getId());
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(friendlyRecipient.getId(), opposingRecipient.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of(friendlyRecipient.getId()));
         harness.passBothPriorities();
 
         assertThat(friendlyRecipient.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -119,8 +119,8 @@ class GalufsFinalActTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
         target.tap();
         destroyWithAssassinate(target.getId());
-        harness.handlePermanentChosen(player1, recipient.getId());
-        harness.handlePermanentChosen(player1, recipient.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(recipient.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(recipient.getId()));
         resolveAllTriggers();
 
         assertThat(recipient.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(8);

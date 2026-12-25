@@ -58,12 +58,12 @@ class SokkaSwordmasterTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(ownEquipment.getId())
                 .doesNotContain(opponentEquipment.getId());
 
-        harness.handlePermanentChosen(player1, ownEquipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownEquipment.getId()));
         harness.passBothPriorities();
 
         assertThat(ownEquipment.getAttachedTo()).isEqualTo(sokka.getId());
@@ -106,7 +106,7 @@ class SokkaSwordmasterTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
         beginCombat(player1);
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isNull();
@@ -142,7 +142,7 @@ class SokkaSwordmasterTest extends BaseCardTest {
         equipment.setAttachedTo(bearer.getId());
         beginCombat(player1);
 
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(sokka.getId());
@@ -155,7 +155,7 @@ class SokkaSwordmasterTest extends BaseCardTest {
         Permanent sokka = addCreatureReady(player1, new SokkaSwordmaster());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
         beginCombat(player1);
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(sokka);
         harness.setGraveyard(player1, List.of(sokka.getCard()));
 

@@ -26,8 +26,8 @@ class RootwiseSurvivorTest extends BaseCardTest {
         survivor.tap();
 
         advanceToPostcombatMain(player1);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, forest.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isLand(gd, forest)).isTrue();
@@ -58,11 +58,11 @@ class RootwiseSurvivorTest extends BaseCardTest {
         survivor.tap();
 
         advanceToPostcombatMain(player1);
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).contains(ownForest.getId(), player1.getId())
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(ownForest.getId())
                 .doesNotContain(opponentForest.getId());
-        harness.handlePermanentChosen(player1, ownForest.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownForest.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isLand(gd, opponentForest)).isTrue();
@@ -77,7 +77,7 @@ class RootwiseSurvivorTest extends BaseCardTest {
         survivor.tap();
 
         advanceToPostcombatMain(player1);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, forest)).isFalse();
@@ -91,7 +91,7 @@ class RootwiseSurvivorTest extends BaseCardTest {
         survivor.tap();
 
         advanceToPostcombatMain(player1);
-        harness.handlePermanentChosen(player1, forest.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.hasEffectiveSubtype(gd, forest, CardSubtype.ELEMENTAL)).isTrue();
@@ -106,7 +106,7 @@ class RootwiseSurvivorTest extends BaseCardTest {
         survivor.tap();
 
         advanceToPostcombatMain(player1);
-        harness.handlePermanentChosen(player1, forest.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.passBothPriorities();
 
         harness.passUntil(player2, TurnStep.UPKEEP);
@@ -128,7 +128,7 @@ class RootwiseSurvivorTest extends BaseCardTest {
         survivor.tap();
 
         advanceToPostcombatMain(player1);
-        harness.handlePermanentChosen(player1, forest.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.passBothPriorities();
 
         forest.setMarkedDamage(3);
@@ -147,7 +147,7 @@ class RootwiseSurvivorTest extends BaseCardTest {
         survivor.tap();
 
         advanceToPostcombatMain(player1);
-        harness.handlePermanentChosen(player1, forest.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         survivor.untap();
         harness.passBothPriorities();
 
@@ -193,13 +193,13 @@ class RootwiseSurvivorTest extends BaseCardTest {
         survivor.tap();
 
         advanceToPostcombatMain(player1);
-        harness.handlePermanentChosen(player1, forest.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.passBothPriorities();
 
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
         survivor.tap();
         advanceToPostcombatMain(player1);
-        harness.handlePermanentChosen(player1, forest.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.passBothPriorities();
 
         assertThat(forest.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(6);
@@ -214,7 +214,7 @@ class RootwiseSurvivorTest extends BaseCardTest {
         survivor.tap();
 
         advanceToPostcombatMain(player1);
-        harness.handlePermanentChosen(player1, forest.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.passBothPriorities();
 
         harness.inMutationScope(() ->

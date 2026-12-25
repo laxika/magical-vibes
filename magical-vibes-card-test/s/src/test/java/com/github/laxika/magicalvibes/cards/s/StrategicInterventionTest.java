@@ -26,7 +26,7 @@ class StrategicInterventionTest extends BaseCardTest {
         Permanent defender = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(1));
-        harness.handlePermanentChosen(player1, defender.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(defender.getId()));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(3);
@@ -42,8 +42,8 @@ class StrategicInterventionTest extends BaseCardTest {
         Permanent defender = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(1));
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, player1.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(3);
@@ -93,7 +93,7 @@ class StrategicInterventionTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(player1, List.of(1));
-            harness.handlePermanentChosen(player1, player1.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of());
             harness.castAndResolveInstant(player2, 0, attacker.getId());
             assertThat(gd.playerBattlefields.get(player2.getId())).contains(attacker);
             resolveAllTriggers();

@@ -20,13 +20,10 @@ public class EndTurnEffectHandler implements NormalEffectHandlerBean {
 
     /** The choices the stack door queues for a triggered ability it holds until they are made. */
     private static final List<Class<? extends PermanentChoiceContext>> STACK_DOOR_CHOICES = List.of(
-            PermanentChoiceContext.TriggeredModalTrigger.class,
-            PermanentChoiceContext.AttackTriggerTarget.class,
+            PermanentChoiceContext.TriggerTargetChoice.class,
             PermanentChoiceContext.PucasMischiefOwnTarget.class,
             PermanentChoiceContext.SpellGraveyardTargetTrigger.class,
             PermanentChoiceContext.ETBTokenMultiTargetTrigger.class,
-            PermanentChoiceContext.ETBSpellTargetTrigger.class,
-            PermanentChoiceContext.EntersTriggerTarget.class,
             PermanentChoiceContext.SagaChapterTarget.class,
             PermanentChoiceContext.SagaChapterPlayerTarget.class,
             PermanentChoiceContext.SagaChapterGraveyardTarget.class);

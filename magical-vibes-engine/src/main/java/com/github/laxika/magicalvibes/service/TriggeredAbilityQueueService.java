@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.trigger.SpellTrigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -14,7 +13,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
+import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.CastAbility;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -24,20 +23,16 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.SpellTarget;
 import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.EffectResolution;
-import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.OptionalTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -50,7 +45,6 @@ import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyar
 import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
-import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -92,7 +86,6 @@ public class TriggeredAbilityQueueService {
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
-    private final TriggerTargetCollector triggerTargetCollector;
     private final GraveyardTargetingSupport graveyardTargetingSupport;
     private ReturnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler
             returnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler;
@@ -100,9 +93,7 @@ public class TriggeredAbilityQueueService {
             sagaChapterCounterDistributionSupport;
     private final com.github.laxika.magicalvibes.service.target.TargetLegalityService targetLegalityService;
     private final TargetabilityService targetabilityService;
-    private final com.github.laxika.magicalvibes.service.target.ValidTargetService validTargetService;
     private final AmountEvaluationService amountEvaluationService;
-    @Lazy private final ETBTokenTargetService etbTokenTargetService;
     @Lazy private final GraveyardTargetingService graveyardTargetingService;
     @Lazy private final com.github.laxika.magicalvibes.service.graveyard.GraveyardArrangementService
             graveyardArrangementService;
@@ -137,604 +128,6 @@ public class TriggeredAbilityQueueService {
                             .text(" - Choose a player to enchant.").build());
             return;
         }
-    }
-
-    /**
-     * Whether the one target of {@code effects}, an ability of {@code card}, is "up to one": an optional target of its
-     * own, or the card's one group of up to one, or the group of the card bound to the effects, of up to one target.
-     */
-    public boolean isOptionalSingleTarget(Card card, List<CardEffect> effects) {
-        if (hasOptionalSingleTarget(card, effects)) {
-            return true;
-        }
-        TargetGroup group = targetGroupForTriggeredEffects(card, effects);
-        return group != null && group.getMinTargets() == 0 && group.getMaxTargets() == 1
-                && group.getDynamicMinTargets() == null && group.getDynamicMaxTargets() == null;
-    }
-
-    private boolean hasOptionalSingleTarget(Card card, List<CardEffect> effects) {
-        if (effects.stream().anyMatch(effect -> effect instanceof OptionalTargetEffect
-                || effect.hasOptionalTarget())) {
-            return true;
-        }
-        if (card.getTargetGroups().size() != 1) {
-            return false;
-        }
-        var target = card.getTargetGroups().getFirst();
-        return target.getMinTargets() == 0
-                && target.getMaxTargets() == 1
-                && effects.stream().anyMatch(effect -> isBoundToTargetGroup(card, effect, target.getIndex()));
-    }
-
-    /** Whether the effect belongs to the card's target group. */
-    private static boolean isBoundToTargetGroup(Card card, CardEffect effect, int targetIndex) {
-        return card.getEffectTargetIndex(effect) == targetIndex;
-    }
-
-    private TargetGroup targetGroupForTriggeredEffects(Card sourceCard, List<CardEffect> effects) {
-        int targetGroupIndex = effects.stream()
-                .mapToInt(sourceCard::getEffectTargetIndex)
-                .filter(index -> index >= 0 && index < sourceCard.getTargetGroups().size())
-                .findFirst()
-                .orElse(-1);
-        if (targetGroupIndex >= 0) {
-            return sourceCard.getTargetGroups().get(targetGroupIndex);
-        }
-        // A card's one bare group, bound to no effect, is the target of each of its abilities (Protector of the Wastes'
-        // "up to two target artifacts and/or enchantments" as it enters and as it becomes monstrous); an Aura's first
-        // group is what it enchants.
-        List<TargetGroup> groups = sourceCard.getTargetGroups();
-        return groups.size() == 1 && !sourceCard.isAura()
-                && !sourceCard.bindsEffectToTargetGroup(groups.getFirst().getIndex()) ? groups.getFirst() : null;
-    }
-
-    /**
-     * The target filter of {@code pending}'s ability: its own ({@link TriggeredAbility#targetFilter()}, which the stack
-     * door stamps on the record: a granted ability's "target opponent"), else the one the card declares for its
-     * effects.
-     */
-    public TargetFilter targetFilterOf(PermanentChoiceContext.AttackTriggerTarget pending) {
-        if (pending.triggerRecord() != null && pending.triggerRecord().getTargetFilter() != null) {
-            return pending.triggerRecord().getTargetFilter();
-        }
-        List<CardEffect> abilityEffects = pending.effects();
-        if (pending.triggerRecord() != null && pending.triggerRecord().isMadeByResolution()) {
-            // An ability a resolution made is no other ability's: only a group its own effects are bound to is its.
-            Card card = pending.sourceCard();
-            return abilityEffects.stream().mapToInt(card::getEffectTargetIndex)
-                    .filter(index -> index >= 0 && index < card.getTargetGroups().size())
-                    .mapToObj(index -> card.getTargetGroups().get(index).getFilter())
-                    .findFirst().orElse(null);
-        }
-        return targetFilterForTriggeredEffects(pending.sourceCard(), abilityEffects);
-    }
-
-    public TargetFilter targetFilterForTriggeredEffects(Card sourceCard, List<CardEffect> effects) {
-        int targetGroupIndex = effects.stream()
-                .mapToInt(sourceCard::getEffectTargetIndex)
-                .filter(index -> index >= 0 && index < sourceCard.getTargetGroups().size())
-                .findFirst()
-                .orElse(-1);
-        if (targetGroupIndex < 0) {
-            Set<Integer> compatibleTargetGroups = java.util.stream.Stream.concat(
-                            java.util.stream.Stream.concat(sourceCard.getCastingCostsAndSpellEffects().stream(),
-                                    sourceCard.getStaticEffects().stream()),
-                            sourceCard.getTriggeredEffects().stream())
-                    .filter(authored -> effects.stream()
-                            .anyMatch(queued -> authored.getClass().equals(queued.getClass())))
-                    .mapToInt(sourceCard::getEffectTargetIndex)
-                    .filter(index -> index >= 0 && index < sourceCard.getTargetGroups().size())
-                    .boxed()
-                    .collect(Collectors.toSet());
-            if (compatibleTargetGroups.size() == 1) {
-                targetGroupIndex = compatibleTargetGroups.iterator().next();
-            }
-        }
-        if (sourceCard.isAura() && targetGroupIndex < 0 && effects.stream()
-                .anyMatch(effect -> !TargetSpec.NONE.equals(effect.targetSpec()))) {
-            // An Aura's declared target is its enchantment target, not the target of an
-            // unbound granted trigger. Let the trigger's own target specification decide
-            // whether it can target players or permanents.
-            return null;
-        }
-        if (targetGroupIndex < 0 && !sourceCard.getTargetGroups().isEmpty()
-                && sourceCard.getTargetGroups().stream().allMatch(group ->
-                sourceCard.bindsEffectToTargetGroup(group.getIndex())
-                && sourceCard.getEffectsBoundToTargetGroup(group.getIndex()).stream()
-                .allMatch(bound -> TargetSpec.NONE.equals(bound.targetSpec())
-                        || effects.stream().noneMatch(queued -> queued.getClass().equals(bound.getClass()))))
-                && effects.stream().anyMatch(effect -> !TargetSpec.NONE.equals(effect.targetSpec()))) {
-            // Every declared group belongs to some other ability of the card (a temporary copy that kept
-            // Hulkling's own cast trigger): the queued ability's own target specification decides.
-            return null;
-        }
-        return targetGroupIndex >= 0
-                ? sourceCard.getTargetGroups().get(targetGroupIndex).getFilter()
-                : sourceCard.getTargetFilter();
-    }
-
-    public void processNextAttackTriggerTarget(GameData gameData) {
-        if (!gameData.interaction.isAwaitingInput()
-                && gameData.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)) {
-            PermanentChoiceContext.AttackTriggerTarget pending = gameData.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-            if (pending.choosingPlayerId() == null) {
-                // "Any target of an opponent's choice" (Karplusan Minotaur): the ability's controller chooses which of
-                // their opponents chooses the target.
-                gameData.pollPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-                List<UUID> opponents = gameData.orderedPlayerIds.stream()
-                        .filter(playerId -> !playerId.equals(pending.controllerId()))
-                        .toList();
-                if (opponents.isEmpty()) {
-                    gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
-                            "'s triggered ability has no opponent to choose its target."));
-                    return;
-                }
-                if (opponents.size() == 1) {
-                    gameData.queueInteractionFirst(pending.withChoosingPlayer(opponents.getFirst()));
-                    return;
-                }
-                playerInputService.beginPlayerChoice(gameData, pending.controllerId(), opponents,
-                        new PermanentChoiceContext.ChooseOpponentToChooseTriggerTarget(pending),
-                        pending.sourceCard().getName() + "'s ability - choose the opponent who chooses its target.");
-                return;
-            }
-            UUID choosingPlayerId = pending.choosingPlayerId();
-            Permanent sourcePermanent = pending.sourcePermanentId() == null
-                    ? null : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
-
-            // An ability another object grants the permanent, whose card then carries it, is the permanent's own
-            // (CR 113.7).
-            Card targetingSourceCard = sourcePermanent != null
-                    && !sourcePermanent.getCard().getId().equals(pending.sourceCard().getId())
-                    ? sourcePermanent.getCard() : pending.sourceCard();
-            TargetFilter abilityTargetFilter = targetFilterOf(pending);
-            TriggerTargetCollector.Result result = triggerTargetCollector.collect(
-                    gameData,
-                    pending.effects(),
-                    abilityTargetFilter,
-                    pending.controllerId(),
-                    targetingSourceCard,
-                    sourcePermanent,
-                    defendingPlayerId(gameData, pending.attackedTargetId()),
-                    pending.xValue(), pending.triggeringPermanentId(), pending.triggeringPlayerId(), null,
-                    pending.eventValue(),
-                    // "Target card exiled this way" of a "when you do" ability: the steps of the resolution that made it.
-                    pending.triggerRecord() == null ? null : pending.triggerRecord().getResolutionResults(),
-                    pending.triggerRecord() == null ? null : pending.triggerRecord().getGainLink());
-            boolean optionalTarget = isOptionalSingleTarget(pending.sourceCard(), pending.effects());
-            TargetGroup targetGroup = targetGroupForTriggeredEffects(pending.sourceCard(), pending.effects());
-            List<UUID> candidateTargets = new ArrayList<>(
-                    gameQueryService.choosablePermanentIds(gameData, result.validTargets()));
-            // A player filter of the ability ("target opponent previously dealt damage by it") judges the players.
-            if (abilityTargetFilter instanceof com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter
-                    || abilityTargetFilter instanceof com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter) {
-                List<UUID> legalPlayers = validTargetService.playersMatchingFilter(gameData,
-                        abilityTargetFilter, candidateTargets.stream().filter(gameData.playerIds::contains).toList(),
-                        choosingPlayerId, pending.sourcePermanentId(), pending.triggeringPlayerId());
-                candidateTargets.removeIf(id -> gameData.playerIds.contains(id) && !legalPlayers.contains(id));
-            }
-            candidateTargets.addAll(result.validGraveyardCardIds());
-
-            if (candidateTargets.isEmpty()) {
-                gameData.pollPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-                boolean mayTargetNone = optionalTarget || targetGroup != null && targetGroup.getMinTargets() == 0
-                        && targetGroup.getDynamicMinTargets() == null;
-                if (mayTargetNone) {
-                    // "Up to one target", "up to two target creatures" with none to choose: the ability goes on the
-                    // stack with no target.
-                    triggeredAbilityStackService.finishParked(gameData, pending.triggerRecord(), entry -> {
-                        entry.replaceEffectsToResolve(pending.effects());
-                        entry.setTargetId(null);
-                        entry.setNonTargeting(false);
-                    });
-                    gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
-                            "'s triggered ability triggers without a target."));
-                } else {
-                    gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
-                            "'s triggered ability has no valid targets."));
-                    log.info("Game {} - {} attack trigger skipped (no valid targets)",
-                            gameData.id, pending.sourceCard().getName());
-                }
-                return;
-            }
-
-            String targetDescription = (result.canTargetPlayers() && result.canTargetPermanents()) ? "any target"
-                    : result.canTargetPlayers()
-                            ? (result.opponentOnly() ? "target opponent" : "target player")
-                            : result.canTargetExiledCards() ? "target face-up card in exile"
-                            : !result.validGraveyardCardIds().isEmpty() && !result.canTargetPermanents()
-                                    ? "target card in a graveyard"
-                            : optionalTarget ? "target permanent or yourself to decline" : "target permanent";
-            gameData.pollPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-            if (targetGroup != null && targetGroup.getMaxTargets() > 1) {
-                int minTargets = targetGroup.getMinTargets();
-                int maxTargets = Math.min(targetGroup.getMaxTargets(), candidateTargets.size());
-                if (pending.sourceCard().getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_PLAYER) {
-                    boolean everyPlayerHasTarget = gameData.orderedPlayerIds.stream()
-                            .allMatch(playerId -> candidateTargets.stream()
-                                    .anyMatch(id -> playerId.equals(gameQueryService.findPermanentController(gameData, id))));
-                    if (!everyPlayerHasTarget) {
-                        gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
-                                "'s triggered ability has too few valid targets."));
-                        return;
-                    }
-                    minTargets = gameData.orderedPlayerIds.size();
-                    maxTargets = minTargets;
-                }
-                if (candidateTargets.size() < minTargets) {
-                    gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
-                            "'s triggered ability has too few valid targets."));
-                    return;
-                }
-                List<UUID> playerTargets = candidateTargets.stream()
-                        .filter(gameData.playerIds::contains).toList();
-                List<UUID> otherTargets = candidateTargets.stream()
-                        .filter(id -> !gameData.playerIds.contains(id)).toList();
-                String multiTargetPrompt = pending.sourceCard().getName() + "'s ability - Choose up to "
-                        + maxTargets + " target permanents.";
-                MultiPermanentChoiceContext multiTargetContext =
-                        new MultiPermanentChoiceContext.AttackTriggerTargets(pending, minTargets);
-                if (playerTargets.isEmpty()) {
-                    playerInputService.beginMultiPermanentChoice(gameData, choosingPlayerId,
-                            candidateTargets, maxTargets, multiTargetContext, multiTargetPrompt);
-                } else {
-                    playerInputService.beginMultiPermanentOrPlayerChoice(gameData, choosingPlayerId,
-                            otherTargets, playerTargets, maxTargets, multiTargetContext, multiTargetPrompt);
-                }
-            } else if (optionalTarget) {
-                playerInputService.beginAnyTargetChoice(gameData, choosingPlayerId, candidateTargets,
-                        List.of(pending.controllerId()), pending,
-                        pending.sourceCard().getName() + "'s ability - Choose " + targetDescription + ".");
-            } else if (candidateTargets.stream().anyMatch(gameData.playerIds::contains)) {
-                playerInputService.beginAnyTargetChoice(gameData, choosingPlayerId,
-                        candidateTargets.stream().filter(id -> !gameData.playerIds.contains(id)).toList(),
-                        candidateTargets.stream().filter(gameData.playerIds::contains).toList(), pending,
-                        pending.sourceCard().getName() + "'s ability - Choose " + targetDescription + ".");
-            } else {
-                playerInputService.beginPermanentChoice(gameData, choosingPlayerId, candidateTargets, pending,
-                        pending.sourceCard().getName() + "'s ability - Choose " + targetDescription + ".");
-            }
-
-            gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
-                    "'s triggered ability - choose " + targetDescription + "."));
-            log.info("Game {} - {} attack trigger awaiting target selection", gameData.id, pending.sourceCard().getName());
-            return;
-        }
-    }
-
-    private UUID defendingPlayerId(GameData gameData, UUID attackedTargetId) {
-        if (attackedTargetId == null) {
-            return null;
-        }
-        if (gameData.playerIds.contains(attackedTargetId)) {
-            return attackedTargetId;
-        }
-        // CR 310.9d: for a battle being attacked, "defending player" refers to its protector.
-        Permanent attacked = gameQueryService.findPermanentById(gameData, attackedTargetId);
-        if (attacked != null && gameQueryService.isBattle(gameData, attacked)) {
-            return attacked.getProtectorPlayerId();
-        }
-        return gameQueryService.findPermanentController(gameData, attackedTargetId);
-    }
-
-    public void processNextEntersTriggerTarget(GameData gameData) {
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.EntersTriggerTarget.class)) {
-            PermanentChoiceContext.EntersTriggerTarget pending = gameData.peekPendingInteraction(PermanentChoiceContext.EntersTriggerTarget.class);
-
-            UUID choosingPlayerId = pending.choosingPlayerId() != null
-                    ? pending.choosingPlayerId() : pending.controllerId();
-            if (pending.enteringPermanentId() != null && pending.effects().stream().anyMatch(effect ->
-                    effect instanceof MayEffect may && may.choicePlayer()
-                            == com.github.laxika.magicalvibes.model.MayChoicePlayer.TRIGGERING_PERMANENT_CONTROLLER)) {
-                UUID enteringControllerId = gameQueryService.findPermanentController(gameData, pending.enteringPermanentId());
-                if (enteringControllerId != null) {
-                    choosingPlayerId = enteringControllerId;
-                }
-            }
-
-            TargetFilter targetFilter = pending.targetFilter() != null
-                    ? pending.targetFilter()
-                    : targetFilterForTriggeredEffects(pending.sourceCard(), pending.effects());
-            TriggerTargetCollector.Result result = triggerTargetCollector.collect(
-                    gameData,
-                    pending.effects(),
-                    targetFilter,
-                    pending.controllerId(),
-                    pending.sourceCard(),
-                    pending.sourcePermanentId() == null
-                            ? null
-                            : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId()),
-                    null,
-                    null,
-                    pending.enteringPermanentId(), null, null, null, null,
-                    pending.triggerRecord() == null ? null : pending.triggerRecord().getGainLink());
-            boolean optionalTarget = hasOptionalSingleTarget(pending.sourceCard(), pending.effects());
-            List<UUID> validTargets = gameQueryService.choosablePermanentIds(gameData, result.validTargets());
-
-            if (validTargets.isEmpty()) {
-                gameData.pollPendingInteraction(PermanentChoiceContext.EntersTriggerTarget.class);
-                if (optionalTarget) {
-                    // The chosen mode's "up to one" target with none to choose: the ability the stack door parked for
-                    // its mode goes on the stack with the mode and no target.
-                    triggeredAbilityStackService.finishParked(gameData, pending.triggerRecord(), pending.sourceCard(),
-                            entry -> {
-                                entry.replaceEffectsToResolve(pending.effects());
-                                entry.setTargetId(null);
-                                entry.setNonTargeting(false);
-                            });
-                    gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
-                            "'s enter trigger triggers without a target."));
-                    log.info("Game {} - {} enter trigger pushed without a target",
-                            gameData.id, pending.sourceCard().getName());
-                } else {
-                    gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
-                            "'s enter trigger has no valid targets."));
-                    log.info("Game {} - {} enter trigger skipped (no valid targets)",
-                            gameData.id, pending.sourceCard().getName());
-                }
-                return;
-            }
-
-            String targetDescription = (result.canTargetPlayers() && result.canTargetPermanents()) ? "any target"
-                    : result.canTargetPlayers()
-                            ? (result.opponentOnly() ? "target opponent" : "target player")
-                            : result.canTargetExiledCards() && result.canTargetPermanents()
-                                    ? "target permanent or card in exile"
-                                    : result.canTargetExiledCards()
-                                            ? "target card in exile"
-                                            : optionalTarget ? "target permanent or yourself to decline" : "target permanent";
-            gameData.pollPendingInteraction(PermanentChoiceContext.EntersTriggerTarget.class);
-            List<UUID> validPlayerTargets = validTargets.stream()
-                    .filter(gameData.playerIds::contains)
-                    .toList();
-            List<UUID> validPermanentTargets = validTargets.stream()
-                    .filter(id -> !gameData.playerIds.contains(id))
-                    .toList();
-            if (optionalTarget || result.canTargetPlayers()) {
-                List<UUID> playerChoices = optionalTarget && !validPlayerTargets.contains(pending.controllerId())
-                        ? new ArrayList<>(List.of(pending.controllerId())) : validPlayerTargets;
-                playerInputService.beginAnyTargetChoice(gameData, choosingPlayerId, validPermanentTargets,
-                        playerChoices, pending,
-                        pending.sourceCard().getName() + "'s ability - Choose " + targetDescription + ".");
-            } else {
-                playerInputService.beginPermanentChoice(gameData, choosingPlayerId, validPermanentTargets, pending,
-                        pending.sourceCard().getName() + "'s ability - Choose " + targetDescription + ".");
-            }
-
-            gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
-                    "'s enter trigger - choose " + targetDescription + "."));
-            log.info("Game {} - {} enter trigger awaiting target selection", gameData.id, pending.sourceCard().getName());
-            return;
-        }
-    }
-
-    public void processNextTriggeredModalTrigger(GameData gameData) {
-        if (!gameData.interaction.isAwaitingInput()
-                && gameData.hasPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class)) {
-            PermanentChoiceContext.TriggeredModalTrigger pending =
-                    gameData.pollPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class);
-            ChooseOneEffect effect = pending.effect();
-            // How many modes are chosen where the trigger event set it ("choose up to X", Riku of Many Paths).
-            if (pending.modeCount() != null) {
-                effect = effect.withChoiceCount(pending.modeCount().minimum(), pending.modeCount().maximum());
-            }
-            // "That wasn't chosen during your last combat" (By Elspeth's Command): the mode the source chose last.
-            boolean lastCombat = effect.modeRestriction() == ChooseOneEffect.ModeRestriction.NOT_CHOSEN_DURING_LAST_COMBAT;
-            if (pending.consumeModes() || pending.modesResetEachTurn() || lastCombat) {
-                Permanent source = gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
-                Set<String> alreadyChosen = source == null ? Set.of()
-                        : pending.consumeModes() ? source.getChosenModeLabels()
-                        : pending.modesResetEachTurn() ? gameData.turnRecords.modesChosenFor(source.getId())
-                        : source.getChosenMode() == null ? Set.of() : Set.of(source.getChosenMode());
-                List<ChooseOneEffect.ChooseOneOption> remaining = effect.options().stream()
-                        .filter(option -> !alreadyChosen.contains(option.label()))
-                        .toList();
-                if (remaining.isEmpty()) {
-                    gameLogService.append(gameData,
-                            GameLog.cardThen(pending.sourceCard(), "'s trigger has no modes left to choose."));
-                    return;
-                }
-                effect = new ChooseOneEffect(remaining);
-            }
-            List<ChooseOneEffect.ChooseOneOption> legalOptions = effect.options().stream()
-                    .filter(option -> hasLegalTriggeredModeTarget(gameData, pending, option))
-                    .toList();
-            if (legalOptions.isEmpty()) {
-                gameLogService.append(gameData,
-                        GameLog.cardThen(pending.sourceCard(), "'s triggered ability has no legal modes."));
-                return;
-            }
-            if (legalOptions.size() != effect.options().size()) {
-                effect = new ChooseOneEffect(legalOptions, effect.optional(), effect.choicesRequired(),
-                        effect.choicesMax(), effect.allModesWhenOptionalCostPaid(), effect.modesMayRepeat(),
-                        effect.additionalModesCondition());
-            }
-            playerInputService.beginTriggeredModalChoice(gameData, pending.controllerId(), pending.sourceCard(),
-                    effect, pending.sourcePermanentId(), pending.modesResetEachTurn(), pending.consumeModes(),
-                    List.of(), pending.triggeringCardId(), pending.attackedTargetId(),
-                    pending.triggeringPermanentId(), pending.rememberLastChosenMode(), pending.triggerRecord());
-            gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(), "'s ability - choose a mode."));
-            log.info("Game {} - {} triggered ability awaiting mode selection", gameData.id,
-                    pending.sourceCard().getName());
-            return;
-        }
-    }
-
-    /**
-     * The card "another target card" is judged against: the source's own physical card, which for a copy that left the
-     * battlefield (Phantasmal Image copying Gixian Puppeteer) isn't the card it showed there.
-     */
-    private static UUID sourceObjectCardId(StackEntry triggerRecord, Card sourceCard) {
-        Permanent source = triggerRecord == null ? null : triggerRecord.getSourcePermanentSnapshot();
-        return source != null && source.getOriginalCard() != null ? source.getOriginalCard().getId()
-                : sourceCard.getId();
-    }
-
-    private boolean hasLegalTriggeredModeTarget(GameData gameData,
-            PermanentChoiceContext.TriggeredModalTrigger pending,
-            ChooseOneEffect.ChooseOneOption option) {
-        GraveyardTargetingSupport.Target graveyardTarget = graveyardTargetingSupport.findTarget(option.effects());
-        if (graveyardTarget != null && graveyardTarget.minTargets() > 0) {
-            long validCards = graveyardTarget.scope().graveyardOwners(gameData.orderedPlayerIds, pending.controllerId())
-                    .stream()
-                    .mapToLong(ownerId -> gameQueryService.targetableGraveyardCards(gameData, ownerId,
-                                    pending.controllerId()).stream()
-                            .filter(card -> graveyardTarget.filter() == null
-                                    || predicateEvaluationService.matchesCardPredicate(card, graveyardTarget.filter(),
-                                    sourceObjectCardId(pending.triggerRecord(), pending.sourceCard()), gameData,
-                                    ownerId))
-                            .count())
-                    .sum();
-            if (validCards < graveyardTarget.minTargets()) {
-                return false;
-            }
-        }
-        if (!triggerTargetCollector.hasLegalSpellTarget(gameData, option, pending.controllerId())) {
-            return false;
-        }
-        boolean oneFilterPerTarget = option.targetFilters() != null;
-        boolean requiresTarget = oneFilterPerTarget || option.minTargets() > 0 && option.effects().stream().anyMatch(effect ->
-                effect.targetSpec().admits(TargetPredicate.Kind.PLAYER)
-                        || effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT));
-        if (!requiresTarget) {
-            return true;
-        }
-
-        Permanent source = pending.sourcePermanentId() == null
-                ? null
-                : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
-        if (oneFilterPerTarget) {
-            return triggerTargetCollector.hasLegalTargetForEachFilter(gameData, option, pending.controllerId(),
-                    pending.sourceCard(), source,
-                    defendingPlayerId(gameData, pending.attackedTargetId()));
-        }
-        TriggerTargetCollector.Result result = triggerTargetCollector.collect(
-                gameData,
-                option.effects(),
-                option.targetFilter(),
-                pending.controllerId(),
-                pending.sourceCard(),
-                source,
-                defendingPlayerId(gameData, pending.attackedTargetId()));
-        return !result.validTargets().isEmpty();
-    }
-
-    /**
-     * Puts the chosen modes of {@code triggerRecord}'s ability, which the stack door parked for its mode, on the stack
-     * as one object (CR 603.3c), or queues the choice of their targets (CR 603.3d), whose handler finishes the parked
-     * ability. {@code attackedTargetId} is the attacked player or permanent the ability was about, or {@code null}.
-     */
-    public void queueChosenTriggeredModalTrigger(GameData gameData, Card sourceCard, UUID controllerId,
-            UUID sourcePermanentId, List<ChooseOneEffect.ChooseOneOption> chosenModes, UUID attackedTargetId,
-            StackEntry triggerRecord) {
-        if (!com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService
-                .parkedAtDoor(triggerRecord)) {
-            throw new IllegalStateException("A triggered ability's modes are chosen as the stack door parks it: "
-                    + sourceCard.getName());
-        }
-        if (chosenModes.isEmpty()) {
-            return;
-        }
-        List<CardEffect> effects = chosenModes.stream()
-                .flatMap(option -> option.effects().stream())
-                .toList();
-        if (chosenModes.size() == 1 && effects.stream().anyMatch(EffectResolution::targetsSpellOnStack)) {
-            // A mode that targets a spell ("return target spell you don't control", Hullbreaker Horror) chooses it on
-            // the stack as the ability goes there (CR 603.3d), among the spells its stack filter admits.
-            StackEntryPredicate spellFilter = TriggerTargetCollector.spellTargetFilter(chosenModes.getFirst());
-            gameData.queueInteractionFirst(new PermanentChoiceContext.ETBSpellTargetTrigger(
-                    sourceCard, controllerId, effects, spellFilter,
-                    spellFilter != null && TriggerTargetCollector.predicateContainsHasTarget(spellFilter),
-                    sourcePermanentId).withTriggerRecord(triggerRecord));
-            return;
-        }
-        boolean needsGraveyardTarget = effects.stream().anyMatch(effect ->
-                effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)
-                        || graveyardTargetingSupport.findTarget(List.of(effect)) != null);
-        boolean needsTarget = effects.stream().anyMatch(effect ->
-                effect.targetSpec().admits(TargetPredicate.Kind.PLAYER)
-                        || effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT)
-                        || effect.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD));
-        if (needsGraveyardTarget && !needsTarget) {
-            // An X in the chosen mode's target count is the ability's, from its record ("up to X target creature
-            // cards", Orcus, Prince of Undeath).
-            gameData.queueInteractionFirst(new PermanentChoiceContext.SpellGraveyardTargetTrigger(
-                    sourceCard, controllerId, effects, null, 0, triggerRecord.getXValue())
-                    .withTriggerRecord(triggerRecord));
-            return;
-        }
-        if (needsTarget) {
-            Card targetingCard = prepareTriggeredModalTargeting(sourceCard, chosenModes);
-            if (targetingCard.getTargetGroups().size() > 1
-                    || etbTokenTargetService.needsSlotBySlotTargetSelection(targetingCard)) {
-                gameData.queueInteractionFirst(new PermanentChoiceContext.ETBTokenMultiTargetTrigger(
-                        targetingCard, controllerId, effects, sourcePermanentId,
-                        List.of(), 0, 0).withTriggerRecord(triggerRecord));
-            } else {
-                TargetFilter targetFilter = targetingCard.getTargetGroups().isEmpty()
-                        ? null : targetingCard.getTargetGroups().getFirst().getFilter();
-                if (attackedTargetId == null) {
-                    gameData.queueInteractionFirst(new PermanentChoiceContext.EntersTriggerTarget(
-                            targetingCard, controllerId, effects, sourcePermanentId, null, targetFilter)
-                            .withTriggerRecord(triggerRecord));
-                } else {
-                    gameData.queueInteractionFirst(new PermanentChoiceContext.AttackTriggerTarget(targetingCard,
-                            controllerId, effects, sourcePermanentId, controllerId, attackedTargetId)
-                            .withTriggerRecord(triggerRecord)
-                            .withEventValue(triggerRecord.getEventValue())
-                            .withTriggeringPlayer(triggerRecord.getTriggeringPlayerId()));
-                }
-            }
-            return;
-        }
-
-        // No chosen mode targets: the ability the stack door parked goes on the stack with the chosen modes' effects.
-        triggeredAbilityStackService.finishParked(gameData, triggerRecord,
-                chosen -> chosen.replaceEffectsToResolve(effects));
-    }
-
-    private Card prepareTriggeredModalTargeting(Card sourceCard,
-                                                 List<ChooseOneEffect.ChooseOneOption> chosenModes) {
-        Card targetingCard = sourceCard.createRuntimeCopy();
-        targetingCard.clearRuntimeSpellTargets();
-        targetingCard.setCastTimeTargetFilter(null);
-        // Each chosen mode has its own target instruction. The same object may be chosen
-        // for different modes, while repeated choices within one mode must stay distinct.
-        if (chosenModes.size() > 1
-                && sourceCard.getMultiTargetConstraint() != com.github.laxika.magicalvibes.model.MultiTargetConstraint.DISTINCT_TARGETS) {
-            targetingCard.setAllowSharedTargets(true);
-        }
-        for (ChooseOneEffect.ChooseOneOption mode : chosenModes) {
-            if (mode.targetFilters() != null) {
-                for (int i = 0; i < mode.targetFilters().size(); i++) {
-                    SpellTarget target = targetingCard.target(mode.targetFilters().get(i));
-                    if (i < mode.effects().size()) {
-                        targetingCard.registerEffectTargetIndex(mode.effects().get(i), target.getIndex());
-                    }
-                }
-            } else if (mode.targetFilter() != null || needsFlatModalTargetGroup(mode.effects())) {
-                SpellTarget target = declareTriggeredModalTarget(targetingCard, mode);
-                for (CardEffect modeEffect : mode.effects()) {
-                    targetingCard.registerEffectTargetIndex(modeEffect, target.getIndex());
-                }
-            }
-        }
-        return targetingCard;
-    }
-
-    private SpellTarget declareTriggeredModalTarget(Card card, ChooseOneEffect.ChooseOneOption mode) {
-        if (mode.minTargets() != 1 || mode.maxTargets() != 1) {
-            return card.target(mode.targetFilter(), mode.minTargets(), mode.maxTargets());
-        }
-        return card.target(mode.targetFilter());
-    }
-
-    private static boolean needsFlatModalTargetGroup(List<CardEffect> effects) {
-        return effects.stream().anyMatch(effect ->
-                effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT)
-                        || effect.targetSpec().admits(TargetPredicate.Kind.PLAYER)
-                        || effect.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD)
-                        || EffectResolution.targetsSpellOnStack(effect));
     }
 
     /**
@@ -1489,7 +882,7 @@ public class TriggeredAbilityQueueService {
                     ? List.of(pending.graveyardOwnerId())
                     : scope.graveyardOwners(gameData.orderedPlayerIds, pending.controllerId());
 
-            UUID selfCardId = sourceObjectCardId(pending.triggerRecord(), pending.sourceCard());
+            UUID selfCardId = TriggerTargetLegality.sourceObjectCardId(pending.triggerRecord());
             List<Card> matchingCards = new ArrayList<>();
             for (UUID playerId : searchPlayerIds) {
                 List<Card> graveyard = gameData.playerGraveyards.get(playerId);
@@ -1615,7 +1008,7 @@ public class TriggeredAbilityQueueService {
                 }
             }
 
-            TargetGroup declaredGroup = targetGroupForTriggeredEffects(pending.sourceCard(), pending.effects());
+            TargetGroup declaredGroup = TriggerTargetLegality.targetGroupOf(pending.sourceCard(), pending.effects());
             int requestedMaxTargets = oneOfEachFilterEffect != null
                     ? oneOfEachFilterEffect.filters().size()
                     : pending.maxCount() > 0
@@ -1804,7 +1197,7 @@ public class TriggeredAbilityQueueService {
                 pending.controllerId())) {
             if (predicateEvaluationService.matchesCardPredicate(
                     graveyardCard, effect.filter(),
-                    sourceObjectCardId(pending.triggerRecord(), pending.sourceCard()), gameData,
+                    TriggerTargetLegality.sourceObjectCardId(pending.triggerRecord()), gameData,
                     pending.controllerId())) {
                 matchingCards.add(graveyardCard);
             }

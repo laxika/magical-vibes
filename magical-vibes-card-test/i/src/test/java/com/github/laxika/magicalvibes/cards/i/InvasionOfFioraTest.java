@@ -75,10 +75,10 @@ class InvasionOfFioraTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(target.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -161,7 +161,7 @@ class InvasionOfFioraTest extends BaseCardTest {
         target.setCounterCount(CounterType.FLYING, 1);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -177,7 +177,7 @@ class InvasionOfFioraTest extends BaseCardTest {
         battle.setCounterCount(CounterType.DEFENSE, 4);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, battle.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(battle.getId()));
         harness.passBothPriorities();
 
         harness.assertNotInGraveyard(player1, "Invasion of Fiora");

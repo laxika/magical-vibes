@@ -47,7 +47,7 @@ class MasterpieceVaultTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Card selected = chooseDraftedCard();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -70,7 +70,7 @@ class MasterpieceVaultTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Card selected = chooseDraftedCard();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -133,13 +133,13 @@ class MasterpieceVaultTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Card selected = chooseDraftedCard();
-        PendingInteraction.PermanentChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction
+                .activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validPermanentIds()).contains(ownCreature.getId())
+        assertThat(choice.validIds()).contains(ownCreature.getId())
                 .doesNotContain(opposingCreature.getId());
 
-        harness.handlePermanentChosen(player1, ownCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(selected.getId())
                         && permanent.getAttachedTo() == null);

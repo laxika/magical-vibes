@@ -61,7 +61,7 @@ class HeartPiercerBowTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(1));
 
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
     }
 
     @Test
@@ -109,7 +109,7 @@ class HeartPiercerBowTest extends BaseCardTest {
         declareAttackers(player1, List.of(2));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(victim.getMarkedDamage()).isZero();
     }

@@ -74,10 +74,10 @@ class TheEverflowingWellTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(target.getId())
                 .doesNotContain(pools.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), ResolvedCopyEffect.class)).isTrue();
@@ -177,7 +177,7 @@ class TheEverflowingWellTest extends BaseCardTest {
         harness.setHand(player1, List.of(bears));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castCreature(player1, 0);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         harness.setHand(player2, List.of(new Cancel()));
         harness.addMana(player2, ManaColor.BLUE, 2);
@@ -200,7 +200,7 @@ class TheEverflowingWellTest extends BaseCardTest {
         harness.setHand(player1, List.of(bears));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castCreature(player1, 0);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         harness.setHand(player2, List.of(creatureSpellBecomesLlanowarElves(), new Cancel()));
         harness.addMana(player2, ManaColor.BLUE, 3);
@@ -242,7 +242,7 @@ class TheEverflowingWellTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castCreature(player1, 0);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
         assertThat(target.getCard().getName()).isEqualTo("Grizzly Bears");
 

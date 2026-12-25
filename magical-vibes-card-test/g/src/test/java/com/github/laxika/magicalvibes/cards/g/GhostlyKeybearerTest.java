@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -21,12 +22,12 @@ class GhostlyKeybearerTest extends BaseCardTest {
 
         resolveCombat();
 
-        PendingInteraction.PermanentChoice targetChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(targetChoice.validPermanentIds()).containsExactly(room.getId());
-        assertThat(targetChoice.validPermanentIds()).doesNotContain(opponentRoom.getId());
+        PendingInteraction.MultiPermanentChoice targetChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(targetChoice.validIds()).containsExactly(room.getId());
+        assertThat(targetChoice.validIds()).doesNotContain(opponentRoom.getId());
 
-        harness.handlePermanentChosen(player1, room.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(room.getId()));
         harness.passBothPriorities();
 
         PendingInteraction.ColorChoice doorChoice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -43,7 +44,7 @@ class GhostlyKeybearerTest extends BaseCardTest {
         attackWithKeybearer();
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(room.isRoomDoorUnlocked(0)).isFalse();
@@ -58,9 +59,9 @@ class GhostlyKeybearerTest extends BaseCardTest {
 
         resolveCombat();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponentRoom.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(opponentRoom.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, room.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(room.getId()));
         harness.passBothPriorities();
         PendingInteraction.ColorChoice doorChoice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, doorChoice.options().getFirst());
@@ -74,7 +75,7 @@ class GhostlyKeybearerTest extends BaseCardTest {
         attackWithKeybearer();
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, room.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(room.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -88,7 +89,7 @@ class GhostlyKeybearerTest extends BaseCardTest {
         attackWithKeybearer();
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, room.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(room.getId()));
         harness.passBothPriorities();
 
         PendingInteraction.ColorChoice doorChoice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -105,7 +106,7 @@ class GhostlyKeybearerTest extends BaseCardTest {
         attackWithKeybearer();
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, room.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(room.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(room);
         gd.playerGraveyards.get(player1.getId()).add(room.getCard());
         harness.passBothPriorities();
@@ -121,7 +122,7 @@ class GhostlyKeybearerTest extends BaseCardTest {
         attackWithKeybearer();
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, room.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(room.getId()));
         Permanent keybearer = findPermanent(player1, "Ghostly Keybearer");
         gd.playerBattlefields.get(player1.getId()).remove(keybearer);
         gd.playerGraveyards.get(player1.getId()).add(keybearer.getCard());

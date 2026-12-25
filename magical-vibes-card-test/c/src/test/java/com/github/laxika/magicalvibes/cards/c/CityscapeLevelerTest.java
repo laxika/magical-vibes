@@ -31,7 +31,7 @@ class CityscapeLevelerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 8);
 
         harness.castCreature(player1, 0);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -49,7 +49,7 @@ class CityscapeLevelerTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(leveler)));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -111,7 +111,7 @@ class CityscapeLevelerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 8);
 
         harness.castCreature(player1, 0);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Cityscape Leveler");
@@ -126,7 +126,7 @@ class CityscapeLevelerTest extends BaseCardTest {
         harness.addToBattlefield(player2, new CityscapeLeveler());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Cityscape Leveler");
@@ -142,7 +142,7 @@ class CityscapeLevelerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 8);
 
         harness.castCreature(player1, 0);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Cityscape Leveler");
@@ -156,7 +156,7 @@ class CityscapeLevelerTest extends BaseCardTest {
         Permanent leveler = addCreatureReady(player1, new CityscapeLeveler());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, leveler.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(leveler.getId()));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Cityscape Leveler");
@@ -179,7 +179,7 @@ class CityscapeLevelerTest extends BaseCardTest {
         assertThat(findPermanents(player2, "Powerstone")).isEmpty();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player2, "Cityscape Leveler");
@@ -216,7 +216,7 @@ class CityscapeLevelerTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 1);
 
         harness.castCreature(player1, 0);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passPriority(player1);
         harness.castAndResolveInstant(player2, 0, target.getId());
         resolveAllTriggers();

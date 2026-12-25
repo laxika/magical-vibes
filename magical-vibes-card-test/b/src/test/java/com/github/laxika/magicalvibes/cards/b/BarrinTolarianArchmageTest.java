@@ -235,12 +235,12 @@ class BarrinTolarianArchmageTest extends BaseCardTest {
         harness.castFromHand(player1, new BarrinTolarianArchmage(), "{1}{U}{U}");
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validPermanentIds()).containsExactly(bear.getId());
+        assertThat(choice.validIds()).containsExactly(bear.getId());
         // Choosing yourself stops choosing targets.
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Barrin, Tolarian Archmage");

@@ -2,39 +2,28 @@ package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
+import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
+import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
 import java.util.Set;
 
 /**
  * The modes of a modal triggered ability, chosen one at a time as it goes on the stack (CR 603.3c): each pick asks for
- * the next until the ability has as many modes as it may, or "Done" ends a variable count; the chosen modes then put
- * the ability on the stack and the next queued trigger's target or mode is asked.
+ * the next until the ability has as many modes as it may, or "Done" ends a variable count; the targets of the chosen
+ * modes are asked next.
  */
 @Component
 @RequiredArgsConstructor
 public class TriggeredModalChoiceContinuation implements ListChoiceContinuation<ChoiceContext.TriggeredModalChoice> {
 
-    private final TriggerTargetCollector triggerTargetCollector;
-    private final GameQueryService gameQueryService;
-    private final GameLogService gameLogService;
-    private final PlayerInputService playerInputService;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
-    private final ETBTokenTargetService etbTokenTargetService;
+    private final TriggerChoiceService triggerChoiceService;
+    private final TriggerTargetLegality triggerTargetLegality;
 
     @Override
     public Set<Class<? extends ChoiceContext.TriggeredModalChoice>> contextTypes() {
@@ -50,90 +39,48 @@ public class TriggeredModalChoiceContinuation implements ListChoiceContinuation<
     public void validate(GameData gameData, Player player, ChoiceContext.TriggeredModalChoice ctx,
             ListAnswer answer) {
         String chosenLabel = answer.key();
+        StackEntry trigger = ctx.triggerRecord();
+        TriggerChoices choices = TriggerChoices.of(trigger);
+        ChooseOneEffect modal = choices.modal();
         if (ChooseOneEffect.NO_MODE_LABEL.equals(chosenLabel)) {
-            if (!ctx.effect().optional() || !ctx.chosenModes().isEmpty()) {
+            if (!modal.optional() || !choices.chosenModes().isEmpty()) {
                 throw new IllegalArgumentException("Invalid mode: " + chosenLabel);
             }
             return;
         }
         if (ChooseOneEffect.FINISH_MODE_SELECTION.equals(chosenLabel)) {
-            if (!ctx.effect().variableModeCount()
-                    || ctx.chosenModes().size() < ctx.effect().choicesRequired()) {
+            if (!modal.variableModeCount() || choices.chosenModes().size() < modal.choicesRequired()) {
                 throw new IllegalArgumentException("Invalid mode: " + chosenLabel);
             }
             return;
         }
-        ChooseOneEffect.ChooseOneOption chosen = optionLabelled(ctx, chosenLabel);
-        if (!triggerTargetCollector.hasLegalModeTargets(gameData, chosen, ctx.controllerId(), ctx.sourceCard())) {
+        ChooseOneEffect.ChooseOneOption chosen = optionLabelled(modal, chosenLabel);
+        if (!triggerTargetLegality.hasLegalMode(gameData, trigger, chosen)) {
             throw new IllegalArgumentException("Mode has no legal target: " + chosenLabel);
         }
-        if (!ctx.effect().modesMayRepeat() && ctx.chosenModes().contains(chosen)) {
+        if (!triggerChoiceService.legalModes(gameData, trigger).contains(chosen)) {
             throw new IllegalArgumentException("Mode already chosen: " + chosenLabel);
-        }
-        if (ctx.consumeModes()) {
-            Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-            if (source != null && source.getChosenModeLabels().contains(chosenLabel)) {
-                throw new IllegalArgumentException("Mode already chosen: " + chosenLabel);
-            }
         }
     }
 
-    /**
-     * Ends with nothing while the next mode is asked, else as the default does, which goes on with the targets of the
-     * chosen modes.
-     */
+    /** Ends with the ability waiting for its next choice, on the stack, or removed when no mode was chosen. */
     @Override
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.TriggeredModalChoice ctx,
             ListAnswer answer) {
         String chosenLabel = answer.key();
-        if (ChooseOneEffect.NO_MODE_LABEL.equals(chosenLabel)) {
-            return Epilogue.FINISH;
+        StackEntry trigger = ctx.triggerRecord();
+        if (ChooseOneEffect.FINISH_MODE_SELECTION.equals(chosenLabel)) {
+            triggerChoiceService.finishModes(gameData, player, trigger);
+        } else if (!ChooseOneEffect.NO_MODE_LABEL.equals(chosenLabel)) {
+            triggerChoiceService.chooseMode(gameData, player, trigger,
+                    optionLabelled(TriggerChoices.of(trigger).modal(), chosenLabel));
         }
-        List<ChooseOneEffect.ChooseOneOption> chosenModes = new ArrayList<>(ctx.chosenModes());
-        if (!ChooseOneEffect.FINISH_MODE_SELECTION.equals(chosenLabel)) {
-            chosenModes.add(optionLabelled(ctx, chosenLabel));
-        }
-        boolean selectionComplete = ChooseOneEffect.FINISH_MODE_SELECTION.equals(chosenLabel)
-                || chosenModes.size() >= ctx.effect().choicesMax();
-        if (!selectionComplete) {
-            playerInputService.beginTriggeredModalChoice(gameData, ctx.controllerId(), ctx.sourceCard(),
-                    ctx.effect(), ctx.sourcePermanentId(), ctx.modesResetEachTurn(), ctx.consumeModes(),
-                    chosenModes, ctx.triggeringCardId(), ctx.attackedTargetId(), ctx.triggeringPermanentId(),
-                    ctx.rememberLastChosenMode(), ctx.triggerRecord());
-            return Epilogue.NONE;
-        }
-        if (ctx.consumeModes() || ctx.modesResetEachTurn()) {
-            Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-            if (source != null) {
-                if (ctx.consumeModes()) {
-                    chosenModes.forEach(mode -> source.getChosenModeLabels().add(mode.label()));
-                } else {
-                    chosenModes.forEach(mode -> gameData.turnRecords.modeChosen(source.getId(), mode.label()));
-                }
-            }
-        }
-        if (ctx.rememberLastChosenMode()) {
-            Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-            if (source != null && chosenModes.size() == 1) {
-                source.setChosenMode(chosenModes.getFirst().label());
-            }
-        }
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " chooses "
-                        + chosenModes.stream().map(ChooseOneEffect.ChooseOneOption::label).toList()
-                        + " for ", ctx.sourceCard(), "."));
-        // CR 608.2c: the chosen modes are followed in the order written on the card, not the order picked.
-        List<ChooseOneEffect.ChooseOneOption> modesInPrintedOrder = new ArrayList<>(chosenModes);
-        modesInPrintedOrder.sort(Comparator.comparingInt(mode -> ctx.effect().options().indexOf(mode)));
-        triggeredAbilityQueueService.queueChosenTriggeredModalTrigger(gameData, ctx.sourceCard(), ctx.controllerId(),
-                ctx.sourcePermanentId(), modesInPrintedOrder, ctx.attackedTargetId(), ctx.triggerRecord());
         return Epilogue.FINISH;
     }
 
-    private static ChooseOneEffect.ChooseOneOption optionLabelled(ChoiceContext.TriggeredModalChoice ctx,
-            String label) {
-        return ctx.effect().options().stream()
-                .filter(o -> o.label().equals(label))
+    private static ChooseOneEffect.ChooseOneOption optionLabelled(ChooseOneEffect modal, String label) {
+        return modal.options().stream()
+                .filter(option -> option.label().equals(label))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Invalid mode: " + label));
     }

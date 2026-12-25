@@ -209,7 +209,7 @@ class AtraxiWardenTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Atraxi Warden"), Keyword.HASTE)).isTrue();

@@ -24,11 +24,11 @@ class CloudExSOLDIERTest extends BaseCardTest {
         Permanent cloud = harness.enterBattlefieldAndReturn(player1, new CloudExSOLDIER());
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(equipment.getId());
 
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(cloud.getId());
@@ -78,7 +78,7 @@ class CloudExSOLDIERTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new CloudExSOLDIER());
         harness.passBothPriorities();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isNull();
@@ -112,11 +112,11 @@ class CloudExSOLDIERTest extends BaseCardTest {
         Permanent cloud = harness.enterBattlefieldAndReturn(player1, new CloudExSOLDIER());
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(equipment.getId())
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(equipment.getId())
                 .doesNotContain(opposingEquipment.getId(), bear.getId(), cloud.getId());
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(cloud.getId());
@@ -129,7 +129,7 @@ class CloudExSOLDIERTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
         Permanent cloud = harness.enterBattlefieldAndReturn(player1, new CloudExSOLDIER());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, cloud));
         harness.passBothPriorities();

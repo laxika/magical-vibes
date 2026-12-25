@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.turn;
 
+import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
+import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerControlsMostCreaturesPredicate;
@@ -613,11 +615,11 @@ class StepTriggerServiceTest {
             sut.handleUpkeepTriggers(gd);
 
             // One group of up to three targets is announced in one choice (CR 601.2c).
-            assertThat(gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class))
+            assertThat(gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class))
                     .isNotNull()
                     .satisfies(trigger -> {
-                        assertThat(trigger.sourcePermanentId()).isEqualTo(source.getId());
-                        assertThat(trigger.effects()).containsExactly(effect);
+                        assertThat(trigger.triggerRecord().getSourcePermanentId()).isEqualTo(source.getId());
+                        assertThat(trigger.triggerRecord().getEffectsToResolve()).containsExactly(effect);
                     });
         }
 
@@ -766,7 +768,8 @@ class StepTriggerServiceTest {
             sut.handleUpkeepTriggers(gd);
 
             // Its player target is chosen as it goes on the stack (CR 603.3d).
-            assertThat(gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class).choosingPlayerId())
+            assertThat(TriggerTargetLegality.targetChooser(gd, gd.peekPendingInteraction(
+                    PermanentChoiceContext.TriggerTargetChoice.class).triggerRecord()))
                     .isEqualTo(player1Id);
         }
 
@@ -787,8 +790,8 @@ class StepTriggerServiceTest {
             sut.handleUpkeepTriggers(gd);
 
             // The record carries the ability's own target filter, which its target choice and resolution read.
-            PermanentChoiceContext.AttackTriggerTarget choice =
-                    gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
+            PermanentChoiceContext.TriggerTargetChoice choice =
+                    gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
             assertThat(choice.triggerRecord().getTargetFilter()).isInstanceOf(PlayerPredicateTargetFilter.class);
         }
 
@@ -1105,12 +1108,12 @@ class StepTriggerServiceTest {
 
             sut.handleUpkeepTriggers(gd);
 
-            PermanentChoiceContext.AttackTriggerTarget trigger =
-                    gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
+            PermanentChoiceContext.TriggerTargetChoice trigger =
+                    gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
             assertThat(trigger).isNotNull();
-            assertThat(trigger.controllerId()).isEqualTo(player1Id);
-            assertThat(trigger.choosingPlayerId()).isEqualTo(player1Id);
-            assertThat(trigger.sourcePermanentId()).isEqualTo(source.getId());
+            assertThat(trigger.triggerRecord().getControllerId()).isEqualTo(player1Id);
+            assertThat(TriggerTargetLegality.targetChooser(gd, trigger.triggerRecord())).isEqualTo(player1Id);
+            assertThat(trigger.triggerRecord().getSourcePermanentId()).isEqualTo(source.getId());
             assertThat(gd.stack).isEmpty();
         }
 
@@ -1626,7 +1629,8 @@ class StepTriggerServiceTest {
             sut.handleBeginningOfCombatTriggers(gd);
 
             // Its target is chosen as it goes on the stack (CR 603.3d): the stack door's target choice is begun.
-            assertThat(gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class).choosingPlayerId())
+            assertThat(TriggerTargetLegality.targetChooser(gd, gd.peekPendingInteraction(
+                    PermanentChoiceContext.TriggerTargetChoice.class).triggerRecord()))
                     .isEqualTo(player1Id);
             assertThat(gd.stack).isEmpty();
         }
@@ -1644,11 +1648,9 @@ class StepTriggerServiceTest {
 
             sut.handleBeginningOfCombatTriggers(gd);
 
-            PermanentChoiceContext.TriggeredModalTrigger pending =
-                    gd.peekPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class);
-            assertThat(pending.effect()).isEqualTo(modal);
-            assertThat(pending.modeCount())
-                    .isEqualTo(new PermanentChoiceContext.TriggeredModalTrigger.ModeCount(1, 1));
+            PermanentChoiceContext.TriggerTargetChoice pending =
+                    gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+            assertThat(TriggerChoices.of(pending.triggerRecord()).modal()).isEqualTo(modal.withChoiceCount(1, 1));
         }
 
         @Test
@@ -1907,7 +1909,7 @@ class StepTriggerServiceTest {
 
             // One group of up to four targets is announced in one choice (CR 601.2c).
             assertThat(gd.stack).isEmpty();
-            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isTrue();
+            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isTrue();
         }
 
         @Test
@@ -2079,7 +2081,7 @@ class StepTriggerServiceTest {
 
             var pending = gd.pollPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
             assertThat(pending).isNotNull();
-            assertThat(pending.effects()).containsExactly(first, second);
+            assertThat(pending.triggerRecord().getEffectsToResolve()).containsExactly(first, second);
             assertThat(gd.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)).isFalse();
         }
 
@@ -2097,10 +2099,10 @@ class StepTriggerServiceTest {
 
             sut.handleEndStepTriggers(gd);
 
-            var firstPending = gd.pollPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-            var secondPending = gd.pollPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-            assertThat(firstPending.effects()).containsExactly(first);
-            assertThat(secondPending.effects()).containsExactly(second);
+            var firstPending = gd.pollPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+            var secondPending = gd.pollPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+            assertThat(firstPending.triggerRecord().getEffectsToResolve()).containsExactly(first);
+            assertThat(secondPending.triggerRecord().getEffectsToResolve()).containsExactly(second);
         }
 
         @Test
@@ -2250,10 +2252,10 @@ class StepTriggerServiceTest {
 
             // The target is chosen as the ability goes on the stack (CR 603.3d), with the card's target filter.
             assertThat(gd.stack).isEmpty();
-            PermanentChoiceContext.AttackTriggerTarget trigger =
-                    gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
+            PermanentChoiceContext.TriggerTargetChoice trigger =
+                    gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
             assertThat(trigger).isNotNull();
-            assertThat(trigger.choosingPlayerId()).isEqualTo(player1Id);
+            assertThat(TriggerTargetLegality.targetChooser(gd, trigger.triggerRecord())).isEqualTo(player1Id);
         }
 
         @Test
@@ -2272,7 +2274,7 @@ class StepTriggerServiceTest {
             sut.handleEndStepTriggers(gd);
 
             assertThat(gd.stack).isEmpty();
-            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
             verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), anyString());
         }
 
@@ -2837,8 +2839,8 @@ class StepTriggerServiceTest {
             // "Up to one target land" is chosen as it goes on the stack (CR 603.3d), in one choice its controller may
             // decline.
             assertThat(gd.stack).isEmpty();
-            assertThat(gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)
-                    .sourcePermanentId()).isEqualTo(source.getId());
+            assertThat(gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)
+                    .triggerRecord().getSourcePermanentId()).isEqualTo(source.getId());
         }
 
     }

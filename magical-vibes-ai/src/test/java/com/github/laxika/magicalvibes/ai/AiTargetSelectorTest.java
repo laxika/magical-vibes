@@ -170,6 +170,43 @@ class AiTargetSelectorTest {
                 harness.getGameQueryService(), harness.getTargetValidationService(), harness.getTargetLegalityService());
     }
 
+    private List<UUID> optionalTarget(com.github.laxika.magicalvibes.model.effect.CardEffect effect, UUID... validIds) {
+        return targetSelector.chooseOptionalTriggeredAbilityTarget(gd, new GrizzlyBears(), List.of(effect),
+                List.of(validIds), aiPlayer.getId());
+    }
+
+    @Test
+    @DisplayName("\"Up to one target creature\" of a beneficial ability is the AI's own, never the opponent's")
+    void optionalBeneficialTargetIsItsOwnOrNone() {
+        var counter = com.github.laxika.magicalvibes.model.effect.PutCountersEffect.upToOneTarget(
+                CounterType.PLUS_ONE_PLUS_ONE, new com.github.laxika.magicalvibes.model.amount.Fixed(1));
+        UUID theirs = harness.addToBattlefieldAndReturn(human, new GrizzlyBears()).getId();
+        UUID own = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears()).getId();
+
+        assertThat(optionalTarget(counter, theirs, own)).containsExactly(own);
+        assertThat(optionalTarget(counter, theirs)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("\"Up to one target\" of an ability good for its target is the AI itself among players; declining is no target at all")
+    void optionalBeneficialPlayerTargetIsItself() {
+        var counter = com.github.laxika.magicalvibes.model.effect.PutCountersEffect.upToOneTarget(
+                CounterType.PLUS_ONE_PLUS_ONE, new com.github.laxika.magicalvibes.model.amount.Fixed(1));
+
+        assertThat(optionalTarget(counter, human.getId(), aiPlayer.getId())).containsExactly(aiPlayer.getId());
+        assertThat(optionalTarget(counter, human.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("\"Up to one target\" of a harmful ability is the opponent's or none")
+    void optionalHarmfulTargetIsTheOpponentsOrNone() {
+        DealDamageEffect damage = DealDamageEffect.toAnyTarget(2);
+        UUID own = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears()).getId();
+
+        assertThat(optionalTarget(damage, own, aiPlayer.getId(), human.getId())).containsExactly(human.getId());
+        assertThat(optionalTarget(damage, own, aiPlayer.getId())).isEmpty();
+    }
+
     // ===== chooseTarget: mana-ramp land auras =====
 
     @Test

@@ -38,13 +38,13 @@ class LockjawSlobberingTeleporterTest extends BaseCardTest {
         advanceToBeginningOfCombat();
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice targetChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(targetChoice.validPermanentIds()).containsExactly(otherCreature.getId());
-        assertThat(targetChoice.validPlayerIds()).contains(player1.getId());
-        assertThat(targetChoice.validPermanentIds()).doesNotContain(lockjaw.getId(), opposingCreature.getId());
+        PendingInteraction.MultiPermanentChoice targetChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(targetChoice.validIds()).containsExactly(otherCreature.getId());
+        assertThat(targetChoice.validPlayerIds()).isEmpty();
+        assertThat(targetChoice.validIds()).doesNotContain(lockjaw.getId(), opposingCreature.getId());
 
-        harness.handlePermanentChosen(player1, otherCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(lockjaw.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -79,7 +79,7 @@ class LockjawSlobberingTeleporterTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(lockjaw.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.hasCantBeBlocked(gd, lockjaw)).isFalse();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.hasCantBeBlocked(gd, lockjaw)).isTrue();
@@ -134,7 +134,7 @@ class LockjawSlobberingTeleporterTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, otherCreature.getId());
         advanceToBeginningOfCombat();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, otherCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherCreature.getId()));
 
         harness.setHand(player2, List.of(new RapidHybridization()));
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -159,7 +159,7 @@ class LockjawSlobberingTeleporterTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, otherCreature.getId());
         advanceToBeginningOfCombat();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, otherCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherCreature.getId()));
 
         harness.setHand(player2, List.of(new RapidHybridization()));
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -201,7 +201,7 @@ class LockjawSlobberingTeleporterTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, otherCreature.getId());
         advanceToBeginningOfCombat();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, otherCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherCreature.getId()));
         harness.passBothPriorities();
 
         PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, lockjaw);

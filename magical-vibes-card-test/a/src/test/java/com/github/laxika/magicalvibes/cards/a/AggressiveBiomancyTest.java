@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.m.MerchantOfSecrets;
@@ -8,8 +9,6 @@ import com.github.laxika.magicalvibes.cards.r.Regrowth;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -47,13 +46,11 @@ class AggressiveBiomancyTest extends BaseCardTest {
         addManaForX(2);
 
         harness.castAndResolveSorcery(player1, 0, 2, bears.getId());
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
-        harness.handlePermanentChosen(player1, giant.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
         harness.passBothPriorities();
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
-        harness.handlePermanentChosen(player1, giant.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -69,9 +66,8 @@ class AggressiveBiomancyTest extends BaseCardTest {
         addManaForX(1);
 
         harness.castAndResolveSorcery(player1, 0, 1, bears.getId());
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
-        harness.handlePermanentChosen(player1, player1.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(giant.getMarkedDamage()).isZero();
@@ -138,7 +134,7 @@ class AggressiveBiomancyTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 1);
 
         harness.castAndResolveSorcery(player1, 0, 1, merchant.getId());
-        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
         harness.castAndResolveInstant(player2, 0, giant.getId());
         harness.passBothPriorities();
         if (!gd.stack.isEmpty()) {
@@ -160,9 +156,9 @@ class AggressiveBiomancyTest extends BaseCardTest {
         addManaForX(1);
 
         harness.castAndResolveSorcery(player1, 0, 1, bears.getId());
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, bears.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
         harness.passBothPriorities();
 
         assertThat(giant.getMarkedDamage()).isEqualTo(2);
@@ -181,10 +177,12 @@ class AggressiveBiomancyTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 1, chupacabra.getId());
         for (int i = 0; i < 2; i++) {
-            PermanentChoiceContext.AttackTriggerTarget choice =
-                    (PermanentChoiceContext.AttackTriggerTarget) gd.interaction.permanentChoiceContext();
-            boolean fight = choice.effects().stream().anyMatch(FightEffect.class::isInstance);
-            harness.handlePermanentChosen(player1, fight ? giant.getId() : bears.getId());
+            // "Up to one target creature" of the fight is a choice of any number up to one.
+            if (gd.interaction.activeInteraction() instanceof PendingInteraction.MultiPermanentChoice) {
+                harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
+            } else {
+                harness.handlePermanentChosen(player1, bears.getId());
+            }
         }
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.passBothPriorities();
@@ -233,8 +231,8 @@ class AggressiveBiomancyTest extends BaseCardTest {
         addManaForX(1);
 
         harness.castAndResolveSorcery(player1, 0, 1, token.getId());
-        harness.handlePermanentChosen(player1, firstBears.getId());
-        harness.handlePermanentChosen(player1, secondBears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstBears.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(secondBears.getId()));
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).hasSize(2);

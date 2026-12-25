@@ -32,10 +32,10 @@ class AbsolvingLammasuTest extends BaseCardTest {
 
         killLammasu(lammasuId);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(bearsId);
-        harness.handlePermanentChosen(player1, bearsId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
         harness.passBothPriorities();
 
         Permanent bears = findPermanent(player2, "Grizzly Bears");
@@ -54,7 +54,7 @@ class AbsolvingLammasuTest extends BaseCardTest {
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
 
         killLammasu(lammasuId);
-        harness.handlePermanentChosen(player1, bearsId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
         harness.passBothPriorities();
         assertThat(findPermanent(player2, "Grizzly Bears").isSuspected()).isTrue();
 
@@ -91,10 +91,10 @@ class AbsolvingLammasuTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player1.getId());
 
         killLammasu(harness.getPermanentId(player1, "Absolving Lammasu"));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(opponentCreature.getId())
                 .doesNotContain(ownCreature.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 3);
@@ -109,7 +109,7 @@ class AbsolvingLammasuTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player1.getId());
 
         killLammasu(harness.getPermanentId(player1, "Absolving Lammasu"));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.setHand(player1, List.of(new Terror()));
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.castAndResolveInstant(player1, 0, target.getId());
@@ -148,7 +148,7 @@ class AbsolvingLammasuTest extends BaseCardTest {
         castTurnToFrog(target);
 
         killLammasu(harness.getPermanentId(player1, "Absolving Lammasu"));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isSuspected()).isTrue();
@@ -162,7 +162,7 @@ class AbsolvingLammasuTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AbsolvingLammasu());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         killLammasu(harness.getPermanentId(player1, "Absolving Lammasu"));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         castTurnToFrog(target);

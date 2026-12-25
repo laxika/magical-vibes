@@ -56,7 +56,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
         target.tap();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         ExiledCardEntry exiled = gd.findExiledCard(target.getCard().getId());
@@ -129,13 +129,13 @@ class ProwlStoicStrategistTest extends BaseCardTest {
         legal.tap();
 
         declareAttackers(List.of(0));
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, prowl.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(prowl.getId())))
                 .isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, untapped.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(untapped.getId())))
                 .isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, land.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(land.getId())))
                 .isInstanceOf(RuntimeException.class);
-        harness.handlePermanentChosen(player1, legal.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(legal.getId()));
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(legal.getCard().getId())).isNotNull();
@@ -152,7 +152,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
 
         declareAttackers(player2, List.of(0));
         assertThat(gqs.isCreature(gd, vehicle)).isFalse();
-        harness.handlePermanentChosen(player2, vehicle.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of(vehicle.getId()));
         resolveAllTriggers();
 
         ExiledCardEntry exiled = gd.findExiledCard(vehicle.getOriginalCard().getId());
@@ -171,7 +171,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Mountain()));
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         resolveAllTriggers();
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -225,7 +225,7 @@ class ProwlStoicStrategistTest extends BaseCardTest {
         village.tap();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, village.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(village.getId()));
         resolveAllTriggers();
         harness.setLibrary(player1, List.of(new Mountain()));
         harness.forceActivePlayer(player2);

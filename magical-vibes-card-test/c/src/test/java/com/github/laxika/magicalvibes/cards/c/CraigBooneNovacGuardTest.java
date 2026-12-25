@@ -39,7 +39,7 @@ class CraigBooneNovacGuardTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(1, 2));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -59,7 +59,7 @@ class CraigBooneNovacGuardTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(1, 2));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
 
@@ -76,7 +76,7 @@ class CraigBooneNovacGuardTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(1, 2));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(craig.getCounterCount(CounterType.QUEST)).isEqualTo(2);
         harness.assertLife(player1, 20);
@@ -92,7 +92,7 @@ class CraigBooneNovacGuardTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(1, 2));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         craig.setCounterCount(CounterType.QUEST, 5);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
@@ -112,7 +112,7 @@ class CraigBooneNovacGuardTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(1, 2));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         craig.setMarkedDamage(3);
         harness.runStateBasedActions();
         harness.assertInGraveyard(player1, "Craig Boone, Novac Guard");
@@ -133,7 +133,7 @@ class CraigBooneNovacGuardTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(1, 2));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, craig.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(craig.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -152,7 +152,7 @@ class CraigBooneNovacGuardTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(1, 2, 3));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
 
         harness.passBothPriorities();
 

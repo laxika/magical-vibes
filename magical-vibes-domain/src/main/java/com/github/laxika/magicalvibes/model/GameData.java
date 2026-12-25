@@ -5893,8 +5893,26 @@ public class GameData {
         keepTriggerRecordWith(interaction);
         pendingInteractions.addLast(interaction);
         for (int i = 1; i < activeTriggeredAbilityCopies; i++) {
-            pendingInteractions.addLast(interaction);
+            pendingInteractions.addLast(additionalTime(interaction));
         }
+    }
+
+    /**
+     * {@code interaction} for an additional time its ability triggered (CR 603.2d). What is chosen for an ability is
+     * kept on its record, so each time has a record of its own, with the same id: an ability that triggered on it
+     * triggering finds it by that once it is on the stack ({@link StackEntry#followTriggeringAbility}).
+     */
+    private PendingInteraction additionalTime(PendingInteraction interaction) {
+        if (!(interaction instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry record))) {
+            return interaction;
+        }
+        StackEntry own = new StackEntry(record);
+        PendingInteraction additional = new PermanentChoiceContext.TriggerTargetChoice(own);
+        StackEntry kept = queuedTriggerRecords.get(interaction);
+        if (kept != null) {
+            queuedTriggerRecords.put(additional, kept == record ? own : kept);
+        }
+        return additional;
     }
 
     /**

@@ -31,7 +31,7 @@ class LeinoreAutumnSovereignTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -50,7 +50,7 @@ class LeinoreAutumnSovereignTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -68,10 +68,10 @@ class LeinoreAutumnSovereignTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(elf.getId(), bear.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(elf.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -88,12 +88,12 @@ class LeinoreAutumnSovereignTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(ownCreature.getId()).doesNotContain(opponentCreature.getId());
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponentCreature.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
     }
 
@@ -107,7 +107,7 @@ class LeinoreAutumnSovereignTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -124,7 +124,7 @@ class LeinoreAutumnSovereignTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -139,7 +139,7 @@ class LeinoreAutumnSovereignTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(leinore.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

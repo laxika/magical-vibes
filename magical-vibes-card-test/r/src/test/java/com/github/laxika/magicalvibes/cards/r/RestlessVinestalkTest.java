@@ -79,12 +79,12 @@ class RestlessVinestalkTest extends BaseCardTest {
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(vinestalk)));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(ownCreature.getId(), opposingCreature.getId())
                 .doesNotContain(vinestalk.getId());
 
-        harness.handlePermanentChosen(player1, ownCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ownCreature)).isEqualTo(3);
@@ -125,7 +125,7 @@ class RestlessVinestalkTest extends BaseCardTest {
         animateVinestalk(player1);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(1);
@@ -143,7 +143,7 @@ class RestlessVinestalkTest extends BaseCardTest {
         animateVinestalk(player1);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(5);
@@ -169,10 +169,10 @@ class RestlessVinestalkTest extends BaseCardTest {
         animateVinestalk(player2);
 
         declareAttackers(List.of(0));
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(target.getId()).doesNotContain(attacker.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);

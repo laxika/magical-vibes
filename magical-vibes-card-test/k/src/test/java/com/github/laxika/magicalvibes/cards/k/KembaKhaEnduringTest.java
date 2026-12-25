@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -44,11 +45,11 @@ class KembaKhaEnduringTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).contains(equipment.getId());
 
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.passBothPriorities();
 
         Permanent cat = gd.playerBattlefields.get(player1.getId()).stream()
@@ -67,7 +68,7 @@ class KembaKhaEnduringTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isNull();
@@ -95,7 +96,7 @@ class KembaKhaEnduringTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(equipment);
         harness.passBothPriorities();
 
@@ -124,7 +125,7 @@ class KembaKhaEnduringTest extends BaseCardTest {
         Permanent equipment = addEquipment(player1, null);
         harness.castFromHand(player1, new KembaKhaEnduring(), "{1}{W}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(findPermanent(player1, "Kemba, Kha Enduring").getId());
@@ -140,10 +141,10 @@ class KembaKhaEnduringTest extends BaseCardTest {
         harness.castFromHand(player1, new KembaKhaEnduring(), "{1}{W}");
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).contains(equipment.getId());
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.passBothPriorities();
         assertThat(equipment.getAttachedTo()).isEqualTo(findPermanent(player1, "Kemba, Kha Enduring").getId());
     }
@@ -158,11 +159,11 @@ class KembaKhaEnduringTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).contains(ownEquipment.getId())
                 .doesNotContain(opposingEquipment.getId(), otherCreature.getId());
-        harness.handlePermanentChosen(player1, ownEquipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownEquipment.getId()));
         harness.passBothPriorities();
     }
 
@@ -173,7 +174,7 @@ class KembaKhaEnduringTest extends BaseCardTest {
         addManaForTokenAbility(player1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.passBothPriorities();
 
         Permanent cat = findPermanent(player1, "Cat");
@@ -189,7 +190,7 @@ class KembaKhaEnduringTest extends BaseCardTest {
         addManaForTokenAbility(player1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(kemba);
         harness.passBothPriorities();
 
@@ -205,7 +206,7 @@ class KembaKhaEnduringTest extends BaseCardTest {
         addManaForTokenAbility(player1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(findPermanent(player1, "Cat"));
         harness.passBothPriorities();
 

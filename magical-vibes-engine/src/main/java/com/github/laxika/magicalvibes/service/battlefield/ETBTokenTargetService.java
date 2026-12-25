@@ -98,71 +98,6 @@ public class ETBTokenTargetService {
                         targetabilityService));
     }
 
-    public void processNextETBSpellTargetTrigger(GameData gameData) {
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class)) {
-            PermanentChoiceContext.ETBSpellTargetTrigger pending = gameData.peekPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class);
-
-            List<UUID> validSpellCardIds = new ArrayList<>();
-            for (StackEntry se : gameData.stack) {
-                StackEntryType type = se.getEntryType();
-                boolean isSpell = type == StackEntryType.INSTANT_SPELL || type == StackEntryType.SORCERY_SPELL
-                        || type == StackEntryType.CREATURE_SPELL || type == StackEntryType.ENCHANTMENT_SPELL
-                        || type == StackEntryType.ARTIFACT_SPELL || type == StackEntryType.PLANESWALKER_SPELL
-                        || type == StackEntryType.BATTLE_SPELL;
-                boolean isAbility = type == StackEntryType.ACTIVATED_ABILITY
-                        || type == StackEntryType.TRIGGERED_ABILITY;
-                if (!isSpell && !(pending.includeAbilities() && isAbility)) {
-                    continue;
-                }
-                if (pending.spellFilter() != null
-                        && !targetLegalityService.matchesStackEntryPredicate(gameData, se, pending.spellFilter(), pending.controllerId())) {
-                    continue;
-                }
-                validSpellCardIds.add(se.getTargetableId());
-            }
-
-            List<UUID> validPermanentTargetIds = new ArrayList<>();
-            boolean canTargetPermanents = pending.effects().stream()
-                    .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT));
-            if (canTargetPermanents) {
-                Permanent sourcePermanent = pending.sourcePermanentId() == null
-                        ? null : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
-                TriggerTargetCollector.Result permanentTargets = triggerTargetCollector.collect(
-                        gameData, pending.effects(), pending.sourceCard().getTargetFilter(),
-                        pending.controllerId(), pending.sourceCard(),
-                        sourcePermanent);
-                validPermanentTargetIds.addAll(gameQueryService.choosablePermanentIds(gameData,
-                        permanentTargets.validTargets().stream()
-                                .filter(id -> !gameData.playerIds.contains(id))
-                                .toList()));
-            }
-
-            if (validSpellCardIds.isEmpty() && validPermanentTargetIds.isEmpty()) {
-                gameData.pollPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class);
-                String targetType = canTargetPermanents ? "targets" : "spell targets";
-                gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
-                        "'s enter-the-battlefield ability has no valid " + targetType + "."));
-                log.info("Game {} - {} ETB spell-target trigger skipped (no valid targets)", gameData.id, pending.sourceCard().getName());
-                return;
-            }
-
-            gameData.pollPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class);
-            List<UUID> validAnyTargets = new ArrayList<>(validSpellCardIds);
-            validAnyTargets.addAll(validPermanentTargetIds);
-            String targetPrompt = canTargetPermanents
-                    ? pending.sourceCard().getName() + "'s ability — Choose a target."
-                    : pending.sourceCard().getName() + "'s ability — Choose target spell.";
-            playerInputService.beginAnyTargetChoice(gameData, pending.controllerId(),
-                    validAnyTargets, List.of(), pending, targetPrompt);
-
-            String targetDescription = canTargetPermanents ? "a target" : "a target spell";
-            gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
-                    "'s ETB ability triggers — choose " + targetDescription + "."));
-            log.info("Game {} - {} ETB spell-target trigger awaiting target selection", gameData.id, pending.sourceCard().getName());
-            return;
-        }
-    }
-
     private List<UUID> validMixedEtbSpellTargets(GameData gameData, List<CardEffect> effects,
                                                    UUID controllerId) {
         List<UUID> validTargets = new ArrayList<>();
@@ -903,8 +838,8 @@ public class ETBTokenTargetService {
         Map<UUID, Integer> assignments = counterAssignments;
         List<UUID> graveyardTargets = graveyardTargetsForEntry(card, pending);
         // The ability the stack door parked for its targets goes on the stack as its record, with the targets chosen
-        // group by group; a chosen mode's targets, declared on a copy of the card, with that copy as its card.
-        triggeredAbilityStackService.getObject().finishParked(gameData, pending.triggerRecord(), card, entry -> {
+        // group by group.
+        triggeredAbilityStackService.getObject().finishParked(gameData, pending.triggerRecord(), entry -> {
             entry.replaceEffectsToResolve(pending.effects());
             entry.adoptChosenTargets(StackEntry.carrier(card, pending.controllerId(), card.getName() + "'s ability",
                     new ArrayList<>(pending.effects()), pending.xValue(), null, pending.sourcePermanentId(),

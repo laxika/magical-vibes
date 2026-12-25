@@ -252,10 +252,10 @@ class TriggerPipelineTest extends BaseCardTest {
 
         assertThat(triggersOf(bears.getCard())).isEmpty();
         assertThat(gd.pendingInteractions).anySatisfy(interaction -> {
-            assertThat(interaction).isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
-            PermanentChoiceContext.AttackTriggerTarget target = (PermanentChoiceContext.AttackTriggerTarget) interaction;
-            assertThat(target.sourceCard().getId()).isEqualTo(bears.getCard().getId());
-            assertThat(target.effects()).containsExactly(DealDamageEffect.toAnyTarget(2));
+            assertThat(interaction).isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
+            PermanentChoiceContext.TriggerTargetChoice target = (PermanentChoiceContext.TriggerTargetChoice) interaction;
+            assertThat(target.triggerRecord().getCard().getId()).isEqualTo(bears.getCard().getId());
+            assertThat(target.triggerRecord().getEffectsToResolve()).containsExactly(DealDamageEffect.toAnyTarget(2));
             assertThat(target.triggerRecord().isParkedAtStackDoor()).isTrue();
         });
     }

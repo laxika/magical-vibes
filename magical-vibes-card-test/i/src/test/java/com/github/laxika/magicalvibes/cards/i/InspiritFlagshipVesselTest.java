@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -46,7 +47,7 @@ class InspiritFlagshipVesselTest extends BaseCardTest {
             Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
 
             advanceToBeginningOfCombat(player1);
-            harness.handlePermanentChosen(player1, artifact.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
             harness.passBothPriorities();
             harness.handleListChoice(player1, "Put a +1/+1 counter on it");
 
@@ -61,7 +62,7 @@ class InspiritFlagshipVesselTest extends BaseCardTest {
             Permanent opposingArtifact = harness.addToBattlefieldAndReturn(player2, new Millstone());
 
             advanceToBeginningOfCombat(player1);
-            harness.handlePermanentChosen(player1, opposingArtifact.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(opposingArtifact.getId()));
             harness.passBothPriorities();
             harness.handleListChoice(player1, "Put two charge counters on it");
 
@@ -76,7 +77,7 @@ class InspiritFlagshipVesselTest extends BaseCardTest {
             Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
 
             advanceToBeginningOfCombat(player1);
-            harness.handlePermanentChosen(player1, player1.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of());
             harness.passBothPriorities();
 
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -94,9 +95,9 @@ class InspiritFlagshipVesselTest extends BaseCardTest {
 
             advanceToBeginningOfCombat(player1);
 
-            assertThatThrownBy(() -> harness.handlePermanentChosen(player1, vessel.getId()))
+            assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(vessel.getId())))
                     .isInstanceOf(IllegalStateException.class);
-            assertThatThrownBy(() -> harness.handlePermanentChosen(player1, bears.getId()))
+            assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId())))
                     .isInstanceOf(IllegalStateException.class);
         }
 

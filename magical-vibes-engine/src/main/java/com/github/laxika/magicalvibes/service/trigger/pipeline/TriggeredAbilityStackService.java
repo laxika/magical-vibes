@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
+import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
@@ -1128,18 +1130,15 @@ public class TriggeredAbilityStackService extends StackDoor {
         TargetPredicate.GraveyardCards randomGraveyardTarget = randomGraveyardTarget(choosing);
         if (modes != null) {
             entry.setParkedAtStackDoor(true);
-            PermanentChoiceContext.TriggeredModalTrigger modeChoice = new PermanentChoiceContext.TriggeredModalTrigger(
-                    card, controllerId, modes, entry.getSourcePermanentId(), false, false, null,
-                    entry.getAttackedTargetId(), entry.getTriggeringPermanentId(), false, null)
-                    .withTriggerRecord(entry);
+            ChooseOneEffect modal = modes;
             // "Choose one. If [condition], you may choose both instead": the condition is judged as the ability
             // triggers, with its source and controller.
             if (modes.choicesMaxCondition() != null && !conditionEvaluationService.isMet(gameData,
                     modes.choicesMaxCondition(), ifContext)) {
-                modeChoice = modeChoice.withModeCount(modes.choicesRequired(), modes.choicesRequired());
+                modal = modal.withChoiceCount(modes.choicesRequired(), modes.choicesRequired());
             } else if (modes.choicesMaxCondition() != null && modes.allModesWhenConditionMet()) {
                 // "If [condition], choose all of them instead" (CR 700.2b): every mode, judged as it triggers.
-                modeChoice = modeChoice.withModeCount(modes.choicesMax(), modes.choicesMax());
+                modal = modal.withChoiceCount(modes.choicesMax(), modes.choicesMax());
             }
             // "Choose up to X" (Riku of Many Paths): X is read as the ability goes on the stack, from its record; with
             // no mode to choose, the ability is removed (CR 700.2b).
@@ -1152,17 +1151,16 @@ public class TriggeredAbilityStackService extends StackDoor {
                             "'s triggered ability has no modes to choose."));
                     return;
                 }
-                modeChoice = modeChoice.withModeCount(0, maximumModes);
+                modal = modal.withChoiceCount(0, maximumModes);
             }
-            gameData.queueInteraction(modeChoice);
+            entry.setProgress(TriggerChoices.ofModal(modal));
+            gameData.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(entry));
         } else if (choosing.stream().anyMatch(CardEffect::targetChosenByAnOpponent)) {
             // "Any target of an opponent's choice" (Karplusan Minotaur): the target choice has no chooser yet; its
             // controller chooses which of their opponents makes it as it is taken from the queue.
             entry.setParkedAtStackDoor(true);
-            gameData.queueInteraction(new PermanentChoiceContext.AttackTriggerTarget(card, controllerId, effects,
-                    entry.getSourcePermanentId(), null, entry.getAttackedTargetId(), entry.getTriggeringPermanentId(),
-                    entry.getXValue(), entry.getEventValue(), entry.getTriggeringPlayerId(),
-                    entry.getSourceGraveyardEntryVersion()).withTriggerRecord(entry));
+            entry.replaceEffectsToResolve(effects);
+            gameData.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(entry));
         } else if (choosing.stream().anyMatch(CardEffect::choosesSecondTargetAgainstFirst)) {
             // Two targets chosen one after the other, the second judged against the first ("target creature you
             // control and target creature an opponent controls with power less than or equal to that creature's
@@ -1253,11 +1251,8 @@ public class TriggeredAbilityStackService extends StackDoor {
                         List.copyOf(entry.getRepeatedAdditionalCosts()))
                         .withEventValue(entry.getEventValue()).withTriggerRecord(entry));
             } else {
-                gameData.queueInteraction(new PermanentChoiceContext.AttackTriggerTarget(card, controllerId, effects,
-                        entry.getSourcePermanentId(), targetChooser(gameData, card, entry, choosing),
-                        entry.getAttackedTargetId(), entry.getTriggeringPermanentId(), entry.getXValue(),
-                        entry.getEventValue(), entry.getTriggeringPlayerId(), entry.getSourceGraveyardEntryVersion())
-                        .withTriggerRecord(entry));
+                entry.replaceEffectsToResolve(effects);
+                gameData.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(entry));
             }
         } else {
             enqueue(gameData, entry);
@@ -1522,7 +1517,7 @@ public class TriggeredAbilityStackService extends StackDoor {
         List<CardEffect> randomlyTargeting = effects.stream().filter(CardEffect::targetChosenAtRandom).toList();
         // The ability's own target filter, else the one the card declares for its effects.
         TargetFilter targetFilter = entry.getTargetFilter() != null ? entry.getTargetFilter()
-                : triggeredAbilityQueueService.targetFilterForTriggeredEffects(card, randomlyTargeting);
+                : TriggerTargetLegality.declaredTargetFilter(card, randomlyTargeting);
         List<UUID> candidates = triggerTargetCollector.collect(gameData, randomlyTargeting, targetFilter,
                 entry.getControllerId(), card,
                 sourcePermanent).validTargets();
@@ -1549,33 +1544,6 @@ public class TriggeredAbilityStackService extends StackDoor {
             targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData);
             ActionEvents.crimeCommitted(gameData, entry);
         }
-    }
-
-    /**
-     * Who chooses the target of {@code entry}'s ability: the defending player for a card whose combat ability's target
-     * is "of defending player's choice" (the entry's triggering player, else its defending player), the active player
-     * for an effect, or a target filter (the ability's own, else the card's), whose target the active player chooses
-     * ("target creature of that player's choice"), else its controller.
-     */
-    private static UUID targetChooser(GameData gameData, Card card, StackEntry entry, List<CardEffect> effects) {
-        if (entry.getTriggeringPermanentControllerId() != null
-                && effects.stream().anyMatch(CardEffect::targetChosenByTriggeringPermanentController)) {
-            return entry.getTriggeringPermanentControllerId();
-        }
-        if (card.isCombatTriggerTargetChosenByDefendingPlayer()) {
-            UUID defender = entry.getTriggeringPlayerId() != null ? entry.getTriggeringPlayerId()
-                    : entry.getDefendingPlayerId();
-            if (defender != null) {
-                return defender;
-            }
-        }
-        TargetFilter targetFilter = entry.getTargetFilter() != null ? entry.getTargetFilter() : card.getTargetFilter();
-        if ((effects.stream().anyMatch(CardEffect::targetChosenByActivePlayer)
-                || targetFilter != null && targetFilter.activePlayerChoosesTarget())
-                && gameData.activePlayerId != null) {
-            return gameData.activePlayerId;
-        }
-        return entry.getControllerId();
     }
 
     /**
@@ -1773,16 +1741,12 @@ public class TriggeredAbilityStackService extends StackDoor {
      * @return the stack entry put on the stack
      */
     public StackEntry finishParked(GameData gameData, StackEntry record, Consumer<StackEntry> choice) {
-        return finishParked(gameData, record, record, choice);
-    }
-
-    private StackEntry finishParked(GameData gameData, StackEntry record, StackEntry withChosenCard,
-                                    Consumer<StackEntry> choice) {
         if (!record.isParkedAtStackDoor()) {
             throw new IllegalStateException("Not parked at the stack door: " + record.getDescription());
         }
-        StackEntry entry = withChosenCard.copyForNewStackObject();
+        StackEntry entry = record.copyForNewStackObject();
         entry.setParkedAtStackDoor(false);
+        entry.setProgress(null);
         choice.accept(entry);
         entry.tieTargetsToPlayers(targetId -> gameQueryService.findPermanentController(gameData, targetId));
         enqueue(gameData, entry);
@@ -1792,18 +1756,6 @@ public class TriggeredAbilityStackService extends StackDoor {
             ActionEvents.crimeCommitted(gameData, entry);
         }
         return entry;
-    }
-
-    /**
-     * {@link #finishParked(GameData, StackEntry, Consumer)} for a choice made on {@code card}, the runtime copy of the
-     * record's card that declares the targets of the modes chosen as the ability went on the stack (CR 603.3c): the
-     * ability goes on the stack with that copy as its card, so each chosen mode's effects keep their own target group.
-     */
-    public StackEntry finishParked(GameData gameData, StackEntry record, Card card, Consumer<StackEntry> choice) {
-        if (card == null || card == record.getCard()) {
-            return finishParked(gameData, record, choice);
-        }
-        return finishParked(gameData, record, parkedOn(record, card), choice);
     }
 
     /**
@@ -1818,11 +1770,6 @@ public class TriggeredAbilityStackService extends StackDoor {
                 return;
             }
         }
-    }
-
-    /** Whether {@code record}, the record a choice was made with, belongs to an ability this door parked. */
-    public static boolean parkedAtDoor(StackEntry record) {
-        return record != null && record.isParkedAtStackDoor();
     }
 
     /** Whether every leaves-the-battlefield condition of {@code ability} is a move to exile. */

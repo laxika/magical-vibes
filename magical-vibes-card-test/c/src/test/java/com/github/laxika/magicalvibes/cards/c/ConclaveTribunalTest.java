@@ -148,7 +148,7 @@ class ConclaveTribunalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Naturalize()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castInstant(player1, 0, originalSourceId);
-        harness.handlePermanentChosen(player1, originalSourceId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(originalSourceId));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, newTarget.getId());
 

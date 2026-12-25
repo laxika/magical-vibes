@@ -33,7 +33,7 @@ class ErithizonTest extends BaseCardTest {
         assertThat(choice.validIds()).containsExactlyInAnyOrder(
                 attacker.getId(), chosenCreature.getId(), defendingCreature.getId());
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, chosenCreature.getId()))
                 .isInstanceOf(IllegalStateException.class);
 

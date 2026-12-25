@@ -26,8 +26,8 @@ class DreamSpoilersTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castDuringOpponentTurn();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, bears.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(1);
@@ -42,9 +42,9 @@ class DreamSpoilersTest extends BaseCardTest {
         Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castDuringOpponentTurn();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownBears.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(ownBears.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, opponentBears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentBears.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ownBears)).isEqualTo(2);
@@ -58,7 +58,7 @@ class DreamSpoilersTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castDuringOpponentTurn();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
@@ -85,7 +85,7 @@ class DreamSpoilersTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DreamSpoilers());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castDuringOpponentTurn();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(1);
@@ -104,7 +104,7 @@ class DreamSpoilersTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DreamSpoilers());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castDuringOpponentTurn();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(1);
@@ -112,7 +112,7 @@ class DreamSpoilersTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player2.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");

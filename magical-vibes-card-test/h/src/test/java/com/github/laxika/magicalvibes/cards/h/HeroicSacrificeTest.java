@@ -52,10 +52,10 @@ class HeroicSacrificeTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLACK, 3);
         harness.castAndResolveInstant(player2, 0, chosen.getId());
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).contains(recipient.getId(), player1.getId());
-        harness.handlePermanentChosen(player1, recipient.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(recipient.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(recipient.getId()));
         harness.passBothPriorities();
 
         assertThat(recipient.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -135,7 +135,7 @@ class HeroicSacrificeTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Murder()));
         harness.addMana(player2, ManaColor.BLACK, 3);
         harness.castAndResolveInstant(player2, 0, chosen.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(recipient.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -154,7 +154,7 @@ class HeroicSacrificeTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Murder()));
         harness.addMana(player2, ManaColor.BLACK, 3);
         harness.castAndResolveInstant(player2, 0, chosen.getId());
-        harness.handlePermanentChosen(player1, recipient.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(recipient.getId()));
 
         harness.setHand(player2, List.of(new Murder()));
         harness.addMana(player2, ManaColor.BLACK, 3);
@@ -196,10 +196,10 @@ class HeroicSacrificeTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Murder()));
         harness.addMana(player2, ManaColor.BLACK, 3);
         harness.castAndResolveInstant(player2, 0, chosen.getId());
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(recipient.getId()).doesNotContain(opponent.getId());
-        harness.handlePermanentChosen(player1, recipient.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(recipient.getId()));
         harness.passBothPriorities();
 
         assertThat(recipient.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

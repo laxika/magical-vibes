@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
+import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -268,10 +269,10 @@ class SpellTriggersTest {
             assertThat(player1Result).isTrue();
             assertThat(player2Result).isTrue();
             var pending = gd.pendingInteractions.stream()
-                    .filter(PermanentChoiceContext.AttackTriggerTarget.class::isInstance)
-                    .map(PermanentChoiceContext.AttackTriggerTarget.class::cast)
+                    .filter(PermanentChoiceContext.TriggerTargetChoice.class::isInstance)
+                    .map(PermanentChoiceContext.TriggerTargetChoice.class::cast)
                     .toList();
-            assertThat(pending).extracting(PermanentChoiceContext.AttackTriggerTarget::triggeringPlayerId)
+            assertThat(pending).extracting(choice -> choice.triggerRecord().getTriggeringPlayerId())
                     .containsExactly(player1Id, player2Id);
             assertThat(pending).allSatisfy(queued -> assertThat(queued.triggerRecord().getTargetFilter())
                     .isEqualTo(ability.targetFilter()));
@@ -295,7 +296,7 @@ class SpellTriggersTest {
                     new SpellEvent.Cast(secondSpell, player1Id, Zone.HAND, null), false);
 
             assertThat(result).isFalse();
-            assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.AttackTriggerTarget.class::isInstance)
+            assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.TriggerTargetChoice.class::isInstance)
                     .hasSize(1);
         }
     }
@@ -466,7 +467,7 @@ class SpellTriggersTest {
 
         assertThat(result).isTrue();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class))
+        assertThat(gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class))
                 .isNotNull();
     }
 
@@ -994,8 +995,8 @@ class SpellTriggersTest {
             // The ability's own group takes one target, so it is not the card's "up to one" group-by-group choice.
             assertThat(result).isTrue();
             assertThat(gd.pendingInteractions).singleElement()
-                    .isInstanceOfSatisfying(PermanentChoiceContext.AttackTriggerTarget.class, queued ->
-                            assertThat(queued.effects()).containsExactly(BoostEffect.target(1, 1)));
+                    .isInstanceOfSatisfying(PermanentChoiceContext.TriggerTargetChoice.class, queued ->
+                            assertThat(queued.triggerRecord().getEffectsToResolve()).containsExactly(BoostEffect.target(1, 1)));
         }
 
         @Test
@@ -1015,10 +1016,10 @@ class SpellTriggersTest {
 
             assertThat(result).isTrue();
             assertThat(gd.stack).isEmpty();
-            assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.AttackTriggerTarget.class::isInstance).hasSize(1);
-            var queued = (PermanentChoiceContext.AttackTriggerTarget) gd.pendingInteractions.getFirst();
-            assertThat(queued.controllerId()).isEqualTo(player1Id);
-            assertThat(queued.effects()).containsExactly(pay);
+            assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.TriggerTargetChoice.class::isInstance).hasSize(1);
+            var queued = (PermanentChoiceContext.TriggerTargetChoice) gd.pendingInteractions.getFirst();
+            assertThat(queued.triggerRecord().getControllerId()).isEqualTo(player1Id);
+            assertThat(queued.triggerRecord().getEffectsToResolve()).containsExactly(pay);
         }
     }
 
@@ -1094,9 +1095,9 @@ class SpellTriggersTest {
                 new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null), false);
 
         assertThat(result).isTrue();
-        PermanentChoiceContext.AttackTriggerTarget queued =
-                gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-        assertThat(queued.effects()).containsExactly(poison);
+        PermanentChoiceContext.TriggerTargetChoice queued =
+                gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+        assertThat(queued.triggerRecord().getEffectsToResolve()).containsExactly(poison);
     }
 
     @Test
@@ -1260,7 +1261,7 @@ class SpellTriggersTest {
 
             assertThat(result).isTrue();
             assertThat(gd.stack).isEmpty();
-            assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.AttackTriggerTarget.class::isInstance).hasSize(1);
+            assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.TriggerTargetChoice.class::isInstance).hasSize(1);
         }
 
         @Test
@@ -1286,7 +1287,7 @@ class SpellTriggersTest {
             // Its modes can be announced on the stack (CR 603.3c), where the stacked-mode choice asks for them.
             assertThat(result).isTrue();
             assertThat(gd.pendingInteractions)
-                    .noneMatch(PermanentChoiceContext.TriggeredModalTrigger.class::isInstance);
+                    .noneMatch(PermanentChoiceContext.TriggerTargetChoice.class::isInstance);
             assertThat(gd.stack).singleElement().satisfies(entry -> {
                 assertThat(entry.getEffectsToResolve()).containsExactly(modal);
                 assertThat(entry.getTriggeringCardId()).isEqualTo(spellCard.getId());
@@ -1315,13 +1316,11 @@ class SpellTriggersTest {
             assertThat(result).isTrue();
             assertThat(gd.stack).isEmpty();
             var pending = gd.pendingInteractions.stream()
-                    .filter(PermanentChoiceContext.TriggeredModalTrigger.class::isInstance)
-                    .map(PermanentChoiceContext.TriggeredModalTrigger.class::cast)
+                    .filter(PermanentChoiceContext.TriggerTargetChoice.class::isInstance)
+                    .map(PermanentChoiceContext.TriggerTargetChoice.class::cast)
                     .findFirst()
                     .orElseThrow();
-            assertThat(pending.effect()).isEqualTo(modal);
-            assertThat(pending.modesResetEachTurn()).isTrue();
-            assertThat(pending.consumeModes()).isFalse();
+            assertThat(TriggerChoices.of(pending.triggerRecord()).modal()).isEqualTo(modal);
             assertThat(pending.triggerRecord().getTriggeringCardId()).isEqualTo(spellCard.getId());
         }
 
@@ -1354,14 +1353,12 @@ class SpellTriggersTest {
 
             assertThat(result).isTrue();
             var pending = gd.pendingInteractions.stream()
-                    .filter(PermanentChoiceContext.TriggeredModalTrigger.class::isInstance)
-                    .map(PermanentChoiceContext.TriggeredModalTrigger.class::cast)
+                    .filter(PermanentChoiceContext.TriggerTargetChoice.class::isInstance)
+                    .map(PermanentChoiceContext.TriggerTargetChoice.class::cast)
                     .findFirst()
                     .orElseThrow();
-            // The card's modal goes to the choice as written; the X the event set rides on the choice.
-            assertThat(pending.effect()).isEqualTo(modal);
-            assertThat(pending.modeCount())
-                    .isEqualTo(new PermanentChoiceContext.TriggeredModalTrigger.ModeCount(0, 2));
+            // The card's modal goes to the choice with the X the event set.
+            assertThat(TriggerChoices.of(pending.triggerRecord()).modal()).isEqualTo(modal.withChoiceCount(0, 2));
             assertThat(pending.triggerRecord().getTriggeringCardId()).isEqualTo(spellCard.getId());
         }
 
@@ -1385,7 +1382,7 @@ class SpellTriggersTest {
             assertThat(result).isTrue();
             assertThat(gd.stack).isEmpty();
             assertThat(gd.pendingInteractions)
-                    .noneMatch(PermanentChoiceContext.TriggeredModalTrigger.class::isInstance);
+                    .noneMatch(PermanentChoiceContext.TriggerTargetChoice.class::isInstance);
         }
 
         @Test
@@ -1487,9 +1484,9 @@ class SpellTriggersTest {
             boolean result = collectCopy(perm, SpellFilter.ANY, copiedSpell, player1Id, setPower);
 
             assertThat(result).isTrue();
-            assertThat(gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class))
+            assertThat(gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class))
                     .satisfies(queued -> {
-                        assertThat(queued.effects()).containsExactly(setPower);
+                        assertThat(queued.triggerRecord().getEffectsToResolve()).containsExactly(setPower);
                         assertThat(queued.triggerRecord().getTriggeringCardId())
                                 .isEqualTo(copiedSpell.getCard().getId());
                     });
@@ -1747,7 +1744,7 @@ class SpellTriggersTest {
 
             assertThat(result).isTrue();
             assertThat(gd.stack).isEmpty();
-            assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.AttackTriggerTarget.class::isInstance).hasSize(1);
+            assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.TriggerTargetChoice.class::isInstance).hasSize(1);
         }
     }
 
@@ -1771,9 +1768,9 @@ class SpellTriggersTest {
                     new SpellEvent.Cast(spellCard, player2Id, Zone.HAND, null), true);
 
             assertThat(result).isTrue();
-            var queued = gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-            assertThat(queued.effects()).containsExactly(damage);
-            assertThat(queued.eventValue()).isEqualTo(2);
+            var queued = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+            assertThat(queued.triggerRecord().getEffectsToResolve()).containsExactly(damage);
+            assertThat(queued.triggerRecord().getEventValue()).isEqualTo(2);
             assertThat(queued.triggerRecord().getTriggeringCardId()).isEqualTo(spellCard.getId());
         }
     }
@@ -1802,10 +1799,10 @@ class SpellTriggersTest {
                     new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null), true);
 
             assertThat(result).isTrue();
-            var queued = gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
+            var queued = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
             assertThat(queued.triggerRecord().getTargetFilter()).isEqualTo(targetFilter);
-            assertThat(queued.xValue()).isEqualTo(4);
-            assertThat(queued.effects()).containsExactly(new MayEffect(gainControl, "Gain control?"));
+            assertThat(queued.triggerRecord().getXValue()).isEqualTo(4);
+            assertThat(queued.triggerRecord().getEffectsToResolve()).containsExactly(new MayEffect(gainControl, "Gain control?"));
         }
     }
 

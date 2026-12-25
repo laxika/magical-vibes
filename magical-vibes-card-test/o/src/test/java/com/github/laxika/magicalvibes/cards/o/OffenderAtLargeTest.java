@@ -39,7 +39,7 @@ class OffenderAtLargeTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Offender at Large");
@@ -60,7 +60,7 @@ class OffenderAtLargeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(offender));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(offender.isFaceDown()).isFalse();
@@ -95,7 +95,7 @@ class OffenderAtLargeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(offender));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(offender.isFaceDown()).isFalse();

@@ -215,6 +215,25 @@ export class SidePanelComponent implements OnChanges, OnDestroy, AfterViewChecke
     return this.stackTargetId === playerId;
   }
 
+  /** Whether the open prompt lets this player choose {@link entry} as a target. */
+  isChoosableStackEntry(entry: StackEntry): boolean {
+    return (this.choice.choosingPermanent && this.choice.choosablePermanentIds().has(entry.cardId))
+      || (this.choice.choosingMultiplePermanents && this.choice.multiPermanentChoiceIds().has(entry.cardId));
+  }
+
+  onStackEntryClick(entry: StackEntry): void {
+    if (this.isChoosableStackEntry(entry)) {
+      if (this.choice.choosingMultiplePermanents) {
+        this.choice.toggleMultiPermanentSelection(entry.cardId);
+      } else {
+        this.choice.choosePermanent(entry.cardId);
+      }
+    } else if (this.choice.targeting.targetingSpell
+      && (entry.isSpell || this.choice.targeting.validTargetIds().has(entry.cardId))) {
+      this.choice.targeting.selectSpellTarget(entry);
+    }
+  }
+
   isStackTargetSpell(entry: StackEntry): boolean {
     return this.stackTargetId === entry.cardId;
   }

@@ -174,8 +174,9 @@
             <div class="stack-entry-wrapper" appCueAnchor="stack" [cueAnchorId]="entry.cardId"
                  [class.spell-targetable]="choice.targeting.targetingSpell && (entry.isSpell || choice.targeting.validTargetIds().has(entry.cardId))"
                  [class.stack-targeted]="isStackTargetSpell(entry)"
-                 [class.choosable-permanent]="choice.choosingPermanent && choice.choosablePermanentIds().has(entry.cardId)"
-                 (click)="choice.choosingPermanent && choice.choosablePermanentIds().has(entry.cardId) ? choice.choosePermanent(entry.cardId) : (choice.targeting.targetingSpell && (entry.isSpell || choice.targeting.validTargetIds().has(entry.cardId)) ? choice.targeting.selectSpellTarget(entry) : null)"
+                 [class.choosable-permanent]="isChoosableStackEntry(entry)"
+                 [class.selected-multi-permanent]="choice.choosingMultiplePermanents && choice.multiPermanentSelectedIds().has(entry.cardId)"
+                 (click)="onStackEntryClick(entry)"
                  (mouseenter)="stackEntryHover.emit(entry); entry.card && onCardHover(entry.card)"
                  (mouseleave)="stackEntryHoverEnd.emit(); onCardHoverEnd()">
               @if (entry.card) {

@@ -34,7 +34,7 @@ class EspersToMagiciteTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         Permanent token = findPermanent(player1, "Grizzly Bears");
@@ -51,7 +51,7 @@ class EspersToMagiciteTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(bears));
 
         castEspersToMagicite();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         Permanent token = findPermanent(player1, "Grizzly Bears");
@@ -71,7 +71,7 @@ class EspersToMagiciteTest extends BaseCardTest {
 
         castEspersToMagicite();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validCardIds())
                 .contains(exiledThisWay.getId())
                 .doesNotContain(alreadyExiled.getId(), ownBears.getId(), shock.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(ownBears);
@@ -88,7 +88,7 @@ class EspersToMagiciteTest extends BaseCardTest {
         castEspersToMagicite();
 
         assertThatThrownBy(
-                () -> harness.handlePermanentChosen(player1, alreadyExiled.getId()))
+                () -> harness.handleMultiplePermanentsChosen(player1, List.of(alreadyExiled.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -99,7 +99,7 @@ class EspersToMagiciteTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(bears));
 
         castEspersToMagicite();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY);
@@ -118,7 +118,7 @@ class EspersToMagiciteTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(bears));
 
         castEspersToMagicite();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Grizzly Bears")).isEmpty();
@@ -166,7 +166,7 @@ class EspersToMagiciteTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(bears));
 
         castEspersToMagicite();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Angel")).isEmpty();
@@ -183,7 +183,7 @@ class EspersToMagiciteTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         castEspersToMagicite();
-        harness.handlePermanentChosen(player1, warden.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(warden.getId()));
         harness.passBothPriorities();
 
         Permanent token = findPermanent(player1, "Soul Warden");

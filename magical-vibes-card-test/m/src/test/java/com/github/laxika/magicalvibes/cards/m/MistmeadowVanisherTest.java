@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -25,11 +26,11 @@ class MistmeadowVanisherTest extends BaseCardTest {
 
         tap(vanisher);
         harness.passBothPriorities();
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(target.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(target.getId());
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -61,11 +62,11 @@ class MistmeadowVanisherTest extends BaseCardTest {
 
         tap(vanisher);
         harness.passBothPriorities();
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(creature.getId());
-        assertThat(choice.validPermanentIds()).doesNotContain(land.getId());
-        harness.handlePermanentChosen(player1, creature.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(creature.getId());
+        assertThat(choice.validIds()).doesNotContain(land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
     }
 
     @Test
@@ -76,11 +77,11 @@ class MistmeadowVanisherTest extends BaseCardTest {
 
         tap(vanisher);
         harness.passBothPriorities();
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).contains(player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validPlayerIds()).isEmpty();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -93,7 +94,7 @@ class MistmeadowVanisherTest extends BaseCardTest {
 
         tap(vanisher);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, vanisher.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(vanisher.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Mistmeadow Vanisher");
@@ -116,10 +117,10 @@ class MistmeadowVanisherTest extends BaseCardTest {
         tap(vanisher);
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(vanisher.getId()).doesNotContain(token.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(vanisher.getId()).doesNotContain(token.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.assertOnBattlefield(player2, "Mistmeadow Vanisher");
     }
@@ -133,7 +134,7 @@ class MistmeadowVanisherTest extends BaseCardTest {
 
         tap(vanisher);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, stolen.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(stolen.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(vanisher);
@@ -152,7 +153,7 @@ class MistmeadowVanisherTest extends BaseCardTest {
 
         tap(vanisher);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, vanisher.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(vanisher.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Mistmeadow Vanisher");
@@ -172,7 +173,7 @@ class MistmeadowVanisherTest extends BaseCardTest {
 
         tap(vanisher);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Sol Ring");

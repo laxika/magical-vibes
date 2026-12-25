@@ -66,9 +66,9 @@ class ScoldingAdministratorTest extends BaseCardTest {
         harness.castAndResolveSorcery(player2, 0, adminId);
 
         // Choose the Grizzly Bears to receive the counters
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         UUID bearsId = harness.getPermanentId(player1, "Grizzly Bears");
-        harness.handlePermanentChosen(player1, bearsId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
         harness.passBothPriorities(); // resolve the counter-move trigger
 
         Permanent bears = findPermanent(player1, "Grizzly Bears");
@@ -155,7 +155,7 @@ class ScoldingAdministratorTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
         harness.castAndResolveSorcery(player2, 0, admin.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(bears.getPlusOnePlusOneCounters()).isZero();
@@ -178,7 +178,7 @@ class ScoldingAdministratorTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
         harness.castAndResolveSorcery(player2, 0, admin.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(bears.getPlusOnePlusOneCounters()).isEqualTo(3);

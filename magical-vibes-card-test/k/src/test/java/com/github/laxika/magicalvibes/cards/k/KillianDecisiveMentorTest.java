@@ -27,7 +27,7 @@ class KillianDecisiveMentorTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -79,7 +79,7 @@ class KillianDecisiveMentorTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0, target.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -140,7 +140,7 @@ class KillianDecisiveMentorTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isFalse();

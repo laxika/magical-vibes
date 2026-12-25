@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -42,12 +43,12 @@ class SynthesizerLabshipTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(artifact.getId());
         assertThat(choice.validIds()).doesNotContain(labship.getId(), opponentArtifact.getId());
 
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, artifact)).isTrue();
@@ -124,7 +125,7 @@ class SynthesizerLabshipTest extends BaseCardTest {
         labship.setCounterCount(CounterType.CHARGE, 2);
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         labship.setCounterCount(CounterType.CHARGE, 0);
         harness.passBothPriorities();
 
@@ -141,7 +142,7 @@ class SynthesizerLabshipTest extends BaseCardTest {
         labship.setCounterCount(CounterType.CHARGE, 2);
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(labship);
         gd.playerGraveyards.get(player1.getId()).add(labship.getCard());
         harness.passBothPriorities();

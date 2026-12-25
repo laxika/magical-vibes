@@ -26,7 +26,7 @@ class PheresBandBrawlerTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
         Permanent brawler = castBrawler();
 
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -40,7 +40,7 @@ class PheresBandBrawlerTest extends BaseCardTest {
     void fightCountsAsFightingThisTurn() {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
         castBrawler();
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
         Permanent ring = harness.addToBattlefieldAndReturn(player1, new BoxingRing());
 
@@ -67,7 +67,7 @@ class PheresBandBrawlerTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new PheresBandBrawler());
         Permanent brawler = castBrawler();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Pheres-Band Brawler");
@@ -82,10 +82,10 @@ class PheresBandBrawlerTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new PheresBandBrawler());
         castBrawler();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownCreature.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -99,7 +99,7 @@ class PheresBandBrawlerTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new PheresBandBrawler());
         castBrawler();
 
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Pheres-Band Brawler");
@@ -112,7 +112,7 @@ class PheresBandBrawlerTest extends BaseCardTest {
     void neitherCreatureDealsDamageIfBrawlerLeavesBeforeResolution() {
         Permanent opponentCreature = addCreatureReady(player2, new PheresBandBrawler());
         Permanent brawler = castBrawler();
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
 
         harness.setHand(player2, List.of(new SternDismissal()));
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -133,7 +133,7 @@ class PheresBandBrawlerTest extends BaseCardTest {
         assertThat(polukranos.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(6);
         castBrawler();
 
-        harness.handlePermanentChosen(player1, polukranos.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(polukranos.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Pheres-Band Brawler");
@@ -147,7 +147,7 @@ class PheresBandBrawlerTest extends BaseCardTest {
     void neitherCreatureDealsDamageIfTargetLeavesBeforeResolution() {
         Permanent opponentCreature = addCreatureReady(player2, new PheresBandBrawler());
         Permanent brawler = castBrawler();
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
 
         harness.setHand(player1, List.of(new SternDismissal()));
         harness.addMana(player1, ManaColor.BLUE, 1);

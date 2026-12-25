@@ -209,7 +209,7 @@ class InvasionSubmersibleTest extends BaseCardTest {
         harness.castArtifact(player1, 0);
         resolveAllTriggers();
         // Decline the "up to one other target" bounce as the ETB trigger is put on the stack.
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getId().equals(original.getCard().getId()))

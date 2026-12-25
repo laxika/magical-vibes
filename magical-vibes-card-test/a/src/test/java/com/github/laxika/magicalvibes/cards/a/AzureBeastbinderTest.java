@@ -53,14 +53,14 @@ class AzureBeastbinderTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds())
-                .containsExactlyInAnyOrder(elemental.getId(), player1.getId())
+                .containsExactlyInAnyOrder(elemental.getId())
                 .doesNotContain(player2.getId());
 
-        harness.handlePermanentChosen(player1, elemental.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(elemental.getId()));
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, elemental, Keyword.FLYING)).isFalse();
@@ -90,7 +90,7 @@ class AzureBeastbinderTest extends BaseCardTest {
         Permanent elemental = addCreatureReady(player2, new AirElemental());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(beastbinder.isTapped()).isFalse();
@@ -106,7 +106,7 @@ class AzureBeastbinderTest extends BaseCardTest {
         Permanent tome = harness.addToBattlefieldAndReturn(player2, new JayemdaeTome());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, tome.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(tome.getId()));
         resolveAllTriggers();
 
         harness.forceActivePlayer(player2);
@@ -127,7 +127,7 @@ class AzureBeastbinderTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, gideon)).isFalse();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, gideon.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(gideon.getId()));
         resolveAllTriggers();
         resolveCombat();
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
@@ -146,7 +146,7 @@ class AzureBeastbinderTest extends BaseCardTest {
         elemental.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, elemental.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(elemental.getId()));
         resolveAllTriggers();
         gd.playerBattlefields.get(player1.getId()).remove(beastbinder);
 
@@ -168,7 +168,7 @@ class AzureBeastbinderTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(tome.getId(), bears.getId(), gideon.getId())
                 .doesNotContain(beastbinder.getId(), ownTome.getId(), forest.getId());
     }
@@ -181,7 +181,7 @@ class AzureBeastbinderTest extends BaseCardTest {
         gideon.setCounterCount(CounterType.LOYALTY, 4);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, gideon.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(gideon.getId()));
         resolveAllTriggers();
 
         harness.forceActivePlayer(player2);
@@ -199,7 +199,7 @@ class AzureBeastbinderTest extends BaseCardTest {
         Permanent elemental = addCreatureReady(player2, new AirElemental());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, elemental.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(elemental.getId()));
         resolveAllTriggers();
 
         harness.setHand(player2, List.of(new Overprotect()));

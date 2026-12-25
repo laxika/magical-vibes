@@ -35,13 +35,13 @@ class DedicatedDollmakerTest extends BaseCardTest {
 
         Permanent dollmaker = harness.enterBattlefieldAndReturn(player1, new DedicatedDollmaker());
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
-                PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(
+                PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).contains(target.getId());
         assertThat(choice.validIds()).doesNotContain(dollmaker.getId(), token.getId());
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -112,7 +112,7 @@ class DedicatedDollmakerTest extends BaseCardTest {
         Permanent satyr = findPermanent(player2, "Boon Satyr");
 
         harness.enterBattlefieldAndReturn(player1, new DedicatedDollmaker());
-        harness.handlePermanentChosen(player1, satyr.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(satyr.getId()));
         harness.passBothPriorities();
 
         Permanent copy = findPermanents(player2, "Boon Satyr").stream()
@@ -132,7 +132,7 @@ class DedicatedDollmakerTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
 
         harness.enterBattlefieldAndReturn(player1, new DedicatedDollmaker());
-        harness.handlePermanentChosen(player1, aura.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(aura.getId()));
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice attachmentChoice =

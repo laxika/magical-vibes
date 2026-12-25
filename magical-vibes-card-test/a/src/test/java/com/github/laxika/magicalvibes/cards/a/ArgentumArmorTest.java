@@ -80,7 +80,7 @@ class ArgentumArmorTest extends BaseCardTest {
         // The trigger should prompt for target selection (permanent choice)
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
     }
 
     @Test
@@ -158,7 +158,7 @@ class ArgentumArmorTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
 
         // No targeted trigger should be queued
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
         // No permanent choice should be requested
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
     }

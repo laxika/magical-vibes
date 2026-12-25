@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,11 +24,11 @@ class HammerheadTyrantTest extends BaseCardTest {
         Permanent tooExpensive = addCreatureReady(player2, new GrizzlyBears());
         castOpt();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(eligible.getId()).doesNotContain(tooExpensive.getId());
 
-        harness.handlePermanentChosen(player1, eligible.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(eligible.getId()));
         resolveAllTriggers();
 
         harness.assertInHand(player2, "Sakura-Tribe Scout");
@@ -53,10 +54,10 @@ class HammerheadTyrantTest extends BaseCardTest {
         Permanent opposingRing = harness.addToBattlefieldAndReturn(player2, new SolRing());
         castOpt();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(opposingRing.getId()).doesNotContain(ownRing.getId());
-        harness.handlePermanentChosen(player1, opposingRing.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingRing.getId()));
         resolveAllTriggers();
 
         harness.assertInHand(player2, "Sol Ring");
@@ -69,7 +70,7 @@ class HammerheadTyrantTest extends BaseCardTest {
         harness.addToBattlefield(player2, new SolRing());
         castOpt();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Sol Ring");
@@ -99,7 +100,7 @@ class HammerheadTyrantTest extends BaseCardTest {
         Permanent stolen = harness.addToBattlefieldAndReturn(player2, ring);
         castOpt();
 
-        harness.handlePermanentChosen(player1, stolen.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(stolen.getId()));
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Sol Ring");
@@ -114,11 +115,11 @@ class HammerheadTyrantTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.castFromHand(player1, new HammerheadTyrant(), "{4}{U}{U}");
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(opposingTyrant.getId());
         assertThat(countPermanents(player1, "Hammerhead Tyrant")).isEqualTo(1);
-        harness.handlePermanentChosen(player1, opposingTyrant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingTyrant.getId()));
         resolveAllTriggers();
 
         harness.assertInHand(player2, "Hammerhead Tyrant");
@@ -138,10 +139,10 @@ class HammerheadTyrantTest extends BaseCardTest {
         Permanent ring = harness.addToBattlefieldAndReturn(player2, new SolRing());
         castOpt();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(ring.getId()).doesNotContain(land.getId());
-        harness.handlePermanentChosen(player1, ring.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ring.getId()));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Island");

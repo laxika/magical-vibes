@@ -83,7 +83,7 @@ class RiftsweeperTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, exiledCard.getId());
 
         harness.passBothPriorities();

@@ -135,7 +135,7 @@ class ArdentElectromancerTest extends BaseCardTest {
 
         harness.castFromHand(player1, new ZulaportDuelist(), "{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Ardent Electromancer"));
+        harness.handleMultiplePermanentsChosen(player1, List.of(harness.getPermanentId(player1, "Ardent Electromancer")));
         resolveStack();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(2);

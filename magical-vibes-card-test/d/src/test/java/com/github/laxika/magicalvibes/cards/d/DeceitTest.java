@@ -76,9 +76,9 @@ class DeceitTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, targetId))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(targetId)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Target must be another nonland permanent");
+                .hasMessageContaining("Invalid selection");
     }
 
     @Test

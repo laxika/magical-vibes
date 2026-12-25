@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -19,7 +20,7 @@ class HighSpeedHoverbikeTest extends BaseCardTest {
 
         harness.castFromHand(player1, new HighSpeedHoverbike(), "{2}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -52,7 +53,7 @@ class HighSpeedHoverbikeTest extends BaseCardTest {
 
         harness.castFromHand(player1, new HighSpeedHoverbike(), "{2}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(creature.isTapped()).isFalse();
@@ -67,7 +68,7 @@ class HighSpeedHoverbikeTest extends BaseCardTest {
 
         harness.castFromHand(player1, new HighSpeedHoverbike(), "{2}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(creature.isTapped()).isTrue();

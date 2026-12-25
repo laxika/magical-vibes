@@ -23,7 +23,7 @@ class MeatLockerDrownedDinerTest extends BaseCardTest {
 
         castRoom(0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -36,7 +36,7 @@ class MeatLockerDrownedDinerTest extends BaseCardTest {
 
         castRoom(0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isFalse();
@@ -67,7 +67,7 @@ class MeatLockerDrownedDinerTest extends BaseCardTest {
 
         castRoom(0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -82,7 +82,7 @@ class MeatLockerDrownedDinerTest extends BaseCardTest {
 
         Permanent room = castRoom(0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.addMana(player1, BLUE, 5);
@@ -111,7 +111,7 @@ class MeatLockerDrownedDinerTest extends BaseCardTest {
         harness.addMana(player1, BLUE, 3);
         harness.unlockRoomDoor(player1, gd.playerBattlefields.get(player1.getId()).indexOf(room), 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();

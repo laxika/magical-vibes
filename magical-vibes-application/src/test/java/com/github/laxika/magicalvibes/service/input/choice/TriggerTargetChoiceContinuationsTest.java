@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -15,6 +17,7 @@ import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandle
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
+import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -91,23 +94,24 @@ class TriggerTargetChoiceContinuationsTest {
 
         private GraveyardTargetingService graveyardTargetingService;
         private StackedModalTriggerService stackedModalTriggerService;
+        private TriggerChoiceService triggerChoiceService;
         private TriggerTargetChoiceContinuation continuation;
 
         @BeforeEach
         void setUp() {
             graveyardTargetingService = mock(GraveyardTargetingService.class);
             stackedModalTriggerService = mock(StackedModalTriggerService.class);
+            triggerChoiceService = mock(TriggerChoiceService.class);
             continuation = new TriggerTargetChoiceContinuation(chosenTargetNames, triggeredAbilityQueueService,
-                    mock(TriggeredAbilityStackService.class), etbTokenTargetService,
+                    mock(TriggeredAbilityStackService.class), triggerChoiceService, etbTokenTargetService,
                     mock(PermanentChoiceTriggerHandlerService.class), stackedModalTriggerService,
                     graveyardTargetingService, mock(TargetabilityService.class), playerInputService,
                     gameQueryService, mock(GameLogService.class));
         }
 
-        private PermanentChoiceContext.ChooseOpponentToChooseTriggerTarget opponentChoosesTarget() {
-            return new PermanentChoiceContext.ChooseOpponentToChooseTriggerTarget(
-                    new PermanentChoiceContext.AttackTriggerTarget(card("Karplusan Minotaur"), alice.getId(),
-                            List.of(), null, null, null, null, null));
+        private PermanentChoiceContext.TriggerTargetChoice opponentChoosesTarget() {
+            return new PermanentChoiceContext.TriggerTargetChoice(TestStackDoor.triggered(card("Karplusan Minotaur"),
+                    alice.getId(), "Coin flip", List.of(DealDamageEffect.toAnyTargetOfAnOpponentsChoice(1))));
         }
 
         private PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger graveyardCardsTrigger() {
@@ -138,14 +142,13 @@ class TriggerTargetChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("The chosen opponent's target choice is queued first, for the batch to go on with")
-        void chosenOpponentChoosesTargetNext() {
-            Epilogue ending = continuation.apply(gameData, alice, opponentChoosesTarget(), bob.getId());
+        @DisplayName("The opponent chosen to choose the target is recorded, then the answer ends")
+        void chosenOpponentIsRecorded() {
+            var choice = opponentChoosesTarget();
 
-            assertThat(ending).isEqualTo(Epilogue.FINISH);
-            PermanentChoiceContext.AttackTriggerTarget queued =
-                    gameData.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-            assertThat(queued.choosingPlayerId()).isEqualTo(bob.getId());
+            assertThat(continuation.apply(gameData, alice, choice, bob.getId())).isEqualTo(Epilogue.FINISH);
+
+            verify(triggerChoiceService).chooseChooser(gameData, choice.triggerRecord(), bob.getId());
         }
 
         @Test
@@ -192,13 +195,14 @@ class TriggerTargetChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("An attack trigger's target ends the answer when nothing queued behind it asks anything")
-        void attackTriggerTargetEndsWithAnotherQueued() {
-            var target = new PermanentChoiceContext.AttackTriggerTarget(card("Source"), alice.getId(), List.of(),
-                    null, null, null, null, null);
-            gameData.queueInteraction(target);
+        @DisplayName("A trigger's one target puts it on the stack and ends the answer")
+        void oneTargetIsRecorded() {
+            var target = new PermanentChoiceContext.TriggerTargetChoice(
+                    TestStackDoor.triggered(card("Source"), alice.getId(), "Trigger", List.of()));
 
             assertThat(continuation.apply(gameData, alice, target, bob.getId())).isEqualTo(Epilogue.FINISH);
+
+            verify(triggerChoiceService).chooseTargets(gameData, target.triggerRecord(), List.of(bob.getId()));
         }
 
         @Test

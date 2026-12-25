@@ -27,7 +27,7 @@ class BottomlessPoolLockerRoomTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, creatureCard);
 
         castRoom(0);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
@@ -40,7 +40,7 @@ class BottomlessPoolLockerRoomTest extends BaseCardTest {
 
         castRoom(0);
         if (gd.interaction.isAwaitingInput()) {
-            harness.handlePermanentChosen(player1, player1.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of());
         }
         harness.passBothPriorities();
 
@@ -74,7 +74,7 @@ class BottomlessPoolLockerRoomTest extends BaseCardTest {
         harness.addMana(player1, BLUE, 1);
         harness.unlockRoomDoor(player1, gd.playerBattlefields.get(player1.getId()).indexOf(room), 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
@@ -158,7 +158,7 @@ class BottomlessPoolLockerRoomTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, targetCard);
 
         castRoom(0);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(target);

@@ -32,11 +32,11 @@ class UginEyeOfTheStormsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 7);
 
         harness.castPlaneswalker(player1, 0);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, colorless.getId()))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(colorless.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handlePermanentChosen(player1, colored.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(colored.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(colored.getCard());
@@ -55,7 +55,7 @@ class UginEyeOfTheStormsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Ornithopter()));
 
         harness.castArtifact(player1, 0);
-        harness.handlePermanentChosen(player1, colored.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(colored.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(colored.getCard());

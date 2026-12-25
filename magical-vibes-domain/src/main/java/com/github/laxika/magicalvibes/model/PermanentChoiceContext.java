@@ -2,11 +2,9 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MeldWithNamedCreatureEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.List;
@@ -161,6 +159,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record CloneCopy() implements PermanentChoiceContext {}
 
     record CopyPermanentTargetedBySpell() implements PermanentChoiceContext {}
+
     /**
      * The choice of what a permanent being turned face up copies or enchants as it is turned face up.
      *
@@ -430,6 +429,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             targetIds = List.copyOf(targetIds);
         }
     }
+
     /**
      * A controller accepted an upkeep "you may sacrifice" choice and is picking which permanent;
      * the sacrifice puts {@code counterType} on {@code sourcePermanentId}.
@@ -496,110 +496,16 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             implements PermanentChoiceContext {}
 
 
-    /** A targeted attack trigger. {@code choosingPlayerId} defaults to the ability controller and
-     *  differs only for text such as Erithizon's "of defending player's choice". {@code eventValue} is
-     *  the amount of the event the ability triggered on (a combat damage trigger's damage dealt), which
-     *  the stack entry built from this choice carries for its {@code EventValue} amounts.
-     *  {@code triggeringPlayerId} is the player the event was about (a damage trigger's player dealt damage),
-     *  against which the targets' "that player controls" is judged; the stack entry carries it as its
-     *  triggering player. {@code sourceGraveyardEntryVersion} is the graveyard incarnation of a graveyard source
-     *  (Vengeful Pharaoh) as the ability triggered, or {@code -1}, which the stack entry keeps. */
-    record AttackTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                               UUID sourcePermanentId, UUID choosingPlayerId,
-                               UUID attackedTargetId, UUID triggeringPermanentId, Integer xValue,
-                               int eventValue, UUID triggeringPlayerId,
-                               long sourceGraveyardEntryVersion,
-                               StackEntry triggerRecord) implements PermanentChoiceContext, WaitingTrigger {
+    /**
+     * A triggered ability waiting for a choice made as it goes on the stack: its mode (CR 603.3c), which opponent chooses
+     * its target, or its target (CR 603.3d). What is asked next, and of whom, follows from {@code triggerRecord}, the
+     * ability's own entry the stack door parked, and from what was chosen for it so far ({@link TriggerChoices}).
+     */
+    record TriggerTargetChoice(StackEntry triggerRecord) implements PermanentChoiceContext, WaitingTrigger {
 
-        public AttackTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                   UUID sourcePermanentId, UUID choosingPlayerId,
-                                   UUID attackedTargetId, UUID triggeringPermanentId, Integer xValue,
-                                   int eventValue, UUID triggeringPlayerId,
-                                   long sourceGraveyardEntryVersion) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, choosingPlayerId,
-                    attackedTargetId, triggeringPermanentId, xValue, eventValue, triggeringPlayerId,
-                    sourceGraveyardEntryVersion, null);
-        }
-
-        /**
-         * This choice with {@code record}, the entry the collector builds for an ability of the same trigger that needs
-         * no choice: the entry the chosen target goes on the stack with carries what it records
-         * ({@code StackEntry.carryTriggerRecord}).
-         */
-        public AttackTriggerTarget withTriggerRecord(StackEntry record) {
-            return new AttackTriggerTarget(sourceCard, controllerId, effects, sourcePermanentId, choosingPlayerId,
-                    attackedTargetId, triggeringPermanentId, xValue, eventValue, triggeringPlayerId,
-                    sourceGraveyardEntryVersion, record);
-        }
-
-        public AttackTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                   UUID sourcePermanentId, UUID choosingPlayerId,
-                                   UUID attackedTargetId, UUID triggeringPermanentId, Integer xValue,
-                                   int eventValue, UUID triggeringPlayerId) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, choosingPlayerId,
-                    attackedTargetId, triggeringPermanentId, xValue, eventValue, triggeringPlayerId, -1L);
-        }
-
-        public AttackTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                   UUID sourcePermanentId, UUID choosingPlayerId,
-                                   UUID attackedTargetId, UUID triggeringPermanentId, Integer xValue) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, choosingPlayerId,
-                    attackedTargetId, triggeringPermanentId, xValue, 0, null);
-        }
-
-        /** This choice with {@code eventValue} as the amount of the event the ability triggered on. */
-        public AttackTriggerTarget withEventValue(int eventValue) {
-            return new AttackTriggerTarget(sourceCard, controllerId, effects, sourcePermanentId, choosingPlayerId,
-                    attackedTargetId, triggeringPermanentId, xValue, eventValue, triggeringPlayerId,
-                    sourceGraveyardEntryVersion, triggerRecord);
-        }
-
-        /** This choice with {@code playerId} choosing its target ("any target of an opponent's choice"). */
-        public AttackTriggerTarget withChoosingPlayer(UUID playerId) {
-            return new AttackTriggerTarget(sourceCard, controllerId, effects, sourcePermanentId, playerId,
-                    attackedTargetId, triggeringPermanentId, xValue, eventValue, triggeringPlayerId,
-                    sourceGraveyardEntryVersion, triggerRecord);
-        }
-
-        /** This choice with {@code triggeringPlayerId} as the player the event was about ("that player"). */
-        public AttackTriggerTarget withTriggeringPlayer(UUID triggeringPlayerId) {
-            return new AttackTriggerTarget(sourceCard, controllerId, effects, sourcePermanentId, choosingPlayerId,
-                    attackedTargetId, triggeringPermanentId, xValue, eventValue, triggeringPlayerId,
-                    sourceGraveyardEntryVersion, triggerRecord);
-        }
-
-        /**
-         * This choice with {@code version} as the graveyard incarnation its source card had as the ability triggered
-         * from a graveyard, which the entry built from it keeps ({@code StackEntry.setSourceGraveyardEntryVersion},
-         * CR 400.7).
-         */
-        public AttackTriggerTarget withSourceGraveyardEntryVersion(long version) {
-            return new AttackTriggerTarget(sourceCard, controllerId, effects, sourcePermanentId, choosingPlayerId,
-                    attackedTargetId, triggeringPermanentId, xValue, eventValue, triggeringPlayerId, version, triggerRecord);
-        }
-
-        public AttackTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                   UUID sourcePermanentId, UUID choosingPlayerId,
-                                   UUID attackedTargetId, UUID triggeringPermanentId) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, choosingPlayerId,
-                    attackedTargetId, triggeringPermanentId, null);
-        }
-
-        public AttackTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                   UUID sourcePermanentId, UUID choosingPlayerId,
-                                   UUID attackedTargetId) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, choosingPlayerId,
-                    attackedTargetId, null);
-        }
-
-        public AttackTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                   UUID sourcePermanentId) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, controllerId, null, null);
-        }
-
-        public AttackTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                   UUID sourcePermanentId, UUID choosingPlayerId) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, choosingPlayerId, null, null);
+        @Override
+        public UUID controllerId() {
+            return triggerRecord.getControllerId();
         }
     }
 
@@ -624,74 +530,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** {@code ReselectAttackingCreatureAttackTargetEffect}: choose a new player or permanent for the attacking creature to attack. */
     record ReselectAttackingCreatureTarget(UUID permanentId) implements PermanentChoiceContext {}
 
-    /** Targeted "whenever a permanent enters" trigger (e.g. Reaper King — "Whenever another Scarecrow
-     *  you control enters, destroy target permanent."). The controller chooses the target when the
-     *  enter trigger is serviced; mirrors {@link AttackTriggerTarget}'s any-permanent target flow.
-     *  {@code enteringPermanentId} is the permanent whose entry caused the trigger; it becomes the
-     *  stack entry's {@code triggeringPermanentId} so an effect that acts on "that creature"
-     *  (Gruul Ragebeast's fight) can find it. {@code null} when the effect only needs the source.
-     *  {@code onceEachTurnActionKey}, when not {@code null}, is the ability's limit key for a "do this only once each
-     *  turn" (CR 603.2h) used up as its action is taken: the stack entry the choice makes marks that ability of its
-     *  source as the action resolves.
-     *  {@code triggerRecord}, when not {@code null}, is the entry the ability's collector builds for an ability of the
-     *  same trigger that chooses nothing: the entry this choice makes carries what it records
-     *  ({@code StackEntry.carryTriggerRecord}). */
-    record EntersTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects, UUID sourcePermanentId,
-                               UUID enteringPermanentId, TargetFilter targetFilter,
-                               UUID choosingPlayerId, Permanent triggeringPermanent,
-                               String onceEachTurnActionKey, StackEntry triggerRecord)
-            implements PermanentChoiceContext, WaitingTrigger {
-
-        public EntersTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                   UUID sourcePermanentId, UUID enteringPermanentId, TargetFilter targetFilter,
-                                   UUID choosingPlayerId, Permanent triggeringPermanent,
-                                   String onceEachTurnActionKey) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId, targetFilter,
-                    choosingPlayerId, triggeringPermanent, onceEachTurnActionKey, null);
-        }
-
-        /** This choice with {@code record}, the ability the stack door parked for it, itself. */
-        public EntersTriggerTarget withTriggerRecord(StackEntry record) {
-            return new EntersTriggerTarget(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId,
-                    targetFilter, choosingPlayerId, triggeringPermanent,
-                    onceEachTurnActionKey, record);
-        }
-
-        public EntersTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                   UUID sourcePermanentId, UUID enteringPermanentId,
-                                   TargetFilter targetFilter, UUID choosingPlayerId) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId,
-                    targetFilter, choosingPlayerId, null, (String) null);
-        }
-
-        /**
-         * This choice with a copy of {@code lastKnown} as the permanent the event was about, as it last existed on
-         * the battlefield (CR 603.10a), for the stack entry it puts on the stack.
-         */
-        public EntersTriggerTarget withTriggeringPermanent(Permanent lastKnown) {
-            return new EntersTriggerTarget(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId,
-                    targetFilter, choosingPlayerId,
-                    lastKnown == null ? null : new Permanent(lastKnown), onceEachTurnActionKey,
-                    triggerRecord);
-        }
-
-        public EntersTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects, UUID sourcePermanentId) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, null, null);
-        }
-
-        public EntersTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                   UUID sourcePermanentId, UUID enteringPermanentId) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId, null);
-        }
-
-        public EntersTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                   UUID sourcePermanentId, UUID enteringPermanentId,
-                                   TargetFilter targetFilter) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId,
-                    targetFilter, (UUID) null);
-        }
-    }
-
     /**
      * Target choice for the mode just announced for a modal triggered ability already on the stack.
      * {@code stackEntryId} is the entry's {@link StackEntry#getTargetableId()}.
@@ -709,134 +547,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             opponentIds = List.copyOf(opponentIds);
         }
     }
-
-    /**
-     * A triggered modal ability whose mode is chosen as it is put on the stack (CR 603.3c). Which modes its source
-     * permanent's record excludes, and which record the chosen mode goes to, follow the modal's
-     * {@link ChooseOneEffect#modeRestriction()}: {@code consumeModes} ("hasn't been chosen"),
-     * {@code modesResetEachTurn} ("this turn") and {@code rememberLastChosenMode} ("during your last combat") are set
-     * from it, or by a caller for an engine-built modal. {@code effect} is the modal as the card wrote it;
-     * {@code modeCount}, when not {@code null}, is how many modes are chosen where the trigger event set it ("choose up
-     * to X, where X is …", Riku of Many Paths; a "choose both instead" condition judged as the ability triggered),
-     * read by the choice in place of the modal's own.
-     */
-    record TriggeredModalTrigger(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                 UUID sourcePermanentId, boolean modesResetEachTurn,
-                                 boolean consumeModes, UUID triggeringCardId,
-                                 UUID attackedTargetId, UUID triggeringPermanentId,
-                                 boolean rememberLastChosenMode, ModeCount modeCount,
-                                 StackEntry triggerRecord)
-            implements PermanentChoiceContext, WaitingTrigger {
-
-        /** How many modes the ability's controller chooses: from {@code minimum} to {@code maximum}. */
-        public record ModeCount(int minimum, int maximum) {}
-
-        public TriggeredModalTrigger {
-            ChooseOneEffect.ModeRestriction restriction = effect == null ? ChooseOneEffect.ModeRestriction.NONE
-                    : effect.modeRestriction();
-            consumeModes = consumeModes || restriction == ChooseOneEffect.ModeRestriction.NOT_YET_CHOSEN;
-            modesResetEachTurn = modesResetEachTurn
-                    || restriction == ChooseOneEffect.ModeRestriction.NOT_YET_CHOSEN_THIS_TURN;
-            rememberLastChosenMode = rememberLastChosenMode
-                    || restriction == ChooseOneEffect.ModeRestriction.NOT_CHOSEN_DURING_LAST_COMBAT;
-        }
-
-        public TriggeredModalTrigger(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                     UUID sourcePermanentId, boolean modesResetEachTurn,
-                                     boolean consumeModes, UUID triggeringCardId,
-                                     UUID attackedTargetId, UUID triggeringPermanentId,
-                                     boolean rememberLastChosenMode, ModeCount modeCount) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn, consumeModes,
-                    triggeringCardId, attackedTargetId, triggeringPermanentId, rememberLastChosenMode, modeCount,
-                    null);
-        }
-
-        /**
-         * This choice with {@code record}, the entry the collector builds for an ability of the same trigger that needs
-         * no choice: the entry the chosen modes go on the stack as carries what it records
-         * ({@code StackEntry.carryTriggerRecord}).
-         */
-
-        public TriggeredModalTrigger withTriggerRecord(StackEntry record) {
-            return new TriggeredModalTrigger(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn,
-                    consumeModes, triggeringCardId, attackedTargetId, triggeringPermanentId, rememberLastChosenMode,
-                    modeCount, record);
-        }
-
-        public TriggeredModalTrigger(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                     UUID sourcePermanentId, boolean modesResetEachTurn,
-                                     boolean consumeModes, UUID triggeringCardId,
-                                     UUID attackedTargetId, UUID triggeringPermanentId,
-                                     boolean rememberLastChosenMode) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn, consumeModes,
-                    triggeringCardId, attackedTargetId, triggeringPermanentId, rememberLastChosenMode, null);
-        }
-
-        /** This choice with from {@code minimum} to {@code maximum} modes to choose, as the trigger event set them. */
-        public TriggeredModalTrigger withModeCount(int minimum, int maximum) {
-            return new TriggeredModalTrigger(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn,
-                    consumeModes, triggeringCardId, attackedTargetId, triggeringPermanentId, rememberLastChosenMode,
-                    new ModeCount(minimum, maximum), triggerRecord);
-        }
-
-        public TriggeredModalTrigger(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                     UUID sourcePermanentId, boolean modesResetEachTurn,
-                                     boolean consumeModes, UUID triggeringCardId,
-                                     UUID attackedTargetId) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn,
-                    consumeModes, triggeringCardId, attackedTargetId, null, false);
-        }
-
-        public TriggeredModalTrigger(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                     UUID sourcePermanentId) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, false, false, null, null, null, false);
-        }
-
-        public TriggeredModalTrigger(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                     UUID sourcePermanentId, boolean modesResetEachTurn) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn, false, null, null, null, false);
-        }
-
-        public TriggeredModalTrigger(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                     UUID sourcePermanentId, UUID triggeringCardId) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, false, false, triggeringCardId, null, null, false);
-        }
-
-        public TriggeredModalTrigger(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                     UUID sourcePermanentId, boolean modesResetEachTurn,
-                                     boolean consumeModes) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn,
-                    consumeModes, null, null, null, false);
-        }
-
-        public TriggeredModalTrigger(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                     UUID sourcePermanentId, boolean modesResetEachTurn,
-                                     boolean consumeModes, UUID triggeringCardId) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn,
-                    consumeModes, triggeringCardId, null, null, false);
-        }
-
-        public TriggeredModalTrigger(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                     UUID sourcePermanentId, boolean modesResetEachTurn,
-                                     boolean consumeModes, UUID triggeringCardId,
-                                     UUID attackedTargetId, UUID triggeringPermanentId) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn,
-                    consumeModes, triggeringCardId, attackedTargetId, triggeringPermanentId, false);
-        }
-
-        public TriggeredModalTrigger(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                     UUID sourcePermanentId, boolean modesResetEachTurn,
-                                     UUID triggeringCardId) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn,
-                    false, triggeringCardId, null, null, false);
-        }
-    }
-
-    /**
-     * The controller of a triggered ability whose target is "of an opponent's choice" chooses which opponent makes the
-     * choice; {@code target} is then chosen by that player.
-     */
-    record ChooseOpponentToChooseTriggerTarget(AttackTriggerTarget target) implements PermanentChoiceContext {}
 
     /** "If this permanent would enter, sacrifice a [permanent] instead. If you do, put it onto the
      *  battlefield. If you don't, put it into its owner's graveyard." (Balduvian Trading Post.) The
@@ -1017,32 +727,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             targetIds = List.copyOf(targetIds);
             repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
             convokeCreatureIds = List.copyOf(convokeCreatureIds);
-        }
-    }
-
-    /**
-     * ETB trigger that needs to target a spell on the stack (e.g. Naru Meha's copy ability).
-     * {@code includeAbilities} is true when the card's stack filter includes
-     * {@code StackEntryHasTargetPredicate}, so abilities on the stack are legal targets too
-     * ("target spell or ability" — Mizzium Meddler). {@code sourcePermanentId} is the permanent
-     * that just entered, for effects that act on the source permanent (target redirection). {@code triggerRecord},
-     * when not {@code null}, is the entry the ability's collector builds for an ability of the same trigger that
-     * chooses nothing: the entry this choice makes carries what it records ({@code StackEntry.carryTriggerRecord}).
-     */
-    record ETBSpellTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                 StackEntryPredicate spellFilter, boolean includeAbilities,
-                                 UUID sourcePermanentId, StackEntry triggerRecord) implements PermanentChoiceContext, WaitingTrigger {
-
-        public ETBSpellTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                     StackEntryPredicate spellFilter, boolean includeAbilities,
-                                     UUID sourcePermanentId) {
-            this(sourceCard, controllerId, effects, spellFilter, includeAbilities, sourcePermanentId, null);
-        }
-
-        /** This choice with {@code record}, the ability the stack door parked for it, itself. */
-        public ETBSpellTargetTrigger withTriggerRecord(StackEntry record) {
-            return new ETBSpellTargetTrigger(sourceCard, controllerId, effects, spellFilter, includeAbilities,
-                    sourcePermanentId, record);
         }
     }
 

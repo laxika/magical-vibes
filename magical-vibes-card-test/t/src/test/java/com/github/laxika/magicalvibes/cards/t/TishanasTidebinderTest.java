@@ -37,7 +37,7 @@ class TishanasTidebinderTest extends BaseCardTest {
 
         harness.castFromHand(player1, new TishanasTidebinder(), "{2}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, activatedAbilityId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(activatedAbilityId));
         harness.passBothPriorities();
 
         Permanent bearsPermanent = findPermanent(player1, "Grizzly Bears");
@@ -76,7 +76,7 @@ class TishanasTidebinderTest extends BaseCardTest {
 
         harness.castFromHand(player1, new TishanasTidebinder(), "{2}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, triggeredAbilityId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(triggeredAbilityId));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd,
@@ -107,7 +107,7 @@ class TishanasTidebinderTest extends BaseCardTest {
 
         harness.castFromHand(player1, new TishanasTidebinder(), "{2}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, abilityId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(abilityId));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -129,7 +129,7 @@ class TishanasTidebinderTest extends BaseCardTest {
 
         harness.castFromHand(player1, new TishanasTidebinder(), "{2}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, abilityId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(abilityId));
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.ensurePriority(player2);

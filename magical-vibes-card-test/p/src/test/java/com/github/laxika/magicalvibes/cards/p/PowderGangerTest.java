@@ -29,7 +29,7 @@ class PowderGangerTest extends BaseCardTest {
         castPowderGanger(List.of());
 
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Leonin Scimitar");
@@ -41,7 +41,7 @@ class PowderGangerTest extends BaseCardTest {
         castPowderGanger(List.of());
 
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(artifact);
@@ -59,7 +59,7 @@ class PowderGangerTest extends BaseCardTest {
         castPowderGanger(List.of("{2}"));
 
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
 
         assertThat(gd.stack).hasSize(2);
     }

@@ -264,7 +264,7 @@ class JollyGerbilsTest extends BaseCardTest {
 
             harness.castArtifactWithGift(player1, 0, null, true);
             harness.passBothPriorities();
-            harness.handlePermanentChosen(player1, gerbils.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(gerbils.getId()));
             resolveAllTriggers();
 
             assertThat(findPermanent(player1, "Starforged Sword").getAttachedTo()).isEqualTo(gerbils.getId());

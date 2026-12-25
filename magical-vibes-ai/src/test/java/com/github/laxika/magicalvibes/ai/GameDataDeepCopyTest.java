@@ -1567,9 +1567,7 @@ class GameDataDeepCopyTest {
         StackEntry record = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Block trigger", List.of());
         record.setParkedAtStackDoor(true);
         TestStackDoor.handOff(gd, record);
-        gd.queueInteraction(new com.github.laxika.magicalvibes.model.PermanentChoiceContext.AttackTriggerTarget(
-                new SerraAngel(), player1.getId(), List.of(), null, player1.getId(), null, null)
-                .withTriggerRecord(record));
+        gd.queueInteraction(new com.github.laxika.magicalvibes.model.PermanentChoiceContext.TriggerTargetChoice(record));
 
         GameData copy = gd.simulationCopy();
         StackEntry copied = copy.stackEntriesAndTriggerRecords().getFirst();
@@ -1617,12 +1615,10 @@ class GameDataDeepCopyTest {
         StackEntry record = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Reflexive ability", List.of());
         record.setParkedAtStackDoor(true);
         record.setMadeByResolution(true);
-        gd.queueInteraction(new com.github.laxika.magicalvibes.model.PermanentChoiceContext.AttackTriggerTarget(
-                new SerraAngel(), player1.getId(), List.of(), null, player1.getId(), null, null)
-                .withTriggerRecord(record));
+        gd.queueInteraction(new com.github.laxika.magicalvibes.model.PermanentChoiceContext.TriggerTargetChoice(record));
 
         GameData copy = gd.simulationCopy();
-        var copied = (com.github.laxika.magicalvibes.model.PermanentChoiceContext.AttackTriggerTarget)
+        var copied = (com.github.laxika.magicalvibes.model.PermanentChoiceContext.TriggerTargetChoice)
                 copy.pendingInteractions.getFirst();
 
         assertThat(copied.triggerRecord()).isNotSameAs(record);
@@ -1637,14 +1633,12 @@ class GameDataDeepCopyTest {
         StackEntry record = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Chaos trigger", List.of());
         record.setParkedAtStackDoor(true);
         record.setSourcePlanarObject(new com.github.laxika.magicalvibes.model.planar.PlanarObject(new SerraAngel(), 1));
-        gd.queueInteraction(new com.github.laxika.magicalvibes.model.PermanentChoiceContext.AttackTriggerTarget(
-                new SerraAngel(), player1.getId(), List.of(), null, player1.getId(), null, null)
-                .withTriggerRecord(record));
-        var original = (com.github.laxika.magicalvibes.model.PermanentChoiceContext.AttackTriggerTarget)
+        gd.queueInteraction(new com.github.laxika.magicalvibes.model.PermanentChoiceContext.TriggerTargetChoice(record));
+        var original = (com.github.laxika.magicalvibes.model.PermanentChoiceContext.TriggerTargetChoice)
                 gd.pendingInteractions.getFirst();
 
         GameData copy = gd.simulationCopy();
-        var copied = (com.github.laxika.magicalvibes.model.PermanentChoiceContext.AttackTriggerTarget)
+        var copied = (com.github.laxika.magicalvibes.model.PermanentChoiceContext.TriggerTargetChoice)
                 copy.pendingInteractions.getFirst();
 
         assertThat(copied.triggerRecord()).isNotSameAs(original.triggerRecord());
@@ -1686,9 +1680,7 @@ class GameDataDeepCopyTest {
         record.setParkedAtStackDoor(true);
         record.setTriggeredBySourceAttacking(true);
         TestStackDoor.handOff(gd, record);
-        gd.queueInteraction(new com.github.laxika.magicalvibes.model.PermanentChoiceContext.AttackTriggerTarget(
-                new SerraAngel(), player1.getId(), List.of(), null, player1.getId(), null, null)
-                .withTriggerRecord(record));
+        gd.queueInteraction(new com.github.laxika.magicalvibes.model.PermanentChoiceContext.TriggerTargetChoice(record));
 
         GameData copy = gd.simulationCopy();
         StackEntry copied = copy.stackEntriesAndTriggerRecords().getFirst();

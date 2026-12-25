@@ -39,9 +39,9 @@ class TheNeutrinosTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new MouserMarkIII());
 
         declareAttackers(List.of(0));
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponentCreature.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         Permanent returned = findPermanent(player1, "Mouser Mark III");
@@ -68,7 +68,7 @@ class TheNeutrinosTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, target.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
             harness.passBothPriorities();
 
             Permanent returned = findPermanent(player1, "Mouser Mark III");
@@ -89,7 +89,7 @@ class TheNeutrinosTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, target.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
             resolveAllTriggers();
 
             harness.assertNotOnBattlefield(player2, "Mouser Mark III");
@@ -119,7 +119,7 @@ class TheNeutrinosTest extends BaseCardTest {
         setOwnerAndController(stolen, player2, player1);
 
         declareAttackers(List.of(0));
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, stolen.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(stolen.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -129,7 +129,7 @@ class TheNeutrinosTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, original.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(original.getId()));
             resolveAllTriggers();
 
             Permanent returned = findPermanent(player1, "The Neutrinos");
@@ -165,7 +165,7 @@ class TheNeutrinosTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, target.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
             harness.passBothPriorities();
             harness.handlePermanentChosen(player1, jace.getId());
 

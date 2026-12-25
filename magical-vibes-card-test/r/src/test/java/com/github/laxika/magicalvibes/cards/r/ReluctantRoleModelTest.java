@@ -141,7 +141,7 @@ class ReluctantRoleModelTest extends BaseCardTest {
         roleModel.setCounterCount(CounterType.FLYING, 1);
         Permanent recipient = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         destroyWithAssassinateFromPlayerTwo(roleModel);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(recipient.getCounterCount(CounterType.FLYING)).isZero();
@@ -167,7 +167,7 @@ class ReluctantRoleModelTest extends BaseCardTest {
         Permanent recipient = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.runStateBasedActions();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, recipient.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(recipient.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(recipient);
@@ -185,8 +185,8 @@ class ReluctantRoleModelTest extends BaseCardTest {
         dyingCreature.setMarkedDamage(2);
         harness.runStateBasedActions();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, recipient.getId());
-        harness.handlePermanentChosen(player1, recipient.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(recipient.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(recipient.getId()));
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -205,8 +205,8 @@ class ReluctantRoleModelTest extends BaseCardTest {
 
         destroyWithAssassinateFromPlayerTwo(dyingCreature);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, recipient.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(recipient.getId()));
         harness.passBothPriorities();
 
         assertThat(recipient.getCounterCount(CounterType.FLYING)).isEqualTo(1);
@@ -233,8 +233,8 @@ class ReluctantRoleModelTest extends BaseCardTest {
 
         destroyWithAssassinateFromPlayerTwo(roleModel);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, recipient.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(recipient.getId()));
         harness.passBothPriorities();
 
         assertThat(recipient.getCounterCount(CounterType.FLYING)).isEqualTo(1);

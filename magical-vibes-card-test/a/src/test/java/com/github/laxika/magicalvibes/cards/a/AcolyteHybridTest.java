@@ -31,7 +31,7 @@ class AcolyteHybridTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player2.getId()).size();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Fountain of Youth");
@@ -46,7 +46,7 @@ class AcolyteHybridTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player2.getId()).size();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Fountain of Youth");
@@ -63,9 +63,9 @@ class AcolyteHybridTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(artifact.getId()).doesNotContain(creature.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(artifact.getId()).doesNotContain(creature.getId());
     }
 
     @Test
@@ -77,7 +77,7 @@ class AcolyteHybridTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player2.getId()).size();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Darksteel Plate");
@@ -109,7 +109,7 @@ class AcolyteHybridTest extends BaseCardTest {
         int opponentHandSize = gd.playerHands.get(player2.getId()).size();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Fountain of Youth");
@@ -128,7 +128,7 @@ class AcolyteHybridTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player2.getId()).size();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Fountain of Youth");
@@ -153,7 +153,7 @@ class AcolyteHybridTest extends BaseCardTest {
         int ownerHandSize = gd.playerHands.get(player2.getId()).size();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Fountain of Youth");
@@ -171,7 +171,7 @@ class AcolyteHybridTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player2.getId()).size();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castInstant(player1, 0, artifact.getId());
         harness.passBothPriorities();

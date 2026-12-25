@@ -63,10 +63,10 @@ class SalvationSwanTest extends BaseCardTest {
         castSwan();
         harness.passBothPriorities();
         assertThatThrownBy(() -> {
-            harness.handlePermanentChosen(player1, flyingTarget.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(flyingTarget.getId()));
         }).isInstanceOf(IllegalStateException.class);
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
     }
 
@@ -76,7 +76,7 @@ class SalvationSwanTest extends BaseCardTest {
 
         castSwan();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Grizzly Bears").getId()).isEqualTo(target.getId());
@@ -90,9 +90,9 @@ class SalvationSwanTest extends BaseCardTest {
 
         castSwan();
         harness.passBothPriorities();
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opposingTarget.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(opposingTarget.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, legalTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(legalTarget.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -181,7 +181,7 @@ class SalvationSwanTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castSwan();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         target.setCounterCount(CounterType.FLYING, 1);
         harness.passBothPriorities();
@@ -211,7 +211,7 @@ class SalvationSwanTest extends BaseCardTest {
 
     private void resolveTrigger(Permanent target) {
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
     }
 

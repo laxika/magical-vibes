@@ -32,7 +32,7 @@ class MasterOfDiversionTest extends BaseCardTest {
 
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
             assertThat(gd.interaction.permanentChoiceContext())
-                    .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                    .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         }
 
         @Test
@@ -73,7 +73,7 @@ class MasterOfDiversionTest extends BaseCardTest {
 
             declareAttackers(List.of(0));
 
-            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+            assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
         }
     }
 
@@ -87,7 +87,7 @@ class MasterOfDiversionTest extends BaseCardTest {
         declareAttackers(List.of(0));
 
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -117,7 +117,7 @@ class MasterOfDiversionTest extends BaseCardTest {
 
         declareAttackers(List.of());
 
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
         assertThat(defender.isTapped()).isFalse();
     }
 }

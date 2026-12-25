@@ -36,7 +36,7 @@ class AirCultElementalTest extends BaseCardTest {
         harness.addToBattlefield(player2, new HillGiantHerdgorger());
         harness.castFromHand(player1, new AirCultElemental(), "{4}{U}{U}");
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Air-Cult Elemental");
@@ -98,9 +98,9 @@ class AirCultElementalTest extends BaseCardTest {
         Permanent elemental = harness.enterBattlefieldAndReturn(player1, new AirCultElemental());
         resolveAllTriggers();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, elemental.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(elemental.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Air-Cult Elemental");

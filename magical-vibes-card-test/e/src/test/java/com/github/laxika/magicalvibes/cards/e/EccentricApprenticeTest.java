@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -53,8 +54,8 @@ class EccentricApprenticeTest extends BaseCardTest {
 
         advanceToBeginningOfCombat(player1);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
-        harness.handlePermanentChosen(player1, giant.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, giant)).isEqualTo(1);
@@ -71,7 +72,7 @@ class EccentricApprenticeTest extends BaseCardTest {
         gd.playersWhoCompletedDungeon.add(player1.getId());
 
         advanceToBeginningOfCombat(player1);
-        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -124,7 +125,7 @@ class EccentricApprenticeTest extends BaseCardTest {
         gd.playersWhoCompletedDungeon.add(player1.getId());
 
         advanceToBeginningOfCombat(player1);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, giant)).isEqualTo(7);
@@ -166,7 +167,7 @@ class EccentricApprenticeTest extends BaseCardTest {
         gd.playersWhoCompletedDungeon.add(player1.getId());
 
         advanceToBeginningOfCombat(player1);
-        harness.handlePermanentChosen(player1, apprentice.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(apprentice.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, apprentice)).isEqualTo(1);

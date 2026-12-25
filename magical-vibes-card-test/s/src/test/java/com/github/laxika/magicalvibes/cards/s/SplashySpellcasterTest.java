@@ -31,11 +31,11 @@ class SplashySpellcasterTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(target.getId());
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         Permanent role = findPermanent(player1, "Sorcerer");
@@ -76,7 +76,7 @@ class SplashySpellcasterTest extends BaseCardTest {
 
         harness.castFromHand(player1, new SleightOfHand(), "{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Sorcerer").getAttachedTo()).isEqualTo(target.getId());
@@ -97,12 +97,12 @@ class SplashySpellcasterTest extends BaseCardTest {
         harness.castFromHand(player1, new QuickStudy(), "{2}{U}");
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).contains(ally.getId(), player1.getId())
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(ally.getId())
                 .doesNotContain(source.getId(), opponent.getId());
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Sorcerer")).isZero();
@@ -162,7 +162,7 @@ class SplashySpellcasterTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new Gingerbrute());
         harness.castFromHand(player1, new QuickStudy(), "{2}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 1, 1, null, null);
@@ -176,7 +176,7 @@ class SplashySpellcasterTest extends BaseCardTest {
     private void createRoleWithQuickStudy(Permanent target) {
         harness.castFromHand(player1, new QuickStudy(), "{2}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
     }
 }

@@ -46,7 +46,7 @@ class SecretArcadeDustyParlorTest extends BaseCardTest {
 
         assertThat(room.isRoomDoorUnlocked(1)).isTrue();
         harness.castEnchantment(player1, 0);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -64,7 +64,7 @@ class SecretArcadeDustyParlorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castCreature(player1, 0);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(room.isRoomDoorUnlocked(1)).isTrue();
@@ -78,7 +78,7 @@ class SecretArcadeDustyParlorTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GhostlyPrison()));
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.castEnchantment(player1, 0);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -91,7 +91,7 @@ class SecretArcadeDustyParlorTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GhostlyPrison()));
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.castEnchantment(player1, 0);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -106,7 +106,7 @@ class SecretArcadeDustyParlorTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GhostlyPrison()));
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.castEnchantment(player1, 0);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.getPermanentRemovalService().removePermanentToGraveyard(gd, room);
         harness.passBothPriorities();
 
@@ -148,7 +148,7 @@ class SecretArcadeDustyParlorTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SecretArcadeDustyParlor()));
         harness.addMana(player1, ManaColor.WHITE, 5);
         harness.castModalSorcery(player1, 0, 0, List.of());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);
@@ -187,7 +187,7 @@ class SecretArcadeDustyParlorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castEnchantment(player1, 0);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.setHand(player2, List.of(new Counterspell()));
         harness.addMana(player2, ManaColor.BLUE, 2);
 

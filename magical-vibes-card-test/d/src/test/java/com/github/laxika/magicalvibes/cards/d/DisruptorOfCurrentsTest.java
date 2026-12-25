@@ -123,7 +123,7 @@ class DisruptorOfCurrentsTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -172,9 +172,9 @@ class DisruptorOfCurrentsTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DisruptorOfCurrents());
         Permanent source = harness.enterBattlefieldAndReturn(player1, new DisruptorOfCurrents());
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, source.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(source.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(source);

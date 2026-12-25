@@ -74,10 +74,10 @@ class CaptainAmericaFirstAvengerTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(scimitar.getId());
-        harness.handlePermanentChosen(player1, scimitar.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(scimitar.getId()));
         harness.passBothPriorities();
 
         assertThat(scimitar.getAttachedTo()).isEqualTo(captain.getId());
@@ -153,10 +153,10 @@ class CaptainAmericaFirstAvengerTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).contains(own.getId(), player1.getId()).doesNotContain(opposing.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(own.getId()).doesNotContain(opposing.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(own.getAttachedTo()).isNull();
@@ -183,7 +183,7 @@ class CaptainAmericaFirstAvengerTest extends BaseCardTest {
         scimitar.setAttachedTo(previousBearer.getId());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, scimitar.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(scimitar.getId()));
         harness.passBothPriorities();
 
         assertThat(scimitar.getAttachedTo()).isEqualTo(captain.getId());

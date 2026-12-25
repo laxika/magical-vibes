@@ -9,14 +9,14 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.EffectResolution;
-import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
-import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerOtherThanTriggeringPermanentControllerEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetSpec;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
@@ -30,7 +30,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
-import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -50,98 +49,6 @@ import java.util.UUID;
  */
 @Service
 public class TriggerTargetCollector {
-
-    /** Checks required graveyard and exile targets before a triggered mode can be selected. */
-    public boolean hasLegalModeTargets(GameData gameData,
-            com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption option,
-            UUID controllerId, Card sourceCard) {
-        if (option.targetFilters() != null) {
-            return hasLegalTargetForEachFilter(gameData, option, controllerId, sourceCard, null, null);
-        }
-        if (option.minTargets() == 0) return true;
-        if (!hasLegalGraveyardTarget(gameData, option.targetFilter(), controllerId, sourceCard)) return false;
-        List<CardEffect> exileEffects = option.effectsForSelection().stream()
-                .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD)).toList();
-        if (!exileEffects.isEmpty() && collect(gameData, exileEffects, option.targetFilter(),
-                controllerId, sourceCard).validTargets().isEmpty()) {
-            return false;
-        }
-        if (!hasLegalSpellTarget(gameData, option, controllerId)) return false;
-        List<CardEffect> permanentEffects = option.effectsForSelection().stream()
-                .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT)).toList();
-        return permanentEffects.isEmpty() || !collect(gameData, permanentEffects, option.targetFilter(),
-                controllerId, sourceCard).validTargets().isEmpty();
-    }
-
-    /**
-     * Whether each target of a mode with one filter per target ("target Bear you control fights target creature you
-     * don't control", Ayula, Queen Among Bears) has a legal object, so the mode can be chosen (CR 603.3c, 700.2b). As
-     * the targets are then chosen, the effect at a filter's position names that filter's target when it targets at all,
-     * and the mode's effects together name any other.
-     */
-    public boolean hasLegalTargetForEachFilter(GameData gameData,
-            com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption option, UUID controllerId,
-            Card sourceCard, Permanent source, UUID defendingPlayerId) {
-        List<TargetFilter> filters = option.targetFilters();
-        for (int i = 0; i < filters.size(); i++) {
-            TargetFilter filter = filters.get(i);
-            if (filter instanceof com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter) {
-                if (!hasLegalGraveyardTarget(gameData, filter, controllerId, sourceCard)) {
-                    return false;
-                }
-                continue;
-            }
-            List<CardEffect> effects = i < option.effects().size()
-                    && option.effects().get(i).targetSpec().declaredTarget() != null
-                    ? List.of(option.effects().get(i)) : option.effects();
-            if (collect(gameData, effects, filter, controllerId, sourceCard, source, defendingPlayerId)
-                    .validTargets().isEmpty()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Whether a mode of a triggered modal ability that targets a spell ("return target spell you don't control",
-     * Hullbreaker Horror) has a legal target on the stack, so it can be chosen as the ability goes on the stack
-     * (CR 603.3c): a spell matching the mode's stack filter ({@link #spellTargetFilter}), or a spell or ability for a
-     * filter that admits abilities; {@code true} for a mode that targets no spell.
-     */
-    public boolean hasLegalSpellTarget(GameData gameData,
-            com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption option, UUID controllerId) {
-        if (option.minTargets() == 0
-                || option.effectsForSelection().stream().noneMatch(EffectResolution::targetsSpellOnStack)) {
-            return true;
-        }
-        StackEntryPredicate filter = spellTargetFilter(option);
-        boolean includeAbilities = filter != null && predicateContainsHasTarget(filter);
-        return gameData.stack.stream().anyMatch(entry -> {
-            boolean ability = entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
-                    || entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY;
-            return (!ability || includeAbilities) && (filter == null
-                    || targetLegalityService.matchesStackEntryPredicate(gameData, entry, filter, controllerId));
-        });
-    }
-
-    /** The stack filter of a modal ability's mode that targets a spell, or {@code null} when it declares none. */
-    public static StackEntryPredicate spellTargetFilter(
-            com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption option) {
-        return option.targetFilter() instanceof StackEntryPredicateTargetFilter stackFilter
-                ? stackFilter.predicate() : null;
-    }
-
-    /** Whether a modal graveyard target restriction currently has a legal card to select. */
-    public boolean hasLegalGraveyardTarget(GameData gameData, TargetFilter filter,
-                                           UUID controllerId, Card sourceCard) {
-        if (!(filter instanceof com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter graveyard)) {
-            return true;
-        }
-        return graveyard.scope().graveyardOwners(gameData.orderedPlayerIds, controllerId).stream()
-                .anyMatch(ownerId -> gameQueryService.targetableGraveyardCards(gameData, ownerId, controllerId).stream()
-                        .anyMatch(card -> predicateEvaluationService.matchesCardPredicate(
-                                card, graveyard.predicate(), sourceCard.getId(), gameData, controllerId)));
-    }
 
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
@@ -651,24 +558,5 @@ public class TriggerTargetCollector {
 
     private static boolean hasTargetingSpec(CardEffect effect) {
         return effect != null && !TargetSpec.NONE.equals(effect.targetSpec());
-    }
-
-    public static boolean predicateContainsHasTarget(com.github.laxika.magicalvibes.model.filter.StackEntryPredicate predicate) {
-        if (predicate instanceof com.github.laxika.magicalvibes.model.filter.StackEntryHasTargetPredicate) {
-            return true;
-        }
-        if (predicate instanceof com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate typeIn) {
-            return typeIn.spellTypes().stream().anyMatch(StackEntryType::isAbility);
-        }
-        if (predicate instanceof com.github.laxika.magicalvibes.model.filter.StackEntryAllOfPredicate allOf) {
-            return allOf.predicates().stream().anyMatch(TriggerTargetCollector::predicateContainsHasTarget);
-        }
-        if (predicate instanceof com.github.laxika.magicalvibes.model.filter.StackEntryAnyOfPredicate anyOf) {
-            return anyOf.predicates().stream().anyMatch(TriggerTargetCollector::predicateContainsHasTarget);
-        }
-        if (predicate instanceof com.github.laxika.magicalvibes.model.filter.StackEntryNotPredicate not) {
-            return predicateContainsHasTarget(not.predicate());
-        }
-        return false;
     }
 }

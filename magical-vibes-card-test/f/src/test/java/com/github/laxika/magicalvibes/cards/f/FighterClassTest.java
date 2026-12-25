@@ -70,12 +70,12 @@ class FighterClassTest extends BaseCardTest {
 
         declareAttackers(List.of(battlefieldIndex(attacker)));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).contains(blocker.getId());
 
-        harness.handlePermanentChosen(player1, blocker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(blocker.getId()));
         harness.passBothPriorities();
 
         prepareDeclareBlockers();
@@ -93,7 +93,7 @@ class FighterClassTest extends BaseCardTest {
         levelUpToThree(fighterClass);
 
         declareAttackers(List.of(battlefieldIndex(attacker)));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.requiredBlockSourceIds(blocker.getId())).doesNotContain(attacker.getId());
@@ -218,7 +218,7 @@ class FighterClassTest extends BaseCardTest {
         blocker.tap();
         levelUpToThree(fighterClass);
         declareAttackers(List.of(battlefieldIndex(attacker)));
-        harness.handlePermanentChosen(player1, blocker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(blocker.getId()));
         resolveAllTriggers();
 
         prepareDeclareBlockers();
@@ -232,7 +232,7 @@ class FighterClassTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         levelUpToThree(fighterClass);
         declareAttackers(List.of(battlefieldIndex(attacker)));
-        harness.handlePermanentChosen(player1, blocker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(blocker.getId()));
         resolveAllTriggers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
                 battlefieldIndex(blocker, player2), battlefieldIndex(attacker))));
@@ -242,7 +242,7 @@ class FighterClassTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
         attacker.untap();
         declareAttackers(List.of(battlefieldIndex(attacker)));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         prepareDeclareBlockers();

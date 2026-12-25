@@ -68,7 +68,7 @@ class GruulRagebeastTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownGiant.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }

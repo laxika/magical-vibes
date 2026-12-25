@@ -143,7 +143,7 @@ class AbigaleEloquentFirstYearTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(other.getId())
                 .doesNotContain(harness.getPermanentId(player1, "Abigale, Eloquent First-Year"));
     }

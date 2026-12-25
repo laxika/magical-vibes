@@ -59,13 +59,13 @@ class PartyDudeTest extends BaseCardTest {
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).containsExactly(attacker.getId());
-        assertThat(choice.validPlayerIds()).containsExactly(player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(attacker.getId());
+        assertThat(choice.validPlayerIds()).isEmpty();
 
         harness.setHand(player1, List.of(new Memnite(), new Memnite(), new Memnite(), new Memnite()));
-        harness.handlePermanentChosen(player1, attacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(attacker.getId()));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(5);
@@ -204,10 +204,10 @@ class PartyDudeTest extends BaseCardTest {
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(first),
                 gd.playerBattlefields.get(player1.getId()).indexOf(second)));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -226,7 +226,7 @@ class PartyDudeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PartyDude(), new PartyDude()));
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
-        harness.handlePermanentChosen(player1, attacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(attacker.getId()));
         resolveAllTriggers();
         harness.setHand(player1, List.of());
 
@@ -248,7 +248,7 @@ class PartyDudeTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new Memnite());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
-        harness.handlePermanentChosen(player1, attacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(attacker.getId()));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(1);

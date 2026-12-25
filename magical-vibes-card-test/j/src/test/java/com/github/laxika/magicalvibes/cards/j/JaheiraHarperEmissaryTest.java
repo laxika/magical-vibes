@@ -255,7 +255,7 @@ class JaheiraHarperEmissaryTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest()));
 
         activateSpecialization(jaheira, 4, new Forest());
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.activateAbility(player2, 0, 1, null, null);
         resolveAllTriggers();
@@ -280,7 +280,7 @@ class JaheiraHarperEmissaryTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         activateSpecialization(jaheira, 4, new Forest());
-        harness.handlePermanentChosen(player1, enchantment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(enchantment.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Pacifism");

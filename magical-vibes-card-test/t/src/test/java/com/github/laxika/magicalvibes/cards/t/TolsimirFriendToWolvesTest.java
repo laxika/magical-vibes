@@ -46,7 +46,7 @@ class TolsimirFriendToWolvesTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -73,7 +73,7 @@ class TolsimirFriendToWolvesTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(23);
@@ -99,7 +99,7 @@ class TolsimirFriendToWolvesTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         Permanent wolf = harness.enterBattlefieldAndReturn(player1, new ArlinnsWolf());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
 
         putOnTopOfLibrary(wolf);
         harness.passBothPriorities();
@@ -116,7 +116,7 @@ class TolsimirFriendToWolvesTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         Permanent wolf = harness.enterBattlefieldAndReturn(player1, new ArlinnsWolf());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
 
         putOnTopOfLibrary(opponentCreature);
         harness.passBothPriorities();
@@ -146,7 +146,7 @@ class TolsimirFriendToWolvesTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         harness.enterBattlefieldAndReturn(player1, new ArlinnsWolf());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
 
         putOnTopOfLibrary(tolsimir);
         harness.passBothPriorities();

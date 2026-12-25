@@ -48,10 +48,10 @@ class BaseballBatTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
-                        .validPermanentIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
+                        .validIds())
                 .contains(attacker.getId(), target.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -66,7 +66,7 @@ class BaseballBatTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isFalse();
@@ -211,7 +211,7 @@ class BaseballBatTest extends BaseCardTest {
         harness.setHand(player2, List.of(new ShardmagesRescue()));
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.castEnchantment(player2, 0, target.getId());
         harness.passBothPriorities();
@@ -232,7 +232,7 @@ class BaseballBatTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, bat));
         harness.passBothPriorities();
@@ -250,9 +250,9 @@ class BaseballBatTest extends BaseCardTest {
 
         declareAttackers(player2, List.of(0));
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
                 .isEqualTo(player1.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();

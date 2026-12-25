@@ -66,7 +66,7 @@ class HeliodsEmissaryTest extends BaseCardTest {
         assertThat(choice.validPermanentIds()).containsExactly(opponentCreature.getId())
                 .doesNotContain(ownCreature.getId());
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
     }
 
     @Test

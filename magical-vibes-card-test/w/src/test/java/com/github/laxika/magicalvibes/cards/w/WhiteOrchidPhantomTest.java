@@ -29,13 +29,13 @@ class WhiteOrchidPhantomTest extends BaseCardTest {
 
         castWhiteOrchidPhantom();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(nonbasicLand.getId()).doesNotContain(basicLand.getId());
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, basicLand.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(basicLand.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handlePermanentChosen(player1, nonbasicLand.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(nonbasicLand.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Ghost Quarter");
@@ -55,7 +55,7 @@ class WhiteOrchidPhantomTest extends BaseCardTest {
         Permanent nonbasicLand = harness.addToBattlefieldAndReturn(player2, new GhostQuarter());
 
         castWhiteOrchidPhantom();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(nonbasicLand);
@@ -71,7 +71,7 @@ class WhiteOrchidPhantomTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(first, second));
 
         castWhiteOrchidPhantom();
-        harness.handlePermanentChosen(player1, land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Ghost Quarter");
@@ -94,7 +94,7 @@ class WhiteOrchidPhantomTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(basic, nonbasic, creature));
 
         castWhiteOrchidPhantom();
-        harness.handlePermanentChosen(player1, land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
 
@@ -116,7 +116,7 @@ class WhiteOrchidPhantomTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
 
         castWhiteOrchidPhantom();
-        harness.handlePermanentChosen(player1, land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -135,7 +135,7 @@ class WhiteOrchidPhantomTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest()));
 
         castWhiteOrchidPhantom();
-        harness.handlePermanentChosen(player1, land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
@@ -153,7 +153,7 @@ class WhiteOrchidPhantomTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(basic));
 
         castWhiteOrchidPhantom();
-        harness.handlePermanentChosen(player1, land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(land);
         gd.playerGraveyards.get(player2.getId()).add(land.getCard());
         harness.passBothPriorities();

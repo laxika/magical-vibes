@@ -102,7 +102,7 @@ class SpaceMarineDevastatorTest extends BaseCardTest {
         harness.castCreatureWithRepeatedCosts(player1, 0, List.of("{2}"));
         resolveAllTriggers();
         for (int trigger = 0; trigger < 2 && gd.interaction.isAwaitingInput(); trigger++) {
-            harness.handlePermanentChosen(player1, player1.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of());
             resolveAllTriggers();
         }
 
@@ -124,7 +124,7 @@ class SpaceMarineDevastatorTest extends BaseCardTest {
 
         harness.castCreatureWithRepeatedCosts(player1, 0, List.of("{2}"));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
 
         assertThat(gd.stack).hasSize(2);
     }
@@ -140,9 +140,9 @@ class SpaceMarineDevastatorTest extends BaseCardTest {
 
         harness.castCreatureWithRepeatedCosts(player1, 0, List.of("{2}"));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, firstArtifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstArtifact.getId()));
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, secondArtifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(secondArtifact.getId()));
         resolveAllTriggers();
 
         assertThat(findPermanents(player2, "Gilded Lotus")).isEmpty();

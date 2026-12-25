@@ -40,7 +40,7 @@ class SzarelGenesisShepherdTest extends BaseCardTest {
 
         harness.activateAbility(player1, 2, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);

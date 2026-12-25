@@ -721,11 +721,12 @@ class MultiPermanentChoiceAiStrategyTest {
         Card source = new Card();
         source.setName("One-per-player source");
         source.setMultiTargetConstraint(MultiTargetConstraint.ONE_PER_PLAYER);
-        var pending = new PermanentChoiceContext.AttackTriggerTarget(source, aiPlayerId, List.of(),
-                UUID.randomUUID(), aiPlayerId, null, null, null, 0, null, -1);
+        var pending = new PermanentChoiceContext.TriggerTargetChoice(
+                com.github.laxika.magicalvibes.testutil.TestStackDoor.triggered(source, aiPlayerId, "Trigger",
+                        List.of()));
         return new PendingInteraction.MultiPermanentChoice(
                 aiPlayerId, validIds, List.of(), gameData.orderedPlayerIds.size(),
-                new MultiPermanentChoiceContext.AttackTriggerTargets(pending, gameData.orderedPlayerIds.size()),
+                new MultiPermanentChoiceContext.TriggerTargets(pending, gameData.orderedPlayerIds.size()),
                 "Choose target permanents.");
     }
 

@@ -27,7 +27,7 @@ class CallidusAssassinTest extends BaseCardTest {
 
         castCallidus();
         chooseCopy(firstBear.getId());
-        harness.handlePermanentChosen(player1, secondBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(secondBear.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -47,7 +47,7 @@ class CallidusAssassinTest extends BaseCardTest {
         castCallidus();
         chooseCopy(bear.getId());
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, airElemental.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(airElemental.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -59,7 +59,7 @@ class CallidusAssassinTest extends BaseCardTest {
 
         castCallidus();
         chooseCopy(firstBear.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -90,7 +90,7 @@ class CallidusAssassinTest extends BaseCardTest {
 
         castCallidus();
         chooseCopy(bear.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
@@ -105,7 +105,7 @@ class CallidusAssassinTest extends BaseCardTest {
 
         castCallidus();
         chooseCopy(bear.getId());
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -125,9 +125,9 @@ class CallidusAssassinTest extends BaseCardTest {
         chooseCopy(bear.getId());
         Permanent assassin = gd.playerBattlefields.get(player1.getId()).getFirst();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, assassin.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(assassin.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(assassin);
@@ -156,7 +156,7 @@ class CallidusAssassinTest extends BaseCardTest {
 
         castCallidus();
         chooseCopy(bear.getId());
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         Permanent assassin = gd.playerBattlefields.get(player1.getId()).getFirst();
 
         harness.castAndResolveInstant(player2, 0, assassin.getId());

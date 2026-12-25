@@ -83,7 +83,7 @@ class MarthaJonesTest extends BaseCardTest {
                 gd.playerBattlefields.get(player1.getId()).indexOf(clue), null, null);
         harness.passBothPriorities();
         if (target != null && gd.interaction.isAwaitingInput()) {
-            harness.handlePermanentChosen(player1, target.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         }
         resolveAllTriggers();
     }
@@ -111,7 +111,7 @@ class MarthaJonesTest extends BaseCardTest {
         harness.activateAbility(player1,
                 gd.playerBattlefields.get(player1.getId()).indexOf(clue), null, null);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gqs.hasCantBeBlocked(gd, martha)).isTrue();
@@ -144,7 +144,7 @@ class MarthaJonesTest extends BaseCardTest {
         harness.activateAbility(player1,
                 gd.playerBattlefields.get(player1.getId()).indexOf(clue), null, null);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
         resolveAllTriggers();
 
@@ -162,7 +162,7 @@ class MarthaJonesTest extends BaseCardTest {
         harness.activateAbility(player1,
                 gd.playerBattlefields.get(player1.getId()).indexOf(clue), null, null);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.getPermanentRemovalService().removePermanentToGraveyard(gd, martha);
         resolveAllTriggers();
 

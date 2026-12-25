@@ -43,7 +43,7 @@ class DreamdewEntrancerTest extends BaseCardTest {
         harness.castFromHand(player1, new DreamdewEntrancer(), "{2}{G}{U}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -71,7 +71,7 @@ class DreamdewEntrancerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         Permanent entrant = gd.playerBattlefields.get(player1.getId()).getFirst();
-        harness.handlePermanentChosen(player1, entrant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(entrant.getId()));
         harness.passBothPriorities();
 
         assertThat(entrant.isTapped()).isTrue();
@@ -86,7 +86,7 @@ class DreamdewEntrancerTest extends BaseCardTest {
         harness.castFromHand(player1, new DreamdewEntrancer(), "{2}{G}{U}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerBattlefields.get(player2.getId()).add(target);
         harness.passBothPriorities();
@@ -103,7 +103,7 @@ class DreamdewEntrancerTest extends BaseCardTest {
         harness.castFromHand(player1, new DreamdewEntrancer(), "{2}{G}{U}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(target);
         gd.playerBattlefields.get(player1.getId()).add(target);
         harness.passBothPriorities();
@@ -120,7 +120,7 @@ class DreamdewEntrancerTest extends BaseCardTest {
         harness.castFromHand(player1, new DreamdewEntrancer(), "{2}{G}{U}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerHands.get(player1.getId()).add(target.getCard());
         harness.passBothPriorities();

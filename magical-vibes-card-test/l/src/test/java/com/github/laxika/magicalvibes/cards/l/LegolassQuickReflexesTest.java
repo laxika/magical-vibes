@@ -32,9 +32,9 @@ class LegolassQuickReflexesTest extends BaseCardTest {
 
         tap(target);
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
                 .validIds()).contains(victim.getId());
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
 
         assertThat(victim.getMarkedDamage()).isEqualTo(2);
@@ -49,7 +49,7 @@ class LegolassQuickReflexesTest extends BaseCardTest {
 
         tap(target);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(victim.getMarkedDamage()).isZero();

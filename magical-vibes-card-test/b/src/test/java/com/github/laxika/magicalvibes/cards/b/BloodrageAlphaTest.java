@@ -49,7 +49,7 @@ class BloodrageAlphaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 6);
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
         harness.passBothPriorities();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
@@ -94,7 +94,7 @@ class BloodrageAlphaTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

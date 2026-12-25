@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -26,14 +27,14 @@ class MobilizerMechTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).contains(ownVehicle.getId());
         assertThat(choice.validIds()).doesNotContain(mobilizer.getId());
         assertThat(choice.validIds()).doesNotContain(opponentVehicle.getId());
 
-        harness.handlePermanentChosen(player1, ownVehicle.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownVehicle.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, mobilizer)).isTrue();
@@ -51,7 +52,7 @@ class MobilizerMechTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, ownVehicle)).isFalse();
@@ -66,7 +67,7 @@ class MobilizerMechTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, ownVehicle.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownVehicle.getId()));
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -115,7 +116,7 @@ class MobilizerMechTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, firstVehicle.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstVehicle.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, mobilizer)).isTrue();
@@ -126,7 +127,7 @@ class MobilizerMechTest extends BaseCardTest {
         addCreatureReady(player1, new JukaiTrainee());
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, secondVehicle.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(secondVehicle.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, firstVehicle)).isTrue();
@@ -143,7 +144,7 @@ class MobilizerMechTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, otherMobilizer.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherMobilizer.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, otherMobilizer)).isTrue();

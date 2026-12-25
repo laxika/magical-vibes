@@ -30,7 +30,7 @@ class ObuunMulDayaAncestorTest extends BaseCardTest {
 
         advanceToBeginningOfCombat(player1);
 
-        harness.handlePermanentChosen(player1, forest.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isLand(gd, forest)).isTrue();
@@ -50,7 +50,7 @@ class ObuunMulDayaAncestorTest extends BaseCardTest {
 
         advanceToBeginningOfCombat(player1);
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, forest)).isFalse();
@@ -63,7 +63,7 @@ class ObuunMulDayaAncestorTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
 
         advanceToBeginningOfCombat(player1);
-        harness.handlePermanentChosen(player1, forest.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.passBothPriorities();
 
         declareAttackers(List.of());

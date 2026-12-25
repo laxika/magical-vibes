@@ -25,7 +25,7 @@ class ScrappyBruiserTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(0, 1));
-        harness.handlePermanentChosen(player1, attacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(attacker.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(4);
@@ -41,7 +41,7 @@ class ScrappyBruiserTest extends BaseCardTest {
 
         declareAttackers(List.of(0, 1));
         Permanent attacker = gd.playerBattlefields.get(player1.getId()).get(1);
-        harness.handlePermanentChosen(player1, attacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(attacker.getId()));
         harness.passBothPriorities();
 
         resolveCombat();
@@ -58,7 +58,7 @@ class ScrappyBruiserTest extends BaseCardTest {
         addCreatureReady(player1, new ScrappyBruiser());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
@@ -75,7 +75,7 @@ class ScrappyBruiserTest extends BaseCardTest {
 
         declareAttackers(List.of(0, 1));
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, nonAttacker.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(nonAttacker.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -86,7 +86,7 @@ class ScrappyBruiserTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, bruiser.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(bruiser.getId()));
             harness.passBothPriorities();
         });
 
@@ -107,7 +107,7 @@ class ScrappyBruiserTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0, 1));
-            harness.handlePermanentChosen(player1, attacker.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(attacker.getId()));
             harness.passBothPriorities();
         });
         harness.passUntil(TurnStep.END_OF_COMBAT);

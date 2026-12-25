@@ -34,11 +34,11 @@ class SkyclaveApparitionTest extends BaseCardTest {
 
         castAndResolveApparition();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
-                PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(
+                PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(bearsId).doesNotContain(angelId, forestId);
 
-        harness.handlePermanentChosen(player1, bearsId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -52,7 +52,7 @@ class SkyclaveApparitionTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
         castAndResolveApparition();
-        harness.handlePermanentChosen(player1, bearsId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
         harness.passBothPriorities();
 
         UUID apparitionId = harness.getPermanentId(player1, "Skyclave Apparition");
@@ -93,10 +93,10 @@ class SkyclaveApparitionTest extends BaseCardTest {
 
         castAndResolveApparition();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
-                PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(
+                PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(opposingId).doesNotContain(ownId);
-        harness.handlePermanentChosen(player1, opposingId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingId));
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -108,7 +108,7 @@ class SkyclaveApparitionTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
         castAndResolveApparition();
-        harness.handlePermanentChosen(player1, bearsId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
 
         destroyApparition(harness.getPermanentId(player1, "Skyclave Apparition"));
         // The leaves ability goes on the stack above the enters ability and finds no exiled card.
@@ -130,7 +130,7 @@ class SkyclaveApparitionTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
         castAndResolveApparition();
-        harness.handlePermanentChosen(player1, bearsId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
         destroyApparition(bearsId);
         harness.passBothPriorities();
 
@@ -147,7 +147,7 @@ class SkyclaveApparitionTest extends BaseCardTest {
     void mayDeclineExiling() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         castAndResolveApparition();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -164,7 +164,7 @@ class SkyclaveApparitionTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
         castAndResolveApparition();
-        harness.handlePermanentChosen(player1, bearsId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
         harness.passBothPriorities();
         gd.removeFromExile(gd.exiledCards.getFirst().card().getId());
 

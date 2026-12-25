@@ -57,7 +57,7 @@ class BrightPalmSoulAwakenerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(brightPalm.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
     }
 
     @Test
@@ -131,7 +131,7 @@ class BrightPalmSoulAwakenerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

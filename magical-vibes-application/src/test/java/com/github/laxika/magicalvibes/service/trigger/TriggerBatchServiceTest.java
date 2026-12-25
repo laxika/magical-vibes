@@ -41,6 +41,8 @@ class TriggerBatchServiceTest {
     @Mock
     private TriggeredAbilityQueueService triggeredAbilityQueueService;
     @Mock
+    private TriggerChoiceService triggerChoiceService;
+    @Mock
     private ETBTokenTargetService etbTokenTargetService;
     @Mock
     private StepTriggerService stepTriggerService;
@@ -193,13 +195,13 @@ class TriggerBatchServiceTest {
     @Test
     @DisplayName("A queued target choice is begun for the first player in turn order who has one")
     void queuedChoiceOfTheActivePlayerFirst() {
-        PermanentChoiceContext.ETBSpellTargetTrigger ofNonactive = spellTarget(nonactive);
-        PermanentChoiceContext.ETBSpellTargetTrigger ofActive = spellTarget(active);
+        PermanentChoiceContext.TriggerTargetChoice ofNonactive = targetChoice(nonactive);
+        PermanentChoiceContext.TriggerTargetChoice ofActive = targetChoice(active);
         gameData.pendingInteractions.add(ofNonactive);
         gameData.pendingInteractions.add(ofActive);
         List<Object> begun = new ArrayList<>();
         doAnswer(invocation -> begun.add(gameData.pendingInteractions.removeFirst()))
-                .when(etbTokenTargetService).processNextETBSpellTargetTrigger(gameData);
+                .when(triggerChoiceService).askNext(gameData);
 
         service.putWaitingTriggers(gameData);
 
@@ -208,11 +210,10 @@ class TriggerBatchServiceTest {
         assertThat(begun.getLast()).isSameAs(ofNonactive);
     }
 
-    private static PermanentChoiceContext.ETBSpellTargetTrigger spellTarget(UUID controllerId) {
+    private static PermanentChoiceContext.TriggerTargetChoice targetChoice(UUID controllerId) {
         Card source = new Card();
         StackEntry record = TestStackDoor.triggered(source, controllerId, "Test trigger", List.of());
-        return new PermanentChoiceContext.ETBSpellTargetTrigger(source, controllerId, List.of(), null, false,
-                UUID.randomUUID(), record);
+        return new PermanentChoiceContext.TriggerTargetChoice(record);
     }
 
     @Test

@@ -52,8 +52,8 @@ class ChampionsOfTheShoalTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -70,7 +70,7 @@ class ChampionsOfTheShoalTest extends BaseCardTest {
 
         harness.castCreatureWithBeholdPermanent(player1, 0, beheldPermanent.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         Permanent source = gd.playerBattlefields.get(player1.getId()).stream()
@@ -98,8 +98,8 @@ class ChampionsOfTheShoalTest extends BaseCardTest {
         assertThat(gd.findExiledCard(beheldCard.getId())).isNotNull();
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(beheldCard);
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, player1.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         Permanent source = gd.playerBattlefields.get(player1.getId()).stream()
@@ -118,7 +118,7 @@ class ChampionsOfTheShoalTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(other.isTapped()).isFalse();

@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -70,7 +71,7 @@ class AlacrianArmoryTest extends BaseCardTest {
         Permanent mount = addCreatureReady(player1, new BulwarkOx());
 
         advanceToBeginningOfCombat();
-        harness.handlePermanentChosen(player1, mount.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(mount.getId()));
         harness.passBothPriorities();
 
         assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isTrue();
@@ -92,11 +93,11 @@ class AlacrianArmoryTest extends BaseCardTest {
 
         advanceToBeginningOfCombat();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(ownVehicle.getId()).doesNotContain(opponentVehicle.getId());
 
-        harness.handlePermanentChosen(player1, ownVehicle.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownVehicle.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, ownVehicle)).isTrue();
@@ -120,7 +121,7 @@ class AlacrianArmoryTest extends BaseCardTest {
         Permanent vehicle = addVehicle(player1);
 
         advanceToBeginningOfCombat();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, vehicle)).isFalse();
@@ -144,7 +145,7 @@ class AlacrianArmoryTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, vehicle)).isEqualTo(6);
 
         advanceToBeginningOfCombat();
-        harness.handlePermanentChosen(player1, vehicle.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(vehicle.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, vehicle)).isEqualTo(5);

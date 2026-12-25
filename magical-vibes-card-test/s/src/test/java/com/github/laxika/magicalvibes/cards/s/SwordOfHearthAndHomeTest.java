@@ -49,11 +49,11 @@ class SwordOfHearthAndHomeTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveCombat();
 
-        PendingInteraction.PermanentChoice targetChoice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(targetChoice.validIds()).contains(creature.getId(), player1.getId())
+        PendingInteraction.MultiPermanentChoice targetChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(targetChoice.validIds()).contains(creature.getId())
                 .doesNotContain(sword.getId());
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         PendingInteraction.LibrarySearch search =
@@ -77,7 +77,7 @@ class SwordOfHearthAndHomeTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveCombat();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -123,7 +123,7 @@ class SwordOfHearthAndHomeTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveCombat();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
@@ -147,9 +147,9 @@ class SwordOfHearthAndHomeTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveCombat();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(stolen.getId());
-        harness.handlePermanentChosen(player1, stolen.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(stolen.getId()));
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -168,7 +168,7 @@ class SwordOfHearthAndHomeTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveCombat();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerGraveyards.get(player1.getId()).add(target.getCard());
         harness.passBothPriorities();
@@ -187,7 +187,7 @@ class SwordOfHearthAndHomeTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveCombat();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(1).doesNotContain(creature);
@@ -208,7 +208,7 @@ class SwordOfHearthAndHomeTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveCombat();
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

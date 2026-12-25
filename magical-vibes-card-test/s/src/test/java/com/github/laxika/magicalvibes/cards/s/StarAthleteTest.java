@@ -25,7 +25,7 @@ class StarAthleteTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
@@ -42,7 +42,7 @@ class StarAthleteTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
 
@@ -57,7 +57,7 @@ class StarAthleteTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
         harness.passBothPriorities();
 
@@ -135,7 +135,7 @@ class StarAthleteTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new StarAthlete());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -156,7 +156,7 @@ class StarAthleteTest extends BaseCardTest {
 
         Permanent athlete = findPermanent(player1, "Star Athlete");
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, athlete.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(athlete.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
@@ -180,7 +180,7 @@ class StarAthleteTest extends BaseCardTest {
         Permanent athlete = findPermanent(player1, "Star Athlete");
         athlete.setSummoningSick(false);
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, athlete.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(athlete.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();

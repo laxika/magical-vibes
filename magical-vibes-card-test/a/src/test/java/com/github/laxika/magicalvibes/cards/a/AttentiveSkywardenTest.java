@@ -37,11 +37,11 @@ class AttentiveSkywardenTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).containsExactly(incubator.getId());
-        assertThat(choice.validPermanentIds()).doesNotContain(otherToken.getId());
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(incubator.getId());
+        assertThat(choice.validIds()).doesNotContain(otherToken.getId());
 
-        harness.handlePermanentChosen(player1, incubator.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(incubator.getId()));
         harness.passBothPriorities();
 
         assertThat(incubator.isTransformed()).isTrue();
@@ -62,9 +62,9 @@ class AttentiveSkywardenTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
-                .validPermanentIds()).containsExactly(incubator.getId());
-        harness.handlePermanentChosen(player1, incubator.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
+                .validIds()).containsExactly(incubator.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(incubator.getId()));
         harness.passBothPriorities();
 
         assertThat(battle.getCounterCount(CounterType.DEFENSE)).isEqualTo(3);
@@ -82,9 +82,9 @@ class AttentiveSkywardenTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPlayerIds()).contains(player1.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validPlayerIds()).isEmpty();
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(incubator.isTransformed()).isFalse();
@@ -104,9 +104,9 @@ class AttentiveSkywardenTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
-                .validPermanentIds()).containsExactly(own.getId());
-        harness.handlePermanentChosen(player1, own.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
+                .validIds()).containsExactly(own.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(own.getId()));
         harness.passBothPriorities();
 
         assertThat(own.isTransformed()).isTrue();
@@ -135,8 +135,8 @@ class AttentiveSkywardenTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
-                .validPermanentIds()).containsExactly(incubator.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
+                .validIds()).containsExactly(incubator.getId());
     }
 
     @Test
@@ -154,7 +154,7 @@ class AttentiveSkywardenTest extends BaseCardTest {
 
         resolveCombat();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, incubator.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(incubator.getId()));
         assertThat(gd.stack).hasSize(1);
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);

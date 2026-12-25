@@ -32,12 +32,12 @@ class GalionElvenkingsButlerTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).contains(target.getId(), player1.getId())
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(target.getId())
                 .doesNotContain(galion.getId(), opponentCreature.getId(), land.getId());
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(7);
@@ -51,7 +51,7 @@ class GalionElvenkingsButlerTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
@@ -65,7 +65,7 @@ class GalionElvenkingsButlerTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
@@ -86,7 +86,7 @@ class GalionElvenkingsButlerTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         PermanentGrants.setPowerBoost(gd, galion, 2);
         PermanentGrants.setToughnessBoost(gd, galion, 1);
         harness.passBothPriorities();
@@ -112,7 +112,7 @@ class GalionElvenkingsButlerTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, galion)).isEqualTo(5);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.getPermanentRemovalService().removePermanentToHand(gd, galion);
         harness.getPermanentRemovalService().removePermanentToHand(gd, anthem);
         harness.passBothPriorities();

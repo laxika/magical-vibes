@@ -1,7 +1,5 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -29,10 +27,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -144,25 +138,6 @@ class TriggerTargetCollectorTest {
                 player1Id, sourceCard);
 
         assertThat(result.validTargets()).containsExactly(legalPermanent.getId());
-    }
-
-    @Test
-    @DisplayName("A mode with one filter per target needs a legal target for each filter (CR 603.3c, 700.2b)")
-    void modeWithSeveralFiltersNeedsATargetForEach() {
-        var yours = new PermanentPredicateTargetFilter(new PermanentControlledBySourceControllerPredicate(), "Yours");
-        var notYours = new PermanentPredicateTargetFilter(
-                new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()), "Not yours");
-        var fight = new ChooseOneEffect.ChooseOneOption("Fight",
-                List.of(FightTargetsEffect.boundTargetGroupAndNext()), List.of(yours, notYours));
-        Permanent own = new Permanent(new Card());
-        gd.playerBattlefields.get(player1Id).add(own);
-        lenient().when(gameQueryService.findPermanentController(eq(gd), any())).thenAnswer(invocation ->
-                own.getId().equals(invocation.getArgument(1)) ? player1Id : player2Id);
-
-        assertThat(collector.hasLegalModeTargets(gd, fight, player1Id, sourceCard)).isFalse();
-
-        gd.playerBattlefields.get(player2Id).add(new Permanent(new Card()));
-        assertThat(collector.hasLegalModeTargets(gd, fight, player1Id, sourceCard)).isTrue();
     }
 
     @Test
@@ -405,65 +380,5 @@ class TriggerTargetCollectorTest {
                 player1Id, sourceCard, null, null, 3);
 
         assertThat(result.validTargets()).containsExactly(cheap.getId());
-    }
-
-    @Test
-    @DisplayName("A spell-target mode is legal only while a spell its stack filter admits is on the stack")
-    void spellTargetModeNeedsAMatchingSpell() {
-        var notYours = new com.github.laxika.magicalvibes.model.filter.StackEntryNotPredicate(
-                new com.github.laxika.magicalvibes.model.filter.StackEntryControlledByPredicate());
-        var mode = new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption(
-                "Return target spell you don't control to its owner's hand",
-                new com.github.laxika.magicalvibes.model.effect.ReturnTargetSpellToHandEffect(),
-                new com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter(notYours, "Not yours"));
-        var ownSpell = new com.github.laxika.magicalvibes.model.StackEntry(
-                com.github.laxika.magicalvibes.model.StackEntryType.INSTANT_SPELL, new Card(), player1Id, "Own", List.of());
-        var opponentAbility = new com.github.laxika.magicalvibes.model.StackEntry(
-                com.github.laxika.magicalvibes.model.StackEntryType.ACTIVATED_ABILITY, new Card(), player2Id,
-                "Ability", List.of());
-        gd.stack.add(ownSpell);
-        gd.stack.add(opponentAbility);
-        lenient().when(targetLegalityService.matchesStackEntryPredicate(gd, ownSpell, notYours, player1Id))
-                .thenReturn(false);
-        lenient().when(targetLegalityService.matchesStackEntryPredicate(gd, opponentAbility, notYours, player1Id))
-                .thenReturn(true);
-
-        assertThat(collector.hasLegalSpellTarget(gd, mode, player1Id)).isFalse();
-        assertThat(collector.hasLegalModeTargets(gd, mode, player1Id, sourceCard)).isFalse();
-
-        var opponentSpell = new com.github.laxika.magicalvibes.model.StackEntry(
-                com.github.laxika.magicalvibes.model.StackEntryType.CREATURE_SPELL, new Card(), player2Id,
-                "Opponent's", List.of());
-        gd.stack.add(opponentSpell);
-        org.mockito.Mockito.when(targetLegalityService.matchesStackEntryPredicate(gd, opponentSpell, notYours, player1Id))
-                .thenReturn(true);
-
-        assertThat(collector.hasLegalSpellTarget(gd, mode, player1Id)).isTrue();
-    }
-
-    @Test
-    @DisplayName("A mode that targets no spell needs no spell on the stack")
-    void modeWithoutSpellTargetNeedsNoSpell() {
-        var mode = new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption(
-                "Gain", new com.github.laxika.magicalvibes.model.effect.GainLifeEffect(1));
-
-        assertThat(collector.hasLegalSpellTarget(gd, mode, player1Id)).isTrue();
-    }
-
-    @Test
-    @DisplayName("A mode's graveyard target exists only among the cards in graveyards that can be targeted")
-    void graveyardModeTargetMustBeTargetable() {
-        Card card = new Card();
-        GraveyardCardPredicateTargetFilter filter =
-                new GraveyardCardPredicateTargetFilter(null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
-        gd.playerGraveyards.put(player1Id, new ArrayList<>(List.of(card)));
-        lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(GameData.class),
-                any(UUID.class))).thenReturn(true);
-
-        when(gameQueryService.targetableGraveyardCards(gd, player1Id, player1Id)).thenReturn(List.of(card));
-        assertThat(collector.hasLegalGraveyardTarget(gd, filter, player1Id, sourceCard)).isTrue();
-
-        when(gameQueryService.targetableGraveyardCards(gd, player1Id, player1Id)).thenReturn(List.of());
-        assertThat(collector.hasLegalGraveyardTarget(gd, filter, player1Id, sourceCard)).isFalse();
     }
 }

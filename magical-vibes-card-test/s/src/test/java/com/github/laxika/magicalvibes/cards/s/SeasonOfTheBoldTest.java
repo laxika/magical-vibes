@@ -53,7 +53,7 @@ class SeasonOfTheBoldTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player2.getId());
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -91,7 +91,7 @@ class SeasonOfTheBoldTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.castInstant(player1, 0, player2.getId());
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
 
@@ -183,7 +183,7 @@ class SeasonOfTheBoldTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castFromExile(player1, shock.getId(), player2.getId());
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -201,7 +201,7 @@ class SeasonOfTheBoldTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player2.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -239,7 +239,7 @@ class SeasonOfTheBoldTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player2.getId());
-        harness.handlePermanentChosen(player1, firstBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstBear.getId()));
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -248,7 +248,7 @@ class SeasonOfTheBoldTest extends BaseCardTest {
         Permanent secondBear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castFromExile(player1, exiledShock.getId(), player2.getId());
-        harness.handlePermanentChosen(player1, secondBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(secondBear.getId()));
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");

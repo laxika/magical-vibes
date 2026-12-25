@@ -31,9 +31,9 @@ class BreathOfTheSleeplessTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
                 .validIds()).contains(bears.getId());
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -50,7 +50,7 @@ class BreathOfTheSleeplessTest extends BaseCardTest {
         addManaForHarshDeceiver();
 
         harness.castCreature(player1, 0);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.passBothPriorities();
 

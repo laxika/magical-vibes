@@ -71,8 +71,8 @@ class AirbenderAscensionTest extends BaseCardTest {
 
         harness.passUntil(player1, TurnStep.END_STEP);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, bears.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -135,7 +135,7 @@ class AirbenderAscensionTest extends BaseCardTest {
                         Duration.PERMANENT, null, "Test setup"));
         ascension.setCounterCount(CounterType.QUEST, 4);
         harness.passUntil(player1, TurnStep.END_STEP);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
 
         harness.passBothPriorities();
 
@@ -180,7 +180,7 @@ class AirbenderAscensionTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new TurtleDuck());
         ascension.setCounterCount(CounterType.QUEST, 4);
         harness.passUntil(player1, TurnStep.END_STEP);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         ascension.setCounterCount(CounterType.QUEST, 3);
 
         harness.passBothPriorities();
@@ -196,7 +196,7 @@ class AirbenderAscensionTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new TurtleDuck());
         ascension.setCounterCount(CounterType.QUEST, 5);
         harness.passUntil(player1, TurnStep.END_STEP);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
 
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -214,7 +214,7 @@ class AirbenderAscensionTest extends BaseCardTest {
         ascension.setCounterCount(CounterType.QUEST, 4);
         harness.passUntil(player1, TurnStep.END_STEP);
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -233,7 +233,7 @@ class AirbenderAscensionTest extends BaseCardTest {
 
         harness.passUntil(player1, TurnStep.END_STEP);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(creature.getId())
                 .doesNotContain(opposingCreature.getId(), island.getId(), ascension.getId());
     }
@@ -245,7 +245,7 @@ class AirbenderAscensionTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new TurtleDuck());
         ascension.setCounterCount(CounterType.QUEST, 4);
         harness.passUntil(player1, TurnStep.END_STEP);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.sacrifice(ascension);
 
         harness.passBothPriorities();

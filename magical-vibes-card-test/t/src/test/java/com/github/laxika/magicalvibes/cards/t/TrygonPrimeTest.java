@@ -23,7 +23,7 @@ class TrygonPrimeTest extends BaseCardTest {
         Permanent otherAttacker = addCreatureReady(player1, new GreyKnightParagon());
 
         declareAttackers(player1, List.of(0, 1));
-        harness.handlePermanentChosen(player1, otherAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherAttacker.getId()));
         harness.passBothPriorities();
 
         assertThat(trygon.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -38,7 +38,7 @@ class TrygonPrimeTest extends BaseCardTest {
         Permanent otherAttacker = addCreatureReady(player1, new GreyKnightParagon());
 
         declareAttackers(player1, List.of(0, 1));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(trygon.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -55,12 +55,12 @@ class TrygonPrimeTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0, 2));
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, trygon.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(trygon.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, nonAttacker.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(nonAttacker.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handlePermanentChosen(player1, legalAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(legalAttacker.getId()));
         harness.passBothPriorities();
         assertThat(legalAttacker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -84,7 +84,7 @@ class TrygonPrimeTest extends BaseCardTest {
         Permanent otherAttacker = addCreatureReady(player1, new GreyKnightParagon());
 
         declareAttackers(player1, List.of(0, 1));
-        harness.handlePermanentChosen(player1, otherAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherAttacker.getId()));
         otherAttacker.setAttacking(false);
         harness.passBothPriorities();
 
@@ -100,7 +100,7 @@ class TrygonPrimeTest extends BaseCardTest {
         Permanent otherAttacker = addCreatureReady(player1, new GreyKnightParagon());
 
         declareAttackers(player1, List.of(0, 1));
-        harness.handlePermanentChosen(player1, otherAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherAttacker.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(otherAttacker);
         gd.playerGraveyards.get(player1.getId()).add(otherAttacker.getCard());
         harness.passBothPriorities();
@@ -115,7 +115,7 @@ class TrygonPrimeTest extends BaseCardTest {
         Permanent otherAttacker = addCreatureReady(player1, new GreyKnightParagon());
 
         declareAttackers(player1, List.of(0, 1));
-        harness.handlePermanentChosen(player1, otherAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherAttacker.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(trygon);
         gd.playerGraveyards.get(player1.getId()).add(trygon.getCard());
         harness.passBothPriorities();

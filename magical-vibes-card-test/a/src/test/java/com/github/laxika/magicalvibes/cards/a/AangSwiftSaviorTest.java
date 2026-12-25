@@ -43,11 +43,11 @@ class AangSwiftSaviorTest extends BaseCardTest {
         harness.castCreature(player1, 0, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(target.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(target.getId());
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(target.getOriginalCard().getId())).isNotNull();
@@ -71,11 +71,11 @@ class AangSwiftSaviorTest extends BaseCardTest {
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(lightningStrike.getId()));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(lightningStrike.getId());
 
-        harness.handlePermanentChosen(player1, lightningStrike.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(lightningStrike.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(lightningStrike.getId())).isNotNull();
@@ -162,7 +162,7 @@ class AangSwiftSaviorTest extends BaseCardTest {
         harness.castInstant(player1, 0, target.getId());
         harness.castCreature(player1, 0, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, strike.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(strike.getId()));
         harness.passBothPriorities();
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -209,10 +209,10 @@ class AangSwiftSaviorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent aang = findPermanent(player1, "Aang, Swift Savior");
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(target.getId()).doesNotContain(aang.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(target.getId()).doesNotContain(aang.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Aang, Swift Savior");
@@ -228,7 +228,7 @@ class AangSwiftSaviorTest extends BaseCardTest {
         addAangMana();
         harness.castCreature(player1, 0, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player2, "Otter-Penguin");
 
@@ -263,7 +263,7 @@ class AangSwiftSaviorTest extends BaseCardTest {
         addAangMana();
         harness.castCreature(player1, 0, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, copyId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(copyId));
         resolveAllTriggers();
 
         harness.assertLife(player2, 17);
@@ -288,7 +288,7 @@ class AangSwiftSaviorTest extends BaseCardTest {
         harness.passPriority(player1);
         harness.castCreature(player2, 0, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player2, bolt.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of(bolt.getId()));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);

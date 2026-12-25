@@ -117,7 +117,7 @@ class KohTheFaceStealerTest extends BaseCardTest {
         addCreatureReady(player2, new GrizzlyBears());
         harness.castFromHand(player1, new KohTheFaceStealer(), "{4}{B}{B}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Koh, the Face Stealer");

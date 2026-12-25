@@ -32,8 +32,8 @@ class PsychicPickpocketTest extends BaseCardTest {
         discardByName("Backstreet Bruiser");
 
         assertThat(pickpocket.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Backstreet Bruiser");
@@ -48,8 +48,8 @@ class PsychicPickpocketTest extends BaseCardTest {
         discardByName("Mountain");
 
         assertThat(pickpocket.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Backstreet Bruiser");
@@ -63,9 +63,9 @@ class PsychicPickpocketTest extends BaseCardTest {
 
         discardByName("Backstreet Bruiser");
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, land.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(land.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Backstreet Bruiser");
@@ -85,7 +85,7 @@ class PsychicPickpocketTest extends BaseCardTest {
         castWithDrawnCard(new BackstreetBruiser(), new Mountain());
         discardByName("Backstreet Bruiser");
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Backstreet Bruiser");
@@ -99,7 +99,7 @@ class PsychicPickpocketTest extends BaseCardTest {
         castWithDrawnCard(new BackstreetBruiser(), new Mountain());
         discardByName("Backstreet Bruiser");
 
-        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Psychic Pickpocket"));
+        harness.handleMultiplePermanentsChosen(player1, List.of(harness.getPermanentId(player1, "Psychic Pickpocket")));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Psychic Pickpocket");
@@ -124,7 +124,7 @@ class PsychicPickpocketTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         harness.handleCardChosen(player2, 1);
         assertThat(pickpocket.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player2, "Backstreet Bruiser");
         harness.assertInHand(player2, "Backstreet Bruiser");
@@ -135,7 +135,7 @@ class PsychicPickpocketTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new QuickDrawDagger());
         castWithDrawnCard(new BackstreetBruiser(), new Mountain());
         discardByName("Backstreet Bruiser");
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Quick-Draw Dagger");
@@ -156,7 +156,7 @@ class PsychicPickpocketTest extends BaseCardTest {
         harness.passBothPriorities();
         discardByName("Backstreet Bruiser");
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player2, "Backstreet Bruiser");
         harness.assertInHand(player2, "Backstreet Bruiser");

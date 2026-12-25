@@ -39,11 +39,11 @@ class BespokeBattlegarbTest extends BaseCardTest {
 
         advanceToBeginningOfCombat();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(creature.getId()).doesNotContain(opposingCreature.getId());
 
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(creature.getId());
@@ -107,7 +107,7 @@ class BespokeBattlegarbTest extends BaseCardTest {
         equipment.setAttachedTo(creature.getId());
 
         advanceToBeginningOfCombat();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(creature.getId());
@@ -139,7 +139,7 @@ class BespokeBattlegarbTest extends BaseCardTest {
         equipment.setAttachedTo(oldCreature.getId());
 
         advanceToBeginningOfCombat();
-        harness.handlePermanentChosen(player1, newCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(newCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(newCreature.getId());

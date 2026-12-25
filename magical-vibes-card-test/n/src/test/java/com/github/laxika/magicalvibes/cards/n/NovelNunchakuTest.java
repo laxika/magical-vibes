@@ -28,7 +28,7 @@ class NovelNunchakuTest extends BaseCardTest {
         castNunchaku(giant.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         Permanent nunchaku = findPermanent(player1, "Novel Nunchaku");
@@ -49,7 +49,7 @@ class NovelNunchakuTest extends BaseCardTest {
         castNunchaku(giant.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
         assertThat(giant.getMarkedDamage()).isZero();
@@ -89,7 +89,7 @@ class NovelNunchakuTest extends BaseCardTest {
         castNunchaku(giant.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         Permanent nunchaku = findPermanent(player1, "Novel Nunchaku");
         harness.setHand(player2, List.of(new Naturalize()));
@@ -114,7 +114,7 @@ class NovelNunchakuTest extends BaseCardTest {
         castNunchaku(giant.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Hill Giant");
@@ -155,9 +155,9 @@ class NovelNunchakuTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownBears.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(ownBears.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, opposingBears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingBears.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");

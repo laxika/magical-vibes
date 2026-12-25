@@ -2503,7 +2503,7 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KalitasTraitorOfGhet());
         Permanent zombie = addCreatureReady(player2, new GravebaneZombie());
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, zombie.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(zombie.getId()));
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player2, true);

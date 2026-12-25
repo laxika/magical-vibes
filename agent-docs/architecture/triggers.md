@@ -660,7 +660,7 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
   `PredicateEvaluationService.bindCardsThisWay` (`TargetValidationContext.withStepResults`).
 - **Groups.** Several groups (bound groups; a bare positional group belongs to the next bound group's ability: Gimli's
   Reckless Might), a dynamic count, one "up to one" group, or an Aura's group after what it enchants (Super-Soldier
-  Serum) are chosen group by group (`ETBTokenMultiTargetTrigger`); otherwise one choice (`AttackTriggerTarget`), a
+  Serum) are chosen group by group (`ETBTokenMultiTargetTrigger`); otherwise one choice (`TriggerTargetChoice`), a
   group's targets announced together (CR 601.2c). An effect in a group no other ability has is bound by position
   (`targetsOwnGroup`, Glen Elendra's exchange); one bound to an Aura's first group declares no target (Strangling Grasp,
   Insubordination); an Aura's bare group belongs to no ability; a trailing bare group belongs to the last bound group's
@@ -672,14 +672,15 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
   the group's predicate and the effects' shared validators). `MultiTargetConstraint.MANA_VALUE_AT_MOST_FIRST_TARGET`
   offers a first target only if a later group has a legal partner (CR 601.2c); `choosesSecondTargetAgainstFirst`
   (Puca's Mischief, Spawnbroker) likewise.
-- **Up to.** An "up to one" group is walked only if it may target a player; permanent-only, its controller declines by
-  choosing themselves; "up to N" with no legal target goes on with none and isn't given the record's "that player"
+- **Up to.** An "up to one" group is walked only if it may target a player. The one choice of "up to one" or "up to N"
+  is a multi-permanent choice (`MultiPermanentChoiceContext.TriggerTargets`), answered with none to decline, so choosing
+  yourself is a target; in the group walk a controller who is no legal target declines by choosing themselves; "up to N" with no legal target goes on with none and isn't given the record's "that player"
   (`StackEntry.hasTargetToChoose`).
 - **Chooser.** The defending player where a combat ability says so (`combatTriggerTargetChosenByDefendingPlayer`: the
   record's triggering, else defending, player); the active player for `targetChosenByActivePlayer`,
   `MayChoicePlayer.ACTIVE_PLAYER` or `TargetFilter.activePlayerChoosesTarget`; an opponent for
-  `targetChosenByAnOpponent` (Karplusan Minotaur: parked with no chooser, its pump naming the opponent or asking,
-  `ChooseOpponentToChooseTriggerTarget`); else the controller.
+  `targetChosenByAnOpponent` (Karplusan Minotaur: the lone opponent, else the one the controller chooses,
+  `TriggerChoiceKind.CHOOSER`); else the controller (`TriggerTargetLegality.targetChooser`).
 - **Other.** A random permanent or player target
   (Witch Hunt, Furnace Layer) is picked among legal ones (CR 603.3d); it is a target, so "becomes the target" abilities
   trigger and targeting an opponent is a crime (CR 700.13). A spell-or-ability target is offered what its
@@ -690,20 +691,29 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
 
 ### Parking and `finishParked`
 
-- A parked entry (`StackEntry.isParkedAtStackDoor`) travels as the choice's `triggerRecord` (`TriggeredModalTrigger`,
-  `SpellGraveyardTargetTrigger`, `AttackTriggerTarget`, `EntersTriggerTarget`, `ETBSpellTargetTrigger`,
-  `ETBTokenMultiTargetTrigger` with `withProgress`, `CounterDistributionAssignment`, `GraveyardTargetOperationState`;
+- A parked entry (`StackEntry.isParkedAtStackDoor`) travels as the choice's `triggerRecord` (`TriggerTargetChoice`,
+  `SpellGraveyardTargetTrigger`, `ETBTokenMultiTargetTrigger` with `withProgress`, `CounterDistributionAssignment`, `GraveyardTargetOperationState`;
   `withTriggerRecord`). The choice holds the record itself, not a copy, so a departure's stamp reaches the answer;
-  simulations copy it.
-- The handler finishes it through `finishParked(gameData, record, choice)` (or `(gameData, record, card, choice)` for a
-  mode's targets on the runtime card copy, CR 603.3c): a new stack object of the record with the choice applied, then,
-  once targeted, the becomes-the-target and crime checks (CR 700.13). Callers: the
-  `AttackTriggerTarget` answers, `processNextAttackTriggerTarget`'s "up to one" none branch,
-  `queueChosenTriggeredModalTrigger`'s no-target branch, the group walk's last group (`ETBTokenTargetService`,
+  simulations copy it. Each additional time the ability triggers has a `TriggerTargetChoice` record of its own (CR 603.2d,
+  `GameData.queueInteraction`), as the choices are kept on it.
+- `TriggerTargetChoice(triggerRecord)` is every choice of an ability's modes and of the targets of its one group.
+  `TriggerChoiceKind.of(record)` tells what is asked next: a `MODE` (CR 603.3c), the `CHOOSER` among the opponents, or
+  the `TARGET`. What was chosen so far is the record's `TriggerChoices` (its `progress`, dropped
+  as it goes on the stack): the modal with its counts judged as it triggered, the modes picked, the chosen opponent.
+  `TriggerChoiceService` asks (`askNext`), takes the answers and queues the ability again for its next choice; the chosen
+  modes replace its effects and card in place (`StackEntry.chooseModes`: a runtime copy declaring the modes' targets).
+- `TriggerTargetLegality` judges both from the record alone: `candidates` (what it may target, with its X, event value,
+  triggering player and permanent, attacked player and its source as it last existed; a player filter by who chooses,
+  `targetChooser`) and `hasLegalMode` (CR 700.2b: as
+  many candidates as the mode needs targets, one for each of its filters, or the graveyard cards it names).
+  Never judge a mode or target from the card, or from a value the choice carries beside the record.
+- The handler finishes it through `finishParked(gameData, record, choice)`: a new stack object of the record with the choice applied, then,
+  once targeted, the becomes-the-target and crime checks (CR 700.13). Callers:
+  `TriggerChoiceService` (its targets, none for "up to one", modes without targets), the group walk's last group (`ETBTokenTargetService`,
   `StackEntry.adoptChosenTargets`), `GraveyardChoiceHandlerService` (a narrowed graveyard names that player as target)
   and `TriggeredAbilityQueueService.pushSpellGraveyardTriggeredAbilityWithoutTargets`.
-- The pumps (`processNextAttackTriggerTarget`, `processNextETBTokenMultiTargetTrigger`,
-  `processNextSpellGraveyardTargetTrigger`, `processNextTriggeredModalTrigger`) take one step with the first queued
+- The pumps (`TriggerChoiceService.askNext`, `processNextETBTokenMultiTargetTrigger`,
+  `processNextSpellGraveyardTargetTrigger`) take one step with the first queued
   trigger of their kind and are called by `TriggerBatchService` alone. `GameData.graveyardTargetOperation` is one per game: a graveyard choice that would begin during another choice
   is queued as `SpellGraveyardTargetTrigger.deferring(...)`; never write over a choice in progress. Its function is
   shared with simulation copies, so it captures no game object: `onParkedRecord` hands it the record of the game it runs in.
@@ -808,8 +818,7 @@ Matchers record the event whatever the effects are; effects read it as they reso
   id set by `TriggerTargetCollector` and `TargetLegalityService`, snapshot by `SacrificePermanentsEffectHandler`); an
   enters trigger records no snapshot, so `SubjectResolutionService` also passes the entry's last-known card of it
   (`triggeringPermanentLastKnownCard`, CR 608.2h; `PermanentSharesCreatureTypeWithTriggeringPermanentPredicate`). Target
-  choices carry it (`withTriggeringPermanent` on `DeathTriggerTarget`, `SelfTriggeredAbilityTarget`,
-  `EntersTriggerTarget`; `SpellTargetTriggerAnyTarget.withDepartedPermanent`). A damage source is one too
+  choices carry it (`withTriggeringPermanent` on `DeathTriggerTarget`, `SelfTriggeredAbilityTarget`; `SpellTargetTriggerAnyTarget.withDepartedPermanent`). A damage source is one too
   (`setTriggeringPermanentId`, `setTriggeringPermanentControllerId`; a spell source has only the controller); "that
   source's controller" is `GameQueryService.findTriggeringPermanentController` (current, else last known, CR 608.2h),
   read by `TRIGGERING_PERMANENT_CONTROLLER`. Pawpatch Recruit's "other than that creature" is
@@ -835,8 +844,8 @@ Matchers record the event whatever the effects are; effects read it as they reso
 - **Triggering player** (`setTriggeringPlayerId`): monarch, discarder, damaged player, caster; carried by
   `SpellTargetTriggerAnyTarget.withTriggeringPlayer` (judged by its filter: Chandra's Incinerator). Many matchers also
   set "that player" as non-targeting `targetId` (`TRIGGERING_PLAYER` recipients). "That player controls" targets use
-  `FilterContext.triggeringPlayerId` (`PermanentControlledByTriggeringPlayerPredicate`, Scalelord Reckoner), carried by
-  `AttackTriggerTarget` and rechecked via `TargetValidationContext.triggeringPlayerId`; "another target player" is
+  `FilterContext.triggeringPlayerId` (`PermanentControlledByTriggeringPlayerPredicate`, Scalelord Reckoner), read
+  from the record and rechecked via `TargetValidationContext.triggeringPlayerId`; "another target player" is
   `PlayerOtherThanTriggeringPlayerPredicate` (The Lord of Pain).
 - **Event value**: "that much / that many", read by `EventValue` and the event-value predicates.
 - **Linked exiled card** (`linkedExiledCardId`, Hoarding Dragon, CR 607.2a): set from the imprint as it triggers.
@@ -896,8 +905,7 @@ include that zone, unless its record stamped one; a handler that finds "this car
 (madness, miracle) stamps the stay in its record.
 
 `SourceCardInGraveyard` reads `StackEntry.sourceCardGraveyardEntryVersion()` (recorded by every matcher of a
-graveyard card's ability with `setSourceGraveyardEntryVersion`, carried by `AttackTriggerTarget.withSourceGraveyardEntryVersion`
-and `PendingMayAbility.sourceGraveyardEntryVersion`, else the triggering card's when the source is the triggering card),
+graveyard card's ability with `setSourceGraveyardEntryVersion`, carried by `PendingMayAbility.sourceGraveyardEntryVersion`, else the triggering card's when the source is the triggering card),
 so leaving and returning can't satisfy an older Bridge from Below ability (CR 400.7). Every "this card" effect
 (`ReturnSourceCard…`, `ExileSourceCard…`, `ShuffleSelfFromGraveyardIntoLibrary`, a `CardIsSelfPredicate` return,
 persist) reads the source's stay; `getTriggeringCardGraveyardEntryVersion()` is the event

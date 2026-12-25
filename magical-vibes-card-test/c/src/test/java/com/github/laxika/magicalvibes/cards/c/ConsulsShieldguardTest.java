@@ -38,7 +38,7 @@ class ConsulsShieldguardTest extends BaseCardTest {
         declareAttackers(List.of(0, 1));
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, seedsculptor.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

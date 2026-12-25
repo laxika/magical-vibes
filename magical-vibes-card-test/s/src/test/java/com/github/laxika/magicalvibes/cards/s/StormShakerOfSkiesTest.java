@@ -70,7 +70,7 @@ class StormShakerOfSkiesTest extends BaseCardTest {
     void etbCanResolveWithoutTarget() {
         harness.castFromHand(player1, new StormShakerOfSkies(), "{4}{G}{G}");
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Storm, Shaker of Skies");
@@ -85,7 +85,7 @@ class StormShakerOfSkiesTest extends BaseCardTest {
 
         harness.castFromHand(player1, new StormShakerOfSkies(), "{4}{G}{G}");
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Storm, Shaker of Skies");

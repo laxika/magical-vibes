@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.testutil.TestStackDoor;
+import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -8,17 +10,17 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseModeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
+import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -34,8 +36,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @DisplayName("Mode choice continuations")
@@ -69,26 +71,23 @@ class ModeChoiceContinuationsTest {
     @DisplayName("Triggered modal choice")
     class TriggeredModal {
 
-        private TriggerTargetCollector triggerTargetCollector;
-        private PlayerInputService playerInputService;
-        private TriggeredAbilityQueueService triggeredAbilityQueueService;
+        private TriggerChoiceService triggerChoiceService;
+        private TriggerTargetLegality triggerTargetLegality;
         private TriggeredModalChoiceContinuation continuation;
 
         @BeforeEach
         void setUp() {
-            triggerTargetCollector = mock(TriggerTargetCollector.class);
-            playerInputService = mock(PlayerInputService.class);
-            triggeredAbilityQueueService = mock(TriggeredAbilityQueueService.class);
-            when(triggerTargetCollector.hasLegalModeTargets(any(), any(), any(), any())).thenReturn(true);
-            continuation = new TriggeredModalChoiceContinuation(triggerTargetCollector, mock(GameQueryService.class),
-                    mock(GameLogService.class), playerInputService, triggeredAbilityQueueService,
-                    mock(ETBTokenTargetService.class));
+            triggerChoiceService = mock(TriggerChoiceService.class);
+            triggerTargetLegality = mock(TriggerTargetLegality.class);
+            when(triggerTargetLegality.hasLegalMode(any(), any(), any())).thenReturn(true);
+            continuation = new TriggeredModalChoiceContinuation(triggerChoiceService, triggerTargetLegality);
         }
 
         private ChoiceContext.TriggeredModalChoice choice(ChooseOneEffect effect,
                 List<ChooseOneEffect.ChooseOneOption> chosen) {
-            return new ChoiceContext.TriggeredModalChoice(source, alice.getId(), effect, null, false, false, chosen,
-                    null, null, null, false);
+            StackEntry trigger = TestStackDoor.triggered(source, alice.getId(), "Modal", List.of());
+            trigger.setProgress(new TriggerChoices(effect, chosen, null));
+            return new ChoiceContext.TriggeredModalChoice(trigger);
         }
 
         @Test
@@ -117,8 +116,7 @@ class ModeChoiceContinuationsTest {
         @DisplayName("A mode with no legal target now is refused")
         void modeWithoutLegalTargetRefused() {
             var ctx = choice(new ChooseOneEffect(List.of(GAIN_ONE, GAIN_TWO)), List.of());
-            when(triggerTargetCollector.hasLegalModeTargets(gameData, GAIN_TWO, alice.getId(), source))
-                    .thenReturn(false);
+            when(triggerTargetLegality.hasLegalMode(gameData, ctx.triggerRecord(), GAIN_TWO)).thenReturn(false);
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice, ctx, answer(ctx, "Gain 2 life")))
                     .isInstanceOf(IllegalArgumentException.class)
@@ -137,18 +135,16 @@ class ModeChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A pick short of the most modes asks for the next one with the pick carried")
-        void asksForTheNextMode() {
-            ChooseOneEffect effect = new ChooseOneEffect(List.of(GAIN_ONE, GAIN_TWO, GAIN_THREE), false, 1, 3);
-            var ctx = choice(effect, List.of());
+        @DisplayName("A legal mode not yet chosen is accepted and recorded, and the answer ends")
+        void legalModeIsRecorded() {
+            var ctx = choice(new ChooseOneEffect(List.of(GAIN_ONE, GAIN_TWO)), List.of());
+            when(triggerChoiceService.legalModes(gameData, ctx.triggerRecord())).thenReturn(List.of(GAIN_ONE, GAIN_TWO));
 
+            continuation.validate(gameData, alice, ctx, answer(ctx, "Gain 2 life"));
             Epilogue ending = continuation.apply(gameData, alice, ctx, answer(ctx, "Gain 2 life"));
 
-            assertThat(ending).isEqualTo(Epilogue.NONE);
-            verify(playerInputService).beginTriggeredModalChoice(gameData, alice.getId(), source, effect, null,
-                    false, false, List.of(GAIN_TWO), null, null, null, false, null);
-            verify(triggeredAbilityQueueService, never()).queueChosenTriggeredModalTrigger(
-                    any(), any(), any(), any(), any(), any(), any());
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
+            verify(triggerChoiceService).chooseMode(gameData, alice, ctx.triggerRecord(), GAIN_TWO);
         }
 
         @Test
@@ -159,22 +155,20 @@ class ModeChoiceContinuationsTest {
             Epilogue ending = continuation.apply(gameData, alice, ctx, answer(ctx, ChooseOneEffect.NO_MODE_LABEL));
 
             assertThat(ending).isEqualTo(Epilogue.FINISH);
-            verify(triggeredAbilityQueueService, never()).queueChosenTriggeredModalTrigger(
-                    any(), any(), any(), any(), any(), any(), any());
+            verifyNoInteractions(triggerChoiceService);
         }
 
         @Test
-        @DisplayName("Done puts the ability on the stack with its modes in printed order")
-        void doneQueuesModesInPrintedOrder() {
-            ChooseOneEffect effect = new ChooseOneEffect(List.of(GAIN_ONE, GAIN_TWO, GAIN_THREE), false, 1, 3);
-            var ctx = choice(effect, List.of(GAIN_THREE, GAIN_ONE));
+        @DisplayName("Done ends the choice of the ability's modes")
+        void doneEndsTheModes() {
+            var ctx = choice(new ChooseOneEffect(List.of(GAIN_ONE, GAIN_TWO, GAIN_THREE), false, 1, 3),
+                    List.of(GAIN_THREE, GAIN_ONE));
 
             Epilogue ending = continuation.apply(gameData, alice, ctx,
                     answer(ctx, ChooseOneEffect.FINISH_MODE_SELECTION));
 
             assertThat(ending).isEqualTo(Epilogue.FINISH);
-            verify(triggeredAbilityQueueService).queueChosenTriggeredModalTrigger(gameData, source, alice.getId(),
-                    null, List.of(GAIN_ONE, GAIN_THREE), null, null);
+            verify(triggerChoiceService).finishModes(gameData, alice, ctx.triggerRecord());
         }
     }
 

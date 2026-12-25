@@ -28,7 +28,7 @@ class BackForMoreTest extends BaseCardTest {
         prepareCast(returnedCard);
 
         harness.castAndResolveInstant(player1, 0, returnedCard.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -44,7 +44,7 @@ class BackForMoreTest extends BaseCardTest {
         prepareCast(returnedCard);
 
         harness.castAndResolveInstant(player1, 0, returnedCard.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -63,10 +63,10 @@ class BackForMoreTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, returnedCard.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(opposingCreature.getId())
                 .doesNotContain(ownCreature.getId());
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownCreature.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -109,7 +109,7 @@ class BackForMoreTest extends BaseCardTest {
         prepareCast(returnedCard);
 
         harness.castAndResolveInstant(player1, 0, returnedCard.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingCreature.getId()));
         assertThat(opposingCreature.getMarkedDamage()).isZero();
         harness.assertOnBattlefield(player1, "Mosscoat Goriak");
 
@@ -133,7 +133,7 @@ class BackForMoreTest extends BaseCardTest {
         prepareCast(returnedCard);
 
         harness.castAndResolveInstant(player1, 0, returnedCard.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingCreature.getId()));
         gd.playerBattlefields.get(player1.getId()).removeIf(
                 permanent -> permanent.getCard().getId().equals(returnedCard.getId()));
         harness.passBothPriorities();
@@ -151,7 +151,7 @@ class BackForMoreTest extends BaseCardTest {
         prepareCast(returnedCard);
 
         harness.castAndResolveInstant(player1, 0, returnedCard.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingCreature.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(opposingCreature);
         harness.passBothPriorities();
 
@@ -201,11 +201,11 @@ class BackForMoreTest extends BaseCardTest {
         Permanent copy = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getOriginalCard().getId().equals(returnedCard.getId()))
                 .findFirst().orElseThrow();
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).as("the fight ability chooses its target").isNotNull();
         assertThat(choice.validIds()).contains(opposingCreature.getId());
-        harness.handlePermanentChosen(player1, opposingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingCreature.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Almighty Brushwagg");

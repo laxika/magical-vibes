@@ -28,7 +28,7 @@ class MarduSiegebreakerTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castMarduSiegebreaker();
 
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Mardu Siegebreaker");
@@ -47,7 +47,7 @@ class MarduSiegebreakerTest extends BaseCardTest {
 
         Permanent source = findPermanent(player1, "Mardu Siegebreaker");
         gd.playerBattlefields.get(player1.getId()).remove(source);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -59,7 +59,7 @@ class MarduSiegebreakerTest extends BaseCardTest {
     void createsAttackingCopyForEachOpponent() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castMarduSiegebreaker();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         Permanent source = findPermanent(player1, "Mardu Siegebreaker");
@@ -100,7 +100,7 @@ class MarduSiegebreakerTest extends BaseCardTest {
     void canChooseNoTargetEvenWhenAnotherCreatureIsAvailable() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castMarduSiegebreaker();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Grizzly Bears")).containsExactly(bears);
@@ -116,7 +116,7 @@ class MarduSiegebreakerTest extends BaseCardTest {
     void returnsExiledCreatureWhenSiegebreakerLeaves() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castMarduSiegebreaker();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
         Permanent source = findPermanent(player1, "Mardu Siegebreaker");
 
@@ -135,9 +135,9 @@ class MarduSiegebreakerTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castMarduSiegebreaker();
-        harness.handlePermanentChosen(player1, first.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
         resolveAllTriggers();
 
         Permanent source = findPermanent(player1, "Mardu Siegebreaker");
@@ -250,7 +250,7 @@ class MarduSiegebreakerTest extends BaseCardTest {
     void addedNoncreatureTokenIsNotAttacking() {
         Permanent memnite = harness.addToBattlefieldAndReturn(player1, new Memnite());
         castMarduSiegebreaker();
-        harness.handlePermanentChosen(player1, memnite.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(memnite.getId()));
         harness.passBothPriorities();
         harness.addToBattlefield(player1, new WorldwalkerHelm());
 
@@ -268,7 +268,7 @@ class MarduSiegebreakerTest extends BaseCardTest {
     private void attackUnderQueenAndParallelLives() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castMarduSiegebreaker();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
         harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
         harness.addToBattlefield(player1, new ParallelLives());
@@ -287,7 +287,7 @@ class MarduSiegebreakerTest extends BaseCardTest {
     private Permanent createAttackingBearToken() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castMarduSiegebreaker();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
         Permanent source = findPermanent(player1, "Mardu Siegebreaker");
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(source)));

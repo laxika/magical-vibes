@@ -35,12 +35,12 @@ class TanJolomTheWorldwalkerTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(artifact.getId(), land.getId())
                 .doesNotContain(opponentArtifact.getId(), creature.getId(), artifactCreature.getId(), token.getId());
 
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isArtifact(gd, artifact)).isTrue();
@@ -65,7 +65,7 @@ class TanJolomTheWorldwalkerTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, artifact)).isFalse();
@@ -78,7 +78,7 @@ class TanJolomTheWorldwalkerTest extends BaseCardTest {
         Permanent land = addCreatureReady(player1, new Forest());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isLand(gd, land)).isTrue();
@@ -113,7 +113,7 @@ class TanJolomTheWorldwalkerTest extends BaseCardTest {
         Permanent land = addCreatureReady(player1, new Forest());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(1)));
         resolveAllTriggers();
@@ -122,7 +122,7 @@ class TanJolomTheWorldwalkerTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
         harness.performUntapStep(player1);
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, land, Keyword.DOUBLE_TEAM)).isTrue();

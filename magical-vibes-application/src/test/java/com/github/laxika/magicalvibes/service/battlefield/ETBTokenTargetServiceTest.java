@@ -12,16 +12,13 @@ import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
-import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -127,53 +124,6 @@ class ETBTokenTargetServiceTest {
         card.target(null, 1, 3);
 
         assertThat(service.hasGroupWithMaxTargetsGreaterThanOne(card)).isTrue();
-    }
-
-    @Test
-    @DisplayName("processNextETBSpellTargetTrigger does nothing when queue is empty")
-    void processNextETBSpellTargetTrigger_doesNothingWhenQueueEmpty() {
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class)).isFalse();
-
-        service.processNextETBSpellTargetTrigger(gd);
-
-        assertThat(gd.stack).isEmpty();
-    }
-
-    @Test
-    @DisplayName("processNextETBSpellTargetTrigger removes trigger and logs when stack has no valid spell targets")
-    void processNextETBSpellTargetTrigger_removesAndLogsWhenNoSpellsOnStack() {
-        Card sourceCard = new Card();
-        sourceCard.setName("Snapcaster Mage");
-        var trigger = new PermanentChoiceContext.ETBSpellTargetTrigger(
-                sourceCard, player1Id, List.of(new GainLifeEffect(1)), null, false, null);
-        gd.queueInteraction(trigger);
-
-        service.processNextETBSpellTargetTrigger(gd);
-
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class)).isFalse();
-        assertThat(gd.stack).isEmpty();
-        verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Snapcaster Mage's enter-the-battlefield ability has no valid spell targets.")));
-    }
-
-    @Test
-    @DisplayName("processNextETBSpellTargetTrigger includes permanent targets for a mixed target effect")
-    void processNextETBSpellTargetTrigger_includesPermanentTargetsForMixedEffect() {
-        Permanent target = new Permanent(new Card());
-        gd.playerBattlefields.get(player1Id).add(target);
-
-        Card sourceCard = new Card();
-        sourceCard.setName("Venser, Shaper Savant");
-        var effect = ReturnToHandEffect.targetSpellOrPermanent(null);
-        sourceCard.target(TargetFilters.permanent()).addTrigger(Triggers.enters(ObjectRelation.THIS), effect);
-        gd.queueInteraction(new PermanentChoiceContext.ETBSpellTargetTrigger(
-                sourceCard, player1Id, List.of(effect), null, false, null));
-
-        service.processNextETBSpellTargetTrigger(gd);
-
-        verify(playerInputService).beginAnyTargetChoice(
-                eq(gd), eq(player1Id), eq(List.of(target.getId())), eq(List.of()),
-                any(PermanentChoiceContext.ETBSpellTargetTrigger.class),
-                eq("Venser, Shaper Savant's ability — Choose a target."));
     }
 
     @Test

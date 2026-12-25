@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,8 +49,8 @@ class ThassaDeepDwellingTest extends BaseCardTest {
         Permanent courser = harness.addToBattlefieldAndReturn(player1, new NyxbornCourser());
 
         advanceToEndStep();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, courser.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(courser.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -64,7 +65,7 @@ class ThassaDeepDwellingTest extends BaseCardTest {
         Permanent courser = harness.addToBattlefieldAndReturn(player1, new NyxbornCourser());
 
         advanceToEndStep();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -152,7 +153,7 @@ class ThassaDeepDwellingTest extends BaseCardTest {
         courser.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
         advanceToEndStep();
-        harness.handlePermanentChosen(player1, courser.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(courser.getId()));
         harness.passBothPriorities();
 
         Permanent returned = findPermanent(player1, "Nyxborn Courser");
@@ -169,7 +170,7 @@ class ThassaDeepDwellingTest extends BaseCardTest {
         addThassa();
         Permanent courser = harness.addToBattlefieldAndReturn(player1, new NyxbornCourser());
         advanceToEndStep();
-        harness.handlePermanentChosen(player1, courser.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(courser.getId()));
 
         gd.playerBattlefields.get(player1.getId()).remove(courser);
         gd.playerBattlefields.get(player2.getId()).add(courser);
@@ -218,11 +219,11 @@ class ThassaDeepDwellingTest extends BaseCardTest {
 
         advanceToEndStep();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, thassa.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(thassa.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opposingCourser.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(opposingCourser.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(thassa);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opposingCourser);

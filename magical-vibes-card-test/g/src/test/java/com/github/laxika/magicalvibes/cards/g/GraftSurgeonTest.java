@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -38,9 +39,9 @@ class GraftSurgeonTest extends BaseCardTest {
 
         removeSurgeon(surgeon);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(recipient.getId());
-        harness.handlePermanentChosen(player1, recipient.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(recipient.getId()));
         harness.passBothPriorities();
 
         assertThat(recipient.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -57,7 +58,7 @@ class GraftSurgeonTest extends BaseCardTest {
 
         removeSurgeon(surgeon);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .doesNotContain(opponentCreature.getId());
     }
 
@@ -70,7 +71,7 @@ class GraftSurgeonTest extends BaseCardTest {
 
         removeSurgeon(surgeon);
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(recipient.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

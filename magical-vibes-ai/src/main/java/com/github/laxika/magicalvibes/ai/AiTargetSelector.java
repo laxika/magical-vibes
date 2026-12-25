@@ -354,6 +354,34 @@ class AiTargetSelector {
     }
 
     /**
+     * The answer to "up to one target" of a triggered ability with {@code effects}, among {@code validIds}: a harmful
+     * ability takes the most threatening opposing permanent, else an opponent; a beneficial one the AI's most valuable
+     * permanent, else the AI; and either targets nothing (an empty list) rather than the wrong side. {@code null} when
+     * the effects don't tell which side to aim at, or other objects than permanents and players can be chosen.
+     */
+    List<UUID> chooseOptionalTriggeredAbilityTarget(GameData gameData, Card card, List<CardEffect> effects,
+                                                    Collection<UUID> validIds, UUID aiPlayerId) {
+        TargetPolarity polarity = polarityClassifier.classifyGroup(gameData, effects, aiPlayerId);
+        if (polarity == null || polarity == TargetPolarity.NEUTRAL) {
+            UUID target = chooseTriggeredAbilityTarget(gameData, card, effects, validIds, aiPlayerId);
+            return target != null && validIds.contains(target) ? List.of(target) : null;
+        }
+        UUID preferred = pickTriggeredTarget(gameData, validIds, aiPlayerId, !polarity.isHarmful(), true);
+        if (preferred == null) {
+            preferred = gameData.orderedPlayerIds.stream()
+                    .filter(playerId -> playerId.equals(aiPlayerId) != polarity.isHarmful())
+                    .filter(validIds::contains)
+                    .findFirst().orElse(null);
+        }
+        if (preferred != null) {
+            return List.of(preferred);
+        }
+        return validIds.stream().allMatch(id -> gameData.playerIds.contains(id)
+                || gameData.playerBattlefields.values().stream().flatMap(List::stream)
+                .anyMatch(permanent -> permanent.getId().equals(id))) ? List.of() : null;
+    }
+
+    /**
      * Among {@code validIds}, the AI's own ({@code ownSide}) or an opponent's permanent ranked highest
      * ({@code best}) or lowest by {@link #generalTargetPriority}; null when that side has none.
      */

@@ -29,7 +29,7 @@ class JenovaAncientCalamityTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         assertThat(bear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -80,7 +80,7 @@ class JenovaAncientCalamityTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         PermanentGrants.setPowerBoost(gd, jenova, 3);
         harness.passBothPriorities();
 
@@ -95,7 +95,7 @@ class JenovaAncientCalamityTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         assertThat(bear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -147,7 +147,7 @@ class JenovaAncientCalamityTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(bear.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

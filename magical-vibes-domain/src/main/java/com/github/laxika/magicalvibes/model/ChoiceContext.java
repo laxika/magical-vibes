@@ -1834,29 +1834,11 @@ public sealed interface ChoiceContext {
         }
     }
 
-    record TriggeredModalChoice(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                UUID sourcePermanentId, boolean modesResetEachTurn, boolean consumeModes,
-                                List<ChooseOneEffect.ChooseOneOption> chosenModes,
-                                UUID triggeringCardId, UUID attackedTargetId,
-                                UUID triggeringPermanentId,
-                                boolean rememberLastChosenMode,
-                                StackEntry triggerRecord) implements ChoiceContext {
-
-        public TriggeredModalChoice {
-            chosenModes = List.copyOf(chosenModes);
-        }
-
-        public TriggeredModalChoice(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                    UUID sourcePermanentId, boolean modesResetEachTurn, boolean consumeModes,
-                                    List<ChooseOneEffect.ChooseOneOption> chosenModes,
-                                    UUID triggeringCardId, UUID attackedTargetId,
-                                    UUID triggeringPermanentId,
-                                    boolean rememberLastChosenMode) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn, consumeModes, chosenModes,
-                    triggeringCardId, attackedTargetId, triggeringPermanentId, rememberLastChosenMode, null);
-        }
-
-    }
+    /**
+     * A mode of a triggered ability, chosen as it goes on the stack (CR 603.3c): {@code triggerRecord} is the ability's
+     * entry the stack door parked, whose {@link TriggerChoices} hold the modal and the modes chosen so far.
+     */
+    record TriggeredModalChoice(StackEntry triggerRecord) implements ChoiceContext {}
 
     record RedistributePlayerLifeTotalsChoice(Map<String, Map<UUID, Integer>> choices) implements ChoiceContext {
 

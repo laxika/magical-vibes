@@ -26,9 +26,9 @@ class WildPackSquadTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(target.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.FIRST_STRIKE)).isTrue();
@@ -41,7 +41,7 @@ class WildPackSquadTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new WildPackSquad());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.FIRST_STRIKE)).isFalse();
@@ -56,7 +56,7 @@ class WildPackSquadTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new WildPackSquad());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.FIRST_STRIKE)).isTrue();
@@ -78,7 +78,7 @@ class WildPackSquadTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new WildPackSquad());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(target);
         harness.setGraveyard(player2, List.of(target.getCard()));
         harness.passBothPriorities();
@@ -96,7 +96,7 @@ class WildPackSquadTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new WildPackSquad());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(source);
         harness.setGraveyard(player1, List.of(source.getCard()));
         harness.passBothPriorities();

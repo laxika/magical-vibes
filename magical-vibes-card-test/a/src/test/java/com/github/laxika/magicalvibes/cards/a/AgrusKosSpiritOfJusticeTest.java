@@ -49,7 +49,7 @@ class AgrusKosSpiritOfJusticeTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isSuspected()).isTrue();
@@ -63,7 +63,7 @@ class AgrusKosSpiritOfJusticeTest extends BaseCardTest {
         target.setSuspected(true);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
@@ -77,7 +77,7 @@ class AgrusKosSpiritOfJusticeTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AgrusKosSpiritOfJustice());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         target.setSuspected(true);
         resolveAllTriggers();
 
@@ -93,7 +93,7 @@ class AgrusKosSpiritOfJusticeTest extends BaseCardTest {
         target.setSuspected(true);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         target.setSuspected(false);
         resolveAllTriggers();
 
@@ -108,7 +108,7 @@ class AgrusKosSpiritOfJusticeTest extends BaseCardTest {
         Permanent agrus = addCreatureReady(player1, new AgrusKosSpiritOfJustice());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, agrus.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(agrus.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(agrus);
@@ -123,7 +123,7 @@ class AgrusKosSpiritOfJusticeTest extends BaseCardTest {
         agrus.setSuspected(true);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, agrus.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(agrus.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(agrus);
@@ -135,7 +135,7 @@ class AgrusKosSpiritOfJusticeTest extends BaseCardTest {
     void canSuspectItselfWhenEnteringWithoutBeingCast() {
         Permanent agrus = harness.enterBattlefieldAndReturn(player1, new AgrusKosSpiritOfJustice());
 
-        harness.handlePermanentChosen(player1, agrus.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(agrus.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(agrus);
@@ -151,7 +151,7 @@ class AgrusKosSpiritOfJusticeTest extends BaseCardTest {
         Permanent agrus = harness.enterBattlefieldAndReturn(player1, new AgrusKosSpiritOfJustice());
 
         // Answering with the controller declines an optional target.
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -169,7 +169,7 @@ class AgrusKosSpiritOfJusticeTest extends BaseCardTest {
         suspected.setSuspected(true);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(agrus);

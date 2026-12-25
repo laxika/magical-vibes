@@ -58,8 +58,8 @@ class XhoCaiFlickeringTalonTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.castInstant(player1, 0, player2.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -78,7 +78,7 @@ class XhoCaiFlickeringTalonTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
         harness.castInstant(player1, 0, player2.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(harness.getPermanentId(player1, "Grizzly Bears")).isEqualTo(target.getId());
@@ -97,7 +97,7 @@ class XhoCaiFlickeringTalonTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.castInstant(player1, 0, player2.getId());
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, target.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

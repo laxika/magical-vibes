@@ -31,9 +31,9 @@ class CouncilOfEchoesTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .containsExactlyInAnyOrder(targetId, player1.getId());
-        harness.handlePermanentChosen(player1, targetId);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(targetId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetId));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Colossadactyl");
@@ -67,7 +67,7 @@ class CouncilOfEchoesTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -87,7 +87,7 @@ class CouncilOfEchoesTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, targetId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetId));
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Saheeli's Lattice");
@@ -106,7 +106,7 @@ class CouncilOfEchoesTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, targetId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetId));
         harness.setGraveyard(player1, List.of(new Colossadactyl(), new Island(), new Island()));
         resolveAllTriggers();
 

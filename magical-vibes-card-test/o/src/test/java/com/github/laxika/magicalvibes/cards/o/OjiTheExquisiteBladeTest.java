@@ -49,7 +49,7 @@ class OjiTheExquisiteBladeTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0);
         harness.castInstant(player1, 0);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(harness.getPermanentId(player1, "Grizzly Bears")).isNotEqualTo(creature.getId());
@@ -65,7 +65,7 @@ class OjiTheExquisiteBladeTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0);
         harness.castInstant(player1, 0);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(harness.getPermanentId(player1, "Grizzly Bears")).isEqualTo(creature.getId());
@@ -85,7 +85,7 @@ class OjiTheExquisiteBladeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.castInstant(player1, 0);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
         var returnedId = harness.getPermanentId(player1, "Grizzly Bears");
         assertThat(returnedId).isNotEqualTo(creature.getId());
@@ -124,7 +124,7 @@ class OjiTheExquisiteBladeTest extends BaseCardTest {
         harness.castFromHand(player1, new DarkRitual(), "{B}");
         harness.passBothPriorities();
         harness.castFromHand(player1, new DarkRitual(), "{B}");
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(harness.getPermanentId(player1, "Grizzly Bears")).isNotEqualTo(creature.getId());
@@ -140,7 +140,7 @@ class OjiTheExquisiteBladeTest extends BaseCardTest {
         harness.castFromHand(player1, new DarkRitual(), "{B}");
         harness.passBothPriorities();
         harness.castFromHand(player1, new DarkRitual(), "{B}");
-        harness.handlePermanentChosen(player1, oji.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(oji.getId()));
         harness.passBothPriorities();
 
         assertThat(harness.getPermanentId(player1, "Oji, the Exquisite Blade")).isNotEqualTo(oji.getId());
@@ -158,7 +158,7 @@ class OjiTheExquisiteBladeTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         harness.castFromHand(player1, new DarkRitual(), "{B}");
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(harness.getPermanentId(player1, "Grizzly Bears")).isNotEqualTo(creature.getId());
@@ -174,7 +174,7 @@ class OjiTheExquisiteBladeTest extends BaseCardTest {
         harness.castFromHand(player1, new DarkRitual(), "{B}");
         harness.passBothPriorities();
         harness.castFromHand(player1, new DarkRitual(), "{B}");
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -192,7 +192,7 @@ class OjiTheExquisiteBladeTest extends BaseCardTest {
         harness.castFromHand(player1, new DarkRitual(), "{B}");
         harness.passBothPriorities();
         harness.castFromHand(player1, new DarkRitual(), "{B}");
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
         var firstReturnId = harness.getPermanentId(player1, "Grizzly Bears");
         assertThat(firstReturnId).isNotEqualTo(creature.getId());
@@ -204,7 +204,7 @@ class OjiTheExquisiteBladeTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         harness.castFromHand(player1, new DarkRitual(), "{B}");
-        harness.handlePermanentChosen(player1, firstReturnId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstReturnId));
         harness.passBothPriorities();
 
         assertThat(harness.getPermanentId(player1, "Grizzly Bears")).isNotEqualTo(firstReturnId);
@@ -219,7 +219,7 @@ class OjiTheExquisiteBladeTest extends BaseCardTest {
         harness.castFromHand(player1, new DarkRitual(), "{B}");
         harness.passBothPriorities();
         harness.castFromHand(player1, new DarkRitual(), "{B}");
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         setOwnerAndController(creature, player1, player2);
         harness.passBothPriorities();
 

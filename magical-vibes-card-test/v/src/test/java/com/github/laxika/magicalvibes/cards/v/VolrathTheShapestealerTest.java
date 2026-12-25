@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -29,7 +30,7 @@ class VolrathTheShapestealerTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player2, new BurnishedHart());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(bears.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
@@ -220,7 +221,7 @@ class VolrathTheShapestealerTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new BurnishedHart());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(volrath.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
@@ -232,7 +233,7 @@ class VolrathTheShapestealerTest extends BaseCardTest {
         Permanent volrath = addCreatureReady(player1, new VolrathTheShapestealer());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, volrath.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(volrath.getId()));
         harness.passBothPriorities();
 
         assertThat(volrath.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);

@@ -27,8 +27,8 @@ class FlickeringHoundTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castCreatureSpell();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -47,7 +47,7 @@ class FlickeringHoundTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castCreatureSpell();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(harness.getPermanentId(player1, "Grizzly Bears")).isEqualTo(target.getId());
@@ -60,7 +60,7 @@ class FlickeringHoundTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         castCreatureSpell();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, hound.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(hound.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 

@@ -31,8 +31,8 @@ class DisplacerKittenTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castNoncreatureSpell();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -46,7 +46,7 @@ class DisplacerKittenTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castNoncreatureSpell();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(harness.getPermanentId(player1, "Grizzly Bears")).isEqualTo(target.getId());
@@ -71,7 +71,7 @@ class DisplacerKittenTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Island());
         castNoncreatureSpell();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, target.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -82,7 +82,7 @@ class DisplacerKittenTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castNoncreatureSpell();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, target.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -92,7 +92,7 @@ class DisplacerKittenTest extends BaseCardTest {
         Permanent kitten = harness.addToBattlefieldAndReturn(player1, new DisplacerKitten());
         castNoncreatureSpell();
 
-        harness.handlePermanentChosen(player1, kitten.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(kitten.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Displacer Kitten");
@@ -116,7 +116,7 @@ class DisplacerKittenTest extends BaseCardTest {
                 target.getId(), null, null, Duration.PERMANENT, 0));
         castNoncreatureSpell();
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -148,7 +148,7 @@ class DisplacerKittenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DisplacerKitten());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castNoncreatureSpell();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerBattlefields.get(player2.getId()).add(target);
@@ -167,7 +167,7 @@ class DisplacerKittenTest extends BaseCardTest {
         Permanent kitten = harness.addToBattlefieldAndReturn(player1, new DisplacerKitten());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castNoncreatureSpell();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.ensurePriority(player2);
@@ -187,7 +187,7 @@ class DisplacerKittenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DisplacerKitten());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         castNoncreatureSpell();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.ensurePriority(player2);

@@ -42,7 +42,7 @@ class SunfireTorchTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Sunfire Torch");
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(torch);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
         resolveAllTriggers();
 

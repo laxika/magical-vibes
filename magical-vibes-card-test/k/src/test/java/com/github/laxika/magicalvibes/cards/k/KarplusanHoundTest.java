@@ -30,7 +30,7 @@ class KarplusanHoundTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
     }
 
     @Test
@@ -89,7 +89,7 @@ class KarplusanHoundTest extends BaseCardTest {
                 e.getEntryType() == StackEntryType.TRIGGERED_ABILITY
                         && e.getCard().getName().equals("Karplusan Hound"));
         // No pending target selection
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
     }
 
     @Test
@@ -103,7 +103,7 @@ class KarplusanHoundTest extends BaseCardTest {
         assertThat(gd.stack).noneMatch(e ->
                 e.getEntryType() == StackEntryType.TRIGGERED_ABILITY
                         && e.getCard() instanceof KarplusanHound);
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
     }
 
     @Test

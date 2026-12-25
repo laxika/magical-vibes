@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.s.SelectForInspection;
 import com.github.laxika.magicalvibes.cards.t.TwilightsCall;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -49,9 +48,8 @@ class AetherstormRocTest extends BaseCardTest {
         gd.playerEnergyCounters.put(player1.getId(), 2);
 
         declareAttackers(List.of(0));
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
-        harness.handlePermanentChosen(player1, victim.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
@@ -68,9 +66,9 @@ class AetherstormRocTest extends BaseCardTest {
         Permanent victim = addCreatureReady(player2, new ConsulateSkygate());
 
         declareAttackers(List.of(0));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class))
                 .isNotNull();
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         resolveAllTriggers();
@@ -121,7 +119,7 @@ class AetherstormRocTest extends BaseCardTest {
         gd.playerEnergyCounters.put(player1.getId(), 4);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
@@ -140,7 +138,7 @@ class AetherstormRocTest extends BaseCardTest {
         gd.playerEnergyCounters.put(player1.getId(), 2);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
@@ -158,7 +156,7 @@ class AetherstormRocTest extends BaseCardTest {
         gd.playerEnergyCounters.put(player1.getId(), 2);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
         resolveAllTriggers();
@@ -176,7 +174,7 @@ class AetherstormRocTest extends BaseCardTest {
         gd.playerEnergyCounters.put(player1.getId(), 3);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
@@ -209,7 +207,7 @@ class AetherstormRocTest extends BaseCardTest {
         gd.playerEnergyCounters.put(player1.getId(), 1);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         resolveAllTriggers();
@@ -242,9 +240,9 @@ class AetherstormRocTest extends BaseCardTest {
         gd.playerEnergyCounters.put(player1.getId(), 2);
 
         declareAttackers(List.of(0));
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ally.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(ally.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
@@ -266,7 +264,7 @@ class AetherstormRocTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.castAndResolveInstant(player1, 0, victim.getId());
         resolveAllTriggers();
 
@@ -287,7 +285,7 @@ class AetherstormRocTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.castAndResolveInstant(player1, 0, roc.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(roc);
         resolveAllTriggers();

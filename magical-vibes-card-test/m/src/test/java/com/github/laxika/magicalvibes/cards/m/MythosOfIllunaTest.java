@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.SpringjawTrap;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -44,9 +44,8 @@ class MythosOfIllunaTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, bears.getId());
 
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
-        harness.handlePermanentChosen(player1, opponentGiant.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentGiant.getId()));
         harness.passBothPriorities();
 
         assertThat(opponentGiant.getMarkedDamage()).isEqualTo(2);
@@ -66,7 +65,7 @@ class MythosOfIllunaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.castAndResolveSorcery(player1, 0, bears.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(opponentGiant.getMarkedDamage()).isZero();
@@ -130,14 +129,14 @@ class MythosOfIllunaTest extends BaseCardTest {
         addEnhancedMana();
 
         harness.castAndResolveSorcery(player1, 0, bears.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         Permanent firstToken = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(p -> !p.getId().equals(bears.getId())).findFirst().orElseThrow();
         addNormalMana();
 
         harness.castAndResolveSorcery(player1, 0, firstToken.getId());
-        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
         harness.passBothPriorities();
 
         assertThat(giant.getMarkedDamage()).isEqualTo(2);

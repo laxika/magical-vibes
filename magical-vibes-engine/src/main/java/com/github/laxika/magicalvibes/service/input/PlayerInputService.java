@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
@@ -68,9 +69,6 @@ public class PlayerInputService {
     private UntapStepService untapStepService;
 
     private final InteractionHandlerRegistry interactionHandlerRegistry;
-
-    @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector triggerTargetCollector;
 
     @Autowired @Lazy
     private BattlefieldEntryService battlefieldEntryService;
@@ -1250,38 +1248,16 @@ public class PlayerInputService {
      * Asks {@code controllerId} for the modes of a triggered ability as it goes on the stack (CR 603.3c).
      * {@code triggerRecord} is the ability the stack door parked for its mode, which the chosen modes finish.
      */
-    public void beginTriggeredModalChoice(GameData gameData, UUID controllerId, Card sourceCard,
-            com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect, UUID sourcePermanentId,
-            boolean modesResetEachTurn, boolean consumeModes,
-            List<com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption> chosenModes,
-            UUID triggeringCardId, UUID attackedTargetId, UUID triggeringPermanentId,
-            boolean rememberLastChosenMode, StackEntry triggerRecord) {
-        ChoiceContext.TriggeredModalChoice ctx =
-                new ChoiceContext.TriggeredModalChoice(
-                        sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn,
-                        consumeModes, chosenModes, triggeringCardId, attackedTargetId, triggeringPermanentId,
-                        rememberLastChosenMode, triggerRecord);
-        List<String> optionLabels = new java.util.ArrayList<>(effect.options().stream()
-                .filter(option -> effect.modesMayRepeat() || !chosenModes.contains(option))
-                .filter(option -> triggerTargetCollector.hasLegalModeTargets(
-                        gameData, option, controllerId, sourceCard))
-                .map(com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption::label)
-                .toList());
-        if (effect.optional() && chosenModes.isEmpty()) {
-            optionLabels.add(com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.NO_MODE_LABEL);
-        }
-        if (effect.variableModeCount() && chosenModes.size() >= effect.choicesRequired()) {
-            optionLabels.add(com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION);
-        }
-        String prompt = effect.variableModeCount()
-                ? sourceCard.getName() + " - Choose one or more modes, or Done."
-                : sourceCard.getName() + " - Choose one.";
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                controllerId, null, null, ctx, optionLabels, prompt));
+    /** Asks the controller of {@code trigger} for one of its modes, or to end the choice, among {@code options}. */
+    public void beginTriggeredModalChoice(GameData gameData, StackEntry trigger, List<String> options) {
+        String prompt = TriggerChoices.of(trigger).modal().variableModeCount()
+                ? trigger.getCard().getName() + " - Choose one or more modes, or Done."
+                : trigger.getCard().getName() + " - Choose one.";
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(trigger.getControllerId(), null,
+                null, new ChoiceContext.TriggeredModalChoice(trigger), options, prompt));
 
-        String playerName = gameData.playerIdToName.get(controllerId);
-        log.info("Game {} - Awaiting {} to choose a triggered mode for {}", gameData.id, playerName,
-                sourceCard.getName());
+        log.info("Game {} - Awaiting {} to choose a triggered mode for {}", gameData.id,
+                gameData.playerIdToName.get(trigger.getControllerId()), trigger.getCard().getName());
     }
 
     public void beginKeywordChoice(GameData gameData, UUID playerId, UUID targetId, List<Keyword> options) {

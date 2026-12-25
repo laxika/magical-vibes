@@ -339,9 +339,9 @@ class PlanechaseServiceTest extends BaseCardTest {
         faceUp(fixture("Test plane", CardType.PLANE, Triggers.chaosEnsues(),
                 DealDamageEffect.toAnyTarget(2)));
         harness.inMutationScope(() -> planar.chaos(gd));
-        var original = (PermanentChoiceContext.AttackTriggerTarget) gd.pendingInteractions.getFirst();
+        var original = (PermanentChoiceContext.TriggerTargetChoice) gd.pendingInteractions.getFirst();
         GameData copy = gd.simulationCopy();
-        var copied = (PermanentChoiceContext.AttackTriggerTarget) copy.pendingInteractions.getFirst();
+        var copied = (PermanentChoiceContext.TriggerTargetChoice) copy.pendingInteractions.getFirst();
         copied.triggerRecord().getSourcePlanarObject().getCounters().put(CounterType.CHARGE, 2);
         copy.queuedTriggerRecord(copied).getSourcePlanarObject().getCounters().put(CounterType.CHARGE, 4);
         copy.planechase.faceUp.getFirst().getCounters().put(CounterType.CHARGE, 3);

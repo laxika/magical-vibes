@@ -72,7 +72,7 @@ class AgonasaurRexTest extends BaseCardTest {
         addCyclingMana();
 
         harness.activateHandAbility(player1, 0, null);
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, forest.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -98,7 +98,7 @@ class AgonasaurRexTest extends BaseCardTest {
         addCyclingMana();
 
         harness.activateHandAbility(player1, 0, null);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, target, Keyword.INDESTRUCTIBLE)).isTrue();
@@ -118,7 +118,7 @@ class AgonasaurRexTest extends BaseCardTest {
         addCyclingMana();
 
         harness.activateHandAbility(player1, 0, null);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToExile(gd, target));
         harness.passBothPriorities();
@@ -140,7 +140,7 @@ class AgonasaurRexTest extends BaseCardTest {
 
         harness.activateHandAbility(player1, 0, null);
         // Choosing oneself declines an "up to one" permanent target.
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.assertNotInHand(player1, "Forest");
         harness.passBothPriorities();
@@ -160,7 +160,7 @@ class AgonasaurRexTest extends BaseCardTest {
         addCyclingMana();
 
         harness.activateHandAbility(player1, 0, null);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -175,7 +175,7 @@ class AgonasaurRexTest extends BaseCardTest {
         addCyclingMana();
 
         harness.activateHandAbility(player1, 0, null);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         harness.passBothPriorities();
     }

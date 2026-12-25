@@ -31,8 +31,8 @@ class FireNationTurretTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, bears.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
@@ -95,7 +95,7 @@ class FireNationTurretTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new TurtleSeals());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
         declareAttackers(List.of(1));
         harness.passUntil(TurnStep.END_OF_COMBAT);

@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.cards.r.Rescind;
 import com.github.laxika.magicalvibes.cards.m.Morphling;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,9 +25,8 @@ class GildedDrakeTest extends BaseCardTest {
         castDrake();
 
         harness.passBothPriorities();
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Gorilla Warrior");
@@ -41,7 +40,7 @@ class GildedDrakeTest extends BaseCardTest {
         castDrake();
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Gilded Drake");
@@ -66,7 +65,7 @@ class GildedDrakeTest extends BaseCardTest {
         castDrake();
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(target);
         harness.passBothPriorities();
 
@@ -81,7 +80,7 @@ class GildedDrakeTest extends BaseCardTest {
         castDrake();
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         harness.setHand(player2, List.of(new RayOfCommand()));
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -100,7 +99,7 @@ class GildedDrakeTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Morphling());
         castDrake();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.activateAbility(player2, 0, 2, null, null);
@@ -135,7 +134,7 @@ class GildedDrakeTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GorillaWarrior());
         castDrake();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         harness.setHand(player1, List.of(new Rescind()));
         harness.addMana(player1, ManaColor.BLUE, 2);

@@ -28,7 +28,7 @@ class WaspShrinkingSaviorTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(-1);
@@ -43,7 +43,7 @@ class WaspShrinkingSaviorTest extends BaseCardTest {
         harness.setHand(player1, List.of());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -67,7 +67,7 @@ class WaspShrinkingSaviorTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
@@ -82,7 +82,7 @@ class WaspShrinkingSaviorTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, wasp.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(wasp.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -97,7 +97,7 @@ class WaspShrinkingSaviorTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 2);
@@ -114,7 +114,7 @@ class WaspShrinkingSaviorTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isZero();
@@ -132,7 +132,7 @@ class WaspShrinkingSaviorTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(target);
         gd.playerHands.get(player2.getId()).add(target.getCard());
         harness.passBothPriorities();

@@ -53,7 +53,7 @@ class CardImmutabilityArchTest {
             "CopyControllerCastSpellEffectHandler", // decorates the fresh spell-copy card
             "CopySpellEffectHandler",  // decorates the fresh spell-copy card
             "CopyImprintedCardAndMayCastCopyEffectHandler", // "that copy costs {N} less" on the fresh card copy
-            "TriggeredAbilityQueueService", // assembles a fresh runtime copy for modal-trigger targeting
+            "TriggerChoiceService",    // declares the chosen modes' targets on the fresh runtime copy it just created
             "BecomeCopyOfDyingCreatureEffectHandler", // "except it has this ability" on the fresh clone-copy card (Cemetery Puca)
             "BecomeCopyOfEnteringCreatureEffectHandler", // "except it has this ability" on the fresh clone-copy card (Unstable Shapeshifter)
             "BecomeCopyOfTargetCreatureOrGraveyardCreatureCardUntilYourNextTurnEffectHandler", // decorates the fresh clone-copy card installed by PermanentCopierService

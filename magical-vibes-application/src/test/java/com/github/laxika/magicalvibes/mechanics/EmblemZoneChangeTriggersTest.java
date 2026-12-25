@@ -66,7 +66,7 @@ class EmblemZoneChangeTriggersTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
 
         assertThat(entriesOf(source)).isEmpty();
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
     }
 
     @Test
@@ -80,12 +80,12 @@ class EmblemZoneChangeTriggersTest extends BaseCardTest {
 
         assertThat(entriesOf(source)).isEmpty();
         // The stack door parks the ability for its target, chosen as it goes on the stack (CR 603.3d).
-        PermanentChoiceContext.AttackTriggerTarget choice =
-                (PermanentChoiceContext.AttackTriggerTarget) gd.interaction.permanentChoiceContext();
-        assertThat(choice.sourceCard()).isSameAs(source);
-        assertThat(choice.controllerId()).isEqualTo(player1.getId());
-        assertThat(choice.effects()).containsExactly(damage);
-        assertThat(choice.triggeringPermanentId()).isEqualTo(artifact.getId());
+        PermanentChoiceContext.TriggerTargetChoice choice =
+                (PermanentChoiceContext.TriggerTargetChoice) gd.interaction.permanentChoiceContext();
+        assertThat(choice.triggerRecord().getCard()).isSameAs(source);
+        assertThat(choice.triggerRecord().getControllerId()).isEqualTo(player1.getId());
+        assertThat(choice.triggerRecord().getEffectsToResolve()).containsExactly(damage);
+        assertThat(choice.triggerRecord().getTriggeringPermanentId()).isEqualTo(artifact.getId());
     }
 
     @Test
@@ -149,11 +149,11 @@ class EmblemZoneChangeTriggersTest extends BaseCardTest {
         assertThat(entriesOf(source)).isEmpty();
         assertThat(entriesOf(artifactSource)).isEmpty();
         // The stack door parks the ability for its target, chosen as it goes on the stack (CR 603.3d).
-        PermanentChoiceContext.AttackTriggerTarget choice =
-                gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-        assertThat(choice.sourceCard()).isSameAs(source);
-        assertThat(choice.controllerId()).isEqualTo(player1.getId());
-        assertThat(choice.effects()).containsExactly(poison);
+        PermanentChoiceContext.TriggerTargetChoice choice =
+                gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+        assertThat(choice.triggerRecord().getCard()).isSameAs(source);
+        assertThat(choice.triggerRecord().getControllerId()).isEqualTo(player1.getId());
+        assertThat(choice.triggerRecord().getEffectsToResolve()).containsExactly(poison);
         assertThat(choice.triggerRecord().getTargetFilter()).isSameAs(opponent);
         assertThat(choice.triggerRecord().getTriggeringPermanentSnapshot().getId()).isEqualTo(creature.getId());
     }

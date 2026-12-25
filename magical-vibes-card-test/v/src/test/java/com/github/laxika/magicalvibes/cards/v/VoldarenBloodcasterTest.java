@@ -119,8 +119,8 @@ class VoldarenBloodcasterTest extends BaseCardTest {
         Permanent blood = findPermanent(player1, "Blood");
 
         advanceToCombat(player1);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, blood.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(blood.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, blood)).isTrue();
@@ -142,7 +142,7 @@ class VoldarenBloodcasterTest extends BaseCardTest {
         Permanent blood = findPermanent(player1, "Blood");
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, blood)).isFalse();
@@ -211,7 +211,7 @@ class VoldarenBloodcasterTest extends BaseCardTest {
         Permanent caster = transformCaster();
         Permanent blood = findPermanent(player1, "Blood");
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, blood.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(blood.getId()));
         resolveAllTriggers();
         caster.setMarkedDamage(3);
         harness.runStateBasedActions();

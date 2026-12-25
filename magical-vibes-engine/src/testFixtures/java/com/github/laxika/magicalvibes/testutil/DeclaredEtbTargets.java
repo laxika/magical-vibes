@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -247,8 +248,8 @@ final class DeclaredEtbTargets {
     private boolean answerActivePrompt() {
         PendingInteraction active = gameData.interaction.activeInteraction();
         if (active instanceof PendingInteraction.PermanentChoice choice) {
-            if (choice.context() instanceof PermanentChoiceContext.AttackTriggerTarget door) {
-                return answerSingleTarget(choice, door);
+            if (choice.context() instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry trigger)) {
+                return answerSingleTarget(choice, trigger);
             }
             if (choice.context() instanceof PermanentChoiceContext.ETBTokenMultiTargetTrigger multi) {
                 return answerTargetSlot(choice, multi);
@@ -256,8 +257,8 @@ final class DeclaredEtbTargets {
             return false;
         }
         if (active instanceof PendingInteraction.MultiPermanentChoice choice
-                && choice.context() instanceof MultiPermanentChoiceContext.AttackTriggerTargets door) {
-            return answerDoorTargets(choice, door.pending(), door.minTargets());
+                && choice.context() instanceof MultiPermanentChoiceContext.TriggerTargets door) {
+            return answerDoorTargets(choice, door.pending().triggerRecord(), door.minTargets());
         }
         if (active instanceof PendingInteraction.MultiPermanentChoice choice
                 && etbTargetGroup(choice.context()) != null) {
@@ -271,46 +272,38 @@ final class DeclaredEtbTargets {
      * prompt that can't be answered with none, when none were declared ("two target lands"), is left to the test.
      */
     private boolean answerDoorTargets(PendingInteraction.MultiPermanentChoice choice,
-                                      PermanentChoiceContext.AttackTriggerTarget door, int minTargets) {
-        Declaration declaration = find(door.sourceCard(), door.sourcePermanentId());
+                                      StackEntry trigger, int minTargets) {
+        Declaration declaration = find(trigger.getCard(), trigger.getSourcePermanentId());
         if (declaration == null) {
             return false;
         }
         List<UUID> chosen = declaration.targetIds.stream()
-                .filter(id -> choice.validIds().contains(id) || choice.validPlayerIds().contains(id))
+                .filter(id -> choice.validIds().contains(id) || choice.validPlayerIds().contains(id)
+                        || choice.validCardIds().contains(id))
                 .limit(choice.maxCount())
                 .toList();
         if (chosen.isEmpty() && (!declaration.targetIds.isEmpty() || minTargets > 0)) {
             return false;
         }
-        answer(choice.playerId(), new InteractionAnswer.PermanentsChosen(chosen), declaration, door.sourceCard());
+        answer(choice.playerId(), new InteractionAnswer.PermanentsChosen(chosen), declaration, trigger.getCard());
         return true;
     }
 
-    /**
-     * Answers the stack door's prompt for one target with a declared target it offers, or, when none were declared,
-     * declines an optional target by choosing the controller.
-     */
-    private boolean answerSingleTarget(PendingInteraction.PermanentChoice choice,
-                                       PermanentChoiceContext.AttackTriggerTarget single) {
-        Declaration declaration = find(single.sourceCard(), single.sourcePermanentId());
+    /** Answers the stack door's prompt for one target with a declared target it offers. */
+    private boolean answerSingleTarget(PendingInteraction.PermanentChoice choice, StackEntry trigger) {
+        Declaration declaration = find(trigger.getCard(), trigger.getSourcePermanentId());
         if (declaration == null) {
             return false;
         }
         if (declaration.targetIds.isEmpty()) {
-            if (!choice.validPlayerIds().contains(single.controllerId())) {
-                throw new IllegalStateException(single.sourceCard().getName()
-                        + "'s ETB ability was declared with no targets, but its prompt cannot be declined");
-            }
-            answer(choice.playerId(), new InteractionAnswer.PermanentChosen(single.controllerId()), declaration,
-                    single.sourceCard());
-            return true;
+            throw new IllegalStateException(trigger.getCard().getName()
+                    + "'s ETB ability was declared with no targets, but its prompt cannot be declined");
         }
         UUID target = declaration.targetIds.stream().filter(choice.validIds()::contains).findFirst().orElse(null);
         if (target == null) {
             return false;
         }
-        answer(choice.playerId(), new InteractionAnswer.PermanentChosen(target), declaration, single.sourceCard());
+        answer(choice.playerId(), new InteractionAnswer.PermanentChosen(target), declaration, trigger.getCard());
         return true;
     }
 
@@ -443,11 +436,11 @@ final class DeclaredEtbTargets {
                 && etbTargetGroup(choice.context()) != null) {
             context = etbTargetGroup(choice.context());
         } else if (interaction instanceof PendingInteraction.MultiPermanentChoice choice
-                && choice.context() instanceof MultiPermanentChoiceContext.AttackTriggerTargets door) {
+                && choice.context() instanceof MultiPermanentChoiceContext.TriggerTargets door) {
             context = door.pending();
         }
-        if (context instanceof PermanentChoiceContext.AttackTriggerTarget door) {
-            return door.sourceCard().getId().equals(cardId);
+        if (context instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry trigger)) {
+            return trigger.getCard().getId().equals(cardId);
         }
         return context instanceof PermanentChoiceContext.ETBTokenMultiTargetTrigger multi
                 && multi.sourceCard().getId().equals(cardId);

@@ -37,13 +37,13 @@ class ConstableOfTheRealmTest extends BaseCardTest {
 
         assertThat(constable.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(constable.isRenowned()).isTrue();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, constable.getId()))
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(constable.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, plains.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(plains.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -63,13 +63,13 @@ class ConstableOfTheRealmTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new OrnithopterOfParadise());
 
         putCounterOn(constable);
-        harness.handlePermanentChosen(player1, first.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         resolveAllTriggers();
         assertThat(gd.findExiledCard(first.getOriginalCard().getId())).isNotNull();
         assertThat(constable.isRenowned()).isFalse();
 
         putCounterOn(constable);
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
         resolveAllTriggers();
         assertThat(constable.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.findExiledCard(second.getOriginalCard().getId())).isNotNull();
@@ -88,7 +88,7 @@ class ConstableOfTheRealmTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new OrnithopterOfParadise());
 
         putCounterOn(constable);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(constable.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -115,7 +115,7 @@ class ConstableOfTheRealmTest extends BaseCardTest {
 
         putCounterOn(constable);
         harness.withAutoStop(gd.currentStep, () -> {
-            harness.handlePermanentChosen(player1, target.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
             harness.inMutationScope(() -> harness.getPermanentRemovalService()
                     .removePermanentToGraveyard(gd, constable));
         });
@@ -134,7 +134,7 @@ class ConstableOfTheRealmTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Ephemerate()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.withAutoStop(gd.currentStep, () -> {
-            harness.handlePermanentChosen(player1, target.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
             harness.castInstant(player1, 0, constable.getId());
         });
         resolveAllTriggers();

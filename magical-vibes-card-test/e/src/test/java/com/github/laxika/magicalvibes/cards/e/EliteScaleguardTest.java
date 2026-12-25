@@ -57,7 +57,7 @@ class EliteScaleguardTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
         assertThat(victim.isTapped()).isFalse();
     }
 
@@ -211,7 +211,7 @@ class EliteScaleguardTest extends BaseCardTest {
         declareAttackers(List.of(1));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
         assertThat(victim.isTapped()).isFalse();
     }
 
@@ -225,7 +225,7 @@ class EliteScaleguardTest extends BaseCardTest {
         declareAttackers(player2, List.of(0));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
         assertThat(victim.isTapped()).isFalse();
     }
 }

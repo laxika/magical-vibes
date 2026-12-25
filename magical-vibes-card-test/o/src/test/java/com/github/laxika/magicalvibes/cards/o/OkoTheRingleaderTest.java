@@ -30,7 +30,7 @@ class OkoTheRingleaderTest extends BaseCardTest {
         Permanent oko = addReadyOko(player1, 3);
         Permanent bears = addReadyCreature(player1, new GrizzlyBears());
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, oko)).isTrue();
@@ -127,7 +127,7 @@ class OkoTheRingleaderTest extends BaseCardTest {
         Permanent oko = addReadyOko(player1, 3);
         Permanent bears = addReadyCreature(player1, new GrizzlyBears());
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -145,7 +145,7 @@ class OkoTheRingleaderTest extends BaseCardTest {
         Permanent transformedOko = addReadyOko(player1, 3);
         Permanent bears = addReadyCreature(player1, new GrizzlyBears());
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         Permanent secondOko = addReadyOko(player1, 6);
@@ -171,7 +171,7 @@ class OkoTheRingleaderTest extends BaseCardTest {
         Permanent oko = addReadyOko(player1, 3);
         addReadyCreature(player1, new GrizzlyBears());
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.isPlaneswalker(gd, oko)).isTrue();

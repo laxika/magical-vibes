@@ -661,6 +661,7 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
         // A creature of its controller's is what a "return", "sacrifice" or "exile a creature you control" asks for;
         // once it is gone the opponent's creature is the target.
         answers.add(() -> harness.handlePermanentChosen(player1, fodder.getId()));
+        answers.add(() -> harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId())));
         answers.add(() -> harness.handlePermanentChosen(player1, target.getId()));
         answers.add(() -> harness.handleCardChosen(player1, 0));
         answers.add(() -> harness.handleMultiplePermanentsChosen(player1, List.of(target.getId())));

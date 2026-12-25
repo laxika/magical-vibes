@@ -163,7 +163,7 @@ public class CounterAssignmentContinuation implements ListChoiceContinuation<Cho
             sourceSnapshot.setLastKnownColors(Set.copyOf(gameQueryService.getEffectiveColors(gameData, source)));
         }
         Permanent announcedSourceSnapshot = sourceSnapshot;
-        triggeredAbilityStackService.getObject().finishParked(gameData, ctx.triggerRecord(), ctx.sourceCard(),
+        triggeredAbilityStackService.getObject().finishParked(gameData, ctx.triggerRecord(),
                 parked -> {
                     parked.replaceEffectsToResolve(announced.getEffectsToResolve());
                     parked.adoptChosenTargets(announced);

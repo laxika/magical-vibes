@@ -26,12 +26,12 @@ class GetawayCarTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validPermanentIds()).containsExactly(crewer.getId());
+        assertThat(choice.validIds()).containsExactly(crewer.getId());
 
-        harness.handlePermanentChosen(player1, crewer.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(crewer.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(crewer);
@@ -52,13 +52,13 @@ class GetawayCarTest extends BaseCardTest {
         prepareDeclareBlockers(player1);
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validPermanentIds()).containsExactly(crewer.getId());
-        assertThat(choice.validPlayerIds()).containsExactly(player2.getId());
+        assertThat(choice.validIds()).containsExactly(crewer.getId());
+        assertThat(choice.validPlayerIds()).isEmpty();
 
-        harness.handlePermanentChosen(player2, crewer.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of(crewer.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(crewer);
@@ -74,7 +74,7 @@ class GetawayCarTest extends BaseCardTest {
         crewCar(player1, crewer);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(crewer);
@@ -91,7 +91,7 @@ class GetawayCarTest extends BaseCardTest {
 
         prepareDeclareBlockers(player1);
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
-        harness.handlePermanentChosen(player2, player2.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(crewer);
@@ -106,7 +106,7 @@ class GetawayCarTest extends BaseCardTest {
         crewCar(player1, crewer);
         declareAttackers(List.of(0));
         assertThat(car.isAttacking()).isTrue();
-        harness.handlePermanentChosen(player1, crewer.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(crewer.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(crewer.getCard());
@@ -122,11 +122,11 @@ class GetawayCarTest extends BaseCardTest {
         crewCar(player1, secondCrewer);
 
         declareAttackers(List.of(0));
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validPermanentIds()).containsExactlyInAnyOrder(firstCrewer.getId(), secondCrewer.getId());
-        harness.handlePermanentChosen(player1, firstCrewer.getId());
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(firstCrewer.getId(), secondCrewer.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstCrewer.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(firstCrewer.getCard());

@@ -39,8 +39,8 @@ class HostOfTheHereafterTest extends BaseCardTest {
 
         destroyWithAssassinateFromPlayerTwo(dyingCreature.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, host.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(host.getId()));
         harness.passBothPriorities();
 
         assertThat(host.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
@@ -59,10 +59,10 @@ class HostOfTheHereafterTest extends BaseCardTest {
 
         destroyWithAssassinateFromPlayerTwo(dyingCreature.getId());
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).doesNotContain(opponentCreature.getId());
-        harness.handlePermanentChosen(player1, host.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).doesNotContain(opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(host.getId()));
         harness.passBothPriorities();
     }
 
@@ -87,8 +87,8 @@ class HostOfTheHereafterTest extends BaseCardTest {
 
         destroyWithAssassinateFromPlayerTwo(host.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, recipient.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(recipient.getId()));
         harness.passBothPriorities();
 
         assertThat(recipient.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -104,7 +104,7 @@ class HostOfTheHereafterTest extends BaseCardTest {
 
         destroyWithAssassinateFromPlayerTwo(dyingCreature.getId());
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(host.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -119,7 +119,7 @@ class HostOfTheHereafterTest extends BaseCardTest {
 
         destroyWithAssassinateFromPlayerTwo(host.getId());
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(recipient.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -135,7 +135,7 @@ class HostOfTheHereafterTest extends BaseCardTest {
         dyingCreature.tap();
 
         destroyWithAssassinateFromPlayerTwo(dyingCreature.getId());
-        harness.handlePermanentChosen(player1, host.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(host.getId()));
         harness.passBothPriorities();
 
         assertThat(host.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
@@ -151,7 +151,7 @@ class HostOfTheHereafterTest extends BaseCardTest {
         dyingCreature.tap();
 
         destroyWithAssassinateFromPlayerTwo(dyingCreature.getId());
-        harness.handlePermanentChosen(player1, host.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(host.getId()));
         harness.passBothPriorities();
 
         assertThat(host.getCounterCount(CounterType.CHARGE)).isEqualTo(3);

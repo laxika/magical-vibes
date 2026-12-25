@@ -25,10 +25,10 @@ class PrestonGarveyMinutemanTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(land.getId());
-        harness.handlePermanentChosen(player1, land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
 
         Permanent settlement = findPermanent(player1, "Settlement");
@@ -43,7 +43,7 @@ class PrestonGarveyMinutemanTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
 
         harness.activateAbility(player1, 1, null, null);
@@ -79,11 +79,11 @@ class PrestonGarveyMinutemanTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).contains(ownLand.getId(), player1.getId())
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(ownLand.getId())
                 .doesNotContain(preston.getId(), opposingLand.getId());
-        harness.handlePermanentChosen(player1, ownLand.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownLand.getId()));
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Settlement").getAttachedTo()).isEqualTo(ownLand.getId());
@@ -95,7 +95,7 @@ class PrestonGarveyMinutemanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Settlement")).isZero();

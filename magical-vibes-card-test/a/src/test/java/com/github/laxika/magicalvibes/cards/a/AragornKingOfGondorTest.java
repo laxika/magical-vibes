@@ -47,8 +47,8 @@ class AragornKingOfGondorTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, targeted.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(targeted.getId()));
         harness.passBothPriorities();
 
         assertThat(bls.canBlockAttacker(gd, targeted, aragorn,
@@ -66,7 +66,7 @@ class AragornKingOfGondorTest extends BaseCardTest {
         gd.monarchPlayerId = player2.getId();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, targeted.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(targeted.getId()));
         harness.passBothPriorities();
 
         assertThat(bls.canBlockAttacker(gd, targeted, aragorn,
@@ -83,7 +83,7 @@ class AragornKingOfGondorTest extends BaseCardTest {
         Permanent other = addCreatureReady(player2, new WoodElves());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, targeted.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(targeted.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.monarchPlayerId).isNull();
@@ -101,7 +101,7 @@ class AragornKingOfGondorTest extends BaseCardTest {
         gd.monarchPlayerId = player1.getId();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(bls.canBlockAttacker(gd, blocker, aragorn,
@@ -116,7 +116,7 @@ class AragornKingOfGondorTest extends BaseCardTest {
         gd.monarchPlayerId = player2.getId();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(bls.canBlockAttacker(gd, blocker, aragorn,
@@ -133,7 +133,7 @@ class AragornKingOfGondorTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         gd.monarchPlayerId = player1.getId();
-        harness.handlePermanentChosen(player1, targeted.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(targeted.getId()));
         harness.passBothPriorities();
 
         assertThat(bls.canBlockAttacker(gd, other, aragorn,
@@ -150,7 +150,7 @@ class AragornKingOfGondorTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         gd.monarchPlayerId = player2.getId();
-        harness.handlePermanentChosen(player1, targeted.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(targeted.getId()));
         harness.passBothPriorities();
 
         assertThat(bls.canBlockAttacker(gd, targeted, aragorn,
@@ -168,7 +168,7 @@ class AragornKingOfGondorTest extends BaseCardTest {
         gd.monarchPlayerId = player1.getId();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, targeted.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(targeted.getId()));
         harness.getPermanentRemovalService().removePermanentToGraveyard(gd, targeted);
         harness.passBothPriorities();
 
@@ -184,7 +184,7 @@ class AragornKingOfGondorTest extends BaseCardTest {
         gd.monarchPlayerId = player1.getId();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         Permanent lateBlocker = harness.addToBattlefieldAndReturn(player2, new WoodElves());
 

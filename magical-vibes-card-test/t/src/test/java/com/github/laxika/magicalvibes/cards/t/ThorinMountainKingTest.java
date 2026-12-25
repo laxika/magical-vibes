@@ -36,13 +36,13 @@ class ThorinMountainKingTest extends BaseCardTest {
         castThorin(List.of(host.getId(), firstEquipment.getId(), secondEquipment.getId()));
         resolveAllTriggers();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(victim.getId());
         assertThat(firstEquipment.getAttachedTo()).isEqualTo(host.getId());
         assertThat(secondEquipment.getAttachedTo()).isEqualTo(host.getId());
 
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
 
         assertThat(victim.getMarkedDamage()).isEqualTo(4);
@@ -71,7 +71,7 @@ class ThorinMountainKingTest extends BaseCardTest {
 
         castThorin(List.of(host.getId(), equipment.getId()));
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(host.getId());
@@ -108,7 +108,7 @@ class ThorinMountainKingTest extends BaseCardTest {
 
         castThorin(List.of(host.getId(), equipment.getId()));
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         resolveAllTriggers();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(host.getId());
@@ -127,7 +127,7 @@ class ThorinMountainKingTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, firstEquipment);
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         resolveAllTriggers();
 
         assertThat(secondEquipment.getAttachedTo()).isEqualTo(host.getId());
@@ -143,7 +143,7 @@ class ThorinMountainKingTest extends BaseCardTest {
 
         castThorin(List.of(host.getId(), equipment.getId()));
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, host);
         resolveAllTriggers();
 
@@ -182,9 +182,9 @@ class ThorinMountainKingTest extends BaseCardTest {
         castThorin(List.of(host.getId(), equipment.getId()));
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(protectedFromGreen.getId()).doesNotContain(protectedFromRed.getId());
-        harness.handlePermanentChosen(player1, protectedFromGreen.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(protectedFromGreen.getId()));
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -218,7 +218,7 @@ class ThorinMountainKingTest extends BaseCardTest {
         Permanent victim = addCreatureReady(player2, new ColossalDreadmaw());
         castThorin(List.of(host.getId(), equipment.getId()));
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, victim.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
 
         harness.setHand(player2, List.of(new GodsWilling()));
         harness.addMana(player2, ManaColor.WHITE, 1);

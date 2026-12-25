@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,7 +32,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
 
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, liliana.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(liliana.getId()));
         harness.passBothPriorities();
 
         assertThat(liliana.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
@@ -47,7 +48,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
 
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.addToBattlefield(player1, new CaptivatingVampire());
         harness.passBothPriorities();
 
@@ -95,7 +96,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
         harness.passBothPriorities(); // resolve creature — trigger-time target prompt
-        harness.handlePermanentChosen(player1, targetId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetId));
         harness.passBothPriorities(); // resolve ETB
 
         // 1 Vampire (itself) → 1 damage to 2/2 — survives
@@ -116,7 +117,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, targetId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetId));
         harness.passBothPriorities();
 
         // Ambusher + Captivating Vampire = 2 → lethal
@@ -136,7 +137,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, targetId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetId));
         harness.passBothPriorities();
 
         // Only Ambusher counts → 1 damage
@@ -156,7 +157,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
         harness.passBothPriorities();
         // Choose yourself to decline
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -175,7 +176,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, targetId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetId));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY);
@@ -194,10 +195,10 @@ class VoldarenAmbusherTest extends BaseCardTest {
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         UUID ambusherId = harness.getPermanentId(player1, "Voldaren Ambusher");
-        assertThat(choice.validIds()).contains(bearsId, ambusherId, player1.getId());
+        assertThat(choice.validIds()).contains(bearsId, ambusherId);
     }
 }

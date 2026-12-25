@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -23,10 +24,10 @@ class StickytongueSentinelTest extends BaseCardTest {
         harness.castFromHand(player1, new StickytongueSentinel(), "{2}{G}");
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .containsExactly(islandId);
 
-        harness.handlePermanentChosen(player1, islandId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(islandId));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Island");
@@ -54,11 +55,11 @@ class StickytongueSentinelTest extends BaseCardTest {
         harness.castFromHand(player1, new StickytongueSentinel(), "{2}{G}");
         resolveAllTriggers();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponentPermanentId))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(opponentPermanentId)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid permanent");
+                .hasMessageContaining("Invalid selection");
 
-        harness.handlePermanentChosen(player1, ownPermanentId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownPermanentId));
         resolveAllTriggers();
         harness.assertInHand(player1, "Island");
         harness.assertOnBattlefield(player2, "Island");
@@ -80,7 +81,7 @@ class StickytongueSentinelTest extends BaseCardTest {
         harness.castFromHand(player1, new StickytongueSentinel(), "{2}{G}");
         resolveAllTriggers();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Island");
@@ -98,7 +99,7 @@ class StickytongueSentinelTest extends BaseCardTest {
         harness.castFromHand(player1, new StickytongueSentinel(), "{2}{G}");
         resolveAllTriggers();
 
-        harness.handlePermanentChosen(player1, islandId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(islandId));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Island");
@@ -112,7 +113,7 @@ class StickytongueSentinelTest extends BaseCardTest {
         var island = harness.addToBattlefieldAndReturn(player1, new Island());
         harness.castFromHand(player1, new StickytongueSentinel(), "{2}{G}");
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, island.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(island.getId()));
 
         gd.playerBattlefields.get(player1.getId()).remove(island);
         gd.playerBattlefields.get(player2.getId()).add(island);
@@ -129,7 +130,7 @@ class StickytongueSentinelTest extends BaseCardTest {
         UUID islandId = harness.addToBattlefieldAndReturn(player1, new Island()).getId();
         harness.castFromHand(player1, new StickytongueSentinel(), "{2}{G}");
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, islandId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(islandId));
 
         gd.playerBattlefields.get(player1.getId())
                 .removeIf(permanent -> permanent.getCard() instanceof StickytongueSentinel);

@@ -29,8 +29,8 @@ class CanoptekTombSentinelTest extends BaseCardTest {
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -48,8 +48,8 @@ class CanoptekTombSentinelTest extends BaseCardTest {
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(creature.getId()).doesNotContain(land.getId());
     }
 
@@ -76,7 +76,7 @@ class CanoptekTombSentinelTest extends BaseCardTest {
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         Permanent sentinel = findPermanent(player1, "Canoptek Tomb Sentinel");
@@ -98,7 +98,7 @@ class CanoptekTombSentinelTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Canoptek Tomb Sentinel");
@@ -113,8 +113,7 @@ class CanoptekTombSentinelTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1,
-                harness.getPermanentId(player1, "Canoptek Tomb Sentinel"));
+        harness.handleMultiplePermanentsChosen(player1, List.of(harness.getPermanentId(player1, "Canoptek Tomb Sentinel")));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Canoptek Tomb Sentinel");
@@ -156,7 +155,7 @@ class CanoptekTombSentinelTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         Permanent sentinel = findPermanent(player1, "Canoptek Tomb Sentinel");

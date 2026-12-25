@@ -31,7 +31,7 @@ class ColossalWhaleTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -84,7 +84,7 @@ class ColossalWhaleTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
         harness.assertOnBattlefield(player1, "Coral Merfolk");
     }
 

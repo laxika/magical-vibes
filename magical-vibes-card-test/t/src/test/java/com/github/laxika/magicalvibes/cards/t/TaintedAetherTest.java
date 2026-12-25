@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.p.Panharmonicon;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -196,9 +195,8 @@ class TaintedAetherTest extends BaseCardTest {
         harness.castFromHand(player1, new GildedDrake(), "{1}{U}");
 
         harness.passBothPriorities();
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
-        harness.handlePermanentChosen(player1, gorilla.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of(gorilla.getId()));
         harness.passBothPriorities(); // Gilded Drake exchanges control before Tainted Aether resolves.
 
         harness.assertOnBattlefield(player2, "Gilded Drake");
@@ -224,7 +222,7 @@ class TaintedAetherTest extends BaseCardTest {
 
         harness.castFromHand(player1, new GildedDrake(), "{1}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, gorilla.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(gorilla.getId()));
         harness.passBothPriorities();
         harness.assertOnBattlefield(player2, "Gilded Drake");
         harness.assertOnBattlefield(player1, "Gorilla Warrior");

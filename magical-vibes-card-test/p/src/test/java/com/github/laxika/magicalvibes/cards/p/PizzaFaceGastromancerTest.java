@@ -126,11 +126,11 @@ class PizzaFaceGastromancerTest extends BaseCardTest {
 
         advanceToEndStep();
 
-        PendingInteraction.PermanentChoice choice =
-                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validIds()).contains(artifact.getId(), player1.getId())
-                .doesNotContain(pizzaFace.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                (PendingInteraction.MultiPermanentChoice) gd.interaction.activeInteraction();
+        assertThat(choice.validIds()).contains(artifact.getId())
+                .doesNotContain(pizzaFace.getId(), player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(artifact.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -202,7 +202,7 @@ class PizzaFaceGastromancerTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new OmniCheesePizza());
         remove(harness.addToBattlefieldAndReturn(player1, new FrogButler()));
         advanceToEndStep();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
 
         remove(artifact);
         harness.passBothPriorities();
@@ -234,8 +234,8 @@ class PizzaFaceGastromancerTest extends BaseCardTest {
 
     private void resolveEndStepTargeting(Permanent target) {
         advanceToEndStep();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
     }
 

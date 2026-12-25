@@ -32,10 +32,10 @@ class TatyovaStewardOfTidesTest extends BaseCardTest {
 
         harness.playLand(player1, 0);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).contains(target.getId(), player1.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isLand(gd, target)).isTrue();
@@ -75,9 +75,9 @@ class TatyovaStewardOfTidesTest extends BaseCardTest {
 
         harness.playLand(player1, 0);
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponentLand.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(opponentLand.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(gqs.isCreature(gd, ownLand)).isFalse();
     }
@@ -91,7 +91,7 @@ class TatyovaStewardOfTidesTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest()));
         harness.playLand(player1, 0);
         Permanent enteringLand = gd.playerBattlefields.get(player1.getId()).getLast();
-        harness.handlePermanentChosen(player1, enteringLand.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(enteringLand.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, enteringLand)).isTrue();
@@ -116,7 +116,7 @@ class TatyovaStewardOfTidesTest extends BaseCardTest {
         }
         harness.setHand(player1, List.of(new Forest()));
         harness.playLand(player1, 0);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToHand(gd, removedLand));
         harness.passBothPriorities();
@@ -134,7 +134,7 @@ class TatyovaStewardOfTidesTest extends BaseCardTest {
         }
         harness.setHand(player1, List.of(new Forest()));
         harness.playLand(player1, 0);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToHand(gd, tatyova));
         harness.passBothPriorities();

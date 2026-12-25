@@ -63,8 +63,8 @@ class DawnsireSunstarDreadnoughtTest extends BaseCardTest {
 
         declareAttackers(List.of(battlefieldIndex(attacker)));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -96,7 +96,7 @@ class DawnsireSunstarDreadnoughtTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(List.of(battlefieldIndex(attacker)));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         dreadnought.setCounterCount(CounterType.CHARGE, 9);
         resolveAllTriggers();
 
@@ -113,7 +113,7 @@ class DawnsireSunstarDreadnoughtTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(List.of(battlefieldIndex(first), battlefieldIndex(second)));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -130,7 +130,7 @@ class DawnsireSunstarDreadnoughtTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(List.of(battlefieldIndex(attacker)));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -147,7 +147,7 @@ class DawnsireSunstarDreadnoughtTest extends BaseCardTest {
         target.setCounterCount(CounterType.LOYALTY, 101);
 
         declareAttackers(List.of(battlefieldIndex(attacker)));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         assertThat(target.getCounterCount(CounterType.LOYALTY)).isEqualTo(1);

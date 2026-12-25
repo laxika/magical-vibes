@@ -39,7 +39,7 @@ class DragonTurtleTest extends BaseCardTest {
         addDragonTurtleMana();
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(findDragonTurtle().isTapped()).isTrue();

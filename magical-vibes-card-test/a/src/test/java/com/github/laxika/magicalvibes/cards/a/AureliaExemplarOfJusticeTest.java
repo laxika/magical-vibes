@@ -60,7 +60,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GoblinPiker());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
@@ -76,7 +76,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new SavannahLions());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
@@ -94,11 +94,11 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
 
         advanceToCombat(player1);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(ownCreature.getId()).doesNotContain(opponentCreature.getId());
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ownCreature)).isEqualTo(2);
@@ -110,7 +110,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
         Permanent aurelia = addCreatureReady(player1, new AureliaExemplarOfJustice());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, aurelia.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(aurelia.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, aurelia)).isEqualTo(4);
@@ -137,7 +137,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
@@ -188,7 +188,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
                 aurelia.getId(), Duration.PERMANENT);
 
         advanceToCombat(player1);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
@@ -224,7 +224,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
             advanceToCombat(player1);
-            harness.handlePermanentChosen(player1, target.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
             harness.passBothPriorities();
             harness.setHand(player1, List.of(new CeruleanWisps()));
             harness.addMana(player1, ManaColor.BLUE, 1);
@@ -244,7 +244,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
             advanceToCombat(player1);
-            harness.handlePermanentChosen(player1, target.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
             harness.setHand(player1, List.of(new CeruleanWisps()));
             harness.addMana(player1, ManaColor.BLUE, 1);
             harness.castAndResolveInstant(player1, 0, target.getId());

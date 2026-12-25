@@ -4,13 +4,13 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.input.choice.ChosenTargetNames;
 import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
+import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,9 +32,7 @@ import org.springframework.stereotype.Service;
 public class PermanentChoiceTriggerHandlerService {
 
     private final GameLogService gameLogService;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final InputCompletionService inputCompletionService;
-    private final ETBTokenTargetService etbTokenTargetService;
     private final ChosenTargetNames chosenTargetNames;
     private final TargetabilityService targetabilityService;
     @org.springframework.beans.factory.annotation.Autowired
@@ -47,17 +45,18 @@ public class PermanentChoiceTriggerHandlerService {
      * declared target filter's own error message, when it has one, follows the "Invalid permanent" text.
      */
     public String rejectedChoiceMessage(GameData gameData, PermanentChoiceContext context, UUID chosenId) {
-        if (context instanceof PermanentChoiceContext.AttackTriggerTarget att && gameData.playerIds.contains(chosenId)) {
+        if (context instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry trigger)
+                && gameData.playerIds.contains(chosenId)) {
             Optional<GameText> reason = targetabilityService.playerReason(gameData, chosenId,
-                    targetabilityService.triggeredAbility(gameData, att.sourceCard(), att.sourcePermanentId(),
-                            att.controllerId(), att.effects(), null));
+                    targetabilityService.triggeredAbility(gameData, trigger.getCard(), trigger.getSourcePermanentId(),
+                            trigger.getControllerId(), trigger.getEffectsToResolve(), null));
             if (reason.isPresent()) {
                 return reason.get().renderPublic();
             }
         }
         TargetFilter declaredFilter = context == null ? null : switch (context) {
-            case PermanentChoiceContext.AttackTriggerTarget att -> triggeredAbilityQueueService.targetFilterOf(att);
-            case PermanentChoiceContext.EntersTriggerTarget enters -> enters.targetFilter();
+            case PermanentChoiceContext.TriggerTargetChoice(StackEntry trigger) ->
+                    TriggerTargetLegality.targetFilterOf(trigger);
             case PermanentChoiceContext.ETBTokenMultiTargetTrigger multi ->
                     multi.currentGroupIndex() < multi.sourceCard().getTargetGroups().size()
                             ? multi.sourceCard().getTargetGroups().get(multi.currentGroupIndex()).getFilter()
@@ -76,21 +75,6 @@ public class PermanentChoiceTriggerHandlerService {
         }
         String message = "Invalid permanent: " + chosenId;
         return restriction == null ? message : message + ". " + restriction;
-    }
-
-    /** Finishes an attack trigger the stack door parked for several targets with {@code targetIds}. */
-    public void handleAttackTrigger(GameData gameData, List<UUID> targetIds,
-                                     MultiPermanentChoiceContext.AttackTriggerTargets context) {
-        PermanentChoiceContext.AttackTriggerTarget att = context.pending();
-        triggeredAbilityStackService.finishParked(gameData, att.triggerRecord(), entry -> {
-            entry.replaceEffectsToResolve(att.effects());
-            entry.setTargetId(null);
-            entry.setNonTargeting(false);
-            entry.chooseTargetIds(targetIds);
-        });
-        gameLogService.append(gameData, GameLog.builder().card(att.sourceCard()).text("'s ability targets "
-                + targetIds.size() + " permanent" + (targetIds.size() == 1 ? "" : "s") + ".").build());
-        inputCompletionService.finish(gameData);
     }
 
     /**

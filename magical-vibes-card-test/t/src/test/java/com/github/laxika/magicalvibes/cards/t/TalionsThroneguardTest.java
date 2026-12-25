@@ -32,7 +32,7 @@ class TalionsThroneguardTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Grizzly Bears");
@@ -55,7 +55,7 @@ class TalionsThroneguardTest extends BaseCardTest {
 
         castBargained(sacrifice.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Grizzly Bears");
@@ -84,7 +84,7 @@ class TalionsThroneguardTest extends BaseCardTest {
         addTalionMana(4);
         castBargained(sacrifice.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, shockId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(shockId));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Shock");
@@ -107,7 +107,7 @@ class TalionsThroneguardTest extends BaseCardTest {
         addTalionMana(4);
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, shockId);
+        harness.handleMultiplePermanentsChosen(player1, List.of(shockId));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Shock");
@@ -128,9 +128,9 @@ class TalionsThroneguardTest extends BaseCardTest {
         castBargained(sacrifice.getId());
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, land.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(land.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid permanent");
+                .hasMessageContaining("Invalid selection");
     }
 
     @Test
@@ -158,7 +158,7 @@ class TalionsThroneguardTest extends BaseCardTest {
 
         castBargained(sacrifice.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");

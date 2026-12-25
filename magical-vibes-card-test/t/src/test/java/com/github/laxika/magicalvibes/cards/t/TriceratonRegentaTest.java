@@ -27,13 +27,13 @@ class TriceratonRegentaTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).contains(ally.getId(), opponent.getId())
                 .doesNotContain(regenta.getId());
 
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
         harness.passBothPriorities();
 
         assertThat(opponent.isTapped()).isFalse();
@@ -48,9 +48,9 @@ class TriceratonRegentaTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, regenta.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(regenta.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid permanent");
+                .hasMessageContaining("Invalid selection");
     }
 
     @Test
@@ -61,7 +61,7 @@ class TriceratonRegentaTest extends BaseCardTest {
         ally.tap();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(ally.isTapped()).isTrue();
@@ -90,7 +90,7 @@ class TriceratonRegentaTest extends BaseCardTest {
         ally.tap();
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, ally.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ally.getId()));
         resolveAllTriggers();
 
         assertThat(ally.isTapped()).isFalse();
@@ -104,7 +104,7 @@ class TriceratonRegentaTest extends BaseCardTest {
         Permanent ally = addCreatureReady(player1, new TriceratonRegenta());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, ally.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ally.getId()));
         resolveAllTriggers();
 
         assertThat(ally.isTapped()).isFalse();

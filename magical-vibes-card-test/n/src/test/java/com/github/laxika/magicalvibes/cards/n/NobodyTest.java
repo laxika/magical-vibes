@@ -25,7 +25,7 @@ class NobodyTest extends BaseCardTest {
         castNobody();
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Nobody");
@@ -66,7 +66,7 @@ class NobodyTest extends BaseCardTest {
         castNobody();
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(artifact);
@@ -82,7 +82,7 @@ class NobodyTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent entering = gd.playerBattlefields.get(player1.getId()).getLast();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, entering.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(entering.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -95,7 +95,7 @@ class NobodyTest extends BaseCardTest {
         castNobody();
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(artifact);
         gd.playerGraveyards.get(player1.getId()).add(artifact.getCard());
         harness.passBothPriorities();
@@ -113,7 +113,7 @@ class NobodyTest extends BaseCardTest {
         castNobody();
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, island.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(island.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 

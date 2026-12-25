@@ -176,10 +176,10 @@ class AangTheLastAirbenderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent aang = findPermanent(player1, "Aang, the Last Airbender");
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(bears.getId()).doesNotContain(aang.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(bears.getId()).doesNotContain(aang.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Aang, the Last Airbender");

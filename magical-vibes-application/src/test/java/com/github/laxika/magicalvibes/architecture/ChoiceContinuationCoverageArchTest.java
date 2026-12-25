@@ -81,8 +81,7 @@ class ChoiceContinuationCoverageArchTest {
      */
     private static final Set<Class<?>> QUEUE_ONLY_PERMANENT_CONTEXTS = Set.of(
             PermanentChoiceContext.SagaChapterGraveyardTarget.class,
-            PermanentChoiceContext.SpellGraveyardTargetTrigger.class,
-            PermanentChoiceContext.TriggeredModalTrigger.class);
+            PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
 
     @Test
     @DisplayName("Every permanent choice context but the queue-only ones has exactly one choice continuation")

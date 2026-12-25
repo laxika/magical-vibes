@@ -45,7 +45,7 @@ class RavenousTyrannosaurusTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -60,7 +60,7 @@ class RavenousTyrannosaurusTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -75,7 +75,7 @@ class RavenousTyrannosaurusTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, tyrannosaurus.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(tyrannosaurus.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -87,7 +87,7 @@ class RavenousTyrannosaurusTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.setHand(player1, List.of(new Unsummon()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castAndResolveInstant(player1, 0, tyrannosaurus.getId());

@@ -1,0 +1,233 @@
+package com.github.laxika.magicalvibes.service.trigger;
+
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.TriggerChoices;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.testutil.TestStackDoor;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DisplayName("Asking for a triggered ability's modes, chooser and target as it goes on the stack")
+@CardUsed(GrizzlyBears.class)
+class TriggerChoiceServiceTest extends BaseCardTest {
+
+    private static final ChooseOneEffect.ChooseOneOption GAIN =
+            new ChooseOneEffect.ChooseOneOption("Gain", new GainLifeEffect(1));
+    private static final ChooseOneEffect.ChooseOneOption DRAW =
+            new ChooseOneEffect.ChooseOneOption("Draw", new DrawCardEffect(1));
+    private static final ChooseOneEffect.ChooseOneOption DESTROY =
+            new ChooseOneEffect.ChooseOneOption("Destroy", new DestroyTargetPermanentEffect());
+
+    private TriggerChoiceService service;
+
+    @BeforeEach
+    void findService() {
+        service = GameTestEngineContext.get().getBean(TriggerChoiceService.class);
+    }
+
+    private StackEntry parked(CardEffect... effects) {
+        Card source = new Card();
+        source.setName("Test Source");
+        StackEntry entry = TestStackDoor.triggered(source, player1.getId(), "Test trigger", List.of(effects));
+        entry.setParkedAtStackDoor(true);
+        return entry;
+    }
+
+    private StackEntry parkedModal(ChooseOneEffect modal) {
+        StackEntry entry = parked(modal);
+        entry.setProgress(TriggerChoices.ofModal(modal));
+        return entry;
+    }
+
+    private void ask(StackEntry trigger) {
+        gd.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(trigger));
+        harness.inMutationScope(() -> service.askNext(gd));
+    }
+
+    private List<String> offeredModes() {
+        return gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options();
+    }
+
+    @Test
+    @DisplayName("Only modes with a legal target are offered (CR 700.2b)")
+    void offersLegalModes() {
+        ask(parkedModal(new ChooseOneEffect(List.of(GAIN, DESTROY))));
+
+        assertThat(offeredModes()).containsExactly("Gain");
+    }
+
+    @Test
+    @DisplayName("An ability none of whose modes is legal is removed")
+    void noLegalModeRemovesTheAbility() {
+        ask(parkedModal(new ChooseOneEffect(List.of(DESTROY))));
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.pendingInteractions).isEmpty();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An ability that must choose more modes than are legal is removed")
+    void tooFewLegalModesRemoveTheAbility() {
+        ask(parkedModal(new ChooseOneEffect(List.of(GAIN, DESTROY), 2)));
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("\"Choose one that hasn't been chosen\" doesn't offer a mode its source chose before, and records the new one")
+    void remembersChosenModes() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        source.getChosenModeLabels().add("Gain");
+        ChooseOneEffect modal = ChooseOneEffect.notYetChosen(List.of(GAIN, DRAW));
+        StackEntry trigger = TestStackDoor.triggered(source.getCard(), player1.getId(), "Test trigger", List.of(modal),
+                0, source.getId());
+        trigger.setParkedAtStackDoor(true);
+        trigger.setProgress(TriggerChoices.ofModal(modal));
+
+        ask(trigger);
+        assertThat(offeredModes()).containsExactly("Draw");
+        harness.handleListChoice(player1, "Draw");
+
+        assertThat(source.getChosenModeLabels()).containsExactlyInAnyOrder("Gain", "Draw");
+        assertThat(gd.stack).singleElement().satisfies(entry ->
+                assertThat(entry.getEffectsToResolve()).containsExactly(new DrawCardEffect(1)));
+    }
+
+    @Test
+    @DisplayName("Modes picked one after the other go on the stack in printed order (CR 608.2c)")
+    void modesGoOnTheStackInPrintedOrder() {
+        ask(parkedModal(new ChooseOneEffect(List.of(GAIN, DRAW, DESTROY), false, 1, 3)));
+        harness.handleListChoice(player1, "Draw");
+        assertThat(offeredModes()).containsExactly("Gain", ChooseOneEffect.FINISH_MODE_SELECTION);
+        harness.handleListChoice(player1, "Gain");
+        harness.handleListChoice(player1, ChooseOneEffect.FINISH_MODE_SELECTION);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getEffectsToResolve()).containsExactly(new GainLifeEffect(1), new DrawCardEffect(1));
+            assertThat(entry.progress(TriggerChoices.class)).isNull();
+        });
+    }
+
+    @Test
+    @DisplayName("A chosen mode's target is asked next, and the parked ability is the same one throughout")
+    void modeThenTarget() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        StackEntry trigger = parkedModal(new ChooseOneEffect(List.of(GAIN, DESTROY)));
+
+        ask(trigger);
+        assertThat(((ChoiceContext.TriggeredModalChoice) gd.interaction.activeInteraction(
+                PendingInteraction.ColorChoice.class).context()).triggerRecord()).isSameAs(trigger);
+        harness.handleListChoice(player1, "Destroy");
+
+        assertThat(((PermanentChoiceContext.TriggerTargetChoice) gd.interaction.permanentChoiceContext())
+                .triggerRecord()).isSameAs(trigger);
+        harness.handlePermanentChosen(player1, bears.getId());
+        assertThat(gd.stack.getLast().getTargetId()).isEqualTo(bears.getId());
+    }
+
+    @Test
+    @DisplayName("With one opponent, a target of an opponent's choice is asked of them at once")
+    void loneOpponentChoosesTheTarget() {
+        StackEntry trigger = parked(DealDamageEffect.toAnyTargetOfAnOpponentsChoice(1));
+
+        ask(trigger);
+        assertThat(TriggerChoices.of(trigger).chooserId()).isEqualTo(player2.getId());
+        assertThat(TriggerTargetLegality.targetChooser(gd, trigger)).isEqualTo(player2.getId());
+        harness.inMutationScope(() -> service.askNext(gd));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
+                .isEqualTo(player2.getId());
+    }
+
+    @Test
+    @DisplayName("A mandatory target with none legal removes the ability; \"up to one\" goes on the stack without a target")
+    void noLegalTarget() {
+        ask(parked(new DestroyTargetPermanentEffect()));
+        assertThat(gd.stack).isEmpty();
+
+        ask(parked(PutCountersEffect.upToOneTarget(
+                CounterType.PLUS_ONE_PLUS_ONE,
+                new Fixed(1))));
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getTargetId()).isNull());
+    }
+
+    @Test
+    @DisplayName("A copy of the game answers its own copy of a parked ability")
+    void simulationCopyHasItsOwnChoices() {
+        StackEntry trigger = parkedModal(new ChooseOneEffect(List.of(GAIN, DRAW), false, 1, 2));
+        ask(trigger);
+
+        GameData copy = gd.simulationCopy();
+        StackEntry copied = ((ChoiceContext.TriggeredModalChoice) copy.interaction.activeInteraction(
+                PendingInteraction.ColorChoice.class).context()).triggerRecord();
+
+        assertThat(copied).isNotSameAs(trigger);
+        copied.setProgress(TriggerChoices.of(copied).withMode(GAIN));
+        assertThat(TriggerChoices.of(trigger).chosenModes()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Each time an ability triggers has its modes chosen on its own (CR 603.2d)")
+    void additionalTimesChooseTheirOwnModes() {
+        StackEntry trigger = parkedModal(new ChooseOneEffect(List.of(GAIN, DRAW)));
+        int previous = gd.beginTriggeredAbilityCopies(2);
+        gd.queueInteraction(new PermanentChoiceContext.TriggerTargetChoice(trigger));
+        gd.restoreTriggeredAbilityCopies(previous);
+
+        harness.inMutationScope(() -> service.askNext(gd));
+        harness.handleListChoice(player1, "Draw");
+        assertThat(offeredModes()).containsExactly("Gain", "Draw");
+        harness.handleListChoice(player1, "Gain");
+
+        assertThat(gd.stack).extracting(StackEntry::getEffectsToResolve)
+                .containsExactly(List.of(new DrawCardEffect(1)), List.of(new GainLifeEffect(1)));
+    }
+
+    @Test
+    @DisplayName("Two targets of one group are chosen together")
+    void upToTwoTargetsAreChosenTogether() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        DestroyTargetPermanentEffect destroy = new DestroyTargetPermanentEffect();
+        Card source = new Card();
+        source.setName("Test Source");
+        source.registerEffectTargetIndex(destroy, source.target(null, 2, 2).getIndex());
+        StackEntry trigger = TestStackDoor.triggered(source, player1.getId(), "Test trigger", List.of(destroy));
+        trigger.setParkedAtStackDoor(true);
+
+        ask(trigger);
+
+        var choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(((MultiPermanentChoiceContext.TriggerTargets) choice.context()).minTargets()).isEqualTo(2);
+        harness.handleMultiplePermanentsChosen(player1, List.copyOf(choice.validIds()));
+        assertThat(gd.stack.getLast().getTargetIds()).containsExactlyElementsOf(choice.validIds());
+    }
+}

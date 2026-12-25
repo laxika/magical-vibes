@@ -32,7 +32,7 @@ class ChandraSparkHunterTest extends BaseCardTest {
 
         harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
 
-        harness.handlePermanentChosen(player1, vehicle.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(vehicle.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, vehicle)).isTrue();

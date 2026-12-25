@@ -180,7 +180,7 @@ class TyLeeChiBlockerTest extends BaseCardTest {
         }
         resolveAllTriggers();
         if (gd.interaction.isAwaitingInput()) {
-            harness.handlePermanentChosen(player1, player1.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of());
             resolveAllTriggers();
         }
         return findPermanent(player1, "Ty Lee, Chi Blocker");

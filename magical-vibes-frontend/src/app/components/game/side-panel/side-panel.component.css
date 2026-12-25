@@ -1057,6 +1057,11 @@
   cursor: pointer;
 }
 
+.stack-entry-wrapper.selected-multi-permanent .card,
+.stack-entry-wrapper.selected-multi-permanent .source-less-ability {
+  outline: 3px solid var(--color-green-primary);
+}
+
 /* May ability banner */
 
 .may-ability-banner {
@@ -1527,7 +1532,7 @@
   text-align: center;
 }
 .stack-entry-wrapper.spell-targetable .source-less-ability,
-.stack-entry-wrapper.choosable-permanent .source-less-ability {
+.stack-entry-wrapper.choosable-permanent:not(.selected-multi-permanent) .source-less-ability {
   outline: 3px dashed #e3c885;
   outline-offset: 2px;
 }

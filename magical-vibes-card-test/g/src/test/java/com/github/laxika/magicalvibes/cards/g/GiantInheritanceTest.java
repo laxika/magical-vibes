@@ -39,10 +39,10 @@ class GiantInheritanceTest extends BaseCardTest {
                 gd.playerBattlefields.get(player1.getId()).indexOf(otherAttacker)));
         resolveAllTriggers();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(otherAttacker.getId());
-        harness.handlePermanentChosen(player1, otherAttacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherAttacker.getId()));
         resolveAllTriggers();
 
         Permanent role = findPermanent(player1, "Monster");
@@ -60,7 +60,7 @@ class GiantInheritanceTest extends BaseCardTest {
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(creature)));
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         // "If you don't choose a target attacking creature ..., the Monster Role token won't be created." (2023-09-01)

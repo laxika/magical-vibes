@@ -31,7 +31,7 @@ class FirefistStrikerTest extends BaseCardTest {
         declareAttackers(player1, List.of(0, 1, 2));
 
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, opposing.getId());
         resolveAllTriggers();
 

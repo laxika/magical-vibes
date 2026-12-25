@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -51,12 +52,12 @@ class FelineSovereignTest extends BaseCardTest {
 
         resolveCombat();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(artifact.getId(), enchantment.getId())
                 .doesNotContain(creature.getId());
 
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Chrome Replicator");
@@ -75,7 +76,7 @@ class FelineSovereignTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ChromeReplicator());
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -105,10 +106,10 @@ class FelineSovereignTest extends BaseCardTest {
 
         resolveCombat();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(enchantment.getId()).doesNotContain(ownArtifact.getId());
-        harness.handlePermanentChosen(player1, enchantment.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(enchantment.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Garruk's Uprising");

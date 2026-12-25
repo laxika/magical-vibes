@@ -26,12 +26,12 @@ class WarMachineJamesRhodesTest extends BaseCardTest {
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(warMachine)));
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validPermanentIds()).contains(target.getId());
+        assertThat(choice.validIds()).contains(target.getId());
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -44,7 +44,7 @@ class WarMachineJamesRhodesTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(warMachine)));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
 
         harness.passBothPriorities();
         assertThat(target.isTapped()).isFalse();
@@ -58,7 +58,7 @@ class WarMachineJamesRhodesTest extends BaseCardTest {
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(warMachine)));
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, forest.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -69,7 +69,7 @@ class WarMachineJamesRhodesTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(warMachine)));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -81,10 +81,10 @@ class WarMachineJamesRhodesTest extends BaseCardTest {
         Permanent warMachine = addCreatureReady(player1, new WarMachineJamesRhodes());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(warMachine)));
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(warMachine.getId());
-        harness.handlePermanentChosen(player1, warMachine.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(warMachine.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(warMachine.getId()));
         harness.passBothPriorities();
 
         assertThat(warMachine.isTapped()).isTrue();
@@ -98,10 +98,10 @@ class WarMachineJamesRhodesTest extends BaseCardTest {
         target.tap();
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(warMachine)));
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(target.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -114,7 +114,7 @@ class WarMachineJamesRhodesTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(warMachine)));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.getPermanentRemovalService().removePermanentToHand(gd, target);
         harness.setHand(player2, List.of());
         Permanent replacement = addCreatureReady(player2, target.getCard());
@@ -130,7 +130,7 @@ class WarMachineJamesRhodesTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(warMachine)));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.getPermanentRemovalService().removePermanentToHand(gd, warMachine);
         harness.passBothPriorities();
 

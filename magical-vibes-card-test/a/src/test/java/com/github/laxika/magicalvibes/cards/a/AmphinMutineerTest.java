@@ -94,7 +94,7 @@ class AmphinMutineerTest extends BaseCardTest {
 
         harness.castFromHand(player1, new AmphinMutineer(), "{3}{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Amphin Mutineer");
@@ -168,7 +168,7 @@ class AmphinMutineerTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Amphin Mutineer")).hasSize(1);

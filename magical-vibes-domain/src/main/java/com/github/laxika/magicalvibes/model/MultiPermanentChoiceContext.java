@@ -99,8 +99,11 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /** Selects multiple permanent targets for an attack trigger. */
-    record AttackTriggerTargets(PermanentChoiceContext.AttackTriggerTarget pending, int minTargets)
+    /**
+     * The targets of a triggered ability with a variable number of them, or more than one ("up to one target creature",
+     * "two target lands"), chosen together as it goes on the stack (CR 603.3d). Choosing none is an answer of its own.
+     */
+    record TriggerTargets(PermanentChoiceContext.TriggerTargetChoice pending, int minTargets)
             implements MultiPermanentChoiceContext {
 
 

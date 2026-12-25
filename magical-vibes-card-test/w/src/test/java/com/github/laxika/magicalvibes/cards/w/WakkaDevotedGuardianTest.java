@@ -30,7 +30,7 @@ class WakkaDevotedGuardianTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new CreditVoucher());
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(wakka.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -73,7 +73,7 @@ class WakkaDevotedGuardianTest extends BaseCardTest {
         harness.setHand(player2, List.of());
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.activateAbility(player2, 0, null, null);
         harness.assertInGraveyard(player2, "Credit Voucher");
@@ -92,7 +92,7 @@ class WakkaDevotedGuardianTest extends BaseCardTest {
         harness.addToBattlefield(player2, new EverflowingChalice());
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Everflowing Chalice");

@@ -23,7 +23,7 @@ class FiendBinderTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -55,7 +55,7 @@ class FiendBinderTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
 
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
     }
 
     @Test
@@ -67,7 +67,7 @@ class FiendBinderTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 

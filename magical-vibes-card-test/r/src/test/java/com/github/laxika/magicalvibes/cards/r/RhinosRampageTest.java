@@ -37,7 +37,7 @@ class RhinosRampageTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Millstone());
         cast(ownCreature, opposingCreature);
 
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Millstone");
@@ -76,7 +76,7 @@ class RhinosRampageTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Millstone());
         cast(ownCreature, opposingCreature);
 
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Millstone");
@@ -89,7 +89,7 @@ class RhinosRampageTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Millstone());
         cast(ownCreature, opposingCreature);
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Millstone");
@@ -103,7 +103,7 @@ class RhinosRampageTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
         cast(ownCreature, opposingCreature);
 
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Millstone");
@@ -127,7 +127,7 @@ class RhinosRampageTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new LoxodonWarhammer());
         cast(ownCreature, opposingCreature);
 
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Loxodon Warhammer");

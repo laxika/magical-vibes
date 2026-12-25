@@ -44,8 +44,8 @@ class BileVialBoggartTest extends BaseCardTest {
         setupCombatWhereBoggartDies();
         resolveCombat();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, targetId);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetId));
         harness.passBothPriorities();
 
         Permanent target = findPermanent(player2, "Grizzly Bears");
@@ -60,9 +60,9 @@ class BileVialBoggartTest extends BaseCardTest {
         setupCombatWhereBoggartDies();
         resolveCombat();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPlayerIds()).containsExactly(player1.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validPlayerIds()).isEmpty();
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         Permanent target = findPermanent(player2, "Grizzly Bears");
@@ -81,9 +81,9 @@ class BileVialBoggartTest extends BaseCardTest {
         setupCombatWhereBoggartDies();
         resolveCombat();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(creatureId).doesNotContain(landId);
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(creatureId).doesNotContain(landId);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
     }
 
@@ -96,9 +96,9 @@ class BileVialBoggartTest extends BaseCardTest {
         setupCombatWhereBoggartDies();
         resolveCombat();
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(target.getId());
-        harness.handlePermanentChosen(player1, target.getId());
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
@@ -116,7 +116,7 @@ class BileVialBoggartTest extends BaseCardTest {
 
         setupCombatWhereBoggartDies();
         resolveCombat();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castInstant(player1, 0, target.getId());

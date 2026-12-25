@@ -23,7 +23,7 @@ class WolverineFierceFighterTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.castFromHand(player1, new WolverineFierceFighter(), "{2}{R}{G}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -92,7 +92,7 @@ class WolverineFierceFighterTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.castFromHand(player1, new WolverineFierceFighter(), "{2}{R}{G}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -104,7 +104,7 @@ class WolverineFierceFighterTest extends BaseCardTest {
         Permanent wurm = harness.addToBattlefieldAndReturn(player2, new CrawWurm());
         harness.castFromHand(player1, new WolverineFierceFighter(), "{2}{R}{G}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, wurm.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(wurm.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Wolverine, Fierce Fighter");
@@ -138,7 +138,7 @@ class WolverineFierceFighterTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.castFromHand(player1, new WolverineFierceFighter(), "{2}{R}{G}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");

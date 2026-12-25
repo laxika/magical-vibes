@@ -46,8 +46,8 @@ class CaptainMarvelShootingStarTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -79,7 +79,7 @@ class CaptainMarvelShootingStarTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, captain.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(captain.getId()));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Captain Marvel, Shooting Star");
@@ -94,7 +94,7 @@ class CaptainMarvelShootingStarTest extends BaseCardTest {
         addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Captain Marvel, Shooting Star");

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -21,8 +22,8 @@ class ZephyrWinderTest extends BaseCardTest {
 
         resolveCombat();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isFalse();
@@ -36,7 +37,7 @@ class ZephyrWinderTest extends BaseCardTest {
 
         resolveCombat();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -49,11 +50,11 @@ class ZephyrWinderTest extends BaseCardTest {
 
         resolveCombat();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, forest.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid permanent");
+                .hasMessageContaining("Invalid selection");
 
-        harness.handlePermanentChosen(player1, attacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(attacker.getId()));
         harness.passBothPriorities();
     }
 
@@ -64,7 +65,7 @@ class ZephyrWinderTest extends BaseCardTest {
 
         resolveCombat();
 
-        harness.handlePermanentChosen(player1, attacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(attacker.getId()));
         assertThat(attacker.isTapped()).isTrue();
         harness.passBothPriorities();
 
@@ -78,7 +79,7 @@ class ZephyrWinderTest extends BaseCardTest {
 
         resolveCombat();
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isFalse();
@@ -92,7 +93,7 @@ class ZephyrWinderTest extends BaseCardTest {
 
         resolveCombat();
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(attacker);
         gd.playerGraveyards.get(player1.getId()).add(attacker.getCard());
         harness.passBothPriorities();
@@ -109,7 +110,7 @@ class ZephyrWinderTest extends BaseCardTest {
 
         resolveCombat();
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(target);
         gd.playerGraveyards.get(player2.getId()).add(target.getCard());
         harness.passBothPriorities();

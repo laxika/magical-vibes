@@ -30,12 +30,12 @@ class ImpetuousDevilsTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(defendingCreature.getId())
                 .doesNotContain(devils.getId(), ownCreature.getId(), defendingNoncreature.getId());
 
-        harness.handlePermanentChosen(player1, defendingCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(defendingCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.requiredBlockSourceIds(defendingCreature.getId())).containsExactly(devils.getId());
@@ -49,8 +49,8 @@ class ImpetuousDevilsTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, player1.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         Permanent blocker = findPermanent(player2, "Field Creeper");
@@ -65,7 +65,7 @@ class ImpetuousDevilsTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new FieldCreeper());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, blocker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(blocker.getId()));
         harness.passBothPriorities();
 
         prepareDeclareBlockers();
@@ -107,7 +107,7 @@ class ImpetuousDevilsTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new FieldCreeper());
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, blocker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(blocker.getId()));
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, harness::passBothPriorities);
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -129,7 +129,7 @@ class ImpetuousDevilsTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            harness.handlePermanentChosen(player1, blocker.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(blocker.getId()));
             harness.passBothPriorities();
         });
 
@@ -148,7 +148,7 @@ class ImpetuousDevilsTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            harness.handlePermanentChosen(player1, blocker.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(blocker.getId()));
             harness.passBothPriorities();
         });
 
@@ -160,7 +160,7 @@ class ImpetuousDevilsTest extends BaseCardTest {
         blocker.untap();
 
         declareAttackers(player1, List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, harness::passBothPriorities);
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of());

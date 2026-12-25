@@ -25,7 +25,7 @@ class ApexAltisaurTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.castFromHand(player1, new ApexAltisaur(), "{7}{G}{G}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -42,7 +42,7 @@ class ApexAltisaurTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, apex.getId());
-        harness.handlePermanentChosen(player2, bears.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of(bears.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -67,7 +67,7 @@ class ApexAltisaurTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.castFromHand(player1, new ApexAltisaur(), "{7}{G}{G}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -84,7 +84,7 @@ class ApexAltisaurTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, apex.getId());
-        harness.handlePermanentChosen(player2, player2.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -99,9 +99,9 @@ class ApexAltisaurTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.castFromHand(player1, new ApexAltisaur(), "{7}{G}{G}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -117,7 +117,7 @@ class ApexAltisaurTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent apex = findPermanent(player1, "Apex Altisaur");
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(opposingBears.getId())
                 .doesNotContain(ownBears.getId(), apex.getId());
     }
@@ -133,7 +133,7 @@ class ApexAltisaurTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, apex.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(opposingBears.getId())
                 .doesNotContain(ownBears.getId(), apex.getId());
     }
@@ -144,7 +144,7 @@ class ApexAltisaurTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.castFromHand(player1, new ApexAltisaur(), "{7}{G}{G}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         harness.setHand(player2, List.of(new Unsummon()));
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -161,7 +161,7 @@ class ApexAltisaurTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.castFromHand(player1, new ApexAltisaur(), "{7}{G}{G}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         harness.setHand(player2, List.of(new Unsummon()));
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -184,7 +184,7 @@ class ApexAltisaurTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, apex.getId());
         harness.assertInGraveyard(player2, "Apex Altisaur");
-        harness.handlePermanentChosen(player2, bears.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of(bears.getId()));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -209,7 +209,7 @@ class ApexAltisaurTest extends BaseCardTest {
                 Map.of(firstBlocker.getId(), 5, secondBlocker.getId(), 5));
 
         assertThat(apex.getMarkedDamage()).isEqualTo(4);
-        harness.handlePermanentChosen(player1, bystander.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bystander.getId()));
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.passBothPriorities();

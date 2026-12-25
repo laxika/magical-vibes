@@ -40,7 +40,7 @@ class GnottvoldHermitTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(5);
@@ -60,7 +60,7 @@ class GnottvoldHermitTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, hulk.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(hulk.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -126,7 +126,7 @@ class GnottvoldHermitTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new GnottvoldHermit());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(4);
@@ -140,7 +140,7 @@ class GnottvoldHermitTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new GnottvoldHermit());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, other.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(other.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(5);
@@ -154,7 +154,7 @@ class GnottvoldHermitTest extends BaseCardTest {
         other.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, other.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(other.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, other)).isEqualTo(7);

@@ -30,13 +30,13 @@ class ClementTheWorrywortTest extends BaseCardTest {
         harness.castFromHand(player1, new ClementTheWorrywort(), "{1}{G}{U}");
         resolveAllTriggers();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).contains(bears.getId(), player1.getId())
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(bears.getId())
                 .doesNotContain(airElemental.getId(), opponentBears.getId(),
                         findPermanent(player1, "Clement, the Worrywort").getId());
 
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -52,12 +52,12 @@ class ClementTheWorrywortTest extends BaseCardTest {
         harness.castFromHand(player1, new AirElemental(), "{3}{U}{U}");
         resolveAllTriggers();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validIds()).contains(bears.getId(), player1.getId())
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(bears.getId())
                 .doesNotContain(findPermanent(player1, "Air Elemental").getId());
 
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -81,7 +81,7 @@ class ClementTheWorrywortTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.castFromHand(player1, new ClementTheWorrywort(), "{1}{G}{U}");
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         Permanent clement = findPermanent(player1, "Clement, the Worrywort");
         gd.playerBattlefields.get(player1.getId()).remove(clement);
@@ -114,10 +114,10 @@ class ClementTheWorrywortTest extends BaseCardTest {
         harness.castFromHand(player1, new AirElemental(), "{3}{U}{U}");
         resolveAllTriggers();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(clement.getId());
-        harness.handlePermanentChosen(player1, clement.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(clement.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Clement, the Worrywort");
@@ -144,7 +144,7 @@ class ClementTheWorrywortTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         harness.castFromHand(player1, new ClementTheWorrywort(), "{1}{G}{U}");
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");

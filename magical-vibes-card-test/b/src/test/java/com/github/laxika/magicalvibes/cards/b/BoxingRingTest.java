@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.cards.g.GiantTortoise;
@@ -7,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -31,9 +31,8 @@ class BoxingRingTest extends BaseCardTest {
         castCreature(player1, new GrizzlyBears());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
-        harness.handlePermanentChosen(player1, sameManaValue.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        harness.handleMultiplePermanentsChosen(player1, List.of(sameManaValue.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
@@ -50,7 +49,7 @@ class BoxingRingTest extends BaseCardTest {
         Permanent tortoise = harness.addToBattlefieldAndReturn(player2, new GiantTortoise());
         castCreature(player1, new GrizzlyBears());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, tortoise.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(tortoise.getId()));
         harness.passBothPriorities();
 
         Permanent grizzly = findPermanent(player1, "Grizzly Bears");
@@ -73,7 +72,7 @@ class BoxingRingTest extends BaseCardTest {
         castCreature(player1, new GrizzlyBears());
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, differentManaValue.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(differentManaValue.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -85,7 +84,7 @@ class BoxingRingTest extends BaseCardTest {
 
         castCreature(player1, new GrizzlyBears());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -121,7 +120,7 @@ class BoxingRingTest extends BaseCardTest {
         castCreature(player1, new GrizzlyBears());
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ally.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(ally.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -133,7 +132,7 @@ class BoxingRingTest extends BaseCardTest {
 
         castCreature(player1, new GrizzlyBears());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -152,7 +151,7 @@ class BoxingRingTest extends BaseCardTest {
 
         castCreature(player1, new GrizzlyBears());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, opponent.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId()));
         resolveAllTriggers();
         Permanent opposingRing = harness.addToBattlefieldAndReturn(player2, new BoxingRing());
 

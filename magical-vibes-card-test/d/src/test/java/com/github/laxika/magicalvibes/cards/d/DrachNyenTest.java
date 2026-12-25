@@ -50,7 +50,7 @@ class DrachNyenTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.castFromHand(player1, new DrachNyen(), "{4}{B}{R}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         Permanent drachNyen = findPermanent(player1, "Drach'Nyen");
@@ -115,8 +115,8 @@ class DrachNyenTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.castFromHand(player1, new DrachNyen(), "{4}{B}{R}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, first.getId());
-        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
         resolveAllTriggers();
         equipDrachNyen(host);
 
@@ -178,7 +178,7 @@ class DrachNyenTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.castFromHand(player1, new DrachNyen(), "{4}{B}{R}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         Permanent drachNyen = findPermanent(player1, "Drach'Nyen");
 
         gd.playerBattlefields.get(player1.getId()).remove(drachNyen);

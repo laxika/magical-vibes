@@ -24,14 +24,14 @@ class PhotonLadyOfLightTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validPermanentIds())
+        assertThat(choice.validIds())
                 .containsExactly(bear.getId())
                 .doesNotContain(photon.getId(), opposingBear.getId());
 
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -47,7 +47,7 @@ class PhotonLadyOfLightTest extends BaseCardTest {
         addCreatureReady(player1, new PhotonLadyOfLight());
 
         declareAttackers(List.of(1));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bear);
@@ -63,7 +63,7 @@ class PhotonLadyOfLightTest extends BaseCardTest {
         setOwnerAndController(bear, player2, player1);
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -79,7 +79,7 @@ class PhotonLadyOfLightTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(0, 1));
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         Permanent returned = findPermanent(player1, "Grizzly Bears");
@@ -96,7 +96,7 @@ class PhotonLadyOfLightTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         setOwnerAndController(bear, player1, player2);
         harness.passBothPriorities();
 

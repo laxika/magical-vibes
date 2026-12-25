@@ -29,9 +29,9 @@ class AceFearlessRebelTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
 
-        harness.handlePermanentChosen(player1, defender.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(defender.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ace)).isEqualTo(3);
@@ -81,7 +81,7 @@ class AceFearlessRebelTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ace)).isEqualTo(3);
@@ -104,11 +104,11 @@ class AceFearlessRebelTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.PermanentChoice choice =
-                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
-        assertThat(choice.validPermanentIds()).containsExactly(defender.getId());
-        assertThat(choice.validPermanentIds()).doesNotContain(ace.getId(), ally.getId());
-        harness.handlePermanentChosen(player1, defender.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                (PendingInteraction.MultiPermanentChoice) gd.interaction.activeInteraction();
+        assertThat(choice.validIds()).containsExactly(defender.getId());
+        assertThat(choice.validIds()).doesNotContain(ace.getId(), ally.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(defender.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ally, ace);
@@ -126,7 +126,7 @@ class AceFearlessRebelTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, defender.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(defender.getId()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castAndResolveInstant(player1, 0, defender.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(defender);
@@ -150,7 +150,7 @@ class AceFearlessRebelTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, defender.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(defender.getId()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castAndResolveInstant(player1, 0, ace.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ace);
@@ -173,7 +173,7 @@ class AceFearlessRebelTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
-        harness.handlePermanentChosen(player1, defender.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(defender.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(kept, ace).doesNotContain(sacrificed);

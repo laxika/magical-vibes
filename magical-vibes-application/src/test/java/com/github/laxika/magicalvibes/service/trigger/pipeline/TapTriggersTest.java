@@ -310,9 +310,9 @@ class TapTriggersTest {
             assertThat(tapLand(orchard, player1Id, effect, player1Id, orchard.getId(), ManaColor.GREEN)).isTrue();
 
             assertThat(gd.stack).isEmpty();
-            var choice = (PermanentChoiceContext.AttackTriggerTarget) gd.pendingInteractions.getFirst();
-            assertThat(choice.effects()).containsExactly(effect);
-            assertThat(choice.sourcePermanentId()).isEqualTo(orchard.getId());
+            var choice = (PermanentChoiceContext.TriggerTargetChoice) gd.pendingInteractions.getFirst();
+            assertThat(choice.triggerRecord().getEffectsToResolve()).containsExactly(effect);
+            assertThat(choice.triggerRecord().getSourcePermanentId()).isEqualTo(orchard.getId());
             StackEntry record = choice.triggerRecord();
             assertThat(record.isParkedAtStackDoor()).isTrue();
             assertThat(record.getTriggeringPlayerId()).isEqualTo(player1Id);

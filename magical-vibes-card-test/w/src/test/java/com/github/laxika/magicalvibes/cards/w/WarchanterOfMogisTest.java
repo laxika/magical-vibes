@@ -30,7 +30,7 @@ class WarchanterOfMogisTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         assertThat(((PendingInteraction.PermanentChoice) gd.interaction.activeInteraction()).validIds())
                 .contains(bears.getId());
     }

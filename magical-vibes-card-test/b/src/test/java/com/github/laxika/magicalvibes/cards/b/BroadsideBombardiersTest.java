@@ -135,7 +135,7 @@ class BroadsideBombardiersTest extends BaseCardTest {
         Permanent original = addCreatureReady(player1, new BroadsideBombardiers());
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, original.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(original.getId()));
             resolveAllTriggers();
         });
         Permanent token = findPermanents(player1, "Broadside Bombardiers").stream()

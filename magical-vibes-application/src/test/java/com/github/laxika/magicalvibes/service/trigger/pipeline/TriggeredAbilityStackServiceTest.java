@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceKind;
+import com.github.laxika.magicalvibes.service.trigger.TriggerTargetLegality;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest.TriggerRecord;
@@ -292,8 +295,8 @@ class TriggeredAbilityStackServiceTest {
 
         trigger(ctx, effect);
 
-        var pending = gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-        assertThat(pending.effects()).containsExactly(effect);
+        var pending = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+        assertThat(pending.triggerRecord().getEffectsToResolve()).containsExactly(effect);
         assertThat(pending.triggerRecord().getTriggeringPermanentSnapshot()
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
     }
@@ -309,8 +312,8 @@ class TriggeredAbilityStackServiceTest {
 
         trigger(ctx, effect);
 
-        var pending = gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-        assertThat(pending.effects()).containsExactly(effect);
+        var pending = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+        assertThat(pending.triggerRecord().getEffectsToResolve()).containsExactly(effect);
         assertThat(pending.triggerRecord().getSourcePermanentSnapshot().getLastKnownPower()).isEqualTo(3);
         assertThat(pending.triggerRecord().getTriggeringPermanentSnapshot().getId()).isEqualTo(perm.getId());
     }
@@ -355,11 +358,11 @@ class TriggeredAbilityStackServiceTest {
 
         trigger(ctx, effect);
 
-        var pending = gd.peekPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class);
-        assertThat(pending.sourceCard()).isEqualTo(card);
-        assertThat(pending.controllerId()).isEqualTo(PLAYER1_ID);
-        assertThat(pending.effect()).isEqualTo(choice);
-        assertThat(pending.sourcePermanentId()).isEqualTo(perm.getId());
+        var pending = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+        assertThat(pending.triggerRecord().getCard()).isEqualTo(card);
+        assertThat(pending.triggerRecord().getControllerId()).isEqualTo(PLAYER1_ID);
+        assertThat(TriggerChoices.of(pending.triggerRecord()).modal()).isEqualTo(choice);
+        assertThat(pending.triggerRecord().getSourcePermanentId()).isEqualTo(perm.getId());
         assertThat(gd.stack).isEmpty();
     }
 
@@ -387,7 +390,7 @@ class TriggeredAbilityStackServiceTest {
 
         trigger(ctx, may);
 
-        assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.AttackTriggerTarget.class::isInstance).hasSize(1);
+        assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.TriggerTargetChoice.class::isInstance).hasSize(1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -562,9 +565,9 @@ class TriggeredAbilityStackServiceTest {
 
         trigger(dies(card, PLAYER1_ID, permanent), effect);
 
-        var pending = gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
+        var pending = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
         assertThat(pending).isNotNull();
-        assertThat(pending.sourceCard().isEffectBoundToTargetGroup(pending.effects().getFirst(), 0)).isTrue();
+        assertThat(pending.triggerRecord().getCard().isEffectBoundToTargetGroup(pending.triggerRecord().getEffectsToResolve().getFirst(), 0)).isTrue();
     }
 
     @Test
@@ -593,7 +596,7 @@ class TriggeredAbilityStackServiceTest {
         trigger(ctx, effect);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.AttackTriggerTarget.class::isInstance).hasSize(1);
+        assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.TriggerTargetChoice.class::isInstance).hasSize(1);
     }
 
     @Test
@@ -697,8 +700,8 @@ class TriggeredAbilityStackServiceTest {
 
         trigger(ctx, effect);
 
-        var pending = gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-        assertThat(pending.effects()).containsExactly(effect);
+        var pending = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+        assertThat(pending.triggerRecord().getEffectsToResolve()).containsExactly(effect);
         assertThat(pending.triggerRecord().getTriggeringPermanentSnapshot()
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
@@ -902,7 +905,7 @@ class TriggeredAbilityStackServiceTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(attacker.getId());
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
     }
 
     @Test
@@ -917,8 +920,8 @@ class TriggeredAbilityStackServiceTest {
         stackService.put(gd, blockRequest(card.getTriggeredAbilities().getFirst(), card, blocker, attacker));
 
         assertThat(gd.stack).isEmpty();
-        var choice = gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-        assertThat(choice.effects()).containsExactly(effect);
+        var choice = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+        assertThat(choice.triggerRecord().getEffectsToResolve()).containsExactly(effect);
         assertThat(choice.triggerRecord().isParkedAtStackDoor()).isTrue();
         assertThat(choice.triggerRecord().getTriggeringPermanentId()).isEqualTo(attacker.getId());
     }
@@ -937,8 +940,8 @@ class TriggeredAbilityStackServiceTest {
                 new ChooseOneAtTriggerTimeEffect(choice)), card, blocker, attacker));
 
         assertThat(gd.stack).isEmpty();
-        var modal = gd.peekPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class);
-        assertThat(modal.effect()).isEqualTo(choice);
+        var modal = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+        assertThat(TriggerChoices.of(modal.triggerRecord()).modal()).isEqualTo(choice);
         assertThat(modal.triggerRecord().isParkedAtStackDoor()).isTrue();
     }
 
@@ -981,7 +984,7 @@ class TriggeredAbilityStackServiceTest {
 
         assertThat(gd.stack).isEmpty();
         var choice = gd.peekPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
-        assertThat(choice.effects()).containsExactly(effect);
+        assertThat(choice.triggerRecord().getEffectsToResolve()).containsExactly(effect);
         assertThat(choice.triggerRecord().isParkedAtStackDoor()).isTrue();
         assertThat(choice.triggerRecord().getTriggeringPermanentId()).isEqualTo(blocker.getId());
     }
@@ -1023,7 +1026,7 @@ class TriggeredAbilityStackServiceTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(PLAYER2_ID);
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
     }
 
     @Test
@@ -1036,10 +1039,10 @@ class TriggeredAbilityStackServiceTest {
                 DealDamageEffect.toAnyTarget(1)), card, creature));
 
         assertThat(gd.stack).isEmpty();
-        var choice = gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-        assertThat(choice.choosingPlayerId()).isEqualTo(PLAYER1_ID);
-        assertThat(choice.triggeringPlayerId()).isEqualTo(PLAYER2_ID);
-        assertThat(choice.eventValue()).isEqualTo(3);
+        var choice = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+        assertThat(TriggerTargetLegality.targetChooser(gd, choice.triggerRecord())).isEqualTo(PLAYER1_ID);
+        assertThat(choice.triggerRecord().getTriggeringPlayerId()).isEqualTo(PLAYER2_ID);
+        assertThat(choice.triggerRecord().getEventValue()).isEqualTo(3);
         assertThat(choice.triggerRecord().isParkedAtStackDoor()).isTrue();
     }
 
@@ -1058,9 +1061,9 @@ class TriggeredAbilityStackServiceTest {
                     entry.setDefendingPlayerId(PLAYER2_ID);
                 }).causedBySourceAttacking());
 
-        var choice = gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-        assertThat(choice.choosingPlayerId()).isEqualTo(PLAYER2_ID);
-        assertThat(choice.attackedTargetId()).isEqualTo(PLAYER2_ID);
+        var choice = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+        assertThat(TriggerTargetLegality.targetChooser(gd, choice.triggerRecord())).isEqualTo(PLAYER2_ID);
+        assertThat(choice.triggerRecord().getAttackedTargetId()).isEqualTo(PLAYER2_ID);
     }
 
     @Test
@@ -1076,9 +1079,9 @@ class TriggeredAbilityStackServiceTest {
 
         assertThat(triggered).isTrue();
         assertThat(gd.stack).isEmpty();
-        var choice = gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-        assertThat(choice.choosingPlayerId()).isNull();
-        assertThat(choice.sourcePermanentId()).isEqualTo(creature.getId());
+        var choice = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+        assertThat(TriggerChoiceKind.of(choice.triggerRecord())).isEqualTo(TriggerChoiceKind.CHOOSER);
+        assertThat(choice.triggerRecord().getSourcePermanentId()).isEqualTo(creature.getId());
         assertThat(choice.triggerRecord().isParkedAtStackDoor()).isTrue();
     }
 
@@ -1104,7 +1107,7 @@ class TriggeredAbilityStackServiceTest {
 
         assertThat(gd.peekPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class).sourceCard())
                 .isSameAs(twoGroups);
-        assertThat(gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class).sourceCard())
+        assertThat(gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class).triggerRecord().getCard())
                 .isSameAs(oneGroup);
     }
 
@@ -1257,14 +1260,15 @@ class TriggeredAbilityStackServiceTest {
 
         stackService.put(gd, new TriggeredAbilityRequest(ability, card, source, PLAYER1_ID, "cast",
                 ConditionContext.forPermanent(source, PLAYER1_ID), TriggeredAbilityRequest.TriggerRecord.NONE));
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
         assertThat(gd.stack).isEmpty();
 
         stackService.put(gd, new TriggeredAbilityRequest(ability, card, source, PLAYER1_ID, "cast",
                 ConditionContext.forPermanent(source, PLAYER1_ID), TriggeredAbilityRequest.TriggerRecord.NONE));
-        var modeChoice = gd.peekPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class);
-        assertThat(modeChoice.modeCount()).isEqualTo(
-                new PermanentChoiceContext.TriggeredModalTrigger.ModeCount(0, 1));
+        var modeChoice = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+        ChooseOneEffect offered = TriggerChoices.of(modeChoice.triggerRecord()).modal();
+        assertThat(offered.choicesRequired()).isZero();
+        assertThat(offered.choicesMax()).isEqualTo(1);
     }
 
     @Test
@@ -1279,7 +1283,7 @@ class TriggeredAbilityStackServiceTest {
                 ConditionContext.forPermanent(source, PLAYER1_ID), TriggeredAbilityRequest.TriggerRecord.NONE));
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class).effects())
+        assertThat(gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class).triggerRecord().getEffectsToResolve())
                 .containsExactly(pay, new GainLifeEffect(1));
     }
 
@@ -1300,7 +1304,7 @@ class TriggeredAbilityStackServiceTest {
                 }));
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isTrue();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isTrue();
     }
 
     @Test
@@ -1405,10 +1409,10 @@ class TriggeredAbilityStackServiceTest {
         stackService.putHeld(gd, held);
 
         assertThat(held.isAwaitingProducedManaColor()).isFalse();
-        assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.AttackTriggerTarget.class::isInstance)
+        assertThat(gd.pendingInteractions).filteredOn(PermanentChoiceContext.TriggerTargetChoice.class::isInstance)
                 .singleElement()
                 .satisfies(choice -> {
-                    StackEntry record = ((PermanentChoiceContext.AttackTriggerTarget) choice).triggerRecord();
+                    StackEntry record = ((PermanentChoiceContext.TriggerTargetChoice) choice).triggerRecord();
                     assertThat(record.isParkedAtStackDoor()).isTrue();
                     assertThat(record.getDescription()).isEqualTo("held");
                 });
@@ -1471,7 +1475,7 @@ class TriggeredAbilityStackServiceTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.hasPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class)).isFalse();
-        var choice = gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
+        var choice = gd.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
         assertThat(choice.triggerRecord().getTargetFilter())
                 .isInstanceOf(com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter.class);
     }
@@ -1575,8 +1579,10 @@ class TriggeredAbilityStackServiceTest {
         stackService.put(gd, ownEntry(new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),
                 new com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect(modes)), source));
 
-        assertThat(gd.peekPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class).modeCount())
-                .isEqualTo(new PermanentChoiceContext.TriggeredModalTrigger.ModeCount(2, 2));
+        ChooseOneEffect offered = TriggerChoices.of(gd.peekPendingInteraction(
+                PermanentChoiceContext.TriggerTargetChoice.class).triggerRecord()).modal();
+        assertThat(offered.choicesRequired()).isEqualTo(2);
+        assertThat(offered.choicesMax()).isEqualTo(2);
     }
 
     @Test
@@ -1592,7 +1598,7 @@ class TriggeredAbilityStackServiceTest {
         assertThat(gd.stack).isEmpty();
         var choice = gd.peekPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
         assertThat(choice.deferredTargeting()).isNotNull();
-        assertThat(TriggeredAbilityStackService.parkedAtDoor(choice.triggerRecord())).isTrue();
+        assertThat(choice.triggerRecord().isParkedAtStackDoor()).isTrue();
     }
 
     @Test
@@ -1606,10 +1612,10 @@ class TriggeredAbilityStackServiceTest {
                         .fromTargetPlayersGraveyard(null, 0)), source));
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
         var choice = gd.peekPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
         assertThat(choice.deferredTargeting()).isNotNull();
-        assertThat(TriggeredAbilityStackService.parkedAtDoor(choice.triggerRecord())).isTrue();
+        assertThat(choice.triggerRecord().isParkedAtStackDoor()).isTrue();
     }
 
     @Test
@@ -1641,13 +1647,28 @@ class TriggeredAbilityStackServiceTest {
         record.setParkedAtStackDoor(true);
         Card modesCard = card.createRuntimeCopy();
 
-        StackEntry finished = stackService.finishParked(gd, record, modesCard, entry -> entry.setNonTargeting(false));
+        record.setProgress(TriggerChoices.NONE.withChooser(PLAYER2_ID));
+        record.chooseModes(modesCard, List.of(new DrawCardEffect(1)));
+
+        StackEntry finished = stackService.finishParked(gd, record, entry -> entry.setNonTargeting(false));
 
         assertThat(gd.stack).containsExactly(finished);
         assertThat(finished.getCard()).isSameAs(modesCard);
+        assertThat(finished.getEffectsToResolve()).containsExactly(new DrawCardEffect(1));
+        assertThat(finished.progress(TriggerChoices.class)).isNull();
         assertThat(finished.getTriggeringPermanentId()).isEqualTo(triggeringId);
         assertThat(finished.isParkedAtStackDoor()).isFalse();
         assertThat(finished.isReleasedToStack()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Only a parked ability becomes the ability of its chosen modes")
+    void onlyAParkedAbilityTakesModes() {
+        Card card = createCreature("Command", 2, 2);
+        StackEntry entry = TestStackDoor.triggered(card, PLAYER1_ID, "record", List.of(new GainLifeEffect(1)));
+
+        assertThatThrownBy(() -> entry.chooseModes(card, List.of(new DrawCardEffect(1))))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test

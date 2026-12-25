@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.combat;
 
+import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsBattlePredicate;
 import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
 import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
@@ -1383,9 +1384,10 @@ class CombatDamageServiceTest {
 
             combatDamageService.resolveCombatDamage(gameData);
 
-            assertThat(gameData.hasPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class)).isTrue();
-            assertThat(gameData.peekPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class).consumeModes())
-                    .isTrue();
+            assertThat(gameData.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isTrue();
+            assertThat(TriggerChoices.of(gameData.peekPendingInteraction(
+                    PermanentChoiceContext.TriggerTargetChoice.class).triggerRecord()).modal())
+                    .isEqualTo(ChooseOneEffect.notYetChosen(List.of(option)));
             assertThat(gameData.stack).isEmpty();
         }
 

@@ -46,9 +46,9 @@ class MysteriousLimousineTest extends BaseCardTest {
         harness.passBothPriorities();
 
         declareAttackers(List.of(0));
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, limousine.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(limousine.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, secondTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(secondTarget.getId()));
         harness.passBothPriorities();
 
         assertThat(crew.isTapped()).isTrue();
@@ -79,7 +79,7 @@ class MysteriousLimousineTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player1.getId());
         harness.passBothPriorities();
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, token.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(token.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(token);
@@ -94,7 +94,7 @@ class MysteriousLimousineTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.castFromHand(player1, new MysteriousLimousine(), "{3}{W}{W}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         Permanent limousine = gd.playerBattlefields.get(player1.getId()).getFirst();
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
@@ -115,7 +115,7 @@ class MysteriousLimousineTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, secondTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(secondTarget.getId()));
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, secondTarget));
@@ -134,7 +134,7 @@ class MysteriousLimousineTest extends BaseCardTest {
         harness.castFromHand(player1, limousineCard, "{3}{W}{W}");
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         return gd.playerBattlefields.get(player1.getId()).stream()

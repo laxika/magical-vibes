@@ -29,15 +29,14 @@ class AerialExtortionistTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
         castAerialExtortionist();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
-                .validPermanentIds()).contains(target.getId());
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1,
-                harness.getPermanentId(player2, "Forest")))
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
+                .validIds()).contains(target.getId());
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(harness.getPermanentId(player2, "Forest"))))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid permanent");
+                .hasMessageContaining("Invalid selection");
 
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(target.getOriginalCard().getId())).isNotNull();
@@ -63,8 +62,8 @@ class AerialExtortionistTest extends BaseCardTest {
 
         resolveCombat();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(target.getOriginalCard().getId())).isNotNull();
@@ -126,7 +125,7 @@ class AerialExtortionistTest extends BaseCardTest {
         resolveAllTriggers();
 
         castAerialExtortionist();
-        harness.handlePermanentChosen(player1, host.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(host.getId()));
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(host.getOriginalCard().getId())).isNotNull();
@@ -163,7 +162,7 @@ class AerialExtortionistTest extends BaseCardTest {
     private Permanent exileOpposingBearsOnEntry() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castAerialExtortionist();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
         return target;
     }
@@ -184,7 +183,7 @@ class AerialExtortionistTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castAerialExtortionist();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -200,7 +199,7 @@ class AerialExtortionistTest extends BaseCardTest {
         aerial.setAttackTarget(player2.getId());
 
         resolveCombat();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -229,7 +228,7 @@ class AerialExtortionistTest extends BaseCardTest {
     void mayExileItselfAndStillBeCastByItsOwner() {
         castAerialExtortionist();
         Permanent aerial = findPermanent(player1, "Aerial Extortionist");
-        harness.handlePermanentChosen(player1, aerial.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(aerial.getId()));
         resolveAllTriggers();
         harness.assertNotOnBattlefield(player1, "Aerial Extortionist");
 
@@ -240,7 +239,7 @@ class AerialExtortionistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castFromExile(player1, aerial.getOriginalCard().getId());
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Aerial Extortionist");

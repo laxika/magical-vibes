@@ -39,8 +39,8 @@ class SpittingDilophosaurusTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
@@ -90,7 +90,7 @@ class SpittingDilophosaurusTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(target.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
@@ -106,7 +106,7 @@ class SpittingDilophosaurusTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new SpittingDilophosaurus());
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(source.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
@@ -124,7 +124,7 @@ class SpittingDilophosaurusTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
         Permanent source = findPermanent(player1, "Spitting Dilophosaurus");
-        harness.handlePermanentChosen(player1, source.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(source.getId()));
         resolveAllTriggers();
 
         assertThat(source.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);

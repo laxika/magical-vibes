@@ -30,12 +30,12 @@ class MuddleTheEverChangingTest extends BaseCardTest {
         harness.castFromHand(player1, new Opt(), "{U}");
         harness.passBothPriorities();
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(ownCreature.getId()).doesNotContain(
                 muddle.getId(), opposingCreature.getId());
 
-        harness.handlePermanentChosen(player1, ownCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId()));
         resolveAllTriggers();
 
         assertThat(muddle.getCard().getName()).isEqualTo("Grizzly Bears");
@@ -81,7 +81,7 @@ class MuddleTheEverChangingTest extends BaseCardTest {
 
         harness.castFromHand(player1, new Opt(), "{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(muddle.getCard().getName()).isEqualTo("Muddle, the Ever-Changing");
@@ -94,7 +94,7 @@ class MuddleTheEverChangingTest extends BaseCardTest {
 
         harness.castFromHand(player1, new Opt(), "{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(target);
         harness.passBothPriorities();
 
@@ -108,7 +108,7 @@ class MuddleTheEverChangingTest extends BaseCardTest {
 
         harness.castFromHand(player1, new Opt(), "{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerBattlefields.get(player2.getId()).add(target);
         harness.passBothPriorities();
@@ -123,7 +123,7 @@ class MuddleTheEverChangingTest extends BaseCardTest {
 
         harness.castFromHand(player1, new FaithlessLooting(), "{R}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(muddle.getCard().getName()).isEqualTo("Grizzly Bears");
@@ -219,7 +219,7 @@ class MuddleTheEverChangingTest extends BaseCardTest {
     private void castMuddleTriggerAndChoose(Permanent muddle, Permanent target) {
         harness.castFromHand(player1, new Opt(), "{U}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
         assertThat(muddle.getCard().getName()).isEqualTo("Grizzly Bears");
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.Scry.class);

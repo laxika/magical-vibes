@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -167,7 +168,7 @@ class EtbTriggerServiceTest {
         service.processCreatureETBEffects(gameData, controllerId, land, null, false);
 
         assertThat(gameData.hasPendingInteraction(
-                PermanentChoiceContext.AttackTriggerTarget.class)).isTrue();
+                PermanentChoiceContext.TriggerTargetChoice.class)).isTrue();
         assertThat(gameData.stack).isEmpty();
     }
 
@@ -187,7 +188,7 @@ class EtbTriggerServiceTest {
         service.processCreatureETBEffects(gameData, controllerId, creature, null, false);
 
         assertThat(gameData.hasPendingInteraction(
-                PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+                PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
         assertThat(gameData.stack).hasSize(1);
         assertThat(gameData.stack.getFirst().getTargetId()).isNull();
     }
@@ -230,7 +231,7 @@ class EtbTriggerServiceTest {
 
         PermanentChoiceContext.SpellGraveyardTargetTrigger pending =
                 gameData.peekPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
-        assertThat(pending.effects()).containsExactly(exile, lifeLoss);
+        assertThat(pending.triggerRecord().getEffectsToResolve()).containsExactly(exile, lifeLoss);
         assertThat(gameData.stack).isEmpty();
     }
 
@@ -296,10 +297,9 @@ class EtbTriggerServiceTest {
 
         service.processCreatureETBEffects(gameData, controllerId, creature, null, false);
 
-        PermanentChoiceContext.TriggeredModalTrigger pending =
-                gameData.peekPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class);
-        assertThat(pending.effect().choicesMax()).isEqualTo(2);
-        assertThat(pending.modeCount()).isNull();
+        PermanentChoiceContext.TriggerTargetChoice pending =
+                gameData.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+        assertThat(TriggerChoices.of(pending.triggerRecord()).modal()).isEqualTo(modal);
     }
 
     @Test
@@ -318,11 +318,9 @@ class EtbTriggerServiceTest {
 
         service.processCreatureETBEffects(gameData, controllerId, creature, null, false);
 
-        PermanentChoiceContext.TriggeredModalTrigger pending =
-                gameData.peekPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class);
-        assertThat(pending.effect()).isEqualTo(modal);
-        assertThat(pending.modeCount())
-                .isEqualTo(new PermanentChoiceContext.TriggeredModalTrigger.ModeCount(1, 1));
+        PermanentChoiceContext.TriggerTargetChoice pending =
+                gameData.peekPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class);
+        assertThat(TriggerChoices.of(pending.triggerRecord()).modal()).isEqualTo(modal.withChoiceCount(1, 1));
     }
 
     @Test

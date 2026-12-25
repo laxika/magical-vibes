@@ -45,12 +45,12 @@ class MonkClassTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
         levelUpToTwo(monkClass);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).contains(creature.getId()).doesNotContain(forest.getId());
 
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Gnoll Hunter");
@@ -113,7 +113,7 @@ class MonkClassTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GnollHunter());
         harness.setHand(player2, List.of());
         levelUpToTwo(monkClass);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(monkClass.getClassLevel()).isEqualTo(2);
@@ -187,7 +187,7 @@ class MonkClassTest extends BaseCardTest {
     void levelTwoDoesNotExileCardsAtUpkeep() {
         Permanent monkClass = harness.addToBattlefieldAndReturn(player1, new MonkClass());
         levelUpToTwo(monkClass);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         GnollHunter topCard = new GnollHunter();
         harness.setLibrary(player1, List.of(topCard));
@@ -261,7 +261,7 @@ class MonkClassTest extends BaseCardTest {
 
     private void levelUpToThree(Permanent monkClass) {
         levelUpToTwo(monkClass);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         prepareForSorcery();
         harness.addMana(player1, ManaColor.WHITE, 1);

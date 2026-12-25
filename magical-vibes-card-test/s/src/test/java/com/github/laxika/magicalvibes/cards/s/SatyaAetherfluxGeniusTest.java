@@ -34,7 +34,7 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, bears.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
             resolveAllTriggers();
         });
 
@@ -58,7 +58,7 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, bears.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
             resolveAllTriggers();
         });
         Permanent token = findPermanents(player1, "Grizzly Bears").stream()
@@ -83,7 +83,7 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, bears.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
             resolveAllTriggers();
         });
         Permanent token = findPermanents(player1, "Grizzly Bears").stream()
@@ -127,7 +127,7 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, bears.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
             resolveAllTriggers();
         });
 
@@ -154,7 +154,7 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, bears.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
             resolveAllTriggers();
         });
 
@@ -176,7 +176,7 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, bears.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
             resolveAllTriggers();
         });
         gd.playerEnergyCounters.put(player1.getId(), 1);
@@ -193,7 +193,7 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, bears.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
             gd.playerBattlefields.get(player1.getId()).remove(bears);
             gd.playerGraveyards.get(player1.getId()).add(bears.getCard());
             resolveAllTriggers();
@@ -209,7 +209,7 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
         Permanent ornithopter = addCreatureReady(player1, new Ornithopter());
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, ornithopter.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(ornithopter.getId()));
             resolveAllTriggers();
         });
 
@@ -232,7 +232,7 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, bears.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
             resolveAllTriggers();
             assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
             harness.handlePermanentChosen(player1, ugin.getId());
@@ -306,7 +306,7 @@ class SatyaAetherfluxGeniusTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
-            harness.handlePermanentChosen(player1, bears.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
             resolveAllTriggers();
         });
     }

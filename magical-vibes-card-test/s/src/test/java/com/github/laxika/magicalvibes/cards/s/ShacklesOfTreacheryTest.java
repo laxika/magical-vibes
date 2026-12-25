@@ -49,7 +49,7 @@ class ShacklesOfTreacheryTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         assertThat(((PendingInteraction.PermanentChoice) gd.interaction.activeInteraction()).validIds())
                 .contains(attachedEquipment.getId())
                 .doesNotContain(unattachedEquipment.getId());
@@ -72,7 +72,7 @@ class ShacklesOfTreacheryTest extends BaseCardTest {
         resolveCombat();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
     }
 
     @Test

@@ -71,7 +71,7 @@ class SyrVondamSunstarExemplarTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new IntrepidTenderfoot());
 
         removeToGraveyard(vondam);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
@@ -85,7 +85,7 @@ class SyrVondamSunstarExemplarTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new IntrepidTenderfoot());
 
         removeToGraveyard(vondam);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -113,9 +113,9 @@ class SyrVondamSunstarExemplarTest extends BaseCardTest {
 
         removeToExile(vondam);
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, land.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(land.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target).contains(land);
@@ -129,7 +129,7 @@ class SyrVondamSunstarExemplarTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new IntrepidTenderfoot());
 
         removeToExile(vondam);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -146,7 +146,7 @@ class SyrVondamSunstarExemplarTest extends BaseCardTest {
         removeToGraveyard(vondam);
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, blade));
         harness.passBothPriorities();
 
@@ -164,7 +164,7 @@ class SyrVondamSunstarExemplarTest extends BaseCardTest {
         removeToExile(vondam);
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, blade));
         harness.passBothPriorities();
 

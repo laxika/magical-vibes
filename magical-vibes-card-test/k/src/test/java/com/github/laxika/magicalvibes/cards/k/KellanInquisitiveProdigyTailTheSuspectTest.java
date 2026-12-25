@@ -35,10 +35,10 @@ class KellanInquisitiveProdigyTailTheSuspectTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(artifact.getId());
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Izzet Cluestone");
@@ -54,7 +54,7 @@ class KellanInquisitiveProdigyTailTheSuspectTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(notDrawn));
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Gilded Lotus");
@@ -99,7 +99,7 @@ class KellanInquisitiveProdigyTailTheSuspectTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(undrawn));
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(artifact);
@@ -115,7 +115,7 @@ class KellanInquisitiveProdigyTailTheSuspectTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(artifact);
@@ -130,7 +130,7 @@ class KellanInquisitiveProdigyTailTheSuspectTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(undrawn));
 
         declareAttackers(List.of(0));
-        harness.handlePermanentChosen(player1, artifact.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(artifact);
         gd.playerGraveyards.get(player1.getId()).add(artifact.getCard());
         harness.passBothPriorities();

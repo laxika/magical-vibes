@@ -29,10 +29,10 @@ class TalonGatesOfMadaraTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.playLand(player1, 0);
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(creature.getId());
-        harness.handlePermanentChosen(player1, creature.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.phasedOutPermanents.get(player2.getId())).contains(creature);
@@ -88,7 +88,7 @@ class TalonGatesOfMadaraTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SakuraTribeElder());
         harness.enterBattlefieldAndReturn(player1, new TalonGatesOfMadara());
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
@@ -101,7 +101,7 @@ class TalonGatesOfMadaraTest extends BaseCardTest {
     void ownCreaturePhasesInAtControllersUntap() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SakuraTribeElder());
         harness.enterBattlefieldAndReturn(player1, new TalonGatesOfMadara());
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(creature);
@@ -133,7 +133,7 @@ class TalonGatesOfMadaraTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class);
         assertThat(choice.validIndices()).containsExactly(1);
         harness.handleCardChosen(player1, 1);
-        harness.handlePermanentChosen(player1, creature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(otherCopy, drawnCard);

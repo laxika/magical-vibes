@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.w.WindDrake;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,7 +28,7 @@ class KraulHarpoonerTest extends BaseCardTest {
         Permanent windDrake = harness.addToBattlefieldAndReturn(player2, new WindDrake());
 
         Permanent harpooner = castHarpooner();
-        harness.handlePermanentChosen(player1, windDrake.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(windDrake.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -44,7 +44,7 @@ class KraulHarpoonerTest extends BaseCardTest {
         Permanent windDrake = harness.addToBattlefieldAndReturn(player2, new WindDrake());
 
         Permanent harpooner = castHarpooner();
-        harness.handlePermanentChosen(player1, windDrake.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(windDrake.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -61,12 +61,11 @@ class KraulHarpoonerTest extends BaseCardTest {
 
         castHarpooner();
 
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, groundCreature.getId()))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(groundCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handlePermanentChosen(player1, windDrake.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(windDrake.getId()));
     }
 
     @Test
@@ -90,7 +89,7 @@ class KraulHarpoonerTest extends BaseCardTest {
         Permanent windDrake = harness.addToBattlefieldAndReturn(player2, new WindDrake());
 
         Permanent harpooner = castHarpooner();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, harpooner)).isEqualTo(4);
@@ -105,9 +104,9 @@ class KraulHarpoonerTest extends BaseCardTest {
 
         castHarpooner();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownDrake.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(ownDrake.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, opposingDrake.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opposingDrake.getId()));
     }
 
     @Test
@@ -116,7 +115,7 @@ class KraulHarpoonerTest extends BaseCardTest {
         Permanent windDrake = harness.addToBattlefieldAndReturn(player2, new WindDrake());
 
         castHarpooner();
-        harness.handlePermanentChosen(player1, windDrake.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(windDrake.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -131,7 +130,7 @@ class KraulHarpoonerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         Permanent windDrake = harness.addToBattlefieldAndReturn(player2, new WindDrake());
         Permanent harpooner = castHarpooner();
-        harness.handlePermanentChosen(player1, windDrake.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(windDrake.getId()));
 
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -147,7 +146,7 @@ class KraulHarpoonerTest extends BaseCardTest {
     void removedHarpoonerCannotDealFightDamage() {
         Permanent windDrake = harness.addToBattlefieldAndReturn(player2, new WindDrake());
         Permanent harpooner = castHarpooner();
-        harness.handlePermanentChosen(player1, windDrake.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(windDrake.getId()));
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -167,7 +166,7 @@ class KraulHarpoonerTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent windDrake = harness.addToBattlefieldAndReturn(player2, new WindDrake());
         Permanent harpooner = castHarpooner();
-        harness.handlePermanentChosen(player1, windDrake.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(windDrake.getId()));
 
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);

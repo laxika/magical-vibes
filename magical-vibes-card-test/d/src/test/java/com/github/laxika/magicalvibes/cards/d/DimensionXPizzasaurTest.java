@@ -29,11 +29,11 @@ class DimensionXPizzasaurTest extends BaseCardTest {
 
         cast(counterTarget);
         assertThat(counterTarget.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(eligibleTarget.getId())
                 .doesNotContain(ineligibleTarget.getId());
 
-        harness.handlePermanentChosen(player1, eligibleTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(eligibleTarget.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
@@ -60,9 +60,9 @@ class DimensionXPizzasaurTest extends BaseCardTest {
 
         cast(counterTarget);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(destructionTarget.getId());
-        harness.handlePermanentChosen(player1, destructionTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(destructionTarget.getId()));
         harness.passBothPriorities();
         harness.assertInGraveyard(player2, "Hill Giant");
     }
@@ -74,7 +74,7 @@ class DimensionXPizzasaurTest extends BaseCardTest {
         Permanent destructionTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         cast(counterTarget);
-        harness.handlePermanentChosen(player1, destructionTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(destructionTarget.getId()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -91,7 +91,7 @@ class DimensionXPizzasaurTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         cast(counterTarget);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentCreature);
@@ -107,9 +107,9 @@ class DimensionXPizzasaurTest extends BaseCardTest {
 
         cast(counterTarget);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .doesNotContain(opponentCreature.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
     }
 
     @Test

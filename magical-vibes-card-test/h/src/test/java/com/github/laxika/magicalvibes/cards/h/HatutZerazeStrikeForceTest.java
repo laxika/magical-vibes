@@ -55,7 +55,7 @@ class HatutZerazeStrikeForceTest extends BaseCardTest {
 
         cast(List.of());
         if (gd.interaction.isAwaitingInput()) {
-            harness.handlePermanentChosen(player1, player1.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of());
             resolveAllTriggers();
         }
 

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.PrototypeCast;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -841,9 +842,9 @@ public abstract class AiDecisionEngine {
     private boolean answerEtbTargetPrompt(GameData gameData, PendingInteraction active) {
         UUID aiPlayerId = aiPlayer.getId();
         if (active instanceof PendingInteraction.PermanentChoice choice && aiPlayerId.equals(choice.playerId())) {
-            if (choice.context() instanceof PermanentChoiceContext.AttackTriggerTarget single) {
-                UUID target = targetSelector.chooseTriggeredAbilityTarget(gameData, single.sourceCard(),
-                        single.effects(), choice.validIds(), aiPlayerId);
+            if (choice.context() instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry trigger)) {
+                UUID target = targetSelector.chooseTriggeredAbilityTarget(gameData, trigger.getCard(),
+                        trigger.getEffectsToResolve(), choice.validIds(), aiPlayerId);
                 if (target == null || !choice.validIds().contains(target)) {
                     return false;
                 }
@@ -890,15 +891,21 @@ public abstract class AiDecisionEngine {
             return true;
         }
         if (active instanceof PendingInteraction.MultiPermanentChoice choice && aiPlayerId.equals(choice.playerId())
-                && choice.context() instanceof MultiPermanentChoiceContext.AttackTriggerTargets group) {
-            // "Up to N targets" on a triggered ability (Expedition Raptor's support 2).
-            List<UUID> plan = targetSelector.chooseMultiTargets(
-                    gameData, group.pending().sourceCard(), aiPlayerId, group.pending().xValue());
+                && choice.context() instanceof MultiPermanentChoiceContext.TriggerTargets group) {
+            StackEntry trigger = group.pending().triggerRecord();
+            List<UUID> validIds = new ArrayList<>(choice.validIds());
+            validIds.addAll(choice.validPlayerIds());
+            validIds.addAll(choice.validCardIds());
+            // "Up to one target", or "up to N targets" (Expedition Raptor's support 2).
+            List<UUID> plan = choice.maxCount() == 1 && group.minTargets() == 0
+                    ? targetSelector.chooseOptionalTriggeredAbilityTarget(gameData, trigger.getCard(),
+                            trigger.getEffectsToResolve(), validIds, aiPlayerId)
+                    : targetSelector.chooseMultiTargets(gameData, trigger.getCard(), aiPlayerId, trigger.getXValue());
             if (plan == null) {
                 return false;
             }
             List<UUID> chosen = plan.stream()
-                    .filter(id -> choice.validIds().contains(id) || choice.validPlayerIds().contains(id))
+                    .filter(validIds::contains)
                     .distinct()
                     .limit(choice.maxCount())
                     .toList();

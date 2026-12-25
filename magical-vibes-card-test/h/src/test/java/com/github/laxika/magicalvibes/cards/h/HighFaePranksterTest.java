@@ -186,4 +186,15 @@ class HighFaePranksterTest extends BaseCardTest {
         return gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getOriginalCard() == clone).findFirst().orElseThrow();
     }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("The exchange isn't offered with only one creature to target (CR 700.2b)")
+    void exchangeNeedsTwoTargets() {
+        castPrankster();
+
+        assertThat(gd.interaction.activeInteraction(
+                com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice.class).options())
+                .containsExactly("High Fae Prankster perpetually has base power and toughness 4/1.", "Choose no modes",
+                        "Done");
+    }
 }

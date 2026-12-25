@@ -80,7 +80,7 @@ class FallersFaithfulTest extends BaseCardTest {
 
         harness.castFromHand(player1, new FallersFaithful(), "{2}{B}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Intrepid Tenderfoot");
@@ -97,9 +97,9 @@ class FallersFaithfulTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent source = gd.playerBattlefields.get(player1.getId()).getFirst();
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, source.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(source.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Faller's Faithful");
@@ -128,7 +128,7 @@ class FallersFaithfulTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new IntrepidTenderfoot(), new IntrepidTenderfoot()));
         harness.castFromHand(player1, new FallersFaithful(), "{2}{B}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.passBothPriorities();
 
@@ -140,7 +140,7 @@ class FallersFaithfulTest extends BaseCardTest {
     private void castFallersFaithful(Permanent target) {
         harness.castFromHand(player1, new FallersFaithful(), "{2}{B}");
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
     }
 }

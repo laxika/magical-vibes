@@ -50,7 +50,7 @@ class SigardasAidTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+                .isInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

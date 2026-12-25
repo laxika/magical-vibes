@@ -35,6 +35,7 @@ public class TriggerBatchService {
     private static final int MAX_ROUNDS = 100;
 
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
+    private final TriggerChoiceService triggerChoiceService;
     private final ETBTokenTargetService etbTokenTargetService;
     private final StepTriggerService stepTriggerService;
     private final StackedModalTriggerService stackedModalTriggerService;
@@ -43,6 +44,7 @@ public class TriggerBatchService {
     private final PlayerInputService playerInputService;
 
     public TriggerBatchService(@Lazy TriggeredAbilityQueueService triggeredAbilityQueueService,
+                               @Lazy TriggerChoiceService triggerChoiceService,
                                @Lazy ETBTokenTargetService etbTokenTargetService,
                                @Lazy StepTriggerService stepTriggerService,
                                @Lazy StackedModalTriggerService stackedModalTriggerService,
@@ -50,6 +52,7 @@ public class TriggerBatchService {
                                @Lazy StateBasedActionService stateBasedActionService,
                                @Lazy PlayerInputService playerInputService) {
         this.triggeredAbilityQueueService = triggeredAbilityQueueService;
+        this.triggerChoiceService = triggerChoiceService;
         this.etbTokenTargetService = etbTokenTargetService;
         this.stepTriggerService = stepTriggerService;
         this.stackedModalTriggerService = stackedModalTriggerService;
@@ -184,14 +187,7 @@ public class TriggerBatchService {
         gameData.pendingInteractions.removeFirstOccurrence(pending);
         gameData.pendingInteractions.addFirst(pending);
         switch (trigger) {
-            case PermanentChoiceContext.TriggeredModalTrigger ignored ->
-                    triggeredAbilityQueueService.processNextTriggeredModalTrigger(gameData);
-            case PermanentChoiceContext.AttackTriggerTarget ignored ->
-                    triggeredAbilityQueueService.processNextAttackTriggerTarget(gameData);
-            case PermanentChoiceContext.EntersTriggerTarget ignored ->
-                    triggeredAbilityQueueService.processNextEntersTriggerTarget(gameData);
-            case PermanentChoiceContext.ETBSpellTargetTrigger ignored ->
-                    etbTokenTargetService.processNextETBSpellTargetTrigger(gameData);
+            case PermanentChoiceContext.TriggerTargetChoice ignored -> triggerChoiceService.askNext(gameData);
             case PermanentChoiceContext.ETBTokenMultiTargetTrigger ignored ->
                     etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
             case PermanentChoiceContext.SpellGraveyardTargetTrigger ignored ->

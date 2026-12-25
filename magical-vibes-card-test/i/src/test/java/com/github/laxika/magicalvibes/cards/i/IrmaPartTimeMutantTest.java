@@ -29,8 +29,8 @@ class IrmaPartTimeMutantTest extends BaseCardTest {
 
         advanceToBeginningOfCombat(player1);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(ownBear.getId())
                 .doesNotContain(irma.getId(), opposingBear.getId());
     }
@@ -42,7 +42,7 @@ class IrmaPartTimeMutantTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
         advanceToBeginningOfCombat(player1);
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         assertThat(irma.getCard().getName()).isEqualTo("Irma, Part-Time Mutant");
@@ -58,19 +58,19 @@ class IrmaPartTimeMutantTest extends BaseCardTest {
         Permanent firstBear = addCreatureReady(player1, new GrizzlyBears());
 
         advanceToBeginningOfCombat(player1);
-        harness.handlePermanentChosen(player1, firstBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstBear.getId()));
         harness.passBothPriorities();
 
         Permanent secondBear = addCreatureReady(player1, new GrizzlyBears());
         advanceToBeginningOfCombat(player1);
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).contains(firstBear.getId(), secondBear.getId())
                 .doesNotContain(irma.getId());
 
-        harness.handlePermanentChosen(player1, secondBear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(secondBear.getId()));
         harness.passBothPriorities();
 
         assertThat(irma.getCard().getName()).isEqualTo("Irma, Part-Time Mutant");
@@ -99,7 +99,7 @@ class IrmaPartTimeMutantTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
 
         advanceToBeginningOfCombat(player1);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, irma)).isEqualTo(2);
@@ -124,7 +124,7 @@ class IrmaPartTimeMutantTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
         advanceToBeginningOfCombat(player1);
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(bear);
         gd.playerBattlefields.get(player2.getId()).add(bear);
         harness.passBothPriorities();
@@ -140,7 +140,7 @@ class IrmaPartTimeMutantTest extends BaseCardTest {
         plant.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
         advanceToBeginningOfCombat(player1);
-        harness.handlePermanentChosen(player1, plant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(plant.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, irma)).isEqualTo(4);

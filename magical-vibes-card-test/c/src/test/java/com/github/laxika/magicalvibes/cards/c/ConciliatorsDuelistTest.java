@@ -63,8 +63,8 @@ class ConciliatorsDuelistTest extends BaseCardTest {
         harness.castInstant(player1, 0, giantId);
 
         // Repartee triggers and prompts for a creature to exile
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, bearsId);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bearsId));
 
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -99,11 +99,11 @@ class ConciliatorsDuelistTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, harness.getPermanentId(player2, "Hill Giant"));
 
-        PendingInteraction.PermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.validIds()).contains(player1.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        assertThat(choice.validPlayerIds()).isEmpty();
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -123,7 +123,7 @@ class ConciliatorsDuelistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castInstant(player1, 0, harness.getPermanentId(player2, "Hill Giant"));
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -162,7 +162,7 @@ class ConciliatorsDuelistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.castSorcery(player1, 0, giant.getId());
-        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player2, "Hill Giant");
         harness.passBothPriorities();

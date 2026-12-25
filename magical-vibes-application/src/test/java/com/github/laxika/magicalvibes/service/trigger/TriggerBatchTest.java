@@ -236,7 +236,7 @@ class TriggerBatchTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.permanentChoiceContext()).isNotInstanceOf(PermanentChoiceContext.AttackTriggerTarget.class);
+        assertThat(gd.interaction.permanentChoiceContext()).isNotInstanceOf(PermanentChoiceContext.TriggerTargetChoice.class);
         Permanent entered = gd.playerBattlefields.get(player1.getId()).getLast();
         harness.handlePermanentChosen(player1, entered.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())

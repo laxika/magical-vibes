@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -9,11 +8,8 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExchangeControlOfTargetPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.OptionalTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -27,6 +23,8 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.target.TargetSource;
 import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
+import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceKind;
+import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,6 +49,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
     private final ChosenTargetNames chosenTargetNames;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
+    private final TriggerChoiceService triggerChoiceService;
     private final ETBTokenTargetService etbTokenTargetService;
     private final PermanentChoiceTriggerHandlerService permanentChoiceTriggerHandlerService;
     private final StackedModalTriggerService stackedModalTriggerService;
@@ -62,10 +61,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
 
     @Override
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
-        return Set.of(PermanentChoiceContext.AttackTriggerTarget.class,
-                PermanentChoiceContext.ChooseOpponentToChooseTriggerTarget.class,
-                PermanentChoiceContext.EntersTriggerTarget.class,
-                PermanentChoiceContext.ETBSpellTargetTrigger.class,
+        return Set.of(PermanentChoiceContext.TriggerTargetChoice.class,
                 PermanentChoiceContext.ETBTokenMultiTargetTrigger.class,
                 PermanentChoiceContext.DayNightTransformAttachment.class,
                 PermanentChoiceContext.PucasMischiefOwnTarget.class,
@@ -83,9 +79,9 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
      */
     @Override
     public void validate(GameData gameData, Player player, PermanentChoiceContext context, UUID chosenId) {
-        if (context instanceof PermanentChoiceContext.ChooseOpponentToChooseTriggerTarget chooser
-                && (chosenId.equals(chooser.target().controllerId())
-                || !gameData.orderedPlayerIds.contains(chosenId))) {
+        if (context instanceof PermanentChoiceContext.TriggerTargetChoice(StackEntry trigger)
+                && TriggerChoiceKind.of(trigger) == TriggerChoiceKind.CHOOSER
+                && (chosenId.equals(trigger.getControllerId()) || !gameData.orderedPlayerIds.contains(chosenId))) {
             throw new IllegalStateException("Invalid player choice");
         }
     }
@@ -93,20 +89,12 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
     @Override
     public Epilogue apply(GameData gameData, Player player, PermanentChoiceContext context, UUID chosenId) {
         return switch (context) {
-            case PermanentChoiceContext.AttackTriggerTarget att -> {
-                finishParkedTarget(gameData, chosenId, att);
-                yield Epilogue.FINISH;
-            }
-            case PermanentChoiceContext.ChooseOpponentToChooseTriggerTarget chooser -> {
-                gameData.queueInteractionFirst(chooser.target().withChoosingPlayer(chosenId));
-                yield Epilogue.FINISH;
-            }
-            case PermanentChoiceContext.EntersTriggerTarget ett -> {
-                finishEntersTrigger(gameData, chosenId, ett);
-                yield Epilogue.FINISH;
-            }
-            case PermanentChoiceContext.ETBSpellTargetTrigger etbStt -> {
-                finishETBSpellTargetTrigger(gameData, chosenId, etbStt);
+            case PermanentChoiceContext.TriggerTargetChoice(StackEntry trigger) -> {
+                if (TriggerChoiceKind.of(trigger) == TriggerChoiceKind.CHOOSER) {
+                    triggerChoiceService.chooseChooser(gameData, trigger, chosenId);
+                } else {
+                    triggerChoiceService.chooseTargets(gameData, trigger, List.of(chosenId));
+                }
                 yield Epilogue.FINISH;
             }
             case PermanentChoiceContext.ETBTokenMultiTargetTrigger etbMtt -> {
@@ -160,133 +148,6 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
     /** The ending of an answer that went on to its next step: none when that asks a player. */
     private static Epilogue endUnlessAsking(GameData gameData) {
         return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
-    }
-
-    /**
-     * Finishes an ability the stack door parked for its target ({@code TriggeredAbilityStackService.finishParked}): the
-     * chosen permanent, player, or graveyard or exiled card, or no target when its controller declined an optional one.
-     * A target that no longer exists leaves the ability with no legal target, and it is removed (CR 603.3d).
-     */
-    private void finishParkedTarget(GameData gameData, UUID chosenId, PermanentChoiceContext.AttackTriggerTarget att) {
-        Permanent target = gameQueryService.findPermanentById(gameData, chosenId);
-        boolean exiledCard = target == null && gameQueryService.findCardInExileById(gameData, chosenId) != null;
-        boolean player = target == null && gameData.playerIdToName.containsKey(chosenId);
-        boolean graveyardCard = target == null && !exiledCard && !player
-                && gameQueryService.findCardInGraveyardById(gameData, chosenId) != null;
-        boolean spell = target == null && !exiledCard && !player && !graveyardCard
-                && gameData.stack.stream().anyMatch(stacked -> stacked.isIdentifiedBy(chosenId));
-        boolean declined = player && chosenId.equals(att.controllerId())
-                && triggeredAbilityQueueService.isOptionalSingleTarget(att.sourceCard(), att.effects());
-        if (declined) {
-            triggeredAbilityStackService.finishParked(gameData, att.triggerRecord(), entry -> {
-                entry.replaceEffectsToResolve(att.effects());
-                entry.setTargetId(null);
-                entry.setNonTargeting(false);
-            });
-            gameLogService.append(gameData, GameLog.cardThen(att.sourceCard(), "'s ability targets nothing."));
-            return;
-        }
-        if (target == null && !player && !exiledCard && !graveyardCard && !spell) {
-            gameLogService.append(gameData, GameLog.cardThen(att.sourceCard(), "'s ability has no valid target."));
-            return;
-        }
-        TargetFilter targetFilter = exiledCard || graveyardCard || spell ? null
-                : triggeredAbilityQueueService.targetFilterOf(att);
-        triggeredAbilityStackService.finishParked(gameData, att.triggerRecord(), entry -> {
-            entry.replaceEffectsToResolve(att.effects());
-            entry.setTargetId(chosenId);
-            entry.setNonTargeting(false);
-            entry.setTargetZone(null);
-            if (exiledCard || graveyardCard) {
-                entry.setTargetZone(graveyardCard ? Zone.GRAVEYARD : Zone.EXILE);
-            } else if (spell) {
-                entry.setTargetZone(Zone.STACK);
-            } else if (targetFilter != null) {
-                entry.setTargetFilter(targetFilter);
-            }
-        });
-        gameLogService.append(gameData, GameLog.builder().card(att.sourceCard())
-                .text("'s ability targets ").text(chosenTargetNames.of(gameData, chosenId)).text(".")
-                .build());
-    }
-
-    /**
-     * Finishes a modal enters ability the stack door parked for its chosen mode's target: the chosen permanent, player
-     * or exiled card, or no target when its controller declined an optional one. A target that no longer exists
-     * leaves the ability parked with no valid target.
-     */
-    private void finishEntersTrigger(GameData gameData, UUID permanentId,
-                                     PermanentChoiceContext.EntersTriggerTarget ett) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        boolean isExiledCardTarget = target == null
-                && gameQueryService.findCardInExileById(gameData, permanentId) != null;
-        boolean isPlayerTarget = target == null && gameData.playerIdToName.containsKey(permanentId);
-        boolean declined = hasOptionalSingleTarget(ett.sourceCard(), ett.effects())
-                && isPlayerTarget
-                && permanentId.equals(ett.controllerId());
-        if (target != null || isPlayerTarget || isExiledCardTarget) {
-            // The chosen mode's target: the ability the stack door parked for its mode goes on the stack with it.
-            triggeredAbilityStackService.finishParked(gameData, ett.triggerRecord(), ett.sourceCard(), entry -> {
-                entry.replaceEffectsToResolve(ett.effects());
-                entry.setNonTargeting(false);
-                entry.setTargetId(declined ? null : permanentId);
-                entry.setTargetZone(isExiledCardTarget ? Zone.EXILE : null);
-            });
-            if (declined) {
-                gameLogService.append(gameData, GameLog.cardThen(ett.sourceCard(), "'s ability targets nothing."));
-            } else {
-                GameText targetName = chosenTargetNames.of(gameData, permanentId);
-                gameLogService.append(gameData, GameLog.builder().card(ett.sourceCard())
-                        .text("'s ability targets ").text(targetName).text(".").build());
-            }
-        } else {
-            gameLogService.append(gameData, GameLog.cardThen(ett.sourceCard(), "'s ability has no valid target."));
-        }
-    }
-
-    private boolean hasOptionalSingleTarget(Card card, List<CardEffect> effects) {
-        if (effects.stream().anyMatch(effect -> effect instanceof OptionalTargetEffect
-                || effect.hasOptionalTarget())) {
-            return true;
-        }
-        return card.getTargetGroups().stream()
-                .filter(target -> effects.stream().anyMatch(effect -> isBoundToTargetGroup(card, effect,
-                        target.getIndex())))
-                .anyMatch(target -> target.getMinTargets() == 0 && target.getMaxTargets() == 1);
-    }
-
-    /** Whether the effect belongs to the card's target group. */
-    private static boolean isBoundToTargetGroup(Card card, CardEffect effect, int targetIndex) {
-        return card.getEffectTargetIndex(effect) == targetIndex;
-    }
-
-    /** Finishes an enters ability the stack door parked for its chosen mode's spell target. */
-    private void finishETBSpellTargetTrigger(GameData gameData, UUID cardId,
-                                             PermanentChoiceContext.ETBSpellTargetTrigger etbStt) {
-        Permanent targetPermanent = gameQueryService.findPermanentById(gameData, cardId);
-        GameText targetName = targetPermanent == null ? GameText.empty()
-                : GameText.of(FaceDownVisibility.ref(gameData, targetPermanent));
-        Zone targetZone = targetPermanent == null ? Zone.STACK : null;
-        if (targetPermanent == null) {
-            for (StackEntry se : gameData.stack) {
-                if (se.isIdentifiedBy(cardId)) {
-                    targetName = GameText.of(FaceDownVisibility.ref(gameData, se));
-                    break;
-                }
-            }
-        }
-
-        // The chosen mode's spell target: the ability the stack door parked for its mode goes on the stack with it.
-        triggeredAbilityStackService.finishParked(gameData, etbStt.triggerRecord(), etbStt.sourceCard(), entry -> {
-            entry.replaceEffectsToResolve(etbStt.effects());
-            entry.setNonTargeting(false);
-            entry.setTargetId(cardId);
-            entry.setTargetZone(targetZone);
-        });
-        gameLogService.append(gameData, GameLog.builder().card(etbStt.sourceCard()).text("'s ETB ability targets ")
-                .text(targetName).text(".").build());
-        log.info("Game {} - {} ETB spell-target trigger targets {}", gameData.id, etbStt.sourceCard().getName(),
-                targetName);
     }
 
     /** Attaches an Aura that enchants a player to the chosen player as day and night transform it. */

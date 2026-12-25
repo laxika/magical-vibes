@@ -49,7 +49,7 @@ class TiminYouthfulGeistTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());
 
         advanceToBeginningOfCombat(player1);
-        harness.handlePermanentChosen(player1, bear.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
         assertThat(bear.isTapped()).isTrue();
@@ -62,7 +62,7 @@ class TiminYouthfulGeistTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());
 
         advanceToBeginningOfCombat(player1);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(bear.isTapped()).isFalse();

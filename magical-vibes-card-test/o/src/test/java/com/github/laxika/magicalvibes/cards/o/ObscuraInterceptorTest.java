@@ -26,9 +26,9 @@ class ObscuraInterceptorTest extends BaseCardTest {
 
         Permanent interceptor = findPermanent(player1, "Obscura Interceptor");
         assertThat(interceptor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
 
-        harness.handlePermanentChosen(player1, targetSpell.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetSpell.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Grizzly Bears");
@@ -41,9 +41,9 @@ class ObscuraInterceptorTest extends BaseCardTest {
 
         Permanent interceptor = findPermanent(player1, "Obscura Interceptor");
         assertThat(interceptor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
 
-        harness.handlePermanentChosen(player1, targetSpell.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetSpell.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Grizzly Bears");
@@ -53,7 +53,7 @@ class ObscuraInterceptorTest extends BaseCardTest {
     void mayChooseNotToReturnASpell() {
         Card targetSpell = castTargetSpellAndInterceptor(new Mountain(), new GrizzlyBears());
         discardByName("Mountain");
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(targetSpell.getId()));
@@ -95,7 +95,7 @@ class ObscuraInterceptorTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Obscura Interceptor");
         harness.passBothPriorities();
         discardByName("Mountain");
-        harness.handlePermanentChosen(player1, targetSpell.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetSpell.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Obscura Interceptor");

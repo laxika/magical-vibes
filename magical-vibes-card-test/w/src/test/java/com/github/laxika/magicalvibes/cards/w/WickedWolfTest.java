@@ -29,7 +29,7 @@ class WickedWolfTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
         Permanent wolf = castWolf();
 
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -71,7 +71,7 @@ class WickedWolfTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new TuinvaleTreefolk());
         Permanent wolf = castWolf();
 
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(wolf);
@@ -83,7 +83,7 @@ class WickedWolfTest extends BaseCardTest {
     void neitherCreatureDealsFightDamageIfWolfLeavesBeforeResolution() {
         Permanent opponentCreature = addCreatureReady(player2, new TuinvaleTreefolk());
         Permanent wolf = castWolf();
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(wolf);
         gd.playerGraveyards.get(player1.getId()).add(wolf.getCard());
 
@@ -143,7 +143,7 @@ class WickedWolfTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new TuinvaleTreefolk());
         harness.addToBattlefield(player1, new Gingerbrute());
         Permanent wolf = castWolf();
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
 
         harness.activateAbility(player1, battlefieldIndex(player1, wolf), null, null);
         harness.passBothPriorities();

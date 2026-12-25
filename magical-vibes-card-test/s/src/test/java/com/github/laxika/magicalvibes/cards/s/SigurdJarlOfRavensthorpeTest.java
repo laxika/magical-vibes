@@ -62,10 +62,10 @@ class SigurdJarlOfRavensthorpeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Put a lore counter on target Saga you control");
 
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, sigurd.getId()))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(sigurd.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid permanent");
-        harness.handlePermanentChosen(player1, otherCreature.getId());
+                .hasMessageContaining("Invalid selection");
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherCreature.getId()));
         harness.passBothPriorities();
     }
 
@@ -87,7 +87,7 @@ class SigurdJarlOfRavensthorpeTest extends BaseCardTest {
         harness.activateAbility(player1, firstSigurdIndex, 0, null, saga.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Put a lore counter on target Saga you control");
-        harness.handlePermanentChosen(player1, otherCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherCreature.getId()));
         harness.passBothPriorities();
 
         int finalSigurdIndex = gd.playerBattlefields.get(player1.getId()).indexOf(sigurd);
@@ -125,7 +125,7 @@ class SigurdJarlOfRavensthorpeTest extends BaseCardTest {
         harness.activateAbility(player1, 1, 0, null, saga.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Put a lore counter on target Saga you control");
-        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         resolveAllTriggers();
 
         assertThat(opponentCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -142,7 +142,7 @@ class SigurdJarlOfRavensthorpeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.castEnchantment(player1, 0);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, otherCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherCreature.getId()));
         resolveAllTriggers();
 
         assertThat(otherCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -161,8 +161,8 @@ class SigurdJarlOfRavensthorpeTest extends BaseCardTest {
         harness.handleListChoice(player1, "2");
         Permanent saga = findPermanent(player1, "The Weatherseed Treaty");
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(2);
-        harness.handlePermanentChosen(player1, otherCreature.getId());
-        harness.handlePermanentChosen(player1, otherCreature.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherCreature.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(otherCreature.getId()));
         resolveAllTriggers();
 
         assertThat(otherCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -180,7 +180,7 @@ class SigurdJarlOfRavensthorpeTest extends BaseCardTest {
         harness.activateAbility(player1, 1, 0, null, saga.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Put a lore counter on target Saga you control");
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(1);
@@ -218,7 +218,7 @@ class SigurdJarlOfRavensthorpeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, modeIndex == 0 ? "Put a lore counter on target Saga you control" : "Remove a lore counter from target Saga you control");
         if (modeIndex == 0) {
-            harness.handlePermanentChosen(player1, otherCreature.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(otherCreature.getId()));
         }
         harness.passBothPriorities();
     }

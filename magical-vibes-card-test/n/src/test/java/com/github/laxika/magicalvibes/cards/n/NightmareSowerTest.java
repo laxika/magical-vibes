@@ -43,10 +43,10 @@ class NightmareSowerTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, targetId);
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).containsExactly(nightmareSower.getId(), targetId);
-        assertThat(choice.validPlayerIds()).containsExactly(player1.getId());
-        harness.handlePermanentChosen(player1, targetId);
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(nightmareSower.getId(), targetId);
+        assertThat(choice.validPlayerIds()).isEmpty();
+        harness.handleMultiplePermanentsChosen(player1, List.of(targetId));
         harness.passBothPriorities();
 
         Permanent target = findPermanent(player2, "Grizzly Bears");
@@ -63,7 +63,7 @@ class NightmareSowerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castInstant(player1, 0, targetId);
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         Permanent target = findPermanent(player2, "Grizzly Bears");
@@ -83,9 +83,9 @@ class NightmareSowerTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, creatureId);
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).contains(creatureId).doesNotContain(landId);
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(creatureId).doesNotContain(landId);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
     }
 
@@ -100,10 +100,10 @@ class NightmareSowerTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, player2.getId());
 
-        PendingInteraction.PermanentChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.validPermanentIds()).containsExactly(nightmareSower.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice = gd.interaction
+                .activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(nightmareSower.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.passBothPriorities();
         assertThat(gd.stack).isEmpty();
@@ -154,7 +154,7 @@ class NightmareSowerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
 
         harness.castInstant(player1, 0, player2.getId());
-        harness.handlePermanentChosen(player1, source.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(source.getId()));
         harness.passBothPriorities();
         assertThat(source.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
         harness.assertLife(player2, 20);
@@ -162,7 +162,7 @@ class NightmareSowerTest extends BaseCardTest {
         harness.assertLife(player2, 18);
 
         harness.castInstant(player1, 0, player2.getId());
-        harness.handlePermanentChosen(player1, source.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(source.getId()));
         harness.passBothPriorities();
         assertThat(source.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
         harness.assertOnBattlefield(player1, "Nightmare Sower");
