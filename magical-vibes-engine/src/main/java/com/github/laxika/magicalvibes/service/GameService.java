@@ -839,6 +839,14 @@ public class GameService {
         act(gameData, player, PRIORITY_DECISION, actor -> spellCastingService.plotCard(gameData, actor, cardIndex));
     }
 
+    /**
+     * Plots the top card of {@code player}'s library (CR 116.2k), as a permission to plot nonland cards from there
+     * allows ({@link SpellCastingService#plotFromLibraryTop}).
+     */
+    public void plotFromLibraryTop(GameData gameData, Player player) {
+        act(gameData, player, PRIORITY_DECISION, actor -> spellCastingService.plotFromLibraryTop(gameData, actor));
+    }
+
     public void playCardWithMorph(GameData gameData, Player player, int cardIndex, Integer xValue,
                                   UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
         act(gameData, player, PRIORITY_DECISION, actor -> {

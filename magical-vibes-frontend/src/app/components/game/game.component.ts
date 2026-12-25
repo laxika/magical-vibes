@@ -748,23 +748,28 @@ export class GameComponent implements OnInit, OnDestroy {
     return this.game()?.mindControlledPlayerId ?? this.websocketService.currentUser?.userId ?? '';
   }
 
-  /** Playable library-top entries (not Adventures) from the viewer's own library. */
+  /** Playable library-top entries (neither Adventures nor plots) from the viewer's own library. */
   private get ownLibraryTopCards(): Card[] {
     const viewerId = this.libraryTopViewerId;
-    return this.playableLibraryTopCards().filter(card => !card.castAsAdventure
+    return this.playableLibraryTopCards().filter(card => !card.castAsAdventure && !card.plotFromLibraryTop
       && (card.libraryOwnerId == null || card.libraryOwnerId === viewerId));
   }
 
   /** Playable top cards of other players' libraries (Windriddle Palaces, Xanathar), not Adventures. */
   get otherLibraryTopCards(): Card[] {
     const viewerId = this.libraryTopViewerId;
-    return this.playableLibraryTopCards().filter(card => !card.castAsAdventure
+    return this.playableLibraryTopCards().filter(card => !card.castAsAdventure && !card.plotFromLibraryTop
       && card.libraryOwnerId != null && card.libraryOwnerId !== viewerId);
   }
 
   /** Library-top entries that cast the top card as its Adventure, offered beside the card itself. */
   get libraryTopAdventureCards(): Card[] {
     return this.playableLibraryTopCards().filter(card => card.castAsAdventure);
+  }
+
+  /** The library-top entry that plots the top card, offered beside the card itself. */
+  get libraryTopPlotCards(): Card[] {
+    return this.playableLibraryTopCards().filter(card => card.plotFromLibraryTop);
   }
 
   playLibraryTopCard(): void {
@@ -774,7 +779,7 @@ export class GameComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Plays a listed library-top entry: an Adventure, or the top card of another player's library. */
+  /** Plays a listed library-top entry: an Adventure, a plot, or the top card of another player's library. */
   playLibraryTopEntry(card: Card): void {
     this.choice.casting.castFromLibraryTop(card);
   }

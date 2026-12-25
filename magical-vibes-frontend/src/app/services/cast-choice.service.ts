@@ -87,9 +87,15 @@ export class CastChoiceService {
   /**
    * Casts the top card of a library, the viewer's own or the one `card.libraryOwnerId` names, asking first which
    * permission it uses when several are listed (each may be used up separately). Life paid rather than its mana cost
-   * is a permission of its own, so it is asked beside them.
+   * is a permission of its own, so it is asked beside them. An entry that plots the card is no cast: it is played.
    */
   castFromLibraryTop(card: Card): void {
+    if (card.plotFromLibraryTop) {
+      this.websocketService.send({
+        type: MessageType.PLAY_CARD, cardIndex: 0, fromLibraryTop: true, targetId: null, plot: true
+      } as PlayCardMessage);
+      return;
+    }
     const origin: CastWayFields = { cardIndex: 0, fromLibraryTop: true };
     if (card.libraryOwnerId) origin.libraryOwnerId = card.libraryOwnerId;
     if (card.castAsAdventure) origin.adventure = true;

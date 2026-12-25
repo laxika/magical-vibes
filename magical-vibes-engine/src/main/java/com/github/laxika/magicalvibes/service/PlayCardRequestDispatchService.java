@@ -154,13 +154,18 @@ public class PlayCardRequestDispatchService {
         if (Boolean.TRUE.equals(request.plot())) {
             // Plotting is a special action, not a cast: there are no costs to announce (CR 116.2k).
             if (Boolean.TRUE.equals(request.fromGraveyard()) || Boolean.TRUE.equals(request.flashback())
-                    || Boolean.TRUE.equals(request.fromLibraryTop()) || request.fromExileCardId() != null
+                    || request.fromExileCardId() != null
+                    || (request.libraryOwnerId() != null && !request.libraryOwnerId().equals(player.getId()))
                     || Boolean.TRUE.equals(request.adventure()) || Boolean.TRUE.equals(request.alternateCost())
                     || Boolean.TRUE.equals(request.morph())) {
-                throw new IllegalArgumentException("Only a card in your hand can be plotted");
+                throw new IllegalArgumentException("Only a card in your hand or on top of your library can be plotted");
             }
             refuseStepwise(stepwise, "Plotting");
             requireNoPayments(request);
+            if (Boolean.TRUE.equals(request.fromLibraryTop())) {
+                gameService.plotFromLibraryTop(gameData, player);
+                return;
+            }
             gameService.plotCard(gameData, player, request.cardIndex());
             return;
         }

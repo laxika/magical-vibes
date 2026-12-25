@@ -1914,6 +1914,33 @@ public class CastLegality {
         });
     }
 
+    /**
+     * Whether {@code playerId}, holding priority while no choice is pending, could plot the top card of their library
+     * now with {@code pool} paying for it (CR 116.2k): a permission lets them, it is a time to plot
+     * ({@link #isPlotTiming}) and the plot cost can be paid.
+     */
+    public boolean canPlotLibraryTop(GameData gameData, UUID playerId, ManaPool pool) {
+        List<Card> library = gameData.playerDecks.get(playerId);
+        if (gameData.status != GameStatus.RUNNING || gameData.interaction.isAwaitingInput()
+                || !playerId.equals(gameQueryService.getPriorityPlayerId(gameData))
+                || library == null || library.isEmpty() || pool == null || !isPlotTiming(gameData, playerId)
+                || !castingPermissionService.canPlotNonlandCardsFromTopOfLibrary(gameData, playerId,
+                library.getFirst())) {
+            return false;
+        }
+        ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool,
+                new ManaPaidFor.SpecialAction());
+        return castingCostService.libraryTopPlotCost(gameData, playerId, library.getFirst(), pool, context)
+                .canPay(pool, context, 0);
+    }
+
+    /** Whether now is a time {@code playerId} may plot a card: their main phase, the stack empty (CR 702.170a). */
+    public static boolean isPlotTiming(GameData gameData, UUID playerId) {
+        return playerId.equals(gameData.activePlayerId) && gameData.stack.isEmpty()
+                && (gameData.currentStep == TurnStep.PRECOMBAT_MAIN
+                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN);
+    }
+
     private static CastOption libraryTopOption(UUID libraryOwnerId, Card topCard, CastOption.Face face,
                                                boolean landPlay) {
         return new CastOption(Zone.LIBRARY, libraryOwnerId, topCard.getId(), 0, face,

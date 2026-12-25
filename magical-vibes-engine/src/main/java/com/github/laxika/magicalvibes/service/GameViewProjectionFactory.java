@@ -893,7 +893,8 @@ public class GameViewProjectionFactory {
     /**
      * The top cards of the libraries open to {@code playerId} ({@link CastingPermissionService#findLibraryTopOwners})
      * they, holding priority while no choice is pending, may cast or play now, each tagged with its library's owner:
-     * the card itself when it may be cast or played some way, then its Adventure when that may be cast (CR 716.3).
+     * the card itself when it may be cast or played some way, then its Adventure when that may be cast (CR 716.3); and
+     * last their own top card when they may plot it, an entry of its own as plotting is no cast (CR 116.2k).
      * Which casts and land plays are possible is {@link CastLegality#libraryTopCastFaces}'s answer; this only dresses
      * each card in what its view shows: a land play the card's own view, a spell the cost choices of the face it may be
      * cast with, its face-down characteristics first.
@@ -934,6 +935,12 @@ public class GameViewProjectionFactory {
                         .toBuilder().libraryOwnerId(libraryOwnerId).build());
             }
         });
+        if (actionAvailabilityService.castLegality().canPlotLibraryTop(gameData, playerId,
+                gameData.playerManaPools.get(playerId))) {
+            Card topCard = gameData.playerDecks.get(playerId).getFirst();
+            playable.add(inGameCardView(gameData, topCard).toBuilder().plotFromLibraryTop(true)
+                    .libraryOwnerId(playerId).build());
+        }
         return playable;
     }
 

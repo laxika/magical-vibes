@@ -2391,6 +2391,13 @@ public class GameTestHarness {
         gameService.playCardFromLibraryTop(gameData, player, null, null);
     }
 
+    /** Plots the top card of the player's library, as a client's request to plot it does. */
+    public void plotFromLibraryTop(Player player) {
+        ensurePriority(player);
+        new PlayCardRequestDispatchService(gameService).dispatch(gameData, player,
+                PlayCardRequest.builder().fromLibraryTop(true).plot(true).build());
+    }
+
     /** Plays the top card of {@code libraryOwner}'s library, as a client naming that library does. */
     public void castFromLibraryTopOf(Player player, Player libraryOwner) {
         ensurePriority(player);

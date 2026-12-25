@@ -883,6 +883,34 @@ public class CastingCostService {
         return List.copyOf(changes);
     }
 
+    /**
+     * The plot cost {@code card}, on top of {@code playerId}'s library, is plotted for through a permission that gives
+     * it plot: its own printed plot cost or its mana cost, the first {@code pool} can pay.
+     */
+    public ManaCost libraryTopPlotCost(GameData gameData, UUID playerId, Card card, ManaPool pool,
+                                       ManaSpendContext context) {
+        List<ManaCost> candidates = new ArrayList<>();
+        if (card.getKeywords().contains(Keyword.PLOT)) {
+            card.getCastingOption(AlternateHandCast.class)
+                    .flatMap(option -> option.getCost(ManaCastingCost.class))
+                    .ifPresent(cost -> candidates.add(new ManaCost(cost.manaCost())));
+        }
+        ManaCost ownManaCost = gameData.manaCostOf(card);
+        if (ownManaCost != null) {
+            candidates.add(ownManaCost);
+        }
+        if (candidates.isEmpty()) {
+            throw new IllegalStateException("Card has no plot cost");
+        }
+        for (ManaCost candidate : candidates) {
+            ManaCost adjusted = applyManaCostPaymentAlternatives(gameData, playerId, candidate);
+            if (pool != null && adjusted.canPay(pool, context, 0)) {
+                return adjusted;
+            }
+        }
+        return applyManaCostPaymentAlternatives(gameData, playerId, candidates.getFirst());
+    }
+
     /** Applies battlefield payment replacements to a cost used by a spell, ability, or action. */
     public ManaCost applyManaCostPaymentAlternatives(GameData gameData, UUID playerId, ManaCost cost) {
         if (cost == null) {

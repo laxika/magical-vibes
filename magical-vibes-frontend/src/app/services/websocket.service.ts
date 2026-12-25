@@ -266,6 +266,9 @@ export interface Card {
   /** A playable library-top or exile entry that casts the adventurer card as its Adventure; the view
    *  carries the Adventure's characteristics under the card's id, and the cast is sent with `adventure`. */
   castAsAdventure?: boolean;
+  /** A playable library-top entry that plots the card, listed apart from the one that casts it; sent as a play
+   *  request with `plot` and `fromLibraryTop`. */
+  plotFromLibraryTop?: boolean;
   /** On a playable library-top entry: the player whose library the card is on top of, sent back
    *  as {@code libraryOwnerId} so the server plays the top card of that library. */
   libraryOwnerId?: string;

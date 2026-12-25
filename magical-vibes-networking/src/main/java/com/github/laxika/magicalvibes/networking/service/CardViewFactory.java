@@ -217,7 +217,7 @@ public class CardViewFactory {
                 exileAbilityViews,
                 card.getCastingOption(FlashforwardCast.class).isPresent(),
                 prepareSpellView, false, null, List.of(), List.of(), false, List.of(), List.of(),
-                null, null, null, false);
+                null, null, null, false, false);
     }
 
     /**

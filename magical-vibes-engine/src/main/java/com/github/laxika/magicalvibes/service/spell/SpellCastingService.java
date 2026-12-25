@@ -10316,8 +10316,8 @@ public class SpellCastingService {
 
     /**
      * Plays or casts the top card of {@code request.libraryOwnerId()}'s library, or of the first library open to the
-     * player when it names none (Windriddle Palaces). A land is played ({@link #playLandFromLibraryTop}) and a card a
-     * permission lets its player plot is plotted ({@link #plotFromLibraryTop}); neither is a cast (CR 116.2k). A spell
+     * player when it names none (Windriddle Palaces). A land is played ({@link #playLandFromLibraryTop}), which is no
+     * cast; plotting the card is a special action a request names itself ({@link #plotFromLibraryTop}). A spell
      * is cast through the hand's cast pipeline ({@link #playCard(GameData, Player, CastRequest)}) from the top of that
      * library ({@link CastSource.LibraryTop}): the card leaves it as the cast begins and goes back on top when the cast
      * stops or fails (CR 601.2a, 734.1), and the cast announces every cost and choice the request names (CR 601.2b),
@@ -10356,11 +10356,6 @@ public class SpellCastingService {
                 throw new IllegalStateException("Only a cast names a cast permission");
             }
             playLandFromLibraryTop(gameData, player, library, physicalCard, face, modeEncoding);
-            return;
-        }
-        if (!castFaceDown && !request.adventure() && gameData.announcedCastPermissionId == null
-                && castingPermissionService.canPlotNonlandCardsFromTopOfLibrary(gameData, playerId, face)) {
-            plotFromLibraryTop(gameData, player, library, face);
             return;
         }
         String permissionId = libraryTopPermissionId(gameData, playerId, face, request);
@@ -10526,21 +10521,29 @@ public class SpellCastingService {
     }
 
     /**
-     * Plots {@code card}, the top card of {@code library}, as a permission to plot nonland cards from there allows: a
+     * Plots the top card of {@code player}'s library, as a permission to plot nonland cards from there allows: a
      * special action like plotting from hand (CR 116.2k, 702.170a), taken only at sorcery speed, paying its plot cost.
      */
-    private void plotFromLibraryTop(GameData gameData, Player player, List<Card> library, Card card) {
+    public void plotFromLibraryTop(GameData gameData, Player player) {
+        if (gameData.status != GameStatus.RUNNING) {
+            throw new IllegalStateException("Game is not running");
+        }
         UUID playerId = player.getId();
-        if (!playerId.equals(gameData.activePlayerId)
-                || (gameData.currentStep != TurnStep.PRECOMBAT_MAIN
-                && gameData.currentStep != TurnStep.POSTCOMBAT_MAIN)
-                || !gameData.stack.isEmpty()) {
+        List<Card> library = gameData.playerDecks.getOrDefault(playerId, List.of());
+        if (library.isEmpty()) {
+            throw new IllegalStateException("Library is empty");
+        }
+        Card card = library.getFirst();
+        if (!castingPermissionService.canPlotNonlandCardsFromTopOfLibrary(gameData, playerId, card)) {
+            throw new IllegalStateException("The top card of your library can't be plotted");
+        }
+        if (!CastLegality.isPlotTiming(gameData, playerId)) {
             throw new IllegalStateException("A card can be plotted only at sorcery speed");
         }
         ManaPool pool = gameData.playerManaPools.get(playerId);
         // Plotting is a special action (CR 116.2k).
         ManaSpendContext context = paymentContext(gameData, playerId, new ManaPaidFor.SpecialAction());
-        ManaCost plotCost = libraryTopPlotCost(gameData, playerId, card, pool, context);
+        ManaCost plotCost = castingCostService.libraryTopPlotCost(gameData, playerId, card, pool, context);
         if (pool == null) {
             throw new NotEnoughManaException("Not enough mana to pay plot cost");
         }
@@ -14927,30 +14930,6 @@ public class SpellCastingService {
         }
         Permanent sacrificed = gameQueryService.findPermanentById(gameData, sacrificePermanentIds.getFirst());
         return sacrificed == null ? 0 : Math.max(0, gameQueryService.getEffectiveToughness(gameData, sacrificed));
-    }
-
-    private ManaCost libraryTopPlotCost(GameData gameData, UUID playerId, Card card, ManaPool pool,
-                                        ManaSpendContext context) {
-        List<ManaCost> candidates = new ArrayList<>();
-        if (card.getKeywords().contains(Keyword.PLOT)) {
-            card.getCastingOption(AlternateHandCast.class)
-                    .flatMap(option -> option.getCost(ManaCastingCost.class))
-                    .ifPresent(cost -> candidates.add(new ManaCost(cost.manaCost())));
-        }
-        ManaCost ownManaCost = gameData.manaCostOf(card);
-        if (ownManaCost != null) {
-            candidates.add(ownManaCost);
-        }
-        if (candidates.isEmpty()) {
-            throw new IllegalStateException("Card has no plot cost");
-        }
-        for (ManaCost candidate : candidates) {
-            ManaCost adjusted = castingCostService.applyManaCostPaymentAlternatives(gameData, playerId, candidate);
-            if (pool != null && adjusted.canPay(pool, context, 0)) {
-                return adjusted;
-            }
-        }
-        return castingCostService.applyManaCostPaymentAlternatives(gameData, playerId, candidates.getFirst());
     }
 
     private ManaCost computeSacrificedManaCost(GameData gameData, AlternateHandCast altCast,

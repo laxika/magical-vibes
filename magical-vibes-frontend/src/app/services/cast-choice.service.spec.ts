@@ -263,7 +263,16 @@ describe('CastChoiceService beginning a cast from another zone', () => {
     }]);
   });
 
-  it('offers no plotting outside its owner\'s hand', () => {
+  it('plots a library-top entry listed for plotting without asking a way', () => {
+    const { service, sent } = makeService();
+    service.castFromLibraryTop(card({ plotFromLibraryTop: true, libraryOwnerId: 'me' }));
+    expect(service.wayChoice()).toBeNull();
+    expect(sent).toEqual([{
+      type: MessageType.PLAY_CARD, cardIndex: 0, fromLibraryTop: true, targetId: null, plot: true
+    }]);
+  });
+
+  it('offers no plotting beside the cast of a library-top card, whose plotting is an entry of its own', () => {
     const { service, sent } = makeService();
     service.castFromLibraryTop(card({ keywords: ['PLOT'], alternativeCosts: [alternativeCost('printed', 'Plot', '{1}{R}')] }));
     expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, fromLibraryTop: true }]);

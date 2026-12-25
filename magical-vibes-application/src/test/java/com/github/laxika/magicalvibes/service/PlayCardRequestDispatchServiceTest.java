@@ -222,6 +222,26 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
+    @DisplayName("Plotting the top card of the player's own library reaches its own action")
+    void plotsTheTopOfTheLibrary() {
+        dispatchService.dispatch(gameData, player, PlayCardRequest.builder().fromLibraryTop(true)
+                .libraryOwnerId(player.getId()).plot(true).build());
+
+        verify(gameService).plotFromLibraryTop(gameData, player);
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("The top card of another player's library can't be plotted")
+    void refusesPlottingFromAnotherLibrary() {
+        PlayCardRequest request = PlayCardRequest.builder().fromLibraryTop(true).libraryOwnerId(UUID.randomUUID())
+                .plot(true).build();
+
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, request))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     @DisplayName("A request flagged to plot plots the hand card, a special action")
     void plotRequestPlotsTheCard() {
         dispatchService.dispatch(gameData, player, PlayCardRequest.forCard(2).plot(true).build());

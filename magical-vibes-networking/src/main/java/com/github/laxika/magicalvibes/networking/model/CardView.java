@@ -60,6 +60,8 @@ import java.util.UUID;
  * @param backFaceUp set on a spell with its double-faced card's back face up, and on an ability whose source permanent
  *                   has its back face up, whose set code and collector number name the whole card's printing: the
  *                   client draws that printing's back face, as it does for a transformed permanent
+ * @param plotFromLibraryTop set on a playable library-top entry that plots the card rather than casts it, listed apart
+ *                           from the entry that casts it: the client sends {@code plot} with {@code fromLibraryTop}
  */
 @Builder(toBuilder = true)
 public record CardView(
@@ -100,7 +102,8 @@ public record CardView(
         CardView adventure,
         CardView grantedAdventure,
         CardView prototyped,
-        boolean backFaceUp
+        boolean backFaceUp,
+        boolean plotFromLibraryTop
 ) {
 
     public CardView {
