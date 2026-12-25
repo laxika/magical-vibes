@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -204,6 +205,9 @@ class AlchemistsRefugeTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
+        harness.setHand(player1, List.of());
+        // Auto-pass doesn't stop for a cast from the graveyard, and the step's end would empty the mana pool.
+        gd.playerAutoStopSteps.put(player1.getId(), Set.of(TurnStep.END_STEP));
         harness.setGraveyard(player1, List.of(new BumpInTheNight()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
