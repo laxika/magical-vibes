@@ -1986,8 +1986,8 @@ public class PlayerInputService {
         log.info("Game {} - Awaiting {} to choose a base power and toughness", gameData.id, playerName);
     }
 
-    public void beginPermanentTypeChoice(GameData gameData, UUID playerId, GraveyardChoiceDestination destination, String entryDescription) {
-        ChoiceContext.PermanentTypeChoice choiceContext = new ChoiceContext.PermanentTypeChoice(playerId, destination, entryDescription);
+    public void beginPermanentTypeChoice(GameData gameData, UUID playerId, GraveyardChoiceDestination destination) {
+        ChoiceContext.PermanentTypeChoice choiceContext = new ChoiceContext.PermanentTypeChoice(playerId, destination);
 
         List<String> permanentTypes = List.of("ARTIFACT", "BATTLE", "CREATURE", "ENCHANTMENT", "LAND", "PLANESWALKER");
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -89,9 +90,10 @@ public class UntapPermanentsEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         int maxCount = Math.min(e.chosenCount(), validIds.size());
+        String sourceName = FaceDownVisibility.ref(gameData, entry).renderPublic();
         playerInputService.beginMultiPermanentChoice(gameData, entry.getControllerId(), validIds, maxCount,
-                new MultiPermanentChoiceContext.UntapChosenPermanents(entry.getCard().getName()),
-                entry.getCard().getName() + " — Choose up to " + maxCount + " permanent"
+                new MultiPermanentChoiceContext.UntapChosenPermanents(sourceName),
+                sourceName + " — Choose up to " + maxCount + " permanent"
                         + (maxCount == 1 ? "" : "s") + " to untap.");
     }
 }

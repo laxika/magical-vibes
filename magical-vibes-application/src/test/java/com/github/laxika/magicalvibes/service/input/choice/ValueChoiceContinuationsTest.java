@@ -759,7 +759,7 @@ class ValueChoiceContinuationsTest {
         @Test
         @DisplayName("Refuses a card type that is no permanent type")
         void refusesNonPermanentType() {
-            var context = new ChoiceContext.PermanentTypeChoice(alice.getId(), null, "Source");
+            var context = new ChoiceContext.PermanentTypeChoice(alice.getId(), null);
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice, context, answer(context, "INSTANT")))
                     .isInstanceOf(IllegalArgumentException.class)

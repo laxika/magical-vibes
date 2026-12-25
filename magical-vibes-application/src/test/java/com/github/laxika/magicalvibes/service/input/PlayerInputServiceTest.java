@@ -949,7 +949,7 @@ class PlayerInputServiceTest {
         @Test
         @DisplayName("Sends the six permanent type options")
         void sendsPermanentTypes() {
-            svc.beginPermanentTypeChoice(gd, PLAYER1_ID, GraveyardChoiceDestination.BATTLEFIELD, "some desc");
+            svc.beginPermanentTypeChoice(gd, PLAYER1_ID, GraveyardChoiceDestination.BATTLEFIELD);
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.options()).containsExactly(
@@ -958,15 +958,14 @@ class PlayerInputServiceTest {
         }
 
         @Test
-        @DisplayName("Stores PermanentTypeChoice context with destination and description")
+        @DisplayName("Stores PermanentTypeChoice context with its destination")
         void storesContext() {
-            svc.beginPermanentTypeChoice(gd, PLAYER1_ID, GraveyardChoiceDestination.HAND, "entry desc");
+            svc.beginPermanentTypeChoice(gd, PLAYER1_ID, GraveyardChoiceDestination.HAND);
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context()).isInstanceOf(ChoiceContext.PermanentTypeChoice.class);
             ChoiceContext.PermanentTypeChoice ctx = (ChoiceContext.PermanentTypeChoice) gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();
             assertThat(ctx.controllerId()).isEqualTo(PLAYER1_ID);
             assertThat(ctx.destination()).isEqualTo(GraveyardChoiceDestination.HAND);
-            assertThat(ctx.entryDescription()).isEqualTo("entry desc");
         }
     }
 

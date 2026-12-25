@@ -137,7 +137,7 @@ public class ReturnCardFromGraveyardEffectHandler implements NormalEffectHandler
 
         // Case 0: Choose permanent type first (e.g. Creeping Renaissance)
         if (e.choosePermanentType()) {
-            playerInputService.beginPermanentTypeChoice(gameData, controllerId, e.destination(), entry.getDescription());
+            playerInputService.beginPermanentTypeChoice(gameData, controllerId, e.destination());
             return;
         }
 

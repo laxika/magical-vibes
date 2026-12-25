@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -123,10 +124,11 @@ public class TapPermanentsEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         int maxCount = Math.min(e.chosenCount(), permanents.size());
+        String sourceName = FaceDownVisibility.ref(gameData, entry).renderPublic();
         playerInputService.beginMultiPermanentChoice(gameData, entry.getControllerId(),
                 permanents.stream().map(Permanent::getId).toList(), maxCount,
-                new MultiPermanentChoiceContext.TapChosenPermanents(entry.getCard().getName()),
-                entry.getCard().getName() + " — Choose up to " + maxCount + " permanent"
+                new MultiPermanentChoiceContext.TapChosenPermanents(sourceName),
+                sourceName + " — Choose up to " + maxCount + " permanent"
                         + (maxCount == 1 ? "" : "s") + " to tap.");
     }
 }

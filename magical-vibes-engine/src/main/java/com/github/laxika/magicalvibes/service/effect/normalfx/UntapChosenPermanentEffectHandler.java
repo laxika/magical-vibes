@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapChosenPermanentEffect;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -59,8 +60,9 @@ public class UntapChosenPermanentEffectHandler implements NormalEffectHandlerBea
                 ? entry.getTargetId()
                 : entry.getControllerId();
 
+        String sourceName = FaceDownVisibility.ref(gameData, entry).renderPublic();
         playerInputService.beginMultiPermanentChoice(gameData, chooserId, validIds, 1,
-                new MultiPermanentChoiceContext.UntapChosenPermanent(entry.getCard().getName()),
-                entry.getCard().getName() + "'s ability — Choose a permanent to untap.");
+                new MultiPermanentChoiceContext.UntapChosenPermanent(sourceName),
+                sourceName + "'s ability — Choose a permanent to untap.");
     }
 }

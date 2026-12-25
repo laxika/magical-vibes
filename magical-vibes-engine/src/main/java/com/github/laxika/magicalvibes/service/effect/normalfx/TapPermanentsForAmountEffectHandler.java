@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsForAmountEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -84,11 +85,12 @@ public class TapPermanentsForAmountEffectHandler implements NormalEffectHandlerB
             return;
         }
 
+        String sourceName = FaceDownVisibility.ref(gameData, entry).renderPublic();
         playerInputService.beginMultiPermanentChoice(gameData, playerId,
                 candidates.stream().map(Permanent::getId).toList(), requiredCount,
                 new MultiPermanentChoiceContext.TapPermanentsForAmount(
-                        entry.getCard().getName(), requiredCount),
-                entry.getCard().getName() + " — Choose exactly " + requiredCount
+                        sourceName, requiredCount),
+                sourceName + " — Choose exactly " + requiredCount
                         + " permanent" + (requiredCount == 1 ? "" : "s") + " to tap.");
     }
 
@@ -101,7 +103,7 @@ public class TapPermanentsForAmountEffectHandler implements NormalEffectHandlerB
             }
         }
         gameLogService.append(gameData, GameLog.text(
-                entry.getCard().getName() + " taps " + tapped + " permanent(s)."));
+                FaceDownVisibility.ref(gameData, entry).renderPublic() + " taps " + tapped + " permanent(s)."));
         log.info("Game {} - {} taps {} permanent(s)", gameData.id, entry.getCard().getName(), tapped);
     }
 }

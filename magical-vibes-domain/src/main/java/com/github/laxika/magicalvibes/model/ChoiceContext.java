@@ -1309,8 +1309,7 @@ public sealed interface ChoiceContext {
      * The controller chooses a permanent type at resolution time (e.g. Creeping Renaissance),
      * then all cards of that type are returned from the controller's graveyard.
      */
-    record PermanentTypeChoice(UUID controllerId, GraveyardChoiceDestination destination,
-                               String entryDescription) implements ChoiceContext {}
+    record PermanentTypeChoice(UUID controllerId, GraveyardChoiceDestination destination) implements ChoiceContext {}
 
     /**
      * The controller chooses a color at resolution, then {@code targetPlayerId} reveals their hand
