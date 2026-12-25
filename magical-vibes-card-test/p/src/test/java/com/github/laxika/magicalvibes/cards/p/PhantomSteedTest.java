@@ -77,7 +77,8 @@ class PhantomSteedTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("With two cards exiled with it, a noncreature one may be chosen to copy")
+    @DisplayName("A noncreature card chosen from two exiled ones is copied tapped, not attacking and no Illusion, "
+            + "and sacrificed at end of combat")
     void copiesTheChosenExiledNoncreatureCard() {
         Permanent steed = addCreatureReady(player1, new PhantomSteed());
         Card bears = new GrizzlyBears();
@@ -94,9 +95,19 @@ class PhantomSteedTest extends BaseCardTest {
             assertThat(choice.cards()).containsExactly(bears, factory);
             harness.handleMultipleCardsChosen(player1, List.of(factory.getId()));
 
-            assertThat(findPermanent(player1, "Mishra's Factory").getCard().isToken()).isTrue();
+            Permanent token = findPermanent(player1, "Mishra's Factory");
+            assertThat(token.getCard().isToken()).isTrue();
+            assertThat(token.isTapped()).isTrue();
+            assertThat(token.isAttacking()).isFalse();
+            assertThat(gqs.isCreature(gd, token)).isFalse();
+            assertThat(token.getCard().getSubtypes()).doesNotContain(CardSubtype.ILLUSION);
             assertThat(findPermanents(player1, "Grizzly Bears")).isEmpty();
         });
+
+        harness.passUntil(TurnStep.END_OF_COMBAT);
+        resolveAllTriggers();
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player1, "Mishra's Factory");
     }
 
     private Permanent castSteed(UUID targetId) {
