@@ -7,6 +7,9 @@ import com.github.laxika.magicalvibes.cards.m.ManaCylix;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -166,5 +169,22 @@ class SamiteElderTest extends BaseCardTest {
         assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.BLUE)).isFalse();
         assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.BLACK)).isFalse();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The colors are fixed as the ability resolves: the target changing color later changes nothing")
+    void laterColorChangeDoesNotMatter() {
+        addCreatureReady(player1, new SamiteElder());
+        Permanent kavu = addCreatureReady(player1, new AlphaKavu());
+
+        harness.activateAbility(player1, 0, null, kavu.getId());
+        harness.passBothPriorities();
+        gd.addEffectOnPermanent("Test", null, player1.getId(),
+                BecomeColorsEffect.of(CardColor.BLUE, Subjects.target(), Duration.UNTIL_END_OF_TURN), kavu.getId(),
+                Duration.UNTIL_END_OF_TURN);
+
+        assertThat(gqs.getEffectiveColors(gd, kavu)).containsExactly(CardColor.BLUE);
+        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.GREEN)).isTrue();
+        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.BLUE)).isFalse();
     }
 }

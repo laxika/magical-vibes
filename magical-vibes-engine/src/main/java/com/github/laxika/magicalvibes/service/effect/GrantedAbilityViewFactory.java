@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromPlayersEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -181,7 +180,8 @@ public class GrantedAbilityViewFactory {
         return grantsChosenProtection ? permanent.getChosenColor() : null;
     }
 
-    String format(CardEffect effect) {
+    /** What {@code effect} reads as an ability of a permanent, or {@code null} when it has no short text here. */
+    public String format(CardEffect effect) {
         if (effect instanceof ProtectionGrantingEffect protection) {
             return formatProtection(protection);
         }
@@ -196,9 +196,7 @@ public class GrantedAbilityViewFactory {
                     "Can't have +1/+1 counters put on it";
             case CantBeSacrificedEffect ignored -> "Can't be sacrificed";
             case CantBecomeSuspectedEffect ignored -> "Can't become suspected";
-            case ProtectionFromPermanentsMatchingEffect protection -> formatPermanentQuality(protection.predicate());
-            case GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect ignored ->
-                    "Protection from creatures your opponents control";
+            case ProtectionFromPermanentsMatchingEffect protection -> formatPermanentQuality(protection);
             default -> null;
         };
     }
@@ -315,12 +313,18 @@ public class GrantedAbilityViewFactory {
     }
 
     /**
-     * "Protection from [quality]" for a quality of supertypes, or of creatures with subtype and supertype words
-     * ("non-Human creatures", "legendary creatures"); {@code null} for any other quality, which has no text here.
+     * "Protection from [quality]" for a quality of supertypes, or of creatures with or without subtype and supertype
+     * words ("creatures", "non-Human creatures", "legendary creatures"); {@code null} for any other quality, which has no text here.
      */
-    private String formatPermanentQuality(PermanentPredicate quality) {
+    private String formatPermanentQuality(ProtectionFromPermanentsMatchingEffect protection) {
+        PermanentPredicate quality = protection.predicate();
+        String controlled = protection.opponentsOnly() ? " your opponents control" : "";
+        if (quality instanceof PermanentIsCreaturePredicate) {
+            return "Protection from creatures" + controlled;
+        }
         if (quality instanceof PermanentHasSupertypePredicate supertype) {
-            return "Protection from " + supertype.supertype().name().toLowerCase(Locale.ROOT);
+            return "Protection from " + supertype.supertype().name().toLowerCase(Locale.ROOT)
+                    + (protection.opponentsOnly() ? " permanents" + controlled : "");
         }
         if (!(quality instanceof PermanentAllOfPredicate allOf)
                 || allOf.predicates().stream().filter(PermanentIsCreaturePredicate.class::isInstance).count() != 1) {
@@ -343,7 +347,7 @@ public class GrantedAbilityViewFactory {
             words.add(word);
         }
         words.add("creatures");
-        return "Protection from " + String.join(" ", words);
+        return "Protection from " + String.join(" ", words) + controlled;
     }
 
     private String formatSubtype(CardSubtype subtype) {

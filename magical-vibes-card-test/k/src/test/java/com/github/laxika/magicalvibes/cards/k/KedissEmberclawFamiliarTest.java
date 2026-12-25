@@ -17,9 +17,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -196,7 +197,7 @@ class KedissEmberclawFamiliarTest extends BaseCardTest {
         addCreatureReady(player1, new KedissEmberclawFamiliar());
         addCreatureReady(player1, commanderCard);
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, otherOpponent.getId(),
-                new GrantProtectionFromColorUntilEndOfTurnEffect(CardColor.GREEN), otherOpponent.getId(),
+                new ProtectionFromColorsEffect(Set.of(CardColor.GREEN)), otherOpponent.getId(),
                 Duration.UNTIL_END_OF_TURN));
 
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {

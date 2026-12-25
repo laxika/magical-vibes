@@ -611,7 +611,7 @@ lockstep. The remaining Step 7 work there is deleting the now-dead `TargetCatego
 **No behaviour change.** No rules-visible arm moved; the whole step is a change of vocabulary.
 `ClashEffect`, `FlipCoinWinEffect` and the four effects that carry the target as a record component
 (`RedirectNextDamageEffect`, `DestroyAttachmentsOnTargetCreatureEffect`,
-`GrantProtectionFromColorUntilEndOfTurnEffect`, `LockTargetPermanentEffect` — the four flagged under
+`LockTargetPermanentEffect` and a protection grant since removed — the four flagged under
 "Do not regress these") were migrated by hand; the other 405 effect files were a scripted
 constant→factory rewrite with no import churn, since `model/effect/` is the package both types live
 in. `FlipCoinWinEffect` now asks `declaredTarget() != null` where it compared against
@@ -1304,8 +1304,7 @@ watcher *is* the damaged permanent, so "whenever this is dealt damage" is correc
   `ExileTargetPermanentEffect().imprintedOnSource()`) is `harmful`, not `benign` — this was fixed in commit `9b8147333`.
 - `RedirectNextDamageEffect` derives harmfulness from `destinationRole == TARGET` (CR 702.16b), set
   in commit `9933614c2`. Its declared target is a genuine record component; so is
-  `DestroyAttachmentsOnTargetCreatureEffect`'s, `GrantProtectionFromColorUntilEndOfTurnEffect`'s,
-  and `LockTargetPermanentEffect`'s. Step 4 migrated all four from `TargetCategory targetCategory`
+  `DestroyAttachmentsOnTargetCreatureEffect`'s and `LockTargetPermanentEffect`'s. Step 4 migrated them from `TargetCategory targetCategory`
   to `TargetPredicate declaredTarget`, together with the card classes that construct them (`StreetSweeper`, `EightAndAHalfTails`, `ArchonOfTheTriumvirate`,
   `LyevSkyknight`, `NewPrahvGuildmage`, `Martyrdom`, `DaughterOfAutumn`, `HazduhrTheAbbot`,
   `VassalsDuty`, `ZhalfirinCrusader`, `ZealousInquisitor`, `PersonalIncarnation`) and from

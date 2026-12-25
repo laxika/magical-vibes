@@ -13,8 +13,8 @@ import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.effect.BlockabilityRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.CantHaveOrGainKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
@@ -31,6 +31,7 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.ListIterator;
 import java.util.UUID;
 import java.util.Map;
 import java.util.Set;
@@ -602,6 +603,21 @@ public class CharacteristicState {
     public void removeProtectionColors(Collection<CardColor> colors) {
         protectionColors.removeAll(colors);
         removedProtectionColors.addAll(colors);
+        for (ListIterator<CardEffect> granted = grantedStaticEffects.listIterator(); granted.hasNext(); ) {
+            if (granted.next() instanceof ProtectionFromColorsEffect protection
+                    && !Collections.disjoint(protection.colors(), colors) && !nonAbilityEffects.contains(protection)) {
+                // "Protection from black and from red" is two abilities (CR 702.16g): only the one named goes.
+                Set<CardColor> kept = new HashSet<>(protection.colors());
+                kept.removeAll(colors);
+                if (kept.isEmpty()) {
+                    granted.remove();
+                } else {
+                    CardEffect rest = protection.withColors(Set.copyOf(kept));
+                    staticEffectTimestamps.put(rest, staticEffectTimestamp(protection));
+                    granted.set(rest);
+                }
+            }
+        }
     }
 
     /** {@link #removeProtectionColors(Collection)} by an effect with the given timestamp. */
@@ -632,8 +648,7 @@ public class CharacteristicState {
 
     private static boolean isProtectionAbility(CardEffect effect) {
         return effect instanceof ProtectionGrantingEffect
-                || effect instanceof ProtectionFromPermanentsMatchingEffect
-                || effect instanceof GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect;
+                || effect instanceof ProtectionFromPermanentsMatchingEffect;
     }
 
     public boolean isPrintedProtectionRemoved() {
@@ -667,6 +682,10 @@ public class CharacteristicState {
         if (isWard(effect)) {
             if (blockedKeywords.contains(Keyword.WARD)) return;
             keywords.add(Keyword.WARD);
+        }
+        if (effect instanceof ProtectionFromColorsEffect protection && protection.subject() == null) {
+            // A new ability, whatever an earlier effect removed (CR 613.7).
+            addProtectionColors(protection.colors());
         }
         grantedStaticEffects.add(effect);
     }

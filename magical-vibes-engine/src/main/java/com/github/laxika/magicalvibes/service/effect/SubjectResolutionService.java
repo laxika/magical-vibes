@@ -671,7 +671,7 @@ public class SubjectResolutionService {
     }
 
     /** The entry's source permanent as it is, else as it last existed (CR 608.2h); {@code null} without one. */
-    private Permanent sourceAsItIsOrLastWas(GameData gameData, StackEntry entry) {
+    public Permanent sourceAsItIsOrLastWas(GameData gameData, StackEntry entry) {
         Permanent source = entry.getSourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         return source != null ? source : entry.getSourcePermanentSnapshot();

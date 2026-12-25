@@ -7,13 +7,15 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -40,8 +42,8 @@ public class QuestingPhelddagrif extends Card {
                 targetOpponent));
 
         addActivatedAbility(new ActivatedAbility(false, "{W}",
-                List.of(new GrantProtectionFromColorUntilEndOfTurnEffect(CardColor.BLACK, Subjects.source()),
-                        new GrantProtectionFromColorUntilEndOfTurnEffect(CardColor.RED, Subjects.source()),
+                List.of(GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(new ProtectionFromColorsEffect(
+                                Set.of(CardColor.BLACK, CardColor.RED))), Subjects.source()),
                         new GainLifeEffect(new Fixed(2), Subjects.targetPlayerDeclaredElsewhere())),
                 "{W}: Questing Phelddagrif gains protection from black and from red until end of turn. Target opponent gains 2 life.",
                 targetOpponent));

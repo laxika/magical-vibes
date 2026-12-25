@@ -139,6 +139,7 @@ class GrantedAbilityViewFactoryTest {
                 new ProtectionFromPermanentsMatchingEffect(new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(), new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY)))),
                 new ProtectionFromPermanentsMatchingEffect(new PermanentHasSupertypePredicate(CardSupertype.SNOW)),
+                new ProtectionFromPermanentsMatchingEffect(new PermanentIsCreaturePredicate(), true),
                 new ProtectionFromPermanentsMatchingEffect(new PermanentHasCountersPredicate(CounterType.CORRUPTION)));
 
         List<GrantedAbilityView> views = publicViews(gameData, permanent("Creature"),
@@ -146,7 +147,8 @@ class GrantedAbilityViewFactoryTest {
 
         assertThat(views).containsExactly(
                 new GrantedAbilityView("Protection from legendary creatures", null),
-                new GrantedAbilityView("Protection from snow", null));
+                new GrantedAbilityView("Protection from snow", null),
+                new GrantedAbilityView("Protection from creatures your opponents control", null));
     }
 
     @Test

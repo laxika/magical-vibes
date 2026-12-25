@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.c.Commandeer;
 import com.github.laxika.magicalvibes.cards.c.Confiscate;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({HellishRebuke.class, GrizzlyBears.class, ProdigalSorcerer.class, Confiscate.class, Unsummon.class})
+@CardUsed({HellishRebuke.class, GrizzlyBears.class, ProdigalSorcerer.class, Confiscate.class, Unsummon.class, Twincast.class,
+        Commandeer.class})
 class HellishRebukeTest extends BaseCardTest {
 
     @Test
@@ -195,5 +198,50 @@ class HellishRebukeTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Prodigal Sorcerer");
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("A copy, which nobody cast, gives an ability that never triggers")
+    void uncastCopyDoesNothing() {
+        addCreatureReady(player1, new ProdigalSorcerer());
+        Permanent theirs = addCreatureReady(player2, new ProdigalSorcerer());
+        HellishRebuke rebuke = new HellishRebuke();
+        harness.setHand(player1, List.of(rebuke));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.setHand(player2, List.of(new Twincast()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.castInstant(player1, 0);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, rebuke.getId());
+        resolveAllTriggers();
+        assertThat(gqs.computeStaticBonus(gd, theirs).grantedEffects()).hasSize(1);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Prodigal Sorcerer");
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("Whoever controls it as it resolves, the ability triggers for damage to the player who cast it")
+    void namesTheCasterWhenAnotherPlayerGainedControl() {
+        addCreatureReady(player1, new ProdigalSorcerer());
+        HellishRebuke rebuke = new HellishRebuke();
+        harness.setHand(player1, List.of(rebuke));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.setHand(player2, List.of(new Commandeer(), new Unsummon(), new Unsummon()));
+        harness.castInstant(player1, 0);
+        harness.passPriority(player1);
+        harness.castInstantWithAlternateExileFromHand(player2, 0, rebuke.getId(), List.of(1, 2));
+        resolveAllTriggers();
+
+        harness.activateAbility(player1, 0, null, player1.getId());
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Prodigal Sorcerer");
+        harness.assertLife(player1, 17);
+        harness.assertLife(player2, 20);
     }
 }

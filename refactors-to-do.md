@@ -160,41 +160,6 @@ kind per run, Sagas last. Run only the touched test classes by FQCN. Don't commi
 
 ---
 
-## 94. "This turn" effect records are thin wrappers that float a static effect
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (domain state)
-
-**Problem.** 108 effect records end in `ThisTurn`, `UntilEndOfTurn` or `Until(Your)NextTurn`. 100 of them have a dedicated
-handler (6,058 lines in all), and 65 of those handlers only call `addFloatingEffect` or `addEffectOnPermanent`. Eleven
-have a static twin: `CantBlockThisTurnEffect` / `CantBlockEffect`, `PlayersCantGainLifeThisTurnEffect` /
-`PlayersCantGainLifeEffect`, `GrantSubtypeUntilEndOfTurnEffect` / `GrantSubtypeEffect`,
-`GrantFlashToCardTypeThisTurnEffect`, `DamageCantBePreventedThisTurnEffect`,
-`ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect`, …. For example, `CantBlockThisTurnEffectHandler` (140 lines) only
-floats a `CantBlockEffect` per subject. Generic wrappers already exist: `ApplyRuleToPermanentEffect(rule, subject,
-duration)`, `GrantStaticEffectToPlayerEffect` and `GrantStaticEffectToSourceEffect`.
-
-**Why it matters.** Each wrapper resolves its subjects and durations its own way; `CantBlockThisTurnEffect` rejects any
-duration other than end of turn or end of combat. A rule fix to the static effect doesn't reach its "this turn" twin's
-handler, and the owner wants single-purpose records folded onto general options.
-
-**Proposed direction.** The static record is the single definition. Resolution uses the generic "apply effect E to subject
-S for duration D" wrappers, one for permanents and one for players, with one handler each. Delete the twin records and
-their float-only handlers, rewriting their cards. Estimated up to 4,000 lines removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 94: fold the "this turn" wrapper effects onto the generic apply-static-for-a-duration
-wrappers. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/effect-building-blocks.md and
-agent-docs/LAYER_SYSTEM.md. List every effect record ending in ThisTurn / UntilEndOfTurn / Until(Your)NextTurn, whether its
-handler does more than float a static effect, its static twin if any, and its card count. Show me the list, then fold the
-float-only ones in batches onto ApplyRuleToPermanentEffect / GrantStaticEffectToPlayerEffect (extending them if a subject
-or duration is missing), rewriting their cards and deleting the records and handlers; update agent-docs/EFFECTS_INDEX.md
-and the other agent-docs files that list them. Run the affected card tests by FQCN. Don't commit.
-```
-
----
-
 ## 97. About 95 threshold conditions duplicate amounts that already exist
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (conditions and amounts)

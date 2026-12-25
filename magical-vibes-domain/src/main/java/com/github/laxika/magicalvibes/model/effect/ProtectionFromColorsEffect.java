@@ -42,7 +42,10 @@ public record ProtectionFromColorsEffect(Set<CardColor> colors, PermanentSubject
     public enum ColorSet {
         /** The colours printed in the ability ("protection from black and from red"). */
         FIXED(false),
-        /** "The chosen color": the colour chosen for the permanent that has the ability (Voice of All, Ward of Lights). */
+        /**
+         * "The chosen color": the colour chosen for the permanent that has the ability (Voice of All, Ward of Lights),
+         * or for the source of the ability that grants the protection (Floating Shield, {@link GrantEffectToTargetEffect}).
+         */
         CHOSEN(false),
         /** "Each color among permanents you control" (Empty-Shrine Kannushi, Pledge of Loyalty), as they are now. */
         AMONG_PERMANENTS_YOU_CONTROL(true),
@@ -50,7 +53,12 @@ public record ProtectionFromColorsEffect(Set<CardColor> colors, PermanentSubject
          * "Each color that's not in your commander's color identity" (Commander's Plate, CR 903.4): none while you
          * have no commander, the combined identity of two.
          */
-        OUTSIDE_COMMANDER_IDENTITY(true);
+        OUTSIDE_COMMANDER_IDENTITY(true),
+        /**
+         * "Each of [the target permanent]'s colors" (Samite Elder): known only to the spell or ability that grants the
+         * protection, which fixes them as it resolves ({@link GrantEffectToTargetEffect}).
+         */
+        OF_TARGET(false);
 
         private final boolean readsBoard;
 
@@ -108,6 +116,11 @@ public record ProtectionFromColorsEffect(Set<CardColor> colors, PermanentSubject
     /** "[Subject] has protection from each color that's not in your commander's color identity". */
     public static ProtectionFromColorsEffect outsideCommanderColorIdentity(PermanentSubject subject) {
         return new ProtectionFromColorsEffect(Set.of(), subject, AuraRemoval.REMOVES, ColorSet.OUTSIDE_COMMANDER_IDENTITY);
+    }
+
+    /** "Protection from each of [the target permanent]'s colors", as a resolving effect grants it (Samite Elder). */
+    public static ProtectionFromColorsEffect ofTarget() {
+        return new ProtectionFromColorsEffect(Set.of(), null, AuraRemoval.REMOVES, ColorSet.OF_TARGET);
     }
 
     /** This ability with other fixed colours (a text change rewriting a colour word), everything else kept. */

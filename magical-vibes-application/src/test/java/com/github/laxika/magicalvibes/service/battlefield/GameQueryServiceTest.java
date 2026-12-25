@@ -180,7 +180,6 @@ import com.github.laxika.magicalvibes.model.effect.DamageLifeFloorEffect;
 import com.github.laxika.magicalvibes.model.effect.LifeFloorCondition;
 import com.github.laxika.magicalvibes.model.effect.ReplaceLandManaWithColorEffect;
 import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectConditionResolver;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
 
 @ExtendWith(MockitoExtension.class)
 class GameQueryServiceTest {
@@ -4535,7 +4534,7 @@ class GameQueryServiceTest {
         @DisplayName("Returns true only for a color the player is protected from")
         void returnsTrueForProtectedColor() {
             gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
-                new GrantProtectionFromColorUntilEndOfTurnEffect(CardColor.RED), player1Id,
+                new ProtectionFromColorsEffect(Set.of(CardColor.RED)), player1Id,
                 Duration.UNTIL_END_OF_TURN));
 
             assertThat(gqs.playerHasProtectionFromColor(gd, player1Id, CardColor.RED)).isTrue();
@@ -4624,7 +4623,7 @@ class GameQueryServiceTest {
         @DisplayName("Protection from a color covers a source with that color among others")
         void colorProtectionCoversMulticoloredSource() {
             gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
-                    new GrantProtectionFromColorUntilEndOfTurnEffect(CardColor.RED), player1Id,
+                    new ProtectionFromColorsEffect(Set.of(CardColor.RED)), player1Id,
                     Duration.UNTIL_END_OF_TURN));
 
             assertThat(gqs.playerProtectionFrom(gd, player1Id, new GameQueryService.ProtectionSource(

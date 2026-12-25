@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.LockTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -32,6 +31,7 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.networking.message.ErrorMessage;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.websocket.WebSocketSessionManager;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,7 +40,6 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -112,7 +111,7 @@ class FaceDownErrorMessageTest extends BaseCardTest {
         void namesTheSendersOwnProtectedFaceDownCreature() {
             Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
             Permanent angel = faceDown(player1, new ExaltedAngel());
-            grant(angel, new ProtectionFromColorsEffect(Set.of(CardColor.RED), Subjects.target()));
+            PermanentGrants.protectionFromColorUntilEndOfTurn(gd, angel, CardColor.RED);
 
             GameActionException failure = failureOf(() -> harness.activateAbilityOfPermanent(
                     player1, pyromancer, 0, null, angel.getId()));
@@ -126,7 +125,7 @@ class FaceDownErrorMessageTest extends BaseCardTest {
         void masksTheOpponentsProtectedFaceDownCreature() {
             Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
             Permanent angel = faceDown(player2, new ExaltedAngel());
-            grant(angel, new ProtectionFromColorsEffect(Set.of(CardColor.RED), Subjects.target()));
+            PermanentGrants.protectionFromColorUntilEndOfTurn(gd, angel, CardColor.RED);
 
             GameActionException failure = failureOf(() -> harness.activateAbilityOfPermanent(
                     player1, pyromancer, 0, null, angel.getId()));

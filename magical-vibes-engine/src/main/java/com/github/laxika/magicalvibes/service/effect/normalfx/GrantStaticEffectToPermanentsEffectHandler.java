@@ -7,19 +7,18 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseSupertypeEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TypeChangingEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -78,19 +77,22 @@ public class GrantStaticEffectToPermanentsEffectHandler implements NormalEffectH
         }
     }
 
-    private static void apply(GameData gameData, StackEntry entry, GrantStaticEffectToPermanentsEffect grant,
-                              Permanent permanent) {
+    private void apply(GameData gameData, StackEntry entry, GrantStaticEffectToPermanentsEffect grant,
+                       Permanent permanent) {
+        if (grant.staticEffect() instanceof GrantKeywordEffect keyword && !GainableAbilities.keywords(
+                gameQueryService, gameData, permanent, keyword.keywords()).containsAll(keyword.keywords())) {
+            return;
+        }
         PermanentPredicate whileItHas = grant.whileCounterRemains() == null ? null : new PermanentHasCountersPredicate(
                 grant.whileCounterRemains(),
                 permanent.getLastCounterRemovalVersions().getOrDefault(grant.whileCounterRemains(), 0L));
         gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
                 FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getSourcePermanentId(),
-                entry.getControllerId(), grant.staticEffect() instanceof TypeChangingEffect change
-                        ? change : new GrantEffectEffect(grant.staticEffect(), Subjects.target(), whileItHas),
-                permanent.getId(), null, whileItHas, grant.duration(), 0));
+                entry.getControllerId(), grant.staticEffect(), permanent.getId(), null, whileItHas,
+                grant.duration(), 0));
     }
 
-    /** What a permanent becomes, {@code null} for an ability it gains, which its card shows. */
+    /** What a permanent becomes, {@code null} for a change to its keywords, which its card shows. */
     private static String changeText(CardEffect staticEffect) {
         return switch (staticEffect) {
             case GrantSubtypeEffect grant -> "becomes " + withArticle(grant.subtype().getDisplayName())

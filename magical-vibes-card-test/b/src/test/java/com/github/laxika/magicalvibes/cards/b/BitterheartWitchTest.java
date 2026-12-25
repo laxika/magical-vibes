@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -24,6 +24,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -367,7 +368,7 @@ class BitterheartWitchTest extends BaseCardTest {
         // Protection from red after the target is chosen: the black ability still resolves, the red Curse can't
         // enchant that player (its ruling, CR 702.16c).
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player2.getId(),
-                new GrantProtectionFromColorUntilEndOfTurnEffect(CardColor.RED), player2.getId(),
+                new ProtectionFromColorsEffect(Set.of(CardColor.RED)), player2.getId(),
                 Duration.UNTIL_END_OF_TURN));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

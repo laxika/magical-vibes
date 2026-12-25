@@ -5,17 +5,20 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import java.util.Objects;
 
 /**
- * "[The permanents {@code subject} names] become / gain ... [for {@code duration}]": a resolution's change to the
- * characteristics or abilities of permanents. They are found once, as it resolves, a set too: a permanent that arrives
- * or starts to match later isn't affected, and one that stops matching still is (CR 611.2c). A
- * {@link TypeChangingEffect} floats on each of them as it is ("target creature becomes a Frog until end of turn"); any
- * other static effect is an ability each gains, which "loses all abilities" takes away.
+ * "[The permanents {@code subject} names] become ... / can't have ... [for {@code duration}]": a resolution's change to
+ * the characteristics of permanents. They are found once, as it resolves, a set too: a permanent that arrives or starts
+ * to match later isn't affected, and one that stops matching still is (CR 611.2c). The change floats on each of them as
+ * it is: a {@link TypeChangingEffect} ("target creature becomes a Frog until end of turn"), a
+ * {@link CantHaveOrGainKeywordEffect} ("can't have hexproof", CR 113.11), or a {@link GrantKeywordEffect} that lasts while
+ * a counter remains.
  *
- * <p>A rule that changes no characteristic is {@link ApplyRuleToPermanentEffect} or
+ * <p>An ability they gain is {@link GrantEffectToTargetEffect}, a keyword with a duration {@link GrantKeywordEffect} by
+ * itself, "loses all abilities" {@link LosesAllAbilitiesEffect}. A rule that changes no characteristic is
+ * {@link ApplyRuleToPermanentEffect} or
  * {@link GrantStaticEffectToPlayerEffect}, where a set covers later arrivals. A change that isn't bound to a duration but
  * perpetual is {@link PerpetuallyGrantCardCharacteristicsEffect}.
  *
- * @param staticEffect        what each permanent becomes or gains; a {@link TypeChangingEffect} is about the permanent it
+ * @param staticEffect        what each permanent becomes; a {@link TypeChangingEffect} is about the permanent it
  *                            is on ({@link GrantSubtypeEffect#becomes}, {@link GrantSubtypeEffect#adds},
  *                            {@link GrantCardTypeEffect#adds}, {@link GrantSupertypeEffect#adds},
  *                            {@link LoseSupertypeEffect})
@@ -35,19 +38,23 @@ public record GrantStaticEffectToPermanentsEffect(CardEffect staticEffect, Perma
         if (staticEffect instanceof TypeChangingEffect change && !change.changesItsPermanent()) {
             throw new IllegalArgumentException("The subject names the permanents, not the change: " + staticEffect);
         }
+        if (!(staticEffect instanceof TypeChangingEffect || staticEffect instanceof CantHaveOrGainKeywordEffect
+                || staticEffect instanceof GrantKeywordEffect && whileCounterRemains != null)) {
+            throw new IllegalArgumentException("An ability is granted by GrantEffectToTargetEffect: " + staticEffect);
+        }
     }
 
-    /** "[Subject] become(s) / gain(s) ..." for {@code duration}. */
+    /** "[Subject] become(s) ..." for {@code duration}. */
     public GrantStaticEffectToPermanentsEffect(CardEffect staticEffect, PermanentSubject subject, Duration duration) {
         this(staticEffect, subject, duration, null);
     }
 
-    /** "[Subject] become(s) / gain(s) ..." with no stated duration, until the end of the game (CR 611.2a). */
+    /** "[Subject] become(s) ..." with no stated duration, until the end of the game (CR 611.2a). */
     public GrantStaticEffectToPermanentsEffect(CardEffect staticEffect, PermanentSubject subject) {
         this(staticEffect, subject, Duration.PERMANENT);
     }
 
-    /** "[Subject] become(s) / gain(s) ... until end of turn". */
+    /** "[Subject] become(s) ... until end of turn". */
     public static GrantStaticEffectToPermanentsEffect untilEndOfTurn(CardEffect staticEffect,
                                                                      PermanentSubject subject) {
         return new GrantStaticEffectToPermanentsEffect(staticEffect, subject, Duration.UNTIL_END_OF_TURN);

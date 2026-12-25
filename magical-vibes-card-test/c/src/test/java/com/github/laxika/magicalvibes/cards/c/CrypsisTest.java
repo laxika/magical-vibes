@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.g.GhostLitRaider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
@@ -18,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Crypsis.class, GrizzlyBears.class, HillGiant.class, ProdigalPyromancer.class, TurnToFrog.class})
+@CardUsed({Crypsis.class, GrizzlyBears.class, HillGiant.class, ProdigalPyromancer.class, TurnToFrog.class,
+        GhostLitRaider.class})
 class CrypsisTest extends BaseCardTest {
 
     @Test
@@ -162,5 +164,61 @@ class CrypsisTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0, target.getId());
+    }
+
+    @Test
+    @DisplayName("Losing all abilities afterwards takes the protection away")
+    void laterAbilityLossRemovesProtection() {
+        Permanent target = addTappedCreature(player1);
+        castResolve(target);
+        harness.setHand(player1, List.of(new TurnToFrog()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        target.setAttacking(true);
+        Permanent blocker = addCreatureReady(player2, new HillGiant());
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("An ability of an opponent's creature card in hand can't target the creature, one of yours can")
+    void coversOpponentsCreatureCardsOffTheBattlefield() {
+        Permanent target = addTappedCreature(player1);
+        castResolve(target);
+        harness.setHand(player1, List.of(new GhostLitRaider()));
+        harness.setHand(player2, List.of(new GhostLitRaider()));
+        harness.addMana(player1, ManaColor.RED, 4);
+        harness.addMana(player2, ManaColor.RED, 4);
+        harness.passPriority(player1);
+
+        assertThatThrownBy(() -> harness.activateHandAbility(player2, 0, target.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("protection");
+
+        harness.clearPriorityPassed();
+        harness.activateHandAbility(player1, 0, target.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Once an opponent controls the creature, it is protected from their opponents' creatures instead")
+    void followsTheCreaturesController() {
+        Permanent target = addTappedCreature(player1);
+        castResolve(target);
+        Permanent yours = addCreatureReady(player1, new HillGiant());
+        Permanent theirs = addCreatureReady(player2, new HillGiant());
+        assertThat(gqs.hasProtectionFromSource(gd, target, yours)).isFalse();
+        assertThat(gqs.hasProtectionFromSource(gd, target, theirs)).isTrue();
+
+        gd.playerBattlefields.get(player1.getId()).remove(target);
+        gd.playerBattlefields.get(player2.getId()).add(target);
+
+        assertThat(gqs.hasProtectionFromSource(gd, target, yours)).isTrue();
+        assertThat(gqs.hasProtectionFromSource(gd, target, theirs)).isFalse();
     }
 }

@@ -14,6 +14,11 @@ import java.util.Objects;
  * its granting permanent ({@link TriggeredAbility#grantingPermanentId()}): "transform Optimus Prime" in the ability
  * Optimus Prime gives the chosen creature.
  *
+ * <p>What the ability's text fixes as this resolves is written into the granted ability (CR 608.2h): "each of your
+ * opponents" ({@link ProtectionFromPlayersEffect#fromEachOpponent()}), the source's chosen color or the target's colors
+ * ({@link ProtectionFromColorsEffect.ColorSet}; no color, no grant), and "the player who cast [this spell]" (a
+ * {@link com.github.laxika.magicalvibes.model.condition.TargetPlayerIs} naming no player), nobody for a copy.
+ *
  * <p>Examples: Balduvian Shaman grants {@code Triggers.upkeep(ActivePlayer.YOU)} + {@link CumulativeUpkeepEffect}
  * indefinitely; Verdant Rebirth grants "when this dies" + {@code PutCardsIntoHandEffect(Subjects.sourceCard())}
  * {@link #untilEndOfTurn(Ability) until end of turn}.

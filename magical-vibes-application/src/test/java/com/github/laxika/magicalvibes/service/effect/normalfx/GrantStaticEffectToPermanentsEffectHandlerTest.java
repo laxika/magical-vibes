@@ -10,10 +10,11 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
+import com.github.laxika.magicalvibes.model.effect.CantHaveOrGainKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
@@ -36,6 +37,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -58,8 +60,7 @@ class GrantStaticEffectToPermanentsEffectHandlerTest extends BaseCardTest {
                 new Change("becomes a Frog", GrantSubtypeEffect.becomes(CardSubtype.FROG)),
                 new Change("becomes a Frog in addition", GrantSubtypeEffect.adds(CardSubtype.FROG)),
                 new Change("becomes an artifact in addition", GrantCardTypeEffect.adds(CardType.ARTIFACT)),
-                new Change("becomes legendary", GrantSupertypeEffect.adds(CardSupertype.LEGENDARY)),
-                new Change("gains an ability", new GrantKeywordEffect(Keyword.FLYING, Subjects.source())));
+                new Change("becomes legendary", GrantSupertypeEffect.adds(CardSupertype.LEGENDARY)));
     }
 
     private boolean has(Permanent permanent, Change change) {
@@ -67,7 +68,7 @@ class GrantStaticEffectToPermanentsEffectHandlerTest extends BaseCardTest {
             case GrantSubtypeEffect grant -> gqs.hasEffectiveSubtype(gd, permanent, grant.subtype());
             case GrantCardTypeEffect grant -> gqs.isArtifact(gd, permanent);
             case GrantSupertypeEffect grant -> gqs.hasEffectiveSupertype(gd, permanent, grant.supertype());
-            default -> gqs.hasKeyword(gd, permanent, Keyword.FLYING);
+            default -> throw new IllegalArgumentException(change.name());
         };
     }
 
@@ -122,7 +123,7 @@ class GrantStaticEffectToPermanentsEffectHandlerTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A change of types floats as it is and survives losing all abilities; an ability it gained doesn't")
+    @DisplayName("A change of types floats as it is and survives losing all abilities")
     void typesAreNoAbility() {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         changes().forEach(change -> resolve(GrantStaticEffectToPermanentsEffect.untilEndOfTurn(change.effect(),
@@ -130,9 +131,7 @@ class GrantStaticEffectToPermanentsEffectHandlerTest extends BaseCardTest {
 
         PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, bears);
 
-        changes().forEach(change -> assertThat(has(bears, change)).as(change.name())
-                .isEqualTo(!(change.effect() instanceof GrantKeywordEffect)));
-        assertThat(gd.floatingEffectsOnPermanent(bears.getId(), GrantEffectEffect.class)).hasSize(1);
+        changes().forEach(change -> assertThat(has(bears, change)).as(change.name()).isTrue());
     }
 
     @Test
@@ -220,10 +219,10 @@ class GrantStaticEffectToPermanentsEffectHandlerTest extends BaseCardTest {
     void lastsWhileTheCounterRemains() {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         var grant = GrantStaticEffectToPermanentsEffect.whileCounterRemains(
-                new GrantKeywordEffect(Keyword.FLYING, Subjects.source()), Subjects.target(), CounterType.DIVINITY);
+                new GrantKeywordEffect(Keyword.FLYING, Subjects.target()), Subjects.target(), CounterType.DIVINITY);
 
         resolve(grant, bears.getId(), null);
-        assertThat(gd.floatingEffectsOnPermanent(bears.getId(), GrantEffectEffect.class)).isEmpty();
+        assertThat(gd.floatingEffectsOnPermanent(bears.getId(), GrantKeywordEffect.class)).isEmpty();
 
         bears.setCounterCount(CounterType.DIVINITY, 1);
         resolve(grant, bears.getId(), null);
@@ -254,6 +253,45 @@ class GrantStaticEffectToPermanentsEffectHandlerTest extends BaseCardTest {
     void refusesAChangeWithItsOwnSubject() {
         assertThatThrownBy(() -> new GrantStaticEffectToPermanentsEffect(
                 new GrantSubtypeEffect(CardSubtype.FROG, Subjects.allCreatures()), Subjects.target()))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("\"Can't have\" a keyword is no ability: it takes the keyword from the creatures there now and outlives their losing all abilities")
+    void cantHaveKeywordIsLockedInAndNoAbility() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        resolve(GrantStaticEffectToPermanentsEffect.untilEndOfTurn(new CantHaveOrGainKeywordEffect(Keyword.FLYING),
+                Subjects.creaturesYouControl()), null, null);
+        Permanent later = addCreatureReady(player1, new HillGiant());
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, bears);
+        PermanentGrants.keywordsUntilEndOfTurn(gd, bears, Set.of(Keyword.FLYING));
+        PermanentGrants.keywordsUntilEndOfTurn(gd, later, Set.of(Keyword.FLYING));
+
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isFalse();
+        assertThat(gqs.hasKeyword(gd, later, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A keyword the creature can't have isn't given to it, not even for once the restriction ends (CR 113.11)")
+    void keywordItCantHaveIsNotGiven() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        bears.setCounterCount(CounterType.DIVINITY, 1);
+        resolve(GrantStaticEffectToPermanentsEffect.untilEndOfTurn(new CantHaveOrGainKeywordEffect(Keyword.FLYING),
+                Subjects.creaturesYouControl()), null, null);
+        resolve(GrantStaticEffectToPermanentsEffect.whileCounterRemains(
+                new GrantKeywordEffect(Keyword.FLYING, Subjects.target()), Subjects.target(), CounterType.DIVINITY),
+                bears.getId(), null);
+
+        assertThat(gd.floatingEffectsOnPermanent(bears.getId(), GrantKeywordEffect.class)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An ability is refused: gaining one is another effect")
+    void refusesAnAbility() {
+        assertThatThrownBy(() -> new GrantStaticEffectToPermanentsEffect(new CantBlockEffect(), Subjects.target()))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new GrantStaticEffectToPermanentsEffect(
+                new GrantKeywordEffect(Keyword.FLYING, Subjects.target()), Subjects.target()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

@@ -510,11 +510,12 @@ Outside the layered pass a card's own colours, supertypes and mana cost are read
 until your next turn", "gains protection from red / from artifacts / from colorless / from each of your opponents /
 from creatures your opponents control until end of turn" are floating effects on the permanent with the stated
 `Duration` (CR 611.2a), applied in layer 6 in timestamp order with the static ones (CR 613.1f, 613.7):
-`GrantKeywordEffect` and `RemoveKeywordEffect` (`Subjects.target()`), `ProtectionFromColorsEffect(colors,
-Subjects.target())`, and `GrantEffectEffect(protection, Subjects.target())` for `ProtectionFromCardTypesEffect`,
-`ProtectionFromMulticoloredEffect.colorless()`, `ProtectionFromPlayersEffect` (players fixed as it resolves),
-`ProtectionFromPermanentsMatchingEffect` and `GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect` (its
-"opponents" are read at each check). A "loses all abilities" or "loses all protection" removes only the grants older
+`GrantKeywordEffect` and `RemoveKeywordEffect` (`Subjects.target()`), and `GrantEffectEffect(protection,
+Subjects.target())` for every protection: `ProtectionFromColorsEffect`, `ProtectionFromCardTypesEffect`,
+`ProtectionFromMulticoloredEffect.colorless()`, `ProtectionFromPlayersEffect` (players fixed as it resolves) and
+`ProtectionFromPermanentsMatchingEffect` (with `opponentsOnly` the opponents are read at each check). "Loses protection
+from black" takes black out of the protections granted so far and leaves their other colors (CR 702.16g); a later
+grant of it counts again. A "loses all abilities" or "loses all protection" removes only the grants older
 than it; `CharacteristicState.removeAllProtection` drops the protection abilities granted so far and marks the
 permanent's own printed protection removed (`isPrintedProtectionRemoved`; the printed abilities precede every effect,
 so no later grant brings them back), and `GameQueryService.hasLostPrintedProtection` gates only the printed reads. Readers ask the

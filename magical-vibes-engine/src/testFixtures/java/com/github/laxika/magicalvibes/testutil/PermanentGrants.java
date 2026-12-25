@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.effect.LoseSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromCardTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.ProtectionFromPlayersEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
@@ -85,7 +84,8 @@ public final class PermanentGrants {
     /** Gives {@code permanent} protection from {@code color} until end of turn. */
     public static FloatingContinuousEffect protectionFromColorUntilEndOfTurn(GameData gd, Permanent permanent,
                                                                              CardColor color) {
-        return untilEndOfTurn(gd, permanent, new ProtectionFromColorsEffect(Set.of(color), Subjects.target()));
+        return untilEndOfTurn(gd, permanent,
+                new GrantEffectEffect(new ProtectionFromColorsEffect(Set.of(color)), Subjects.target()));
     }
 
     /** Gives {@code permanent} protection from {@code type} until end of turn. */
@@ -244,9 +244,8 @@ public final class PermanentGrants {
     private static List<ProtectionGrantingEffect> protectionGrantsOf(GameData gd, Permanent permanent) {
         List<ProtectionGrantingEffect> protections = new ArrayList<>();
         for (FloatingContinuousEffect fe : gd.floatingEffectsOnPermanent(permanent.getId(),
-                ProtectionFromColorsEffect.class, ProtectionFromPlayersEffect.class, GrantEffectEffect.class)) {
-            CardEffect effect = fe.effect() instanceof GrantEffectEffect granted ? granted.effect() : fe.effect();
-            if (effect instanceof ProtectionGrantingEffect protection) {
+                GrantEffectEffect.class)) {
+            if (((GrantEffectEffect) fe.effect()).effect() instanceof ProtectionGrantingEffect protection) {
                 protections.add(protection);
             }
         }

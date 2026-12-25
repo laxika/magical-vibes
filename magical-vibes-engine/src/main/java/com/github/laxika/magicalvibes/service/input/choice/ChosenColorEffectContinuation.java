@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromCardTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromMulticoloredEffect;
@@ -113,7 +112,7 @@ public class ChosenColorEffectContinuation implements ListChoiceContinuation<Cho
         for (UUID playerId : ctx.playerIds()) {
             String colorName = chosenColor.name().toLowerCase();
             gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(null, null, null,
-                    new GrantProtectionFromColorUntilEndOfTurnEffect(chosenColor), playerId,
+                    new ProtectionFromColorsEffect(Set.of(chosenColor)), playerId,
                     Duration.UNTIL_END_OF_TURN));
             String playerName = gameData.playerIdToName.get(playerId);
             gameLogService.append(gameData, GameLog.text(playerName + " gains protection from " + colorName
@@ -144,7 +143,7 @@ public class ChosenColorEffectContinuation implements ListChoiceContinuation<Cho
                         gameData.id, target.getCard().getName());
             } else {
                 gameData.addEffectOnPermanent(null, null, null,
-                        new ProtectionFromColorsEffect(Set.of(chosenColor), Subjects.target()),
+                        new GrantEffectEffect(new ProtectionFromColorsEffect(Set.of(chosenColor)), Subjects.target()),
                         target.getId(), Duration.UNTIL_END_OF_TURN);
                 String colorName = chosenColor.name().toLowerCase();
                 gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " gains protection from "

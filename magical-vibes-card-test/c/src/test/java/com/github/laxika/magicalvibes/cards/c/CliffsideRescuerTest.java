@@ -211,4 +211,19 @@ class CliffsideRescuerTest extends BaseCardTest {
         assertThat(target.getMarkedDamage()).isZero();
         harness.assertInGraveyard(player2, "Grizzly Bears");
     }
+
+    @Test
+    @DisplayName("The opponents are fixed on resolution: one who gains control of the permanent is still protected from")
+    void protectionStaysFromTheOriginalOpponents() {
+        addCreatureReady(player1, new CliffsideRescuer());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        gd.playerBattlefields.get(player1.getId()).remove(target);
+        gd.playerBattlefields.get(player2.getId()).add(target);
+
+        assertThat(gqs.hasProtectionFromOpponents(gd, target, player2.getId())).isTrue();
+        assertThat(gqs.hasProtectionFromOpponents(gd, target, player1.getId())).isFalse();
+    }
 }

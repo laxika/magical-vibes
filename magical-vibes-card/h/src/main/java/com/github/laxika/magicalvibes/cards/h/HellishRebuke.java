@@ -4,8 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIs;
-import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToOpponentPermanentsUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -17,11 +16,10 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class HellishRebuke extends Card {
 
     public HellishRebuke() {
-        addSpellEffect(new GrantStaticEffectToOpponentPermanentsUntilEndOfTurnEffect(
-                new GrantTriggeredAbilityEffect(
-                        new TriggeredAbility(Triggers.dealsDamageToPlayer(),
-                                TriggerOptions.DEFAULT.withEventCondition(new TargetPlayerIs(null)),
-                                SequenceEffect.of(new SacrificeSelfEffect(), new LoseLifeEffect(2))),
-                        Subjects.source())));
+        addSpellEffect(GrantEffectToTargetEffect.untilEndOfTurn(
+                new TriggeredAbility(Triggers.dealsDamageToPlayer(),
+                        TriggerOptions.DEFAULT.withEventCondition(new TargetPlayerIs(null)),
+                        SequenceEffect.of(new SacrificeSelfEffect(), new LoseLifeEffect(2))),
+                Subjects.controlledBy(Subjects.eachOpponent())));
     }
 }

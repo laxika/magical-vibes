@@ -34,8 +34,18 @@ import java.util.List;
  * and are of that type (CR 702.16a): a spell, and the card an ability comes from in a hand or graveyard, each judged as
  * it is now ({@link #offBattlefieldQuality()}). Any other quality (counters, a designation) is a quality of permanents
  * only.
+ *
+ * @param predicate     the quality
+ * @param opponentsOnly "protection from creatures your opponents control" (Crypsis): only the sources the opponents of
+ *                      this permanent's controller control, judged as the protection is checked; a source with no
+ *                      controller (a card in a graveyard) counts as its owner's
  */
-public record ProtectionFromPermanentsMatchingEffect(PermanentPredicate predicate) implements CardEffect {
+public record ProtectionFromPermanentsMatchingEffect(PermanentPredicate predicate, boolean opponentsOnly)
+        implements CardEffect {
+
+    public ProtectionFromPermanentsMatchingEffect(PermanentPredicate predicate) {
+        this(predicate, false);
+    }
 
     /**
      * The quality as it judges a source that isn't on the battlefield: {@link #predicate()} as a card predicate when it

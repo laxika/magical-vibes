@@ -5,8 +5,10 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.StaticAbility;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
@@ -48,7 +50,8 @@ public class WillowPriestess extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{G}",
-                List.of(new GrantProtectionFromColorUntilEndOfTurnEffect(CardColor.BLACK, greenCreature)),
+                List.of(GrantEffectToTargetEffect.untilEndOfTurn(StaticAbility.of(
+                        new ProtectionFromColorsEffect(Set.of(CardColor.BLACK))))),
                 "{2}{G}: Target green creature gains protection from black until end of turn.",
                 new PermanentPredicateTargetFilter(greenCreature, "Target must be a green creature")
         ));

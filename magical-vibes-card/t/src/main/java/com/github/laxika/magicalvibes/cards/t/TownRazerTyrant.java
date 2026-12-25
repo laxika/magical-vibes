@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
-import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
@@ -8,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -38,12 +38,9 @@ public class TownRazerTyrant extends Card {
                 "Target must be a nonbasic land you don't control"
         ))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        new GrantStaticEffectToPermanentsEffect(
-                                LosesAllAbilitiesEffect.exceptManaAbilities(Subjects.source()), Subjects.target()),
-                        new GrantStaticEffectToPermanentsEffect(new GrantTriggeredAbilityEffect(
-                                new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
-                                UnlessPaysEffect.unlessYouPay(new SacrificeSelfCost(), DealDamageEffect.to(Subjects.you(),
-                                        2))),
-                                Subjects.source()), Subjects.target()));
+                        new LosesAllAbilitiesEffect(Subjects.target(), null, Duration.PERMANENT, true),
+                        new GrantEffectToTargetEffect(new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
+                                UnlessPaysEffect.unlessYouPay(new SacrificeSelfCost(),
+                                        DealDamageEffect.to(Subjects.you(), 2))), Duration.PERMANENT, false));
     }
 }

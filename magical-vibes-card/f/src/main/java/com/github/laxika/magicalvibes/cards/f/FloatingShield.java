@@ -3,8 +3,9 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromChosenColorUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -24,7 +25,8 @@ public class FloatingShield extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 null,
-                List.of(new SacrificeSelfCost(), new GrantProtectionFromChosenColorUntilEndOfTurnEffect()),
+                List.of(new SacrificeSelfCost(), GrantEffectToTargetEffect.untilEndOfTurn(
+                        StaticAbility.of(ProtectionFromColorsEffect.chosenColor()))),
                 "Sacrifice Floating Shield: Target creature gains protection from the chosen color until end of turn.",
                 TargetFilters.creature()
         ));

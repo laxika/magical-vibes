@@ -523,6 +523,11 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
         return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter, gainLink);
     }
 
+    /** This ability with {@code options} in place of its own. */
+    public TriggeredAbility withOptions(TriggerOptions options) {
+        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter, gainLink);
+    }
+
     /** This ability with {@code chapterTargets} in place of its Saga chapter targets. */
     public TriggeredAbility withChapterTargets(SagaChapterTargets chapterTargets) {
         return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter, gainLink);

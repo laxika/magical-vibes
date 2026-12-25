@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CantHaveOrGainKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToOpponentCreaturesUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -27,10 +27,10 @@ public class ArcaneLighthouse extends Card {
                 List.of(
                         new RemoveKeywordEffect(Keyword.HEXPROOF, Subjects.creaturesYourOpponentsControl()),
                         new RemoveKeywordEffect(Keyword.SHROUD, Subjects.creaturesYourOpponentsControl()),
-                        new GrantStaticEffectToOpponentCreaturesUntilEndOfTurnEffect(
-                                new CantHaveOrGainKeywordEffect(Keyword.HEXPROOF)),
-                        new GrantStaticEffectToOpponentCreaturesUntilEndOfTurnEffect(
-                                new CantHaveOrGainKeywordEffect(Keyword.SHROUD))),
+                        GrantStaticEffectToPermanentsEffect.untilEndOfTurn(
+                                new CantHaveOrGainKeywordEffect(Keyword.HEXPROOF), Subjects.creaturesYourOpponentsControl()),
+                        GrantStaticEffectToPermanentsEffect.untilEndOfTurn(
+                                new CantHaveOrGainKeywordEffect(Keyword.SHROUD), Subjects.creaturesYourOpponentsControl())),
                 "{1}, {T}: Until end of turn, creatures your opponents control lose hexproof and shroud "
                         + "and can't have hexproof or shroud."
         ));

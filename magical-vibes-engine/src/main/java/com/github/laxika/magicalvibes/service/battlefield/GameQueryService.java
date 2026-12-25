@@ -318,7 +318,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerAndPermanentsHexproofFromColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.Comparator;
@@ -8661,39 +8660,6 @@ public class GameQueryService {
                 && hasActiveStaticEffect(gameData, target, ProtectionFromChosenPlayerEffect.class);
     }
 
-    /** Whether the target has a granted "protection from creatures your opponents control" that the layers left it. */
-    private boolean hasOpponentCreatureProtection(GameData gameData, Permanent target) {
-        return computeStaticBonus(gameData, target).grantedEffects().stream()
-                .anyMatch(com.github.laxika.magicalvibes.model.effect.GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect.class::isInstance);
-    }
-
-    private boolean hasProtectionFromOpponentCreature(GameData gameData, Permanent target, Permanent source,
-                                                      UUID sourceControllerId) {
-        if (target == null || source == null || !isCreature(gameData, source)
-                || !hasOpponentCreatureProtection(gameData, target)) {
-            return false;
-        }
-        UUID targetControllerId = findPermanentController(gameData, target.getId());
-        return targetControllerId != null && sourceControllerId != null
-                && !targetControllerId.equals(sourceControllerId);
-    }
-
-    private boolean hasProtectionFromOpponentCreature(GameData gameData, Permanent target, Card source,
-                                                       UUID sourceControllerId) {
-        Permanent sourcePermanent = source == null ? null : findPermanentByCardId(gameData, source.getId());
-        if (sourcePermanent != null) {
-            return hasProtectionFromOpponentCreature(gameData, target, sourcePermanent,
-                    findPermanentController(gameData, sourcePermanent.getId()));
-        }
-        if (target == null || source == null || sourceControllerId == null
-                || !cardTypesOfSource(gameData, source).contains(CardType.CREATURE)
-                || !hasOpponentCreatureProtection(gameData, target)) {
-            return false;
-        }
-        UUID targetControllerId = findPermanentController(gameData, target.getId());
-        return targetControllerId != null && !targetControllerId.equals(sourceControllerId);
-    }
-
     /**
      * Whether the target has protection from colorless: its own printed protection while it keeps it, or one granted
      * to it that the layers left it.
@@ -8795,6 +8761,7 @@ public class GameQueryService {
                 yield among;
             }
             case OUTSIDE_COMMANDER_IDENTITY -> colorsOutsideCommanderIdentity(gameData, controllerId);
+            case OF_TARGET -> Set.of();
         };
     }
 
@@ -9057,13 +9024,20 @@ public class GameQueryService {
      * is a permanent now (the source of an ability) is judged as that permanent.
      */
     public boolean hasProtectionFromSourceCardTypes(GameData gameData, Permanent target, Card sourceCard) {
+        return hasProtectionFromSourceCardTypes(gameData, target, sourceCard,
+                sourceCard == null ? null : sourceCard.getOwnerId());
+    }
+
+    private boolean hasProtectionFromSourceCardTypes(GameData gameData, Permanent target, Card sourceCard,
+                                                     UUID sourceControllerId) {
         if (target == null) {
             return false;
         }
         Permanent sourcePermanent = sourceCard == null ? null : findPermanentByCardId(gameData, sourceCard.getId());
         if (sourcePermanent != null) {
             return hasProtectionFromSourceCardTypes(gameData, target, sourcePermanent)
-                    || hasProtectionFromMatchingPermanent(gameData, target, sourcePermanent);
+                    || hasProtectionFromMatchingPermanent(gameData, target, sourcePermanent,
+                    findPermanentController(gameData, sourcePermanent.getId()));
         }
         if (hasProtectionFromEnemyColoredMulticolored(gameData, target, sourceCard)
                 || hasProtectionFromMulticolored(gameData, target, sourceCard)
@@ -9074,7 +9048,7 @@ public class GameQueryService {
                 && !hasLostPrintedProtection(gameData, target)) {
             return true;
         }
-        if (hasProtectionFromMatchingSource(gameData, target, sourceCard)) {
+        if (hasProtectionFromMatchingSource(gameData, target, sourceCard, sourceControllerId)) {
             return true;
         }
         Set<CardType> sourceTypes = cardTypesOfSource(gameData, sourceCard);
@@ -9445,8 +9419,7 @@ public class GameQueryService {
         }
         UUID currentControllerId = findPermanentController(gameData, source.getId());
         UUID sourceControllerId = currentControllerId != null ? currentControllerId : lastControllerId;
-        if (hasProtectionFromOpponentCreature(gameData, target, source, sourceControllerId)
-                || hasProtectionFromOpponents(gameData, target, sourceControllerId)) {
+        if (hasProtectionFromOpponents(gameData, target, sourceControllerId)) {
             return true;
         }
         // Layer-5 aware: protection applies if the source has ANY protected color.
@@ -9462,20 +9435,21 @@ public class GameQueryService {
                 || hasProtectionFromSourceSubtypes(gameData, target, source)
                 || hasProtectionFromModifiedCreatures(gameData, target, source)
                 || hasProtectionFromSourceManaValue(gameData, target, source.getCard())
-                || hasProtectionFromMatchingPermanent(gameData, target, source);
+                || hasProtectionFromMatchingPermanent(gameData, target, source, sourceControllerId);
     }
 
     /**
      * Protection from permanents matching a predicate (Ronom Hulk, Tsabo Tavoc, Harbinger of Spring) against a source
-     * on the battlefield, judged as it is now.
+     * on the battlefield, judged as it is now, or one that left it, with the controller it had.
      */
-    private boolean hasProtectionFromMatchingPermanent(GameData gameData, Permanent target, Permanent source) {
+    private boolean hasProtectionFromMatchingPermanent(GameData gameData, Permanent target, Permanent source,
+                                                       UUID sourceControllerId) {
         if (source == null) {
             return false;
         }
         FilterContext context = FilterContext.of(gameData)
                 .withSourceControllerId(findPermanentController(gameData, target.getId()));
-        return matchingPermanentProtections(gameData, target).stream().anyMatch(protection ->
+        return matchingPermanentProtections(gameData, target, sourceControllerId).stream().anyMatch(protection ->
                 predicateEvaluationService.matchesPermanentPredicate(source, protection.predicate(), context));
     }
 
@@ -9485,15 +9459,18 @@ public class GameQueryService {
      * is now, for a quality of card types, subtypes and supertypes only (CR 702.16a,
      * {@link ProtectionFromPermanentsMatchingEffect#offBattlefieldQuality()}).
      */
-    private boolean hasProtectionFromMatchingSource(GameData gameData, Permanent target, Card sourceCard) {
+    private boolean hasProtectionFromMatchingSource(GameData gameData, Permanent target, Card sourceCard,
+                                                    UUID sourceControllerId) {
         if (target == null || sourceCard == null) {
             return false;
         }
         Permanent onBattlefield = findPermanentByCardId(gameData, sourceCard.getId());
         if (onBattlefield != null) {
-            return hasProtectionFromMatchingPermanent(gameData, target, onBattlefield);
+            return hasProtectionFromMatchingPermanent(gameData, target, onBattlefield,
+                    findPermanentController(gameData, onBattlefield.getId()));
         }
-        for (ProtectionFromPermanentsMatchingEffect protection : matchingPermanentProtections(gameData, target)) {
+        for (ProtectionFromPermanentsMatchingEffect protection
+                : matchingPermanentProtections(gameData, target, sourceControllerId)) {
             CardPredicate quality = protection.offBattlefieldQuality();
             if (quality != null && predicateEvaluationService.matchesCardPredicate(
                     sourceCard, quality, null, gameData, sourceCard.getOwnerId())) {
@@ -9505,10 +9482,12 @@ public class GameQueryService {
 
     /**
      * The target's protections from permanents matching a predicate: its own, unless it lost them, and those an effect
-     * granted it that the layers left it (Spare from Evil, Concerted Effort).
+     * granted it that the layers left it (Spare from Evil, Concerted Effort). One from what its controller's opponents
+     * control is left out for a source {@code sourceControllerId} controls when that is nobody or no opponent.
      */
     private List<ProtectionFromPermanentsMatchingEffect> matchingPermanentProtections(GameData gameData,
-                                                                                     Permanent target) {
+                                                                                     Permanent target,
+                                                                                     UUID sourceControllerId) {
         List<CardEffect> effects = new ArrayList<>(computeStaticBonus(gameData, target).grantedEffects());
         if (!target.isFaceDown() && !gameData.losesAllAbilitiesByEffect(target)
                 && !computeStaticBonus(gameData, target).losesAllAbilities()
@@ -9517,7 +9496,9 @@ public class GameQueryService {
         }
         List<ProtectionFromPermanentsMatchingEffect> protections = new ArrayList<>();
         for (CardEffect effect : effects) {
-            if (effect instanceof ProtectionFromPermanentsMatchingEffect protection) {
+            if (effect instanceof ProtectionFromPermanentsMatchingEffect protection
+                    && (!protection.opponentsOnly() || sourceControllerId != null
+                    && !sourceControllerId.equals(findPermanentController(gameData, target.getId())))) {
                 protections.add(protection);
             }
         }
@@ -9585,10 +9566,6 @@ public class GameQueryService {
 
     public boolean hasProtectionFromDamageSource(GameData gameData, Permanent target, Card sourceCard,
                                                  UUID sourceControllerId) {
-        if (target != null && sourceCard != null && (hasProtectionFromOpponentCreature(gameData, target, sourceCard,
-                sourceControllerId != null ? sourceControllerId : sourceCard.getOwnerId())
-                || hasProtectionFromOpponents(gameData, target,
-                sourceControllerId != null ? sourceControllerId : sourceCard.getOwnerId()))) return true;
         if (target == null) {
             return false;
         }
@@ -9597,8 +9574,7 @@ public class GameQueryService {
                 : sourceCard.getOwnerId();
         Set<CardColor> sourceColors = getDamageSourceColors(
                 gameData, getEffectiveCardColors(gameData, sourceCard));
-        return hasProtectionFromOpponentCreature(gameData, target, sourceCard, protectionSourcePlayerId)
-                || hasProtectionFromOpponents(gameData, target, protectionSourcePlayerId)
+        return hasProtectionFromOpponents(gameData, target, protectionSourcePlayerId)
                 || sourceColors.stream().anyMatch(color -> hasProtectionFrom(gameData, target, color))
                 || (sourceColors.isEmpty() && hasProtectionFromColorless(gameData, target))
                 || hasProtectionFromEnemyColoredMulticolored(gameData, target, sourceColors)
@@ -9606,7 +9582,7 @@ public class GameQueryService {
                 // A spell Ghostly Flame makes a colorless damage source isn't a colored spell for damage.
                 || (!sourceColors.isEmpty() && isSpellOnStack(gameData, sourceCard)
                 && hasProtectionFromColoredSpells(gameData, target))
-                || hasProtectionFromSourceCardTypes(gameData, target, sourceCard)
+                || hasProtectionFromSourceCardTypes(gameData, target, sourceCard, protectionSourcePlayerId)
                 || hasProtectionFromSourceSubtypes(gameData, target, sourceCard)
                 || hasProtectionFromSourceManaValue(gameData, target, sourceCard);
     }
@@ -9617,10 +9593,6 @@ public class GameQueryService {
 
     public boolean hasProtectionFromSource(GameData gameData, Permanent target, Card sourceCard,
                                            UUID sourceControllerId) {
-        if (target != null && sourceCard != null && (hasProtectionFromOpponentCreature(gameData, target, sourceCard,
-                sourceControllerId != null ? sourceControllerId : sourceCard.getOwnerId())
-                || hasProtectionFromOpponents(gameData, target,
-                sourceControllerId != null ? sourceControllerId : sourceCard.getOwnerId()))) return true;
         if (target == null) {
             return false;
         }
@@ -9628,14 +9600,13 @@ public class GameQueryService {
                 ? sourceControllerId
                 : sourceCard.getOwnerId();
         Set<CardColor> sourceColors = getEffectiveCardColors(gameData, sourceCard);
-        return hasProtectionFromOpponentCreature(gameData, target, sourceCard, protectionSourcePlayerId)
-                || hasProtectionFromOpponents(gameData, target, protectionSourcePlayerId)
+        return hasProtectionFromOpponents(gameData, target, protectionSourcePlayerId)
                 || sourceColors.stream().anyMatch(color -> hasProtectionFrom(gameData, target, color))
                 || (sourceColors.isEmpty() && hasProtectionFromColorless(gameData, target))
                 || hasProtectionFromEnemyColoredMulticolored(gameData, target, sourceColors)
                 || hasProtectionFromMonocolored(gameData, target, sourceColors)
                 || hasProtectionFromColoredSpellSource(gameData, target, sourceCard)
-                || hasProtectionFromSourceCardTypes(gameData, target, sourceCard)
+                || hasProtectionFromSourceCardTypes(gameData, target, sourceCard, protectionSourcePlayerId)
                 || hasProtectionFromSourceSubtypes(gameData, target, sourceCard)
                 || hasProtectionFromSourceManaValue(gameData, target, sourceCard);
     }
@@ -10304,9 +10275,8 @@ public class GameQueryService {
         if (color == null) {
             return false;
         }
-        for (CardEffect effect : gameData.floatingPlayerEffects(playerId,
-                GrantProtectionFromColorUntilEndOfTurnEffect.class)) {
-            if (((GrantProtectionFromColorUntilEndOfTurnEffect) effect).color() == color) {
+        for (CardEffect effect : gameData.floatingPlayerEffects(playerId, ProtectionFromColorsEffect.class)) {
+            if (((ProtectionFromColorsEffect) effect).colors().contains(color)) {
                 return true;
             }
         }

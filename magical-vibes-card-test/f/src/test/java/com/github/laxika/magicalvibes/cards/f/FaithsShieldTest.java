@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -84,7 +84,7 @@ class FaithsShieldTest extends BaseCardTest {
     void fatefulHourProtectionPreventsCombatDamageToPlayer() {
         // player2 has protection from red; player1 attacks with a red Russet Wolves.
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player2.getId(),
-                new GrantProtectionFromColorUntilEndOfTurnEffect(CardColor.RED), player2.getId(),
+                new ProtectionFromColorsEffect(Set.of(CardColor.RED)), player2.getId(),
                 Duration.UNTIL_END_OF_TURN));
 
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new RussetWolves());
@@ -336,8 +336,8 @@ class FaithsShieldTest extends BaseCardTest {
     }
 
     private Set<CardColor> playerProtectionColors(UUID playerId) {
-        return gd.floatingPlayerEffects(playerId, GrantProtectionFromColorUntilEndOfTurnEffect.class).stream()
-                .map(effect -> ((GrantProtectionFromColorUntilEndOfTurnEffect) effect).color())
+        return gd.floatingPlayerEffects(playerId, ProtectionFromColorsEffect.class).stream()
+                .flatMap(effect -> ((ProtectionFromColorsEffect) effect).colors().stream())
                 .collect(Collectors.toSet());
     }
 }

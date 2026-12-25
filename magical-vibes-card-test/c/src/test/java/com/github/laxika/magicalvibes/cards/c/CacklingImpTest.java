@@ -13,7 +13,9 @@ import org.junit.jupiter.api.Test;
 
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
+
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -78,7 +80,7 @@ class CacklingImpTest extends BaseCardTest {
     void cannotTargetPlayerWithProtectionFromBlack() {
         addReadyImp(player1);
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player2.getId(),
-                new GrantProtectionFromColorUntilEndOfTurnEffect(CardColor.BLACK), player2.getId(),
+                new ProtectionFromColorsEffect(Set.of(CardColor.BLACK)), player2.getId(),
                 Duration.UNTIL_END_OF_TURN));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
@@ -140,7 +142,7 @@ class CacklingImpTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
 
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player2.getId(),
-                new GrantProtectionFromColorUntilEndOfTurnEffect(CardColor.BLACK), player2.getId(),
+                new ProtectionFromColorsEffect(Set.of(CardColor.BLACK)), player2.getId(),
                 Duration.UNTIL_END_OF_TURN));
         harness.passBothPriorities();
 

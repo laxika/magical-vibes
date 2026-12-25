@@ -3573,12 +3573,6 @@ public class LayerSystemService {
                         board.recordGrantedEffect(target.permanent().getId(),
                                 provenanceSourceName(gameData, instance), grant);
                     }
-                    case ProtectionFromColorsEffect protection -> {
-                        state.addProtectionColors(gameQueryService.protectionColorsForStaticEvaluation(
-                                gameData, protection, target.permanent(), target.controllerId()));
-                        board.recordGrantedEffect(target.permanent().getId(),
-                                provenanceSourceName(gameData, instance), protection);
-                    }
                     case CantHaveOrGainKeywordEffect restriction -> {
                         state.addNonAbilityEffect(restriction);
                         board.recordGrantedEffect(target.permanent().getId(),
@@ -3589,9 +3583,8 @@ public class LayerSystemService {
                                 || grant.subject() instanceof PermanentSubject.Source)) {
                             continue;
                         }
-                        // A granted "loses all (non-mana) abilities" static ability (Town-Razer Tyrant's
-                        // "target land loses all abilities except mana abilities") takes effect in this
-                        // layer-6 pass at the grant's timestamp, rather than only being recorded.
+                        // A granted "loses all (non-mana) abilities" (Patriar's Humiliation's perpetual one) takes
+                        // effect in this layer-6 pass at the grant's timestamp, rather than only being recorded.
                         if (grant.effect() instanceof LosesAllAbilitiesEffect loss) {
                             if (loss.exceptManaAbilities()) {
                                 state.loseAllNonManaAbilities(instance.timestamp());

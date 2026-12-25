@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -37,9 +36,6 @@ public class Bant extends Card {
         addTrigger(Triggers.chaosEnsues(), SequenceEffect.of(
                 new PutCountersEffect(CounterType.DIVINITY),
                 GrantStaticEffectToPermanentsEffect.whileCounterRemains(new GrantKeywordEffect(
-                        Keyword.INDESTRUCTIBLE,
-                        Subjects.source(),
-                        new PermanentHasCountersPredicate(CounterType.DIVINITY)),
-                                Subjects.target(), CounterType.DIVINITY)));
+                        Keyword.INDESTRUCTIBLE, Subjects.target()), Subjects.target(), CounterType.DIVINITY)));
     }
 }
