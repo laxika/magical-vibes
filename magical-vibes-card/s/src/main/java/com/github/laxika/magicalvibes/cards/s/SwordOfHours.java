@@ -1,10 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.condition.AmountAtLeast;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
@@ -32,8 +30,8 @@ public class SwordOfHours extends Card {
                         // The event value is the damage dealt, the X value the result.
                         new ConditionalEffect(
                                 new AnyOf(List.of(
-                                        AmountAtLeast.atLeast(new XValue(), new Sum(new EventValue(), new Fixed(1))),
-                                        new AmountAtLeast(new XValue(), 12))),
+                                        AmountComparison.greaterThan(new XValue(), new EventValue()),
+                                        AmountComparison.atLeast(new XValue(), 12))),
                                 new DoublePlusOneCountersOnTargetCreatureEffect(Subjects.triggering()))));
         addActivatedAbility(new EquipActivatedAbility("{2}"));
     }

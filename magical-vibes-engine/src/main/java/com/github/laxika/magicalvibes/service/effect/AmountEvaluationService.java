@@ -1643,39 +1643,21 @@ public class AmountEvaluationService {
     }
 
     /**
-     * Projects the amount context onto a condition context so {@code FixedIfCondition} can reuse
-     * the condition hierarchy. Only the values both contexts carry are transferred; cast-time flags
-     * Most cast-time flags are not part of an amount context and read as false; madness is carried
-     * because some divided amounts differ when a spell is cast using it, and the zone the stack
-     * entry was cast from is carried so "if this spell was cast from a graveyard" amounts work. The triggering card is
-     * read as the triggering permanent last existed on the battlefield once that permanent has left (CR 608.2h).
+     * The condition context a {@link FixedIfCondition}'s condition is judged in. The triggering card is read as the
+     * triggering permanent last existed on the battlefield once that permanent has left (CR 608.2h).
      */
     private ConditionContext conditionContext(GameData gameData, AmountContext ctx) {
-        UUID triggeringPermanentId = ctx.stackEntry() == null
-                ? null : ctx.stackEntry().getTriggeringPermanentId();
-        Card triggeringCard = ctx.stackEntry() == null
-                ? null : gameQueryService.findCardById(gameData, ctx.stackEntry().getTriggeringCardId());
-        if (triggeringCard == null && ctx.stackEntry() != null) {
-            // As ConditionContext.forStackEntry: the card discarded or exiled to pay the ability's cost.
-            triggeringCard = ctx.stackEntry().getDiscardedCardSnapshot() != null
-                    ? ctx.stackEntry().getDiscardedCardSnapshot() : ctx.stackEntry().getExiledCostCardSnapshot();
+        StackEntry entry = ctx.stackEntry();
+        if (entry == null) {
+            return ConditionContext.forAmount(ctx);
         }
-        if (triggeringPermanentId != null && ctx.stackEntry().getTriggeringPermanentLastKnownCard() != null
-                && gameQueryService.findPermanentById(gameData, triggeringPermanentId) == null) {
-            triggeringCard = ctx.stackEntry().getTriggeringPermanentLastKnownCard();
+        Card triggeringCard = gameQueryService.findCardById(gameData, entry.getTriggeringCardId());
+        if (entry.getTriggeringPermanentId() != null && entry.getTriggeringPermanentLastKnownCard() != null
+                && gameQueryService.findPermanentById(gameData, entry.getTriggeringPermanentId()) == null) {
+            triggeringCard = entry.getTriggeringPermanentLastKnownCard();
         }
-        return new ConditionContext(ctx.controllerId(),
-                ctx.sourcePermanent() == null ? null : ctx.sourcePermanent().getId(),
-                ctx.sourcePermanent(), ctx.sourceCard(), kickedInContext(ctx), false, false, ctx.madness(), false,
-                ctx.stackEntry() == null ? null : ctx.stackEntry().getSourceZone(), ctx.xValue(), ctx.targetPermanentId(), triggeringCard, ctx.staticEvaluation(), false,
-                triggeringPermanentId, null, null).withEventValue(ctx.eventValue())
-                .withResolutionResults(ctx.stackEntry() == null
-                        ? ResolutionResults.EMPTY : ctx.stackEntry().getResolutionResults());
-    }
-
-    private static boolean kickedInContext(AmountContext ctx) {
-        return (ctx.stackEntry() != null && ctx.stackEntry().isKicked())
-                || (ctx.sourcePermanent() != null && ctx.sourcePermanent().isKicked());
+        ConditionContext context = ConditionContext.forAmount(ctx);
+        return triggeringCard == null ? context : context.withTriggeringCard(triggeringCard);
     }
 
     private int chosenPermanentEffectivePower(GameData gameData, AmountContext ctx) {
@@ -3090,24 +3072,29 @@ public class AmountEvaluationService {
 
     /** {@code compared} with its amount fixed at {@code value}: a strict bound is the inclusive one a step inside it. */
     private static PermanentPredicate boundStat(PermanentStatAmountPredicate compared, int value) {
-        int atMost = switch (compared.comparison()) {
-            case LESS_THAN -> SaturatingMath.add(value, -1);
-            case AT_MOST -> value;
-            case AT_LEAST, GREATER_THAN -> 0;
+        return switch (compared.comparison()) {
+            case LESS_THAN -> statAtMost(compared.stat(), SaturatingMath.add(value, -1));
+            case AT_MOST -> statAtMost(compared.stat(), value);
+            case EXACTLY -> new PermanentAllOfPredicate(
+                    List.of(statAtLeast(compared.stat(), value), statAtMost(compared.stat(), value)));
+            case AT_LEAST -> statAtLeast(compared.stat(), value);
+            case GREATER_THAN -> statAtLeast(compared.stat(), SaturatingMath.add(value, 1));
         };
-        int atLeast = switch (compared.comparison()) {
-            case GREATER_THAN -> SaturatingMath.add(value, 1);
-            case AT_LEAST -> value;
-            case LESS_THAN, AT_MOST -> 0;
+    }
+
+    private static PermanentPredicate statAtMost(PermanentStatAmountPredicate.Stat stat, int most) {
+        return switch (stat) {
+            case POWER -> new PermanentPowerAtMostPredicate(most);
+            case TOUGHNESS -> new PermanentToughnessAtMostPredicate(most);
+            case MANA_VALUE -> new PermanentMaxManaValuePredicate(most);
         };
-        boolean upper = compared.comparison() == PermanentStatAmountPredicate.Comparison.LESS_THAN
-                || compared.comparison() == PermanentStatAmountPredicate.Comparison.AT_MOST;
-        return switch (compared.stat()) {
-            case POWER -> upper ? new PermanentPowerAtMostPredicate(atMost) : new PermanentPowerAtLeastPredicate(atLeast);
-            case TOUGHNESS -> upper ? new PermanentToughnessAtMostPredicate(atMost)
-                    : new PermanentToughnessAtLeastPredicate(atLeast);
-            case MANA_VALUE -> upper ? new PermanentMaxManaValuePredicate(atMost)
-                    : new PermanentMinManaValuePredicate(atLeast);
+    }
+
+    private static PermanentPredicate statAtLeast(PermanentStatAmountPredicate.Stat stat, int least) {
+        return switch (stat) {
+            case POWER -> new PermanentPowerAtLeastPredicate(least);
+            case TOUGHNESS -> new PermanentToughnessAtLeastPredicate(least);
+            case MANA_VALUE -> new PermanentMinManaValuePredicate(least);
         };
     }
 

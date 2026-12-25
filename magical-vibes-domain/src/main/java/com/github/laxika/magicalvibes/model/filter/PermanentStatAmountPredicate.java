@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.filter;
 
+import com.github.laxika.magicalvibes.model.amount.Comparison;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 
 import java.util.Objects;
@@ -25,14 +26,6 @@ public record PermanentStatAmountPredicate(Stat stat, Comparison comparison, Dyn
         POWER,
         TOUGHNESS,
         MANA_VALUE
-    }
-
-    /** How the permanent's stat compares with the amount. */
-    public enum Comparison {
-        LESS_THAN,
-        AT_MOST,
-        AT_LEAST,
-        GREATER_THAN
     }
 
     public PermanentStatAmountPredicate {

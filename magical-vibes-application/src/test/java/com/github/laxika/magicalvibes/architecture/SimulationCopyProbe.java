@@ -54,7 +54,7 @@ final class SimulationCopyProbe {
     private static final int POPULATED_DEPTH = 3;
     private static final int DEEPEST = 16;
     /** How many mixes of arguments a constructor that checks them is offered, and one inside such a mix. */
-    private static final int ATTEMPTS = 400;
+    private static final int ATTEMPTS = 4000;
     private static final int NESTED_ATTEMPTS = 6;
 
     /** Two values per type, so a field the copy leaves at its default differs from at least one of them. */

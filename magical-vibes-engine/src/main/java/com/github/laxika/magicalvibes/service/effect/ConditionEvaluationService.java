@@ -46,7 +46,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.condition.AmountAtLeast;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.condition.VoteResult;
 import com.github.laxika.magicalvibes.model.condition.APlayerControlsMoreCreaturesThanEachOtherPlayer;
 import com.github.laxika.magicalvibes.model.condition.APlayerHasMoreCardsInHandThanEachOtherPlayer;
@@ -590,7 +590,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -605,7 +604,6 @@ import org.springframework.stereotype.Service;
  * describing where the values (kicked flag, source zone, x value, …) come from at that site.</p>
  */
 @Service
-@RequiredArgsConstructor
 public class ConditionEvaluationService {
 
     private static final PermanentIsCreaturePredicate CREATURE_FILTER = new PermanentIsCreaturePredicate();
@@ -636,45 +634,44 @@ public class ConditionEvaluationService {
     @Lazy
     private AmountEvaluationService amountEvaluationService;
 
+    /** Builds its own amount evaluator from the same two collaborators; Spring puts its bean in that one's place. */
+    public ConditionEvaluationService(GameQueryService gameQueryService,
+                                      PredicateEvaluationService predicateEvaluationService) {
+        this.gameQueryService = gameQueryService;
+        this.predicateEvaluationService = predicateEvaluationService;
+        this.amountEvaluationService =
+                new AmountEvaluationService(predicateEvaluationService, gameQueryService, this);
+    }
+
     /**
-     * {@code filter} with its amounts read for the resolving entry as the condition is judged ("if that card's mana value
-     * is less than or equal to the sacrificed artifact's mana value", {@code CardManaValueAtMostAmountPredicate}); unbound
-     * with no resolving entry, where an amount predicate matches nothing.
+     * {@code filter} with its amounts read as the condition is judged ("if that card's mana value is less than or equal
+     * to the sacrificed artifact's mana value", {@code CardManaValueAtMostAmountPredicate}).
      */
     private CardPredicate boundCardFilter(GameData gameData, ConditionContext ctx, CardPredicate filter) {
-        StackEntry entry = ctx.resolvingEntry();
-        return entry == null || amountEvaluationService == null ? filter
-                : amountEvaluationService.bindAmounts(gameData, filter,
-                AmountContext.forStackEntry(entry, ctx.sourcePermanent()));
+        return amountEvaluationService.bindAmounts(gameData, filter, amountContext(gameData, ctx, null));
+    }
+
+    private boolean amountComparison(GameData gameData, AmountComparison compared, ConditionContext ctx,
+                                     Integer eventValue) {
+        AmountContext context = amountContext(gameData, ctx, eventValue);
+        return compared.comparison().holds(amountEvaluationService.evaluate(gameData, compared.amount(), context),
+                amountEvaluationService.evaluate(gameData, compared.other(), context));
     }
 
     /**
-     * An {@link AmountAtLeast}: its amount, and its counted minimum when it has one, read for the resolving entry as the
-     * condition is judged; not met with no resolving entry.
-     */
-    private boolean amountAtLeast(GameData gameData, AmountAtLeast atLeast, ConditionContext ctx) {
-        StackEntry entry = ctx.resolvingEntry();
-        if (entry == null || amountEvaluationService == null) {
-            return false;
-        }
-        AmountContext amountContext = AmountContext.forStackEntry(entry, ctx.sourcePermanent());
-        int minimum = atLeast.minimumAmount() == null ? atLeast.minimum()
-                : amountEvaluationService.evaluate(gameData, atLeast.minimumAmount(), amountContext);
-        return amountEvaluationService.evaluate(gameData, atLeast.amount(), amountContext) >= minimum;
-    }
-
-    /**
-     * The least amount a {@link HappenedThisWay} needs: its counted minimum read for the resolving entry as the condition
-     * is judged ("sacrifice that many", the entry's event value), else its written one.
+     * The least amount a {@link HappenedThisWay} needs: its counted minimum read as the condition is judged ("sacrifice
+     * that many", the entry's event value), else its written one.
      */
     private int minimumOf(GameData gameData, HappenedThisWay happened, ConditionContext ctx) {
-        if (happened.minimumAmount() == null) {
-            return happened.minimum();
-        }
-        StackEntry entry = ctx.resolvingEntry();
-        return entry == null || amountEvaluationService == null ? happened.minimum()
+        return happened.minimumAmount() == null ? happened.minimum()
                 : amountEvaluationService.evaluate(gameData, happened.minimumAmount(),
-                AmountContext.forStackEntry(entry, ctx.sourcePermanent()));
+                amountContext(gameData, ctx, null));
+    }
+
+    /** The context a condition judged in {@code ctx} reads its amounts in; {@code eventValue} is {@code ctx}'s when null. */
+    private AmountContext amountContext(GameData gameData, ConditionContext ctx, Integer eventValue) {
+        return AmountContext.forCondition(ctx, sourcePermanent(gameData, ctx),
+                eventValue == null ? ctx.eventValue() : eventValue);
     }
 
     /**
@@ -952,7 +949,7 @@ public class ConditionEvaluationService {
             case ExtraTurn ignored -> gameData.isExtraTurn();
             case EventValueAtLeast c ->
                     (eventValue != null ? eventValue : ctx.eventValue()) >= c.minimum();
-            case AmountAtLeast c -> amountAtLeast(gameData, c, ctx);
+            case AmountComparison c -> amountComparison(gameData, c, ctx, eventValue);
             case FaceDownCreatureEnteredThisTurn ignored ->
                     EntryHistory.faceDownCreatureEnteredUnder(gameData.turnHistory(), ctx.controllerId());
             case FaceDownPermanentEnteredThisTurn ignored ->

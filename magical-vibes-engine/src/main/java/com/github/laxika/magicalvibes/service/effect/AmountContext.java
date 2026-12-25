@@ -172,6 +172,24 @@ public record AmountContext(
     }
 
     /**
+     * The context an amount inside a condition is read in: {@code condition}'s controller, target, X and card, its
+     * {@code source} as conditions find it, and the {@code eventValue} it is judged with. What only a stack entry
+     * records comes from the entry the condition is judged for, when there is one.
+     */
+    static AmountContext forCondition(ConditionContext condition, Permanent source, int eventValue) {
+        StackEntry entry = condition.resolvingEntry();
+        return new AmountContext(condition.controllerId(), source, condition.targetId(), condition.xValue(), eventValue,
+                condition.staticEvaluation(), entry == null ? null : entry.getChosenPermanentId(),
+                condition.repeatedAdditionalCosts(), condition.sourceCard(), entry,
+                entry == null ? null : entry.getChosenPermanentPowerAtLastKnown(),
+                condition.triggeringPermanentPowerAtTrigger(),
+                entry == null ? 0 : entry.getSacrificedPower(), entry == null ? 0 : entry.getSacrificedToughness(),
+                entry == null || entry.getTargetCardIds() == null ? List.of() : List.copyOf(entry.getTargetCardIds()),
+                condition.madness(), entry == null ? 0 : entry.getConvokeCreatureIds().size(),
+                entry == null || entry.getTargetIds() == null ? List.of() : List.copyOf(entry.getTargetIds()));
+    }
+
+    /**
      * Context for static (continuous) effect computation from a source permanent. It no longer
      * selects the recursion-safe matchers — {@code GameQueryService.isStaticEvaluationActive()}
      * observes whether an assembly or a board build is in flight — so this is now a plain

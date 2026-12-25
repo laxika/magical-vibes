@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.amount.PermanentSubjectCount;
-import com.github.laxika.magicalvibes.model.condition.AmountAtLeast;
+import com.github.laxika.magicalvibes.model.condition.AmountComparison;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerMayEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
@@ -43,7 +43,7 @@ public class DisorientingChoice extends Card {
                         "Exile your permanent it chose?",
                         players -> new ExileTargetPermanentEffect(Subjects.except(Subjects.allTargets(),
                                 Subjects.controlledBy(Subjects.except(Subjects.eachPlayer(), players))))))
-                .addSpellEffect(new ConditionalEffect(new AmountAtLeast(stillOnBattlefield, 1),
+                .addSpellEffect(new ConditionalEffect(AmountComparison.atLeast(stillOnBattlefield, 1),
                         new SearchLibraryEffect(stillOnBattlefield, new CardTypePredicate(CardType.LAND),
                                 LibrarySearchDestination.BATTLEFIELD_TAPPED)));
     }

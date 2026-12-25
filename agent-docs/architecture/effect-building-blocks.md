@@ -73,10 +73,13 @@ as a `PlayerSubject`. `ConditionEvaluationService` resolves the subject through 
 that reads none, for the condition's source; `you()` is always the condition's controller. A granted activated ability's entry
 records its granting permanent, so an unbound `granter()` names it in an effect's "if" too.
 
-Two amounts compare through `AmountAtLeast.atLeast(amount, DynamicAmount minimum)`, both read for the resolving entry; "exactly"
-is two of them in opposite directions in an `AllOf`: "if that library contains exactly the chosen number of cards with the chosen
-name" is `AllOf(atLeast(named, XValue()), atLeast(XValue(), named))` over `AmountThisWay.revealedCards(...)` and the number a
-`ChooseNumberAtResolutionEffect` stored as X (Mindblaze).
+"If [an amount] is at least / at most / exactly / more than / less than [N or another amount]" is `AmountComparison` over any
+`DynamicAmount`, with `atLeast` / `atMost` / `exactly` / `greaterThan` factories: "if that library contains exactly the chosen number
+of cards with the chosen name" is `AmountComparison.exactly(AmountThisWay.revealedCards(...), new XValue())`, the X being the number a
+`ChooseNumberAtResolutionEffect` stored (Mindblaze). It is judged wherever a condition is (static "as long as", intervening "if",
+activation, casting, resolution): `AmountContext.forCondition` reads the amounts with the condition's controller, source, target, X
+and event value, plus the resolving entry's own facts when there is one. An amount that reads only such facts (mana spent, what a step
+did) is 0 without an entry.
 
 An amount about another instance of "target" than the effect's own wraps in `OfTargetGroup(group, amount)`: "-1/-1 for each Zombie
 that player controls" over group 0's player (Dark Salvation), "that permanent's mana value" of a target an earlier step destroyed
