@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -327,14 +328,16 @@ public class MCTSEngine {
                     .getOrDefault(canonicalString(child.action), child.selectionAdjustment);
         }
 
+        // Asked of the real state once: the libraries are shuffled anew in every iteration.
+        Set<UUID> visibleLibraryTops = simulator.visibleLibraryTops(rootState, aiPlayerId);
         long searchStart = System.currentTimeMillis();
         long deadline = timeBudgetEnabled ? searchStart + timeBudgetMs : Long.MAX_VALUE;
         int effectiveBudget = maxBudget > 0 ? Math.min(budget, maxBudget) : budget;
 
         if (timeBudgetEnabled && parallelism > 1) {
-            searchParallel(rootState, aiPlayerId, root, searchStart, deadline, effectiveBudget);
+            searchParallel(rootState, aiPlayerId, visibleLibraryTops, root, searchStart, deadline, effectiveBudget);
         } else {
-            searchSequential(rootState, aiPlayerId, root, searchStart, deadline, effectiveBudget);
+            searchSequential(rootState, aiPlayerId, visibleLibraryTops, root, searchStart, deadline, effectiveBudget);
         }
         lastSearchElapsedMs = System.currentTimeMillis() - searchStart;
         logSearchOutcome();
@@ -388,7 +391,7 @@ public class MCTSEngine {
      * Single-threaded search loop: used by deterministic (seeded) engines, where thread
      * scheduling would break reproducibility, and when parallelism is configured to 1.
      */
-    private void searchSequential(GameData rootState, UUID aiPlayerId, MCTSNode root,
+    private void searchSequential(GameData rootState, UUID aiPlayerId, Set<UUID> visibleLibraryTops, MCTSNode root,
                                   long searchStart, long deadline, int effectiveBudget) {
         for (int i = 0; i < effectiveBudget; i++) {
             if (timeBudgetEnabled && System.currentTimeMillis() > deadline) {
@@ -398,7 +401,7 @@ public class MCTSEngine {
             lastSearchIterations = i + 1;
 
             try {
-                runIteration(rootState, aiPlayerId, root, deadline, rng);
+                runIteration(rootState, aiPlayerId, visibleLibraryTops, root, deadline, rng);
             } catch (Exception e) {
                 lastSearchFailures++;
                 recordFailureCause(e);
@@ -419,7 +422,7 @@ public class MCTSEngine {
      * RNG, meeting only at the tree lock. Workers stop at the deadline, when the shared
      * iteration budget is exhausted, or when the convergence check settles the decision.
      */
-    private void searchParallel(GameData rootState, UUID aiPlayerId, MCTSNode root,
+    private void searchParallel(GameData rootState, UUID aiPlayerId, Set<UUID> visibleLibraryTops, MCTSNode root,
                                 long searchStart, long deadline, int effectiveBudget) {
         AtomicInteger started = new AtomicInteger();
         AtomicInteger completed = new AtomicInteger();
@@ -438,7 +441,7 @@ public class MCTSEngine {
                             && System.currentTimeMillis() <= deadline
                             && started.incrementAndGet() <= effectiveBudget) {
                         try {
-                            runIteration(rootState, aiPlayerId, root, deadline, workerRng);
+                            runIteration(rootState, aiPlayerId, visibleLibraryTops, root, deadline, workerRng);
                         } catch (Exception e) {
                             failures.incrementAndGet();
                             recordFailureCause(e);
@@ -490,10 +493,10 @@ public class MCTSEngine {
      * reservation is restored at its original position so the action is not lost and the
      * sequential expansion order stays identical to the pre-parallel implementation.
      */
-    private void runIteration(GameData rootState, UUID aiPlayerId, MCTSNode root,
+    private void runIteration(GameData rootState, UUID aiPlayerId, Set<UUID> visibleLibraryTops, MCTSNode root,
                               long deadline, Random iterationRng) {
         // 1. DETERMINIZE: Create a plausible complete-information state
-        GameData simState = determinizer.determinize(rootState, aiPlayerId, iterationRng);
+        GameData simState = determinizer.determinize(rootState, aiPlayerId, visibleLibraryTops, iterationRng);
 
         // 2. SELECT: Traverse tree using UCB1, reserving one untried action for expansion
         MCTSNode node;

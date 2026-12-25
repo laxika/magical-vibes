@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,7 +46,7 @@ class MCTSEngineFailureDiagnosticsTest {
      */
     private static class ThrowingSimulator extends GameSimulator {
         ThrowingSimulator() {
-            super(null, null, null, availabilityService(), null, null, null, null, null);
+            super(null, null, null, availabilityService(), null, null, null, null, null, null);
         }
 
         /**
@@ -63,6 +64,11 @@ class MCTSEngineFailureDiagnosticsTest {
         public List<SimulationAction> getLegalActions(GameData gd, UUID playerId) {
             return List.of(new SimulationAction.PassPriority(),
                     new SimulationAction.DeclareAttackers(List.of(0)));
+        }
+
+        @Override
+        public Set<UUID> visibleLibraryTops(GameData gd, UUID playerId) {
+            return Set.of();
         }
 
         @Override

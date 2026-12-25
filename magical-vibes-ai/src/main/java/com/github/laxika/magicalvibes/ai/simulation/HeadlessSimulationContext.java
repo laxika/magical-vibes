@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
@@ -67,7 +68,8 @@ public final class HeadlessSimulationContext {
                     ctx.getBean(GameRegistry.class),
                     ctx.getBean(CombatAttackService.class),
                     ctx.getBean(ValidTargetService.class),
-                    ctx.getBean(CombatBlockService.class));
+                    ctx.getBean(CombatBlockService.class),
+                    ctx.getBean(CastingPermissionService.class));
             simulator = existing;
             return existing;
         }

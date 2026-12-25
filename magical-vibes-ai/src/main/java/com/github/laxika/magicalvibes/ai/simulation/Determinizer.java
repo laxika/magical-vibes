@@ -7,12 +7,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Randomizes hidden information for Information Set MCTS (IS-MCTS).
  * Creates a "determinization" by shuffling unknown cards (opponent's hand, both decks)
- * while preserving all publicly known information.
+ * while preserving all information the AI has, the top card of a library it can see included.
  */
 public class Determinizer {
 
@@ -20,18 +21,20 @@ public class Determinizer {
      * Produces a determinized copy of the game state where hidden information
      * (opponent's hand, opponent's deck, AI's deck order) is randomized.
      *
-     * @param gd         The game state to determinize (will be deep-copied first)
-     * @param aiPlayerId The AI player's ID (whose hand is known and preserved)
-     * @param rng        Random source for shuffling
+     * @param gd                 The game state to determinize (will be deep-copied first)
+     * @param aiPlayerId         The AI player's ID (whose hand is known and preserved)
+     * @param visibleLibraryTops The ids of the cards on top of a library the AI player can see (CR 401.5), which stay
+     *                           there
+     * @param rng                Random source for shuffling
      * @return A new GameData with randomized hidden info
      */
-    public GameData determinize(GameData gd, UUID aiPlayerId, Random rng) {
+    public GameData determinize(GameData gd, UUID aiPlayerId, Set<UUID> visibleLibraryTops, Random rng) {
         GameData copy = gd.simulationCopy();
-        for (GameData frame : copy.session.frames()) randomizeFrame(frame, aiPlayerId, rng);
+        for (GameData frame : copy.session.frames()) randomizeFrame(frame, aiPlayerId, visibleLibraryTops, rng);
         return copy;
     }
 
-    private void randomizeFrame(GameData copy, UUID aiPlayerId, Random rng) {
+    private void randomizeFrame(GameData copy, UUID aiPlayerId, Set<UUID> visibleLibraryTops, Random rng) {
 
         UUID opponentId = null;
         for (UUID id : copy.orderedPlayerIds) {
@@ -53,17 +56,18 @@ public class Determinizer {
             oppHand.clear();
         }
 
-        // Opponent's deck — unknown order and content
+        // Opponent's deck — unknown order and content, but for a top card the AI sees
         List<Card> oppDeck = copy.playerDecks.get(opponentId);
         if (oppDeck != null) {
-            unknownPool.addAll(oppDeck);
-            oppDeck.clear();
+            List<Card> unseen = unseenCards(oppDeck, visibleLibraryTops);
+            unknownPool.addAll(unseen);
+            unseen.clear();
         }
 
         // AI's own deck — known content but unknown order
         List<Card> aiDeck = copy.playerDecks.get(aiPlayerId);
         if (aiDeck != null) {
-            Collections.shuffle(aiDeck, rng);
+            Collections.shuffle(unseenCards(aiDeck, visibleLibraryTops), rng);
         }
 
         // Shuffle the unknown pool
@@ -82,5 +86,11 @@ public class Determinizer {
         }
 
 
+    }
+
+    /** The part of {@code library} the AI doesn't see, as a view of it: all of it, or all but a top card it sees. */
+    private static List<Card> unseenCards(List<Card> library, Set<UUID> visibleLibraryTops) {
+        boolean topVisible = !library.isEmpty() && visibleLibraryTops.contains(library.getFirst().getId());
+        return library.subList(topVisible ? 1 : 0, library.size());
     }
 }

@@ -59,6 +59,11 @@ What a player could cast or play from the top of a library is `CastLegality.libr
 Owner: `CastLegality.libraryTopCasts`, `libraryTopCastFaces`, `CastOption.Face.FACE_DOWN`.
 Why: the library-top view had its own castability subset: a target check that hid all-optional, X and kicker-target spells, no convoke or targeting reductions, no timing restriction or cast condition, and a mana route for spells only a pay-life permission covers, so it hid spells the cast accepted and offered ones it refused.
 
+### A listed way to cast becomes one request (CR 116.2a, 401.5, 601.2b)
+A caller that takes an option of `legalCasts` as it is sends `CastOptionRequests.of(option)`: the card, its zone, the permission and the face, the front face named too (`prototyped` false), so the cast never asks which face was meant; a split card's half is a mode, which it does ask. A cast goes through `PlayCardRequestDispatchService.dispatchStepwise`, a land through `dispatch`. A hand, the command zone and a face-down cast have no such request. `CastLegality.characteristicsOf(gameData, option)` gives what is cast (disturb's back face, the aftermath half, the Adventure). Which libraries' top cards a player can see is one question, `CastingPermissionService.libraryTopsVisibleTo`: the view shows those, and the AI's `Determinizer` leaves them on top (`GameSimulator.visibleLibraryTops`, asked once per search) while it shuffles everything the AI can't see.
+Owner: `CastOptionRequests`, `CastLegality.characteristicsOf`, `CastingPermissionService.libraryTopsVisibleTo`.
+Why: the search shuffled a revealed top card away, so it planned to draw or cast other cards than the one its player could see.
+
 ### A spell becomes cast in one place (CR 601.2i)
 Every cast route, the hand's pipeline and each effect that casts while it resolves, puts its spell on the stack and hands it to `SpellCastFinalizer.becomesCast` with the zone it was cast from: the "as cast" stamps (face, keyword grants, mana spent, main phase, Dragon / Faerie / Mount / modified creature controlled), commander tax, the cast record and log, the cast event and the becomes-the-target event. Nothing else records a cast or emits the cast event.
 Owner: `SpellCastFinalizer`, `SpellCastFinalizerArchTest`.

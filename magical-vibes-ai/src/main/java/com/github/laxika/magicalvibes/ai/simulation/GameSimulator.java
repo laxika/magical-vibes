@@ -46,6 +46,7 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
@@ -63,6 +64,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -120,6 +122,7 @@ public class GameSimulator {
     private final GameQueryService gameQueryService;
     private final BlockLegalityService blockLegalityService;
     private final CombatBlockService combatBlockService;
+    private final CastingPermissionService castingPermissionService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameActionAvailabilityService actionAvailabilityService;
     private final com.github.laxika.magicalvibes.service.cast.CastingCostService castingCostService;
@@ -144,7 +147,8 @@ public class GameSimulator {
                   GameRegistry gameRegistry,
                   CombatAttackService combatAttackService,
                   ValidTargetService validTargetService,
-                  CombatBlockService combatBlockService) {
+                  CombatBlockService combatBlockService,
+                  CastingPermissionService castingPermissionService) {
         this.gameService = gameService;
         this.gameQueryService = gameQueryService;
         this.blockLegalityService = blockLegalityService;
@@ -164,6 +168,7 @@ public class GameSimulator {
         this.sizeGatedRemovalPump = new SizeGatedRemovalPump(gameQueryService, amountEvaluationService);
         this.validTargetService = validTargetService;
         this.combatBlockService = combatBlockService;
+        this.castingPermissionService = castingPermissionService;
         this.castDispatch = new PlayCardRequestDispatchService(gameService);
         this.castStepPolicy = new CastStepPolicy(gameService, gameQueryService,
                 new AiCastPayment(manaManager, false),
@@ -171,6 +176,23 @@ public class GameSimulator {
                 new AiCostPlanner(gameQueryService, castingCostService, CostValuation.byValue(spellEvaluator)));
     }
 
+
+    /**
+     * The ids of the cards on top of a library {@code playerId} can see
+     * ({@link CastingPermissionService#libraryTopsVisibleTo}), in the game and in every game it is a subgame of.
+     */
+    public Set<UUID> visibleLibraryTops(GameData gd, UUID playerId) {
+        Set<UUID> cardIds = new HashSet<>();
+        for (GameData frame : gd.session.frames()) {
+            for (UUID ownerId : castingPermissionService.libraryTopsVisibleTo(frame, playerId)) {
+                List<Card> library = frame.playerDecks.getOrDefault(ownerId, List.of());
+                if (!library.isEmpty()) {
+                    cardIds.add(library.getFirst().getId());
+                }
+            }
+        }
+        return cardIds;
+    }
 
     /**
      * Returns the list of legal actions for the given player in the current game state.

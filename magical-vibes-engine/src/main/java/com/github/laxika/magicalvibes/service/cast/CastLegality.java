@@ -1236,8 +1236,7 @@ public class CastLegality {
             return false;
         }
         Card castHalf = kind == GraveyardCastPermission.Kind.FLASHBACK ? card.graveyardCastHalf() : card;
-        Card spell = kind == GraveyardCastPermission.Kind.DISTURB && card.getBackFaceCard() != null
-                ? card.getBackFaceCard() : castHalf;
+        Card spell = graveyardSpell(card, kind);
         CastCandidate candidate = new CastCandidate(playerId, spell, Zone.GRAVEYARD);
         if (checkMayBeginCast(gameData, candidate).isPresent()) {
             return false;
@@ -1254,6 +1253,18 @@ public class CastLegality {
                 && graveyardRouteAffordable(gameData, playerId, graveyard, graveyardCard, card, castHalf, permission,
                 filtered, pool)
                 && targetsAvailable(gameData, candidate, pool, 0);
+    }
+
+    /**
+     * The characteristics of the spell {@code card} becomes when cast from a graveyard through a permission of
+     * {@code kind}: an aftermath card's graveyard half for its own flashback (CR 702.127a), the back face for disturb
+     * (CR 702.146a) and the card's own otherwise.
+     */
+    private static Card graveyardSpell(Card card, GraveyardCastPermission.Kind kind) {
+        if (kind == GraveyardCastPermission.Kind.DISTURB && card.getBackFaceCard() != null) {
+            return card.getBackFaceCard();
+        }
+        return kind == GraveyardCastPermission.Kind.FLASHBACK ? card.graveyardCastHalf() : card;
     }
 
     /**
@@ -1530,6 +1541,46 @@ public class CastLegality {
             }
             return List.copyOf(options);
         });
+    }
+
+    /**
+     * The characteristics {@code option} casts or plays its card with, for a card in a graveyard, in exile, outside the
+     * game or on top of a library: those of the face it names, and for a card cast from a graveyard the ones its
+     * permission gives the spell ({@link #graveyardSpell}). A split card whose halves are cast alone is given whole, as
+     * the cast asks for the half (CR 709.3a). Empty when the card isn't where the option found it any more.
+     *
+     * @throws IllegalArgumentException for a card in a hand or the command zone, whose characteristics a static effect
+     *                                  may replace ({@link HandCastCardCharacteristicsService})
+     */
+    public Optional<Card> characteristicsOf(GameData gameData, CastOption option) {
+        return cardOf(gameData, option).map(card -> switch (option.face()) {
+            case FRONT -> option.route() instanceof CastOption.Route.GraveyardPermission permission
+                    ? graveyardSpell(card, GraveyardCastPermission.Kind.fromId(permission.permissionId()).orElseThrow())
+                    : card;
+            case BACK -> option.landPlay() ? CastingPermissionService.modalBackLandCharacteristics(card)
+                    : CastingPermissionService.modalBackFaceSpellCharacteristics(card);
+            case ADVENTURE -> CastingPermissionService.adventureSpellCharacteristics(card);
+            case PROTOTYPED -> PrototypeCast.prototypedCharacteristics(card);
+            case FACE_DOWN -> CastingPermissionService.faceDownSpellCharacteristics(card);
+            case OMEN, SECOND_ADVENTURE ->
+                    throw new IllegalArgumentException(option.face() + " is cast only from a hand");
+        });
+    }
+
+    /** The card {@code option} names, when it still is where the option found it. */
+    private static Optional<Card> cardOf(GameData gameData, CastOption option) {
+        List<Card> library = gameData.playerDecks.getOrDefault(option.zoneOwnerId(), List.of());
+        List<Card> cards = switch (option.zone()) {
+            case GRAVEYARD -> gameData.playerGraveyards.getOrDefault(option.zoneOwnerId(), List.of());
+            case LIBRARY -> library.isEmpty() ? List.<Card>of() : List.of(library.getFirst());
+            case OUTSIDE_GAME -> OutsideGameCards.view(gameData, option.zoneOwnerId());
+            case EXILE -> {
+                ExiledCardEntry entry = gameData.findExiledCard(option.cardId());
+                yield entry == null ? List.<Card>of() : List.of(entry.card());
+            }
+            default -> throw new IllegalArgumentException("No characteristics for a cast from " + option.zone());
+        };
+        return cards.stream().filter(card -> card.getId().equals(option.cardId())).findFirst();
     }
 
     /**

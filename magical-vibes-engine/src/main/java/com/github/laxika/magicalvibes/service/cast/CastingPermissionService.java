@@ -48,6 +48,10 @@ import com.github.laxika.magicalvibes.model.condition.CardDiscardedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromTopOfLibraryEffect;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.effect.AllowCastSourceCardFromTopOfLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardsToSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayWithTopCardRevealedEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueCost;
 import com.github.laxika.magicalvibes.model.effect.PlayFromAmongExiledCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.CantCastAdditionalNonartifactSpellsEffect;
@@ -2593,6 +2597,101 @@ public class CastingPermissionService {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether the player is deciding on a pending "you may exile it face down" for the top card of
+     * their own library that they are allowed to look at (Urianger Augurelt's Draw Arcanum), so the
+     * card must be shown to them before they choose.
+     */
+    private boolean isChoosingWhetherToExileLookedAtTopCard(GameData gameData, UUID playerId) {
+        if (gameData.pendingMayAbilities.isEmpty()) {
+            return false;
+        }
+        PendingMayAbility pending = gameData.pendingMayAbilities.getFirst();
+        UUID choosingPlayerId = pending.choicePlayerId() != null
+                ? pending.choicePlayerId() : pending.controllerId();
+        return playerId.equals(choosingPlayerId) && pending.effects().stream().anyMatch(effect ->
+                effect instanceof ExileTopCardsToSourceEffect exile
+                        && exile.faceDown() && exile.exilerMayLookWhileExiled()
+                        && exile.player() instanceof PlayerSubject.You);
+    }
+
+    /**
+     * The players whose library's top card {@code viewerId} can see now (CR 401.5): each one an effect has play with it
+     * revealed, which every player sees; their own when an effect lets them look at it, or cast or play it from there;
+     * and another player's when a permission of theirs opens it ({@link #mayPlayFromLibraryOf}). It answers for an
+     * empty library as well.
+     */
+    public Set<UUID> libraryTopsVisibleTo(GameData gameData, UUID viewerId) {
+        Set<UUID> revealedPlayerIds = new HashSet<>();
+        if (gameData.planechase != null) {
+            for (var planar : gameData.planechase.faceUp) {
+                for (CardEffect effect : planar.getCard().getStaticEffects()) {
+                    if (effect instanceof PlayWithTopCardRevealedEffect topCardRevealed
+                            && topCardRevealed.allPlayers()) {
+                        revealedPlayerIds.addAll(gameData.orderedPlayerIds);
+                    }
+                }
+            }
+        }
+        for (UUID pid : gameData.orderedPlayerIds) {
+            List<Card> deck = gameData.playerDecks.get(pid);
+            if (pid.equals(viewerId) && mayLookAtOwnLibraryTop(gameData, pid)) {
+                revealedPlayerIds.add(pid);
+            }
+            // A card whose own static ability lets it be cast from the top of its owner's library also lets its
+            // owner look at it there (Chittering Illuminator, Pearl Lake Warden; one ability, CR 113.6b).
+            if (pid.equals(viewerId) && deck != null && !deck.isEmpty()
+                    && deck.getFirst().getStaticEffects().stream()
+                    .anyMatch(AllowCastSourceCardFromTopOfLibraryEffect.class::isInstance)) {
+                revealedPlayerIds.add(pid);
+            }
+            if (pid.equals(viewerId) && isChoosingWhetherToExileLookedAtTopCard(gameData, pid)) {
+                revealedPlayerIds.add(pid);
+            }
+            if (deck != null && !deck.isEmpty() && gameData.floatingEffectsOnPlayer(pid,
+                    RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class).stream().anyMatch(fe ->
+                    deck.getFirst().getId().equals(
+                            ((RevealTopCardGrantFreePlayUntilEndOfTurnEffect) fe.effect()).cardId()))) {
+                revealedPlayerIds.add(pid);
+            }
+            if (!pid.equals(viewerId) && mayPlayFromLibraryOf(gameData, viewerId, pid)
+                    && deck != null && !deck.isEmpty()) {
+                revealedPlayerIds.add(pid);
+            }
+            if (pid.equals(viewerId) && canPlayLandsFromTopOfLibrary(gameData, pid)) {
+                revealedPlayerIds.add(pid);
+            }
+
+            for (GameQueryService.ActiveStaticEffect<CardEffect> active
+                    : gameQueryService.activeStaticEffects(gameData, pid, CardEffect.class)) {
+                Permanent perm = active.source();
+                if (perm.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, perm)) continue;
+                CardEffect effect = active.effect();
+                if (effect instanceof PlayWithTopCardRevealedEffect topCardRevealed) {
+                    // Public: visible to all
+                    if (topCardRevealed.allPlayers()) {
+                        revealedPlayerIds.addAll(gameData.orderedPlayerIds);
+                    } else {
+                        revealedPlayerIds.add(pid);
+                    }
+                } else if (pid.equals(viewerId) && effect instanceof AllowCastFromTopOfLibraryEffect allow
+                        && allow.filter() != null && deck != null && !deck.isEmpty()
+                        && !canCastFromTopOfLibrary(gameData, pid, deck.getFirst())
+                        && !canCastFromTopOfLibraryAsOtherFace(gameData, pid, deck.getFirst())) {
+                    // A filtered permission only exposes a top card it lets the player cast.
+                    continue;
+                } else if (pid.equals(viewerId) &&
+                        (effect instanceof LookAtTopCardOfOwnLibraryEffect
+                                || effect instanceof AllowCastFromTopOfLibraryEffect own
+                                && SubjectResolutionService.namesPlayer(gameData, perm, pid, pid, own.libraryOwners()))) {
+                    // Private: only visible to the controller; a permission over other libraries shows those above
+                    revealedPlayerIds.add(pid);
+                }
+            }
+        }
+        return revealedPlayerIds;
     }
 
     /**
