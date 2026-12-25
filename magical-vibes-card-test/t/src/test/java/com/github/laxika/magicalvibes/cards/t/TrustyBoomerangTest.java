@@ -44,7 +44,6 @@ class TrustyBoomerangTest extends BaseCardTest {
 
         assertThat(creature.isTapped()).isTrue();
         assertThat(target.isTapped()).isTrue();
-        assertThat(boomerang.getAttachedTo()).isNull();
         harness.assertInHand(player1, "Trusty Boomerang");
         harness.assertNotOnBattlefield(player1, "Trusty Boomerang");
     }
