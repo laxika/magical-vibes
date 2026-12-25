@@ -32,7 +32,7 @@ class PrairieSurvivalistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PerpetualCreatureCardChoice.class);
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);

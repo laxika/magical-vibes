@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardOrderContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -26,8 +27,8 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * The one path an answer to a list, permanent, multi-permanent, yes/no or card order choice takes when its context
- * record has a {@link ChoiceContinuation}, keyed by the record's exact class (as {@code InteractionHandlerRegistry} and
+ * The one path an answer to a list, permanent, multi-permanent, yes/no, card or card order choice takes when its
+ * context record has a {@link ChoiceContinuation}, keyed by the record's exact class (as {@code InteractionHandlerRegistry} and
  * {@code EffectHandlerRegistry} key theirs). Created and filled by {@code GameEngineConfig}. Completing an answer:
  * <ol>
  *   <li><b>validate</b>, changing nothing: the answering player is the deciding player; the answer has the prompt's
@@ -45,6 +46,7 @@ import java.util.function.Supplier;
  * A refused answer throws before the clear, so the same prompt, under the same decision id, stays awaited.
  *
  * <p>Every context of these choices has a continuation, so {@code YesNoPickInteractionHandler},
+ * {@code HandCardPickInteractionHandler},
  * {@code ChoiceHandlerService.handleListChoice}, {@code PermanentChoiceHandlerService.handlePermanentChosen} and
  * {@code MultiPermanentChoiceHandlerService.handleMultiplePermanentsChosen} hand every answer here, and
  * {@code LibraryReorderInteractionHandler} the answer to every order with a context.
@@ -56,6 +58,7 @@ public class ChoiceContinuationRegistry {
     private final Map<Class<?>, MultiPermanentChoiceContinuation<?>> multiPermanentContinuations = new HashMap<>();
 
     private final Map<Class<?>, YesNoChoiceContinuation<?>> yesNoContinuations = new HashMap<>();
+    private final Map<Class<?>, CardChoiceContinuation<?>> cardChoiceContinuations = new HashMap<>();
     private final Map<Class<?>, CardOrderContinuation<?>> cardOrderContinuations = new HashMap<>();
 
     private final Supplier<InputCompletionService> inputCompletionService;
@@ -90,6 +93,7 @@ public class ChoiceContinuationRegistry {
             case PermanentChoiceContinuation<?> ignored -> cast(permanentContinuations);
             case MultiPermanentChoiceContinuation<?> ignored -> cast(multiPermanentContinuations);
             case YesNoChoiceContinuation<?> ignored -> cast(yesNoContinuations);
+            case CardChoiceContinuation<?> ignored -> cast(cardChoiceContinuations);
             case CardOrderContinuation<?> ignored -> cast(cardOrderContinuations);
             default -> throw new IllegalStateException("Not a continuation of any carrier: "
                     + continuation.getClass().getName());
@@ -111,7 +115,7 @@ public class ChoiceContinuationRegistry {
     /** The number of context types with a continuation. */
     public int size() {
         return listContinuations.size() + permanentContinuations.size() + multiPermanentContinuations.size()
-                + yesNoContinuations.size() + cardOrderContinuations.size();
+                + yesNoContinuations.size() + cardChoiceContinuations.size() + cardOrderContinuations.size();
     }
 
     /** Completes {@code key} as {@code player}'s answer to the list choice {@code choice}. */
@@ -167,6 +171,24 @@ public class ChoiceContinuationRegistry {
     }
 
     /**
+     * Completes the card at {@code cardIndex} of the hand {@code choice} is made from as {@code player}'s answer to it.
+     * Index -1 declines a choice that may be declined, which its continuation is given as a {@code null} card.
+     */
+    public void completeHandCard(GameData gameData, Player player, PendingInteraction.HandCardPick choice,
+                                 int cardIndex) {
+        requireDecider(player, choice);
+        Card chosen = null;
+        if (cardIndex != -1 || !choice.canDecline()) {
+            List<Card> hand = gameData.playerHands.getOrDefault(choice.handOwnerId(), List.of());
+            if (!choice.validIndices().contains(cardIndex) || cardIndex >= hand.size()) {
+                throw new IllegalStateException("Invalid card index: " + cardIndex);
+            }
+            chosen = hand.get(cardIndex);
+        }
+        complete(gameData, player, choice, cardChoiceContinuation(choice.context()), choice.context(), chosen);
+    }
+
+    /**
      * Completes {@code ordered}, the cards of {@code choice} in the order {@code player} chose, as the answer to an
      * order with a context. The caller checks that they are those cards, each once.
      */
@@ -192,6 +214,8 @@ public class ChoiceContinuationRegistry {
                     multiPermanentContinuation(choice.context()), choice.context(), castIds(replay.answer()));
             case PendingInteraction.YesNoPick choice -> applyAndEnd(gameData, replay.player(), choice,
                     yesNoContinuation(choice.context()), choice.context(), (Boolean) replay.answer());
+            case PendingInteraction.HandCardPick choice -> applyAndEnd(gameData, replay.player(), choice,
+                    cardChoiceContinuation(choice.context()), choice.context(), (Card) replay.answer());
             case PendingInteraction.LibraryReorder choice -> applyAndEnd(gameData, replay.player(), choice,
                     cardOrderContinuation(choice.context()), choice.context(), castCards(replay.answer()));
             default -> throw new IllegalStateException("Not a choice continuation's carrier: " + replay.carrier());
@@ -328,6 +352,11 @@ public class ChoiceContinuationRegistry {
     @SuppressWarnings("unchecked")
     private ChoiceContinuation<YesNoContext, Boolean> yesNoContinuation(YesNoContext context) {
         return (ChoiceContinuation<YesNoContext, Boolean>) required(yesNoContinuations, context);
+    }
+
+    @SuppressWarnings("unchecked")
+    private ChoiceContinuation<CardChoiceContext, Card> cardChoiceContinuation(CardChoiceContext context) {
+        return (ChoiceContinuation<CardChoiceContext, Card>) required(cardChoiceContinuations, context);
     }
 
     @SuppressWarnings("unchecked")

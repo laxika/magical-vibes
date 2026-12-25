@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.interaction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
@@ -83,6 +84,26 @@ class SpecializedInteractionProjectionTest {
         assertThat(question.shape()).isEqualTo(InteractionShape.ACCEPT_DECLINE);
         assertThat(question.prompt()).isEqualTo("Pay 1 life?");
         assertThat(question.canPay()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A pick from the player's own hand sends only indexes; one from another player's hand shows that hand")
+    void handCardPickShowsOnlyAnotherPlayersHand() {
+        gameData.playerHands.put(opponentId, new ArrayList<>(List.of(card("First"), card("Second"))));
+        CardChoiceContext context = new CardChoiceContext.ControlledPlayerPlays(opponentId);
+
+        InteractionPromptMessage own = prompt(
+                PendingInteraction.HandCardPick.fromOwnHand(controllerId, List.of(0), "Choose", context));
+        InteractionPromptMessage other = prompt(new PendingInteraction.HandCardPick(
+                controllerId, opponentId, List.of(1), true, GameText.plain("Choose"), context));
+
+        assertThat(own.shape()).isEqualTo(InteractionShape.CARD_INDEX_PICK);
+        assertThat(own.cards()).isNullOrEmpty();
+        assertThat(own.declinable()).isFalse();
+        assertThat(other.shape()).isEqualTo(InteractionShape.CARD_INDEX_PICK);
+        assertThat(other.cards()).extracting(shown -> shown.name()).containsExactly("First", "Second");
+        assertThat(other.cardIndices()).containsExactly(1);
+        assertThat(other.declinable()).isTrue();
     }
 
     @Test

@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PerpetualCardChange;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardFromHandAndApplyPerpetualNoncombatDamageEffect;
@@ -42,10 +44,11 @@ public class ChooseCardFromHandAndApplyPerpetualNoncombatDamageEffectHandler
             return;
         }
 
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.PerpetualPowerToughnessChoice(
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.HandCardPick.fromOwnHand(
                 entry.getControllerId(), validIndices,
                 "Choose an instant or sorcery card in your hand. It perpetually deals +"
                         + e.amount() + " noncombat damage.",
-                0, 0, java.util.Set.of(), 0, e.amount()));
+                new CardChoiceContext.ChangePerpetually(
+                        new PerpetualCardChange.IncreaseNoncombatDamage(e.amount()))));
     }
 }

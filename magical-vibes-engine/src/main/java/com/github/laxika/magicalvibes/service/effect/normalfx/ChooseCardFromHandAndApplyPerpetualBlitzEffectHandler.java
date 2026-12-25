@@ -1,13 +1,16 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PerpetualCardChange;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardFromHandAndApplyPerpetualBlitzEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -23,7 +26,7 @@ import java.util.stream.IntStream;
 public class ChooseCardFromHandAndApplyPerpetualBlitzEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PlayerInputService playerInputService;
+    private final InteractionHandlerRegistry interactionHandlerRegistry;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -41,10 +44,10 @@ public class ChooseCardFromHandAndApplyPerpetualBlitzEffectHandler implements No
             return;
         }
 
-        playerInputService.beginPerpetualCreatureCardChoice(
-                gameData, entry.getControllerId(), validIndices,
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.HandCardPick.fromOwnHand(
+                entry.getControllerId(), validIndices,
                 "Choose a creature card in your hand. It perpetually gains blitz.",
-                0, java.util.Set.of(), true);
+                new CardChoiceContext.ChangePerpetually(new PerpetualCardChange.GainBlitz())));
     }
 
     private boolean isEligible(GameData gameData, StackEntry entry, Card card) {

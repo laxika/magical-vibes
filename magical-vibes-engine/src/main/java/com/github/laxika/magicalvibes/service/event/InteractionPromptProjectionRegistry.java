@@ -193,18 +193,9 @@ public class InteractionPromptProjectionRegistry {
                 this::projectActivatedAbilityGraveyardLibraryCostChoice);
         register(PendingInteraction.HandCardChoice.class,
                 (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), true));
-        register(PendingInteraction.PerpetualCreatureCardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
-        register(PendingInteraction.PerpetualStaticEffectCardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), true));
         register(PendingInteraction.PerpetualHandOrGraveyardCardChoice.class,
                 this::projectPerpetualHandOrGraveyardCardChoice);
-        register(PendingInteraction.WordOfCommandCardChoice.class,
-                this::projectWordOfCommandCardChoice);
-        register(PendingInteraction.StrongholdGambitCardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
-        register(PendingInteraction.MasterOfPredicamentsCardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
+        registerForRecipient(PendingInteraction.HandCardPick.class, this::projectHandCardPick);
         registerForRecipient(PendingInteraction.TargetedHandCardChoice.class,
                 (gameData, interaction, recipientId) -> projectHandChoice(interaction,
                         renderFor(interaction.prompt(), recipientId), interaction.declinable()));
@@ -217,10 +208,6 @@ public class InteractionPromptProjectionRegistry {
                 (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.DiscardCostChoice.class,
                 (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
-        register(PendingInteraction.PlanarAbilityHandCardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
-        register(PendingInteraction.PerpetualPowerToughnessChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class,
                 this::projectPutCardsFromHandOnLibraryCardChoice);
         register(PendingInteraction.LibrarySearchDestinationChoice.class,
@@ -232,8 +219,6 @@ public class InteractionPromptProjectionRegistry {
         registerForRecipient(PendingInteraction.LibrarySearch.class, this::projectLibrarySearch);
         register(PendingInteraction.ExchangeOutsideGameCardChoice.class,
                 this::projectExchangeOutsideGameCardChoice);
-        register(PendingInteraction.ExchangeOutsideGameHandChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.SuspendedCardTimeCounterChoice.class,
                 this::projectSuspendedCardTimeCounterChoice);
         register(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class,
@@ -1160,11 +1145,14 @@ public class InteractionPromptProjectionRegistry {
                 interaction.optional());
     }
 
-    private InteractionPromptMessage projectWordOfCommandCardChoice(
-            GameData gameData, PendingInteraction.WordOfCommandCardChoice interaction) {
-        return InteractionPromptMessage.cardIndexPick(
-                cardViews(gameData, gameData.playerHands.getOrDefault(interaction.targetPlayerId(), List.of())),
-                interaction.validIndices(), interaction.prompt(), false);
+    private InteractionPromptMessage projectHandCardPick(
+            GameData gameData, PendingInteraction.HandCardPick interaction, UUID recipientId) {
+        String prompt = renderFor(interaction.prompt(), recipientId);
+        return interaction.isFromOwnHand()
+                ? projectHandChoice(interaction, prompt, interaction.canDecline())
+                : InteractionPromptMessage.cardIndexPick(
+                        cardViews(gameData, gameData.playerHands.getOrDefault(interaction.handOwnerId(), List.of())),
+                        interaction.validIndices(), prompt, interaction.canDecline());
     }
 
     private InteractionPromptMessage projectAlternatingHandExileChoice(

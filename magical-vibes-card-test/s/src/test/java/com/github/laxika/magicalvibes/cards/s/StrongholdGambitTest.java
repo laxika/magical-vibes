@@ -174,7 +174,7 @@ class StrongholdGambitTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castAndResolveSorcery(player1, 0, 0);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.StrongholdGambitCardChoice.class);
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
     }
 
     private void choose(com.github.laxika.magicalvibes.model.Player player, int cardIndex) {

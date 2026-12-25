@@ -30,8 +30,8 @@ class SpelldrainAssassinTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.PerpetualPowerToughnessChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PerpetualPowerToughnessChoice.class);
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIndices()).containsExactly(0);
         harness.handleCardChosen(player1, 0);

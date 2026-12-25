@@ -58,7 +58,7 @@ class SapVitalityTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PerpetualPowerToughnessChoice.class);
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         harness.castCreature(player1, 0);
@@ -109,7 +109,7 @@ class SapVitalityTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handleCardChosen(player1, 0))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(IllegalStateException.class);
         harness.handleCardChosen(player1, 2);
         harness.castCreature(player1, 1);
         harness.passBothPriorities();

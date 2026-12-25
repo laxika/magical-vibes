@@ -5,9 +5,12 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PerpetualCardChange;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
@@ -19,8 +22,8 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiFunction;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,33 +51,35 @@ class HandCardPromptAiAnswersTest {
         List<Integer> creatures = List.of(BEARS, ANGEL);
         return Stream.of(
                         ownHand("a card to exchange for one outside the game", all, (ai, opponent) ->
-                                new PendingInteraction.ExchangeOutsideGameHandChoice(ai, all, "Choose", source)),
+                                new CardChoiceContext.ExchangeWithOutsideGameCard(source)),
                         ownHand("a card whose mana value is guessed", all, (ai, opponent) ->
-                                new PendingInteraction.MasterOfPredicamentsCardChoice(
-                                        ai, all, "Choose", opponent, source, 4, null)),
+                                new CardChoiceContext.GuessManaValue(opponent, source, 4, null)),
                         ownHand("a creature card to grow perpetually", creatures, (ai, opponent) ->
-                                new PendingInteraction.PerpetualCreatureCardChoice(
-                                        ai, creatures, "Choose", 1, 1, Set.of(), false)),
+                                new CardChoiceContext.ChangePerpetually(new PerpetualCardChange.Boost(1, 1))),
                         ownHand("a card to change perpetually", all, (ai, opponent) ->
-                                new PendingInteraction.PerpetualPowerToughnessChoice(
-                                        ai, all, "Choose", 1, 1, Set.of(), 0, 0)),
-                        ownHand("a card to gain an ability perpetually, or none", creatures, (ai, opponent) ->
-                                new PendingInteraction.PerpetualStaticEffectCardChoice(
-                                        ai, creatures, "Choose", null, null, null)),
+                                new CardChoiceContext.ChangePerpetually(new PerpetualCardChange.Boost(1, 1))),
                         ownHand("a card to exile for a planar ability", all, (ai, opponent) ->
-                                new PendingInteraction.PlanarAbilityHandCardChoice(
-                                        ai, UUID.randomUUID(), 0, 0, null, null, all, "Choose")),
+                                new CardChoiceContext.PlanarAbilityCost(UUID.randomUUID(), 0, 0, null, null)),
                         ownHand("a card every player chooses in secret", all, (ai, opponent) ->
-                                new PendingInteraction.StrongholdGambitCardChoice(
-                                        ai, all, List.of(opponent), Map.of(), "Source")),
+                                new CardChoiceContext.ChooseSecretlyThenReveal(List.of(opponent), Map.of(), "Source")),
+                        ownHandPrompt("a card to gain an ability perpetually, or none", creatures, (ai, opponent) ->
+                                new PendingInteraction.HandCardPick(ai, ai, creatures, true, GameText.plain("Choose"),
+                                        new CardChoiceContext.ChangePerpetually(List.of(), null))),
                         Stream.of(Difficulty.values()).map(difficulty -> Arguments.of(
                                 "a card in the opponent's hand for them to play", difficulty,
-                                (Prompt) (ai, opponent) -> new PendingInteraction.WordOfCommandCardChoice(
-                                        ai, opponent, all, "Choose"), ANGEL)))
+                                (Prompt) (ai, opponent) -> new PendingInteraction.HandCardPick(
+                                        ai, opponent, all, false, GameText.plain("Choose"),
+                                        new CardChoiceContext.ControlledPlayerPlays(opponent)), ANGEL)))
                 .flatMap(cases -> cases);
     }
 
-    private static Stream<Arguments> ownHand(String description, List<Integer> offered, Prompt prompt) {
+    private static Stream<Arguments> ownHand(String description, List<Integer> offered,
+                                             BiFunction<UUID, UUID, CardChoiceContext> context) {
+        return ownHandPrompt(description, offered, (ai, opponent) -> PendingInteraction.HandCardPick.fromOwnHand(
+                ai, offered, "Choose", context.apply(ai, opponent)));
+    }
+
+    private static Stream<Arguments> ownHandPrompt(String description, List<Integer> offered, Prompt prompt) {
         boolean landOffered = offered.contains(LAND);
         return Stream.of(
                 Arguments.of(description, Difficulty.EASY, prompt, ANGEL),

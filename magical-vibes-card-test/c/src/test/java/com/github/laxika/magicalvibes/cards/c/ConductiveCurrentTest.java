@@ -41,8 +41,8 @@ class ConductiveCurrentTest extends BaseCardTest {
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.PerpetualPowerToughnessChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PerpetualPowerToughnessChoice.class);
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice.validIndices()).containsExactly(0, 1);
         harness.handleCardChosen(player1, 0);
 
@@ -77,12 +77,12 @@ class ConductiveCurrentTest extends BaseCardTest {
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
 
-        var choice = gd.interaction.activeInteraction(PendingInteraction.PerpetualPowerToughnessChoice.class);
+        var choice = gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice.validIndices()).containsExactly(1);
         assertThatThrownBy(() -> harness.handleCardChosen(player1, 0))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> harness.handleCardChosen(player1, -1))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(IllegalStateException.class);
         harness.handleCardChosen(player1, 1);
 
         harness.addMana(player1, ManaColor.RED, 1);

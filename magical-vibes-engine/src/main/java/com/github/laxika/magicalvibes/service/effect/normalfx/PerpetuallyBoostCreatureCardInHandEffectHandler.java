@@ -1,12 +1,15 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PerpetualCardChange;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCreatureCardInHandEffect;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -18,7 +21,7 @@ import java.util.stream.IntStream;
 @RequiredArgsConstructor
 public class PerpetuallyBoostCreatureCardInHandEffectHandler implements NormalEffectHandlerBean {
 
-    private final PlayerInputService playerInputService;
+    private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final PredicateEvaluationService predicateEvaluationService;
 
     @Override
@@ -44,8 +47,11 @@ public class PerpetuallyBoostCreatureCardInHandEffectHandler implements NormalEf
             return;
         }
 
-        playerInputService.beginPerpetualCreatureCardChoice(
-                gameData, entry.getControllerId(), creatureIndices,
-                "Choose a matching card in your hand.", boost.powerBoost(), boost.toughnessBoost(), boost.keywords(), false);
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.HandCardPick.fromOwnHand(
+                entry.getControllerId(), creatureIndices,
+                "Choose a matching card in your hand.",
+                new CardChoiceContext.ChangePerpetually(
+                        new PerpetualCardChange.Boost(boost.powerBoost(), boost.toughnessBoost()),
+                        new PerpetualCardChange.GainKeywords(boost.keywords()))));
     }
 }

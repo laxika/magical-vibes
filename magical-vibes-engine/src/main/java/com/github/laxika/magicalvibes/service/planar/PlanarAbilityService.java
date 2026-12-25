@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.planar;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
@@ -151,9 +152,9 @@ public class PlanarAbilityService {
                 throw new IllegalStateException("No valid card to " + handCost.payVerb()
                         + " for the activation cost");
             }
-            interactionHandlerRegistry.begin(game, new PendingInteraction.PlanarAbilityHandCardChoice(
-                    playerId, sourceId, index, x, targetId, zone, validIndices,
-                    planarHandCardPrompt(handCost)));
+            interactionHandlerRegistry.begin(game, PendingInteraction.HandCardPick.fromOwnHand(
+                    playerId, validIndices, planarHandCardPrompt(handCost),
+                    new CardChoiceContext.PlanarAbilityCost(sourceId, index, x, targetId, zone)));
             return;
         }
         pushAbility(game, playerId, source, ability, x, targetId, zone, null);
@@ -161,25 +162,12 @@ public class PlanarAbilityService {
 
     /** Completes a planar activation after the player chooses the card for its hand cost. */
     public void completeHandCardCostChoice(GameData game, Player player,
-                                            PendingInteraction.PlanarAbilityHandCardChoice choice,
-                                            int cardIndex) {
-        if (!player.getId().equals(choice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-
+                                           CardChoiceContext.PlanarAbilityCost choice, Card paidCard) {
         PlanarObject source = source(game, choice.sourceId());
         ActivatedAbility ability = ability(source, choice.abilityIndex());
         HandCardCost handCost = handCardCosts(ability).stream().findFirst()
                 .orElseThrow(() -> new IllegalStateException("No hand-card cost on planar ability"));
-        List<Integer> validIndices = collectHandCardIndices(game, player.getId(), handCost,
-                choice.xValue(), null);
-        if (!validIndices.contains(cardIndex)) {
-            interactionHandlerRegistry.requestActiveDecision(game);
-            return;
-        }
-
-        List<Card> hand = game.playerHands.get(player.getId());
-        Card paidCard = hand.remove(cardIndex);
+        game.playerHands.get(player.getId()).removeIf(card -> card.getId().equals(paidCard.getId()));
         if (handCost.imprintOnSource()) {
             game.setImprintedCard(source.getCard(), paidCard);
         }
@@ -188,7 +176,6 @@ public class PlanarAbilityService {
                 player.getUsername() + " exiles ", paidCard,
                 " from their hand as an activation cost."));
 
-        game.interaction.clearAwaitingInput();
         pushAbility(game, player.getId(), source, ability, choice.xValue(), choice.targetId(),
                 choice.targetZone(), paidCard);
         stateBasedActionService.performStateBasedActions(game);

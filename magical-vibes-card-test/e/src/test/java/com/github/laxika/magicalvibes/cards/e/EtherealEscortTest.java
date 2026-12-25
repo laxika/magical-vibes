@@ -31,7 +31,7 @@ class EtherealEscortTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PerpetualPowerToughnessChoice.class);
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         harness.castFromHand(player1, bear, "{1}{G}");
@@ -54,7 +54,7 @@ class EtherealEscortTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PerpetualPowerToughnessChoice.class);
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

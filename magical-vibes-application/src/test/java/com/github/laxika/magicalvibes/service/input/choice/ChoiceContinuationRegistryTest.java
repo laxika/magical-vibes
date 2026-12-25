@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardOrderContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -657,6 +658,90 @@ class ChoiceContinuationRegistryTest {
             assertThat(answers).containsExactly(true, cards);
             verify(inputCompletionService).end(gameData, Epilogue.FINISH);
             verify(inputCompletionService).end(gameData, Epilogue.NEXT_PROMPT);
+        }
+    }
+
+    @Nested
+    @DisplayName("Completing the choice of a card in a hand")
+    class CompleteHandCard {
+
+        private final List<Object> answers = new ArrayList<>();
+        private final Card first = new Card();
+        private final Card second = new Card();
+
+        private PendingInteraction.HandCardPick pick(boolean canDecline) {
+            registry.register(new CardChoiceContinuation<CardChoiceContext.ControlledPlayerPlays>() {
+                @Override
+                public Set<Class<? extends CardChoiceContext.ControlledPlayerPlays>> contextTypes() {
+                    return Set.of(CardChoiceContext.ControlledPlayerPlays.class);
+                }
+
+                @Override
+                public Epilogue apply(GameData gameData, Player player,
+                                      CardChoiceContext.ControlledPlayerPlays context, Card chosen) {
+                    assertThat(gameData.interaction.isAwaitingInput()).isFalse();
+                    answers.add(chosen == null ? "none" : chosen);
+                    return Epilogue.FINISH;
+                }
+            });
+            gameData.playerHands.put(alice.getId(), new ArrayList<>(List.of(new Card(), new Card())));
+            gameData.playerHands.put(bob.getId(), new ArrayList<>(List.of(first, second)));
+            PendingInteraction.HandCardPick pick = new PendingInteraction.HandCardPick(alice.getId(), bob.getId(),
+                    List.of(1), canDecline, GameText.plain("Choose"),
+                    new CardChoiceContext.ControlledPlayerPlays(bob.getId()));
+            gameData.interaction.beginInteraction(pick);
+            return pick;
+        }
+
+        @Test
+        @DisplayName("The chosen index names a card of the hand chosen from, which may be another player's")
+        void indexNamesACardOfTheHandChosenFrom() {
+            registry.completeHandCard(gameData, alice, pick(false), 1);
+
+            assertThat(answers).containsExactly(second);
+            verify(inputCompletionService).end(gameData, Epilogue.FINISH);
+        }
+
+        @Test
+        @DisplayName("A card that isn't offered, declining a mandatory choice and another player's answer are refused")
+        void refusedAnswersKeepThePrompt() {
+            PendingInteraction.HandCardPick pick = pick(false);
+            UUID decision = gameData.interaction.activeDecisionId();
+
+            for (int index : new int[]{0, 2, -1}) {
+                assertThatThrownBy(() -> registry.completeHandCard(gameData, alice, pick, index))
+                        .isInstanceOf(IllegalStateException.class);
+            }
+            assertThatThrownBy(() -> registry.completeHandCard(gameData, bob, pick, 1))
+                    .isInstanceOf(IllegalStateException.class);
+
+            assertThat(answers).isEmpty();
+            assertThat(gameData.interaction.activeInteraction()).isSameAs(pick);
+            assertThat(gameData.interaction.activeDecisionId()).isEqualTo(decision);
+        }
+
+        @Test
+        @DisplayName("An optional choice may be declined, but not answered with a card that isn't offered")
+        void optionalChoiceMayBeDeclined() {
+            PendingInteraction.HandCardPick pick = pick(true);
+            assertThatThrownBy(() -> registry.completeHandCard(gameData, alice, pick, 0))
+                    .isInstanceOf(IllegalStateException.class);
+
+            registry.completeHandCard(gameData, alice, pick, -1);
+
+            assertThat(answers).containsExactly("none");
+        }
+
+        @Test
+        @DisplayName("A stored card is applied again without a prompt, then ended")
+        void storedCardIsAppliedAgain() {
+            PendingInteraction.HandCardPick pick = pick(false);
+            gameData.interaction.clearAwaitingInput();
+
+            registry.reapply(gameData, new GameData.ContinuationReplay(alice, pick, second));
+
+            assertThat(answers).containsExactly(second);
+            verify(inputCompletionService).end(gameData, Epilogue.FINISH);
         }
     }
 

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileArtifactThenSeekArtifactAndPerpetuallyBecomeCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
-import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -93,12 +92,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.CraftMaterialChoice,
         PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice,
         PendingInteraction.HandCardChoice,
-        PendingInteraction.PerpetualCreatureCardChoice,
-        PendingInteraction.PerpetualStaticEffectCardChoice,
-        PendingInteraction.WordOfCommandCardChoice,
-        PendingInteraction.StrongholdGambitCardChoice,
         PendingInteraction.TargetedHandCardChoice,
-        PendingInteraction.MasterOfPredicamentsCardChoice,
         PendingInteraction.RippleFreeCastGroup,
         PendingInteraction.PutCardsFromHandOnLibraryCardChoice,
         PendingInteraction.LibrarySearchDestinationChoice,
@@ -106,15 +100,13 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.DiscardChoice, PendingInteraction.ExileFromHandChoice,
         PendingInteraction.ImprintFromHandChoice,
         PendingInteraction.DiscardCostChoice,
-        PendingInteraction.PlanarAbilityHandCardChoice,
-        PendingInteraction.PerpetualPowerToughnessChoice,
+        PendingInteraction.HandCardPick,
         PendingInteraction.PerpetualHandOrGraveyardCardChoice,
         PendingInteraction.LibraryRevealChoice,
         PendingInteraction.SpellbookCardChoice,
         PendingInteraction.LibrarySearch,
         PendingInteraction.MaySearchLibraryChoice,
         PendingInteraction.ExchangeOutsideGameCardChoice,
-        PendingInteraction.ExchangeOutsideGameHandChoice,
         PendingInteraction.ExiledCreatureCopyChoice,
         PendingInteraction.SuspendedCardTimeCounterChoice,
         PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice,
@@ -2969,45 +2961,26 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         java.util.List<Integer> validIndices();
     }
 
-    /** Chooses a matching hand card for a perpetual power/toughness, keyword, or cost modification. */
-    record PerpetualPowerToughnessChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                         String prompt, int power, int toughness,
-                                         java.util.Set<Keyword> grantedKeywords,
-                                         int genericCostReduction,
-                                         int noncombatDamageBonus,
-                                         String perpetualManaCostIncrease,
-                                         CardEffect selfCastAbility,
-                                         SpellCastingAbilityGrantingEffect spellCastingAbilityGrant)
-            implements PendingInteraction, HandChoice {
+    /**
+     * Chooses one card at {@code validIndices} of {@code handOwnerId}'s hand, or none when {@code canDecline}, for what
+     * {@code context} says. The deciding player sees the hand of another player they choose from.
+     */
+    record HandCardPick(UUID playerId, UUID handOwnerId, java.util.List<Integer> validIndices, boolean canDecline,
+                        GameText prompt, CardChoiceContext context) implements PendingInteraction, HandChoice {
 
-                                public PerpetualPowerToughnessChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                             String prompt, int power, int toughness,
-                                             java.util.Set<Keyword> grantedKeywords,
-                                             int genericCostReduction, int noncombatDamageBonus) {
-            this(playerId, validIndices, prompt, power, toughness, grantedKeywords,
-                    genericCostReduction, noncombatDamageBonus, null, null, null);
-        }
-
-        public PerpetualPowerToughnessChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                             String prompt,
-                                             SpellCastingAbilityGrantingEffect spellCastingAbilityGrant) {
-            this(playerId, validIndices, prompt, 0, 0, java.util.Set.of(), 0, 0,
-                    null, null, spellCastingAbilityGrant);
-        }
-
-        public PerpetualPowerToughnessChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                             String prompt, int power, int toughness,
-                                             java.util.Set<Keyword> grantedKeywords,
-                                             int genericCostReduction, int noncombatDamageBonus,
-                                             String perpetualManaCostIncrease, CardEffect selfCastAbility) {
-            this(playerId, validIndices, prompt, power, toughness, grantedKeywords,
-                    genericCostReduction, noncombatDamageBonus, perpetualManaCostIncrease,
-                    selfCastAbility, null);
-        }
-
-        public PerpetualPowerToughnessChoice {
+        public HandCardPick {
             validIndices = java.util.List.copyOf(validIndices);
-            grantedKeywords = java.util.Set.copyOf(grantedKeywords);
+        }
+
+        /** A card {@code playerId} must choose from their own hand; {@code prompt} names no object. */
+        public static HandCardPick fromOwnHand(UUID playerId, java.util.List<Integer> validIndices, String prompt,
+                                               CardChoiceContext context) {
+            return new HandCardPick(playerId, playerId, validIndices, false, GameText.plain(prompt), context);
+        }
+
+        /** Whether the card is chosen from the deciding player's own hand. */
+        public boolean isFromOwnHand() {
+            return playerId.equals(handOwnerId);
         }
 
         @Override
@@ -3017,7 +2990,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
         @Override
         public InteractionOptions legalOptions() {
-            return new InteractionOptions.CardIndexPick(validIndices, false);
+            return new InteractionOptions.CardIndexPick(validIndices, canDecline);
         }
     }
 
@@ -3042,48 +3015,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds(), 1, 1);
-        }
-    }
-
-    /** Chooses a creature card in hand to receive perpetual modifications. */
-    record PerpetualCreatureCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt,
-                                       int powerBoost, int toughnessBoost, Set<Keyword> keywords, boolean grantBlitz)
-            implements PendingInteraction, HandChoice {
-
-                        public PerpetualCreatureCardChoice {
-            validIndices = java.util.List.copyOf(validIndices);
-            keywords = Set.copyOf(keywords);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.CardIndexPick(validIndices, false);
-        }
-    }
-
-    /** Chooses an optional hand card to receive a perpetual static effect. */
-    record PerpetualStaticEffectCardChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                           String prompt, CardEffect staticEffect,
-                                           CardPredicate filter, CardEffect fallbackEffect)
-            implements PendingInteraction, HandChoice {
-
-        public PerpetualStaticEffectCardChoice {
-            validIndices = java.util.List.copyOf(validIndices);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.CardIndexPick(validIndices, true);
         }
     }
 
@@ -3312,80 +3243,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.CardIndexPick(validIndices, !cloaked && !mandatory);
-        }
-    }
-
-    /** Word of Command's controller chooses one card from the targeted player's hand. */
-    record WordOfCommandCardChoice(UUID choosingPlayerId, UUID targetPlayerId,
-                                   java.util.List<Integer> validIndices, String prompt)
-            implements PendingInteraction {
-
-        public WordOfCommandCardChoice {
-            validIndices = java.util.List.copyOf(validIndices);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return choosingPlayerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.CardIndexPick(validIndices, false);
-        }
-    }
-
-    /** Mandatory hidden hand-card selection used by Stronghold Gambit's each-player choice. */
-    record StrongholdGambitCardChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                      java.util.List<UUID> remainingPlayerIds,
-                                      java.util.Map<UUID, UUID> chosenCardIds, String sourceName)
-            implements PendingInteraction, HandChoice {
-
-        public StrongholdGambitCardChoice {
-            validIndices = java.util.List.copyOf(validIndices);
-            remainingPlayerIds = java.util.List.copyOf(remainingPlayerIds);
-            chosenCardIds = java.util.Collections.unmodifiableMap(
-                    new java.util.LinkedHashMap<>(chosenCardIds));
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        /** The fixed prompt every chooser reads. */
-        public String prompt() {
-            return "Choose a card in your hand.";
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.CardIndexPick(validIndices, false);
-        }
-    }
-
-    /**
-     * Master of Predicaments: the controller separates one card from their hand before the
-     * damaged player guesses its mana-value range. The selected card stays in the hand until it
-     * is actually cast.
-     */
-    record MasterOfPredicamentsCardChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                          String prompt, UUID guessingPlayerId, Card sourceCard,
-                                          int guessThreshold, CardEffect incorrectGuessDeclineEffect)
-            implements PendingInteraction, HandChoice {
-
-                public MasterOfPredicamentsCardChoice {
-            validIndices = java.util.List.copyOf(validIndices);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.CardIndexPick(validIndices, false);
         }
     }
 
@@ -3675,27 +3532,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      */
     record DiscardCostChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt)
             implements PendingInteraction, HandChoice {
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.CardIndexPick(validIndices, false);
-        }
-    }
-
-    /** Choose the nonland card to exile for a planar ability's activation cost. */
-    record PlanarAbilityHandCardChoice(UUID playerId, UUID sourceId, int abilityIndex, int xValue,
-                                       UUID targetId, Zone targetZone,
-                                       java.util.List<Integer> validIndices, String prompt)
-            implements PendingInteraction, HandChoice {
-
-        public PlanarAbilityHandCardChoice {
-            validIndices = validIndices != null ? java.util.List.copyOf(validIndices) : java.util.List.of();
-        }
 
         @Override
         public UUID decidingPlayerId() {
@@ -4403,26 +4239,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds(), 0, 1);
-        }
-    }
-
-    /** Chooses the hand card to exchange for the previously selected outside-game card. */
-    record ExchangeOutsideGameHandChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                         String prompt, Card outsideCard)
-            implements PendingInteraction, HandChoice {
-
-        public ExchangeOutsideGameHandChoice {
-            validIndices = java.util.List.copyOf(validIndices);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.CardIndexPick(validIndices, false);
         }
     }
 

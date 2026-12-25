@@ -1,11 +1,14 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PerpetualCardChange;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardFromHandToPerpetuallyGrantStaticEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.EffectHandler;
 import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -48,12 +51,16 @@ public class ChooseCardFromHandToPerpetuallyGrantStaticEffectHandler
             return;
         }
 
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.PerpetualStaticEffectCardChoice(
-                entry.getControllerId(), validIndices,
-                "Choose a creature card in your hand to give an additional shield counter to, or decline.",
-                choiceEffect.staticEffect(), choiceEffect.cardFilter(), choiceEffect.fallbackEffect()));
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.HandCardPick(
+                entry.getControllerId(), entry.getControllerId(), validIndices, true,
+                GameText.plain("Choose a creature card in your hand to give an additional shield counter to, "
+                        + "or decline."),
+                new CardChoiceContext.ChangePerpetually(
+                        List.of(new PerpetualCardChange.GainStaticEffect(choiceEffect.staticEffect())),
+                        choiceEffect.fallbackEffect())));
     }
 
+    /** Resolves what happens when no card is chosen, if anything. */
     public void resolveFallback(GameData gameData, StackEntry entry, CardEffect fallbackEffect) {
         if (fallbackEffect == null) {
             return;

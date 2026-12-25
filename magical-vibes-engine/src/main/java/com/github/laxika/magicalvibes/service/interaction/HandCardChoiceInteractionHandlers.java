@@ -4,9 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
-import com.github.laxika.magicalvibes.service.planar.PlanarAbilityService;
 import com.github.laxika.magicalvibes.service.input.CardChoiceHandlerService;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /**
@@ -53,35 +51,6 @@ public final class HandCardChoiceInteractionHandlers {
         public void handleAnswer(GameData gameData, Player player, PendingInteraction.HandCardChoice interaction,
                                  InteractionAnswer answer) {
             cardChoiceHandlerService.handleHandCardChosen(gameData, player, cardIndex(answer));
-        }
-    }
-
-    @Component
-    public static class WordOfCommandCardChoiceInteractionHandler
-            implements InteractionHandler<PendingInteraction.WordOfCommandCardChoice> {
-
-        private final CardChoiceHandlerService cardChoiceHandlerService;
-
-        public WordOfCommandCardChoiceInteractionHandler(CardChoiceHandlerService cardChoiceHandlerService) {
-            this.cardChoiceHandlerService = cardChoiceHandlerService;
-        }
-
-        @Override
-        public Class<PendingInteraction.WordOfCommandCardChoice> handledType() {
-            return PendingInteraction.WordOfCommandCardChoice.class;
-        }
-
-        @Override
-        public Class<? extends InteractionAnswer> answerType() {
-            return InteractionAnswer.CardIndexChosen.class;
-        }
-
-        @Override
-        public void handleAnswer(GameData gameData, Player player,
-                                 PendingInteraction.WordOfCommandCardChoice interaction,
-                                 InteractionAnswer answer) {
-            cardChoiceHandlerService.handleWordOfCommandCardChosen(
-                    gameData, player, ((InteractionAnswer.CardIndexChosen) answer).cardIndex());
         }
     }
 
@@ -199,30 +168,6 @@ public final class HandCardChoiceInteractionHandlers {
         public void handleAnswer(GameData gameData, Player player, PendingInteraction.DiscardCostChoice interaction,
                                  InteractionAnswer answer) {
             abilityActivationService.handleActivatedAbilityDiscardCostChosen(gameData, player, cardIndex(answer));
-        }
-    }
-
-    /** Choose the card exiled for a planar activation cost. */
-    @Component
-    public static class PlanarAbilityHandCardChoiceInteractionHandler
-            extends Base<PendingInteraction.PlanarAbilityHandCardChoice> {
-
-        private final PlanarAbilityService planarAbilityService;
-
-        public PlanarAbilityHandCardChoiceInteractionHandler(@Lazy PlanarAbilityService planarAbilityService) {
-            this.planarAbilityService = planarAbilityService;
-        }
-
-        @Override
-        public Class<PendingInteraction.PlanarAbilityHandCardChoice> handledType() {
-            return PendingInteraction.PlanarAbilityHandCardChoice.class;
-        }
-
-        @Override
-        public void handleAnswer(GameData gameData, Player player,
-                                 PendingInteraction.PlanarAbilityHandCardChoice interaction,
-                                 InteractionAnswer answer) {
-            planarAbilityService.completeHandCardCostChoice(gameData, player, interaction, cardIndex(answer));
         }
     }
 }

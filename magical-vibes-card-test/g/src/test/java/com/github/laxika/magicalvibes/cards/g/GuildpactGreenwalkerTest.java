@@ -30,7 +30,7 @@ class GuildpactGreenwalkerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PerpetualPowerToughnessChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class))
                 .isNotNull();
         harness.handleCardChosen(player1, 0);
 

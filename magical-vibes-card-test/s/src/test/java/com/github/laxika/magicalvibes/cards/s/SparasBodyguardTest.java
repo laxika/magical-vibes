@@ -33,7 +33,7 @@ class SparasBodyguardTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PerpetualStaticEffectCardChoice.class);
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, -1);
 
         Permanent bodyguard = findPermanent(player1, "Spara's Bodyguard");

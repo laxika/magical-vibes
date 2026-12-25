@@ -425,7 +425,7 @@ class BruceBannerTest extends BaseCardTest {
             harness.castInstant(player1, 0, target.getId());
             harness.passBothPriorities();
             assertThat(gd.interaction.activeInteraction())
-                    .isInstanceOf(PendingInteraction.PerpetualPowerToughnessChoice.class);
+                    .isInstanceOf(PendingInteraction.HandCardPick.class);
             harness.handleCardChosen(player1, 0);
             addHulkMana();
 

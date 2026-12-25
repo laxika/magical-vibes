@@ -36,7 +36,6 @@ public final class AiInteractionStrategies {
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.RevealedMatchingHandCardChoice.class, 1));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.HeistCardChoice.class, 1));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.AminatousAuguryChoice.class, 0));
-        register(new OfferedCardIndexChoiceAiStrategy<>(PendingInteraction.PerpetualCreatureCardChoice.class));
         register(new MayAbilityChoiceAiStrategy());
         register(new KnowledgePoolCastChoiceAiStrategy());
         register(new ImprovisationCapstoneCastChoiceAiStrategy());
@@ -46,7 +45,7 @@ public final class AiInteractionStrategies {
         register(new ExiledCreatureCopyChoiceAiStrategy());
         register(new KohExiledCreatureChoiceAiStrategy());
         register(new LudevicCopyChoiceAiStrategy());
-        register(new WordOfCommandCardChoiceAiStrategy());
+        register(new HandCardPickAiStrategy());
         register(new ExiledCardMayPlayChoiceAiStrategy());
         register(new CommanderReturnChoiceAiStrategy());
         register(new ExileInstantOrSorcerySpellCostChoiceAiStrategy());
@@ -56,7 +55,6 @@ public final class AiInteractionStrategies {
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.WerewhatOnEnterChoice.class, 0));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.SuspendedCardTimeCounterChoice.class, 1));
         register(new OfferedCardsChoiceAiStrategy<>(PendingInteraction.ArtifactPermanentOrGraveyardCardChoice.class, 1));
-        register(new OfferedCardIndexChoiceAiStrategy<>(PendingInteraction.PerpetualStaticEffectCardChoice.class));
         register(new PutUpToCardsFromHandOntoBattlefieldChoiceAiStrategy());
         register(new EachPlayerMayPutCardFromHandChoiceAiStrategy());
         register(new RevealAnyNumberOfCardsFromHandChoiceAiStrategy());
@@ -80,8 +78,6 @@ public final class AiInteractionStrategies {
         register(new RevealedHandChoiceAiStrategy());
         register(new RevealCardsDiscardChoiceAiStrategy());
         register(new AlternatingHandExileChoiceAiStrategy());
-        register(new MasterOfPredicamentsCardChoiceAiStrategy());
-        register(new StrongholdGambitCardChoiceAiStrategy());
         register(new GraveyardChoiceAiStrategy());
         register(new GraveyardExileCostChoiceAiStrategy());
         register(new ActivatedAbilityGraveyardExileCostChoiceAiStrategy());

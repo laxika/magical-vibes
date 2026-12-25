@@ -47,7 +47,7 @@ class ScrutinyOfTheGuildpactTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PerpetualPowerToughnessChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)
                 .validIndices()).containsExactly(0);
         harness.handleCardChosen(player1, 0);
 

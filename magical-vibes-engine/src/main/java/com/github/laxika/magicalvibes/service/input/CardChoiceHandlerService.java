@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
-import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -11,7 +10,6 @@ import com.github.laxika.magicalvibes.model.EachPlayerRummageState;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.PendingConnive;
@@ -38,7 +36,6 @@ import com.github.laxika.magicalvibes.model.effect.DiscardToTopOfLibraryInsteadE
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayCardFromHandByWordOfCommandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
@@ -59,13 +56,11 @@ import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
-import com.github.laxika.magicalvibes.service.effect.EffectHandler;
 import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PerpetualCardPowerToughnessSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -171,135 +166,7 @@ public class CardChoiceHandlerService {
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.battlefield.SagaChapterService sagaChapterService;
 
-    /** Answers Retraced Image's mandatory hand reveal and conditional battlefield entry. */
-    /** Applies a perpetual power/keyword modification to a chosen creature card in hand. */
-    public void handlePerpetualCreatureCardChosen(GameData gameData, Player player, int cardIndex) {
-        PendingInteraction.PerpetualCreatureCardChoice choice =
-                gameData.interaction.activeInteraction(PendingInteraction.PerpetualCreatureCardChoice.class);
-        if (choice == null || !player.getId().equals(choice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-        if (!choice.validIndices().contains(cardIndex)) {
-            throw new IllegalStateException("Invalid card index: " + cardIndex);
-        }
-
-        List<Card> hand = gameData.playerHands.get(player.getId());
-        if (hand == null || cardIndex < 0 || cardIndex >= hand.size()) {
-            throw new IllegalStateException("Invalid card index: " + cardIndex);
-        }
-        Card card = hand.get(cardIndex);
-
-        gameData.interaction.clearAwaitingInput();
-        // Changes to the card itself, kept in the perpetual stores rather than its copiable values (CR 707.2).
-        PerpetualCardPowerToughnessSupport.remember(gameData, card, choice.powerBoost(), choice.toughnessBoost());
-        gameData.grantPerpetualKeywords(card.getId(), choice.keywords());
-        String blitzCost = gameData.baseManaCostOf(card);
-        if (choice.grantBlitz() && blitzCost != null
-                && card.getCastingOption(AlternateHandCast.class).filter(AlternateHandCast::blitz).isEmpty()) {
-            // Haste, the dies-draw ability and the end-step sacrifice come from the blitz cost having been paid as the
-            // permanent enters (CR 702.152a), not from abilities of the card.
-            gameData.grantPerpetualAlternateCast(card.getId(),
-                    new GrantedAlternateCast(AlternateHandCast.blitz(blitzCost), false));
-        }
-
-        inputCompletionService.finish(gameData);
-    }
-
-    /** Gives the chosen hand card a persistent static effect, or resolves the decline fallback. */
-    public void handlePerpetualStaticEffectCardChosen(GameData gameData, Player player, int cardIndex) {
-        PendingInteraction.PerpetualStaticEffectCardChoice choice =
-                gameData.interaction.activeInteraction(PendingInteraction.PerpetualStaticEffectCardChoice.class);
-        if (choice == null || !player.getId().equals(choice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-        if (cardIndex != -1 && !choice.validIndices().contains(cardIndex)) {
-            throw new IllegalStateException("Invalid card index: " + cardIndex);
-        }
-
-        List<Card> hand = gameData.playerHands.get(player.getId());
-        if (hand == null || (cardIndex >= 0 && cardIndex >= hand.size())) {
-            throw new IllegalStateException("Invalid card index: " + cardIndex);
-        }
-
-        if (cardIndex == -1) {
-            gameData.interaction.clearAwaitingInput();
-            resolveFallbackEffect(gameData, choice.fallbackEffect());
-        } else {
-            Card selectedCard = hand.get(cardIndex);
-            if (!predicateEvaluationService.matchesCardPredicate(
-                    selectedCard, choice.filter(), null, gameData, player.getId())) {
-                throw new IllegalStateException("That card no longer matches the choice");
-            }
-
-            gameData.interaction.clearAwaitingInput();
-            Card copy = selectedCard.createRuntimeCopy();
-            copy.addStaticEffect(choice.staticEffect());
-            copy.freeze();
-            hand.set(cardIndex, copy);
-            gameLogService.append(gameData,
-                    chosenHandCardLog(player, "perpetually gains its additional enters-with-shield ability."));
-        }
-
-        inputCompletionService.finish(gameData);
-    }
-
-    /** A change to a card chosen in a hand names no card: a hand is a hidden zone (CR 400.2). */
-    private static com.github.laxika.magicalvibes.model.GameLogEntry chosenHandCardLog(Player player, String change) {
-        return GameLog.text("A card in " + player.getUsername() + "'s hand " + change);
-    }
-
-    private void resolveFallbackEffect(GameData gameData, CardEffect fallbackEffect) {
-        if (fallbackEffect == null || gameData.pendingEffectResolutionEntry == null) {
-            return;
-        }
-        EffectHandler handler = effectHandlerRegistry.getHandler(fallbackEffect);
-        if (handler == null) {
-            throw new IllegalStateException("No handler for fallback effect: "
-                    + fallbackEffect.getClass().getName());
-        }
-        handler.resolve(gameData, gameData.pendingEffectResolutionEntry, fallbackEffect);
-    }
-
     /** Answers CARD_CHOICE and TARGETED_CARD_CHOICE (put a card/Aura from hand onto the battlefield). */
-    public void handleWordOfCommandCardChosen(GameData gameData, Player player, int cardIndex) {
-        PendingInteraction.WordOfCommandCardChoice choice =
-                gameData.interaction.activeInteraction(PendingInteraction.WordOfCommandCardChoice.class);
-        if (choice == null || !player.getId().equals(choice.choosingPlayerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-        if (!choice.validIndices().contains(cardIndex)) {
-            throw new IllegalStateException("Invalid card index: " + cardIndex);
-        }
-
-        List<Card> targetHand = gameData.playerHands.get(choice.targetPlayerId());
-        if (targetHand == null || cardIndex >= targetHand.size()) {
-            throw new IllegalStateException("Invalid card index: " + cardIndex);
-        }
-
-        Card selectedCard = targetHand.get(cardIndex);
-        gameData.interaction.clearAwaitingInput();
-        gameData.wordOfCommandPendingResolutionEntry = gameData.pendingEffectResolutionEntry;
-        gameData.wordOfCommandPendingResolutionIndex = gameData.pendingEffectResolutionIndex;
-        gameData.pendingEffectResolutionEntry = null;
-        gameData.pendingEffectResolutionIndex = 0;
-        gameData.wordOfCommandCardId = selectedCard.getId();
-        gameData.wordOfCommandCastingCard = true;
-        gameData.wordOfCommandAwaitingCardResolution = false;
-
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " chooses ", selectedCard, " from "
-                        + gameData.playerIdToName.getOrDefault(choice.targetPlayerId(), "that player") + "'s hand."));
-        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                selectedCard, choice.targetPlayerId(),
-                List.of(new PlayCardFromHandByWordOfCommandEffect()),
-                GameText.builder()
-                        .text("Play ")
-                        .ref(FaceDownVisibility.ref(gameData, selectedCard))
-                        .text(" from hand.")
-                        .build(), null, gameData.baseManaCostOf(selectedCard)));
-        playerInputService.processNextMayAbility(gameData);
-    }
-
     public void handleHandCardChosen(GameData gameData, Player player, int cardIndex) {
         handleHandCardChosen(gameData, player, gameData.interaction.activeInteraction(), cardIndex, null);
     }

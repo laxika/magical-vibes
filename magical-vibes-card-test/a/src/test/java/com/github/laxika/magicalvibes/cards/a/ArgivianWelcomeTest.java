@@ -33,7 +33,7 @@ class ArgivianWelcomeTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Air Elemental");
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PerpetualPowerToughnessChoice.class);
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         moveToOpponentsMainPhase();
@@ -56,7 +56,7 @@ class ArgivianWelcomeTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0);
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PerpetualPowerToughnessChoice.class);
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
@@ -81,7 +81,7 @@ class ArgivianWelcomeTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0);
 
-        var choice = gd.interaction.activeInteraction(PendingInteraction.PerpetualPowerToughnessChoice.class);
+        var choice = gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.validIndices()).containsExactly(1);

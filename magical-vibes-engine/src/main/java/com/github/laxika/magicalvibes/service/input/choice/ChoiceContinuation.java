@@ -6,19 +6,20 @@ import com.github.laxika.magicalvibes.model.Player;
 import java.util.Set;
 
 /**
- * What an answer to a list, permanent, multi-permanent, yes/no or card order choice does, for the context records named by
- * {@link #contextTypes()}. {@link ChoiceContinuationRegistry} owns the bookkeeping every answer shares: it checks the
+ * What an answer to a list, permanent, multi-permanent, yes/no, card or card order choice does, for the context records
+ * named by {@link #contextTypes()}. {@link ChoiceContinuationRegistry} owns the bookkeeping every answer shares: it checks the
  * answering player is the deciding player and the answer has the shape the prompt allows, runs {@link #validate},
  * clears the awaited input, calls {@link #apply} and ends with the {@link Epilogue} that returns. A continuation holds
  * only the game logic of its answer, injects only what that logic uses and never calls {@code mutate} or synchronizes
  * on the game: it runs inside the answer's mutation.
  *
  * <p>Implement one of {@link ListChoiceContinuation}, {@link PermanentChoiceContinuation},
- * {@link MultiPermanentChoiceContinuation}, {@link YesNoChoiceContinuation} or {@link CardOrderContinuation}, as a
- * Spring bean; {@code GameEngineConfig} registers every one.
+ * {@link MultiPermanentChoiceContinuation}, {@link YesNoChoiceContinuation}, {@link CardChoiceContinuation} or
+ * {@link CardOrderContinuation}, as a Spring bean; {@code GameEngineConfig} registers every one.
  *
  * @param <C> the context record type (or a common supertype when one continuation serves several near copies)
- * @param <A> the answer: a {@link ListAnswer}, a chosen id, the chosen ids, whether it was accepted, or the ordered cards
+ * @param <A> the answer: a {@link ListAnswer}, a chosen id, the chosen ids, whether it was accepted, the
+ *            chosen card, or the ordered cards
  */
 public interface ChoiceContinuation<C, A> {
 

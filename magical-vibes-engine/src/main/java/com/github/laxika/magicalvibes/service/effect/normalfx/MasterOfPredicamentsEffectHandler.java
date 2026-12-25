@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -58,10 +60,25 @@ public class MasterOfPredicamentsEffectHandler implements NormalEffectHandlerBea
         int threshold = amountEvaluationService.evaluate(gameData, guess.threshold(),
                 AmountContext.forStackEntry(entry, null));
         List<Integer> validIndices = IntStream.range(0, hand.size()).boxed().toList();
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.MasterOfPredicamentsCardChoice(
-                controllerId, validIndices, "Choose a card in your hand.", guessingPlayerId, entry.getCard(),
-                threshold, guess.ifNoSpellCast()));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.HandCardPick.fromOwnHand(
+                controllerId, validIndices, "Choose a card in your hand.",
+                new CardChoiceContext.GuessManaValue(guessingPlayerId, entry.getCard(), threshold,
+                        guess.ifNoSpellCast())));
         log.info("Game {} - Awaiting {} to choose a card for {}",
                 gameData.id, gameData.playerIdToName.get(controllerId), entry.getCard().getName());
+    }
+
+    /** The guesser guesses about {@code chosen}, which stays in {@code controllerId}'s hand until it is cast. */
+    public void beginGuess(GameData gameData, UUID controllerId, Card chosen,
+                           CardChoiceContext.GuessManaValue context) {
+        int threshold = context.threshold();
+        gameData.recordPileGroupingOrGuess();
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
+                context.guessingPlayerId(), null, null,
+                new ChoiceContext.MasterOfPredicamentsGuessChoice(
+                        controllerId, context.sourceCard(), chosen, threshold, context.ifNoSpellCast()),
+                List.of("Greater than " + threshold, threshold + " or less"),
+                context.sourceCard().getName() + " — Guess whether the chosen card's mana value is greater than "
+                        + threshold + "."));
     }
 }

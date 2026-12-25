@@ -27,8 +27,8 @@ class KoboldWarcallerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.PerpetualPowerToughnessChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PerpetualPowerToughnessChoice.class);
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice.validIndices()).containsExactly(1);
         harness.handleCardChosen(player1, 1);
 
@@ -78,8 +78,8 @@ class KoboldWarcallerTest extends BaseCardTest {
 
         harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.passBothPriorities();
-        PendingInteraction.PerpetualPowerToughnessChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PerpetualPowerToughnessChoice.class);
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice.validIndices()).containsExactly(0, 1);
         harness.handleCardChosen(player1, 1);
 

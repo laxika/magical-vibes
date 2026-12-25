@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PerpetualCardChange;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardFromHandAndApplyPerpetualSpellCastingAbilityEffect;
@@ -45,12 +47,13 @@ public class ChooseCardFromHandAndApplyPerpetualSpellCastingAbilityEffectHandler
             return;
         }
 
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.PerpetualPowerToughnessChoice(
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.HandCardPick.fromOwnHand(
                 entry.getControllerId(), validIndices,
                 "Choose a card in your hand. It perpetually gains "
                 + choice.grantedAbility().name().toLowerCase().replace('_', ' ')
                         + " " + choice.abilityValue() + ".",
-                new GrantSpellCastingAbilityToSpellsEffect(
-                        choice.grantedAbility(), choice.abilityValue(), new CardTruePredicate())));
+                new CardChoiceContext.ChangePerpetually(new PerpetualCardChange.GainSpellCastingAbility(
+                        new GrantSpellCastingAbilityToSpellsEffect(
+                                choice.grantedAbility(), choice.abilityValue(), new CardTruePredicate())))));
     }
 }

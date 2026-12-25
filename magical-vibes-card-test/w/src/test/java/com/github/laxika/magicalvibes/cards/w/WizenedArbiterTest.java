@@ -34,8 +34,8 @@ class WizenedArbiterTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.CardsChosen(List.of(outsideCard.getId())));
 
-        PendingInteraction.ExchangeOutsideGameHandChoice handChoice =
-                gd.interaction.activeInteraction(PendingInteraction.ExchangeOutsideGameHandChoice.class);
+        PendingInteraction.HandCardPick handChoice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(handChoice.validIndices()).containsExactly(0);
         assertThat(gd.playerSideboards.get(player1.getId())).contains(outsideCard);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(outsideCard);

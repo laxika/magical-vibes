@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.architecture;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardOrderContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.YesNoContext;
+import com.github.laxika.magicalvibes.service.input.choice.CardChoiceContinuation;
 import com.github.laxika.magicalvibes.service.input.choice.CardOrderContinuation;
 import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuation;
 import com.github.laxika.magicalvibes.service.input.choice.ListChoiceContinuation;
@@ -149,10 +151,12 @@ class ChoiceContinuationCoverageArchTest {
     }
 
     @Test
-    @DisplayName("Every yes/no and card order context has exactly one choice continuation, which names no other kind")
-    void everyYesNoAndCardOrderContextHasExactlyOneContinuation() {
+    @DisplayName("Every yes/no, card and card order context has exactly one choice continuation, which names no other kind")
+    void everyYesNoCardAndCardOrderContextHasExactlyOneContinuation() {
         assertThat(contextsAnsweredBy(YesNoChoiceContinuation.class))
                 .containsExactlyInAnyOrder(YesNoContext.class.getPermittedSubclasses());
+        assertThat(contextsAnsweredBy(CardChoiceContinuation.class))
+                .containsExactlyInAnyOrder(CardChoiceContext.class.getPermittedSubclasses());
         assertThat(contextsAnsweredBy(CardOrderContinuation.class))
                 .containsExactlyInAnyOrder(CardOrderContext.class.getPermittedSubclasses());
     }

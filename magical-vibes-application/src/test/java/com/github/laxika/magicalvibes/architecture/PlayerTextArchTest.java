@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.architecture;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardOrderContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -57,7 +58,7 @@ class PlayerTextArchTest {
     private static final String SEARCHED_NAME = "a card name a search matches against: one the card names, a card "
             + "already found, or SubjectResolutionService.names, which gives none for a face-down object (CR 708.2)";
     private static final String OWN_ABILITY = "a spell cast face up, or the source of its own ability, which it had only "
-            + "while face up (CR 708.2); no card gives this effect to another permanent";
+            + "while face up (CR 708.2): GrantedAbilitySourceNameInvariantTest";
     private static final String CHOSEN_NAME = "a card name a player chose, not an object";
     private static final String REVEALED = "a card that has left the battlefield or stack for a library, which its owner "
             + "reveals to all players as it moves (CR 708.9)";
@@ -138,7 +139,6 @@ class PlayerTextArchTest {
             entry("CommandZoneCardChoice#prompt", FIXED),
             entry("DiscardCostChoice#prompt", FIXED),
             entry("EachPlayerMayPutCardFromHandChoice#label", FIXED),
-            entry("ExchangeOutsideGameHandChoice#prompt", FIXED),
             entry("ExileFromHandChoice#prompt", FIXED),
             entry("GraveyardExileCostChoice#prompt", FIXED),
             entry("HandCardChoice#drawAndRepeatLabel", FIXED),
@@ -146,21 +146,15 @@ class PlayerTextArchTest {
             entry("ImprintFromHandChoice#prompt", FIXED),
             entry("ImprovisationCapstoneCastChoice#prompt", FIXED),
             entry("LibraryReorder#prompt", FIXED),
-            entry("MasterOfPredicamentsCardChoice#prompt", FIXED),
             entry("MaySearchLibraryChoice#searchPrompt", FIXED),
-            entry("PerpetualCreatureCardChoice#prompt", FIXED),
             entry("PerpetualCreatureCardOrPermanentChoice#prompt", FIXED),
             entry("PerpetualHandOrGraveyardCardChoice#prompt", FIXED),
-            entry("PerpetualPowerToughnessChoice#prompt", FIXED),
-            entry("PerpetualStaticEffectCardChoice#prompt", FIXED),
-            entry("PlanarAbilityHandCardChoice#prompt", FIXED),
             entry("PlanarCardChoice#prompt", FIXED),
             entry("PutCardFromHandOrGraveyardChoice#label", FIXED),
             entry("RemoveTimeCounterCostChoice#prompt", FIXED),
             entry("RevealedHandChoice#prompt", FIXED),
             entry("SearchLibraryAndOrGraveyardChoice#cardLabel", FIXED),
             entry("SearchLibraryToTopChoice#cardLabel", FIXED),
-            entry("WordOfCommandCardChoice#prompt", FIXED),
             entry("SagaChapterTarget#chapterName", FIXED),
             entry("SagaChapterPlayerTarget#chapterName", FIXED),
             entry("SagaChapterGraveyardTarget#chapterName", FIXED),
@@ -181,7 +175,7 @@ class PlayerTextArchTest {
             entry("LegendRule#cardName", "a name from GameQueryService.getEffectiveName, which a face-down permanent "
                     + "doesn't have (CR 708.2)"),
             entry("PendingBendOrBreak#sourceName", INSTANT_OR_SORCERY),
-            entry("StrongholdGambitCardChoice#sourceName", INSTANT_OR_SORCERY),
+            entry("ChooseSecretlyThenReveal#sourceName", INSTANT_OR_SORCERY),
             entry("PendingMemoriesReturningChoice#sourceCardName", INSTANT_OR_SORCERY),
             entry("PendingWhimsOfTheFates#sourceName", INSTANT_OR_SORCERY),
             entry("CelestialJudgmentChoice#sourceName", INSTANT_OR_SORCERY),
@@ -212,7 +206,7 @@ class PlayerTextArchTest {
     /** The sealed contexts a prompt carries to say what its answer does. */
     private static final Set<Class<?>> CONTEXTS = Set.of(
             ChoiceContext.class, MultiPermanentChoiceContext.class, PermanentChoiceContext.class,
-            YesNoContext.class, CardOrderContext.class);
+            YesNoContext.class, CardChoiceContext.class, CardOrderContext.class);
 
     /**
      * The classes that may construct a {@code GameText.ObjectRef}: {@code FaceDownVisibility}, which decides who may

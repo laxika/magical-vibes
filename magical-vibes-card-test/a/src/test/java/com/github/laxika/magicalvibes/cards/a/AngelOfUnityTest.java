@@ -39,13 +39,13 @@ class AngelOfUnityTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PerpetualPowerToughnessChoice.class);
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
         harness.castCreature(player1, 1);
         resolveAllTriggers();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PerpetualPowerToughnessChoice.class);
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 
@@ -86,7 +86,7 @@ class AngelOfUnityTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        var choice = (PendingInteraction.PerpetualPowerToughnessChoice)
+        var choice = (PendingInteraction.HandCardPick)
                 gd.interaction.activeInteraction();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.validIndices()).containsExactly(0, 1, 2, 3);
@@ -136,7 +136,7 @@ class AngelOfUnityTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Kor Blademaster");
-        var choice = (PendingInteraction.PerpetualPowerToughnessChoice)
+        var choice = (PendingInteraction.HandCardPick)
                 gd.interaction.activeInteraction();
         assertThat(choice.validIndices()).containsExactly(0);
         harness.handleCardChosen(player1, 0);
@@ -186,7 +186,7 @@ class AngelOfUnityTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PerpetualPowerToughnessChoice.class);
+                .isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, false);
@@ -231,7 +231,7 @@ class AngelOfUnityTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        var choice = (PendingInteraction.PerpetualPowerToughnessChoice) gd.interaction.activeInteraction();
+        var choice = (PendingInteraction.HandCardPick) gd.interaction.activeInteraction();
         assertThat(choice.validIndices()).containsExactly(1);
     }
 

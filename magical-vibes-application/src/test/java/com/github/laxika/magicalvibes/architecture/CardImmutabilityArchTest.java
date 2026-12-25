@@ -81,7 +81,7 @@ class CardImmutabilityArchTest {
             "ReturnCardAndConjureOpponentGraveyardDuplicateEffectHandler", // decorates a newly conjured copy
             "SeekLibraryAndPerpetuallyReduceSoughtCardEffectHandler", // changes a fresh runtime copy
             "VentureIntoDungeonEffectHandler", // assembles a fresh initiative source card
-            "CardChoiceHandlerService", // applies perpetual changes to fresh runtime copies
+            "PerpetualChangeContinuation", // applies a perpetual change to a fresh runtime copy
             "LibraryChoiceHandlerService", // marks a fresh runtime copy for end-step sacrifice before casting
             "ExileRandomCardFromEachOpponentGraveyardMayCastFreeEffectHandler", // stamps owner on a fresh runtime copy when missing
             "HandCastCardCharacteristicsService", // assembles a fresh hand-casting face and adventure copy

@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.WordOfCommandEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,8 +50,10 @@ public class WordOfCommandEffectHandler implements NormalEffectHandlerBean {
         for (int i = 0; i < hand.size(); i++) {
             validIndices.add(i);
         }
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.WordOfCommandCardChoice(
-                controllerId, targetId, validIndices,
-                "Choose a card from " + gameData.playerIdToName.getOrDefault(targetId, "that player") + "'s hand."));
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.HandCardPick(
+                controllerId, targetId, validIndices, false,
+                GameText.plain("Choose a card from "
+                        + gameData.playerIdToName.getOrDefault(targetId, "that player") + "'s hand."),
+                new CardChoiceContext.ControlledPlayerPlays(targetId)));
     }
 }

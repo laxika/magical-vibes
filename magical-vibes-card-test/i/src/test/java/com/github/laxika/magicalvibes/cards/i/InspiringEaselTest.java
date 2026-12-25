@@ -52,8 +52,8 @@ class InspiringEaselTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.PerpetualPowerToughnessChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PerpetualPowerToughnessChoice.class);
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice.validIndices()).containsExactly(1);
         harness.handleCardChosen(player1, 1);
 

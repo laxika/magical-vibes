@@ -71,7 +71,7 @@ class RiveteersProvocateurTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PerpetualCreatureCardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class)).isNull();
     }
 
     @Test
@@ -228,8 +228,8 @@ class RiveteersProvocateurTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.PerpetualCreatureCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PerpetualCreatureCardChoice.class);
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIndices()).containsExactly(1);
         Card bears = gd.playerHands.get(player1.getId()).get(1);

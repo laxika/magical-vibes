@@ -54,8 +54,8 @@ class TalonGatesTest extends BaseCardTest {
         gs.activatePlanarAbility(
                 gd, player1, source.getId(), 0, null, null, null);
 
-        PendingInteraction.PlanarAbilityHandCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PlanarAbilityHandCardChoice.class);
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIndices()).containsExactly(0);
 
@@ -85,8 +85,8 @@ class TalonGatesTest extends BaseCardTest {
 
         gs.activatePlanarAbility(gd, player1, source.getId(), 0, null, null, null);
 
-        PendingInteraction.PlanarAbilityHandCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PlanarAbilityHandCardChoice.class);
+        PendingInteraction.HandCardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.HandCardPick.class);
         assertThat(choice.validIndices()).containsExactly(1);
         harness.handleCardChosen(player1, 1);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);

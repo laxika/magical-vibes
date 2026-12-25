@@ -736,6 +736,8 @@ public abstract class AiDecisionEngine {
             return;
         }
         switch (gameData.interaction.activeInteraction()) {
+            case PendingInteraction.HandCardPick pick when !pick.isFromOwnHand() ->
+                    choiceHandler.handleActiveInteraction(gameData);
             case PendingInteraction.HandChoice ignored -> handleCardChoice(gameData);
             case PendingInteraction.ColorChoice choice -> {
                 if (!answerCastPayment(gameData, choice)) {

@@ -196,28 +196,6 @@ public class PlayerInputService {
         beginCardChoice(gameData, playerId, validIndices, prompt, false);
     }
 
-    public void beginPerpetualCreatureCardChoice(GameData gameData, UUID playerId,
-                                                  List<Integer> validIndices, String prompt,
-                                                  int powerBoost, Set<Keyword> keywords) {
-        beginPerpetualCreatureCardChoice(gameData, playerId, validIndices, prompt,
-                powerBoost, keywords, false);
-    }
-
-    public void beginPerpetualCreatureCardChoice(GameData gameData, UUID playerId,
-                                                  List<Integer> validIndices, String prompt,
-                                                  int powerBoost, Set<Keyword> keywords,
-                                                  boolean grantBlitz) {
-        beginPerpetualCreatureCardChoice(gameData, playerId, validIndices, prompt, powerBoost, 0, keywords, grantBlitz);
-    }
-
-    public void beginPerpetualCreatureCardChoice(GameData gameData, UUID playerId,
-                                                  List<Integer> validIndices, String prompt,
-                                                  int powerBoost, int toughnessBoost, Set<Keyword> keywords,
-                                                  boolean grantBlitz) {
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.PerpetualCreatureCardChoice(
-                playerId, new ArrayList<>(validIndices), prompt, powerBoost, toughnessBoost, keywords, grantBlitz));
-    }
-
     public void beginCardChoice(GameData gameData, UUID playerId, List<Integer> validIndices, String prompt, boolean enterTapped) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.HandCardChoice(
                 playerId, new ArrayList<>(validIndices), prompt, enterTapped));

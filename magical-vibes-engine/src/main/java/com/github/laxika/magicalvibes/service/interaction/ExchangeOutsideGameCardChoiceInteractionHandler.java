@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -73,11 +74,11 @@ public class ExchangeOutsideGameCardChoiceInteractionHandler
             return;
         }
 
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ExchangeOutsideGameHandChoice(
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.HandCardPick.fromOwnHand(
                 playerId,
                 IntStream.range(0, hand.size()).boxed().toList(),
                 "Choose a card in your hand to exchange with the revealed card.",
-                chosenCard));
+                new CardChoiceContext.ExchangeWithOutsideGameCard(chosenCard)));
     }
 
     private Card findEligibleCard(GameData gameData, UUID playerId, UUID cardId,

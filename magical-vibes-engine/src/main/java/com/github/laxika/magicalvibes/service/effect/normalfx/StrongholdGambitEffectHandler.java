@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -14,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.StrongholdGambitEffect;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -35,7 +35,6 @@ public class StrongholdGambitEffectHandler implements NormalEffectHandlerBean {
     private final CardRevealService cardRevealService;
     private final GameLogService gameLogService;
     private final BattlefieldEntryService battlefieldEntryService;
-    private final InputCompletionService inputCompletionService;
     private final GameQueryService gameQueryService;
 
     @Override
@@ -48,25 +47,12 @@ public class StrongholdGambitEffectHandler implements NormalEffectHandlerBean {
         beginNextChoice(gameData, apnapPlayers(gameData), Map.of(), entry.getCard().getName());
     }
 
-    /** Completes one mandatory hand choice and advances to the next player. */
-    public void completeChoice(GameData gameData,
-                               PendingInteraction.StrongholdGambitCardChoice choice, int cardIndex) {
-        if (!choice.validIndices().contains(cardIndex)) {
-            throw new IllegalStateException("Invalid card index: " + cardIndex);
-        }
-
-        List<Card> hand = gameData.playerHands.get(choice.playerId());
-        if (hand == null || cardIndex >= hand.size()) {
-            throw new IllegalStateException("Invalid card index: " + cardIndex);
-        }
-
-        Card selectedCard = hand.get(cardIndex);
-        gameData.interaction.clearAwaitingInput();
-
-        Map<UUID, UUID> chosenCardIds = new LinkedHashMap<>(choice.chosenCardIds());
-        chosenCardIds.put(choice.playerId(), selectedCard.getId());
-        beginNextChoice(gameData, choice.remainingPlayerIds(), chosenCardIds, choice.sourceName());
-        inputCompletionService.finish(gameData);
+    /** Completes {@code playerId}'s choice of {@code chosen}; returns whether the next player now chooses. */
+    public boolean completeChoice(GameData gameData, UUID playerId, Card chosen,
+                                  CardChoiceContext.ChooseSecretlyThenReveal context) {
+        Map<UUID, UUID> chosenCardIds = new LinkedHashMap<>(context.chosenCardIds());
+        chosenCardIds.put(playerId, chosen.getId());
+        return beginNextChoice(gameData, context.remainingPlayerIds(), chosenCardIds, context.sourceName());
     }
 
     private boolean beginNextChoice(GameData gameData, List<UUID> playerIds,
@@ -78,12 +64,10 @@ public class StrongholdGambitEffectHandler implements NormalEffectHandlerBean {
                 continue;
             }
 
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.StrongholdGambitCardChoice(
-                    playerId,
-                    IntStream.range(0, hand.size()).boxed().toList(),
-                    playerIds.subList(i + 1, playerIds.size()),
-                    chosenCardIds,
-                    sourceName));
+            interactionHandlerRegistry.begin(gameData, PendingInteraction.HandCardPick.fromOwnHand(
+                    playerId, IntStream.range(0, hand.size()).boxed().toList(), "Choose a card in your hand.",
+                    new CardChoiceContext.ChooseSecretlyThenReveal(
+                            playerIds.subList(i + 1, playerIds.size()), chosenCardIds, sourceName)));
             log.info("Game {} - Awaiting {} to choose a card for {}",
                     gameData.id, gameData.playerIdToName.get(playerId), sourceName);
             return true;
