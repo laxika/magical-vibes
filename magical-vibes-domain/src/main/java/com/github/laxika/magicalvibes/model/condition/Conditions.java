@@ -36,6 +36,8 @@ import com.github.laxika.magicalvibes.model.amount.SpellsCastThisTurn;
 import com.github.laxika.magicalvibes.model.amount.StartingLifeTotal;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.TokensCreatedThisTurn;
+import com.github.laxika.magicalvibes.model.amount.TotalPowerOfControlledCreatures;
+import com.github.laxika.magicalvibes.model.amount.TotalToughnessOfControlledCreatures;
 import com.github.laxika.magicalvibes.model.amount.TurnsTakenByController;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -184,6 +186,16 @@ public final class Conditions {
     /** "There are [maximum] or fewer [matching permanents] on the battlefield"; "no [...]" is at most zero. */
     public static Condition permanentsOnBattlefieldAtMost(int maximum, PermanentPredicate filter) {
         return AmountComparison.atMost(new PermanentCount(filter, CountScope.ANY_PLAYER), maximum);
+    }
+
+    /** "Creatures you control have total power N or greater". */
+    public static Condition creaturesTotalPowerAtLeast(int minimum) {
+        return AmountComparison.atLeast(new TotalPowerOfControlledCreatures(), minimum);
+    }
+
+    /** "Creatures you control have total toughness N or greater". */
+    public static Condition creaturesTotalToughnessAtLeast(int minimum) {
+        return AmountComparison.atLeast(new TotalToughnessOfControlledCreatures(), minimum);
     }
 
     /** "Your devotion to [colors] is [minimum] or more"; "less than" is its negation. */

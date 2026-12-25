@@ -88,7 +88,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.condition.TwoOrMoreSpellsCastLastTurn;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
-import com.github.laxika.magicalvibes.model.condition.ControlledCreaturesTotalPowerAtLeast;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.WinGameEffect;
@@ -1716,7 +1715,7 @@ class StepTriggerServiceTest {
         void controlledCreaturesTotalPowerInterveningIfSkipsWhenUnmet() {
             Card card = createCardWithName("Surrak, the Hunt Caller");
             card.addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                    TriggerOptions.DEFAULT.withInterveningIf(new ControlledCreaturesTotalPowerAtLeast(8)),
+                    TriggerOptions.DEFAULT.withInterveningIf(Conditions.creaturesTotalPowerAtLeast(8)),
                     new GainLifeEffect(1));
             Permanent source = new Permanent(card);
             gd.playerBattlefields.get(player1Id).add(source);
@@ -1751,7 +1750,7 @@ class StepTriggerServiceTest {
         void controlledCreaturesTotalPowerInterveningIfAllowsAtThreshold() {
             Card card = createCardWithName("Surrak, the Hunt Caller");
             card.addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                    TriggerOptions.DEFAULT.withInterveningIf(new ControlledCreaturesTotalPowerAtLeast(8)),
+                    TriggerOptions.DEFAULT.withInterveningIf(Conditions.creaturesTotalPowerAtLeast(8)),
                     new GainLifeEffect(1));
             Permanent source = new Permanent(card);
             gd.playerBattlefields.get(player1Id).add(source);

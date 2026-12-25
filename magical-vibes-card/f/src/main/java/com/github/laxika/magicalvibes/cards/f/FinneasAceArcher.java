@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.ControlledCreaturesTotalPowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -31,7 +31,7 @@ public class FinneasAceArcher extends Card {
                                         new PermanentIsTokenPredicate(),
                                         new PermanentHasSubtypePredicate(CardSubtype.RABBIT))),
                                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate())))),
-                new ConditionalEffect(new ControlledCreaturesTotalPowerAtLeast(10),
+                new ConditionalEffect(Conditions.creaturesTotalPowerAtLeast(10),
                         new DrawCardEffect(1))));
     }
 }

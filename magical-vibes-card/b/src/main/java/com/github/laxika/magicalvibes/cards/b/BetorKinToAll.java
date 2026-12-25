@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlledCreaturesTotalToughnessAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerLosesFractionOfLifeRoundedUpEffect;
@@ -19,15 +19,15 @@ public class BetorKinToAll extends Card {
 
     public BetorKinToAll() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new ControlledCreaturesTotalToughnessAtLeast(10)),
+                TriggerOptions.DEFAULT.withInterveningIf(Conditions.creaturesTotalToughnessAtLeast(10)),
                 SequenceEffect.of(
                         new DrawCardEffect(1),
                         new ConditionalEffect(
-                                new ControlledCreaturesTotalToughnessAtLeast(20),
+                                Conditions.creaturesTotalToughnessAtLeast(20),
                                 new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(),
                                         new PermanentIsCreaturePredicate()))),
                         new ConditionalEffect(
-                                new ControlledCreaturesTotalToughnessAtLeast(40),
+                                Conditions.creaturesTotalToughnessAtLeast(40),
                                 EachPlayerLosesFractionOfLifeRoundedUpEffect.opponentsOnly(2))));
     }
 }

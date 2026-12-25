@@ -148,8 +148,6 @@ public sealed interface Condition permits
         ControlsPermanent,
         ControlsVillainWithGreaterManaValueThanTarget,
         ControlsPermanentsWithSameName,
-        ControlledCreaturesTotalPowerAtLeast,
-        ControlledCreaturesTotalToughnessAtLeast,
         ControlsCreatureWithGreatestPower,
         ControlsCreatureWithGreatestToughness,
         ControlsEachCreatureWithGreatestPower,

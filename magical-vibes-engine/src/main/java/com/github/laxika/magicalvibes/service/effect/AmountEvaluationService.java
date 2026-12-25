@@ -348,6 +348,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueEqualsTriggeringSpellPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentMinManaValuePredicate;
@@ -396,6 +397,7 @@ public class AmountEvaluationService {
     @org.springframework.context.annotation.Lazy
     private SubjectResolutionService subjectResolutionService;
 
+    private static final PermanentPredicate CREATURE = new PermanentIsCreaturePredicate();
     private static final List<CardSubtype> PARTY_ROLES = List.of(
             CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD);
 
@@ -3671,20 +3673,37 @@ public class AmountEvaluationService {
         return count;
     }
 
+    /**
+     * Whether an amount about creatures reads {@code permanent}. While the static bonuses are assembled this and the
+     * two reads below ask the layered board, because asking for the permanent's own bonus would start the assembly
+     * again; anthems count in both.
+     */
+    private boolean isControlledCreature(GameData gameData, Permanent permanent) {
+        return GameQueryService.isStaticEvaluationActive()
+                ? predicateEvaluationService.matchesStaticLeaf(permanent, CREATURE)
+                : gameQueryService.isCreature(gameData, permanent);
+    }
+
+    private int powerOfControlled(GameData gameData, Permanent permanent) {
+        return GameQueryService.isStaticEvaluationActive()
+                ? gameQueryService.powerForStaticFilter(permanent)
+                : gameQueryService.getEffectivePower(gameData, permanent);
+    }
+
+    private int toughnessOfControlled(GameData gameData, Permanent permanent) {
+        return GameQueryService.isStaticEvaluationActive()
+                ? gameQueryService.toughnessForStaticFilter(permanent)
+                : gameQueryService.getEffectiveToughness(gameData, permanent);
+    }
+
     private int totalToughnessOfControlledCreatures(GameData gameData, AmountContext ctx) {
         if (ctx.controllerId() == null) return 0;
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
         if (battlefield == null) return 0;
         int total = 0;
         for (Permanent permanent : battlefield) {
-            if (gameQueryService.isCreature(gameData, permanent)) {
-                // Anthems count in both branches. Static evaluation goes through the
-                // recursion-safe accessor, which reads the layered toughness except for a
-                // creature whose own static bonus is currently being assembled — the one case
-                // where the amount would recurse back into the number it is computing.
-                total += GameQueryService.isStaticEvaluationActive()
-                        ? gameQueryService.toughnessForStaticFilter(permanent)
-                        : gameQueryService.getEffectiveToughness(gameData, permanent);
+            if (isControlledCreature(gameData, permanent)) {
+                total += toughnessOfControlled(gameData, permanent);
             }
         }
         return total;
@@ -3710,11 +3729,9 @@ public class AmountEvaluationService {
         FilterContext filterContext = countedPermanentContext(gameData, ctx);
         int total = 0;
         for (Permanent permanent : battlefield) {
-            if (gameQueryService.isCreature(gameData, permanent)
+            if (isControlledCreature(gameData, permanent)
                     && matchesCountedPermanent(permanent, amount.filter(), filterContext)) {
-                total += GameQueryService.isStaticEvaluationActive()
-                        ? gameQueryService.powerForStaticFilter(permanent)
-                        : gameQueryService.getEffectivePower(gameData, permanent);
+                total += powerOfControlled(gameData, permanent);
             }
         }
         return total;
@@ -3740,12 +3757,12 @@ public class AmountEvaluationService {
         boolean foundCreature = false;
         if (battlefield != null) {
             for (Permanent permanent : battlefield) {
-                if (!gameQueryService.isCreature(gameData, permanent)
+                if (!isControlledCreature(gameData, permanent)
                         || !matchesCountedPermanent(permanent, amount.filter(), filterContext)) {
                     continue;
                 }
                 foundCreature = true;
-                int power = gameQueryService.getEffectivePower(gameData, permanent);
+                int power = powerOfControlled(gameData, permanent);
                 if (power > greatestPower) {
                     greatestPower = power;
                 }
@@ -3761,11 +3778,11 @@ public class AmountEvaluationService {
         int greatestToughness = 0;
         if (battlefield != null) {
             for (Permanent permanent : battlefield) {
-                if (!gameQueryService.isCreature(gameData, permanent)
+                if (!isControlledCreature(gameData, permanent)
                         || !matchesCountedPermanent(permanent, amount.filter(), filterContext)) {
                     continue;
                 }
-                int toughness = gameQueryService.getEffectiveToughness(gameData, permanent);
+                int toughness = toughnessOfControlled(gameData, permanent);
                 if (toughness > greatestToughness) {
                     greatestToughness = toughness;
                 }

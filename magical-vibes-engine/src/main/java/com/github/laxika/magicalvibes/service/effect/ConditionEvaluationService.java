@@ -186,8 +186,6 @@ import com.github.laxika.magicalvibes.model.condition.SourceIsSolved;
 import com.github.laxika.magicalvibes.model.condition.ControllerLostLifeLastTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerPlayedOrCastFromOutsideHandThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
-import com.github.laxika.magicalvibes.model.condition.ControlledCreaturesTotalPowerAtLeast;
-import com.github.laxika.magicalvibes.model.condition.ControlledCreaturesTotalToughnessAtLeast;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlsMoreCreaturesThanTargetSpellController;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasCityBlessing;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasCompletedDungeon;
@@ -810,10 +808,6 @@ public class ConditionEvaluationService {
                             .count() >= c.minimum();
             case ControlsPermanentsWithSameName c ->
                     controlsMatchingPermanentsWithSameName(gameData, ctx, c.minCount(), c.filter());
-            case ControlledCreaturesTotalPowerAtLeast c ->
-                    controlledCreaturesTotalPower(gameData, ctx) >= c.threshold();
-            case ControlledCreaturesTotalToughnessAtLeast c ->
-                    controlledCreaturesTotalToughness(gameData, ctx) >= c.threshold();
             case ControlsCreatureWithGreatestPower ignored ->
                     controlsCreatureWithGreatestPower(gameData, ctx);
             case ControlsCreatureWithGreatestToughness ignored ->
@@ -2153,36 +2147,6 @@ public class ConditionEvaluationService {
             }
         }
         return true;
-    }
-
-    /** Sum of the effective power of every creature the given player controls. */
-    private int controlledCreaturesTotalPower(GameData gameData, ConditionContext ctx) {
-        UUID controllerId = ctx.controllerId();
-        if (controllerId == null) return 0;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) return 0;
-        int totalPower = 0;
-        for (Permanent permanent : battlefield) {
-            if (isCreatureForCondition(gameData, permanent)) {
-                totalPower += gameQueryService.getEffectivePower(gameData, permanent);
-            }
-        }
-        return totalPower;
-    }
-
-    /** Sum of the effective toughness of every creature the given player controls. */
-    private int controlledCreaturesTotalToughness(GameData gameData, ConditionContext ctx) {
-        UUID controllerId = ctx.controllerId();
-        if (controllerId == null) return 0;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) return 0;
-        int totalToughness = 0;
-        for (Permanent permanent : battlefield) {
-            if (isCreatureForCondition(gameData, permanent)) {
-                totalToughness += gameQueryService.getEffectiveToughness(gameData, permanent);
-            }
-        }
-        return totalToughness;
     }
 
     /**

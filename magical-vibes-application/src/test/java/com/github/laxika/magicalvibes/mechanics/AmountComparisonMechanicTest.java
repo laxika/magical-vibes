@@ -1,17 +1,23 @@
 package com.github.laxika.magicalvibes.mechanics;
 
 import com.github.laxika.magicalvibes.cards.f.FiveKidsInATrenchcoat;
+import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
+import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
+import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.amount.ControllerLifeTotal;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.GreatestPowerAmongControlled;
+import com.github.laxika.magicalvibes.model.amount.GreatestToughnessAmongControlled;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.amount.Sum;
@@ -39,6 +45,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -189,6 +196,34 @@ class AmountComparisonMechanicTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Static abilities read creatures' total power as the layers leave it, their sources included")
+    void staticTotalPower() {
+        assertFliesOnceMindStoneIsACreature(Conditions.creaturesTotalPowerAtLeast(9));
+    }
+
+    @Test
+    @DisplayName("Static abilities read creatures' total toughness as the layers leave it, their sources included")
+    void staticTotalToughness() {
+        assertFliesOnceMindStoneIsACreature(Conditions.creaturesTotalToughnessAtLeast(9));
+    }
+
+    @Test
+    @DisplayName("Static abilities read the greatest power and toughness among creatures, their own sources included")
+    void staticGreatestPowerAndToughness() {
+        Permanent power = harness.addToBattlefieldAndReturn(player1,
+                fliesIf(AmountComparison.atLeast(new GreatestPowerAmongControlled(), 3)));
+        Permanent toughness = harness.addToBattlefieldAndReturn(player1,
+                fliesIf(AmountComparison.atLeast(new GreatestToughnessAmongControlled(), 3)));
+        assertThat(gqs.hasKeyword(gd, power, Keyword.FLYING)).isFalse();
+        assertThat(gqs.hasKeyword(gd, toughness, Keyword.FLYING)).isFalse();
+
+        harness.addToBattlefield(player1, new GloriousAnthem());
+
+        assertThat(gqs.hasKeyword(gd, power, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasKeyword(gd, toughness, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
     @DisplayName("\"Other\" leaves the source out of a count, and a count of the whole battlefield adds each player's")
     void otherPermanents() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -238,6 +273,28 @@ class AmountComparisonMechanicTest extends BaseCardTest {
 
     private boolean met(Condition condition, ConditionContext context) {
         return GameTestEngineContext.get().getBean(ConditionEvaluationService.class).isMet(gd, condition, context);
+    }
+
+    /** Two 2/2s with the ability, an anthem, and a Mind Stone that March of the Machines makes a 2/2 creature. */
+    private void assertFliesOnceMindStoneIsACreature(Condition condition) {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, fliesIf(condition));
+        Permanent second = harness.addToBattlefieldAndReturn(player1, fliesIf(condition));
+        harness.addToBattlefield(player1, new GloriousAnthem());
+        harness.addToBattlefield(player1, new MindStone());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        assertThat(gqs.hasKeyword(gd, first, Keyword.FLYING)).isFalse();
+
+        harness.addToBattlefield(player1, new MarchOfTheMachines());
+
+        assertThat(gqs.hasKeyword(gd, first, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasKeyword(gd, second, Keyword.FLYING)).isTrue();
+    }
+
+    private static Card fliesIf(Condition condition) {
+        Card card = new GrizzlyBears();
+        card.addStaticEffect(new ConditionalEffect(condition,
+                new StaticBoostEffect(0, 0, Set.of(Keyword.FLYING), Subjects.source())));
+        return card;
     }
 
     private Permanent drawsWhenItDiesIf(Condition condition) {

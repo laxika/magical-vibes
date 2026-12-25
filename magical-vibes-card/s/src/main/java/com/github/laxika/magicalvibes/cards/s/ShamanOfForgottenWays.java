@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ControlledCreaturesTotalPowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import com.github.laxika.magicalvibes.model.effect.SetLifeTotalEffect;
@@ -35,7 +35,7 @@ public class ShamanOfForgottenWays extends Card {
                         Subjects.eachPlayer())),
                 "Formidable — {9}{G}{G}, {T}: Each player's life total becomes the number of creatures they control."
         ).withActivationCondition(
-                new ControlledCreaturesTotalPowerAtLeast(8),
+                Conditions.creaturesTotalPowerAtLeast(8),
                 "Activate only if creatures you control have total power 8 or greater."
         ));
     }

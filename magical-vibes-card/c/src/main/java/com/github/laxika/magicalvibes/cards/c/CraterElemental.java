@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlledCreaturesTotalPowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
@@ -30,7 +30,7 @@ public class CraterElemental extends Card {
                 List.of(new SetBasePowerToughnessEffect(8, null, Subjects.source())),
                 "{2}{R}: This creature has base power 8 until end of turn."
         ).withActivationCondition(
-                new ControlledCreaturesTotalPowerAtLeast(8),
+                Conditions.creaturesTotalPowerAtLeast(8),
                 "Activate only if creatures you control have total power 8 or greater."
         ));
     }

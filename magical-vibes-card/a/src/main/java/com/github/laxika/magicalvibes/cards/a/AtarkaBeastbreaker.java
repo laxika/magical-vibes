@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControlledCreaturesTotalPowerAtLeast;
+import com.github.laxika.magicalvibes.model.condition.Conditions;
 
 import java.util.List;
 
@@ -18,7 +18,7 @@ public class AtarkaBeastbreaker extends Card {
                 List.of(BoostEffect.self(4, 4)),
                 "{4}{G}: This creature gets +4/+4 until end of turn. Activate only if creatures you control have total power 8 or greater."
         ).withActivationCondition(
-                new ControlledCreaturesTotalPowerAtLeast(8),
+                Conditions.creaturesTotalPowerAtLeast(8),
                 "Activate only if creatures you control have total power 8 or greater."
         ));
     }
