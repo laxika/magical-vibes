@@ -308,6 +308,10 @@ public class GameTestHarness {
 
         this.gameData = gameRegistry.getGameForPlayer(player1.getId());
 
+        for (Player player : List.of(player1, player2)) {
+            keepInstantsOutOfReach(player);
+        }
+
         // Force player1 as starting player for deterministic tests
         this.gameData.startingPlayerId = player1.getId();
         // Tests that don't care about trigger order keep the collection order without a prompt.
@@ -319,6 +323,26 @@ public class GameTestHarness {
         this.declaredDivisions = new DeclaredDivisions(gameData, gameService, List.of(player1, player2));
         this.rulesEventRecorder = RulesEventRecorder.attach(gameData);
         this.casts = new TestCasts(gameService, spellCastingService, gameData);
+    }
+
+    /**
+     * Puts the instants of {@code player}'s shuffled deck on the bottom of the library, those in the opening hand traded
+     * for the top cards. A game stops wherever a player could cast an instant, so a test that leaves its hands to the
+     * shuffle would otherwise stop somewhere else once in a few runs.
+     */
+    private void keepInstantsOutOfReach(Player player) {
+        List<Card> hand = gameData.playerHands.get(player.getId());
+        List<Card> library = gameData.playerDecks.get(player.getId());
+        int handSize = hand.size();
+        List<Card> instants = new ArrayList<>();
+        for (List<Card> cards : List.of(hand, library)) {
+            cards.stream().filter(card -> card.hasType(CardType.INSTANT)).forEach(instants::add);
+            cards.removeIf(card -> card.hasType(CardType.INSTANT));
+        }
+        while (hand.size() < handSize) {
+            hand.add(library.removeFirst());
+        }
+        library.addAll(instants);
     }
 
     /** The recorder watching this game: the rules events it emits, and the triggered abilities it hands the ledger. */
