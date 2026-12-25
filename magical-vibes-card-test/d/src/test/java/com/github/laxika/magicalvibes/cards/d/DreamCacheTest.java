@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -98,6 +99,23 @@ class DreamCacheTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn2);
         assertThat(gd.playerDecks.get(player1.getId()))
                 .containsExactly(library.get(3), library.get(4), drawn0, drawn1);
+    }
+
+    @Test
+    @DisplayName("A library end that wasn't offered is refused, and the choice is still answered")
+    void refusesAnUnofferedLibraryEnd() {
+        List<Card> library = fiveCards();
+        castDreamCache(library);
+        harness.handleMultipleCardsChosen(player1, List.of(library.get(0).getId(), library.get(1).getId()));
+        UUID decisionId = gd.interaction.activeDecisionId();
+
+        assertThatThrownBy(() -> harness.handleListChoice(player1, "Middle"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(gd.interaction.activeDecisionId()).isEqualTo(decisionId);
+        harness.handleListChoice(player1, "Bottom");
+
+        assertThat(gd.playerDecks.get(player1.getId()))
+                .containsExactly(library.get(3), library.get(4), library.get(0), library.get(1));
     }
 
     @Test

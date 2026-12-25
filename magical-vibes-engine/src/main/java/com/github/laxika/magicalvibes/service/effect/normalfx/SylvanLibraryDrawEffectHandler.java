@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SylvanLibraryDrawEffect;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +27,10 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SylvanLibraryDrawEffectHandler implements NormalEffectHandlerBean {
 
+    /** The life paid for each chosen card that isn't put on top of the library. */
+    public static final int LIFE_PER_CARD = 4;
+
+    private final GameQueryService gameQueryService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
 
     @Override
@@ -56,8 +62,15 @@ public class SylvanLibraryDrawEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
+        int payable = resolveCount;
+        while (!ResolutionCostPaymentService.canPayLife(gameQueryService, gameData, controllerId,
+                payable * LIFE_PER_CARD)) {
+            payable--;
+        }
+        int minimumToTop = resolveCount - payable;
+
         interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.SylvanLibraryChoice(controllerId, pool, resolveCount));
+                new PendingInteraction.SylvanLibraryChoice(controllerId, pool, minimumToTop, resolveCount));
 
         log.info("Game {} - Awaiting {} to resolve {} card(s) for {} (pool of {})",
                 gameData.id, controllerName, resolveCount, sourceName, pool.size());

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({SylvanLibrary.class, GrizzlyBears.class, LlanowarElves.class,
         Abundance.class, FontOfAgonies.class, NarsetParterOfVeils.class,
@@ -184,15 +185,18 @@ class SylvanLibraryTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cards that were already in hand cannot be chosen")
-    void ignoresCardsThatWereAlreadyInHand() {
+    @DisplayName("Naming a card that was already in hand is refused, and the choice is still answered")
+    void refusesCardsThatWereAlreadyInHand() {
         setup();
         Card heldCard = new GrizzlyBears();
         harness.setHand(player1, List.of(heldCard));
         advanceToDrawAndTrigger();
         harness.handleMayAbilityChosen(player1, true);
 
-        harness.handleMultipleCardsChosen(player1, List.of(heldCard.getId(), bears.getId()));
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(heldCard.getId(), bears.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertLife(player1, 20);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         assertThat(library().get(0).getId()).isEqualTo(bears.getId());
         assertThat(hand()).extracting(Card::getId)
@@ -287,19 +291,52 @@ class SylvanLibraryTest extends BaseCardTest {
 
     @Test
     @CardUsed(PlatinumEmperion.class)
-    @DisplayName("Cards must be put back when the controller cannot pay life")
+    @DisplayName("Both cards must be put back when the controller can't pay life (CR 119.8, 608.2d)")
     void cannotPayLifeWhenLifeTotalCannotChange() {
         setup();
         harness.addToBattlefield(player1, new PlatinumEmperion());
         advanceToDrawAndTrigger();
         harness.handleMayAbilityChosen(player1, true);
 
-        harness.handleMultipleCardsChosen(player1, List.of());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(bears.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(elves.getId(), thirdCard.getId()));
 
-        assertThat(hand()).hasSize(1);
+        assertThat(hand()).extracting(Card::getId).containsExactly(bears.getId());
         assertThat(library()).hasSize(4);
-        assertThat(library()).extracting(Card::getId)
-                .containsAnyOf(bears.getId(), elves.getId(), thirdCard.getId());
+        assertThat(library()).extracting(Card::getId).startsWith(elves.getId(), thirdCard.getId());
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("With life for one payment only, at least one of the two cards must be put back (CR 119.4, 608.2d)")
+    void mustPutBackTheCardLifeCannotPayFor() {
+        setup();
+        harness.setLife(player1, 7);
+        advanceToDrawAndTrigger();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.handleMultipleCardsChosen(player1, List.of(elves.getId()));
+
+        assertThat(library().getFirst().getId()).isEqualTo(elves.getId());
+        assertThat(hand()).extracting(Card::getId).containsExactlyInAnyOrder(bears.getId(), thirdCard.getId());
+        harness.assertLife(player1, 3);
+    }
+
+    @Test
+    @DisplayName("Naming the same card twice is refused")
+    void refusesTheSameCardTwice() {
+        setup();
+        advanceToDrawAndTrigger();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), bears.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.SylvanLibraryChoice.class);
         harness.assertLife(player1, 20);
     }
 

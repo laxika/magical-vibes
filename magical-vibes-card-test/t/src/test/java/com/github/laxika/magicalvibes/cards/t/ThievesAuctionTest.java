@@ -26,6 +26,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ThievesAuction.class, RagingGoblin.class, Plains.class, RodOfRuin.class, GloriousAnthem.class,
         JeweledTorque.class, GrafRats.class, MidnightScavengers.class, ChitteringHost.class, Pacifism.class,
@@ -194,19 +195,28 @@ class ThievesAuctionTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An invalid pick re-prompts the same player without advancing")
-    void invalidPickReprompts() {
+    @DisplayName("An invalid pick is refused, and the same player still answers the same choice")
+    void invalidPickIsRefused() {
         harness.addToBattlefield(player1, new RagingGoblin());
         harness.addToBattlefield(player1, new GloriousAnthem());
 
         cast(player1);
 
-        harness.handleMultipleCardsChosen(player1, List.of(UUID.randomUUID()));
+        PendingInteraction.PermanentAuctionChoice asked = activeAuction();
+        UUID decisionId = gd.interaction.activeDecisionId();
 
-        PendingInteraction.PermanentAuctionChoice auction = activeAuction();
-        assertThat(auction).isNotNull();
-        assertThat(auction.choosingPlayerId()).isEqualTo(player1.getId());
-        assertThat(auction.pool()).hasSize(2);
+        for (List<UUID> refused : List.of(List.<UUID>of(), List.of(UUID.randomUUID()),
+                List.of(poolCardId("Raging Goblin"), poolCardId("Glorious Anthem")))) {
+            assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, refused))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(activeAuction()).isEqualTo(asked);
+            assertThat(gd.interaction.activeDecisionId()).isEqualTo(decisionId);
+        }
+
+        harness.handleMultipleCardsChosen(player1, List.of(poolCardId("Raging Goblin")));
+
+        assertThat(findPermanent(player1, "Raging Goblin").isTapped()).isTrue();
+        assertThat(activeAuction().choosingPlayerId()).isEqualTo(player2.getId());
     }
 
     private Card tokenCreature() {

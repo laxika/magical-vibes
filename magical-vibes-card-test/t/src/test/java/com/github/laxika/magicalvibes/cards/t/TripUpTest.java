@@ -12,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -48,6 +49,23 @@ class TripUpTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(topCard, target.getCard());
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A library end that wasn't offered is refused, and the choice is still answered")
+    void refusesAnUnofferedLibraryEnd() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card topCard = new Island();
+        harness.setLibrary(player2, List.of(topCard));
+        castTripUp(target);
+        UUID decisionId = gd.interaction.activeDecisionId();
+
+        assertThatThrownBy(() -> harness.handleListChoice(player2, "Middle"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(gd.interaction.activeDecisionId()).isEqualTo(decisionId);
+        harness.handleListChoice(player2, "Bottom");
+
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(topCard, target.getCard());
     }
 
     @Test

@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BonecrusherGiant.class, KnowledgePool.class, CounselOfTheSoratami.class, Forest.class, GrizzlyBears.class,
         Mountain.class, Shock.class, BurnTheImpure.class, Vivisection.class, Cancel.class, SteelSabotage.class,
@@ -202,6 +203,31 @@ class KnowledgePoolTest extends BaseCardTest {
 
         // Interaction should be cleared
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("An answer the pool choice didn't offer is refused, and the caster still answers the same choice")
+    void refusesAnUnofferedAnswer() {
+        Card bears = new GrizzlyBears();
+        Card secondBears = new GrizzlyBears();
+        Card land = new Forest();
+        setupKnowledgePoolManually(List.of(bears, secondBears, land));
+        harness.castFromHand(player1, new CounselOfTheSoratami(), "{2}{U}");
+        harness.passBothPriorities();
+        UUID decisionId = gd.interaction.activeDecisionId();
+
+        for (List<UUID> refused : List.of(List.of(UUID.randomUUID()), List.of(land.getId()),
+                List.of(bears.getId(), secondBears.getId()))) {
+            assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, refused))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.interaction.activeInteraction())
+                    .isInstanceOf(PendingInteraction.KnowledgePoolCastChoice.class);
+            assertThat(gd.interaction.activeDecisionId()).isEqualTo(decisionId);
+        }
+
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+
+        assertThat(gd.stack).anyMatch(se -> se.getCard().getId().equals(bears.getId()));
     }
 
     @Test

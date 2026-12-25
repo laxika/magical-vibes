@@ -40,6 +40,10 @@ public class KnowledgePoolCastChoiceInteractionHandler
             PendingInteraction.KnowledgePoolCastChoice interaction,
             InteractionAnswer answer) {
         List<UUID> cardIds = ((InteractionAnswer.CardsChosen) answer).cardIds();
-        exileSupport.handleKnowledgePoolCastChoice(gameData, player, cardIds);
+        List<UUID> chosenIds = cardIds == null ? List.of() : cardIds;
+        if (chosenIds.size() > interaction.maxCount() || !interaction.validCardIds().containsAll(chosenIds)) {
+            throw new IllegalStateException("Choose one of the offered cards, or none");
+        }
+        exileSupport.handleKnowledgePoolCastChoice(gameData, player, chosenIds);
     }
 }

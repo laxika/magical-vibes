@@ -1421,8 +1421,10 @@ public class InteractionPromptProjectionRegistry {
                 validIds,
                 cardViews,
                 interaction.resolveCount(),
-                "Choose up to " + interaction.resolveCount()
-                        + " card(s) drawn this turn to put on top of your library. You pay 4 life "
+                "Choose " + (interaction.minimumToTop() == 0 ? "up to "
+                                : interaction.minimumToTop() == interaction.resolveCount() ? ""
+                                : interaction.minimumToTop() + " to ")
+                        + interaction.resolveCount() + " card(s) drawn this turn to put on top of your library. You pay 4 life "
                         + "for each of the " + interaction.resolveCount() + " you don't put back.");
     }
 

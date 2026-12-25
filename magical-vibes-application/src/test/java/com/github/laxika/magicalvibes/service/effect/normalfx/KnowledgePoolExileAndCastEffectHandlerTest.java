@@ -291,36 +291,4 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
                 // The free cast ends through the shared epilogue itself, once its choices are made.
                 verify(inputCompletionService, never()).finish(gd);
             }
-
-            @Test
-            @DisplayName("Completes through the shared epilogue when the chosen card is not in the pool")
-            void chosenCardNotInPool() {
-                Player player = new Player(player1Id, "Player1");
-                Card poolCard = createSorceryCard("Wrath of God");
-                UUID kpId = UUID.randomUUID();
-
-                gd.queueInteraction(new PendingKnowledgePoolCast(kpId));
-                gd.addToExile(player1Id, poolCard, kpId);
-                gd.interaction.beginInteraction(new PendingInteraction.KnowledgePoolCastChoice(player1Id, List.of(poolCard.getId()), 1));
-
-                // The pool is non-empty but the answer names a card that is not in it.
-                exileSupport.handleKnowledgePoolCastChoice(gd, player, List.of(UUID.randomUUID()));
-
-                assertThat(gd.getCardsExiledByPermanent(kpId)).contains(poolCard);
-                assertThat(gd.stack).isEmpty();
-                verify(inputCompletionService).finish(gd);
-            }
-
-            @Test
-            @DisplayName("Completes through the shared epilogue when the pool is null")
-            void broadcastsWhenPoolNull() {
-                Player player = new Player(player1Id, "Player1");
-                UUID kpId = UUID.randomUUID();
-                gd.queueInteraction(new PendingKnowledgePoolCast(kpId));
-                gd.interaction.beginInteraction(new PendingInteraction.KnowledgePoolCastChoice(player1Id, List.of(), 1));
-
-                exileSupport.handleKnowledgePoolCastChoice(gd, player, List.of(UUID.randomUUID()));
-
-                verify(inputCompletionService).finish(gd);
-            }
 }

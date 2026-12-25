@@ -46,7 +46,11 @@ public class CounteredSpellLibraryDestinationChoiceInteractionHandler
         if (!player.getId().equals(interaction.playerId())) {
             throw new IllegalStateException("Not your choice to make");
         }
-        boolean onTop = TOP.equalsIgnoreCase(((InteractionAnswer.ListChoiceMade) answer).choice());
+        String choice = ((InteractionAnswer.ListChoiceMade) answer).choice();
+        if (!PendingInteraction.CounteredSpellLibraryDestinationChoice.OPTIONS.contains(choice)) {
+            throw new IllegalArgumentException("Invalid choice: " + choice);
+        }
+        boolean onTop = TOP.equals(choice);
 
         if (!onTop) {
             List<Card> deck = gameData.playerDecks.get(interaction.ownerId());

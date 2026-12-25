@@ -3705,11 +3705,13 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * your library" decision, collapsed into a single multi-select. {@code drawnThisTurnCardIds}
      * are the cards still in the player's hand that were drawn this turn (card views re-derived
      * from the hand at prompt time); {@code resolveCount} is how many of them must be resolved
-     * ({@code min(2, drawnThisTurnCardIds.size())}). The player selects up to {@code resolveCount}
-     * of those cards to put on top of their library; for each of the remaining resolved cards they
-     * pay 4 life (forced to top a card instead when they cannot afford it).
+     * ({@code min(2, drawnThisTurnCardIds.size())}). The player selects {@code minimumToTop} to {@code resolveCount}
+     * of those cards to put on top of their library, and pays 4 life for each of the remaining resolved cards;
+     * {@code minimumToTop} is how many cards their life can't pay for, as an impossible payment can't be chosen
+     * (CR 119.4, 119.8, 608.2d).
      */
-    record SylvanLibraryChoice(UUID playerId, java.util.List<UUID> drawnThisTurnCardIds, int resolveCount)
+    record SylvanLibraryChoice(UUID playerId, java.util.List<UUID> drawnThisTurnCardIds, int minimumToTop,
+                               int resolveCount)
             implements PendingInteraction {
 
         public SylvanLibraryChoice {
@@ -3723,7 +3725,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
         @Override
         public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(drawnThisTurnCardIds, 0, resolveCount);
+            return new InteractionOptions.MultiCardPick(drawnThisTurnCardIds, minimumToTop, resolveCount);
         }
     }
 

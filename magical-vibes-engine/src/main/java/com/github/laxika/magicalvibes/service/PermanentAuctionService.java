@@ -126,18 +126,11 @@ public class PermanentAuctionService {
         }
 
         List<Card> pool = new ArrayList<>(choice.pool());
-        UUID chosenId = cardIds == null ? null
-                : cardIds.stream()
-                    .filter(id -> pool.stream().anyMatch(c -> c.getId().equals(id)))
-                    .findFirst().orElse(null);
-        if (chosenId == null) {
-            // Mandatory pick — an empty/invalid selection re-prompts the same player.
-            log.warn("Game {} - {} sent an invalid auction pick, re-prompting", gameData.id, player.getUsername());
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.PermanentAuctionChoice(
-                    choice.choosingPlayerId(), pool, choice.playerOrder()));
-            return;
+        if (cardIds == null || cardIds.size() != 1 || !choice.validCardIds().contains(cardIds.getFirst())) {
+            throw new IllegalStateException("Choose one of the auctioned cards");
         }
 
+        UUID chosenId = cardIds.getFirst();
         Card chosen = pool.stream().filter(c -> c.getId().equals(chosenId)).findFirst().orElseThrow();
         UUID chooserId = player.getId();
         gameData.interaction.clearAwaitingInput();

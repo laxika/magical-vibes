@@ -201,8 +201,8 @@ public class ExileSupport {
     }
 
     /**
-     * Handles the player's Knowledge Pool cast choice.
-     * Called from GameService.handleMultipleCardsChosen dispatch.
+     * Handles the player's Knowledge Pool cast choice: {@code cardIds} is one of the offered cards or empty, which
+     * the interaction's handler has checked.
      *
      * <p>The choice was begun while the Knowledge Pool trigger was resolving, so every path out of
      * here must end through the shared {@link InputCompletionService} epilogue: it resumes the stack
@@ -212,44 +212,14 @@ public class ExileSupport {
      * target), whose answers end the cast through that epilogue in turn.
      */
     public void handleKnowledgePoolCastChoice(GameData gameData, Player player, List<UUID> cardIds) {
-        UUID playerId = player.getId();
-        PendingKnowledgePoolCast pendingCast = gameData.pollPendingInteraction(PendingKnowledgePoolCast.class);
-        UUID kpPermanentId = pendingCast != null ? pendingCast.sourcePermanentId() : null;
-
-        // Clear interaction state
+        gameData.pollPendingInteraction(PendingKnowledgePoolCast.class);
         gameData.interaction.clearAwaitingInput();
 
-        if (cardIds == null || cardIds.isEmpty()) {
-            // Player declined
-            String playerName = gameData.playerIdToName.get(playerId);
-            String logEntry = playerName + " declines to cast a spell from Knowledge Pool.";
-            gameLogService.append(gameData, GameLog.text(logEntry));
+        if (cardIds.isEmpty()) {
+            String playerName = gameData.playerIdToName.get(player.getId());
+            gameLogService.append(gameData, GameLog.text(
+                    playerName + " declines to cast a spell from Knowledge Pool."));
             log.info("Game {} - {} declines Knowledge Pool cast", gameData.id, playerName);
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
-        UUID chosenCardId = cardIds.getFirst();
-
-        // Find the chosen card in the KP pool
-        // Rechecks the answer against the pool; the offer was read under the pool's copy effect.
-        List<Card> pool = gameData.getCardsExiledByPermanent(kpPermanentId);
-        if (pool.isEmpty()) {
-            log.warn("Game {} - Knowledge Pool pool not found for permanent {}", gameData.id, kpPermanentId);
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
-        Card chosenCard = null;
-        for (Card c : pool) {
-            if (c.getId().equals(chosenCardId)) {
-                chosenCard = c;
-                break;
-            }
-        }
-
-        if (chosenCard == null) {
-            log.warn("Game {} - Chosen card {} not found in Knowledge Pool", gameData.id, chosenCardId);
             inputCompletionService.finish(gameData);
             return;
         }
@@ -257,6 +227,6 @@ public class ExileSupport {
         // Cast as any other free cast from exile: the caster picks a modal double-faced card's face, an adventurer card's
         // Adventure or a split card's half, and only the face or half cast is judged (CR 709.3a, 712.8b, 712.8c, 716.3,
         // 716.3a). A card that can't be cast stays exiled with Knowledge Pool; the cast ends through the input epilogue.
-        exileFreeCastSupport.castFromExileWithoutPaying(gameData, player, chosenCard.getId());
+        exileFreeCastSupport.castFromExileWithoutPaying(gameData, player, cardIds.getFirst());
     }
 }

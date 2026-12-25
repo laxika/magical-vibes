@@ -17,8 +17,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Hinder.class, DevotedRetainer.class, PerplexingChimera.class,
         BoseijuWhoSheltersAll.class, DutifulKnowledgeSeeker.class})
@@ -57,6 +59,20 @@ class HinderTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Devoted Retainer");
         harness.assertInGraveyard(player2, "Hinder");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A library end that wasn't offered is refused, and the choice is still answered")
+    void refusesAnUnofferedLibraryEnd() {
+        DevotedRetainer retainer = castRetainerAndHinder();
+        UUID decisionId = gd.interaction.activeDecisionId();
+
+        assertThatThrownBy(() -> harness.handleListChoice(player2, "Middle"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(gd.interaction.activeDecisionId()).isEqualTo(decisionId);
+        harness.handleListChoice(player2, "Bottom");
+
+        assertThat(gd.playerDecks.get(player1.getId()).getLast().getId()).isEqualTo(retainer.getId());
     }
 
     @Test

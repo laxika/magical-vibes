@@ -48,7 +48,11 @@ public class PutCardsFromHandOnLibraryDestinationChoiceInteractionHandler
         if (!player.getId().equals(interaction.playerId())) {
             throw new IllegalStateException("Not your choice to make");
         }
-        boolean onTop = TOP.equalsIgnoreCase(((InteractionAnswer.ListChoiceMade) answer).choice());
+        String choice = ((InteractionAnswer.ListChoiceMade) answer).choice();
+        if (!PendingInteraction.PutCardsFromHandOnLibraryDestinationChoice.OPTIONS.contains(choice)) {
+            throw new IllegalArgumentException("Invalid choice: " + choice);
+        }
+        boolean onTop = TOP.equals(choice);
 
         UUID playerId = player.getId();
         List<Card> hand = gameData.playerHands.get(playerId);

@@ -222,7 +222,7 @@ class SpecializedInteractionAiStrategiesTest {
 
         new SylvanLibraryChoiceAiStrategy().answer(
                 new PendingInteraction.SylvanLibraryChoice(
-                        aiPlayerId, List.of(first.getId(), second.getId()), 2),
+                        aiPlayerId, List.of(first.getId(), second.getId()), 0, 2),
                 context);
 
         assertThat(capturedAnswer())

@@ -9,9 +9,11 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SylvanLibraryDrawEffectHandler;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerService;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +35,7 @@ import org.springframework.stereotype.Component;
 public class SylvanLibraryChoiceInteractionHandler
         implements InteractionHandler<PendingInteraction.SylvanLibraryChoice> {
 
-    private static final int LIFE_PER_CARD = 4;
+    private static final int LIFE_PER_CARD = SylvanLibraryDrawEffectHandler.LIFE_PER_CARD;
 
     private final GameLogService gameLogService;
     private final GameQueryService gameQueryService;
@@ -60,25 +62,20 @@ public class SylvanLibraryChoiceInteractionHandler
 
         UUID playerId = interaction.playerId();
         String playerName = gameData.playerIdToName.get(playerId);
-        List<Card> hand = gameData.playerHands.get(playerId);
-
         List<UUID> chosenIds = ((InteractionAnswer.CardsChosen) answer).cardIds();
         if (chosenIds == null) {
             chosenIds = List.of();
         }
 
-        // Validate: only cards that were drawn this turn and are still in hand, unique, capped.
-        List<UUID> toppedIds = new ArrayList<>();
-        for (UUID id : chosenIds) {
-            if (toppedIds.size() >= interaction.resolveCount()) {
-                break;
-            }
-            boolean drawnThisTurn = interaction.drawnThisTurnCardIds().contains(id);
-            boolean inHand = hand != null && hand.stream().anyMatch(c -> c.getId().equals(id));
-            if (drawnThisTurn && inHand && !toppedIds.contains(id)) {
-                toppedIds.add(id);
-            }
+        if (new HashSet<>(chosenIds).size() != chosenIds.size()
+                || !interaction.drawnThisTurnCardIds().containsAll(chosenIds)) {
+            throw new IllegalStateException("Choose different cards drawn this turn");
         }
+        if (chosenIds.size() < interaction.minimumToTop() || chosenIds.size() > interaction.resolveCount()) {
+            throw new IllegalStateException("Choose " + interaction.minimumToTop() + " to "
+                    + interaction.resolveCount() + " cards to put on top of your library");
+        }
+        List<UUID> toppedIds = List.copyOf(chosenIds);
 
         gameData.interaction.clearAwaitingInput();
 
@@ -123,8 +120,8 @@ public class SylvanLibraryChoiceInteractionHandler
                     GameLog.textCardText(playerName + " puts ", card, " on top of their library (Sylvan Library)."));
         }
 
-        // For each remaining resolved card, pay 4 life — or, if unaffordable, put a drawn-this-turn
-        // card on top instead (the "pay 4 life or put on top" option that can be performed).
+        // Pay 4 life for each remaining resolved card. A payment that costs more life than it takes can leave too little
+        // for the next one: that card goes on top instead.
         int remaining = interaction.resolveCount() - topped.size();
         for (int i = 0; i < remaining; i++) {
             if (ResolutionCostPaymentService.canPayLife(gameQueryService, gameData, playerId, LIFE_PER_CARD)) {

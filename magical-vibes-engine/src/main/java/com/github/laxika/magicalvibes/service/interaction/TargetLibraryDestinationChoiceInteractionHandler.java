@@ -42,8 +42,11 @@ public class TargetLibraryDestinationChoiceInteractionHandler
         if (!player.getId().equals(interaction.playerId())) {
             throw new IllegalStateException("Not your choice to make");
         }
-        boolean onFirstChoice = interaction.firstOption().equalsIgnoreCase(
-                ((InteractionAnswer.ListChoiceMade) answer).choice());
+        String choice = ((InteractionAnswer.ListChoiceMade) answer).choice();
+        if (!interaction.options().contains(choice)) {
+            throw new IllegalArgumentException("Invalid choice: " + choice);
+        }
+        boolean onFirstChoice = interaction.firstOption().equals(choice);
 
         if (!onFirstChoice) {
             List<Card> deck = gameData.playerDecks.get(interaction.playerId());
