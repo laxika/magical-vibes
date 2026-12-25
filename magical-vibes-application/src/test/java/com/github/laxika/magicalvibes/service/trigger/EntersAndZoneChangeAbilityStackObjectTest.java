@@ -190,9 +190,7 @@ class EntersAndZoneChangeAbilityStackObjectTest extends BaseCardTest {
 
         harness.inMutationScope(() -> removal().removePermanentToHand(gd, leaving));
         harness.inMutationScope(() -> {
-            var queue = GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class);
-            queue.processNextSpellTargetTrigger(gd);
-            queue.beginStackDoorChoices(gd);
+            harness.beginTriggerChoices();
         });
 
         assertThat(entriesOf("Leave Avenger")).isEmpty();

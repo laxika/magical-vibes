@@ -111,13 +111,13 @@ class ConclaveSledgeCaptainTest extends BaseCardTest {
     void backupStillGrantsCombatDamageAbilityAfterSourceDies() {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent captain = castSledgeCaptain();
-        harness.handlePermanentChosen(player1, bears.getId());
+        for (int backup = 0; backup < 3; backup++) {
+            harness.handlePermanentChosen(player1, bears.getId());
+        }
         captain.setMarkedDamage(4);
         harness.runStateBasedActions();
         harness.assertInGraveyard(player1, "Conclave Sledge-Captain");
-        harness.passBothPriorities();
-        resolveBackupTarget(bears);
-        resolveBackupTarget(bears);
+        resolveAllTriggers();
 
         bears.setAttacking(true);
         resolveCombat();
@@ -130,11 +130,6 @@ class ConclaveSledgeCaptainTest extends BaseCardTest {
         harness.castFromHand(player1, new ConclaveSledgeCaptain(), "{5}{G}");
         harness.passBothPriorities();
         return findPermanent(player1, "Conclave Sledge-Captain");
-    }
-
-    private void resolveBackupTarget(Permanent target) {
-        harness.handlePermanentChosen(player1, target.getId());
-        harness.passBothPriorities();
     }
 
     /**

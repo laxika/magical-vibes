@@ -117,6 +117,6 @@ class GemrazerTest extends BaseCardTest {
     private void triggerMutation(Permanent gemrazer) {
         harness.inMutationScope(() -> ActionEvents.mutated(
                 gd, gemrazer, List.of(gemrazer.getCard()), player1.getId()));
-        harness.inMutationScope(() -> harness.getTriggeredAbilityQueueService().beginStackDoorChoices(gd));
+        harness.beginTriggerChoices();
     }
 }

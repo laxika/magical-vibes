@@ -126,13 +126,14 @@ class StackResolutionServiceTest {
 
     @BeforeEach
     void setUp() {
-        sagaChapterService = new SagaChapterService(gameQueryService, gameLogService, triggeredAbilityQueueService);
+        sagaChapterService = new SagaChapterService(gameQueryService, gameLogService);
         org.springframework.test.util.ReflectionTestUtils.setField(sagaChapterService, "permanentCounterSupport",
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport.class));
         svc = new StackResolutionService(
                 battlefieldEntryService, sagaChapterService, graveyardService,
                 legendRuleService, stateBasedActionService, gameQueryService, targetLegalityService,
-                gameLogService, effectResolutionService, playerInputService, triggeredAbilityQueueService,
+                gameLogService, effectResolutionService, playerInputService,
+                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.TriggerBatchService.class),
                 creatureControlService, stateTriggerService, exileService,
                 new ResolvedPermanentSpellEntrySupport(gameQueryService, gameLogService),
                 mutationCoordinator, attachmentTriggers, null);

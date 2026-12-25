@@ -139,7 +139,7 @@ class TormentorExarchTest extends BaseCardTest {
     }
 
     private void chooseTriggeredMode(String mode) {
-        harness.inMutationScope(() -> harness.getTriggeredAbilityQueueService().processNextTriggeredModalTrigger(gd));
+        harness.beginTriggerChoices();
         harness.handleListChoice(player1, mode);
     }
 

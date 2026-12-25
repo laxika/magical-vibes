@@ -233,7 +233,9 @@ final class DeclaredEtbTargets {
     boolean answerOpenPrompts() {
         boolean answeredAny = false;
         for (int answered = 0; answered < ANSWER_LIMIT && !declarations.isEmpty(); answered++) {
-            declarations.removeIf(declaration -> !declaration.used && !isOnStackOrBattlefield(declaration.cardId));
+            // A creature may die before its ability's targets are chosen (CR 704.3): the ability still asks.
+            declarations.removeIf(declaration -> !declaration.used && !isOnStackOrBattlefield(declaration.cardId)
+                    && !hasEtbPromptFor(declaration.cardId));
             if (!gameData.interaction.isAwaitingInput() || !answerActivePrompt()) {
                 return answeredAny;
             }
@@ -421,19 +423,19 @@ final class DeclaredEtbTargets {
         Player player = players.stream().filter(candidate -> candidate.getId().equals(playerId))
                 .findFirst().orElseThrow();
         gameService.handleInteractionAnswer(gameData, player, answer);
-        if (!hasEtbPromptFor(card)) {
+        if (!hasEtbPromptFor(card.getId())) {
             declarations.remove(declaration);
         }
     }
 
-    private boolean hasEtbPromptFor(Card card) {
-        if (gameData.interaction.isAwaitingInput() && promptsFor(gameData.interaction.activeInteraction(), card)) {
+    private boolean hasEtbPromptFor(UUID cardId) {
+        if (gameData.interaction.isAwaitingInput() && promptsFor(gameData.interaction.activeInteraction(), cardId)) {
             return true;
         }
-        return gameData.pendingInteractions.stream().anyMatch(pending -> promptsFor(pending, card));
+        return gameData.pendingInteractions.stream().anyMatch(pending -> promptsFor(pending, cardId));
     }
 
-    private static boolean promptsFor(Object interaction, Card card) {
+    private static boolean promptsFor(Object interaction, UUID cardId) {
         Object context = interaction;
         if (interaction instanceof PendingInteraction.PermanentChoice choice) {
             context = choice.context();
@@ -445,10 +447,10 @@ final class DeclaredEtbTargets {
             context = door.pending();
         }
         if (context instanceof PermanentChoiceContext.AttackTriggerTarget door) {
-            return door.sourceCard().getId().equals(card.getId());
+            return door.sourceCard().getId().equals(cardId);
         }
         return context instanceof PermanentChoiceContext.ETBTokenMultiTargetTrigger multi
-                && multi.sourceCard().getId().equals(card.getId());
+                && multi.sourceCard().getId().equals(cardId);
     }
 
     private Declaration find(Card sourceCard, UUID sourcePermanentId) {

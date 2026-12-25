@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.rules.AttachmentEvent;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
@@ -58,19 +57,16 @@ public class AttachmentTriggers {
     private final EventAbilitySupport abilities;
     private final GameQueryService gameQueryService;
     private final PlayerInputService playerInputService;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final ChooseCardNameAtResolutionEffectHandler chooseCardNameHandler;
     private final EffectResolutionService effectResolutionService;
 
     public AttachmentTriggers(EventAbilitySupport abilities, @Lazy GameQueryService gameQueryService,
                               @Lazy PlayerInputService playerInputService,
-                              @Lazy TriggeredAbilityQueueService triggeredAbilityQueueService,
                               @Lazy ChooseCardNameAtResolutionEffectHandler chooseCardNameHandler,
                               @Lazy EffectResolutionService effectResolutionService) {
         this.abilities = abilities;
         this.gameQueryService = gameQueryService;
         this.playerInputService = playerInputService;
-        this.triggeredAbilityQueueService = triggeredAbilityQueueService;
         this.chooseCardNameHandler = chooseCardNameHandler;
         this.effectResolutionService = effectResolutionService;
     }
@@ -212,7 +208,6 @@ public class AttachmentTriggers {
         }
 
         gameData.rulesEvents.occur(new AttachmentEvent.EquipmentAttached(equipment, equipped.getId(), controllerId));
-        triggeredAbilityQueueService.beginStackDoorChoices(gameData);
     }
 
     /**

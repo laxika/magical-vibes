@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.effect.EntersTappedUnlessEffect;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggerCause;
@@ -56,9 +55,7 @@ public class EtbTriggerService {
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final EtbEffectResolver etbEffectResolver;
-    private LegendRuleService legendRuleService;
     private DraftCardFromSpellbookToExileEffectHandler spellbookDraft;
     private FlipCoinOnEnterEffectHandler flipCoinOnEnterEffectHandler;
     private RulesEventPipeline rulesEventPipeline;
@@ -67,13 +64,11 @@ public class EtbTriggerService {
                              GameLogService gameLogService,
                              PlayerInputService playerInputService,
                              @Lazy GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport,
-                             @Lazy TriggeredAbilityQueueService triggeredAbilityQueueService,
                              EtbEffectResolver etbEffectResolver) {
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
         this.playerInputService = playerInputService;
         this.grantedTriggeredAbilitySupport = grantedTriggeredAbilitySupport;
-        this.triggeredAbilityQueueService = triggeredAbilityQueueService;
         this.etbEffectResolver = etbEffectResolver;
     }
 
@@ -84,11 +79,6 @@ public class EtbTriggerService {
     @Autowired
     @Lazy
     private SagaChapterService sagaChapterService;
-
-    @Autowired
-    void setLegendRuleService(@Lazy LegendRuleService legendRuleService) {
-        this.legendRuleService = legendRuleService;
-    }
 
     @Autowired
     void setSpellbookDraft(@Lazy DraftCardFromSpellbookToExileEffectHandler draft) {
@@ -360,12 +350,6 @@ public class EtbTriggerService {
                     repeatedAdditionalCosts, targetId, xValue);
             putOwnEntryAbilities(gameData, controllerId, card, enteringPermanent, printedAbilitiesRemoved,
                     entryFacts, convokeCreatureIds);
-            // State-based actions come before a triggered ability's choices are made, so a legend rule violation the
-            // entering permanent causes is settled first; the auto-pass that follows the legend rule choice begins the
-            // held-back choices.
-            if (legendRuleService == null || !legendRuleService.hasLegendRuleViolation(gameData, controllerId)) {
-                triggeredAbilityQueueService.beginStackDoorChoices(gameData);
-            }
         }
 
         collectEntersTriggers(gameData, controllerId, card, false);

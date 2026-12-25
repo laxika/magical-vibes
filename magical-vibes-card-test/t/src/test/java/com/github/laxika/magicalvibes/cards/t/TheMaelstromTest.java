@@ -106,7 +106,7 @@ class TheMaelstromTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(nonPermanent, permanent));
 
         harness.inMutationScope(() -> planar.chaos(gd));
-        harness.inMutationScope(() -> triggers.processNextSpellGraveyardTargetTrigger(gd));
+        harness.beginTriggerChoices();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -171,7 +171,7 @@ class TheMaelstromTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(aura));
 
         harness.inMutationScope(() -> planar.chaos(gd));
-        harness.inMutationScope(() -> triggers.processNextSpellGraveyardTargetTrigger(gd));
+        harness.beginTriggerChoices();
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
         harness.passBothPriorities();
 

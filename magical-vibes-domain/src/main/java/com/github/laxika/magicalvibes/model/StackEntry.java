@@ -82,6 +82,11 @@ public class StackEntry {
         return matching.isEmpty() ? targetId : matching.getFirst().getTargetableId();
     }
 
+    /** Whether this is a triggered ability put on the stack since a player last had priority, whose order is open. */
+    public boolean isUnorderedTrigger() {
+        return entryType == StackEntryType.TRIGGERED_ABILITY && !triggerOrderChosen && !copy;
+    }
+
     /**
      * Another stack object of the same ability, with everything this entry holds but an identity of its own: an
      * additional time the ability triggers, or a parked ability as it goes on the stack. This entry must not have begun
@@ -1090,6 +1095,11 @@ public class StackEntry {
     */
     @Setter private UUID triggeringCardId;
     @Setter private boolean triggerOrderChosen;
+    /**
+     * Whether this triggered ability is of the batch being put on the stack ({@link GameData#triggerBatchOpen}). One
+     * that triggers during that is not, and goes on the stack above the whole batch (CR 603.3b).
+     */
+    @Setter private boolean inTriggerBatch;
     /**
      * Whether this object went on the stack while a spell or ability was resolving and no player has had priority
      * since: a spell cast or copied then is put there at once, below the abilities that triggered during the same

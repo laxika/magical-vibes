@@ -159,7 +159,7 @@ class GrixisTest extends BaseCardTest {
         GrizzlyBears target = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(target));
         harness.inMutationScope(() -> planar.chaos(gd));
-        harness.inMutationScope(() -> triggers.processNextSpellGraveyardTargetTrigger(gd));
+        harness.beginTriggerChoices();
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         harness.setGraveyard(player2, List.of());
         harness.setExile(player2, List.of(target));
@@ -194,7 +194,7 @@ class GrixisTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(invalidTarget, target));
 
         harness.inMutationScope(() -> planar.chaos(gd));
-        harness.inMutationScope(() -> triggers.processNextSpellGraveyardTargetTrigger(gd));
+        harness.beginTriggerChoices();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);

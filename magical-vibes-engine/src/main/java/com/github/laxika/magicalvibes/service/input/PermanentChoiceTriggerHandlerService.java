@@ -95,8 +95,8 @@ public class PermanentChoiceTriggerHandlerService {
 
     /**
      * Adds {@code chosenId} to the current target group of a multi-target ETB trigger, or ends the
-     * group when it is {@code null}, then prompts for the next slot or puts the ability on the stack. Returns how the
-     * answer ends: nothing when a prompt was begun.
+     * group when it is {@code null}, and leaves the ability waiting for its next slot, group or its place on the stack. Returns how the
+     * answer ends: as the default does, which goes on with it.
      */
     public Epilogue advanceETBTokenMultiTargetTrigger(GameData gameData,
                                                    PermanentChoiceContext.ETBTokenMultiTargetTrigger etbMtt,
@@ -130,15 +130,13 @@ public class PermanentChoiceTriggerHandlerService {
                     gameData.id, etbMtt.sourceCard().getName(), targetName, groupIdx, chosenInGroup);
         }
 
-        // Replace head of the queue with the advanced state; then let the processor decide
-        // whether to prompt again (more slots / next group) or push the final ETB.
+        // The advanced state waits at the head of the queue; the batch of triggers goes on with it: another slot, the
+        // next group, or the ability on the stack.
         gameData.pollPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
         gameData.queueInteractionFirst(etbMtt.withProgress(updatedChosen, nextGroupIdx, nextChosenInGroup,
                 List.copyOf(updatedGroupSizes)));
 
-        etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
-
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
+        return Epilogue.FINISH;
     }
 
     /** Completes a multi-target enters ability's player target group with {@code targets}. */

@@ -90,7 +90,7 @@ class InysHaenTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opposingCard));
 
         harness.inMutationScope(() -> planar.chaos(gd));
-        harness.inMutationScope(() -> triggers.processNextSpellGraveyardTargetTrigger(gd));
+        harness.beginTriggerChoices();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -147,7 +147,7 @@ class InysHaenTest extends BaseCardTest {
         harness.setHand(player1, List.of());
 
         harness.inMutationScope(() -> planar.chaos(gd));
-        harness.inMutationScope(() -> triggers.processNextSpellGraveyardTargetTrigger(gd));
+        harness.beginTriggerChoices();
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         harness.setGraveyard(player1, List.of(other));
         harness.setExile(player1, List.of(target));

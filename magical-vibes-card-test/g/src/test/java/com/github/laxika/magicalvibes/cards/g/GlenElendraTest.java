@@ -145,6 +145,7 @@ class GlenElendraTest extends BaseCardTest {
     private void triggerEndOfCombat() {
         harness.inMutationScope(() -> GameTestEngineContext.get().getBean(StepTriggerService.class)
                 .handleEndOfCombatTriggers(gd));
+        harness.beginTriggerChoices();
         assertThat(gd.interaction.permanentChoiceContext())
                 .isInstanceOf(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
     }

@@ -19,8 +19,6 @@ import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
@@ -52,8 +50,6 @@ public class HandAbilitySteps {
     private final GraveyardService graveyardService;
     private final ExileService exileService;
     private final CardRevealService cardRevealService;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
-    private final ETBTokenTargetService etbTokenTargetService;
     private final PlayerInputService playerInputService;
     private final GameLogService gameLogService;
     private final GameMutationCoordinator mutationCoordinator;
@@ -63,8 +59,6 @@ public class HandAbilitySteps {
                             @Lazy CastingPermissionService castingPermissionService,
                             @Lazy GraveyardService graveyardService, @Lazy ExileService exileService,
                             @Lazy CardRevealService cardRevealService,
-                            @Lazy TriggeredAbilityQueueService triggeredAbilityQueueService,
-                            @Lazy ETBTokenTargetService etbTokenTargetService,
                             @Lazy PlayerInputService playerInputService, @Lazy GameLogService gameLogService,
                             @Lazy GameMutationCoordinator mutationCoordinator) {
         this.abilityActivationService = abilityActivationService;
@@ -73,8 +67,6 @@ public class HandAbilitySteps {
         this.graveyardService = graveyardService;
         this.exileService = exileService;
         this.cardRevealService = cardRevealService;
-        this.triggeredAbilityQueueService = triggeredAbilityQueueService;
-        this.etbTokenTargetService = etbTokenTargetService;
         this.playerInputService = playerInputService;
         this.gameLogService = gameLogService;
         this.mutationCoordinator = mutationCoordinator;
@@ -215,13 +207,6 @@ public class HandAbilitySteps {
             if (ability.isCyclingAbility()) {
                 gameData.rulesEvents.occur(new LibraryEvent.Cycled(playerId, card, xValue,
                         ability.isCyclingTriggerTargets() ? ability : null, announcedTargets(request)));
-                triggeredAbilityQueueService.beginStackDoorChoices(gameData);
-                if (!gameData.interaction.isAwaitingInput()) {
-                    etbTokenTargetService.processNextETBSpellTargetTrigger(gameData);
-                }
-                if (!gameData.interaction.isAwaitingInput()) {
-                    triggeredAbilityQueueService.processNextSpellGraveyardTargetTrigger(gameData);
-                }
             }
         }
         processPendingMayAbilities(gameData);

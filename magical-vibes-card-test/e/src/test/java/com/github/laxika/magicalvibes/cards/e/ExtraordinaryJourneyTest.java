@@ -281,5 +281,6 @@ class ExtraordinaryJourneyTest extends BaseCardTest {
             harness.getBattlefieldEntryService().processCreatureETBEffects(
                     gd, player.getId(), card, null, false);
         });
+        harness.beginTriggerChoices();
     }
 }

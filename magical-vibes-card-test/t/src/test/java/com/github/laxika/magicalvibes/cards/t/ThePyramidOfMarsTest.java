@@ -73,7 +73,7 @@ class ThePyramidOfMarsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(noncreature, creature));
 
         harness.inMutationScope(() -> planar.chaos(gd));
-        harness.inMutationScope(() -> triggers.processNextSpellGraveyardTargetTrigger(gd));
+        harness.beginTriggerChoices();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);

@@ -534,7 +534,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                UUID attackedTargetId, UUID triggeringPermanentId, Integer xValue,
                                int eventValue, UUID triggeringPlayerId,
                                long sourceGraveyardEntryVersion,
-                               StackEntry triggerRecord) implements PermanentChoiceContext {
+                               StackEntry triggerRecord) implements PermanentChoiceContext, WaitingTrigger {
 
         public AttackTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                    UUID sourcePermanentId, UUID choosingPlayerId,
@@ -665,7 +665,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                UUID enteringPermanentId, TargetFilter targetFilter,
                                UUID choosingPlayerId, Permanent triggeringPermanent,
                                String onceEachTurnActionKey, StackEntry triggerRecord)
-            implements PermanentChoiceContext {
+            implements PermanentChoiceContext, WaitingTrigger {
 
         public EntersTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                    UUID sourcePermanentId, UUID enteringPermanentId, TargetFilter targetFilter,
@@ -751,7 +751,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                  UUID attackedTargetId, UUID triggeringPermanentId,
                                  boolean rememberLastChosenMode, ModeCount modeCount,
                                  StackEntry triggerRecord)
-            implements PermanentChoiceContext {
+            implements PermanentChoiceContext, WaitingTrigger {
 
         /** How many modes the ability's controller chooses: from {@code minimum} to {@code maximum}. */
         public record ModeCount(int minimum, int maximum) {}
@@ -917,7 +917,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      *  wrapping {@link com.github.laxika.magicalvibes.model.effect.MayEffect} so it reaches the stack.
      *  {@code triggerRecord} is the entry the stack door parked for the two targets. */
     record PucasMischiefOwnTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects, UUID sourcePermanentId,
-                                  StackEntry triggerRecord) implements PermanentChoiceContext {}
+                                  StackEntry triggerRecord) implements PermanentChoiceContext, WaitingTrigger {}
 
     /** Puca's Mischief step 2: choose the opponent's nonland permanent (mana value &le; {@code ownTargetId}'s);
      *  {@code triggerRecord} is the entry the stack door parked, which this answer finishes. */
@@ -1060,7 +1060,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      */
     record ETBSpellTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                  StackEntryPredicate spellFilter, boolean includeAbilities,
-                                 UUID sourcePermanentId, StackEntry triggerRecord) implements PermanentChoiceContext {
+                                 UUID sourcePermanentId, StackEntry triggerRecord) implements PermanentChoiceContext, WaitingTrigger {
 
         public ETBSpellTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                      StackEntryPredicate spellFilter, boolean includeAbilities,
@@ -1109,7 +1109,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                       int eventValue,
                                       StackEntry triggerRecord,
                                       GroupCandidates groupCandidates)
-            implements PermanentChoiceContext {
+            implements PermanentChoiceContext, WaitingTrigger {
 
         /**
          * The permanents the slots of target group {@code groupIndex} may choose, judged once as the group's first
@@ -1207,7 +1207,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                              List<UUID> chosenTargetsSoFar,
                              int currentGroupIndex,
                              List<Integer> completedGroupTargetCounts,
-                             StackEntry triggerRecord) implements PermanentChoiceContext {
+                             StackEntry triggerRecord) implements PermanentChoiceContext, WaitingTrigger {
 
         /** This choice with {@code chosenTargetsSoFar} chosen, at the group {@code currentGroupIndex}. */
         public SagaChapterTarget withProgress(List<UUID> chosenTargetsSoFar, int currentGroupIndex,
@@ -1237,7 +1237,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record SagaChapterPlayerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                    UUID sourcePermanentId, String chapterName, Set<TargetFilter> targetFilters,
                                    StackEntry triggerRecord)
-            implements PermanentChoiceContext {}
+            implements PermanentChoiceContext, WaitingTrigger {}
 
     /**
      * Saga chapter ability that targets cards in a graveyard (e.g. The Mirari Conjecture chapters I/II); {@code
@@ -1245,7 +1245,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      */
     record SagaChapterGraveyardTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                       UUID sourcePermanentId, String chapterName, StackEntry triggerRecord)
-            implements PermanentChoiceContext {}
+            implements PermanentChoiceContext, WaitingTrigger {}
 
     /**
      * Spell-cast trigger that needs to target a card in a graveyard (e.g. Teshar, Ancestor's Apostle).
@@ -1268,7 +1268,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                        StackEntry triggeringSpell,
                                        StackEntry triggerRecord,
                                        java.util.function.Consumer<GameData> deferredTargeting)
-    implements PermanentChoiceContext {
+    implements PermanentChoiceContext, WaitingTrigger {
 
         public SpellGraveyardTargetTrigger {
             attackingPermanentSnapshots = attackingPermanentSnapshots == null

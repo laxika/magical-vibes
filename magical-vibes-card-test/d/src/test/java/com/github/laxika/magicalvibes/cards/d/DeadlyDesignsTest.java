@@ -40,6 +40,7 @@ class DeadlyDesignsTest extends BaseCardTest {
 
         designs.setCounterCount(CounterType.PLOT, 5);
         harness.runStateBasedActions();
+        harness.beginTriggerChoices();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         harness.handleMultiplePermanentsChosen(player1, List.of(firstCreature.getId(), secondCreature.getId()));
@@ -57,6 +58,7 @@ class DeadlyDesignsTest extends BaseCardTest {
         designs.setCounterCount(CounterType.PLOT, 5);
 
         harness.runStateBasedActions();
+        harness.beginTriggerChoices();
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Deadly Designs");
@@ -90,6 +92,7 @@ class DeadlyDesignsTest extends BaseCardTest {
         designs.setCounterCount(CounterType.PLOT, 5);
 
         harness.runStateBasedActions();
+        harness.beginTriggerChoices();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -105,6 +108,7 @@ class DeadlyDesignsTest extends BaseCardTest {
         designs.setCounterCount(CounterType.PLOT, 6);
 
         harness.runStateBasedActions();
+        harness.beginTriggerChoices();
         harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
         harness.passBothPriorities();
 
@@ -119,6 +123,7 @@ class DeadlyDesignsTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new SavannahLions());
         designs.setCounterCount(CounterType.PLOT, 5);
         harness.runStateBasedActions();
+        harness.beginTriggerChoices();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
 
         designs.setCounterCount(CounterType.PLOT, 0);
@@ -134,6 +139,7 @@ class DeadlyDesignsTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new SavannahLions());
         designs.setCounterCount(CounterType.PLOT, 5);
         harness.runStateBasedActions();
+        harness.beginTriggerChoices();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
 
         harness.setHand(player2, List.of(new Disenchant()));

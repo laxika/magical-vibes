@@ -47,7 +47,7 @@ class WildfireAwakenerTest extends BaseCardTest {
         elemental.tap();
         harness.inMutationScope(() -> {
             gd.rulesEvents.occur(new TapEvent.BecameTapped(elemental, null, true));
-            harness.getTriggeredAbilityQueueService().beginStackDoorChoices(gd);
+            harness.beginTriggerChoices();
         });
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
@@ -89,7 +89,7 @@ class WildfireAwakenerTest extends BaseCardTest {
         elemental.tap();
         harness.inMutationScope(() -> {
             gd.rulesEvents.occur(new TapEvent.BecameTapped(elemental, null, true));
-            harness.getTriggeredAbilityQueueService().beginStackDoorChoices(gd);
+            harness.beginTriggerChoices();
         });
         harness.handlePermanentChosen(player1, player1.getId());
         harness.passBothPriorities();

@@ -6,8 +6,7 @@ import com.github.laxika.magicalvibes.model.rules.CombatDamageStepEvent;
 import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent;
 
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
+import com.github.laxika.magicalvibes.service.trigger.TriggerBatchService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -20,7 +19,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SourceDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.SourcePermanentAndControllerNextDamageRedirectShield;
@@ -90,8 +88,7 @@ public class CombatDamageService {
     private final PermanentRemovalService permanentRemovalService;
     private final PlayerInputService playerInputService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
-    private final ETBTokenTargetService etbTokenTargetService;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
+    private final TriggerBatchService triggerBatchService;
     private final CombatAttackService combatAttackService;
     private final CombatTriggerService combatTriggerService;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport damageSupport;
@@ -629,23 +626,9 @@ public class CombatDamageService {
 
         combatTriggerService.reorderTriggersAPNAP(gameData, stackSizeBeforeDamageTriggers, activeId);
 
-        // Graveyard combat-damage triggers pick their target while combat is still in the damage
-        // step (CR 603.3d) — waiting for the next priority pass would let end of combat clear the
-        // attacking flags out from under an "attacking creature" target restriction.
-        if (!gameData.interaction.isAwaitingInput()
-                && gameData.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)) {
-            triggeredAbilityQueueService.processNextAttackTriggerTarget(gameData);
-        }
-
-        if (!gameData.interaction.isAwaitingInput()
-                && gameData.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)) {
-            etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
-        }
-
-        // "Whenever this creature is dealt damage" triggers with a target choose it as they are put on
-        // the stack (CR 603.3d), still in the damage step rather than after the step has advanced.
-
-        if (gameData.interaction.isAwaitingInput()) {
+        // What the damage triggered is put on the stack, and chooses its targets, still in the damage step (CR 603.3d):
+        // the end of combat would clear the attacking creatures out from under an "attacking creature" target.
+        if (triggerBatchService.putWaitingTriggers(gameData)) {
             return CombatResult.DONE;
         }
 

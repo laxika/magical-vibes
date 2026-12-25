@@ -99,8 +99,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
             }
             case PermanentChoiceContext.ChooseOpponentToChooseTriggerTarget chooser -> {
                 gameData.queueInteractionFirst(chooser.target().withChoosingPlayer(chosenId));
-                triggeredAbilityQueueService.processNextAttackTriggerTarget(gameData);
-                yield endUnlessAsking(gameData);
+                yield Epilogue.FINISH;
             }
             case PermanentChoiceContext.EntersTriggerTarget ett -> {
                 finishEntersTrigger(gameData, chosenId, ett);
@@ -441,8 +440,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
                 repeatVariableLastGroup
                         ? sct.completedGroupTargetCounts()
                         : sct.closeCurrentGroup(chosenTargets.size())));
-        triggeredAbilityQueueService.processNextSagaChapterTarget(gameData);
-        return endUnlessAsking(gameData);
+        return Epilogue.FINISH;
     }
 
     /** Finishes a Saga chapter ability the stack door parked for its target player. */

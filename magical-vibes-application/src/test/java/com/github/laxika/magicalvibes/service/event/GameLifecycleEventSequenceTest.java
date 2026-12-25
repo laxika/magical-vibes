@@ -188,10 +188,8 @@ class GameLifecycleEventSequenceTest {
         AutoPassService autoPass = new AutoPassService(
                 gameQueryService,
                 actionAvailability,
-                mock(com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService.class),
-                mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class),
+                mock(com.github.laxika.magicalvibes.service.trigger.TriggerBatchService.class),
                 mock(StackResolutionService.class),
-                stepTriggers,
                 mock(CombatAttackService.class),
                 coordinator,
                 mock(StateBasedActionService.class),

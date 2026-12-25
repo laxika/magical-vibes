@@ -56,10 +56,6 @@ public class InputCompletionService {
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileTopCardMayPutPermanentSupport
             exileTopCardMayPutSupport;
 
-
-    @Autowired
-    @Lazy
-    private com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final PlayerInputService playerInputService;
     private final GameMutationCoordinator mutationCoordinator;
     private final TurnProgressionService turnProgressionService;
@@ -356,14 +352,6 @@ public class InputCompletionService {
                         .pollPendingInteraction(PendingInteraction.PermanentChoice.class);
                 if (reflexiveTarget != null) {
                     interactionHandlerRegistry.begin(gameData, reflexiveTarget);
-                    return;
-                }
-            }
-            if (gameData.pendingEffectResolutionEntry == null && triggeredAbilityQueueService != null) {
-                // An ability a resolution finished by this answer made ("when you do", CR 603.12) has its mode and
-                // targets chosen at the stack door before anyone gets priority (CR 603.3c, 603.3d).
-                triggeredAbilityQueueService.beginStackDoorChoices(gameData);
-                if (gameData.interaction.isAwaitingInput()) {
                     return;
                 }
             }

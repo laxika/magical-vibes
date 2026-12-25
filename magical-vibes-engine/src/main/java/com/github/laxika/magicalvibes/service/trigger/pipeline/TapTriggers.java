@@ -40,7 +40,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
@@ -100,15 +99,13 @@ public class TapTriggers {
     private final GameOutcomeService gameOutcomeService;
     private final EffectHandlerRegistry effectHandlerRegistry;
     private final TriggeredAbilityStackService stackService;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
 
     public TapTriggers(EventAbilitySupport abilities, @Lazy GameQueryService gameQueryService,
                        @Lazy PredicateEvaluationService predicateEvaluationService,
                        @Lazy ConditionEvaluationService conditionEvaluationService,
                        @Lazy GameLogService gameLogService, @Lazy GameOutcomeService gameOutcomeService,
                        @Lazy EffectHandlerRegistry effectHandlerRegistry,
-                       @Lazy TriggeredAbilityStackService stackService,
-                       @Lazy TriggeredAbilityQueueService triggeredAbilityQueueService) {
+                       @Lazy TriggeredAbilityStackService stackService) {
         this.abilities = abilities;
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
@@ -117,7 +114,6 @@ public class TapTriggers {
         this.gameOutcomeService = gameOutcomeService;
         this.effectHandlerRegistry = effectHandlerRegistry;
         this.stackService = stackService;
-        this.triggeredAbilityQueueService = triggeredAbilityQueueService;
     }
 
     /**
@@ -149,7 +145,6 @@ public class TapTriggers {
                 if (landAbilityAddedMana(gameData, land.playerId(), land.landId(), land.produced())) {
                     gameOutcomeService.checkWinCondition(gameData);
                 }
-                triggeredAbilityQueueService.beginStackDoorChoices(gameData);
             }
             case TapEvent.CreatureTappedForMana creature -> creatureTapped(gameData, creature.tappingPlayerId(),
                     creature.creatureId(), creature.produced());
@@ -243,8 +238,6 @@ public class TapTriggers {
         if (anyTriggered[0]) {
             gameOutcomeService.checkWinCondition(gameData);
         }
-        // A targeted ability of the tap chooses its target as it goes on the stack (CR 603.3d), right after the tap.
-        triggeredAbilityQueueService.beginStackDoorChoices(gameData);
     }
 
     /** "Whenever you tap a creature for mana" (Badgermole Cub). */
@@ -259,7 +252,6 @@ public class TapTriggers {
                         tappedCreatureId, produced, tappedCreatureId);
             }
         }
-        triggeredAbilityQueueService.beginStackDoorChoices(gameData);
     }
 
     /** "Whenever you tap a nonland permanent for mana" (Kinnan) and "an artifact token" (Roxanne). */
@@ -282,7 +274,6 @@ public class TapTriggers {
                 }
             }
         }
-        triggeredAbilityQueueService.beginStackDoorChoices(gameData);
     }
 
     /**
@@ -318,7 +309,6 @@ public class TapTriggers {
                 }
             }
         }
-        triggeredAbilityQueueService.beginStackDoorChoices(gameData);
     }
 
     /**

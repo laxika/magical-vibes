@@ -24,7 +24,7 @@ class ReveillarkTest extends BaseCardTest {
         harness.inMutationScope(
                 () -> {
                     harness.getPermanentRemovalService().removePermanentToGraveyard(gd, reveillark);
-                    harness.getTriggeredAbilityQueueService().beginStackDoorChoices(gd);
+                    harness.beginTriggerChoices();
                 });
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -218,7 +218,7 @@ class ReveillarkTest extends BaseCardTest {
         harness.inMutationScope(
                 () -> {
                     harness.getPermanentRemovalService().removePermanentToExile(gd, reveillark);
-                    harness.getTriggeredAbilityQueueService().beginStackDoorChoices(gd);
+                    harness.beginTriggerChoices();
                 });
 
         PendingInteraction.MultiGraveyardChoice choice =

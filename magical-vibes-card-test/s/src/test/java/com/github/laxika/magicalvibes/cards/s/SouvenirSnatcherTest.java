@@ -137,6 +137,6 @@ class SouvenirSnatcherTest extends BaseCardTest {
     private void triggerMutation(Permanent snatcher) {
         harness.inMutationScope(() -> ActionEvents.mutated(
                 gd, snatcher, List.of(snatcher.getCard()), player1.getId()));
-        harness.inMutationScope(() -> harness.getTriggeredAbilityQueueService().beginStackDoorChoices(gd));
+        harness.beginTriggerChoices();
     }
 }

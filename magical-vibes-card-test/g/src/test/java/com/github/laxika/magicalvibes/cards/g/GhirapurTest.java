@@ -142,8 +142,7 @@ class GhirapurTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(land, artifactCreature, artifact));
 
         harness.inMutationScope(() -> planar.chaos(gd));
-        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class)
-                .processNextSpellGraveyardTargetTrigger(gd));
+        harness.beginTriggerChoices();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -164,8 +163,7 @@ class GhirapurTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentArtifact));
 
         harness.inMutationScope(() -> planar.chaos(gd));
-        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class)
-                .processNextSpellGraveyardTargetTrigger(gd));
+        harness.beginTriggerChoices();
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.cards()).containsExactly(vehicle);
@@ -184,8 +182,7 @@ class GhirapurTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(artifact, replacement));
 
         harness.inMutationScope(() -> planar.chaos(gd));
-        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class)
-                .processNextSpellGraveyardTargetTrigger(gd));
+        harness.beginTriggerChoices();
         harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
         harness.setGraveyard(player1, List.of(replacement));
         harness.passBothPriorities();

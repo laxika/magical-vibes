@@ -108,10 +108,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AnimationSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ClassLevelUpEffectHandler;
@@ -228,35 +226,6 @@ class TriggerRouteRecordTest extends BaseCardTest {
             .sorted(Comparator.comparing(Field::getName))
             .peek(field -> field.setAccessible(true))
             .toList();
-
-    /**
-     * The trigger-choice queue pumps, in name order: those of {@link TriggeredAbilityQueueService} and
-     * {@link ETBTokenTargetService} that begin a choice the stack door queued, the day-and-night and spell-target
-     * pumps followed by the door's next choice.
-     */
-    private static final List<Pump> QUEUE_PUMPS = List.of(
-            (queue, etb, game) -> queue.processNextAttackTriggerTarget(game),
-            (queue, etb, game) -> {
-                queue.processNextDayNightTriggerTarget(game);
-                queue.beginStackDoorChoices(game);
-            },
-            (queue, etb, game) -> etb.processNextETBSpellTargetTrigger(game),
-            (queue, etb, game) -> etb.processNextETBTokenMultiTargetTrigger(game),
-            (queue, etb, game) -> queue.processNextEntersTriggerTarget(game),
-            (queue, etb, game) -> queue.processNextSagaChapterGraveyardTarget(game),
-            (queue, etb, game) -> queue.processNextSagaChapterPlayerTarget(game),
-            (queue, etb, game) -> queue.processNextSagaChapterTarget(game),
-            (queue, etb, game) -> queue.processNextSpellGraveyardTargetTrigger(game),
-            (queue, etb, game) -> {
-                queue.processNextSpellTargetTrigger(game);
-                queue.beginStackDoorChoices(game);
-            },
-            (queue, etb, game) -> queue.processNextTriggeredModalTrigger(game));
-
-    /** One trigger-choice queue pump of the engine's, for {@code game}. */
-    private interface Pump {
-        void pump(TriggeredAbilityQueueService queue, ETBTokenTargetService etb, GameData game);
-    }
 
     /**
      * The (watch, variant) pairs that reach no stack entry, as {@code "<watch> / <variant>"} to a one-line reason.
@@ -1224,6 +1193,8 @@ class TriggerRouteRecordTest extends BaseCardTest {
                             test.fixturePermanents(cards);
                             GameOutcomeService outcome = bean(GameOutcomeService.class);
                             test.harness.inMutationScope(() -> outcome.declareWinner(test.gd, test.player1.getId()));
+                            // The game goes on for the others, as with more than two players.
+                            test.gd.status = com.github.laxika.magicalvibes.model.GameStatus.RUNNING;
                         }),
                 watch("you commit a crime", "youCommitCrime", Triggers::youCommitCrime, CardType.ENCHANTMENT,
                         (test, cards) -> {
@@ -1771,8 +1742,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
                             test.harness.inMutationScope(() -> phasing.phaseOut(test.gd, permanents));
                             test.harness.inMutationScope(() -> phasing.applyPhasing(test.gd, test.player1.getId()));
                             test.answerAll();
-                            var queue = bean(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class);
-                            test.harness.inMutationScope(() -> queue.beginStackDoorChoices(test.gd));
+                            test.harness.beginTriggerChoices();
                         }),
                 watch("a permanent you control transforms", "transforms",
                         () -> Triggers.transforms(null, ObjectRelation.YOU_CONTROL), CardType.ENCHANTMENT,
@@ -2756,7 +2726,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
             harness.inMutationScope(() -> {
                 entry.putPermanentOntoBattlefield(gd, player1.getId(), permanent);
                 entry.processCreatureETBEffects(gd, player1.getId(), card, null, false);
-                bean(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class).processNextTriggeredModalTrigger(gd);
+                harness.beginTriggerChoices();
             });
             answerAll();
         }
@@ -2992,7 +2962,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
             harness.inMutationScope(() -> {
                 entry.putPermanentOntoBattlefield(gd, player1.getId(), permanent);
                 entry.processCreatureETBEffects(gd, player1.getId(), card, null, false);
-                bean(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class).processNextTriggeredModalTrigger(gd);
+                harness.beginTriggerChoices();
             });
             answerAll();
         }
@@ -3302,17 +3272,8 @@ class TriggerRouteRecordTest extends BaseCardTest {
     }
 
     private void pumpQueues() {
-        TriggeredAbilityQueueService queue = bean(TriggeredAbilityQueueService.class);
-        ETBTokenTargetService etb = bean(ETBTokenTargetService.class);
-        for (Pump pump : QUEUE_PUMPS) {
-            if (gd.interaction.isAwaitingInput()) {
-                return;
-            }
-            try {
-                harness.inMutationScope(() -> pump.pump(queue, etb, gd));
-            } catch (RuntimeException | AssertionError ignored) {
-                // A pump with nothing queued, or one whose queue is not ready, changes nothing.
-            }
+        if (!gd.interaction.isAwaitingInput()) {
+            harness.beginTriggerChoices();
         }
     }
 

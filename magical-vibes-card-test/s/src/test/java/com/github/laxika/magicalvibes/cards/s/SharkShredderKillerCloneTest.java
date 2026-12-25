@@ -59,7 +59,7 @@ class SharkShredderKillerCloneTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         harness.castWithAlternateCost(player1, 0, List.of(attacker.getId()));
-        harness.passBothPriorities();
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, harness::passBothPriorities);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getClass() == SharkShredderKillerClone.class

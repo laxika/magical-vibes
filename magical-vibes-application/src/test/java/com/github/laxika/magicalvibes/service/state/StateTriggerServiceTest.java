@@ -97,7 +97,7 @@ class StateTriggerServiceTest {
         gd.playerManaPools.put(player1Id, new ManaPool());
         gd.playerManaPools.put(player2Id, new ManaPool());
         sut = new StateTriggerService(gameLogService, predicateEvaluationService, null,
-                triggeredAbilityStackService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class), triggerIndex);
+                triggeredAbilityStackService, triggerIndex);
         // A permanent's abilities as the layers leave it: its card's, unless a test says otherwise.
         lenient().when(triggerIndex.textChangedPermanentAbilities(eq(gd), any())).thenAnswer(invocation ->
                 invocation.<Permanent>getArgument(1).getCard().getTriggeredAbilities());
@@ -138,7 +138,7 @@ class StateTriggerServiceTest {
                             org.mockito.ArgumentMatchers.any()))
                     .thenAnswer(invocation -> invocation.<java.util.function.Supplier<?>>getArgument(1).get());
             StateTriggerService service = new StateTriggerService(gameLogService, predicateEvaluationService,
-                    gameQueryService, triggeredAbilityStackService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class), triggerIndex);
+                    gameQueryService, triggeredAbilityStackService, triggerIndex);
             Card card = new Card();
             card.setName("Returned Creature");
             card.setType(CardType.CREATURE);

@@ -150,8 +150,7 @@ class PhantasmalSphereTest extends BaseCardTest {
     }
 
     private void queueLeaveTriggerTarget() {
-        harness.inMutationScope(() ->
-                harness.getTriggeredAbilityQueueService().beginStackDoorChoices(gd));
+        harness.beginTriggerChoices();
     }
 
     @Test

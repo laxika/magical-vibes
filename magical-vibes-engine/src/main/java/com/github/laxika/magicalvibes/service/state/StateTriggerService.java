@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -57,7 +56,6 @@ public class StateTriggerService {
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameQueryService gameQueryService;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final TriggerIndex triggerIndex;
 
     /** The trigger the state-trigger reader watches. */
@@ -68,14 +66,12 @@ public class StateTriggerService {
                                PredicateEvaluationService predicateEvaluationService,
                                GameQueryService gameQueryService,
                                @Lazy TriggeredAbilityStackService triggeredAbilityStackService,
-                               @Lazy TriggeredAbilityQueueService triggeredAbilityQueueService,
                                @Lazy TriggerIndex triggerIndex) {
         this.triggerIndex = triggerIndex;
         this.gameLogService = gameLogService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.gameQueryService = gameQueryService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
-        this.triggeredAbilityQueueService = triggeredAbilityQueueService;
     }
 
     /**
@@ -132,7 +128,6 @@ public class StateTriggerService {
             return;
         }
         checkPlanarStateTriggers(gameData);
-        boolean parked = false;
         for (UUID playerId : gameData.orderedPlayerIds) {
             List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
             if (battlefield == null) continue;
@@ -148,7 +143,6 @@ public class StateTriggerService {
                 StateTriggerKey key = new StateTriggerKey(perm.getId(), finding.index());
                 Permanent referencedPermanent = finding.referencedPermanent();
                 int effectIndex = finding.index();
-                StackEntry[] stamped = new StackEntry[1];
                 boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability,
                         perm.getCard(), perm, playerId, description(gameData, perm),
                         ConditionContext.forPermanent(perm, playerId),
@@ -162,23 +156,17 @@ public class StateTriggerService {
                             }
                             entry.setStateTriggerEffectIndex(effectIndex);
                             entry.setSourcePermanentSnapshot(new Permanent(perm));
-                            stamped[0] = entry;
                         }));
                 if (!triggered) {
                     continue;
                 }
                 gameData.stateTriggerOnStack.add(key);
-                parked |= stamped[0] != null && stamped[0].isParkedAtStackDoor();
                 gameLogService.append(gameData, GameLog.builder()
                         .ref(FaceDownVisibility.ref(gameData, perm))
                         .text("'s state-triggered ability triggers.").build());
                 log.info("Game {} - State trigger fires for {} (permanent {})",
                         gameData.id, perm.getCard().getName(), perm.getId());
             }
-        }
-        // A target chosen as the ability goes on the stack (CR 603.3d) is chosen now, as the game state triggered it.
-        if (parked) {
-            triggeredAbilityQueueService.beginStackDoorChoices(gameData);
         }
     }
 

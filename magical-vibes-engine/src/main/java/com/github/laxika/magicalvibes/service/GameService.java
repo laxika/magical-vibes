@@ -47,7 +47,6 @@ import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.ability.ActivationLegality;
 import com.github.laxika.magicalvibes.service.ability.ActivationSources;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.ManaChoiceNarrowingService;
@@ -87,10 +86,6 @@ public class GameService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.planar.PlanechaseService planechaseService;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.turn.StepTriggerService stepTriggerService;
 
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -138,9 +133,6 @@ public class GameService {
 
     private final AmountEvaluationService amountEvaluationService;
 
-    private final ETBTokenTargetService etbTokenTargetService;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
-
     private final CastingCostService castingCostService;
 
     private final PotentialManaService potentialManaService;
@@ -159,8 +151,6 @@ public class GameService {
                        ManaChoiceNarrowingService manaChoiceNarrowingService,
                        CardRevealService cardRevealService, PredicateEvaluationService predicateEvaluationService,
                        AmountEvaluationService amountEvaluationService,
-                       ETBTokenTargetService etbTokenTargetService,
-                       TriggeredAbilityQueueService triggeredAbilityQueueService,
                        CastingCostService castingCostService,
                        PotentialManaService potentialManaService,
                        TurnFaceUpCopyService turnFaceUpCopyService,
@@ -180,8 +170,6 @@ public class GameService {
         this.cardRevealService = cardRevealService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.amountEvaluationService = amountEvaluationService;
-        this.etbTokenTargetService = etbTokenTargetService;
-        this.triggeredAbilityQueueService = triggeredAbilityQueueService;
         this.castingCostService = castingCostService;
         this.potentialManaService = potentialManaService;
         this.turnFaceUpCopyService = turnFaceUpCopyService;
@@ -199,7 +187,7 @@ public class GameService {
         this(gameQueryService, gameLogService, combatService, turnProgressionService,
                 interactionHandlerRegistry, spellCastingService, stackResolutionService,
                 abilityActivationService, mulliganService, gameOutcomeService, mutationCoordinator,
-                manaChoiceNarrowingService, null, null, null, null, null, null, null, null, null);
+                manaChoiceNarrowingService, null, null, null, null, null, null, null);
     }
 
     /**
@@ -255,7 +243,10 @@ public class GameService {
      */
     private void act(GameData gameData, Player sender, Set<Guard> guards, Consumer<Player> action) {
         if (!mutationCoordinator.isInAction(gameData)) {
-            mutationCoordinator.mutate(gameData, () -> act(gameData, sender, guards, action));
+            mutationCoordinator.mutate(gameData, () -> {
+                act(gameData, sender, guards, action);
+                putTriggersBeforePriority(gameData);
+            });
             return;
         }
         synchronized (gameData) {
@@ -286,6 +277,23 @@ public class GameService {
                 requireCanActivateAbilities(gameData, actor);
             }
             action.accept(actor);
+        }
+    }
+
+    /**
+     * What the player's action made trigger goes on the stack before a player receives priority again (CR 117.5), also
+     * after an action that keeps priority with its player, such as a mana ability. In the untap step no player does
+     * (CR 502.4).
+     */
+    private void putTriggersBeforePriority(GameData gameData) {
+        synchronized (gameData) {
+            if (gameData.status != GameStatus.RUNNING || gameData.interaction.isAwaitingInput()
+                    || gameData.isMidResolution() || gameData.currentStep == TurnStep.UNTAP
+                    || !gameData.hasWaitingTriggers()) {
+                return;
+            }
+            stateBasedActionService.performStateBasedActions(gameData);
+            triggerBatchService.putWaitingTriggers(gameData);
         }
     }
 
@@ -333,6 +341,10 @@ public class GameService {
     @org.springframework.context.annotation.Lazy
     private SecretMissionService secretMissionService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.trigger.TriggerBatchService triggerBatchService;
+
     /**
      * Special action: reveal the chosen mission of a Secret Mission conspiracy in the command zone during
      * your end step and turn it face down, which triggers its reward.
@@ -347,9 +359,6 @@ public class GameService {
     public void rollPlanarDie(GameData gameData, Player player) {
         act(gameData, player, PRIORITY_DECISION, actor -> {
             planechaseService.rollSpecialAction(gameData, actor.getId());
-            triggeredAbilityQueueService.processNextSpellTargetTrigger(gameData);
-            triggeredAbilityQueueService.beginStackDoorChoices(gameData);
-            stepTriggerService.beginNextStepTriggerChoice(gameData);
             stateBasedActionService.performStateBasedActions(gameData);
             mutationCoordinator.invalidateAllPlayerViews(gameData);
         });
@@ -720,10 +729,6 @@ public class GameService {
         gameData.rulesEvents.occur(new RoomEvent.DoorUnlocked(room, player.getId(), doorIndex));
         if (!wasFullyUnlocked && room.isRoomFullyUnlocked()) {
             gameData.rulesEvents.occur(new RoomEvent.FullyUnlocked(room, player.getId()));
-        }
-        triggeredAbilityQueueService.beginStackDoorChoices(gameData);
-        if (!gameData.interaction.isAwaitingInput()) {
-            etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
         }
         gameData.priorityPassedBy.clear();
         gameLogService.append(gameData, GameLog.textCardText(
@@ -1681,15 +1686,11 @@ public class GameService {
 
     /**
      * Puts {@code deferred}, triggers taken out of the mana-ability queue, on the stack as the activating player
-     * receives priority (CR 117.3c, 603.3), and begins the choice of a held one's target as it goes there (CR 603.3d).
+     * receives priority (CR 117.3c, 603.3).
      */
     private void putManaAbilityTriggersOnStack(GameData gameData, List<StackEntry> deferred) {
-        boolean anyHeld = deferred.stream().anyMatch(StackEntry::isHeldUnchosen);
         gameData.putManaAbilityTriggersOnStack(deferred);
         gameData.priorityPassedBy.clear();
-        if (anyHeld) {
-            triggeredAbilityQueueService.beginStackDoorChoices(gameData);
-        }
     }
 
     /**

@@ -63,16 +63,6 @@ public class LegendRuleService {
         return true;
     }
 
-    /**
-     * Whether the given player currently controls legendary permanents that the legend rule would make
-     * them choose between. State-based actions are performed before a triggered ability's targets are
-     * chosen as it is put on the stack, so callers use this to hold such targeting back until the
-     * violation has been resolved.
-     */
-    public boolean hasLegendRuleViolation(GameData gameData, UUID controllerId) {
-        return findLegendRuleViolation(gameData, controllerId) != null;
-    }
-
     private Map.Entry<String, List<UUID>> findLegendRuleViolation(GameData gameData, UUID controllerId) {
         return gameQueryService.withQueryScope(gameData, () -> findLegendRuleViolationInScope(gameData, controllerId));
     }

@@ -107,7 +107,6 @@ import com.github.laxika.magicalvibes.model.effect.TargetPermanentControllerGain
 import com.github.laxika.magicalvibes.model.effect.UnattachSourceEquipmentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.replacement.mana.LandManaReplacementService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -186,7 +185,6 @@ public class ActivatedAbilityExecutionService {
     private final com.github.laxika.magicalvibes.service.battlefield.DepartureService departureService;
     private final SpellEvents spellEvents;
     private final TargetTriggers targetTriggers;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final StateBasedActionService stateBasedActionService;
     private final GameQueryService gameQueryService;
     private final PermanentCounterSupport permanentCounterSupport;
@@ -740,30 +738,12 @@ public class ActivatedAbilityExecutionService {
         gameData.stack.addAll(deferredCostTriggers);
         // Flush any deferred mana-ability triggers (e.g. from mana abilities activated
         // earlier to pay for this ability) — they go on top per CR 603.3.
-        boolean heldManaAbilityTriggers = gameData.pendingManaAbilityTriggers.stream()
-                .anyMatch(StackEntry::isHeldUnchosen);
         if (!gameData.pendingManaAbilityTriggers.isEmpty()) {
             List<StackEntry> deferred = List.copyOf(gameData.pendingManaAbilityTriggers);
             gameData.pendingManaAbilityTriggers.clear();
             gameData.putManaAbilityTriggersOnStack(deferred);
         }
 
-        // A targeted trigger queued by this activation's sacrifice costs (e.g. Furnace Celebration) chooses its
-        // target now, when it goes on the stack, rather than waiting for the next priority pass.
-        if (!gameData.interaction.isAwaitingInput()
-                && gameData.hasPendingInteraction(PermanentChoiceContext.EntersTriggerTarget.class)) {
-            triggeredAbilityQueueService.processNextEntersTriggerTarget(gameData);
-        }
-        // Likewise a trigger that targets a graveyard card (Riveteers Ascendancy's sacrifice trigger).
-        if (!gameData.interaction.isAwaitingInput()
-                && gameData.hasPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class)) {
-            triggeredAbilityQueueService.processNextSpellGraveyardTargetTrigger(gameData);
-        }
-        // Likewise a held mana-ability trigger that chooses its target as it goes on the stack (Sanguine Bond).
-        if (heldManaAbilityTriggers) {
-            triggeredAbilityQueueService.beginStackDoorChoices(gameData);
-        }
-        // Likewise an activation trigger that targets a permanent (Vazi, Keen Negotiator).
         if (!gameData.interaction.isAwaitingInput() && !gameData.pendingMayAbilities.isEmpty()) {
             playerInputService.processNextMayAbility(gameData);
         }

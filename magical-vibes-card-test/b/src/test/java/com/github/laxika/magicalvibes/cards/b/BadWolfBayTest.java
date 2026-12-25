@@ -210,6 +210,7 @@ class BadWolfBayTest extends BaseCardTest {
     private void triggerBeginningOfCombat() {
         harness.inMutationScope(() -> GameTestEngineContext.get().getBean(StepTriggerService.class)
                 .handleBeginningOfCombatTriggers(gd));
+        harness.beginTriggerChoices();
     }
 
     @Test

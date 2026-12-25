@@ -306,7 +306,7 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   enchanted permanent's controller names permanent and controller; "at end of combat" names nothing. An undeclared
   player target is that player (Pillar Tombs of Aku). Curse of Surveillance (targets chosen as it triggers) reads the
   triggering player, Curse of Oblivion (non-targeting) its `targetId`.
-- Each step handler ends with `beginNextStepTriggerChoice` (the door's queued choices begin before priority); a test
+- A step handler only makes the abilities trigger; they go on the stack before priority (`TriggerBatchService`). A test
   that triggers by calling a service directly uses `GameTestHarness.beginTriggerChoices()`.
 - Engine-made step abilities (echo, initiative, rad, opening-hand reveals, suspend delay counters) are put by
   `StepTriggerService` around the event.
@@ -700,8 +700,8 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
   `StackEntry.adoptChosenTargets`), `GraveyardChoiceHandlerService` (a narrowed graveyard names that player as target)
   and `TriggeredAbilityQueueService.pushSpellGraveyardTriggeredAbilityWithoutTargets`.
 - The pumps (`processNextAttackTriggerTarget`, `processNextETBTokenMultiTargetTrigger`,
-  `processNextSpellGraveyardTargetTrigger`, `processNextTriggeredModalTrigger`) begin nothing while a choice awaits
-  input. `GameData.graveyardTargetOperation` is one per game: a graveyard choice that would begin during another choice
+  `processNextSpellGraveyardTargetTrigger`, `processNextTriggeredModalTrigger`) take one step with the first queued
+  trigger of their kind and are called by `TriggerBatchService` alone. `GameData.graveyardTargetOperation` is one per game: a graveyard choice that would begin during another choice
   is queued as `SpellGraveyardTargetTrigger.deferring(...)`; never write over a choice in progress.
 - A graveyard target restricted by the event is chosen before the entry exists, so it reads the record
   (`GameData.queuedTriggerRecord(choice)`), never an X of the choice or a rebuilt effect: the mana value limit
@@ -711,14 +711,12 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
   the dying object as source (`AmountEvaluationService.evaluateAtDeath`, so `TriggeringPermanentManaValue` reads the
   last-known object, CR 603.10a; Soulshift) into `StackEntry.graveyardTargetMaxManaValue`. A matcher gives a choice the
   record's X, never the damage or a mana value: "that much" is `EventValue`.
-- Choices begin after the triggering action at the pumps (`TriggeredAbilityQueueService.beginStackDoorChoices`, from
-  `StackResolutionService`, `InputCompletionService`, and `EtbTriggerService` after own enters abilities unless a
-  legend rule violation is pending: state-based actions come first).
-  While a spell or ability is resolving (`GameData.isMidResolution`, one waiting for an answer included)
-  `beginStackDoorChoices` begins nothing, Saga chapters included, and an ability whose target is picked at random waits
-  with them: it goes on the stack the next time a player would receive priority (CR 603.3), so its targets are chosen
-  among what the whole resolution left. Call it after any action; never call a single pump from code that can run
-  during a resolution.
+- No trigger collector, cast, activation or answer begins a trigger's choice. `TriggerBatchService.putWaitingTriggers` is
+  the one place that does, where a player would receive priority: `AutoPassService`, the end of a player's action
+  (`GameService.act`), after a resolution (`StackResolutionService`) and after combat damage (`CombatDamageService`),
+  each time once state-based actions were checked. While a spell or ability is resolving (`GameData.isMidResolution`,
+  one waiting for an answer included) it does nothing (CR 603.3), so targets are chosen among what the whole resolution
+  left. An answer that leaves its ability with more to choose queues it first and returns `Epilogue.FINISH`.
 
 Besides `put` (which holds what triggers while a mana ability is activated or resolves): `trigger` / `triggerOnce` /
 `triggerPermanentChange`, `putManaAbility`, `holdForProducedMana` / `putHeld`, `putWithAnnouncedTargets`, `madeAbility` + `putMade` / `putDelayed`, `putInherent` (each in its section).
@@ -763,9 +761,13 @@ as a value; use `StackEntryType.isAbility`.
 
 ### Ordering and divisions
 
-- CR 603.3b is one interaction per batch: once nothing waits for targets or a may choice,
-  `TriggeredAbilityQueueService.beginTriggerOrder` (from `AutoPassService` before priority and before each
-  combat-trigger auto-resolution) asks each player in APNAP order with two or more non-equivalent unordered triggers to
+- Triggers go on the stack in batches (CR 603.3b). `TriggerBatchService` opens one (`GameData.triggerBatchOpen`,
+  `StackEntry.inTriggerBatch`) with every waiting trigger, those on the stack without a choice and those queued with one
+  (`WaitingTrigger`); each player in APNAP order makes their choices, whatever the kinds. No state-based action is checked
+  while it is open (CR 704.3). What triggers meanwhile (ward, "becomes the target") is the next batch, above the whole
+  one, after a check of state-based actions. A waiting "you may" is asked before a batch opens. When every choice is
+  made, `TriggeredAbilityQueueService.beginTriggerOrder` asks each player in APNAP order with two or more non-equivalent
+  triggers of the batch to
   place them bottom-up (`ChoiceContext.TriggerOrder`), only within the positions their batch occupies.
   `StackEntry.triggerOrderChosen` (survives simulation copies) keeps ordered entries, and all entries when the top
   resolves, out of later batches. `GameData.playersAutoOrderingTriggers` skips the prompt; the harness sets it for both
@@ -775,9 +777,9 @@ as a value; use `StackEntryType.isAbility`.
 - Divided triggers reaching the stack without a division (`DealDividedDamageEffect` / `DistributeCountersAmongTargetsEffect`
   `CHOSEN` with `etbAssignments` and no target restriction, e.g. Glint Weaver; `PreventDividedDamageEffect`;
   `DistributeCountersAmongCreaturesOnDeathEffect`, e.g. Jugan; each also behind a `MayEffect`, `UnlessPaysEffect`,
-  `ConditionalEffect` or earlier `SequenceEffect` step, as their choice is made as it resolves) announce it before priority:
-  `AutoPassService` calls `StackedDividedDamageTriggerService.announceNextDivision` after
-  `StackedModalTriggerService.announceNextMode`. Amounts are evaluated against the entry (a death trigger reads the dying
+  `ConditionalEffect` or earlier `SequenceEffect` step, as their choice is made as it resolves) announce it with the
+  choices of their batch (`StackedDividedDamageTriggerService.announceNextDivision`, as
+  `StackedModalTriggerService.announceNextMode` does a mode). Amounts are evaluated against the entry (a death trigger reads the dying
   creature: `CountersOnTriggeringPermanent`, `TriggeringPermanentPower`). A division with
   `allowsZeroTargetsWithPositiveTotal` (Kuldotha Flamefiend) may announce zero targets (CR 115.6;
   `StackedDividedDamageTargets.allowsNoTargets`, `divisionAnnounced` with an empty division). A divided enter ability

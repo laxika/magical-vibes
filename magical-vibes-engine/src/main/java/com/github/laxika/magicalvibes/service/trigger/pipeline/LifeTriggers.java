@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.extern.slf4j.Slf4j;
@@ -57,15 +56,12 @@ public class LifeTriggers {
     private final EventAbilitySupport abilities;
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameOutcomeService gameOutcomeService;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
 
     public LifeTriggers(EventAbilitySupport abilities, @Lazy PredicateEvaluationService predicateEvaluationService,
-                        @Lazy GameOutcomeService gameOutcomeService,
-                        @Lazy TriggeredAbilityQueueService triggeredAbilityQueueService) {
+                        @Lazy GameOutcomeService gameOutcomeService) {
         this.abilities = abilities;
         this.predicateEvaluationService = predicateEvaluationService;
         this.gameOutcomeService = gameOutcomeService;
-        this.triggeredAbilityQueueService = triggeredAbilityQueueService;
     }
 
     /** Triggers the abilities {@code event} triggers. */
@@ -180,7 +176,6 @@ public class LifeTriggers {
         graveyardControllerLifeGain(gameData, gainingPlayerId, lifeGainedAmount);
         graveyardOpponentLifeGain(gameData, gainingPlayerId, lifeGainedAmount);
         playerGainsLife(gameData, gainingPlayerId, lifeGainedAmount);
-        triggeredAbilityQueueService.beginStackDoorChoices(gameData);
     }
 
     /**

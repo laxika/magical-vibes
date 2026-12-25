@@ -83,7 +83,7 @@ class EtbTriggerServiceTest {
     @BeforeEach
     void setUp() {
         service = new EtbTriggerService(gameQueryService, gameLogService, playerInputService,
-                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport.class), triggeredAbilityQueueService, new EtbEffectResolver(conditionEvaluationService));
+                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport.class), new EtbEffectResolver(conditionEvaluationService));
         // A permanent's own enters abilities go on the stack through the stack door.
         ReflectionTestUtils.setField(service, "triggeredAbilityStackService", new TriggeredAbilityStackService(conditionEvaluationService, gameQueryService, new GraveyardTargetingSupport(), gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class), triggeredAbilityQueueService, amountEvaluationService, predicateEvaluationService,
                 new TriggerTargetCollector(gameQueryService, predicateEvaluationService, targetLegalityService,
@@ -169,7 +169,6 @@ class EtbTriggerServiceTest {
         assertThat(gameData.hasPendingInteraction(
                 PermanentChoiceContext.AttackTriggerTarget.class)).isTrue();
         assertThat(gameData.stack).isEmpty();
-        verify(triggeredAbilityQueueService).beginStackDoorChoices(gameData);
     }
 
     @Test

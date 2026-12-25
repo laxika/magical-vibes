@@ -58,6 +58,7 @@ class TheCheetahPlanetTest extends BaseCardTest {
         harness.forceStep(TurnStep.UPKEEP);
         harness.inMutationScope(() -> GameTestEngineContext.get().getBean(StepTriggerService.class)
                 .handleUpkeepTriggers(gd));
+        harness.beginTriggerChoices();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);

@@ -155,7 +155,6 @@ class VadrokApexOfThunderTest extends BaseCardTest {
     private void triggerMutation(Permanent vadrok) {
         harness.inMutationScope(() -> ActionEvents.mutated(
                 gd, vadrok, List.of(vadrok.getCard()), player1.getId()));
-        harness.inMutationScope(() -> harness.getTriggeredAbilityQueueService()
-                .beginStackDoorChoices(gd));
+        harness.beginTriggerChoices();
     }
 }

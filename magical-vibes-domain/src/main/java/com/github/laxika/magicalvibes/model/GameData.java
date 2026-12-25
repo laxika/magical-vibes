@@ -1177,6 +1177,12 @@ public class GameData {
      * {@code synchronized (gameData)} blocks in the engine, like the fields it replaced.
      */
     public final Deque<PendingInteraction> pendingInteractions = new ArrayDeque<>();
+    /**
+     * Whether triggered abilities are being put on the stack: every one that waited when it began, with its choices, in
+     * APNAP order (CR 603.3b). No state-based action is checked until all of them are there (CR 704.3), and what triggers
+     * meanwhile is the next batch.
+     */
+    public boolean triggerBatchOpen;
     public boolean discardCausedByOpponent;
     /**
      * Whether the discard in progress is paid as a cost of a resolving spell or ability ("unless [a player] discards",
@@ -5890,6 +5896,27 @@ public class GameData {
     public boolean hasPendingInteraction(Class<? extends PendingInteraction> type) {
         for (PendingInteraction interaction : pendingInteractions) {
             if (type.isInstance(interaction)) return true;
+        }
+        return false;
+    }
+
+    /** Whether anything but triggered abilities waiting to be put on the stack is queued. */
+    public boolean hasPendingInteractionBesidesTriggers() {
+        for (PendingInteraction interaction : pendingInteractions) {
+            if (!(interaction instanceof WaitingTrigger)) return true;
+        }
+        return false;
+    }
+
+    /** Whether a triggered ability waits for its choices or its place on the stack before a player gets priority. */
+    public boolean hasWaitingTriggers() {
+        if (!pendingInteractions.isEmpty()) {
+            for (PendingInteraction interaction : pendingInteractions) {
+                if (interaction instanceof WaitingTrigger) return true;
+            }
+        }
+        for (int i = stack.size() - 1; i >= 0; i--) {
+            if (stack.get(i).isUnorderedTrigger()) return true;
         }
         return false;
     }

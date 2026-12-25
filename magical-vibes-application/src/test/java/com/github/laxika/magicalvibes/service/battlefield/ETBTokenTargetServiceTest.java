@@ -194,8 +194,9 @@ class ETBTokenTargetServiceTest {
                 card, player1Id, List.of(group1Effect), UUID.randomUUID(), List.of(), 0, 0));
 
         service.processNextETBTokenMultiTargetTrigger(gd);
+        service.processNextETBTokenMultiTargetTrigger(gd);
 
-        // Group 0 (gated out) is skipped; the controller is prompted for group 1's target instead.
+        // The first step skips group 0 (gated out); in the second the controller is prompted for group 1's target instead.
         verify(playerInputService).beginAnyTargetChoice(
                 eq(gd), eq(player1Id), anyList(), eq(List.of(player1Id)), any(), contains("target 2"));
     }

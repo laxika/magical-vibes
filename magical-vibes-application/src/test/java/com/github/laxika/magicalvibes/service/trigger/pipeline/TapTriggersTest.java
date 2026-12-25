@@ -141,7 +141,7 @@ class TapTriggersTest {
                 gameQueryService, graveyardTargetingSupport, gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class), triggeredAbilityQueueService,
                 amountEvaluationService, predicateEvaluationService, triggerTargetCollector);
         sut = new TapTriggers(null, gameQueryService, predicateEvaluationService, conditionEvaluationService,
-                gameLogService, null, effectHandlerRegistry, door, triggeredAbilityQueueService);
+                gameLogService, null, effectHandlerRegistry, door);
         addOneOfEachHandler = new AddOneOfEachManaTypeProducedByLandEffectHandler(
                 gameQueryService, gameLogService, interactionHandlerRegistry);
         effectHandlerRegistry.register(AddOneOfEachManaTypeProducedByLandEffect.class, addOneOfEachHandler);

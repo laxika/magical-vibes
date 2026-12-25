@@ -105,7 +105,6 @@ import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.AbilityCostReductions;
@@ -201,7 +200,6 @@ public class AbilityActivationService {
     private final com.github.laxika.magicalvibes.service.battlefield.DepartureService departureService;
 
     private final SpellEvents spellEvents;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
 
     private final ExileService exileService;
 
@@ -1263,9 +1261,6 @@ public class AbilityActivationService {
             throw new IllegalStateException("Not your turn to choose");
         }
         abilityActivationPipeline.answerHandCardCost(gameData, player, cardChoice, cardIndex);
-        if (!gameData.interaction.isAwaitingInput()) {
-            triggeredAbilityQueueService.beginStackDoorChoices(gameData);
-        }
     }
 
     /**

@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.SpellTarget;
 import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
@@ -255,7 +254,7 @@ public class TriggeredAbilityQueueService {
     }
 
     public void processNextAttackTriggerTarget(GameData gameData) {
-        while (!gameData.interaction.isAwaitingInput()
+        if (!gameData.interaction.isAwaitingInput()
                 && gameData.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)) {
             PermanentChoiceContext.AttackTriggerTarget pending = gameData.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
             if (pending.choosingPlayerId() == null) {
@@ -268,11 +267,11 @@ public class TriggeredAbilityQueueService {
                 if (opponents.isEmpty()) {
                     gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
                             "'s triggered ability has no opponent to choose its target."));
-                    continue;
+                    return;
                 }
                 if (opponents.size() == 1) {
                     gameData.queueInteractionFirst(pending.withChoosingPlayer(opponents.getFirst()));
-                    continue;
+                    return;
                 }
                 playerInputService.beginPlayerChoice(gameData, pending.controllerId(), opponents,
                         new PermanentChoiceContext.ChooseOpponentToChooseTriggerTarget(pending),
@@ -337,7 +336,7 @@ public class TriggeredAbilityQueueService {
                     log.info("Game {} - {} attack trigger skipped (no valid targets)",
                             gameData.id, pending.sourceCard().getName());
                 }
-                continue;
+                return;
             }
 
             String targetDescription = (result.canTargetPlayers() && result.canTargetPermanents()) ? "any target"
@@ -358,7 +357,7 @@ public class TriggeredAbilityQueueService {
                     if (!everyPlayerHasTarget) {
                         gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
                                 "'s triggered ability has too few valid targets."));
-                        continue;
+                        return;
                     }
                     minTargets = gameData.orderedPlayerIds.size();
                     maxTargets = minTargets;
@@ -366,7 +365,7 @@ public class TriggeredAbilityQueueService {
                 if (candidateTargets.size() < minTargets) {
                     gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
                             "'s triggered ability has too few valid targets."));
-                    continue;
+                    return;
                 }
                 List<UUID> playerTargets = candidateTargets.stream()
                         .filter(gameData.playerIds::contains).toList();
@@ -420,7 +419,7 @@ public class TriggeredAbilityQueueService {
     }
 
     public void processNextEntersTriggerTarget(GameData gameData) {
-        while (gameData.hasPendingInteraction(PermanentChoiceContext.EntersTriggerTarget.class)) {
+        if (gameData.hasPendingInteraction(PermanentChoiceContext.EntersTriggerTarget.class)) {
             PermanentChoiceContext.EntersTriggerTarget pending = gameData.peekPendingInteraction(PermanentChoiceContext.EntersTriggerTarget.class);
 
             UUID choosingPlayerId = pending.choosingPlayerId() != null
@@ -475,7 +474,7 @@ public class TriggeredAbilityQueueService {
                     log.info("Game {} - {} enter trigger skipped (no valid targets)",
                             gameData.id, pending.sourceCard().getName());
                 }
-                continue;
+                return;
             }
 
             String targetDescription = (result.canTargetPlayers() && result.canTargetPermanents()) ? "any target"
@@ -512,7 +511,7 @@ public class TriggeredAbilityQueueService {
     }
 
     public void processNextTriggeredModalTrigger(GameData gameData) {
-        while (!gameData.interaction.isAwaitingInput()
+        if (!gameData.interaction.isAwaitingInput()
                 && gameData.hasPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class)) {
             PermanentChoiceContext.TriggeredModalTrigger pending =
                     gameData.pollPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class);
@@ -535,7 +534,7 @@ public class TriggeredAbilityQueueService {
                 if (remaining.isEmpty()) {
                     gameLogService.append(gameData,
                             GameLog.cardThen(pending.sourceCard(), "'s trigger has no modes left to choose."));
-                    continue;
+                    return;
                 }
                 effect = new ChooseOneEffect(remaining);
             }
@@ -545,7 +544,7 @@ public class TriggeredAbilityQueueService {
             if (legalOptions.isEmpty()) {
                 gameLogService.append(gameData,
                         GameLog.cardThen(pending.sourceCard(), "'s triggered ability has no legal modes."));
-                continue;
+                return;
             }
             if (legalOptions.size() != effect.options().size()) {
                 effect = new ChooseOneEffect(legalOptions, effect.optional(), effect.choicesRequired(),
@@ -742,19 +741,11 @@ public class TriggeredAbilityQueueService {
     }
 
     /**
-     * Lets players order the triggered abilities that went on the stack together, once no ability waits for a choice
-     * ({@link #beginTriggerOrder}).
-     */
-    public void processNextSpellTargetTrigger(GameData gameData) {
-        beginTriggerOrder(gameData);
-    }
-
-    /**
      * Lets players order the triggered abilities that went on the stack together (CR 603.3b): each
      * player, in APNAP order, whose new triggers include two or more non-equivalent abilities chooses
-     * their order, unless that player lets the game order triggers automatically. Runs once no more
-     * triggers are waiting to go on the stack, before a player receives priority. Every new trigger is
-     * marked as ordered so it never joins a later batch.
+     * their order, unless that player lets the game order triggers automatically. Runs once every
+     * trigger of the batch has its choices made ({@code TriggerBatchService}); each is then
+     * marked as ordered so it never joins a later batch, which goes above it.
      *
      * <p>First it drains the game's closed rules event batches ({@link GameData#drainRulesEvents}). The trigger
      * pipeline matched each of them as it closed; draining releases them and shows them to a test's shadow
@@ -764,18 +755,17 @@ public class TriggeredAbilityQueueService {
      * @return true when an arrangement or ordering prompt was opened
      */
     public boolean beginTriggerOrder(GameData gameData) {
-        if (gameData.isMidResolution() || gameData.interaction.isAwaitingInput() || !gameData.pendingInteractions.isEmpty()
+        if (gameData.isMidResolution() || gameData.interaction.isAwaitingInput() || gameData.hasPendingInteractionBesidesTriggers()
                 || !gameData.pendingMayAbilities.isEmpty()) {
             return false;
         }
-        gameData.drainRulesEvents();
-        if (graveyardArrangementService.beginNextArrangement(gameData)) {
+        if (beginGraveyardArrangement(gameData)) {
             return true;
         }
         putNewTriggersInApnapOrder(gameData);
         for (UUID playerId : apnapOrder(gameData)) {
             List<StackEntry> batch = gameData.stack.stream()
-                    .filter(entry -> isUnorderedTrigger(entry) && playerId.equals(entry.getControllerId()))
+                    .filter(entry -> isOfBatch(entry) && playerId.equals(entry.getControllerId()))
                     .toList();
             batch.forEach(entry -> entry.setTriggerOrderChosen(true));
             if (batch.size() < 2 || gameData.playersAutoOrderingTriggers.contains(playerId)
@@ -791,14 +781,29 @@ public class TriggeredAbilityQueueService {
                     "Choose the trigger to put on the stack first (it will resolve last)."));
             return true;
         }
-        markTriggersOrdered(gameData);
         return false;
+    }
+
+    /**
+     * Releases the game's closed rules event batches and lets a player arrange the cards put into their graveyard at the
+     * same time, where the order can matter (CR 404.3), before a player receives priority.
+     *
+     * @return true when an arrangement prompt was opened
+     */
+    public boolean beginGraveyardArrangement(GameData gameData) {
+        if (gameData.isMidResolution() || gameData.interaction.isAwaitingInput()
+                || gameData.hasPendingInteractionBesidesTriggers() || !gameData.pendingMayAbilities.isEmpty()) {
+            return false;
+        }
+        gameData.drainRulesEvents();
+        return graveyardArrangementService.beginNextArrangement(gameData);
     }
 
     /**
      * CR 603.3b: triggers that went on the stack together are put there in APNAP order, so the active
      * player's go first (resolving last). The sort is stable, so each controller's own triggers keep
-     * the order they were collected in until that player orders them. They go above a spell cast, or an object copied,
+     * the order they were collected in until that player orders them. What triggered while they were put there stays
+     * above them all, for the next batch. They go above a spell cast, or an object copied,
      * during the resolution they triggered in: it was put on the stack at once, they only now (CR 603.3).
      */
     private static void putNewTriggersInApnapOrder(GameData gameData) {
@@ -806,7 +811,7 @@ public class TriggeredAbilityQueueService {
         synchronized (gameData.stack) {
             int size = gameData.stack.size();
             int start = size;
-            while (start > 0 && (isUnorderedTrigger(gameData.stack.get(start - 1))
+            while (start > 0 && (gameData.stack.get(start - 1).isUnorderedTrigger()
                     || gameData.stack.get(start - 1).isPutDuringResolution())) {
                 start--;
             }
@@ -816,8 +821,11 @@ public class TriggeredAbilityQueueService {
                 return;
             }
             sorted.sort(java.util.Comparator.comparingInt(entry -> {
-                if (!isUnorderedTrigger(entry)) {
+                if (!entry.isUnorderedTrigger()) {
                     return -1;
+                }
+                if (!entry.isInTriggerBatch()) {
+                    return order.size() + 1;
                 }
                 int index = order.indexOf(entry.getControllerId());
                 return index < 0 ? order.size() : index;
@@ -830,13 +838,12 @@ public class TriggeredAbilityQueueService {
 
     /** Marks every triggered ability already on the stack as ordered, once a player has had priority. */
     public static void markTriggersOrdered(GameData gameData) {
-        gameData.stack.stream().filter(TriggeredAbilityQueueService::isUnorderedTrigger)
+        gameData.stack.stream().filter(StackEntry::isUnorderedTrigger)
                 .forEach(entry -> entry.setTriggerOrderChosen(true));
     }
 
-    private static boolean isUnorderedTrigger(StackEntry entry) {
-        return entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY
-                && !entry.isTriggerOrderChosen() && !entry.isCopy();
+    private static boolean isOfBatch(StackEntry entry) {
+        return entry.isInTriggerBatch() && entry.isUnorderedTrigger();
     }
 
     /** Triggers whose order can't matter: the same ability of the same source with the same choices. */
@@ -851,7 +858,8 @@ public class TriggeredAbilityQueueService {
                 && first.getXValue() == other.getXValue();
     }
 
-    private static List<UUID> apnapOrder(GameData gameData) {
+    /** The players in turn order from the active player on (CR 101.4). */
+    public static List<UUID> apnapOrder(GameData gameData) {
         List<UUID> ordered = new ArrayList<>(gameData.orderedPlayerIds);
         int activeIndex = ordered.indexOf(gameData.activePlayerId);
         if (activeIndex <= 0) {
@@ -912,7 +920,7 @@ public class TriggeredAbilityQueueService {
             return;
         }
 
-        while (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class)) {
+        if (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class)) {
             PermanentChoiceContext.SagaChapterTarget pending = gameData.peekPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class);
             if (!pending.targetGroups().isEmpty()) {
                 processNextSagaChapterMultiTarget(gameData);
@@ -932,7 +940,7 @@ public class TriggeredAbilityQueueService {
                         "'s chapter " + pending.chapterName() + " has no valid targets and is removed from the stack."));
                 log.info("Game {} - {} chapter {} has no legal target for its required target, removed",
                         gameData.id, pending.sourceCard().getName(), pending.chapterName());
-                continue;
+                return;
             }
             if (validPermanentTargets.isEmpty()) {
                 // "Up to one" with no legal target: the ability goes on the stack with none chosen.
@@ -942,7 +950,7 @@ public class TriggeredAbilityQueueService {
                         "'s chapter " + pending.chapterName() + " has no valid targets."));
                 log.info("Game {} - {} chapter {} no valid targets, pushed with null target",
                         gameData.id, pending.sourceCard().getName(), pending.chapterName());
-                continue;
+                return;
             }
 
             // "Up to one" — add controller player ID as a "skip" option
@@ -990,7 +998,7 @@ public class TriggeredAbilityQueueService {
     }
 
     public void processNextSagaChapterPlayerTarget(GameData gameData) {
-        while (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterPlayerTarget.class)) {
+        if (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterPlayerTarget.class)) {
             PermanentChoiceContext.SagaChapterPlayerTarget pending =
                     gameData.peekPendingInteraction(PermanentChoiceContext.SagaChapterPlayerTarget.class);
             List<UUID> validPlayerTargets = collectSagaChapterPlayerTargets(gameData, pending);
@@ -999,7 +1007,7 @@ public class TriggeredAbilityQueueService {
             if (validPlayerTargets.isEmpty()) {
                 gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
                         "'s chapter " + pending.chapterName() + " has no valid player targets."));
-                continue;
+                return;
             }
 
             playerInputService.beginPlayerChoice(gameData, pending.controllerId(), validPlayerTargets,
@@ -1048,7 +1056,7 @@ public class TriggeredAbilityQueueService {
     }
 
     private void processNextSagaChapterMultiTarget(GameData gameData) {
-        while (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class)) {
+        if (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class)) {
             PermanentChoiceContext.SagaChapterTarget pending =
                     gameData.peekPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class);
             if (pending.targetGroups().isEmpty()) {
@@ -1085,7 +1093,7 @@ public class TriggeredAbilityQueueService {
                         entry.setTargetFilters(chosenFilters);
                     }
                 });
-                continue;
+                return;
             }
 
             SagaChapterTargetGroup group = pending.targetGroups().get(groupIndex);
@@ -1096,11 +1104,11 @@ public class TriggeredAbilityQueueService {
                 if (group.minTargets() > 0) {
                     gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
                             "'s chapter " + pending.chapterName() + " has no valid targets."));
-                    continue;
+                    return;
                 }
                 gameData.queueInteractionFirst(pending.withProgress(pending.chosenTargetsSoFar(), groupIndex + 1,
                         pending.closeCurrentGroup(pending.chosenTargetsSoFar().size())));
-                continue;
+                return;
             }
 
             if (group.filter() instanceof PlayerPredicateTargetFilter) {
@@ -1147,7 +1155,7 @@ public class TriggeredAbilityQueueService {
     }
 
     public void processNextSagaChapterGraveyardTarget(GameData gameData) {
-        while (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterGraveyardTarget.class)) {
+        if (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterGraveyardTarget.class)) {
             PermanentChoiceContext.SagaChapterGraveyardTarget pending =
                     gameData.peekPendingInteraction(PermanentChoiceContext.SagaChapterGraveyardTarget.class);
 
@@ -1236,7 +1244,7 @@ public class TriggeredAbilityQueueService {
                     log.info("Game {} - {} chapter {} graveyard-target skipped (no valid targets)",
                             gameData.id, pending.sourceCard().getName(), pending.chapterName());
                 }
-                continue;
+                return;
             }
 
             // Set up graveyard target operation (entryType = null → triggered ability path)
@@ -1281,7 +1289,7 @@ public class TriggeredAbilityQueueService {
     }
 
     public void processNextSpellGraveyardTargetTrigger(GameData gameData) {
-        while (!gameData.interaction.isAwaitingInput()
+        if (!gameData.interaction.isAwaitingInput()
                 && gameData.hasPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class)) {
             PermanentChoiceContext.SpellGraveyardTargetTrigger pending =
                     gameData.peekPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
@@ -1294,7 +1302,7 @@ public class TriggeredAbilityQueueService {
                 if (gameData.interaction.isAwaitingInput()) {
                     return;
                 }
-                continue;
+                return;
             }
 
             ReturnCardFromGraveyardToHandOfOpponentsChoiceEffect opponentChoiceEffect = pending.effects().stream()
@@ -1306,7 +1314,7 @@ public class TriggeredAbilityQueueService {
                 if (beginOpponentChosenGraveyardTarget(gameData, pending, opponentChoiceEffect)) {
                     return;
                 }
-                continue;
+                return;
             }
 
             IndependentlyTargetedGraveyardCardsEffect independentTargetEffect =
@@ -1356,7 +1364,7 @@ public class TriggeredAbilityQueueService {
                     operation.triggerRecord = null;
                     log.info("Game {} - {} graveyard-target trigger skipped (no valid required target)",
                             gameData.id, pending.sourceCard().getName());
-                    continue;
+                    return;
                 }
                 if (graveyardTargetingService.beginIndependentGraveyardSpellTargeting(
                         gameData, pending.controllerId(), independentTargetEffect, kicked)) {
@@ -1364,7 +1372,7 @@ public class TriggeredAbilityQueueService {
                 }
 
                 pushSpellGraveyardTriggeredAbilityWithoutTargets(gameData, pending);
-                continue;
+                return;
             }
 
             // Find the graveyard-targeting effect to extract its filter and search scope
@@ -1550,12 +1558,12 @@ public class TriggeredAbilityQueueService {
             int minTargets = Math.max(pending.minCount(), describedMinTargets);
             if (matchingCards.isEmpty() && minTargets == 0) {
                 pushSpellGraveyardTriggeredAbilityWithoutTargets(gameData, pending);
-                continue;
+                return;
             }
             if (matchingCards.size() < minTargets) {
                 log.info("Game {} - {} spell-cast graveyard-target trigger skipped (no valid targets)",
                         gameData.id, pending.sourceCard().getName());
-                continue;
+                return;
             }
 
             // Set up graveyard target operation (entryType = null → triggered ability path)
@@ -1630,7 +1638,7 @@ public class TriggeredAbilityQueueService {
             }
             if (requestedMaxTargets <= 0) {
                 pushSpellGraveyardTriggeredAbilityWithoutTargets(gameData, pending);
-                continue;
+                return;
             }
 
             String filterLabel = oneOfEachFilterEffect != null && !oneOfEachFilterEffect.filters().isEmpty()
@@ -2047,60 +2055,5 @@ public class TriggeredAbilityQueueService {
                 .filter(java.util.Objects::nonNull)
                 .mapToInt(permanent -> gameQueryService.getPermanentManaValue(gameData, permanent))
                 .sum();
-    }
-
-    /**
-     * Begins the next choice the stack door queued (CR 603.3c, 603.3d): its mode, its targets in one choice or group by
-     * group, its graveyard cards; nothing while a choice is awaited. It runs where an action or a resolution that made
-     * abilities trigger begins their choices: a spell cast, an ability activated, either targeted, the
-     * trigger-target choices of the other routes. The answer's ending begins the one after it. While a spell or
-     * ability is resolving it begins none: what triggered goes on the stack the next time a player would receive
-     * priority (CR 603.3), so its targets are chosen among what the whole resolution left, and the choices begin as the
-     * resolution ends ({@code StackResolutionService}, {@code InputCompletionService}).
-     */
-    public void beginStackDoorChoices(GameData gameData) {
-        if (gameData.isMidResolution() || gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-        beginChapterChoices(gameData);
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class)) {
-            processNextTriggeredModalTrigger(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-        }
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)) {
-            processNextAttackTriggerTarget(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-        }
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)) {
-            etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-        }
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class)) {
-            processNextSpellGraveyardTargetTrigger(gameData);
-        }
-    }
-
-    /** Begins the next target choice a Saga's chapter ability went to the stack door with, if one waits. */
-    private void beginChapterChoices(GameData gameData) {
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class)) {
-            processNextSagaChapterTarget(gameData);
-        }
-        if (!gameData.interaction.isAwaitingInput()
-                && gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterPlayerTarget.class)) {
-            processNextSagaChapterPlayerTarget(gameData);
-        }
-        if (!gameData.interaction.isAwaitingInput()
-                && gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterGraveyardTarget.class)) {
-            processNextSagaChapterGraveyardTarget(gameData);
-        }
     }
 }

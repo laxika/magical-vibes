@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -80,8 +79,8 @@ public class TriggeredModalChoiceContinuation implements ListChoiceContinuation<
     }
 
     /**
-     * Ends with nothing while the next mode is asked or the next queued trigger's choice is open; "no mode" and a
-     * finished ability with nothing more to ask end as the default does.
+     * Ends with nothing while the next mode is asked, else as the default does, which goes on with the targets of the
+     * chosen modes.
      */
     @Override
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.TriggeredModalChoice ctx,
@@ -128,23 +127,7 @@ public class TriggeredModalChoiceContinuation implements ListChoiceContinuation<
         modesInPrintedOrder.sort(Comparator.comparingInt(mode -> ctx.effect().options().indexOf(mode)));
         triggeredAbilityQueueService.queueChosenTriggeredModalTrigger(gameData, ctx.sourceCard(), ctx.controllerId(),
                 ctx.sourcePermanentId(), modesInPrintedOrder, ctx.attackedTargetId(), ctx.triggerRecord());
-
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)) {
-            etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
-        } else if (gameData.hasPendingInteraction(PermanentChoiceContext.EntersTriggerTarget.class)) {
-            triggeredAbilityQueueService.processNextEntersTriggerTarget(gameData);
-        } else if (gameData.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)) {
-            // The chosen mode's target of an ability about an attack or a damaged player, chosen before the next
-            // ability's mode (CR 603.3c, 603.3d).
-            triggeredAbilityQueueService.processNextAttackTriggerTarget(gameData);
-        } else if (gameData.hasPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class)) {
-            triggeredAbilityQueueService.processNextSpellGraveyardTargetTrigger(gameData);
-        } else if (gameData.hasPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class)) {
-            etbTokenTargetService.processNextETBSpellTargetTrigger(gameData);
-        } else if (gameData.hasPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class)) {
-            triggeredAbilityQueueService.processNextTriggeredModalTrigger(gameData);
-        }
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
+        return Epilogue.FINISH;
     }
 
     private static ChooseOneEffect.ChooseOneOption optionLabelled(ChoiceContext.TriggeredModalChoice ctx,

@@ -30,6 +30,8 @@ import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
+import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -38,6 +40,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Announces the mode of modal triggered abilities that trigger sources put straight onto the stack
@@ -67,6 +70,7 @@ public class StackedModalTriggerService {
     private final ConditionEvaluationService conditionEvaluationService;
     private final TargetabilityService targetabilityService;
     private final PredicateEvaluationService predicateEvaluationService;
+    private final TargetTriggers targetTriggers;
 
     public StackedModalTriggerService(TriggerTargetCollector triggerTargetCollector,
                                       GameQueryService gameQueryService,
@@ -75,7 +79,8 @@ public class StackedModalTriggerService {
                                       @Lazy InteractionHandlerRegistry interactionHandlerRegistry,
                                       @Lazy ConditionEvaluationService conditionEvaluationService,
                                       @Lazy TargetabilityService targetabilityService,
-                                      @Lazy PredicateEvaluationService predicateEvaluationService) {
+                                      @Lazy PredicateEvaluationService predicateEvaluationService,
+                                      @Lazy TargetTriggers targetTriggers) {
         this.triggerTargetCollector = triggerTargetCollector;
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
@@ -84,16 +89,29 @@ public class StackedModalTriggerService {
         this.conditionEvaluationService = conditionEvaluationService;
         this.targetabilityService = targetabilityService;
         this.predicateEvaluationService = predicateEvaluationService;
+        this.targetTriggers = targetTriggers;
+    }
+
+    /**
+     * As {@link #announceNextMode(GameData, Predicate)}, for what no batch of triggered abilities asks about: a spell, or an
+     * ability whose order is settled.
+     */
+    public boolean announceNextMode(GameData gameData) {
+        return !gameData.stack.isEmpty() && announceNextMode(gameData, entry -> !entry.isUnorderedTrigger());
     }
 
     /**
      * Begins the mode choice for the lowest stack entry whose mode is still unannounced, removing
      * any such entry that has no legal mode on the way.
      *
+     * @param announced which entries are looked at
      * @return {@code true} if a mode choice is now awaiting input
      */
-    public boolean announceNextMode(GameData gameData) {
+    public boolean announceNextMode(GameData gameData, Predicate<StackEntry> announced) {
         for (StackEntry entry : List.copyOf(gameData.stack)) {
+            if (!announced.test(entry)) {
+                continue;
+            }
             ChooseOneEffect opponentsModal = opponentChosenModal(entry);
             if (opponentsModal != null) {
                 if (beginOpponentModeChoice(gameData, entry, opponentsModal)) {
@@ -206,7 +224,7 @@ public class StackedModalTriggerService {
         return true;
     }
 
-    /** Records the target chosen for the announced mode on its stack entry. */
+    /** Records the target chosen for the announced mode on its stack entry, which becomes a target by it (CR 603.3d). */
     public void recordTargetChosen(GameData gameData, UUID targetId,
                                    PermanentChoiceContext.StackedModalTriggerTarget ctx) {
         StackEntry entry = findEntry(gameData, ctx.stackEntryId());
@@ -230,6 +248,9 @@ public class StackedModalTriggerService {
                     : GameText.plain(gameData.playerIdToName.get(targetId));
             gameLogService.append(gameData, GameLog.builder().card(ctx.sourceCard()).text("'s ability targets ")
                     .text(targetName).text(".").build());
+            targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData, entry);
+            targetTriggers.checkTargetChoiceTriggers(gameData, entry);
+            ActionEvents.crimeCommitted(gameData, entry);
         }
     }
 

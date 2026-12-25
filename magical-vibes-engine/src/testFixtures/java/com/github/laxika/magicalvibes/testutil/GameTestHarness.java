@@ -82,7 +82,7 @@ import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.turn.UntapStepService;
-import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
+import com.github.laxika.magicalvibes.service.trigger.TriggerBatchService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.RulesEventPipeline;
 import com.github.laxika.magicalvibes.websocket.WebSocketSessionManager;
@@ -461,8 +461,9 @@ public class GameTestHarness {
                 battlefieldEntryService.processCreatureETBEffects(
                         gameData, player.getId(), permanent.getCard(), null, false);
             }
-            triggeredAbilityQueueService.processNextTriggeredModalTrigger(gameData);
+            putWaitingTriggers();
         });
+        answerDeclaredPrompts();
         return permanent;
     }
 
@@ -472,10 +473,7 @@ public class GameTestHarness {
         inMutationScope(() -> {
             battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), permanent);
             battlefieldEntryService.processLandETBEffects(gameData, player.getId(), permanent.getCard());
-            triggeredAbilityQueueService.processNextTriggeredModalTrigger(gameData);
-            if (!gameData.interaction.isAwaitingInput()) {
-                processNextSpellTargetTrigger();
-            }
+            putWaitingTriggers();
         });
         return permanent;
     }
@@ -544,13 +542,12 @@ public class GameTestHarness {
 
     /**
      * Begins the queued choices of the triggered abilities a test put toward the stack by calling a service directly
-     * (a planar ability's chaos, outside the die roll that would begin them): the any-target choice, then each mode and
-     * target choice the stack door queued, as the game does before a player gets priority.
+     * (a planar ability's chaos, outside the die roll that would begin them), as the game does before a player gets
+     * priority.
      */
     public void beginTriggerChoices() {
         inMutationScope(() -> {
-            processNextSpellTargetTrigger();
-            GameTestEngineContext.get().getBean(StepTriggerService.class).beginNextStepTriggerChoice(gameData);
+            putWaitingTriggers();
         });
     }
 
@@ -3805,10 +3802,9 @@ public class GameTestHarness {
         return staticDamageTriggers;
     }
 
-    /** Begins the next spell-target choice the stack door queued, then the door's next choice. */
-    private void processNextSpellTargetTrigger() {
-        triggeredAbilityQueueService.processNextSpellTargetTrigger(gameData);
-        triggeredAbilityQueueService.beginStackDoorChoices(gameData);
+    /** Puts what triggered on the stack with its choices, as the game does before a player receives priority. */
+    private void putWaitingTriggers() {
+        GameTestEngineContext.get().getBean(TriggerBatchService.class).putWaitingTriggers(gameData);
     }
 
     public TriggeredAbilityQueueService getTriggeredAbilityQueueService() {

@@ -179,8 +179,9 @@ class FoulEmissaryTest extends BaseCardTest {
 
         harness.castCreatureWithAlternateCost(player1, 0, List.of(foulEmissary.getId()));
 
-        assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Elder Deep-Fiend");
-        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Foul Emissary");
+        // The spell, then the two abilities its cast triggered, in the order they triggered.
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactly("Elder Deep-Fiend", "Foul Emissary", "Elder Deep-Fiend");
     }
 
     @Test

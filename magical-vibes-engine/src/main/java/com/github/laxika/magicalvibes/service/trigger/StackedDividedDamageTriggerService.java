@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
@@ -96,14 +97,26 @@ public class StackedDividedDamageTriggerService {
     }
 
     /**
+     * As {@link #announceNextDivision(GameData, Predicate)}, for what no batch of triggered abilities asks about: a spell, or an
+     * ability whose order is settled.
+     */
+    public boolean announceNextDivision(GameData gameData) {
+        return !gameData.stack.isEmpty() && announceNextDivision(gameData, entry -> !entry.isUnorderedTrigger());
+    }
+
+    /**
      * Announces the division of every stack entry still waiting for one, from the bottom of the
      * stack up: an entry with no legal target is removed (or, when it may choose no target, announces none), and the
      * first entry that needs its controller's choice begins the target choice.
      *
+     * @param announced which entries are looked at
      * @return {@code true} if a target choice is now awaiting input
      */
-    public boolean announceNextDivision(GameData gameData) {
+    public boolean announceNextDivision(GameData gameData, Predicate<StackEntry> announced) {
         for (StackEntry entry : List.copyOf(gameData.stack)) {
+            if (!announced.test(entry)) {
+                continue;
+            }
             Division divided = unannouncedDivision(entry);
             if (divided == null) {
                 continue;
@@ -199,6 +212,7 @@ public class StackedDividedDamageTriggerService {
                 : GameLog.builder().card(entry.getCard()).text("'s ability divides its amount: ").text(division)
                         .text(".").build());
         log.info("Game {} - {} divided-damage trigger announced {}", gameData.id, entry.getCard().getName(), division);
+        targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData, entry);
         ActionEvents.crimeCommitted(gameData, entry);
         targetTriggers.checkTargetChoiceTriggers(gameData, entry);
     }

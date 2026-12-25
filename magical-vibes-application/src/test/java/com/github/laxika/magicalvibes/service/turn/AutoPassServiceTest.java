@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.service.turn;
 
-import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -13,9 +11,9 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
@@ -59,15 +57,10 @@ class AutoPassServiceTest {
     private GameActionAvailabilityService actionAvailabilityService;
 
     @Mock
-    private com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService etbTokenTargetService;
-    @Mock
-    private TriggeredAbilityQueueService triggeredAbilityQueueService;
+    private com.github.laxika.magicalvibes.service.trigger.TriggerBatchService triggerBatchService;
 
     @Mock
     private StackResolutionService stackResolutionService;
-
-    @Mock
-    private StepTriggerService stepTriggerService;
 
     @Mock
     private CombatAttackService combatAttackService;
@@ -358,37 +351,29 @@ class AutoPassServiceTest {
         }
 
         @Test
-        @DisplayName("Processes pending attack trigger targets before loop")
-        void processesAttackTriggerTargets() {
-            gd.queueInteraction(
-                    new PermanentChoiceContext.AttackTriggerTarget(
-                            new Card(), player1Id, List.of(DealDamageEffect.toAnyTarget(1)), UUID.randomUUID()));
-            org.mockito.Mockito.doAnswer(inv -> {
-                gd.clearPendingInteractions(PermanentChoiceContext.AttackTriggerTarget.class);
-                gd.status = GameStatus.FINISHED;
-                return null;
-            }).when(triggeredAbilityQueueService).processNextAttackTriggerTarget(gd);
+        @DisplayName("Waiting triggers go on the stack after state-based actions and before anyone gets priority")
+        void putsWaitingTriggersOnTheStackFirst() {
+            when(triggerBatchService.putWaitingTriggers(gd)).thenReturn(true);
 
-            sut.resolveAutoPass(gd, ignored -> {});
+            sut.resolveAutoPass(gd, ignored -> { throw new AssertionError("Turn advanced past a trigger's choice"); });
 
-            verify(triggeredAbilityQueueService).processNextAttackTriggerTarget(gd);
+            org.mockito.InOrder order = org.mockito.Mockito.inOrder(stateBasedActionService, triggerBatchService);
+            order.verify(stateBasedActionService).performStateBasedActions(gd);
+            order.verify(triggerBatchService).putWaitingTriggers(gd);
+            verifyNoInteractions(actionAvailabilityService);
+            verifyStateInvalidated();
         }
 
         @Test
-        @DisplayName("Processes pending enter trigger targets before loop")
-        void processesEntersTriggerTargets() {
-            gd.queueInteraction(
-                    new PermanentChoiceContext.EntersTriggerTarget(
-                            new Card(), player1Id, List.of(DealDamageEffect.toAnyTarget(1)), UUID.randomUUID()));
-            org.mockito.Mockito.doAnswer(inv -> {
-                gd.clearPendingInteractions(PermanentChoiceContext.EntersTriggerTarget.class);
-                gd.status = GameStatus.FINISHED;
-                return null;
-            }).when(triggeredAbilityQueueService).processNextEntersTriggerTarget(gd);
+        @DisplayName("What triggers as a step begins goes on the stack before anyone gets priority in it")
+        void putsStepTriggersOnTheStackAfterAdvancing() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(null);
+            when(triggerBatchService.putWaitingTriggers(gd)).thenReturn(false, true);
 
-            sut.resolveAutoPass(gd, ignored -> {});
+            sut.resolveAutoPass(gd, game -> game.currentStep = TurnStep.BEGINNING_OF_COMBAT);
 
-            verify(triggeredAbilityQueueService).processNextEntersTriggerTarget(gd);
+            assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
+            verify(triggerBatchService, times(2)).putWaitingTriggers(gd);
         }
 
         @Test

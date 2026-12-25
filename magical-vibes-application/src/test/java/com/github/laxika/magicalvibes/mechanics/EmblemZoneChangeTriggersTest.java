@@ -70,8 +70,8 @@ class EmblemZoneChangeTriggersTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A targeted emblem enters ability queues its target choice carrying the entering permanent")
-    void targetedEmblemEntersAbilityQueuesItsTargetChoice() {
+    @DisplayName("A targeted emblem enters ability asks for its target, the choice carrying the entering permanent")
+    void targetedEmblemEntersAbilityAsksForItsTargetChoice() {
         DealDamageEffect damage = DealDamageEffect.toAnyTarget(3);
         Card source = emblemOf(player1.getId(), new TriggeredAbility(
                 Triggers.enters(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL), damage));
@@ -81,7 +81,7 @@ class EmblemZoneChangeTriggersTest extends BaseCardTest {
         assertThat(entriesOf(source)).isEmpty();
         // The stack door parks the ability for its target, chosen as it goes on the stack (CR 603.3d).
         PermanentChoiceContext.AttackTriggerTarget choice =
-                gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
+                (PermanentChoiceContext.AttackTriggerTarget) gd.interaction.permanentChoiceContext();
         assertThat(choice.sourceCard()).isSameAs(source);
         assertThat(choice.controllerId()).isEqualTo(player1.getId());
         assertThat(choice.effects()).containsExactly(damage);

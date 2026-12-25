@@ -138,16 +138,11 @@ class TriggerTargetChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("The chosen opponent's target choice is queued first and begun")
+        @DisplayName("The chosen opponent's target choice is queued first, for the batch to go on with")
         void chosenOpponentChoosesTargetNext() {
-            doAnswer(invocation -> {
-                awaitSomething();
-                return null;
-            }).when(triggeredAbilityQueueService).processNextAttackTriggerTarget(gameData);
-
             Epilogue ending = continuation.apply(gameData, alice, opponentChoosesTarget(), bob.getId());
 
-            assertThat(ending).isEqualTo(Epilogue.NONE);
+            assertThat(ending).isEqualTo(Epilogue.FINISH);
             PermanentChoiceContext.AttackTriggerTarget queued =
                     gameData.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
             assertThat(queued.choosingPlayerId()).isEqualTo(bob.getId());

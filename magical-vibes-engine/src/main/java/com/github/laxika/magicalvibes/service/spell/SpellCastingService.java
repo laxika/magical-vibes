@@ -202,7 +202,6 @@ import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
@@ -331,7 +330,6 @@ public class SpellCastingService {
     private final PermanentRemovalService permanentRemovalService;
 
     private final TargetTriggers targetTriggers;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
 
     private final com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyardService;
 
@@ -2199,9 +2197,6 @@ public class SpellCastingService {
         gameData.addToExile(playerId, card);
         gameData.plottedCardIds.add(card.getId());
         ActionEvents.plotted(gameData, playerId, card);
-        // Plotting is a special action, not a resolution: the plotted card's "when this card becomes plotted"
-        // target choice begins here (Longhorn Sharpshooter).
-        triggeredAbilityQueueService.beginStackDoorChoices(gameData);
     }
 
     /**

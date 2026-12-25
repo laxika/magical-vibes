@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.turn;
 
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -14,11 +13,10 @@ import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.StackResolutionService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.trigger.StackedDividedDamageTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
+import com.github.laxika.magicalvibes.service.trigger.TriggerBatchService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
@@ -53,10 +51,8 @@ public class AutoPassService {
 
     private final GameQueryService gameQueryService;
     private final GameActionAvailabilityService actionAvailabilityService;
-    private final ETBTokenTargetService etbTokenTargetService;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
+    private final TriggerBatchService triggerBatchService;
     private final StackResolutionService stackResolutionService;
-    private final StepTriggerService stepTriggerService;
     private final CombatAttackService combatAttackService;
     private final GameMutationCoordinator mutationCoordinator;
     private final StateBasedActionService stateBasedActionService;
@@ -66,10 +62,8 @@ public class AutoPassService {
     public AutoPassService(
             GameQueryService gameQueryService,
             GameActionAvailabilityService actionAvailabilityService,
-            ETBTokenTargetService etbTokenTargetService,
-            TriggeredAbilityQueueService triggeredAbilityQueueService,
+            TriggerBatchService triggerBatchService,
             StackResolutionService stackResolutionService,
-            StepTriggerService stepTriggerService,
             CombatAttackService combatAttackService,
             GameMutationCoordinator mutationCoordinator,
             @Lazy StateBasedActionService stateBasedActionService,
@@ -77,10 +71,8 @@ public class AutoPassService {
             StackedDividedDamageTriggerService stackedDividedDamageTriggerService) {
         this.gameQueryService = gameQueryService;
         this.actionAvailabilityService = actionAvailabilityService;
-        this.etbTokenTargetService = etbTokenTargetService;
-        this.triggeredAbilityQueueService = triggeredAbilityQueueService;
+        this.triggerBatchService = triggerBatchService;
         this.stackResolutionService = stackResolutionService;
-        this.stepTriggerService = stepTriggerService;
         this.combatAttackService = combatAttackService;
         this.mutationCoordinator = mutationCoordinator;
         this.stateBasedActionService = stateBasedActionService;
@@ -89,8 +81,7 @@ public class AutoPassService {
     }
 
     /**
-     * Main auto-pass loop.  Processes any pending triggers (spell-target,
-     * discard-self, attack, death), then iterates: if the stack is non-empty
+     * Main auto-pass loop.  Puts the waiting triggers on the stack, then iterates: if the stack is non-empty
      * the loop stops (players must explicitly pass); if the priority holder
      * has nothing to play and no auto-stop is configured for the current step,
      * the player is auto-passed.  When both players pass, the step advances.
@@ -135,85 +126,16 @@ public class AutoPassService {
         // This ensures they reach the stack before auto-pass can skip past them.
         flushUnheldManaAbilityTriggers(gameData);
 
-        // CR 603.3c: modal triggers already on the stack announce their mode before anyone gets priority.
-        if (stackedModalTriggerService.announceNextMode(gameData)) {
+        // CR 700.2e, 601.2d: what is on the stack with a mode or division to announce, and is no waiting trigger.
+        if (stackedModalTriggerService.announceNextMode(gameData)
+                || stackedDividedDamageTriggerService.announceNextDivision(gameData)) {
             invalidateForAllPlayers(gameData);
             return;
         }
 
-        // CR 603.3d / 601.2d: divided-damage triggers already on the stack announce their targets and
-        // division before anyone gets priority.
-        if (stackedDividedDamageTriggerService.announceNextDivision(gameData)) {
+        if (triggerBatchService.putWaitingTriggers(gameData)) {
             invalidateForAllPlayers(gameData);
             return;
-        }
-
-        if (!gameData.interaction.isAwaitingInput()
-                && gameData.hasPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class)) {
-            triggeredAbilityQueueService.processNextTriggeredModalTrigger(gameData);
-        }
-
-        if (!gameData.interaction.isAwaitingInput()
-                && gameData.hasPendingInteraction(PermanentChoiceContext.PucasMischiefOwnTarget.class)) {
-            stepTriggerService.processNextPucasMischiefTarget(gameData);
-        }
-
-        // Process any pending spell-target triggers (e.g. Livewire Lash)
-
-        if (!gameData.interaction.isAwaitingInput() && gameData.hasPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class)) {
-            etbTokenTargetService.processNextETBSpellTargetTrigger(gameData);
-        }
-
-        // Process any pending multi-target triggers (ETB copies / Triggers.youCastThisSpell() up-to-N, e.g. Elder Deep-Fiend)
-        if (!gameData.interaction.isAwaitingInput() && gameData.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)) {
-            etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
-        }
-
-        // Process any pending spell-cast graveyard-target triggers (e.g. Teshar, Ancestor's Apostle)
-        if (!gameData.interaction.isAwaitingInput() && gameData.hasPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class)) {
-            triggeredAbilityQueueService.processNextSpellGraveyardTargetTrigger(gameData);
-        }
-
-        // Process any pending discard self-triggers before death triggers
-
-        // Process any pending targeted controller-discard triggers (e.g. Zenith Seeker)
-
-        // Process any pending targeted attack triggers before death triggers
-        if (!gameData.interaction.isAwaitingInput() && gameData.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)) {
-            triggeredAbilityQueueService.processNextAttackTriggerTarget(gameData);
-        }
-
-        // Process any pending targeted enter triggers (e.g. Reaper King's "destroy target permanent")
-        if (!gameData.interaction.isAwaitingInput() && gameData.hasPendingInteraction(PermanentChoiceContext.EntersTriggerTarget.class)) {
-            triggeredAbilityQueueService.processNextEntersTriggerTarget(gameData);
-        }
-
-        // Process any pending targeted death triggers before auto-passing
-
-        // Process any pending targeted leaves-the-battlefield triggers (e.g. Meadowboon)
-
-        // Process any pending explore targeted triggers
-
-        // Process any pending clash targeted triggers
-
-        // Process any pending life-gain targeted triggers
-
-        // Process any pending draw targeted triggers (Niv-Mizzet, the Firemind)
-
-        // Process any pending saga chapter targeted triggers
-        if (!gameData.interaction.isAwaitingInput() && gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class)) {
-            triggeredAbilityQueueService.processNextSagaChapterTarget(gameData);
-        }
-
-        if (!gameData.interaction.isAwaitingInput()
-                && gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterPlayerTarget.class)) {
-            triggeredAbilityQueueService.processNextSagaChapterPlayerTarget(gameData);
-        }
-
-        // Process any pending phase-in targeted triggers (queued during untap-step phasing)
-
-        if (!gameData.interaction.isAwaitingInput() && gameData.pendingInteractions.isEmpty()) {
-            triggeredAbilityQueueService.beginTriggerOrder(gameData);
         }
 
         boolean checkAfterStepAdvance = false;
@@ -228,14 +150,12 @@ public class AutoPassService {
                 stateBasedActionService.performStateBasedActions(gameData);
                 checkAfterStepAdvance = false;
                 if (gameData.status != GameStatus.RUNNING) return;
-                if (gameData.interaction.isAwaitingInput()) {
+                // What triggered as the step began goes on the stack before a player receives priority (CR 117.5).
+                if (triggerBatchService.putWaitingTriggers(gameData)) {
                     invalidateForAllPlayers(gameData);
                     return;
                 }
             }
-
-            // A draw queued by the draw step's turn-based action puts its targeted trigger on the stack
-            // before the next priority window (CR 603.3), so its target is chosen before anyone receives priority.
 
             // When stack is non-empty, never auto-pass — players must explicitly pass
             if (!gameData.stack.isEmpty()) {
@@ -302,9 +222,9 @@ public class AutoPassService {
                 gameData.priorityPassedBy.clear();
             }
             gameData.priorityPassedBy.add(priorityHolder);
-            if (flushedTriggers && !gameData.pendingInteractions.isEmpty()) {
-                // A held trigger chooses its target as it goes on the stack (CR 603.3d), before the next player
-                // receives priority: start over, which asks it.
+            if (flushedTriggers && gameData.hasWaitingTriggers()) {
+                // A held trigger is ordered and chooses its target as it goes on the stack (CR 603.3b, 603.3d), before
+                // the next player receives priority: start over, which asks it.
                 resolveAutoPass(gameData, advanceStep);
                 return;
             }
@@ -367,7 +287,7 @@ public class AutoPassService {
             if (stackedModalTriggerService.announceNextMode(gameData)) return;
             if (stackedDividedDamageTriggerService.announceNextDivision(gameData)) return;
             if (gameData.stack.isEmpty()) return;
-            if (triggeredAbilityQueueService.beginTriggerOrder(gameData)) return;
+            if (triggerBatchService.putWaitingTriggers(gameData)) return;
 
             UUID stackPriorityHolder = gameQueryService.getPriorityPlayerId(gameData);
             if (stackPriorityHolder == null) {

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
@@ -35,8 +34,6 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
@@ -77,8 +74,6 @@ public class TargetTriggers {
     private final GameLogService gameLogService;
     private final TriggerIndex triggerIndex;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
-    private final ETBTokenTargetService etbTokenTargetService;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final TargetRedirectionSupport targetRedirectionSupport;
     private final EventAbilitySupport eventAbilitySupport;
 
@@ -88,8 +83,6 @@ public class TargetTriggers {
                           @Lazy GameLogService gameLogService,
                           @Lazy TriggerIndex triggerIndex,
                           @Lazy TriggeredAbilityStackService triggeredAbilityStackService,
-                          @Lazy ETBTokenTargetService etbTokenTargetService,
-                          @Lazy TriggeredAbilityQueueService triggeredAbilityQueueService,
                           @Lazy TargetRedirectionSupport targetRedirectionSupport,
                           @Lazy EventAbilitySupport eventAbilitySupport) {
         this.gameQueryService = gameQueryService;
@@ -98,8 +91,6 @@ public class TargetTriggers {
         this.gameLogService = gameLogService;
         this.triggerIndex = triggerIndex;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
-        this.etbTokenTargetService = etbTokenTargetService;
-        this.triggeredAbilityQueueService = triggeredAbilityQueueService;
         this.targetRedirectionSupport = targetRedirectionSupport;
         this.eventAbilitySupport = eventAbilitySupport;
     }
@@ -770,13 +761,8 @@ public class TargetTriggers {
         Trigger watch = Triggers.youBecomeTargetOfOpponentSpellOrAbility();
         for (Permanent source : new ArrayList<>(battlefield)) {
             for (TriggeredAbility ability : unjudgedTargetAbilities(abilities(gameData, source, watch), watch)) {
-                // This triggered while the targeting ability was being put on the stack, so it goes on the
-                // stack after that batch rather than being APNAP-ordered with it (CR 603.3b).
                 putTargetAbility(gameData, ability, source, playerId, "'s triggered ability", triggeringEntry, null,
-                        playerId, entry -> {
-                            entry.setSourcePermanentSnapshot(new Permanent(source));
-                            entry.setTriggerOrderChosen(true);
-                        });
+                        playerId, entry -> entry.setSourcePermanentSnapshot(new Permanent(source)));
             }
         }
     }
@@ -1408,7 +1394,7 @@ public class TargetTriggers {
 
     /**
      * The players and permanents {@code spellEntry} targets became its targets (CR 601.2c): the rules event the
-     * becomes-the-target abilities trigger on; then the choices of the abilities that went to the stack door begin.
+     * becomes-the-target abilities trigger on.
      */
     public void checkBecomesTargetOfSpellTriggers(GameData gameData, StackEntry spellEntry) {
         becameTargetOfSpell(gameData, spellEntry, Set.of());
@@ -1418,12 +1404,6 @@ public class TargetTriggers {
         TargetEvent event = new TargetEvent(TargetEvent.Kind.BECAME_TARGET_OF_SPELL, spellEntry, unchanged,
                 targetsOfSpell(spellEntry, unchanged));
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(event));
-
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)
-                && !gameData.interaction.isAwaitingInput()) {
-            etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
-        }
-        triggeredAbilityQueueService.beginStackDoorChoices(gameData);
     }
 
     /** The players and permanents {@code spellEntry} targets, each once, without those in {@code unchanged}. */
@@ -1499,8 +1479,6 @@ public class TargetTriggers {
         TargetEvent event = new TargetEvent(TargetEvent.Kind.BECAME_TARGET_OF_ABILITY, abilityEntry, unchanged,
                 targetsOfAbility(abilityEntry, unchanged));
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(event));
-
-        triggeredAbilityQueueService.beginStackDoorChoices(gameData);
     }
 
     /**

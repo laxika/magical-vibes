@@ -459,7 +459,7 @@ class SpellCastingServiceTest {
                 turnProgressionService,
                 targetLegalityService, new com.github.laxika.magicalvibes.service.target.TargetabilityService(gameQueryService),
                 new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),
-                permanentRemovalService, targetTriggers, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class),
+                permanentRemovalService, targetTriggers,
                 graveyardService, exileService, amountEvaluationService, conditionEvaluationService,
                 additionalSpellCostService,
                 costHandlerRegistry,

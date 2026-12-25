@@ -261,8 +261,7 @@ class CollectorRouteRecordTest extends BaseCardTest {
 
         harness.inMutationScope(() -> removal().tryDestroyPermanent(gd, plainPermanent));
         harness.inMutationScope(() -> removal().tryDestroyPermanent(gd, modalPermanent));
-        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class)
-                .processNextTriggeredModalTrigger(gd));
+        harness.beginTriggerChoices();
         harness.handleListChoice(player1, "You gain 1 life");
 
         StackEntry modalEntry = entriesOf("Choosy Martyr").getFirst();
@@ -343,8 +342,7 @@ class CollectorRouteRecordTest extends BaseCardTest {
 
         harness.inMutationScope(() -> removal().tryDestroyPermanent(gd, plainPermanent));
         harness.inMutationScope(() -> removal().tryDestroyPermanent(gd, modalPermanent));
-        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class)
-                .processNextTriggeredModalTrigger(gd));
+        harness.beginTriggerChoices();
         harness.handleListChoice(player1, "Destroy target creature");
         harness.handlePermanentChosen(player1, victim.getId());
 

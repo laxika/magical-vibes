@@ -22,6 +22,8 @@ import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.WaitingTrigger;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -142,7 +144,8 @@ public class StateBasedActionService {
     private TriggeredAbilityStackService triggeredAbilityStackService;
 
     public void performStateBasedActions(GameData gameData) {
-        if (gameData.waitingForSubgame) return;
+        // Not before the whole batch of triggered abilities is on the stack (CR 603.3b, 704.3).
+        if (gameData.waitingForSubgame || gameData.triggerBatchOpen) return;
         // Damage and tapping can turn a masked creature face up in the domain model. Collect
         // its turn-up triggers before lethal damage can remove it from the battlefield. The domain
         // can't ask "can't be turned face up", so the creature is put back face down (a plain 2/2,
@@ -251,12 +254,13 @@ public class StateBasedActionService {
 
         // CR 704.5j — the legend rule is a state-based action, but performing it needs a player
         // choice, so it can't run synchronously inside the pass loop. Prompt only when no other
-        // input flow is active or queued (a second begin would clobber it); a deferred violation
+        // input flow is active or queued (a second begin would clobber it), but before the choices of waiting triggers
+        // (CR 704.3); a deferred violation
         // is simply re-detected on the next check. After the player chooses,
         // PermanentChoiceBattlefieldHandlerService.handleLegendRule re-runs this service so any
         // remaining state-based actions (and further violations) are processed.
         if (!gameData.interaction.isAwaitingInput()
-                && gameData.pendingInteractions.isEmpty()
+                && !gameData.hasPendingInteractionBesidesTriggers()
                 && gameData.pendingMayAbilities.isEmpty()) {
             for (UUID playerId : gameData.orderedPlayerIds) {
                 if (legendRuleService.checkLegendRule(gameData, playerId)) {
@@ -700,7 +704,7 @@ public class StateBasedActionService {
 
     /**
      * CR 704.5s: each Saga whose lore counters reached its final chapter and that isn't the source of a chapter
-     * ability still waiting to resolve.
+     * ability that has triggered but not yet left the stack, one still waiting to be put there included.
      */
     private List<Permanent> completedSagas(GameData gameData, Set<UUID> processedIds) {
         List<Permanent> sagasToSacrifice = new ArrayList<>();
@@ -720,12 +724,23 @@ public class StateBasedActionService {
                 chapterOnStack = pendingResolution.getEntryType() == StackEntryType.TRIGGERED_ABILITY
                         && p.getId().equals(pendingResolution.getSourcePermanentId());
             }
-            if (!chapterOnStack) {
+            if (!chapterOnStack && !hasWaitingChapter(gameData, p)) {
                 sagasToSacrifice.add(p);
             }
         });
 
         return sagasToSacrifice;
+    }
+
+    private static boolean hasWaitingChapter(GameData gameData, Permanent saga) {
+        for (PendingInteraction pending : gameData.pendingInteractions) {
+            if (pending instanceof WaitingTrigger trigger && trigger.triggerRecord() != null
+                    && !trigger.triggerRecord().isReflexiveTrigger()
+                    && saga.getId().equals(trigger.triggerRecord().getSourcePermanentId())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

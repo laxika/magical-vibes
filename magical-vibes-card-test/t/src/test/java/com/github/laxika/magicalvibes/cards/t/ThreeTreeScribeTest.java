@@ -118,7 +118,7 @@ class ThreeTreeScribeTest extends BaseCardTest {
 
         harness.inMutationScope(() -> {
             harness.getPermanentRemovalService().removePermanentToExile(gd, leaving);
-            harness.getTriggeredAbilityQueueService().beginStackDoorChoices(gd);
+            harness.beginTriggerChoices();
         });
 
         PendingInteraction.PermanentChoice choice =

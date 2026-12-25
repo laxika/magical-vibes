@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.SagaEvent;
@@ -11,7 +10,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ReadAheadEffect;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest;
@@ -34,7 +32,6 @@ public class SagaChapterService {
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
 
     @Autowired
     @Lazy
@@ -45,11 +42,9 @@ public class SagaChapterService {
     private PermanentCounterSupport permanentCounterSupport;
 
     public SagaChapterService(GameQueryService gameQueryService,
-                              GameLogService gameLogService,
-                              @Lazy TriggeredAbilityQueueService triggeredAbilityQueueService) {
+                              GameLogService gameLogService) {
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
-        this.triggeredAbilityQueueService = triggeredAbilityQueueService;
     }
 
     /**
@@ -147,20 +142,17 @@ public class SagaChapterService {
     }
 
     /**
-     * Triggers {@code card}'s chapter ability {@code loreCount} as lore counters reach it (CR 715.2b), and begins the
-     * choices it goes on the stack with.
+     * Triggers {@code card}'s chapter ability {@code loreCount} as lore counters reach it (CR 715.2b).
      */
     public void triggerSagaChapter(GameData gameData, Permanent sagaPermanent, Card card,
                                    UUID controllerId, int loreCount) {
         putChapterAbility(gameData, sagaPermanent, card, controllerId, loreCount, false);
-        beginChapterChoices(gameData);
     }
 
     /** Triggers a chapter ability copied from a Saga card that is no longer on the battlefield. */
     public void triggerCopiedSagaChapter(GameData gameData, Card card, UUID controllerId,
                                          int chapterNumber) {
         putChapterAbility(gameData, null, card, controllerId, chapterNumber, true);
-        beginChapterChoices(gameData);
     }
 
     /**
@@ -223,8 +215,4 @@ public class SagaChapterService {
                 && hasReadAhead(gameData, controllerId, sagaPermanent);
     }
 
-    /** Begins the target choices chapter abilities went to the stack door with, the chapters' own first. */
-    public void beginChapterChoices(GameData gameData) {
-        triggeredAbilityQueueService.beginStackDoorChoices(gameData);
-    }
 }

@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.VisualCueType;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
@@ -54,7 +53,6 @@ public class SpellEvents {
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final PlayerInputService playerInputService;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final ObjectProvider<VisualCueService> visualCueService;
     private final DurationClock durationClock;
     private final AdditionalSpellCostService additionalSpellCostService;
@@ -63,7 +61,6 @@ public class SpellEvents {
     public SpellEvents(@Lazy GameQueryService gameQueryService,
                        @Lazy PredicateEvaluationService predicateEvaluationService,
                        @Lazy PlayerInputService playerInputService,
-                       @Lazy TriggeredAbilityQueueService triggeredAbilityQueueService,
                        ObjectProvider<VisualCueService> visualCueService,
                        @Lazy DurationClock durationClock,
                        @Lazy AdditionalSpellCostService additionalSpellCostService,
@@ -71,7 +68,6 @@ public class SpellEvents {
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.playerInputService = playerInputService;
-        this.triggeredAbilityQueueService = triggeredAbilityQueueService;
         this.visualCueService = visualCueService;
         this.durationClock = durationClock;
         this.additionalSpellCostService = additionalSpellCostService;
@@ -320,11 +316,6 @@ public class SpellEvents {
                 activation.activatedPermanentControllerId(), activation.manaAbility(), lifePaid, treasureMana,
                 manaLinkedCopies, activation.artifactSource(), activation.tappedToPay());
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(event));
-        // An ability that chooses its targets as it goes on the stack (CR 603.3d) chooses them now, above the
-        // activated ability; a mana ability's wait with it.
-        if (!activation.manaAbility()) {
-            triggeredAbilityQueueService.beginStackDoorChoices(gameData);
-        }
     }
 
     /**

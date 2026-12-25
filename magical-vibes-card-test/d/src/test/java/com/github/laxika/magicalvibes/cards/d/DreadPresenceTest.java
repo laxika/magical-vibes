@@ -83,7 +83,7 @@ class DreadPresenceTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
 
         harness.enterBattlefieldAndReturn(player1, new Swamp());
-        harness.inMutationScope(() -> harness.getTriggeredAbilityQueueService().processNextTriggeredModalTrigger(gd));
+        harness.beginTriggerChoices();
         harness.handleListChoice(player1, DRAW);
         harness.passBothPriorities();
 

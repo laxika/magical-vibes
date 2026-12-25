@@ -111,7 +111,6 @@ import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GraveyardTransformedReturnService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -194,9 +193,6 @@ class StepTriggerServiceTest {
     private GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
 
     @Mock
-    private ETBTokenTargetService etbTokenTargetService;
-
-    @Mock
     private AmountEvaluationService amountEvaluationService;
     @Mock
     private SagaChapterService sagaChapterService;
@@ -250,10 +246,8 @@ class StepTriggerServiceTest {
                 lifeSupport,
                 graveyardTransformedReturnService,
                 graveyardService,
-                triggeredAbilityQueueService,
                 triggerTargetCollector,
                 targetabilityService,
-                etbTokenTargetService,
                 amountEvaluationService,
                 sagaChapterService);
         TriggeredAbilityStackService stackService = new TriggeredAbilityStackService(new ConditionEvaluationService(gameQueryService, predicateEvaluationService),
@@ -273,11 +267,6 @@ class StepTriggerServiceTest {
             org.springframework.test.util.ReflectionTestUtils.setField(pipeline, matcher,
                     org.mockito.Mockito.mock(fieldType(matcher)));
         }
-        org.springframework.test.util.ReflectionTestUtils.setField(sut, "stackedModalTriggerService",
-                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService.class));
-        org.springframework.test.util.ReflectionTestUtils.setField(sut, "stackedDividedDamageTriggerService",
-                org.mockito.Mockito.mock(
-                        com.github.laxika.magicalvibes.service.trigger.StackedDividedDamageTriggerService.class));
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
@@ -630,7 +619,6 @@ class StepTriggerServiceTest {
                         assertThat(trigger.sourcePermanentId()).isEqualTo(source.getId());
                         assertThat(trigger.effects()).containsExactly(effect);
                     });
-            verify(triggeredAbilityQueueService).processNextAttackTriggerTarget(gd);
         }
 
         @Test
@@ -765,7 +753,6 @@ class StepTriggerServiceTest {
 
             // MayEffect goes through queueMayAbility which adds to stack
             assertThat(gd.stack).isNotEmpty();
-            verify(playerInputService).processNextMayAbility(gd);
         }
 
         @Test
@@ -781,7 +768,6 @@ class StepTriggerServiceTest {
             // Its player target is chosen as it goes on the stack (CR 603.3d).
             assertThat(gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class).choosingPlayerId())
                     .isEqualTo(player1Id);
-            verify(triggeredAbilityQueueService).processNextAttackTriggerTarget(gd);
         }
 
         @Test
@@ -804,7 +790,6 @@ class StepTriggerServiceTest {
             PermanentChoiceContext.AttackTriggerTarget choice =
                     gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
             assertThat(choice.triggerRecord().getTargetFilter()).isInstanceOf(PlayerPredicateTargetFilter.class);
-            verify(triggeredAbilityQueueService).processNextAttackTriggerTarget(gd);
         }
 
         @Test
@@ -1126,7 +1111,6 @@ class StepTriggerServiceTest {
             assertThat(trigger.controllerId()).isEqualTo(player1Id);
             assertThat(trigger.choosingPlayerId()).isEqualTo(player1Id);
             assertThat(trigger.sourcePermanentId()).isEqualTo(source.getId());
-            verify(triggeredAbilityQueueService).processNextAttackTriggerTarget(gd);
             assertThat(gd.stack).isEmpty();
         }
 
@@ -1644,7 +1628,6 @@ class StepTriggerServiceTest {
             // Its target is chosen as it goes on the stack (CR 603.3d): the stack door's target choice is begun.
             assertThat(gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class).choosingPlayerId())
                     .isEqualTo(player1Id);
-            verify(triggeredAbilityQueueService).processNextAttackTriggerTarget(gd);
             assertThat(gd.stack).isEmpty();
         }
 
@@ -1686,7 +1669,6 @@ class StepTriggerServiceTest {
             // One mode of one target: its mode is announced before anyone gets priority (CR 603.3c).
             assertThat(gd.stack).singleElement().satisfies(entry ->
                     assertThat(entry.getEffectsToResolve().getFirst()).isInstanceOf(ChooseOneEffect.class));
-            verify(stackedModalTriggerService()).announceNextMode(gd);
         }
 
         @Test
@@ -1892,7 +1874,6 @@ class StepTriggerServiceTest {
             // priority (CR 603.3c).
             assertThat(gd.stack).singleElement().satisfies(entry ->
                     assertThat(entry.getEffectsToResolve()).containsExactly(chooseOne));
-            verify(stackedModalTriggerService()).announceNextMode(gd);
         }
 
         @Test
@@ -1927,7 +1908,6 @@ class StepTriggerServiceTest {
             // One group of up to four targets is announced in one choice (CR 601.2c).
             assertThat(gd.stack).isEmpty();
             assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isTrue();
-            verify(triggeredAbilityQueueService).processNextAttackTriggerTarget(gd);
         }
 
         @Test
@@ -2274,7 +2254,6 @@ class StepTriggerServiceTest {
                     gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
             assertThat(trigger).isNotNull();
             assertThat(trigger.choosingPlayerId()).isEqualTo(player1Id);
-            verify(triggeredAbilityQueueService).processNextAttackTriggerTarget(gd);
         }
 
         @Test
@@ -2587,7 +2566,6 @@ class StepTriggerServiceTest {
 
             // The stack door parks the chapter for its target groups; the step begins the choices it queued.
             verify(sagaChapterService).putChapterAbility(gd, sagaPermanent, saga, player1Id, 1, false);
-            verify(sagaChapterService).beginChapterChoices(gd);
         }
 
         @Test
@@ -2861,7 +2839,6 @@ class StepTriggerServiceTest {
             assertThat(gd.stack).isEmpty();
             assertThat(gd.peekPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)
                     .sourcePermanentId()).isEqualTo(source.getId());
-            verify(triggeredAbilityQueueService).processNextAttackTriggerTarget(gd);
         }
 
     }
@@ -2887,11 +2864,6 @@ class StepTriggerServiceTest {
         card.setType(CardType.ENCHANTMENT);
         card.setSubtypes(List.of(CardSubtype.SAGA));
         return card;
-    }
-
-    private com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService stackedModalTriggerService() {
-        return (com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService)
-                org.springframework.test.util.ReflectionTestUtils.getField(sut, "stackedModalTriggerService");
     }
 
     private static Class<?> fieldType(String name) {

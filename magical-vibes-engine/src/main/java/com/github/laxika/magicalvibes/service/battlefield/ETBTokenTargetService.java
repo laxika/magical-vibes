@@ -99,7 +99,7 @@ public class ETBTokenTargetService {
     }
 
     public void processNextETBSpellTargetTrigger(GameData gameData) {
-        while (gameData.hasPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class)) {
+        if (gameData.hasPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class)) {
             PermanentChoiceContext.ETBSpellTargetTrigger pending = gameData.peekPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class);
 
             List<UUID> validSpellCardIds = new ArrayList<>();
@@ -143,7 +143,7 @@ public class ETBTokenTargetService {
                 gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
                         "'s enter-the-battlefield ability has no valid " + targetType + "."));
                 log.info("Game {} - {} ETB spell-target trigger skipped (no valid targets)", gameData.id, pending.sourceCard().getName());
-                continue;
+                return;
             }
 
             gameData.pollPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class);
@@ -197,7 +197,7 @@ public class ETBTokenTargetService {
             // Goes on the stack, and has its targets chosen, once the resolution is over (CR 603.3).
             return;
         }
-        while (!gameData.interaction.isAwaitingInput()
+        if (!gameData.interaction.isAwaitingInput()
                 && gameData.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)) {
             PermanentChoiceContext.ETBTokenMultiTargetTrigger pending = gameData.peekPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
             Card card = pending.sourceCard();
@@ -208,7 +208,7 @@ public class ETBTokenTargetService {
             if (idx >= groups.size()) {
                 gameData.pollPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
                 pushMultiTargetETBStackEntry(gameData, pending);
-                continue;
+                return;
             }
 
             TargetGroup group = groups.get(idx);
@@ -219,7 +219,7 @@ public class ETBTokenTargetService {
                 gameData.pollPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
                 gameData.queueInteractionFirst(pending.withProgress(pending.chosenTargetsSoFar(), idx + 1, 0,
                         withGroupSize(pending.groupSizes(), chosenInGroup)));
-                continue;
+                return;
             }
 
             List<CardEffect> groupEffects = effectsForTargetGroup(card, pending.effects(), group.getIndex());
@@ -232,7 +232,7 @@ public class ETBTokenTargetService {
                 gameData.pollPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
                 gameData.queueInteractionFirst(pending.withProgress(pending.chosenTargetsSoFar(), idx + 1, 0,
                         withGroupSize(pending.groupSizes(), chosenInGroup)));
-                continue;
+                return;
             }
 
             GroupTargets groupTargets = groupTargets(gameData, pending, idx, groupEffects);
@@ -336,12 +336,12 @@ public class ETBTokenTargetService {
             if (noLegalTargets || cannotReachMinimum) {
                 if (chosenInGroup < effectiveMinTargets) {
                     removeForLackOfTargets(gameData, pending, idx);
-                    continue;
+                    return;
                 }
                 gameData.pollPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
                 gameData.queueInteractionFirst(pending.withProgress(pending.chosenTargetsSoFar(), idx + 1, 0,
                         withGroupSize(pending.groupSizes(), chosenInGroup)));
-                continue;
+                return;
             }
 
             // Before the first target is asked for, a later required group with too few targets already makes the
@@ -351,7 +351,7 @@ public class ETBTokenTargetService {
                 int unfillableGroup = laterRequiredGroupWithoutTargets(gameData, pending, idx);
                 if (unfillableGroup >= 0) {
                     removeForLackOfTargets(gameData, pending, unfillableGroup);
-                    continue;
+                    return;
                 }
             }
 

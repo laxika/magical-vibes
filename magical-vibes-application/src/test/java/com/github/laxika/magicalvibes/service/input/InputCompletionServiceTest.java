@@ -468,14 +468,11 @@ class InputCompletionServiceTest {
     @Test
     @DisplayName("State-based actions are checked before a triggered ability's target is asked for")
     void stateBasedActionsComeBeforeTriggerTargets() {
-        var triggers = mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class);
-        ReflectionTestUtils.setField(service, "triggeredAbilityQueueService", triggers);
-
         mutate(() -> service.finish(gameData));
 
-        InOrder order = inOrder(stateBasedActionService, triggers);
+        InOrder order = inOrder(stateBasedActionService, turnProgressionService);
         order.verify(stateBasedActionService).performStateBasedActions(gameData);
-        order.verify(triggers).beginStackDoorChoices(gameData);
+        order.verify(turnProgressionService).resolveAutoPass(gameData);
     }
 
     @Test

@@ -63,6 +63,7 @@ import com.github.laxika.magicalvibes.service.state.StateTriggerService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
+import com.github.laxika.magicalvibes.service.trigger.TriggerBatchService;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -101,7 +102,7 @@ public class StackResolutionService {
 
     private final PlayerInputService playerInputService;
 
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
+    private final TriggerBatchService triggerBatchService;
 
     private final CreatureControlService creatureControlService;
 
@@ -131,7 +132,7 @@ public class StackResolutionService {
                                   GameLogService gameLogService,
                                   EffectResolutionService effectResolutionService,
                                   PlayerInputService playerInputService,
-                                  TriggeredAbilityQueueService triggeredAbilityQueueService,
+                                  TriggerBatchService triggerBatchService,
                                   CreatureControlService creatureControlService,
                                   StateTriggerService stateTriggerService,
                                   ExileService exileService,
@@ -149,7 +150,7 @@ public class StackResolutionService {
         this.gameLogService = gameLogService;
         this.effectResolutionService = effectResolutionService;
         this.playerInputService = playerInputService;
-        this.triggeredAbilityQueueService = triggeredAbilityQueueService;
+        this.triggerBatchService = triggerBatchService;
         this.creatureControlService = creatureControlService;
         this.stateTriggerService = stateTriggerService;
         this.exileService = exileService;
@@ -265,8 +266,7 @@ public class StackResolutionService {
         // Check SBA after resolution — creatures may have 0 toughness from effects (e.g. -1/-1)
         stateBasedActionService.performStateBasedActions(gameData);
 
-        triggeredAbilityQueueService.beginStackDoorChoices(gameData);
-        if (gameData.interaction.isAwaitingInput()) {
+        if (triggerBatchService.putWaitingTriggers(gameData)) {
             return;
         }
 

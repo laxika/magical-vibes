@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.rules.StepHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest.TriggerRecord;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.Emblem;
@@ -38,7 +37,6 @@ import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.battlefield.GraveyardTransformedReturnService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -61,7 +59,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
  * beginning and end of combat, end step and cleanup. Each step's beginning is a {@link StepEvent} the trigger pipeline
  * matches against every "at the beginning of" ability; this service puts the step's delayed and engine-made abilities
  * on the stack around it, then begins the modes and targets the stack door queued
- * ({@link #beginNextStepTriggerChoice}).
+ * ({@code TriggerBatchService}).
  */
 @Slf4j
 @Service
@@ -88,10 +86,8 @@ public class StepTriggerService {
     private final LifeSupport lifeSupport;
     private final GraveyardTransformedReturnService graveyardTransformedReturnService;
     private final GraveyardService graveyardService;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final TriggerTargetCollector triggerTargetCollector;
     private final TargetabilityService targetabilityService;
-    private final ETBTokenTargetService etbTokenTargetService;
     private final AmountEvaluationService amountEvaluationService;
     private final SagaChapterService sagaChapterService;
 
@@ -105,10 +101,8 @@ public class StepTriggerService {
                               LifeSupport lifeSupport,
                               GraveyardTransformedReturnService graveyardTransformedReturnService,
                               GraveyardService graveyardService,
-                              TriggeredAbilityQueueService triggeredAbilityQueueService,
                               TriggerTargetCollector triggerTargetCollector,
                               TargetabilityService targetabilityService,
-                              @Lazy ETBTokenTargetService etbTokenTargetService,
                               AmountEvaluationService amountEvaluationService,
                               @Lazy SagaChapterService sagaChapterService) {
         this.drawService = drawService;
@@ -121,10 +115,8 @@ public class StepTriggerService {
         this.lifeSupport = lifeSupport;
         this.graveyardTransformedReturnService = graveyardTransformedReturnService;
         this.graveyardService = graveyardService;
-        this.triggeredAbilityQueueService = triggeredAbilityQueueService;
         this.triggerTargetCollector = triggerTargetCollector;
         this.targetabilityService = targetabilityService;
-        this.etbTokenTargetService = etbTokenTargetService;
         this.amountEvaluationService = amountEvaluationService;
         this.sagaChapterService = sagaChapterService;
     }
@@ -180,56 +172,6 @@ public class StepTriggerService {
         // "Since your last upkeep" (Wiitigo) ends as the upkeep begins, not when an ability reading it resolves or only
         // when one triggers: the window closes here for every permanent, after the abilities took their snapshots.
         battlefield.forEach(permanent -> permanent.setBlockedOrWasBlockedSinceLastUpkeep(false));
-        // Phase-in targeted triggers were queued during the untap-step phasing action; choose targets
-        // now as they go on the stack (before upkeep's own targeted triggers).
-
-        processNextPucasMischiefTarget(gameData);
-    }
-
-    /**
-     * Begins the next mode or target choice of a triggered ability the stack door put on the stack or queued as it went
-     * there (CR 603.3c, 603.3d), before anyone gets priority: the mode of a modal ability already on the stack and its
-     * division of damage, then the queued mode and target choices (its targets in one choice or group by group, its
-     * graveyard cards); the answer's handler begins the one after it. With none left, the may abilities are asked.
-     */
-    public void beginNextStepTriggerChoice(GameData gameData) {
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-        if (stackedModalTriggerService.announceNextMode(gameData)
-                || stackedDividedDamageTriggerService.announceNextDivision(gameData)) {
-            return;
-        }
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class)) {
-            triggeredAbilityQueueService.processNextTriggeredModalTrigger(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-        }
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)) {
-            triggeredAbilityQueueService.processNextAttackTriggerTarget(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-        }
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)) {
-            etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-        }
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class)) {
-            triggeredAbilityQueueService.processNextSpellGraveyardTargetTrigger(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-        }
-        triggeredAbilityQueueService.processNextDayNightTriggerTarget(gameData);
-        triggeredAbilityQueueService.beginStackDoorChoices(gameData);
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-        playerInputService.processNextMayAbility(gameData);
     }
 
     /**
@@ -240,11 +182,6 @@ public class StepTriggerService {
      * value" (Puca's Mischief). A permanent you control is offered only with a legal partner (CR 601.2c via 603.3d).
      */
     public void processNextPucasMischiefTarget(GameData gameData) {
-        if (!gameData.hasPendingInteraction(PermanentChoiceContext.PucasMischiefOwnTarget.class)) {
-            beginNextStepTriggerChoice(gameData);
-            return;
-        }
-
         PermanentChoiceContext.PucasMischiefOwnTarget trigger =
                 gameData.pollPendingInteraction(PermanentChoiceContext.PucasMischiefOwnTarget.class);
         boolean byManaValue = trigger.sourceCard().getMultiTargetConstraint()
@@ -272,7 +209,6 @@ public class StepTriggerService {
         if (validOwnTargets.isEmpty()) {
             log.info("Game {} - {} exchange skipped (no legal target pair)",
                     gameData.id, trigger.sourceCard().getName());
-            processNextPucasMischiefTarget(gameData);
             return;
         }
         playerInputService.beginPermanentChoice(gameData, trigger.controllerId(), validOwnTargets,
@@ -448,7 +384,6 @@ public class StepTriggerService {
 
     public void handleDrawStepTriggers(GameData gameData) {
         beginStep(gameData, StepTrigger.Moment.DRAW_STEP);
-        beginNextStepTriggerChoice(gameData);
     }
 
     /**
@@ -468,7 +403,6 @@ public class StepTriggerService {
         handleSagaLoreCounters(gameData);
 
         beginStep(gameData, StepTrigger.Moment.PRECOMBAT_MAIN_PHASE);
-        beginNextStepTriggerChoice(gameData);
     }
 
     /** How many main phases of the active player have begun this turn. */
@@ -510,7 +444,6 @@ public class StepTriggerService {
         if (beganMainPhases(gameData) == 2) {
             beginStep(gameData, StepTrigger.Moment.SECOND_MAIN_PHASE);
         }
-        beginNextStepTriggerChoice(gameData);
     }
 
     /**
@@ -524,7 +457,6 @@ public class StepTriggerService {
      */
     public void handleEndOfCombatTriggers(GameData gameData) {
         beginStep(gameData, StepTrigger.Moment.END_OF_COMBAT);
-        beginNextStepTriggerChoice(gameData);
     }
 
     /**
@@ -573,7 +505,6 @@ public class StepTriggerService {
             // Each chapter a placed counter reached triggers (CR 715.2b); the stack door chooses its targets.
             sagaChapterService.putChapterAbility(gameData, saga, card, activePlayerId, newLoreCount, false);
         }
-        sagaChapterService.beginChapterChoices(gameData);
     }
 
     /**
@@ -600,8 +531,6 @@ public class StepTriggerService {
         UUID activePlayerId = gameData.activePlayerId;
 
         beginStep(gameData, StepTrigger.Moment.END_STEP);
-
-        beginNextStepTriggerChoice(gameData);
     }
 
     private void handleBedtimeStoryLoreCounters(GameData gameData) {
@@ -640,7 +569,5 @@ public class StepTriggerService {
      */
     public void handleBeginningOfCombatTriggers(GameData gameData) {
         beginStep(gameData, StepTrigger.Moment.BEGINNING_OF_COMBAT);
-
-        beginNextStepTriggerChoice(gameData);
     }
 }

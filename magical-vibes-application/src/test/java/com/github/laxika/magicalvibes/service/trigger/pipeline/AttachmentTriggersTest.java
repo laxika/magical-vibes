@@ -56,7 +56,7 @@ class AttachmentTriggersTest {
     @BeforeEach
     void setUp() {
         attachmentTriggers = new AttachmentTriggers(abilities, gameQueryService, playerInputService,
-                triggeredAbilityQueueService, chooseCardNameHandler, effectResolutionService);
+                chooseCardNameHandler, effectResolutionService);
         controllerId = UUID.randomUUID();
         gameData = new GameData(UUID.randomUUID(), "test", controllerId, "Player");
     }

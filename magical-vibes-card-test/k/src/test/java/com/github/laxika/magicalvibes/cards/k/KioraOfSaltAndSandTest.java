@@ -25,6 +25,7 @@ class KioraOfSaltAndSandTest extends BaseCardTest {
     void attackAfterLoyaltyActivationUntapsAndMakesUnblockable() {
         harness.addToBattlefield(player1, new KioraOfSaltAndSand());
         harness.addToBattlefield(player1, new LilianaVess());
+        harness.setHand(player2, List.of());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
         harness.forceActivePlayer(player1);

@@ -123,6 +123,6 @@ class BoneyardLurkerTest extends BaseCardTest {
     private void triggerMutation(Permanent lurker) {
         harness.inMutationScope(() -> ActionEvents.mutated(
                 gd, lurker, List.of(lurker.getCard()), player1.getId()));
-        harness.inMutationScope(() -> harness.getTriggeredAbilityQueueService().beginStackDoorChoices(gd));
+        harness.beginTriggerChoices();
     }
 }
