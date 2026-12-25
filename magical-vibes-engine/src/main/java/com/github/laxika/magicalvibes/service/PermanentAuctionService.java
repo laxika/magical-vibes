@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -25,16 +26,19 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
  * Runs a permanent auction (e.g. Thieves' Auction): exile every nontoken permanent into a shared
  * pool, then (starting with the controller, in turn order and wrapping) have each player choose one
- * exiled card and put it onto the battlefield tapped under their control, repeating until the pool
- * empties or no card left in it can legally enter. Each card enters as it is chosen, so its as-enters
- * choices are made before the next player picks; an Aura enters attached to an object its controller
- * chooses (it does not target) and stays exiled when nothing can be enchanted. The auction state travels on the {@link PendingInteraction.PermanentAuctionChoice}
- * record; each answered pick begins a fresh record for the next chooser.
+ * exiled card and put it onto the battlefield tapped under their control. A player is offered only the
+ * cards they can put there and is skipped when there is none (CR 608.2d); the auction ends when the pool is
+ * empty or no player can put a card left in it onto the battlefield, and those cards stay exiled. Each card
+ * enters as it is chosen, so its as-enters choices are made before the next player picks; an Aura enters
+ * attached to an object its controller chooses (it does not target). The auction state travels on the
+ * {@link PendingInteraction.PermanentAuctionChoice} record; each answered pick begins a fresh record for the
+ * next chooser.
  */
 @Slf4j
 @Component
@@ -46,6 +50,7 @@ public class PermanentAuctionService {
     private final GameLogService gameLogService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final InputCompletionService inputCompletionService;
+    private final GameQueryService gameQueryService;
     private final AuraAttachmentService auraAttachmentService;
     private final PlayerInputService playerInputService;
     private final CreatureControlService creatureControlService;
@@ -59,6 +64,7 @@ public class PermanentAuctionService {
                                    GameLogService gameLogService,
                                    InteractionHandlerRegistry interactionHandlerRegistry,
                                    @Lazy InputCompletionService inputCompletionService,
+                                   GameQueryService gameQueryService,
                                    AuraAttachmentService auraAttachmentService,
                                    PlayerInputService playerInputService,
                                    CreatureControlService creatureControlService,
@@ -69,6 +75,7 @@ public class PermanentAuctionService {
         this.gameLogService = gameLogService;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
         this.inputCompletionService = inputCompletionService;
+        this.gameQueryService = gameQueryService;
         this.auraAttachmentService = auraAttachmentService;
         this.playerInputService = playerInputService;
         this.creatureControlService = creatureControlService;
@@ -114,7 +121,7 @@ public class PermanentAuctionService {
             playerOrder.add(ordered.get((start + i) % ordered.size()));
         }
 
-        beginPick(gameData, controllerId, pool, playerOrder);
+        nextPick(gameData, controllerId, pool, playerOrder).ifPresent(pick -> beginPick(gameData, pick));
     }
 
     /** Applies one player's auction pick and advances the auction (or finishes it). */
@@ -135,37 +142,23 @@ public class PermanentAuctionService {
         UUID chooserId = player.getId();
         gameData.interaction.clearAwaitingInput();
 
-        PendingInteraction.PermanentAuctionChoice next;
-        if (chosen.isAura()) {
-            List<UUID> hosts = auraHosts(gameData, chooserId, chosen);
-            if (hosts.isEmpty()) {
-                // Nothing it can enchant: it stays exiled and can still be chosen later (ruling 2005-08-01).
-                gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " cannot put ", chosen,
-                        " onto the battlefield; it remains exiled."));
-                next = nextPick(chooserId, pool, choice);
-            } else {
-                pool.removeIf(c -> c.getId().equals(chosenId));
-                next = nextPick(chooserId, pool, choice);
-                if (hosts.size() > 1) {
-                    gameData.pendingAuctionNext = next;
-                    var context = new PermanentChoiceContext.PermanentAuctionAuraHost(chooserId, chosenId);
-                    if (auraAttachmentService.enchantsGraveyardCard(chosen)) {
-                        battlefieldEntryBatchSupport.beginGraveyardCardHostChoice(gameData, chooserId, chosen,
-                                auraAttachmentService.enchantableObjects(gameData, chosen, chooserId).graveyardCards(),
-                                context);
-                        return;
-                    }
-                    playerInputService.beginRulePermanentChoice(gameData, chooserId, hosts, context,
-                            "Choose what to enchant with " + chosen.getName() + ".");
-                    return;
-                }
-                enterPermanent(gameData, chooserId, chosen, hosts.getFirst());
+        pool.removeIf(c -> c.getId().equals(chosenId));
+        PendingInteraction.PermanentAuctionChoice next = turnAfter(chooserId, pool, choice.playerOrder());
+        List<UUID> hosts = chosen.isAura() ? auraHosts(gameData, chooserId, chosen) : List.of();
+        if (hosts.size() > 1) {
+            gameData.pendingAuctionNext = next;
+            var context = new PermanentChoiceContext.PermanentAuctionAuraHost(chooserId, chosenId);
+            if (auraAttachmentService.enchantsGraveyardCard(chosen)) {
+                battlefieldEntryBatchSupport.beginGraveyardCardHostChoice(gameData, chooserId, chosen,
+                        auraAttachmentService.enchantableObjects(gameData, chosen, chooserId).graveyardCards(),
+                        context);
+                return;
             }
-        } else {
-            pool.removeIf(c -> c.getId().equals(chosenId));
-            enterPermanent(gameData, chooserId, chosen, null);
-            next = nextPick(chooserId, pool, choice);
+            playerInputService.beginRulePermanentChoice(gameData, chooserId, hosts, context,
+                    "Choose what to enchant with " + chosen.getName() + ".");
+            return;
         }
+        enterPermanent(gameData, chooserId, chosen, hosts.isEmpty() ? null : hosts.getFirst());
         continueAfterEntry(gameData, next);
     }
 
@@ -216,37 +209,57 @@ public class PermanentAuctionService {
         return hosts;
     }
 
-    /** The prompt after a pick, or null when no card left in the pool can legally enter. */
-    private PendingInteraction.PermanentAuctionChoice nextPick(UUID chooserId, List<Card> pool,
-                                                               PendingInteraction.PermanentAuctionChoice previous) {
-        List<UUID> order = previous.playerOrder();
-        UUID next = order.get((order.indexOf(chooserId) + 1) % order.size());
-        return new PendingInteraction.PermanentAuctionChoice(next, pool, order);
+    /** The turn after {@code chooserId}'s, whose offer is made once the picked card has entered ({@link #nextPick}). */
+    private PendingInteraction.PermanentAuctionChoice turnAfter(UUID chooserId, List<Card> pool, List<UUID> order) {
+        return new PendingInteraction.PermanentAuctionChoice(
+                order.get((order.indexOf(chooserId) + 1) % order.size()), pool, List.of(), order);
     }
 
-    private void continueAfterEntry(GameData gameData, PendingInteraction.PermanentAuctionChoice next) {
+    private void continueAfterEntry(GameData gameData, PendingInteraction.PermanentAuctionChoice turn) {
         if (gameData.interaction.isAwaitingInput()) {
             // An as-enters choice must be answered first; the auction resumes from InputCompletionService.
-            gameData.pendingAuctionNext = next;
+            gameData.pendingAuctionNext = turn;
             return;
         }
-        if (next != null && canAnyEnter(gameData, next)) {
-            inputCompletionService.publishStateAfterInput(gameData);
-            interactionHandlerRegistry.begin(gameData, next);
-            return;
+        Optional<PendingInteraction.PermanentAuctionChoice> pick = turn == null ? Optional.empty()
+                : nextPick(gameData, turn.choosingPlayerId(), turn.pool(), turn.playerOrder());
+        if (pick.isPresent()) {
+            beginPick(gameData, pick.get());
+        } else {
+            finishAuction(gameData);
         }
-        finishAuction(gameData);
     }
 
-    private boolean canAnyEnter(GameData gameData, PendingInteraction.PermanentAuctionChoice next) {
-        return next.pool().stream().anyMatch(card -> !card.isAura()
-                || !auraHosts(gameData, next.choosingPlayerId(), card).isEmpty());
+    /**
+     * The pick of the first player, from {@code firstPlayerId} on in {@code order}, who can put a card of {@code pool}
+     * onto the battlefield; empty when no player can.
+     */
+    private Optional<PendingInteraction.PermanentAuctionChoice> nextPick(GameData gameData, UUID firstPlayerId,
+                                                                         List<Card> pool, List<UUID> order) {
+        int first = order.indexOf(firstPlayerId);
+        for (int i = 0; i < order.size(); i++) {
+            UUID chooserId = order.get((first + i) % order.size());
+            List<UUID> offered = pool.stream()
+                    .filter(card -> canPutOntoBattlefield(gameData, chooserId, card))
+                    .map(Card::getId)
+                    .toList();
+            if (!offered.isEmpty()) {
+                return Optional.of(new PendingInteraction.PermanentAuctionChoice(chooserId, pool, offered, order));
+            }
+        }
+        return Optional.empty();
     }
 
-    private void beginPick(GameData gameData, UUID chooserId, List<Card> pool, List<UUID> playerOrder) {
+    /** Whether {@code card} can enter from exile under {@code chooserId}'s control (CR 303.4g, 400.4a). */
+    private boolean canPutOntoBattlefield(GameData gameData, UUID chooserId, Card card) {
+        return !gameQueryService.cantEnterFaceUp(card)
+                && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.EXILE)
+                && !auraAttachmentService.hasNothingToEnchant(gameData, card, chooserId);
+    }
+
+    private void beginPick(GameData gameData, PendingInteraction.PermanentAuctionChoice pick) {
         inputCompletionService.publishStateAfterInput(gameData);
-        interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.PermanentAuctionChoice(chooserId, pool, playerOrder));
+        interactionHandlerRegistry.begin(gameData, pick);
     }
 
     /**

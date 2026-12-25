@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * Answers a permanent-auction pick (e.g. Thieves' Auction): the AI grabs the highest-mana-value
- * card remaining in the pool.
+ * card it can put onto the battlefield.
  */
 @Slf4j
 class PermanentAuctionChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.PermanentAuctionChoice> {
@@ -26,7 +26,7 @@ class PermanentAuctionChoiceAiStrategy implements AiInteractionStrategy<PendingI
             return;
         }
 
-        Card pick = interaction.pool().stream()
+        Card pick = interaction.offeredCards().stream()
                 .max(Comparator.comparingInt((Card ranked) -> ctx.gameData().manaValueOf(ranked)))
                 .orElse(null);
         if (pick == null) {

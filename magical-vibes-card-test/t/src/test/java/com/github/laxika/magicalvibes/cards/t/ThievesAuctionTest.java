@@ -8,11 +8,13 @@ import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrafRats;
 import com.github.laxika.magicalvibes.cards.i.IntruderAlarm;
 import com.github.laxika.magicalvibes.cards.j.JeweledTorque;
+import com.github.laxika.magicalvibes.cards.m.MantleOfTheAncients;
 import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
 import com.github.laxika.magicalvibes.cards.r.RodOfRuin;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -30,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ThievesAuction.class, RagingGoblin.class, Plains.class, RodOfRuin.class, GloriousAnthem.class,
         JeweledTorque.class, GrafRats.class, MidnightScavengers.class, ChitteringHost.class, Pacifism.class,
-        IntruderAlarm.class, DarksteelMutation.class, Thragtusk.class})
+        IntruderAlarm.class, DarksteelMutation.class, Thragtusk.class, Shock.class})
 class ThievesAuctionTest extends BaseCardTest {
 
     private void cast(com.github.laxika.magicalvibes.model.Player caster) {
@@ -44,6 +46,14 @@ class ThievesAuctionTest extends BaseCardTest {
                 .map(Card::getId)
                 .findFirst()
                 .orElseThrow();
+    }
+
+    private List<String> offeredNames() {
+        PendingInteraction.PermanentAuctionChoice auction = activeAuction();
+        return auction.pool().stream()
+                .filter(card -> auction.validCardIds().contains(card.getId()))
+                .map(Card::getName)
+                .toList();
     }
 
     private PendingInteraction.PermanentAuctionChoice activeAuction() {
@@ -291,21 +301,88 @@ class ThievesAuctionTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An Aura with no legal recipient stays available in exile")
-    void auraCannotEnterBeforeAnyCreatureReturns() {
+    @DisplayName("An Aura with nothing to enchant can't be picked until something it can enchant is back (ruling 2004-10-04)")
+    void auraCannotBePickedBeforeAnyCreatureReturns() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new RagingGoblin());
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new Pacifism());
         aura.setAttachedTo(creature.getId());
 
         cast(player1);
-        UUID auraCardId = poolCardId("Pacifism");
-        harness.handleMultipleCardsChosen(player1, List.of(auraCardId));
+        UUID auraCardId = aura.getCard().getId();
 
+        assertThat(offeredNames()).containsExactly("Raging Goblin");
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(auraCardId)))
+                .isInstanceOf(IllegalStateException.class);
         assertThat(gd.findExiledCard(auraCardId)).isNotNull();
+
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getCard().getId()));
+
+        assertThat(activeAuction().choosingPlayerId()).isEqualTo(player2.getId());
+        assertThat(offeredNames()).containsExactly("Pacifism");
+    }
+
+    @Test
+    @CardUsed({MantleOfTheAncients.class})
+    @DisplayName("A player who can put none of the cards left onto the battlefield is skipped (ruling 2004-10-04)")
+    void playerWithNothingToPickIsSkipped() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new RagingGoblin());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new MantleOfTheAncients());
+        aura.setAttachedTo(creature.getId());
+
+        cast(player1);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getCard().getId()));
+
         assertThat(activeAuction()).isNotNull();
-        assertThat(activeAuction().pool()).extracting(Card::getId).contains(auraCardId);
-        harness.assertNotOnBattlefield(player1, "Pacifism");
-        harness.assertNotOnBattlefield(player2, "Pacifism");
+        assertThat(activeAuction().choosingPlayerId()).isEqualTo(player1.getId());
+        assertThat(offeredNames()).containsExactly("Mantle of the Ancients");
+        harness.handleMultipleCardsChosen(player1, List.of(aura.getCard().getId()));
+
+        assertThat(findPermanent(player1, "Mantle of the Ancients").getAttachedTo())
+                .isEqualTo(findPermanent(player1, "Raging Goblin").getId());
+    }
+
+    @Test
+    @DisplayName("When only Auras with nothing to enchant are left, they stay exiled and the auction ends (ruling 2005-08-01)")
+    void aurasWithNothingToEnchantStayExiled() {
+        Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new Pacifism());
+        aura.setAttachedTo(faceDown(player2, new Shock()).getId());
+
+        cast(player1);
+        assertThat(offeredNames()).containsExactly("Plains");
+        harness.handleMultipleCardsChosen(player1, List.of(plains.getCard().getId()));
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.findExiledCard(aura.getCard().getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Nobody picks when none of the exiled cards can enter the battlefield")
+    void noPickWhenNothingCanEnter() {
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new Pacifism());
+        aura.setAttachedTo(faceDown(player1, new Shock()).getId());
+
+        cast(player1);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.findExiledCard(aura.getCard().getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("An instant card that was a face-down permanent can't be picked and stays exiled (CR 400.4a)")
+    void instantCardCannotBePicked() {
+        Permanent faceDown = faceDown(player1, new Shock());
+        Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
+
+        cast(player1);
+
+        assertThat(offeredNames()).containsExactly("Plains");
+        harness.handleMultipleCardsChosen(player1, List.of(plains.getCard().getId()));
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.findExiledCard(faceDown.getCard().getId())).isNotNull();
     }
 
     @Test

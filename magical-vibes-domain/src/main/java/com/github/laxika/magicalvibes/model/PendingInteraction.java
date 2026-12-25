@@ -1807,24 +1807,24 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
     /**
      * A shared auction over exiled cards (e.g. Thieves' Auction). {@code choosingPlayerId}
-     * is the player currently picking one card from {@code pool} to put onto the battlefield tapped
-     * under their control; {@code playerOrder} is the fixed turn-order rotation (controller first) used
-     * to advance to the next chooser. {@code placed} accumulates each (controller, card) picked so far so
-     * their enter-the-battlefield abilities can be processed once the pool empties. Each answered pick
-     * begins a fresh record with the reduced pool, next chooser, and grown {@code placed}.
+     * is the player currently picking one of {@code validCardIds}, the cards of {@code pool} they can put onto the
+     * battlefield, to put there tapped under their control; {@code playerOrder} is the fixed turn-order rotation
+     * (controller first) used to advance to the next chooser. Each answered pick begins a fresh record with the
+     * reduced pool and next chooser.
      */
     record PermanentAuctionChoice(UUID choosingPlayerId, java.util.List<Card> pool,
-                                  java.util.List<UUID> playerOrder)
+                                  java.util.List<UUID> validCardIds, java.util.List<UUID> playerOrder)
             implements PendingInteraction {
 
         public PermanentAuctionChoice {
             pool = java.util.List.copyOf(pool);
+            validCardIds = java.util.List.copyOf(validCardIds);
             playerOrder = java.util.List.copyOf(playerOrder);
         }
 
-        /** The selectable card IDs, in current pool order. */
-        public java.util.List<UUID> validCardIds() {
-            return pool.stream().map(Card::getId).toList();
+        /** The cards of {@code pool} the choosing player may pick, in pool order. */
+        public java.util.List<Card> offeredCards() {
+            return pool.stream().filter(card -> validCardIds.contains(card.getId())).toList();
         }
 
         @Override

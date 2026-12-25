@@ -894,7 +894,7 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.PermanentAuctionChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
                 interaction.validCardIds(),
-                cardViews(gameData, interaction.pool()),
+                cardViews(gameData, interaction.offeredCards()),
                 1,
                 "Choose one of the auctioned cards to put onto the battlefield tapped under "
                         + "your control.");
