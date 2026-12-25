@@ -46,8 +46,8 @@ class DanceWithCalamityTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.ImprovisationCapstoneCastChoice castChoice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick castChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(castChoice.validCardIds()).containsExactly(bears.getId());
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
@@ -185,8 +185,8 @@ class DanceWithCalamityTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(chosen.getId(), unchosen.getId());
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 

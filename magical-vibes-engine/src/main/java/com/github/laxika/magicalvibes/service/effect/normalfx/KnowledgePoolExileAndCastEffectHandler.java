@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -8,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.KnowledgePoolExileAndCastEffect;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -84,11 +86,8 @@ public class KnowledgePoolExileAndCastEffectHandler implements NormalEffectHandl
         }
 
         // Step 5: Present choice to the player
-        gameData.queueInteraction(new com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast(kpPermanentId));
-
-        List<UUID> validCardIds = eligible.stream().map(Card::getId).toList();
-
-        interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.KnowledgePoolCastChoice(castingPlayerId, validCardIds, 1));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(1, castingPlayerId, eligible,
+                GameText.plain("Knowledge Pool — you may cast a nonland card without paying its mana cost."),
+                new CardChoiceContext.CastOneWithoutPaying()));
     }
 }

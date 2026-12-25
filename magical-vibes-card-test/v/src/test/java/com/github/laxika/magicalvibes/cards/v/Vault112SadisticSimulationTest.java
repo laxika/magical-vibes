@@ -64,11 +64,11 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
         harness.handleXValueChosen(player1, 2);
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).hasSize(2);
-        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(choice.count().max()).isEqualTo(1);
         assertThat(gameLogContains("shuffles their library")).isTrue();
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isZero();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -112,8 +112,8 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         harness.handleMultipleCardsChosen(player1, List.of());
 

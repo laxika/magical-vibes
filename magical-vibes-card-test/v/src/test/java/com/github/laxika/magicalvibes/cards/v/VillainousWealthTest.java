@@ -53,8 +53,8 @@ class VillainousWealthTest extends BaseCardTest {
 
         cast(3, player2.getId());
 
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick interaction =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(interaction.validCardIds()).containsExactlyInAnyOrder(
                 shock.getId(), bears.getId(), cancel.getId());
         assertThat(interaction.validCardIds()).doesNotContain(forest.getId());
@@ -136,8 +136,8 @@ class VillainousWealthTest extends BaseCardTest {
 
         cast(2, player2.getId());
 
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick interaction =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(interaction.validCardIds()).containsExactly(dasher.getId());
     }
 
@@ -168,9 +168,9 @@ class VillainousWealthTest extends BaseCardTest {
         cast(3, player2.getId());
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ImprovisationCapstoneCastChoice.class);
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+                .isInstanceOf(PendingInteraction.CardPick.class);
+        PendingInteraction.CardPick interaction =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(interaction.validCardIds()).contains(giant.getId());
     }
 

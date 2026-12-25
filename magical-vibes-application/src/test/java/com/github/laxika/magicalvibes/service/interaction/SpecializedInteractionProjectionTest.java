@@ -107,7 +107,8 @@ class SpecializedInteractionProjectionTest {
     }
 
     @Test
-    void brilliantUltimatumPileAssignmentPileChoiceAndPlayChoiceAreRegistryProjected() {
+    @DisplayName("Separating exiled cards into piles is a card pick that says what the picked cards become")
+    void pileSeparationIsACardPick() {
         Card first = card("First");
         Card second = card("Second");
         gameData.addToExile(controllerId, first);
@@ -116,14 +117,9 @@ class SpecializedInteractionProjectionTest {
         InteractionPromptMessage separation = prompt(
                 new PendingInteraction.BrilliantUltimatumPileSeparationChoice(
                         opponentId, List.of(first.getId(), second.getId())));
-        InteractionPromptMessage playChoice = prompt(
-                new PendingInteraction.BrilliantUltimatumPlayChoice(
-                        controllerId, List.of(first.getId()), 1));
 
         assertThat(separation.shape()).isEqualTo(InteractionShape.MULTI_CARD_PICK);
         assertThat(separation.prompt()).contains("Pile 1", "Pile 2");
-        assertThat(playChoice.shape()).isEqualTo(InteractionShape.MULTI_CARD_PICK);
-        assertThat(playChoice.prompt()).contains("play lands and cast spells");
     }
 
     @Test
@@ -291,10 +287,11 @@ class SpecializedInteractionProjectionTest {
         Card second = card("Second");
         List<UUID> ids = List.of(first.getId(), second.getId());
 
-        InteractionPromptMessage optionalPlay = prompt(new PendingInteraction.ImprovisationCapstoneCastChoice(
-                controllerId, ids, 1, "You may play one of the exiled cards without paying its mana cost."));
-        InteractionPromptMessage choosePlayable = prompt(new PendingInteraction.ExiledCardMayPlayChoice(
-                controllerId, ids, true, false, true));
+        InteractionPromptMessage optionalPlay = prompt(PendingInteraction.CardPick.upTo(1, controllerId, List.of(first, second),
+                GameText.plain("You may play one of the exiled cards without paying its mana cost."),
+                new CardChoiceContext.CastWithoutPaying()));
+        InteractionPromptMessage choosePlayable = prompt(PendingInteraction.CardPick.one(controllerId, List.of(first, second),
+                GameText.plain("Choose"), new CardChoiceContext.CastForManaCost()));
         InteractionPromptMessage searchForTwo = prompt(new PendingInteraction.SearchLibraryAndOrGraveyardChoice(
                 controllerId, List.of(first, second), Set.of(first.getId(), second.getId()), true, "land card",
                 com.github.laxika.magicalvibes.model.LibrarySearchDestination.HAND, 2));
@@ -318,12 +315,9 @@ class SpecializedInteractionProjectionTest {
         List<UUID> ids = List.of(hidden.getId());
 
         List<PendingInteraction> choices = List.of(
-                new PendingInteraction.ImprovisationCapstoneCastChoice(controllerId, ids, 1),
-                new PendingInteraction.ExiledCardMayPlayChoice(controllerId, ids),
                 new PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice(controllerId, ids),
                 PendingInteraction.CardPick.one(controllerId, List.of(hidden), GameText.plain("Choose"),
                         new CardChoiceContext.RemoveTimeCounters(1)),
-                new PendingInteraction.BrilliantUltimatumPlayChoice(controllerId, ids, 1),
                 new PendingInteraction.BrilliantUltimatumPileSeparationChoice(controllerId, ids));
 
         for (PendingInteraction choice : choices) {

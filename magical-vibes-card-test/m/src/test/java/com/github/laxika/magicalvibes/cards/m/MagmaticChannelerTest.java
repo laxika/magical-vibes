@@ -63,7 +63,7 @@ class MagmaticChannelerTest extends BaseCardTest {
         assertThat(channeler.isTapped()).isTrue();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(chosen, notChosen);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExiledCardMayPlayChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 

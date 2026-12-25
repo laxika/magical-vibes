@@ -56,8 +56,8 @@ class UldarosTheorixTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(bears, divination);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice copies =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick copies =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(copies.validCardIds()).hasSize(2);
         int handBefore = gd.playerHands.get(player1.getId()).size();
         harness.handleMultipleCardsChosen(player1, copies.validCardIds());
@@ -82,8 +82,8 @@ class UldarosTheorixTest extends BaseCardTest {
         chooseTarget(divination.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice copies =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick copies =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, copies.validCardIds()))
                 .isInstanceOf(IllegalStateException.class);
     }

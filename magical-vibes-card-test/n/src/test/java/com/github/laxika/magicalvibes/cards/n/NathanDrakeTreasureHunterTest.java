@@ -230,8 +230,8 @@ class NathanDrakeTreasureHunterTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(ownSpell);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(opposingSpell);
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(ownSpell.getId(), opposingSpell.getId());
     }
 

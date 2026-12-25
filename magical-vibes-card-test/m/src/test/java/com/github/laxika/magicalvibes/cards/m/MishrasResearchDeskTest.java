@@ -39,7 +39,7 @@ class MishrasResearchDeskTest extends BaseCardTest {
                 .containsExactlyInAnyOrder(first.getId(), second.getId());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(third);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExiledCardMayPlayChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
 

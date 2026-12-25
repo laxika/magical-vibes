@@ -41,7 +41,7 @@ class FireglassMentorTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(chosen, other);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExiledCardMayPlayChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 

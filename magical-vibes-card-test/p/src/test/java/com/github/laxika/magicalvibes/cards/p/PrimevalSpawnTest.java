@@ -86,9 +86,9 @@ class PrimevalSpawnTest extends BaseCardTest {
                 .removePermanentToGraveyard(gd, source));
         harness.passBothPriorities();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
-        assertThat(choice.maxTotalManaValue()).isEqualTo(10);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        assertThat(choice.context().maxTotalManaValue()).isEqualTo(10);
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(
                 player1, List.of(avatar.getId(), firstBears.getId(), secondBears.getId())))
                 .isInstanceOf(IllegalStateException.class)

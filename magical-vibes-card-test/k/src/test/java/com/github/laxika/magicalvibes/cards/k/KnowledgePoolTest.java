@@ -154,7 +154,7 @@ class KnowledgePoolTest extends BaseCardTest {
         assertThat(gd.stack).noneMatch(se -> se.getCard().getName().equals("Counsel of the Soratami"));
 
         // Player should be presented with a choice
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.KnowledgePoolCastChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
     }
 
     @Test
@@ -221,7 +221,7 @@ class KnowledgePoolTest extends BaseCardTest {
             assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, refused))
                     .isInstanceOf(IllegalStateException.class);
             assertThat(gd.interaction.activeInteraction())
-                    .isInstanceOf(PendingInteraction.KnowledgePoolCastChoice.class);
+                    .isInstanceOf(PendingInteraction.CardPick.class);
             assertThat(gd.interaction.activeDecisionId()).isEqualTo(decisionId);
         }
 
@@ -317,10 +317,10 @@ class KnowledgePoolTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve KP trigger
 
         // Player should be offered only the Shock (not the just-exiled Counsel)
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.KnowledgePoolCastChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
 
         var validIds = gd.interaction.activeInteraction(
-                com.github.laxika.magicalvibes.model.PendingInteraction.KnowledgePoolCastChoice.class).validCardIds();
+                PendingInteraction.CardPick.class).validCardIds();
         assertThat(validIds).contains(shockInPool.getId());
 
         UUID kpPermId = harness.getPermanentId(player1, "Knowledge Pool");
@@ -350,7 +350,7 @@ class KnowledgePoolTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.KnowledgePoolCastChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         assertThat(gd.stack).noneMatch(se -> se.getCard().getName().equals("Counsel of the Soratami"));
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Counsel of the Soratami"));
@@ -511,7 +511,7 @@ class KnowledgePoolTest extends BaseCardTest {
         harness.castInstant(player2, 0, player1.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.KnowledgePoolCastChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                 .playerId()).isEqualTo(player2.getId());
         harness.handleMultipleCardsChosen(player2, List.of(bears.getId()));
         harness.passBothPriorities();

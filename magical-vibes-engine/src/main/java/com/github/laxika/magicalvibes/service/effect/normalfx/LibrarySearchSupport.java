@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -433,7 +434,8 @@ public class LibrarySearchSupport {
             return false;
         }
         interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.ImprovisationCapstoneCastChoice(searcherId, castable, castable.size()));
+                PendingInteraction.CardPick.upTo(castable.size(), searcherId, gameData.exiledCards(castable),
+                        CardChoiceContext.CastWithoutPaying.PROMPT, new CardChoiceContext.CastWithoutPaying()));
         return true;
     }
 

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.n.Negate;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -67,9 +68,9 @@ class SpelltwineTest extends BaseCardTest {
         addSpelltwineMana();
 
         harness.castAndResolveSorcery(player1, 0, List.of(ownCounsel.getId(), opponentSearingSpear.getId()));
-        PendingInteraction.EyeOfTheStormCastChoice order =
-                gd.interaction.activeInteraction(PendingInteraction.EyeOfTheStormCastChoice.class);
-        harness.handleMultipleCardsChosen(player1, order.validCopyIds().reversed());
+        PendingInteraction.CardPick order =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        harness.handleMultipleCardsChosen(player1, order.validCardIds().reversed());
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handlePermanentChosen(player1, bearsId);
@@ -142,10 +143,10 @@ class SpelltwineTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0,
                 List.of(ownDivination.getId(), opponentRiot.getId()));
 
-        PendingInteraction.EyeOfTheStormCastChoice order =
-                gd.interaction.activeInteraction(PendingInteraction.EyeOfTheStormCastChoice.class);
-        assertThat(order.mustCastAll()).isTrue();
-        harness.handleMultipleCardsChosen(player1, order.validCopyIds().reversed());
+        PendingInteraction.CardPick order =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        assertThat(order.count()).isEqualTo(SelectionCount.exactly(2));
+        harness.handleMultipleCardsChosen(player1, order.validCardIds().reversed());
 
         assertThat(gd.stack.stream().filter(StackEntry::isCopy).map(entry -> entry.getCard().getName()))
                 .containsExactly("Cleaver Riot", "Divination");
@@ -163,10 +164,10 @@ class SpelltwineTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0,
                 List.of(ownDivination.getId(), opponentRiot.getId()));
-        PendingInteraction.EyeOfTheStormCastChoice order =
-                gd.interaction.activeInteraction(PendingInteraction.EyeOfTheStormCastChoice.class);
+        PendingInteraction.CardPick order =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(order.validCopyIds().getFirst())))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(order.validCardIds().getFirst())))
                 .isInstanceOf(IllegalStateException.class);
     }
 

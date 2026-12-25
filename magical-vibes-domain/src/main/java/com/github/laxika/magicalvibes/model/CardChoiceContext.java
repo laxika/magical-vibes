@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.text.GameText;
 
 import java.util.Collections;
@@ -18,6 +19,11 @@ import java.util.UUID;
  * class.
  */
 public sealed interface CardChoiceContext {
+
+    /** The most the mana values of the chosen cards may add up to; {@code null} for no limit. */
+    default Integer maxTotalManaValue() {
+        return null;
+    }
 
     /**
      * The chosen card in hand perpetually changes in every way of {@code changes}. When the choice is declined,
@@ -160,6 +166,62 @@ public sealed interface CardChoiceContext {
 
         public ExileSpellbookCard {
             Objects.requireNonNull(asEnters, "asEnters");
+        }
+    }
+
+    /**
+     * The chosen exiled cards are cast without paying their mana costs, in the order chosen, a land the effect lets its
+     * caster play being played instead. {@code maxTotalManaValue} is the most the spells cast may add up to and
+     * {@code maxSpellManaValue} the most each of them may have; {@code null} for no limit.
+     */
+    record CastWithoutPaying(Integer maxTotalManaValue, Integer maxSpellManaValue) implements CardChoiceContext {
+
+        /** What is asked when the effect has nothing more to say about the spells. */
+        public static final GameText PROMPT = GameText.plain(
+                "You may cast spells from among the exiled cards without paying their mana costs.");
+
+        /** No limit on the spells' mana values. */
+        public CastWithoutPaying() {
+            this(null, null);
+        }
+    }
+
+    /**
+     * Of the copies {@code copyIds} in exile, the chosen ones are cast without paying their mana costs, in the order
+     * chosen, and the others cease to exist. {@code maxTotalManaValue} is as in {@link CastWithoutPaying}.
+     */
+    record CastCopiesWithoutPaying(List<UUID> copyIds, Integer maxTotalManaValue) implements CardChoiceContext {
+
+        public CastCopiesWithoutPaying {
+            copyIds = List.copyOf(copyIds);
+        }
+    }
+
+    /** The chosen exiled card is cast without paying its mana cost, staying where it is if it can't be. */
+    record CastOneWithoutPaying() implements CardChoiceContext {
+    }
+
+    /** The chosen exiled card is cast for its mana cost. */
+    record CastForManaCost() implements CardChoiceContext {
+    }
+
+    /** The deciding player may play the chosen exiled card for {@code duration}. */
+    record MayPlayExiledCard(Duration duration, boolean withoutPayingManaCost, AnyManaSpending manaSpending)
+            implements CardChoiceContext {
+    }
+
+    /** The chosen exiled card is put onto the battlefield under the deciding player's control. */
+    record PutOntoBattlefield() implements CardChoiceContext {
+    }
+
+    /**
+     * The chosen card is set aside, and {@code casterId} may cast up to {@code maxCastCount} spells from among the
+     * other exiled cards of {@code cardIds} without paying their mana costs.
+     */
+    record SetAsideThenCastOthers(UUID casterId, List<UUID> cardIds, int maxCastCount) implements CardChoiceContext {
+
+        public SetAsideThenCastOthers {
+            cardIds = List.copyOf(cardIds);
         }
     }
 }

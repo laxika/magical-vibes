@@ -514,19 +514,6 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
-    void exiledCardMayPlayChoosesTheFirstEligibleCard() throws Exception {
-        UUID first = UUID.randomUUID();
-        UUID second = UUID.randomUUID();
-
-        new ExiledCardMayPlayChoiceAiStrategy().answer(
-                new PendingInteraction.ExiledCardMayPlayChoice(aiPlayerId, List.of(first, second)),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.CardsChosen(List.of(first)));
-    }
-
-    @Test
     void libraryOrGraveyardSearchChoosesHighestValueCard() throws Exception {
         Card land = card("Land", "");
         land.setType(CardType.LAND);
@@ -580,7 +567,7 @@ class SpecializedInteractionAiStrategiesTest {
                 PendingInteraction.AndOrSearchZonesChoice.class,
                 PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class,
                 PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice.class,
-                PendingInteraction.ExiledCardMayPlayChoice.class,
+                PendingInteraction.CardPick.class,
                 PendingInteraction.LifeBidChoice.class,
                 PendingInteraction.PutCardFromHandOrGraveyardChoice.class);
     }

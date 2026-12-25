@@ -128,7 +128,7 @@ class UnluckyWitnessTest extends BaseCardTest {
     }
 
     private void completeLegacyChoiceIfPresent(Card card) {
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.ExiledCardMayPlayChoice) {
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.CardPick) {
             harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
         }
     }

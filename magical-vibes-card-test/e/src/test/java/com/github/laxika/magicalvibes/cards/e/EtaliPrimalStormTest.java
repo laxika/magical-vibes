@@ -34,8 +34,8 @@ class EtaliPrimalStormTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick interaction =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(interaction.validCardIds()).containsExactlyInAnyOrder(shock.getId(), bears.getId());
         assertThat(gd.exiledCards).extracting(exiled -> exiled.card())
                 .containsExactlyInAnyOrder(shock, bears);
@@ -93,8 +93,8 @@ class EtaliPrimalStormTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick interaction =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(interaction.validCardIds()).containsExactly(spell.getId());
         assertThat(gd.exiledCards).extracting(exiled -> exiled.card()).containsExactly(spell);
     }
@@ -222,8 +222,8 @@ class EtaliPrimalStormTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick interaction =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(interaction).isNotNull();
         assertThat(interaction.validCardIds()).containsExactly(town.getId());
         harness.handleMultipleCardsChosen(player1, List.of(town.getId()));

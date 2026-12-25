@@ -30,10 +30,10 @@ class HeraldOfAmityTest extends BaseCardTest {
                 new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears());
         castHerald(library, 4);
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(aura.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(choice.count().max()).isEqualTo(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrderElementsOf(library);
     }
 
@@ -107,10 +107,10 @@ class HeraldOfAmityTest extends BaseCardTest {
         HolyStrength unchosen = new HolyStrength();
         castHerald(List.of(chosen, unchosen), 4);
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(chosen.getId(), unchosen.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(choice.count().max()).isEqualTo(1);
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
         harness.handlePermanentChosen(player1, target.getId());
 

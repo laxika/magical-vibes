@@ -28,10 +28,10 @@ class MuseVortexTest extends BaseCardTest {
         List<Card> library = List.of(ponder, cancel, new GrizzlyBears(), new Forest(), new Forest());
         cast(4, library);
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(ponder.getId(), cancel.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(choice.count().max()).isEqualTo(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getId)
                 .containsExactlyInAnyOrderElementsOf(library.subList(0, 4).stream().map(Card::getId).toList());
     }
@@ -102,8 +102,8 @@ class MuseVortexTest extends BaseCardTest {
         Forest forest = new Forest();
         cast(2, List.of(ponder, cancel, forest));
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(ponder.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -175,11 +175,11 @@ class MuseVortexTest extends BaseCardTest {
         BeanstalkGiant giant = new BeanstalkGiant();
         cast(3, List.of(giant, new Forest(), new Forest(), new Forest()));
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(giant.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(choice.count().max()).isEqualTo(1);
     }
 
     private void cast(int xValue, List<Card> library) {

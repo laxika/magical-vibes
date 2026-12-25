@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -133,8 +134,9 @@ public class DanceWithCalamityEffectHandler
         }
 
         interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.ImprovisationCapstoneCastChoice(
-                        controllerId, castableSpellIds, castableSpellIds.size()));
+                PendingInteraction.CardPick.upTo(castableSpellIds.size(), controllerId,
+                        gameData.exiledCards(castableSpellIds), CardChoiceContext.CastWithoutPaying.PROMPT,
+                        new CardChoiceContext.CastWithoutPaying()));
         log.info("Game {} - {} awaiting Dance with Calamity cast choices for {} exiled spells",
                 gameData.id, sourceCard.getName(), castableSpellIds.size());
     }

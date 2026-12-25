@@ -32,8 +32,8 @@ class KotisTheFangkeeperTest extends BaseCardTest {
         assertThat(gd.getCardsExiledByPermanent(kotis.getId()))
                 .extracting(Card::getId)
                 .containsExactly(eligible.getId(), tooExpensive.getId());
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick interaction =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(interaction.validCardIds()).contains(eligible.getId());
         assertThat(interaction.validCardIds()).doesNotContain(tooExpensive.getId());
     }
@@ -106,8 +106,8 @@ class KotisTheFangkeeperTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(remaining);
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick interaction =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(interaction.validCardIds())
                 .containsExactly(first.getId(), second.getId(), third.getId());
     }

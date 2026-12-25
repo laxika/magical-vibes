@@ -148,7 +148,7 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.hasPendingInteraction(PendingEachPlayerLibraryExile.class)).isFalse();
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
     }
 
     @Test
@@ -189,7 +189,7 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
         assertThat(gd.exiledCards.stream().map(e -> e.card().getName()).toList())
                 .containsExactly("Shock");
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
     }
 
     @Test
@@ -328,8 +328,8 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         // The Agent's exile isn't Jace's, so only the opponent's card is offered for free casting.
-        PendingInteraction.ImprovisationCapstoneCastChoice castChoice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick castChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(castChoice).isNotNull();
         assertThat(castChoice.validCardIds()).containsExactly(opponentBears.getId());
     }

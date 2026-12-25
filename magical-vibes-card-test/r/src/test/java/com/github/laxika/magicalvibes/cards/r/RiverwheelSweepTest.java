@@ -40,7 +40,7 @@ class RiverwheelSweepTest extends BaseCardTest {
         assertThat(target.getCounterCount(CounterType.STUN)).isEqualTo(3);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(first, second);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExiledCardMayPlayChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
 
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
 

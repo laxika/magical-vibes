@@ -46,8 +46,8 @@ class HellcarverDemonTest extends BaseCardTest {
                 .containsExactlyInAnyOrder(library.subList(0, 6).stream().map(Card::getId).toArray(UUID[]::new));
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(library.get(6));
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ImprovisationCapstoneCastChoice.class);
-        assertThat(((PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction()).validCardIds())
+                .isInstanceOf(PendingInteraction.CardPick.class);
+        assertThat(((PendingInteraction.CardPick) gd.interaction.activeInteraction()).validCardIds())
                 .containsExactly(shock.getId());
     }
 
@@ -146,7 +146,7 @@ class HellcarverDemonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of());
         for (int i = 0; i < 2; i++) {
             harness.passBothPriorities();

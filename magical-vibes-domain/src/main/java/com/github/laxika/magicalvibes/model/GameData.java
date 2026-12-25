@@ -9572,6 +9572,11 @@ public class GameData {
         return found == null && casting != null && casting.card().getId().equals(cardId) ? casting : found;
     }
 
+    /** The cards {@code cardIds} name that are in exile, in that order. */
+    public List<Card> exiledCards(java.util.Collection<UUID> cardIds) {
+        return cardIds.stream().map(this::findExiledCard).filter(Objects::nonNull).map(ExiledCardEntry::card).toList();
+    }
+
     /** Whether {@code cardId} is a card in exile face down, which no log line may name (CR 406.3). */
     public boolean isExiledFaceDown(UUID cardId) {
         ExiledCardEntry exiled = findExiledCard(cardId);

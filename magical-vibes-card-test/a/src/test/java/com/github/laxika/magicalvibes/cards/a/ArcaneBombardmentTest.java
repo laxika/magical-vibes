@@ -41,8 +41,8 @@ class ArcaneBombardmentTest extends BaseCardTest {
 
         assertThat(gd.getCardsExiledByPermanent(sourceId).stream().map(Card::getId))
                 .containsExactly(graveyardSpell.getId());
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.validCardIds()).hasSize(1);
 
         harness.handleMultipleCardsChosen(player1, choice.validCardIds());
@@ -67,10 +67,10 @@ class ArcaneBombardmentTest extends BaseCardTest {
 
         assertThat(gd.getCardsExiledByPermanent(sourceId).stream().map(Card::getId))
                 .containsExactlyInAnyOrder(first.getId(), second.getId());
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.validCardIds()).hasSize(2);
-        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.count().max()).isEqualTo(2);
 
         harness.handleMultipleCardsChosen(player1, List.of(choice.validCardIds().getFirst()));
 
@@ -132,8 +132,8 @@ class ArcaneBombardmentTest extends BaseCardTest {
 
         assertThat(gd.getCardsExiledByPermanent(sourceId).stream().map(Card::getId))
                 .containsExactly(tracked.getId());
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.validCardIds()).hasSize(1);
     }
 
@@ -150,8 +150,8 @@ class ArcaneBombardmentTest extends BaseCardTest {
 
         harness.castInstantWithDiscard(player1, 0, null, 1);
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.validCardIds()).hasSize(1);
         harness.handleMultipleCardsChosen(player1, choice.validCardIds());
 
@@ -265,8 +265,8 @@ class ArcaneBombardmentTest extends BaseCardTest {
 
         harness.castFromHand(player1, new DarkRitual(), "{B}");
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         UUID strangleCopy = copyNamed(choice, "Strangle");
         UUID divinationCopy = copyNamed(choice, "Divination");
         harness.handleMultipleCardsChosen(player1, List.of(strangleCopy, divinationCopy));
@@ -295,8 +295,8 @@ class ArcaneBombardmentTest extends BaseCardTest {
         harness.castFromHand(player1, new DarkRitual(), "{B}");
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, choice.validCardIds());
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
@@ -328,7 +328,7 @@ class ArcaneBombardmentTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getCardsExiledByPermanent(sourceId)).containsExactlyInAnyOrder(earlier, graveyardSpell);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                 .validCardIds()).hasSize(2);
     }
 
@@ -346,7 +346,7 @@ class ArcaneBombardmentTest extends BaseCardTest {
         assertThat(gd.getCardsExiledByPermanent(sourceId)).isEmpty();
     }
 
-    private UUID copyNamed(PendingInteraction.ImprovisationCapstoneCastChoice choice, String name) {
+    private UUID copyNamed(PendingInteraction.CardPick choice, String name) {
         return choice.validCardIds().stream()
                 .filter(id -> gd.findExiledCard(id).card().getName().equals(name))
                 .findFirst().orElseThrow();
@@ -362,8 +362,8 @@ class ArcaneBombardmentTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castInstant(player1, 0);
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
     }

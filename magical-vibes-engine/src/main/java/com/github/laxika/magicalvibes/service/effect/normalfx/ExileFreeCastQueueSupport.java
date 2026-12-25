@@ -183,14 +183,8 @@ public class ExileFreeCastQueueSupport {
         castNextFromQueue(gameData, player.getId());
     }
 
-    /** Casts the selected copies in the order chosen by their caster (CR 608.2g). */
-    public void castChosenCopiesWithoutPaying(GameData gameData, UUID playerId, List<UUID> copyIds) {
-        gameData.interaction.clearAwaitingInput();
-        queueCopiesForFreeCast(gameData, playerId, copyIds);
-    }
-
     /**
-     * Queues copies sitting in exile to be cast for free, in the given order, and starts the chain.
+     * Queues copies sitting in exile to be cast for free, in the given order (CR 608.2g), and starts the chain.
      * Each is cast as a copy, so it ceases to exist on resolution (CR 707.10a).
      */
     public void queueCopiesForFreeCast(GameData gameData, UUID playerId, List<UUID> copyIds) {

@@ -102,11 +102,11 @@ class AshiokNightmareMuseTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(
                 first.getId(), second.getId(), third.getId(), fourth.getId());
-        assertThat(choice.maxCount()).isEqualTo(3);
+        assertThat(choice.count().max()).isEqualTo(3);
 
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId(), third.getId()));
         resolveAllTriggers();
@@ -327,8 +327,8 @@ class AshiokNightmareMuseTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         if (choice != null && choice.validCardIds().contains(exiled.getId())) {
             harness.handleMultipleCardsChosen(player1, List.of(exiled.getId()));
         }

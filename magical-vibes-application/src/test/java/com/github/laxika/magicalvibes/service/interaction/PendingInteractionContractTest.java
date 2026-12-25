@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingKarnRestart;
 import com.github.laxika.magicalvibes.model.PendingMemoriesReturningChoice;
-import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
 import com.github.laxika.magicalvibes.model.PendingHostileNegotiations;
 import com.github.laxika.magicalvibes.model.PendingEachPlayerLibraryExile;
 import com.github.laxika.magicalvibes.model.PendingBendOrBreak;
@@ -81,7 +80,6 @@ class PendingInteractionContractTest {
             PendingReturnExiledWithSourceCard.class,
             PendingPortalPileSearch.class,
             PendingKarnRestart.class,
-            PendingKnowledgePoolCast.class,
             PendingHostileNegotiations.class,
             PendingPileSeparation.class,
             PendingPileStep.class,

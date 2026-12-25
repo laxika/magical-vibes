@@ -48,7 +48,7 @@ class YouFindSomePrisonersTest extends BaseCardTest {
         harness.castModalInstant(player1, 0, 1, List.of(player2.getId()));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ExiledCardMayPlayChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(chosen, second, third);

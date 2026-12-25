@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.p.PropheticPrism;
 import com.github.laxika.magicalvibes.cards.z.ZanarkandAncientMetropolis;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -35,7 +34,7 @@ class AminatousAuguryTest extends BaseCardTest {
         PropheticPrism prism = new PropheticPrism();
         cast(List.of(forest, firstMystic, secondMystic, prism));
 
-        assertThat(activeChoice().offeredCardType()).isEqualTo(CardType.LAND);
+        assertThat(activeChoice().cards()).containsExactly(forest);
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
         assertThat(harness.getPermanentId(player1, "Forest")).isNotNull();
 
@@ -283,8 +282,8 @@ class AminatousAuguryTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
     }
 
-    private PendingInteraction.AminatousAuguryChoice activeChoice() {
-        return (PendingInteraction.AminatousAuguryChoice) gd.interaction.activeInteraction();
+    private PendingInteraction.CardPick activeChoice() {
+        return (PendingInteraction.CardPick) gd.interaction.activeInteraction();
     }
 
     private void cast(List<Card> library) {

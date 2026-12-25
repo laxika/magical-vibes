@@ -34,10 +34,10 @@ class CollectedConjuringTest extends BaseCardTest {
         Forest leftover = new Forest();
         cast(List.of(divination, shock, expensiveSorcery, forest, ponder, secondForest, leftover));
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(divination.getId(), ponder.getId());
-        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.count().max()).isEqualTo(2);
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(Card::getId)
                 .containsExactlyInAnyOrder(divination.getId(), shock.getId(), expensiveSorcery.getId(),
@@ -118,10 +118,10 @@ class Mh1CollectedConjuringTest extends BaseCardTest {
                 first, new Shock(), second, new GrizzlyBears(), new Forest(), new DreadReturn(), leftover);
         cast(library);
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
-        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.count().max()).isEqualTo(2);
 
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
 

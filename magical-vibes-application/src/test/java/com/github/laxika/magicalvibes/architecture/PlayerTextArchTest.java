@@ -144,7 +144,6 @@ class PlayerTextArchTest {
             entry("HandCardChoice#drawAndRepeatLabel", FIXED),
             entry("HandCardChoice#prompt", FIXED),
             entry("ImprintFromHandChoice#prompt", FIXED),
-            entry("ImprovisationCapstoneCastChoice#prompt", FIXED),
             entry("LibraryReorder#prompt", FIXED),
             entry("MaySearchLibraryChoice#searchPrompt", FIXED),
             entry("PerpetualCreatureCardOrPermanentChoice#prompt", FIXED),

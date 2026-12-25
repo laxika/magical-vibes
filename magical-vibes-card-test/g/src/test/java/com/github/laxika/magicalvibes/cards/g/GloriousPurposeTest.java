@@ -59,8 +59,8 @@ class GloriousPurposeTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Glorious Purpose");
         harness.assertInGraveyard(player1, "Glorious Purpose");
-        PendingInteraction.ImprovisationCapstoneCastChoice castChoice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick castChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(castChoice.validCardIds()).containsExactly(freeCastCreature.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(freeCastCreature.getId()));
@@ -150,7 +150,7 @@ class GloriousPurposeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.ImprovisationCapstoneCastChoice.class)).isNotNull();
+                PendingInteraction.CardPick.class)).isNotNull();
         harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerHands.get(player1.getId())).contains(spell, land);
@@ -175,8 +175,8 @@ class GloriousPurposeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).contains(spell.getId());
         harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
 

@@ -1,22 +1,20 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.YesNoContext;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardPileDisposition;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
@@ -45,20 +43,13 @@ public class BrilliantUltimatumSupport {
     private final GameLogService gameLogService;
     private final BattlefieldEntryService battlefieldEntryService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
-    private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
-    private final InputCompletionService inputCompletionService;
 
-    // @Lazy mirrors ExileFreeCastSupport: breaks cycles through the interaction registry / input services.
     public BrilliantUltimatumSupport(GameLogService gameLogService,
                                      BattlefieldEntryService battlefieldEntryService,
-                                     InteractionHandlerRegistry interactionHandlerRegistry,
-                                     @Lazy ExileFreeCastQueueSupport exileFreeCastQueueSupport,
-                                     @Lazy InputCompletionService inputCompletionService) {
+                                     InteractionHandlerRegistry interactionHandlerRegistry) {
         this.gameLogService = gameLogService;
         this.battlefieldEntryService = battlefieldEntryService;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
-        this.exileFreeCastQueueSupport = exileFreeCastQueueSupport;
-        this.inputCompletionService = inputCompletionService;
     }
 
     /**
@@ -111,42 +102,19 @@ public class BrilliantUltimatumSupport {
         gameLogService.append(gameData, GameLog.text(controllerName + " chooses " + chosenName + "."));
 
         // Only the cards still in exile are playable (all of them at this point).
-        List<UUID> playable = new ArrayList<>();
-        for (UUID cardId : chosenPile) {
-            if (gameData.findExiledCard(cardId) != null) {
-                playable.add(cardId);
-            }
-        }
+        List<Card> playable = gameData.exiledCards(chosenPile);
 
         if (playable.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(controllerName + " has no cards to play from " + chosenName + "."));
             return;
         }
 
-        interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.BrilliantUltimatumPlayChoice(state.controllerId(), playable, playable.size()));
-    }
-
-    /**
-     * Applies the controller's play choice: lands are put onto the battlefield (subject to the
-     * one-land-per-turn limit) and spells are cast without paying their mana costs. Cards left
-     * unchosen (or lands that can't be played) remain exiled.
-     */
-    public void playChosenCards(GameData gameData, Player player, List<UUID> cardIds) {
-        gameData.interaction.clearAwaitingInput();
-
-        if (cardIds != null && !cardIds.isEmpty()) {
-            for (UUID cardId : cardIds) {
-                ExiledCardEntry exiled = gameData.findExiledCard(cardId);
-                if (exiled != null && exiled.card().hasType(CardType.LAND)) {
-                    gameData.pendingFreeCastLandPlayIds.add(cardId);
-                }
-            }
-            exileFreeCastQueueSupport.castChosenSpellsWithoutPaying(gameData, player, cardIds);
-            return;
-        }
-
-        inputCompletionService.finish(gameData);
+        playable.stream().filter(card -> card.hasType(CardType.LAND))
+                .forEach(card -> gameData.pendingFreeCastLandPlayIds.add(card.getId()));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(playable.size(), state.controllerId(),
+                playable,
+                GameText.plain("You may play lands and cast spells from this pile without paying their mana costs."),
+                new CardChoiceContext.CastWithoutPaying()));
     }
 
     public void playLandFromExile(GameData gameData, UUID playerId, Card card) {

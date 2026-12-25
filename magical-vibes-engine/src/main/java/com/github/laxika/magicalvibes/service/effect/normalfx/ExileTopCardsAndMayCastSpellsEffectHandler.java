@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -172,25 +173,25 @@ public class ExileTopCardsAndMayCastSpellsEffectHandler implements NormalEffectH
         if (e.playLands()) {
             gameData.pendingFreeCastLandPlayIds.addAll(playableLandIds);
             interactionHandlerRegistry.begin(gameData,
-                    new PendingInteraction.ImprovisationCapstoneCastChoice(
-                            controllerId, castableSpellIds, maxCastCount,
-                            e.maxCastCount() == Integer.MAX_VALUE
+                    PendingInteraction.CardPick.upTo(maxCastCount, controllerId,
+                            gameData.exiledCards(castableSpellIds),
+                            GameText.plain(e.maxCastCount() == Integer.MAX_VALUE
                                     ? "You may play lands and cast spells from among the exiled cards without "
                                             + "paying their mana costs."
                                     : maxCastCount == 1
                                     ? "You may play one of the exiled cards without paying its mana cost."
                                     : "You may play up to " + maxCastCount
-                                            + " of the exiled cards without paying their mana costs."));
+                                            + " of the exiled cards without paying their mana costs."),
+                            new CardChoiceContext.CastWithoutPaying()));
             return;
         }
         interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.ImprovisationCapstoneCastChoice(
-                        controllerId, castableSpellIds, maxCastCount,
-                        "You may cast up to " + maxCastCount
+                PendingInteraction.CardPick.upTo(maxCastCount, controllerId, gameData.exiledCards(castableSpellIds),
+                        GameText.plain("You may cast up to " + maxCastCount
                                 + " of these spells without paying their mana costs."
                                 + (e.totalManaValueLimit() == null ? ""
-                                : " Their total mana value can't exceed " + e.totalManaValueLimit() + "."),
-                        false, e.totalManaValueLimit()));
+                                : " Their total mana value can't exceed " + e.totalManaValueLimit() + ".")),
+                        new CardChoiceContext.CastWithoutPaying(e.totalManaValueLimit(), null)));
         log.info("Game {} - {} awaiting cast choices for {} exiled spells",
                 gameData.id, entry.getCard().getName(), castableSpellIds.size());
     }

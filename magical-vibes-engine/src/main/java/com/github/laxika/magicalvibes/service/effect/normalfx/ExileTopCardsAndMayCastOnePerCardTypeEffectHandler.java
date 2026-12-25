@@ -1,25 +1,34 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsAndMayCastOnePerCardTypeEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.interaction.AminatousAuguryChoiceInteractionHandler;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Resolves Aminatou's Augury's top-library exile and staged choices. */
+/**
+ * Exiles the top cards, lets the controller cast one spell of each nonland card type from among them for the rest of
+ * the turn and asks which land card, if any, is put onto the battlefield.
+ */
 @Component
 @RequiredArgsConstructor
 public class ExileTopCardsAndMayCastOnePerCardTypeEffectHandler implements NormalEffectHandlerBean {
 
-    private final AminatousAuguryChoiceInteractionHandler choiceInteractionHandler;
+    private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final GameLogService gameLogService;
 
     @Override
@@ -53,6 +62,25 @@ public class ExileTopCardsAndMayCastOnePerCardTypeEffectHandler implements Norma
                     .build());
         }
 
-        choiceInteractionHandler.begin(gameData, controllerId, exiledCardIds);
+        UUID groupId = UUID.randomUUID();
+        gameData.registerExileSpellTypePermissionGroup(groupId);
+        List<Card> lands = new ArrayList<>();
+        for (Card card : gameData.exiledCards(exiledCardIds)) {
+            if (card.hasType(CardType.LAND)) {
+                lands.add(card);
+            }
+            // A land card with an Adventure may be cast as that spell, but not played (CR 716.3a, 305.9).
+            if (CastingPermissionService.castPermissionReaches(card)) {
+                gameData.grantExilePlayPermission(card.getId(), controllerId, Duration.UNTIL_END_OF_TURN);
+                gameData.updateExilePlayPermission(card.getId(), permission -> CastingPermissionService
+                        .castOnly(card, permission).withWithoutPayingManaCost(true).withGroupId(groupId));
+            }
+        }
+        gameData.exilePlayPermissionGroupUsesRemaining.put(groupId, CardType.values().length);
+        if (!lands.isEmpty()) {
+            interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(1, controllerId, lands,
+                    GameText.plain("You may put a land card from among the exiled cards onto the battlefield."),
+                    new CardChoiceContext.PutOntoBattlefield()));
+        }
     }
 }

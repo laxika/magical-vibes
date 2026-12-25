@@ -60,8 +60,8 @@ class EpicExperimentTest extends BaseCardTest {
 
         cast(3, List.of(shock, growth, bears, forest));
 
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick interaction =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(interaction.validCardIds()).containsExactlyInAnyOrder(shock.getId(), growth.getId());
         assertThat(interaction.validCardIds()).doesNotContain(bears.getId(), forest.getId());
     }
@@ -75,8 +75,8 @@ class EpicExperimentTest extends BaseCardTest {
 
         cast(2, List.of(cancel, shock));
 
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick interaction =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(interaction.validCardIds()).containsExactly(shock.getId());
         assertThat(interaction.validCardIds()).doesNotContain(cancel.getId());
     }
@@ -222,8 +222,8 @@ class EpicExperimentTest extends BaseCardTest {
 
         cast(2, List.of(adventurer));
 
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick interaction =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(interaction.validCardIds()).containsExactly(adventurer.getId());
         harness.handleMultipleCardsChosen(player1, List.of(adventurer.getId()));
         harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Grizzly Bears"));

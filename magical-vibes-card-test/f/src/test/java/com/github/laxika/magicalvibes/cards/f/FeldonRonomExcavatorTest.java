@@ -33,7 +33,7 @@ class FeldonRonomExcavatorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExiledCardMayPlayChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(Card::getId)
                 .containsExactlyInAnyOrder(topCards.get(0).getId(), topCards.get(1).getId());

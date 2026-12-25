@@ -6,9 +6,7 @@ import com.github.laxika.magicalvibes.model.ExileAccessScope;
 import com.github.laxika.magicalvibes.model.ExilePlayCostModifier;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
@@ -17,18 +15,15 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Shared exile helpers used by every "normal" Exile effect handler and by input dispatch
- * (Knowledge Pool cast choice).
+ * Shared exile helpers used by every "normal" Exile effect handler.
  *
  * <p>Extracted verbatim from {@code ExileResolutionService}; behavior is identical.
  */
@@ -41,24 +36,17 @@ public class ExileSupport {
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
     private final PlayerInputService playerInputService;
-    private final InputCompletionService inputCompletionService;
-    @org.springframework.beans.factory.annotation.Autowired
-    @Lazy
-    private ExileFreeCastSupport exileFreeCastSupport;
 
-    // @Lazy mirrors ExileFreeCastSupport: breaks the cycle back through the input services.
     public ExileSupport(GameQueryService gameQueryService,
                         PredicateEvaluationService predicateEvaluationService,
                         GameLogService gameLogService,
                         PermanentRemovalService permanentRemovalService,
-                        PlayerInputService playerInputService,
-                        @Lazy InputCompletionService inputCompletionService) {
+                        PlayerInputService playerInputService) {
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.gameLogService = gameLogService;
         this.permanentRemovalService = permanentRemovalService;
         this.playerInputService = playerInputService;
-        this.inputCompletionService = inputCompletionService;
     }
 
     /**
@@ -198,35 +186,5 @@ public class ExileSupport {
      */
     public void grantPlayUntilOwnersNextEndStep(GameData gameData, UUID cardId, UUID ownerId) {
         gameData.grantExilePlayPermission(cardId, ownerId, Duration.UNTIL_YOUR_NEXT_END_STEP);
-    }
-
-    /**
-     * Handles the player's Knowledge Pool cast choice: {@code cardIds} is one of the offered cards or empty, which
-     * the interaction's handler has checked.
-     *
-     * <p>The choice was begun while the Knowledge Pool trigger was resolving, so every path out of
-     * here must end through the shared {@link InputCompletionService} epilogue: it resumes the stack
-     * entry parked in {@code GameData.pendingEffectResolutionEntry}. Ending any other way leaves that
-     * entry dangling, which wedges {@code GameData.deferPlayerLossCheck} so no player can ever lose
-     * to a state-based action again. The exceptions are the choices a cast pauses for (a face, a half, a
-     * target), whose answers end the cast through that epilogue in turn.
-     */
-    public void handleKnowledgePoolCastChoice(GameData gameData, Player player, List<UUID> cardIds) {
-        gameData.pollPendingInteraction(PendingKnowledgePoolCast.class);
-        gameData.interaction.clearAwaitingInput();
-
-        if (cardIds.isEmpty()) {
-            String playerName = gameData.playerIdToName.get(player.getId());
-            gameLogService.append(gameData, GameLog.text(
-                    playerName + " declines to cast a spell from Knowledge Pool."));
-            log.info("Game {} - {} declines Knowledge Pool cast", gameData.id, playerName);
-            inputCompletionService.finish(gameData);
-            return;
-        }
-
-        // Cast as any other free cast from exile: the caster picks a modal double-faced card's face, an adventurer card's
-        // Adventure or a split card's half, and only the face or half cast is judged (CR 709.3a, 712.8b, 712.8c, 716.3,
-        // 716.3a). A card that can't be cast stays exiled with Knowledge Pool; the cast ends through the input epilogue.
-        exileFreeCastSupport.castFromExileWithoutPaying(gameData, player, cardIds.getFirst());
     }
 }

@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -85,9 +87,13 @@ public class ExileTopCardMayPlayThisTurnEffectHandler implements NormalEffectHan
         if (exileEffect.chooseOne()) {
             if (!exiledIds.isEmpty()) {
                 // The exile is done and recorded; the step ends on the choice of the one card that may be played.
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ExiledCardMayPlayChoice(holderId,
-                        exiledIds, exileEffect.duration(), exileEffect.anyManaType(),
-                        exileEffect.withoutPayingManaCost(), exileEffect.asThoughAnyColor()));
+                interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.one(holderId,
+                        gameData.exiledCards(exiledIds),
+                        GameText.plain("Choose a card exiled this way to play " + choicePeriod(exileEffect.duration())
+                                + "."),
+                        new CardChoiceContext.MayPlayExiledCard(exileEffect.duration(),
+                                exileEffect.withoutPayingManaCost(),
+                                AnyManaSpending.of(exileEffect.anyManaType(), exileEffect.asThoughAnyColor()))));
             }
         } else if (exileEffect.playLimit() > 0 && !permittedIds.isEmpty()) {
             gameData.registerExilePlayPermissionGroup(UUID.randomUUID(), exileEffect.playLimit(), permittedIds);
@@ -97,6 +103,13 @@ public class ExileTopCardMayPlayThisTurnEffectHandler implements NormalEffectHan
                     + " of those cards" + (exileEffect.withoutPayingManaCost() ? " without paying its mana cost" : "")
                     + durationText(gameData, holderId, exileEffect.duration()) + "."));
         }
+    }
+
+    private static String choicePeriod(Duration duration) {
+        return Duration.UNTIL_END_OF_TURN.equals(duration) ? "until the end of this turn"
+                : Duration.UNTIL_YOUR_NEXT_END_STEP.equals(duration) ? "until your next end step"
+                : Duration.PERMANENT.equals(duration) ? "for as long as it remains exiled"
+                : "until the end of your next turn";
     }
 
     private void exileFrom(GameData gameData, ExileTopCardMayPlayThisTurnEffect exileEffect, StackEntry entry,

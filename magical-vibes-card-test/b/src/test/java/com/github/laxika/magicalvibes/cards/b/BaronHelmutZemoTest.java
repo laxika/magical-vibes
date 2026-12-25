@@ -72,10 +72,10 @@ class BaronHelmutZemoTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice castChoice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick castChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(castChoice.validCardIds()).hasSize(15);
-        assertThat(castChoice.maxCount()).isEqualTo(3);
+        assertThat(castChoice.count().max()).isEqualTo(3);
         List<UUID> chosenCopies = castChoice.validCardIds().subList(0, 3);
         harness.handleMultipleCardsChosen(player1, chosenCopies);
         resolveAllTriggers();
@@ -194,8 +194,8 @@ class BaronHelmutZemoTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.handleMultipleCardsChosen(player1, graveyard.stream().map(Card::getId).toList());
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         UUID ritualCopy = choice.validCardIds().stream()
                 .filter(id -> gd.findExiledCard(id).card().getName().equals("Dark Ritual"))
                 .findFirst().orElseThrow();
@@ -223,8 +223,8 @@ class BaronHelmutZemoTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.handleMultipleCardsChosen(player1, graveyard.stream().map(Card::getId).toList());
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         UUID valentinCopy = choice.validCardIds().stream()
                 .filter(id -> gd.findExiledCard(id).card().getName().equals("Valentin, Dean of the Vein"))
                 .findFirst().orElseThrow();
@@ -256,8 +256,8 @@ class BaronHelmutZemoTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.handleMultipleCardsChosen(player1, graveyard.stream().map(Card::getId).toList());
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         UUID knightCopy = choice.validCardIds().stream()
                 .filter(id -> gd.findExiledCard(id).card().getName().equals("Foulmire Knight"))
                 .findFirst().orElseThrow();
@@ -312,10 +312,10 @@ class BaronHelmutZemoTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Dark Ritual");
         harness.passBothPriorities();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).hasSize(15);
-        assertThat(choice.maxCount()).isEqualTo(3);
+        assertThat(choice.count().max()).isEqualTo(3);
     }
 
     @Test
@@ -333,8 +333,8 @@ class BaronHelmutZemoTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.handleMultipleCardsChosen(player1, graveyard.stream().map(Card::getId).toList());
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         UUID splintersCopy = choice.validCardIds().stream()
                 .filter(id -> gd.findExiledCard(id).card().getName().equals("Bone Splinters"))
                 .findFirst().orElseThrow();

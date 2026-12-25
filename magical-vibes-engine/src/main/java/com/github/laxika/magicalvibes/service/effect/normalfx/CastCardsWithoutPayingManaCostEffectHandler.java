@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -39,7 +40,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Resolves {@link CastCardsWithoutPayingManaCostEffect}: offers the face-up spell cards in exile its subject names to
- * the controller in one {@link PendingInteraction.ImprovisationCapstoneCastChoice}, whose answer is the spells to cast
+ * the controller in one {@link PendingInteraction.CardPick}, whose answer is the spells to cast
  * in the order to cast them (CR 608.2g); one spell from among one card ("you may cast that card", rebound's delayed
  * ability, CR 702.88a) is asked as a may instead ({@link MayPlayExiledCardWithoutPayingManaCostEffect#soleOffer}),
  * accepting it casting that card through the same queue. The free-cast queue then casts them one by one, asking each whether it may be
@@ -133,9 +134,9 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
             return;
         }
         int maxCount = Math.min(cast.maxCount(), offered.size());
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ImprovisationCapstoneCastChoice(
-                entry.getControllerId(), List.copyOf(offered), maxCount, prompt(cast, maxCount, totalManaValue),
-                false, totalManaValue, false, eachManaValue));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(maxCount, entry.getControllerId(),
+                gameData.exiledCards(offered), GameText.plain(prompt(cast, maxCount, totalManaValue)),
+                new CardChoiceContext.CastWithoutPaying(totalManaValue, eachManaValue)));
     }
 
     /** The smaller of two limits, either of which may be {@code null} for none. */

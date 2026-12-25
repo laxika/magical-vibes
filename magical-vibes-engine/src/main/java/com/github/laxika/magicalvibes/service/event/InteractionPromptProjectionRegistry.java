@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.event;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -11,13 +10,11 @@ import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.rules.CastHistory;
@@ -96,18 +93,8 @@ public class InteractionPromptProjectionRegistry {
         registerForRecipient(PendingInteraction.YesNoPick.class, (gameData, interaction, recipientId) ->
                 InteractionPromptMessage.acceptDecline(
                         interaction.prompt().renderFor(recipientId), interaction.canPay(), null));
-        register(PendingInteraction.KnowledgePoolCastChoice.class, this::projectKnowledgePoolCastChoice);
-        register(PendingInteraction.ImprovisationCapstoneCastChoice.class,
-                this::projectImprovisationCapstoneCastChoice);
-        register(PendingInteraction.AminatousAuguryChoice.class,
-                this::projectAminatousAuguryChoice);
         register(PendingInteraction.PlarggAndNassariOpponentChoice.class,
                 this::projectPlarggAndNassariOpponentChoice);
-        register(PendingInteraction.PlarggAndNassariCardChoice.class,
-                this::projectPlarggAndNassariCardChoice);
-        register(PendingInteraction.EyeOfTheStormCastChoice.class,
-                this::projectEyeOfTheStormCastChoice);
-        register(PendingInteraction.ExiledCardMayPlayChoice.class, this::projectExiledCardMayPlayChoice);
         register(PendingInteraction.ExileInstantOrSorcerySpellCostChoice.class,
                 this::projectExileInstantOrSorcerySpellCostChoice);
         register(PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice.class,
@@ -116,8 +103,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectPutOpponentOwnedExiledCardIntoGraveyardCostChoice);
         register(PendingInteraction.BrilliantUltimatumPileSeparationChoice.class,
                 this::projectBrilliantUltimatumPileSeparationChoice);
-        register(PendingInteraction.BrilliantUltimatumPlayChoice.class,
-                this::projectBrilliantUltimatumPlayChoice);
         register(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class,
                 this::projectEachPlayerMayPutCardFromHandChoice);
         registerForRecipient(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class,
@@ -404,73 +389,11 @@ public class InteractionPromptProjectionRegistry {
                 interaction.description().renderFor(recipientId), canPay, interaction.manaCost());
     }
 
-    private InteractionPromptMessage projectKnowledgePoolCastChoice(
-            GameData gameData, PendingInteraction.KnowledgePoolCastChoice interaction) {
-        List<CardView> cardViews = new ArrayList<>();
-        PendingKnowledgePoolCast pendingCast =
-                gameData.peekPendingInteraction(PendingKnowledgePoolCast.class);
-        UUID sourcePermanentId = pendingCast != null ? pendingCast.sourcePermanentId() : null;
-        if (sourcePermanentId != null) {
-            // Shows the offered cards; the offer itself was read under the pool's copy effect.
-            for (Card card : gameData.getCardsExiledByPermanent(sourcePermanentId)) {
-                if (interaction.validCardIds().contains(card.getId())) {
-                    cardViews.add(exiledCardView(gameData, interaction.decidingPlayerId(), card));
-                }
-            }
-        }
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, interaction.maxCount(),
-                "Knowledge Pool — you may cast a nonland card without paying its mana cost.");
-    }
-
-    private InteractionPromptMessage projectImprovisationCapstoneCastChoice(
-            GameData gameData, PendingInteraction.ImprovisationCapstoneCastChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
-                interaction.maxCount(),
-                interaction.prompt());
-    }
-
     private InteractionPromptMessage projectPlarggAndNassariOpponentChoice(
             GameData gameData, PendingInteraction.PlarggAndNassariOpponentChoice interaction) {
         return InteractionPromptMessage.multiPermanentPick(
                 List.of(), new ArrayList<>(interaction.opponentIds()), 1,
                 "Choose an opponent to choose a nonland card exiled with Plargg and Nassari.");
-    }
-
-    private InteractionPromptMessage projectPlarggAndNassariCardChoice(
-            GameData gameData, PendingInteraction.PlarggAndNassariCardChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()), 1,
-                "Choose a nonland card exiled with Plargg and Nassari.");
-    }
-
-    private InteractionPromptMessage projectEyeOfTheStormCastChoice(
-            GameData gameData, PendingInteraction.EyeOfTheStormCastChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCopyIds()),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCopyIds()),
-                interaction.validCopyIds().size(),
-                interaction.mustCastAll()
-                        ? "Choose the order in which to cast the copies without paying their mana costs."
-                        : "Choose any number of Eye of the Storm copies to cast without paying their mana costs.");
-    }
-
-    private InteractionPromptMessage projectExiledCardMayPlayChoice(
-            GameData gameData, PendingInteraction.ExiledCardMayPlayChoice interaction) {
-        String duration = Duration.UNTIL_END_OF_TURN.equals(interaction.duration())
-                ? "until the end of this turn"
-                : Duration.UNTIL_YOUR_NEXT_END_STEP.equals(interaction.duration())
-                ? "until your next end step"
-                : Duration.PERMANENT.equals(interaction.duration())
-                ? "for as long as it remains exiled" : "until the end of your next turn";
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
-                1,
-                "Choose a card exiled this way to play " + duration + ".");
     }
 
     private InteractionPromptMessage projectExileInstantOrSorcerySpellCostChoice(
@@ -516,15 +439,6 @@ public class InteractionPromptProjectionRegistry {
                 interaction.validCardIds().size(),
                 "Separate the exiled cards into two piles. Select cards for Pile 1 "
                         + "(unselected form Pile 2).");
-    }
-
-    private InteractionPromptMessage projectBrilliantUltimatumPlayChoice(
-            GameData gameData, PendingInteraction.BrilliantUltimatumPlayChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
-                interaction.maxCount(),
-                "You may play lands and cast spells from this pile without paying their mana costs.");
     }
 
     private InteractionPromptMessage projectEachPlayerMayPutCardFromHandChoice(
@@ -1278,27 +1192,6 @@ public class InteractionPromptProjectionRegistry {
                 exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
                 2,
                 "You may put two cards your opponents own from exile into their owners' graveyards.");
-    }
-
-    private InteractionPromptMessage projectAminatousAuguryChoice(
-            GameData gameData, PendingInteraction.AminatousAuguryChoice interaction) {
-        String prompt = interaction.offeredCardType() == CardType.LAND
-                ? "You may put a land card from among the exiled cards onto the battlefield."
-                : "You may cast " + articleFor(interaction.offeredCardType())
-                        + interaction.offeredCardType().getDisplayName().toLowerCase()
-                        + " spell from among the exiled cards without paying its mana cost.";
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
-                1,
-                prompt);
-    }
-
-    private static String articleFor(CardType cardType) {
-        return switch (cardType) {
-            case ARTIFACT, ENCHANTMENT, INSTANT -> "an ";
-            default -> "a ";
-        };
     }
 
     /**

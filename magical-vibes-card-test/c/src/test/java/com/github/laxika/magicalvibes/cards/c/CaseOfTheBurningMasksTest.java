@@ -170,7 +170,7 @@ class CaseOfTheBurningMasksTest extends BaseCardTest {
                 .extracting(Card::getId)
                 .containsExactlyInAnyOrder(first.getId(), second.getId(), third.getId());
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExiledCardMayPlayChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
     }
 
     private Permanent addCaseAfterItsDamageResolves() {

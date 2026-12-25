@@ -43,10 +43,10 @@ class BloodthirstyAdversaryTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(counsel.getId(), shock.getId()));
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice copies =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick copies =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(copies.validCardIds()).hasSize(2);
-        assertThat(copies.maxCount()).isEqualTo(2);
+        assertThat(copies.count().max()).isEqualTo(2);
         harness.handleMultipleCardsChosen(player1, List.of());
 
         Permanent adversary = findPermanent(player1, "Bloodthirsty Adversary");
@@ -71,8 +71,8 @@ class BloodthirstyAdversaryTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(counsel.getId()));
         harness.passBothPriorities();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice copies =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick copies =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         harness.handleMultipleCardsChosen(player1, copies.validCardIds());
         harness.passBothPriorities();
 
@@ -176,7 +176,7 @@ class BloodthirstyAdversaryTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Bloodthirsty Adversary");
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, gd.interaction
-                .activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class).validCardIds());
+                .activeInteraction(PendingInteraction.CardPick.class).validCardIds());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);

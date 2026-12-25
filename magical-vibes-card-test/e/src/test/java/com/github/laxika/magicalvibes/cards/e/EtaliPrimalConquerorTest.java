@@ -41,8 +41,8 @@ class EtaliPrimalConquerorTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick interaction =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(interaction.validCardIds())
                 .containsExactlyInAnyOrder(player1Spell.getId(), player2Spell.getId());
         assertThat(gd.exiledCards).extracting(exiled -> exiled.card())

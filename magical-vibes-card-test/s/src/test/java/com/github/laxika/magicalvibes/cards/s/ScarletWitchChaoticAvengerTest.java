@@ -33,8 +33,8 @@ class ScarletWitchChaoticAvengerTest extends BaseCardTest {
                 .containsExactly(hero.getId(), creature.getId());
         assertThat(gd.findExiledCard(hero.getId()).faceDown()).isTrue();
         assertThat(gd.findExiledCard(creature.getId()).faceDown()).isTrue();
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick interaction =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(interaction.validCardIds()).containsExactly(hero.getId());
     }
 
@@ -47,8 +47,8 @@ class ScarletWitchChaoticAvengerTest extends BaseCardTest {
 
         resolveCombatAndTrigger();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick interaction =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(interaction.validCardIds()).containsExactly(divination.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(divination.getId()));
@@ -68,10 +68,10 @@ class ScarletWitchChaoticAvengerTest extends BaseCardTest {
 
         resolveCombatAndTrigger();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick interaction =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(interaction.validCardIds()).containsExactly(hero.getId());
-        assertThat(interaction.maxCount()).isEqualTo(1);
+        assertThat(interaction.count().max()).isEqualTo(1);
         harness.handleMultipleCardsChosen(player1, List.of(hero.getId()));
         harness.passBothPriorities();
 
@@ -96,11 +96,11 @@ class ScarletWitchChaoticAvengerTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         resolveCombatAndTrigger();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick interaction =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(interaction.validCardIds())
                 .containsExactlyInAnyOrder(earlierHero.getId(), laterHero.getId());
-        assertThat(interaction.maxCount()).isEqualTo(1);
+        assertThat(interaction.count().max()).isEqualTo(1);
     }
 
     @Test
@@ -118,9 +118,9 @@ class ScarletWitchChaoticAvengerTest extends BaseCardTest {
         resolveCombatAndTrigger();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ImprovisationCapstoneCastChoice.class);
-        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+                .isInstanceOf(PendingInteraction.CardPick.class);
+        PendingInteraction.CardPick interaction =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(interaction.validCardIds()).containsExactly(hero.getId());
     }
 

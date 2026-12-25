@@ -46,7 +46,7 @@ class TectonicGiantTest extends BaseCardTest {
                 "Exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card.");
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ExiledCardMayPlayChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(chosen, other);
 
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));

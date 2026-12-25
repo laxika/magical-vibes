@@ -63,8 +63,8 @@ class GixYawgmothPraetorTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(remainder);
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), swamp.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(swamp.getId(), bears.getId()));

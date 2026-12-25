@@ -67,10 +67,10 @@ class RodOfAbsorptionTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 4, null);
         harness.passBothPriorities();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(opt.getId(), divination.getId());
-        assertThat(choice.maxTotalManaValue()).isEqualTo(4);
+        assertThat(choice.context().maxTotalManaValue()).isEqualTo(4);
 
         harness.handleMultipleCardsChosen(player1, List.of(opt.getId(), divination.getId()));
 
@@ -97,7 +97,7 @@ class RodOfAbsorptionTest extends BaseCardTest {
                 player1, List.of(opt.getId(), divination.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
     }
 
     @Test
@@ -198,8 +198,8 @@ class RodOfAbsorptionTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 4, null);
         harness.passBothPriorities();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(opt.getId());
         harness.handleMultipleCardsChosen(player1, List.of());
         assertThat(gd.findExiledCard(divination.getId())).isNotNull();

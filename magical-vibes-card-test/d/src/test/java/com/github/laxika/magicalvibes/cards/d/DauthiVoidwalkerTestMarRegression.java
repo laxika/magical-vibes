@@ -89,7 +89,7 @@ class DauthiVoidwalkerTestMarRegression extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ExiledCardMayPlayChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)).isNull();
         assertThat(gd.findExiledCard(ownCard.getId())).isNotNull();
         assertThat(gd.findExiledCard(unmarkedOpponentCard.getId())).isNotNull();
     }

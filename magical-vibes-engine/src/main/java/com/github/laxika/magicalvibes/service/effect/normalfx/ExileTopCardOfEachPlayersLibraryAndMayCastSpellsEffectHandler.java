@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -8,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfEachPlayersLibraryAndMayCastSpellsEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -63,9 +65,9 @@ public class ExileTopCardOfEachPlayersLibraryAndMayCastSpellsEffectHandler
         }
 
         interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.ImprovisationCapstoneCastChoice(
-                        controllerId, castableSpellIds, 1,
-                        "You may cast a spell from among the exiled cards.", false, null, true));
+                PendingInteraction.CardPick.upTo(1, controllerId, gameData.exiledCards(castableSpellIds),
+                        GameText.plain("You may cast a spell from among the exiled cards."),
+                        new CardChoiceContext.CastForManaCost()));
         log.info("Game {} - {} awaiting a cast choice among {} exiled spells",
                 gameData.id, sourceName, castableSpellIds.size());
     }

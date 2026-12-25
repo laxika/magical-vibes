@@ -79,8 +79,8 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
 
             cast(List.of(shock, bears, avatar, forest));
 
-            PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                    (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+            PendingInteraction.CardPick interaction =
+                    (PendingInteraction.CardPick) gd.interaction.activeInteraction();
             assertThat(interaction.validCardIds()).contains(shock.getId(), bears.getId());
             assertThat(interaction.validCardIds()).doesNotContain(avatar.getId(), forest.getId());
         }
@@ -131,8 +131,8 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
 
             cast(List.of(invasion, new Forest()));
 
-            PendingInteraction.ImprovisationCapstoneCastChoice interaction =
-                    (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+            PendingInteraction.CardPick interaction =
+                    (PendingInteraction.CardPick) gd.interaction.activeInteraction();
             assertThat(interaction.validCardIds()).containsExactly(invasion.getId());
         }
 
@@ -610,7 +610,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             cast(List.of(new Shock()));
 
             assertThat(gd.interaction.activeInteraction())
-                    .isInstanceOf(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+                    .isInstanceOf(PendingInteraction.CardPick.class);
             assertThat(gd.nextUntapStepRestrictions(player1.getId())).hasSize(1);
         }
 

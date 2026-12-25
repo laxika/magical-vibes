@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.replacement.DrawEvent;
 import com.github.laxika.magicalvibes.model.effect.BeholdEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileArtifactThenSeekArtifactAndPerpetuallyBecomeCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -28,7 +27,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingMemoriesReturningChoice,
         PendingSphinxAmbassadorChoice,
         PendingReturnExiledWithSourceCard, PendingPortalPileSearch,
-        PendingKarnRestart, PendingKnowledgePoolCast, PendingPileSeparation, PendingPileStep, PendingRagingRiver, PendingBendOrBreak,
+        PendingKarnRestart, PendingPileSeparation, PendingPileStep, PendingRagingRiver, PendingBendOrBreak,
         PendingPsychoticEpisodeChoice,
         PendingTruthOrTaleCardChoice,
         PendingWhimsOfTheFates,
@@ -39,18 +38,13 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.Scry,
         PendingInteraction.LookedAtCardsDistribution,
         PendingInteraction.LibraryReorder,
-        PendingInteraction.MayAbilityChoice, PendingInteraction.KnowledgePoolCastChoice,
-        PendingInteraction.ImprovisationCapstoneCastChoice,
-        PendingInteraction.AminatousAuguryChoice,
+        PendingInteraction.MayAbilityChoice,
         PendingInteraction.PlarggAndNassariOpponentChoice,
-        PendingInteraction.PlarggAndNassariCardChoice,
-        PendingInteraction.EyeOfTheStormCastChoice,
-        PendingInteraction.ExiledCardMayPlayChoice,        PendingInteraction.CommandZoneCardChoice, PendingInteraction.CommanderReturnChoice,
+        PendingInteraction.CommandZoneCardChoice, PendingInteraction.CommanderReturnChoice,
          PendingInteraction.ExileInstantOrSorcerySpellCostChoice,
          PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice,
          PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice,
          PendingInteraction.BrilliantUltimatumPileSeparationChoice,
-        PendingInteraction.BrilliantUltimatumPlayChoice,
         PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice,
         PendingInteraction.PutCardFromHandOrGraveyardChoice,
         PendingInteraction.WerewhatOnEnterChoice,
@@ -547,123 +541,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    /**
-     * Knowledge Pool: the caster may cast one of the pool's other nonland exiled cards without
-     * paying its cost (or decline with an empty selection). {@code validCardIds} keeps the
-     * begin-time order; the card views are re-derived from the pool at prompt time (the pool
-     * permanent is found via the queued {@link PendingKnowledgePoolCast}).
-     */
-    record KnowledgePoolCastChoice(UUID playerId, java.util.List<UUID> validCardIds, int maxCount)
-            implements PendingInteraction {
-
-        public KnowledgePoolCastChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, maxCount);
-        }
-    }
-
-    /**
-     * Improvisation Capstone: choose any number of exiled spells to cast without paying their mana costs.
-     * When {@code payManaCost} is set, the chosen spells are cast paying their normal mana costs instead.
-     * {@code maxSpellManaValue} is the most each spell's mana value may be, as the face or half cast ("spells with mana
-     * value X or less", CR 709.3a); {@code null} for no limit.
-     */
-    record ImprovisationCapstoneCastChoice(UUID playerId, java.util.List<UUID> validCardIds, int maxCount,
-                                           String prompt, boolean castAsCopies, Integer maxTotalManaValue,
-                                           boolean payManaCost, Integer maxSpellManaValue)
-            implements PendingInteraction {
-
-        public ImprovisationCapstoneCastChoice(UUID playerId, java.util.List<UUID> validCardIds, int maxCount,
-                                               String prompt, boolean castAsCopies, Integer maxTotalManaValue,
-                                               boolean payManaCost) {
-            this(playerId, validCardIds, maxCount, prompt, castAsCopies, maxTotalManaValue, payManaCost, null);
-        }
-
-        public ImprovisationCapstoneCastChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                               int maxCount) {
-            this(playerId, validCardIds, maxCount, null, false, null, false);
-        }
-
-        public ImprovisationCapstoneCastChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                               int maxCount, String prompt, boolean castAsCopies,
-                                               Integer maxTotalManaValue) {
-            this(playerId, validCardIds, maxCount, prompt, castAsCopies, maxTotalManaValue, false);
-        }
-
-        public ImprovisationCapstoneCastChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                               int maxCount, String prompt) {
-            this(playerId, validCardIds, maxCount, prompt, false, null, false);
-        }
-
-        public ImprovisationCapstoneCastChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                               int maxCount, String prompt, boolean castAsCopies) {
-            this(playerId, validCardIds, maxCount, prompt, castAsCopies, null, false);
-        }
-
-        public ImprovisationCapstoneCastChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                               int maxCount, String prompt, Integer maxTotalManaValue) {
-            this(playerId, validCardIds, maxCount, prompt, false, maxTotalManaValue, false);
-        }
-
-        public ImprovisationCapstoneCastChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-            prompt = prompt == null ? "You may cast spells from among the exiled cards without paying "
-                    + "their mana costs." : prompt;
-            if (maxTotalManaValue != null && maxTotalManaValue < 0) {
-                throw new IllegalArgumentException("maxTotalManaValue cannot be negative");
-            }
-            if (maxSpellManaValue != null && maxSpellManaValue < 0) {
-                throw new IllegalArgumentException("maxSpellManaValue cannot be negative");
-            }
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, maxCount);
-        }
-    }
-
-    /** Staged land and one-per-card-type choices for Aminatou's Augury. */
-    record AminatousAuguryChoice(
-            UUID playerId,
-            java.util.List<UUID> exiledCardIds,
-            java.util.List<UUID> chosenSpellIds,
-            java.util.List<CardType> remainingCardTypes,
-            java.util.List<UUID> validCardIds,
-            CardType offeredCardType) implements PendingInteraction {
-
-        public AminatousAuguryChoice {
-            exiledCardIds = java.util.List.copyOf(exiledCardIds);
-            chosenSpellIds = java.util.List.copyOf(chosenSpellIds);
-            remainingCardTypes = java.util.List.copyOf(remainingCardTypes);
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, 1);
-        }
-    }
-
     /** Controller chooses which opponent makes Plargg and Nassari's nonland-card choice. */
     record PlarggAndNassariOpponentChoice(UUID controllerId, java.util.List<UUID> opponentIds,
                                           java.util.List<UUID> validCardIds, int maxCastCount,
@@ -687,106 +564,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     java.util.List.of(), opponentIds, 1, 1);
         }
     }
-
-    /**
-     * An opponent chooses the nonland card that Plargg and Nassari will set aside. The exiled land
-     * cards in {@code adventureLandIds} cannot be chosen but stay castable as their Adventure
-     * spells among the other cards.
-     */
-    record PlarggAndNassariCardChoice(UUID opponentId, UUID controllerId,
-                                      java.util.List<UUID> validCardIds, int maxCastCount,
-                                      java.util.List<UUID> adventureLandIds)
-            implements PendingInteraction {
-
-        public PlarggAndNassariCardChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-            adventureLandIds = java.util.List.copyOf(adventureLandIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return opponentId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
-        }
-    }
-
-    /**
-     * Choose any number of generated copies and their casting order. When {@code mustCastAll} is set ("cast the
-     * copies if able", Spelltwine through {@code CopyImprintedCardAndMayCastCopyEffect.castingIfAble()}) every copy
-     * must be chosen and only the casting order is decided (CR 608.2g). Named for Eye of the Storm, which now offers
-     * its copies through {@code ImprovisationCapstoneCastChoice}.
-     */
-    record EyeOfTheStormCastChoice(UUID playerId, java.util.List<UUID> validCopyIds, boolean mustCastAll)
-            implements PendingInteraction {
-
-        public EyeOfTheStormCastChoice {
-            validCopyIds = java.util.List.copyOf(validCopyIds);
-        }
-
-        public EyeOfTheStormCastChoice(UUID playerId, java.util.List<UUID> validCopyIds) {
-            this(playerId, validCopyIds, false);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(
-                    validCopyIds, mustCastAll ? validCopyIds.size() : 0, validCopyIds.size());
-        }
-    }
-    /**
-     * Choose one card among exiled cards and grant it a temporary play permission: "choose one of them; you may play
-     * that card [until ...]". One card must be chosen; the permission is the "may".
-     */
-    record ExiledCardMayPlayChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                   Duration duration, boolean anyManaType,
-                                   boolean withoutPayingManaCost, boolean asThoughAnyColor)
-            implements PendingInteraction {
-        public ExiledCardMayPlayChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                       Duration duration, boolean anyManaType, boolean withoutPayingManaCost) {
-            this(playerId, validCardIds, duration, anyManaType, withoutPayingManaCost, false);
-        }
-
-        /** How mana may be spent to cast the chosen card: any type, or as though any color. */
-        public AnyManaSpending manaSpending() {
-            return AnyManaSpending.of(anyManaType, asThoughAnyColor);
-        }
-
-        public ExiledCardMayPlayChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                       boolean expiresAtEndOfTurn, boolean anyManaType,
-                                       boolean withoutPayingManaCost) {
-            this(playerId, validCardIds,
-                    expiresAtEndOfTurn ? Duration.UNTIL_END_OF_TURN : Duration.UNTIL_END_OF_YOUR_NEXT_TURN,
-                    anyManaType, withoutPayingManaCost);
-        }
-
-        public ExiledCardMayPlayChoice(UUID playerId, java.util.List<UUID> validCardIds) {
-            this(playerId, validCardIds, Duration.UNTIL_END_OF_YOUR_NEXT_TURN, false, false);
-        }
-
-        public ExiledCardMayPlayChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
-        }
-    }
-
     /** Choice of a spell to exile as an activated-ability cost. */
     record ExileInstantOrSorcerySpellCostChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                                 boolean anySpell)
@@ -865,31 +642,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds, 0, validCardIds.size());
-        }
-    }
-
-    /**
-     * Brilliant Ultimatum: after an opponent has separated the exiled cards into two piles and the
-     * controller has chosen one, {@code playerId} chooses any number of the chosen pile's cards
-     * ({@code validCardIds}, in pile order) to play — lands are put onto the battlefield (subject
-     * to the one-land-per-turn limit) and spells are cast without paying their mana costs. Cards
-     * not chosen remain exiled. Card views are re-derived from the exile zone at prompt time.
-     */
-    record BrilliantUltimatumPlayChoice(UUID playerId, java.util.List<UUID> validCardIds, int maxCount)
-            implements PendingInteraction {
-
-        public BrilliantUltimatumPlayChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, maxCount);
         }
     }
 
@@ -2771,6 +2523,12 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         public static CardPick one(UUID playerId, java.util.List<Card> cards, GameText prompt,
                                    CardChoiceContext context) {
             return new CardPick(playerId, cards, SelectionCount.exactly(1), prompt, context);
+        }
+
+        /** Any number of {@code cards} up to {@code max}, none included. */
+        public static CardPick upTo(int max, UUID playerId, java.util.List<Card> cards, GameText prompt,
+                                    CardChoiceContext context) {
+            return new CardPick(playerId, cards, SelectionCount.upTo(Math.min(max, cards.size())), prompt, context);
         }
 
         public java.util.List<UUID> validCardIds() {

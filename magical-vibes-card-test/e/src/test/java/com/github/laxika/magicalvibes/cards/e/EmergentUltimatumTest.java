@@ -46,8 +46,8 @@ class EmergentUltimatumTest extends BaseCardTest {
                 .isEqualTo(player2.getId());
 
         harness.handleMultipleCardsChosen(player2, List.of(bears.getId()));
-        PendingInteraction.ImprovisationCapstoneCastChoice castChoice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick castChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(castChoice.validCardIds()).containsExactlyInAnyOrder(elves.getId(), goblin.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(goblin.getId()));

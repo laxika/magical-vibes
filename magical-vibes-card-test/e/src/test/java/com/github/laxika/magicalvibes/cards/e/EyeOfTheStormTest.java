@@ -42,8 +42,8 @@ class EyeOfTheStormTest extends BaseCardTest {
 
         assertThat(gd.getCardsExiledByPermanent(eyeId).stream().map(Card::getId))
                 .containsExactly(flowOfIdeas.getId());
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.validCardIds()).hasSize(1);
 
         harness.handleMultipleCardsChosen(player1, choice.validCardIds());
@@ -60,8 +60,8 @@ class EyeOfTheStormTest extends BaseCardTest {
 
         harness.castFromHand(player1, flowOfIdeas, "{5}{U}");
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice firstChoice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick firstChoice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         harness.handleMultipleCardsChosen(player1, firstChoice.validCardIds());
         harness.passBothPriorities();
 
@@ -71,8 +71,8 @@ class EyeOfTheStormTest extends BaseCardTest {
 
         assertThat(gd.getCardsExiledByPermanent(eyeId).stream().map(Card::getName))
                 .containsExactly("Flow of Ideas", "Telling Time");
-        PendingInteraction.ImprovisationCapstoneCastChoice secondChoice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick secondChoice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         List<UUID> chosenInReverseOrder = List.of(
                 secondChoice.validCardIds().get(1), secondChoice.validCardIds().getFirst());
 
@@ -93,8 +93,8 @@ class EyeOfTheStormTest extends BaseCardTest {
         harness.castFromHand(player1, flowOfIdeas, "{5}{U}");
         harness.passBothPriorities();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         UUID copyId = choice.validCardIds().getFirst();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -117,8 +117,8 @@ class EyeOfTheStormTest extends BaseCardTest {
 
         assertThat(gd.getCardsExiledByPermanent(eyeId).stream().map(Card::getId))
                 .containsExactly(tellingTime.getId());
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
 
         harness.handleMultipleCardsChosen(player2, choice.validCardIds());
@@ -141,8 +141,8 @@ class EyeOfTheStormTest extends BaseCardTest {
         harness.castSorcery(player1, 0);
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         UUID copyId = choice.validCardIds().getFirst();
 
         harness.handleMultipleCardsChosen(player1, List.of(copyId));
@@ -174,8 +174,8 @@ class EyeOfTheStormTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getCardsExiledByPermanent(eyeId)).containsExactly(spell);
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         harness.handleMultipleCardsChosen(player1, choice.validCardIds());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(secondSacrifice);
@@ -191,8 +191,8 @@ class EyeOfTheStormTest extends BaseCardTest {
 
         harness.castFromHand(player1, spell, "{5}{U}");
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -216,8 +216,8 @@ class EyeOfTheStormTest extends BaseCardTest {
         TellingTime secondSpell = new TellingTime();
         harness.castFromHand(player1, secondSpell, "{1}{U}");
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         UUID selectedCopy = choice.validCardIds().getFirst();
         UUID declinedCopy = choice.validCardIds().get(1);
 

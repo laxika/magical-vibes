@@ -29,8 +29,8 @@ class WhenWillYouLearnTest extends BaseCardTest {
 
         resolveScheme();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(spell.getId());
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(spell);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(land, remainder);

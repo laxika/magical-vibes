@@ -54,8 +54,8 @@ class KyloxVisionaryInventorTest extends BaseCardTest {
                 .extracting(Card::getId)
                 .containsExactly(divination.getId(), shock.getId());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCreature, forest);
-        PendingInteraction.ImprovisationCapstoneCastChoice castChoice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick castChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(castChoice.validCardIds()).containsExactlyInAnyOrder(divination.getId(), shock.getId());
         assertThat(castChoice.validCardIds()).doesNotContain(libraryCreature.getId(), forest.getId());
     }
@@ -145,8 +145,8 @@ class KyloxVisionaryInventorTest extends BaseCardTest {
                 .containsExactly(divination.getId(), shock.getId(), libraryCreature.getId(),
                         firstLand.getId(), secondLand.getId());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remainingLand);
-        PendingInteraction.ImprovisationCapstoneCastChoice castChoice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick castChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(castChoice.validCardIds()).containsExactlyInAnyOrder(divination.getId(), shock.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of());

@@ -29,8 +29,8 @@ class FeveredSuspicionTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(opponentMountain, opponentBears));
         castFeveredSuspicion();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick choice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(choice.validCardIds()).containsExactly(opponentBears.getId());
         assertThat(gd.exiledCards).extracting(exiled -> exiled.card())
                 .contains(opponentMountain, opponentBears);

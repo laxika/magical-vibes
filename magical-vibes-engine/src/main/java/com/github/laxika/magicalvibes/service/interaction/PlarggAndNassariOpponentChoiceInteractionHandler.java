@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.interaction;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerExilesTopUntilNonlandAndMayCastSpellsEffectHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -40,8 +41,8 @@ public class PlarggAndNassariOpponentChoiceInteractionHandler
         }
 
         gameData.interaction.clearAwaitingInput();
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.PlarggAndNassariCardChoice(
-                selected.getFirst(), interaction.controllerId(), interaction.validCardIds(),
+        interactionHandlerRegistry.begin(gameData, EachPlayerExilesTopUntilNonlandAndMayCastSpellsEffectHandler.setAsideChoice(
+                gameData, selected.getFirst(), interaction.controllerId(), interaction.validCardIds(),
                 interaction.maxCastCount(), interaction.adventureLandIds()));
     }
 }

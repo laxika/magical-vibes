@@ -28,10 +28,10 @@ class SanwellAvengerAceTest extends BaseCardTest {
                 new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         Permanent sanwell = addCreatureReady(player1, new SanwellAvengerAce());
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice = triggerSanwell(sanwell);
+        PendingInteraction.CardPick choice = triggerSanwell(sanwell);
 
         assertThat(choice.validCardIds()).containsExactly(vehicle.getId(), artifactCreature.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(choice.count().max()).isEqualTo(1);
 
         harness.handleMultipleCardsChosen(player1, List.of());
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(6);
@@ -46,7 +46,7 @@ class SanwellAvengerAceTest extends BaseCardTest {
                 new GrizzlyBears(), new GrizzlyBears()));
         Permanent sanwell = addCreatureReady(player1, new SanwellAvengerAce());
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice = triggerSanwell(sanwell);
+        PendingInteraction.CardPick choice = triggerSanwell(sanwell);
         harness.handleMultipleCardsChosen(player1, List.of(choice.validCardIds().getFirst()));
         harness.passBothPriorities();
 
@@ -69,10 +69,10 @@ class SanwellAvengerAceTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getId().equals(sanwell.getId()));
     }
 
-    private PendingInteraction.ImprovisationCapstoneCastChoice triggerSanwell(Permanent sanwell) {
+    private PendingInteraction.CardPick triggerSanwell(Permanent sanwell) {
         sanwell.tap();
         harness.inMutationScope(() -> gd.rulesEvents.occur(new TapEvent.BecameTapped(sanwell, null, true)));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
-        return gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        return gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
     }
 }

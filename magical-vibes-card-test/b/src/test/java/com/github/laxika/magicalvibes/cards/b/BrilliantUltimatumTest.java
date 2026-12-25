@@ -257,8 +257,8 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         // Controller is offered the pile's cards to play
-        PendingInteraction.BrilliantUltimatumPlayChoice playChoice =
-                gd.interaction.activeInteraction(PendingInteraction.BrilliantUltimatumPlayChoice.class);
+        PendingInteraction.CardPick playChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(playChoice).isNotNull();
         assertThat(playChoice.validCardIds()).containsExactlyInAnyOrder(forest.getId(), bears.getId());
 
@@ -304,8 +304,8 @@ class BrilliantUltimatumTest extends BaseCardTest {
         // Controller chooses Pile 2 (elves + the lands)
         harness.handleMayAbilityChosen(player1, false);
 
-        PendingInteraction.BrilliantUltimatumPlayChoice playChoice =
-                gd.interaction.activeInteraction(PendingInteraction.BrilliantUltimatumPlayChoice.class);
+        PendingInteraction.CardPick playChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(playChoice.validCardIds())
                 .containsExactlyInAnyOrder(elves.getId(), swamp.getId(), island.getId(), plains.getId());
 

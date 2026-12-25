@@ -5,16 +5,12 @@ import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
@@ -24,21 +20,16 @@ import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import com.github.laxika.magicalvibes.service.event.InteractionPromptProjectionRegistry;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.interaction.KnowledgePoolCastChoiceInteractionHandler;
+import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry;
+import com.github.laxika.magicalvibes.service.interaction.CardPickInteractionHandler;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import org.junit.jupiter.api.BeforeEach;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.ArrayList;
@@ -51,7 +42,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -60,18 +50,8 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
 
     @Mock private GameQueryService gameQueryService;
     @Mock private GameLogService gameLogService;
-    @Mock private GameMutationCoordinator mutationCoordinator;
-    @Mock private PermanentRemovalService permanentRemovalService;
-    @Mock private PlayerInputService playerInputService;
     @Mock private CardViewFactory cardViewFactory;
-    @Mock private SpellEvents spellEvents;
-    @Mock private BattlefieldEntryService battlefieldEntryService;
     @Mock private ExileService exileService;
-    @Mock private InputCompletionService inputCompletionService;
-    @Mock private PredicateEvaluationService predicateEvaluationService;
-    @Mock private ExileFreeCastSupport exileFreeCastSupport;
-    @InjectMocks
-    private ExileSupport exileSupport;
     private GameData gd;
     private UUID player1Id;
     private UUID player2Id;
@@ -99,10 +79,9 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
         gd.playerGraveyards.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerDecks.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerDecks.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
-        ReflectionTestUtils.setField(exileSupport, "exileFreeCastSupport", exileFreeCastSupport);
         InteractionHandlerRegistry registry = new InteractionHandlerRegistry(
                 () -> mock(com.github.laxika.magicalvibes.service.event.GameMutationCoordinator.class));
-        registry.register(new KnowledgePoolCastChoiceInteractionHandler(exileSupport));
+        registry.register(new CardPickInteractionHandler(mock(ChoiceContinuationRegistry.class)));
         knowledgePoolExileAndCastHandler = new KnowledgePoolExileAndCastEffectHandler(gameLogService, registry, exileService);
 
     }
@@ -241,9 +220,8 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
 
                 knowledgePoolExileAndCastHandler.resolve(gd, entry, effect);
 
-                assertThat(gd.peekPendingInteraction(PendingKnowledgePoolCast.class).sourcePermanentId()).isEqualTo(kp.getId());
-                assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.KnowledgePoolCastChoice.class);
-                assertThat(gd.interaction.activeInteraction(PendingInteraction.KnowledgePoolCastChoice.class)
+                assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
+                assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                         .validCardIds()).containsExactly(poolCard.getId());
                 InteractionPromptMessage prompt =
                         (InteractionPromptMessage) new InteractionPromptProjectionRegistry(
@@ -253,42 +231,5 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
                                 .orElseThrow();
                 assertThat(prompt.cardIds()).containsExactly(poolCard.getId());
                 assertThat(prompt.cards()).containsExactly(mockCardView);
-            }
-
-
-    @Test
-            @DisplayName("Player declines — logs and completes through the shared epilogue")
-            void playerDeclines() {
-                Player player = new Player(player1Id, "Player1");
-                UUID kpId = UUID.randomUUID();
-                gd.queueInteraction(new PendingKnowledgePoolCast(kpId));
-                gd.interaction.beginInteraction(new PendingInteraction.KnowledgePoolCastChoice(player1Id, List.of(), 1));
-
-                exileSupport.handleKnowledgePoolCastChoice(gd, player, List.of());
-
-                verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Player1 declines to cast a spell from Knowledge Pool.")));
-                // The epilogue resumes the Knowledge Pool trigger parked for this choice.
-                verify(inputCompletionService).finish(gd);
-                assertThat(gd.peekPendingInteraction(PendingKnowledgePoolCast.class)).isNull();
-            }
-
-            @Test
-            @DisplayName("The chosen card is cast as any other free cast from exile, still in the pool until then")
-            void chosenCardIsCastThroughTheExileFreeCast() {
-                Player player = new Player(player1Id, "Player1");
-                Card chosenCard = createSorceryCard("Wrath of God");
-                UUID kpId = UUID.randomUUID();
-
-                gd.queueInteraction(new PendingKnowledgePoolCast(kpId));
-                gd.addToExile(player1Id, chosenCard, kpId);
-                gd.interaction.beginInteraction(new PendingInteraction.KnowledgePoolCastChoice(player1Id, List.of(chosenCard.getId()), 1));
-
-                exileSupport.handleKnowledgePoolCastChoice(gd, player, List.of(chosenCard.getId()));
-
-                verify(exileFreeCastSupport).castFromExileWithoutPaying(gd, player, chosenCard.getId());
-                assertThat(gd.getCardsExiledByPermanent(kpId)).contains(chosenCard);
-                assertThat(gd.stack).isEmpty();
-                // The free cast ends through the shared epilogue itself, once its choices are made.
-                verify(inputCompletionService, never()).finish(gd);
             }
 }

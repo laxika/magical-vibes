@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingFreeCastLifeLoss;
@@ -8,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileRandomCardFromEachOpponentGraveyardMayCastFreeEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -74,8 +76,9 @@ public class ExileRandomCardFromEachOpponentGraveyardMayCastFreeEffectHandler
         if (castableSpellIds.isEmpty()) {
             return;
         }
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ImprovisationCapstoneCastChoice(
-                controllerId, castableSpellIds, castableSpellIds.size(),
-                "Choose any number of exiled spells to cast without paying their mana costs."));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(castableSpellIds.size(),
+                controllerId, gameData.exiledCards(castableSpellIds),
+                GameText.plain("Choose any number of exiled spells to cast without paying their mana costs."),
+                new CardChoiceContext.CastWithoutPaying()));
     }
 }

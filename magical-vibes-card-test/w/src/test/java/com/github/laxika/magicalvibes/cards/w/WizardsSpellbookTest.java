@@ -142,10 +142,10 @@ class WizardsSpellbookTest extends BaseCardTest {
         findPermanent(player1, "Wizard's Spellbook").untap();
         harness.activateAbility(player1, 0, null, second.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
-        PendingInteraction.ImprovisationCapstoneCastChoice copies =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick copies =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(copies.validCardIds()).hasSize(2);
-        assertThat(copies.maxCount()).isEqualTo(2);
+        assertThat(copies.count().max()).isEqualTo(2);
         harness.handleMultipleCardsChosen(player1, copies.validCardIds());
         harness.passBothPriorities();
         harness.passBothPriorities();

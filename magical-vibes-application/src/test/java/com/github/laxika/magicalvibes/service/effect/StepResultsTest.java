@@ -497,7 +497,7 @@ class StepResultsTest extends BaseCardTest {
 
             assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds())
                     .containsExactly(giant.getId(), forest.getId());
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ExiledCardMayPlayChoice.class);
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
             assertThat(gd.exilePlayPermissionHolders()).isEmpty();
             assertThat(gd.getLife(player1.getId())).isEqualTo(20);
 

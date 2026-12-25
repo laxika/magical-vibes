@@ -63,11 +63,11 @@ class DoomReignsSupremeTest extends BaseCardTest {
                 .extracting(Card::getId)
                 .containsExactly(firstSpell.getId(), secondSpell.getId(), thirdSpell.getId(),
                         firstLand.getId(), secondLand.getId());
-        PendingInteraction.ImprovisationCapstoneCastChoice castChoice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        PendingInteraction.CardPick castChoice =
+                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
         assertThat(castChoice.validCardIds()).containsExactlyInAnyOrder(
                 firstSpell.getId(), secondSpell.getId(), thirdSpell.getId());
-        assertThat(castChoice.maxCount()).isEqualTo(2);
+        assertThat(castChoice.count().max()).isEqualTo(2);
 
         harness.handleMultipleCardsChosen(player1, List.of(firstSpell.getId(), secondSpell.getId()));
         harness.handlePermanentChosen(player1, player2.getId());

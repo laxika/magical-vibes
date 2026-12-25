@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -8,6 +9,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -185,7 +187,7 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
     private void offerChoiceAmongCopies(GameData gameData, UUID casterId,
                                         CopyImprintedCardAndMayCastCopyEffect copyEffect,
                                         List<SubjectResolutionService.LocatedCard> namedCards) {
-        List<UUID> copyIds = new ArrayList<>();
+        List<Card> copies = new ArrayList<>();
         Set<String> names = new HashSet<>();
         for (SubjectResolutionService.LocatedCard namedCard : namedCards) {
             Card copy = createCopy(namedCard.card(), copyEffect);
@@ -196,16 +198,20 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
             }
             exileService.exileCard(gameData, casterId, copy);
             recordCreationZone(gameData, copy, namedCard, casterId);
-            copyIds.add(copy.getId());
+            copies.add(copy);
             names.add(copy.getName());
         }
-        if (copyIds.isEmpty()) {
+        if (copies.isEmpty()) {
             return;
         }
+        List<UUID> copyIds = copies.stream().map(Card::getId).toList();
         if (copyEffect.castIfAble()) {
             if (names.size() > 1) {
                 interactionHandlerRegistry.begin(gameData,
-                        new PendingInteraction.EyeOfTheStormCastChoice(casterId, copyIds, true));
+                        new PendingInteraction.CardPick(casterId, copies, SelectionCount.exactly(copies.size()),
+                                GameText.plain("Choose the order in which to cast the copies without paying their "
+                                        + "mana costs."),
+                                new CardChoiceContext.CastCopiesWithoutPaying(copyIds, null)));
             } else {
                 exileFreeCastQueueSupport.queueCopiesForFreeCast(gameData, casterId, copyIds);
             }
@@ -217,9 +223,9 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
                 ? "any number of spells with total mana value " + totalLimit + " or less from among the copies"
                 : atMost == Integer.MAX_VALUE ? "any number of the copies"
                 : "up to " + atMost + " of the copies";
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ImprovisationCapstoneCastChoice(
-                casterId, copyIds, Math.min(atMost, copyIds.size()),
-                "You may cast " + spells + " without paying their mana costs.", true, totalLimit));
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(atMost, casterId, copies,
+                GameText.plain("You may cast " + spells + " without paying their mana costs."),
+                new CardChoiceContext.CastCopiesWithoutPaying(copyIds, totalLimit)));
     }
 
     /**

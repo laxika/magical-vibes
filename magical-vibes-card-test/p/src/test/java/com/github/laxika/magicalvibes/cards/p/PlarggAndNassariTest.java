@@ -31,9 +31,9 @@ class PlarggAndNassariTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        PendingInteraction.PlarggAndNassariCardChoice opponentChoice =
-                (PendingInteraction.PlarggAndNassariCardChoice) gd.interaction.activeInteraction();
-        assertThat(opponentChoice.opponentId()).isEqualTo(player2.getId());
+        PendingInteraction.CardPick opponentChoice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
+        assertThat(opponentChoice.playerId()).isEqualTo(player2.getId());
         assertThat(opponentChoice.validCardIds()).containsExactlyInAnyOrder(
                 player1FirstSpell.getId(), player2Spell.getId());
         assertThat(gd.exiledCards).extracting(exiled -> exiled.card())
@@ -41,11 +41,11 @@ class PlarggAndNassariTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player2, List.of(player2Spell.getId()));
 
-        PendingInteraction.ImprovisationCapstoneCastChoice castChoice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick castChoice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(castChoice.validCardIds()).containsExactlyInAnyOrder(
                 player1FirstSpell.getId());
-        assertThat(castChoice.maxCount()).isEqualTo(1);
+        assertThat(castChoice.count().max()).isEqualTo(1);
 
         harness.handleMultipleCardsChosen(player1, List.of(player1FirstSpell.getId()));
 
@@ -109,8 +109,8 @@ class PlarggAndNassariTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        PendingInteraction.PlarggAndNassariCardChoice choice =
-                (PendingInteraction.PlarggAndNassariCardChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick choice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(choice.validCardIds()).containsExactly(spell.getId());
         harness.handleMultipleCardsChosen(player2, List.of(spell.getId()));
 
@@ -166,16 +166,16 @@ class PlarggAndNassariTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        PendingInteraction.PlarggAndNassariCardChoice opponentChoice =
-                (PendingInteraction.PlarggAndNassariCardChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick opponentChoice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(opponentChoice.validCardIds())
                 .containsExactlyInAnyOrder(firstSpell.getId(), secondSpell.getId());
         harness.handleMultipleCardsChosen(player2, List.of(firstSpell.getId()));
 
-        PendingInteraction.ImprovisationCapstoneCastChoice castChoice =
-                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        PendingInteraction.CardPick castChoice =
+                (PendingInteraction.CardPick) gd.interaction.activeInteraction();
         assertThat(castChoice.validCardIds())
                 .containsExactlyInAnyOrder(land.getId(), secondSpell.getId());
-        assertThat(castChoice.maxCount()).isEqualTo(2);
+        assertThat(castChoice.count().max()).isEqualTo(2);
     }
 }

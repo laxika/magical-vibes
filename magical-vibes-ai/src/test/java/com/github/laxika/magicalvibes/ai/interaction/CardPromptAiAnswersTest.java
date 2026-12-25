@@ -1,14 +1,15 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.ai.AiGameActions;
+import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.SelectionCount;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -62,24 +63,24 @@ class CardPromptAiAnswersTest {
                         SOURCE, true, CardChoiceContext.ExileSpellbookCard.AsEnters.NONE)),
                 prompt("a commander whose mana value is used", new CardChoiceContext.DrawAndLoseLifeByManaValue()),
                 prompt("a suspended card to remove time counters from", new CardChoiceContext.RemoveTimeCounters(2)),
-                prompt("exiled cards to cast without paying", 2,
-                        new PendingInteraction.ImprovisationCapstoneCastChoice(AI, IDS, 2, "Choose")),
+                prompt("exiled cards to cast without paying", 2, upTo(2, new CardChoiceContext.CastWithoutPaying())),
                 prompt("exiled copies to cast without paying", 3,
-                        new PendingInteraction.ImprovisationCapstoneCastChoice(AI, IDS, 3, "Choose", true)),
-                prompt("an exiled card to cast for its mana cost", 1,
-                        new PendingInteraction.ImprovisationCapstoneCastChoice(AI, IDS, 1, "Choose", false, null, true)),
-                prompt("the order copies are cast in", 3,
-                        new PendingInteraction.EyeOfTheStormCastChoice(AI, IDS, true)),
-                prompt("the cards of a pile to play", 3,
-                        new PendingInteraction.BrilliantUltimatumPlayChoice(AI, IDS, 3)),
-                prompt("an exiled card that may be played later", 1,
-                        new PendingInteraction.ExiledCardMayPlayChoice(AI, IDS)),
+                        upTo(3, new CardChoiceContext.CastCopiesWithoutPaying(IDS, null))),
+                prompt("an exiled card to cast for its mana cost", 1, upTo(1, new CardChoiceContext.CastForManaCost())),
+                prompt("the order copies are cast in", 3, new PendingInteraction.CardPick(AI, CARDS,
+                        SelectionCount.exactly(3), TEXT, new CardChoiceContext.CastCopiesWithoutPaying(IDS, null))),
+                prompt("an exiled card that may be played later", new CardChoiceContext.MayPlayExiledCard(
+                        Duration.UNTIL_END_OF_YOUR_NEXT_TURN, false, AnyManaSpending.NONE)),
                 prompt("an exiled land card to put onto the battlefield", 1,
-                        new PendingInteraction.AminatousAuguryChoice(AI, IDS, List.of(), List.of(), IDS, CardType.LAND)),
+                        upTo(1, new CardChoiceContext.PutOntoBattlefield())),
                 prompt("a card of a pool to cast without paying", 1,
-                        new PendingInteraction.KnowledgePoolCastChoice(AI, IDS, 1)),
-                prompt("a card the others are cast without", 1,
-                        new PendingInteraction.PlarggAndNassariCardChoice(AI, OPPONENT, IDS, 2, List.of())));
+                        upTo(1, new CardChoiceContext.CastOneWithoutPaying())),
+                prompt("a card the others are cast without",
+                        new CardChoiceContext.SetAsideThenCastOthers(OPPONENT, IDS, 2)));
+    }
+
+    private static PendingInteraction upTo(int max, CardChoiceContext context) {
+        return PendingInteraction.CardPick.upTo(max, AI, CARDS, TEXT, context);
     }
 
     private static Arguments prompt(String description, CardChoiceContext context) {
@@ -116,8 +117,8 @@ class CardPromptAiAnswersTest {
             gameData.addToExile(AI, card);
             return card;
         }).toList();
-        PendingInteraction interaction = new PendingInteraction.ImprovisationCapstoneCastChoice(
-                AI, cards.stream().map(Card::getId).toList(), 3, "Choose", 5);
+        PendingInteraction interaction = PendingInteraction.CardPick.upTo(3, AI, cards, TEXT,
+                new CardChoiceContext.CastWithoutPaying(5, null));
 
         AiInteractionStrategies.forInteraction(interaction).answer(interaction,
                 new AiInteractionContext(gameData, gameData.id, AI, mock(GameQueryService.class), gameActions));

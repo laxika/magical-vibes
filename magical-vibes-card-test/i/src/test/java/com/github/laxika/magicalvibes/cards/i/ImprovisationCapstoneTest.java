@@ -66,7 +66,7 @@ class ImprovisationCapstoneTest extends BaseCardTest {
         assertThat(gd.exiledCards.stream().map(e -> e.card().getName()).toList())
                 .contains("Forest", "Forest", "Shock");
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+                .isInstanceOf(PendingInteraction.CardPick.class);
     }
 
     @Test
@@ -285,7 +285,7 @@ class ImprovisationCapstoneTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class)
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.CardPick.class)
                 .validCardIds()).containsExactly(battle.getId());
     }
 
