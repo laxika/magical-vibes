@@ -280,7 +280,8 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   keyed by the whole ability). A new mass-entry path that skips the flag triggers it once per entrant.
 - A delayed "one or more … enter" ability (a one-time boon) is matched as the entry's batch closes, once, naming every
   permanent of the event (`matchedAsItsEntryIsProcessed`, CR 603.2c), since it may be used up as it triggers.
-- Then `EtbTriggerService` runs what the pipeline doesn't match (Cosima's exiled voyage) and emits an `EntryCausedTriggerEvent` per ability the entry caused (Strict Proctor).
+- Then `EtbTriggerService` runs what the pipeline doesn't match (Cosima's exiled voyage) and emits an `EntryCausedTriggerEvent` per
+  ability the entry caused, on the stack or queued for its choices (Strict Proctor).
 - "Put counters on it", "it gets +X/+Y", "transform it", "attach this to it", "become a copy of that creature", "deals
   N damage to it" (`DealDamageEffect.to(Subjects.triggering(), n)`), graft, Agent's Toolkit, soulbond, "it connives", endure,
   Madame Null, Mana
@@ -342,7 +343,9 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
 - For an ability its source's own attack caused (`causedBySourceAttacking()`, CR 508.3a) the door calls
   `AttackTriggers.triggerAttackingSourceAbility`: "a creature you control attacking causes a triggered ability of that
   creature to trigger" abilities (Firebender Ascension) go on the stack above it, the attacker as triggering permanent
-  and that ability as triggering spell.
+  and that ability as triggering spell. They trigger as it does, once for each time, even when it is then removed for
+  lack of a target (CR 603.3d); `finishParked` tells them which stack object a parked one became
+  (`StackEntry.followTriggeringAbility`).
 - Enchanted-creature unblocked readers have the Aura as source (CR 113.7) and the attacker as triggering permanent
   (Cloak of Confusion, Farrel's Mantle: `AssignNoCombatDamageEffect.ofTriggeringPermanent`,
   `DealDamageEffect.byTriggeringPermanent`, CR 608.2h).
@@ -694,7 +697,7 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
   simulations copy it.
 - The handler finishes it through `finishParked(gameData, record, choice)` (or `(gameData, record, card, choice)` for a
   mode's targets on the runtime card copy, CR 603.3c): a new stack object of the record with the choice applied, then,
-  once targeted, the becomes-the-target and crime checks (CR 700.13) and the Firebender Ascension watchers. Callers: the
+  once targeted, the becomes-the-target and crime checks (CR 700.13). Callers: the
   `AttackTriggerTarget` answers, `processNextAttackTriggerTarget`'s "up to one" none branch,
   `queueChosenTriggeredModalTrigger`'s no-target branch, the group walk's last group (`ETBTokenTargetService`,
   `StackEntry.adoptChosenTargets`), `GraveyardChoiceHandlerService` (a narrowed graveyard names that player as target)
@@ -702,7 +705,8 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
 - The pumps (`processNextAttackTriggerTarget`, `processNextETBTokenMultiTargetTrigger`,
   `processNextSpellGraveyardTargetTrigger`, `processNextTriggeredModalTrigger`) take one step with the first queued
   trigger of their kind and are called by `TriggerBatchService` alone. `GameData.graveyardTargetOperation` is one per game: a graveyard choice that would begin during another choice
-  is queued as `SpellGraveyardTargetTrigger.deferring(...)`; never write over a choice in progress.
+  is queued as `SpellGraveyardTargetTrigger.deferring(...)`; never write over a choice in progress. Its function is
+  shared with simulation copies, so it captures no game object: `onParkedRecord` hands it the record of the game it runs in.
 - A graveyard target restricted by the event is chosen before the entry exists, so it reads the record
   (`GameData.queuedTriggerRecord(choice)`), never an X of the choice or a rebuilt effect: the mana value limit
   (`dynamicMaxManaValue(new EventValue())`, `TriggeringCardManaValue`) is evaluated with the record as the amount's entry
@@ -765,7 +769,11 @@ as a value; use `StackEntryType.isAbility`.
   `StackEntry.inTriggerBatch`) with every waiting trigger, those on the stack without a choice and those queued with one
   (`WaitingTrigger`); each player in APNAP order makes their choices, whatever the kinds. No state-based action is checked
   while it is open (CR 704.3). What triggers meanwhile (ward, "becomes the target") is the next batch, above the whole
-  one, after a check of state-based actions. A waiting "you may" is asked before a batch opens. When every choice is
+  one, after a check of state-based actions. A waiting "you may" is asked before a batch opens. An ability that triggers
+  on another ability triggering (`Trigger.triggersOnAbilityTriggering()`: Historian's Boon, Strict Proctor, Firebender
+  Ascension; `StackEntry.triggeredByAbilityTriggering`, stamped by the door) is of the batch's second part: it joins,
+  chooses and is ordered once every other ability is in place, above all of them, with no check in between. A new
+  trigger of that kind overrides the method. When every choice of a part is
   made, `TriggeredAbilityQueueService.beginTriggerOrder` asks each player in APNAP order with two or more non-equivalent
   triggers of the batch to
   place them bottom-up (`ChoiceContext.TriggerOrder`), only within the positions their batch occupies.

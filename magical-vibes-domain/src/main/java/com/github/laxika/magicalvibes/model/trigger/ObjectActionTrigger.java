@@ -82,6 +82,11 @@ public record ObjectActionTrigger(ObjectAction action, ObjectRelation object, Ca
         return new ObjectActionTrigger(action, object, filter, door, objectFilter);
     }
 
+    @Override
+    public boolean triggersOnAbilityTriggering() {
+        return action == ObjectAction.ENTERING_CAUSES_ABILITY_TO_TRIGGER;
+    }
+
     /**
      * The trigger the collectors read this one's abilities by: without its {@link #filter}, {@link #door} and
      * {@link #objectFilter}, and, for "becomes crewed / saddled for the first time each turn", the "becomes crewed /

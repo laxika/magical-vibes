@@ -802,8 +802,8 @@ public class TriggeredAbilityQueueService {
     /**
      * CR 603.3b: triggers that went on the stack together are put there in APNAP order, so the active
      * player's go first (resolving last). The sort is stable, so each controller's own triggers keep
-     * the order they were collected in until that player orders them. What triggered while they were put there stays
-     * above them all, for the next batch. They go above a spell cast, or an object copied,
+     * the order they were collected in until that player orders them. What triggered on another ability triggering
+     * stays above them all until its part of the batch, and what triggered while they were put there for the next batch. They go above a spell cast, or an object copied,
      * during the resolution they triggered in: it was put on the stack at once, they only now (CR 603.3).
      */
     private static void putNewTriggersInApnapOrder(GameData gameData) {
@@ -825,7 +825,7 @@ public class TriggeredAbilityQueueService {
                     return -1;
                 }
                 if (!entry.isInTriggerBatch()) {
-                    return order.size() + 1;
+                    return entry.isTriggeredByAbilityTriggering() ? order.size() + 1 : order.size() + 2;
                 }
                 int index = order.indexOf(entry.getControllerId());
                 return index < 0 ? order.size() : index;
@@ -855,7 +855,18 @@ public class TriggeredAbilityQueueService {
                 && java.util.Objects.equals(first.getTargetId(), other.getTargetId())
                 && java.util.Objects.equals(first.getTargetIds(), other.getTargetIds())
                 && java.util.Objects.equals(first.getTriggeringCardId(), other.getTriggeringCardId())
-                && first.getXValue() == other.getXValue();
+                && first.getXValue() == other.getXValue()
+                && sameTriggeringAbility(first, other);
+    }
+
+    /** Whether two abilities that triggered on another ability triggering are about the same one ("that ability"). */
+    private static boolean sameTriggeringAbility(StackEntry first, StackEntry other) {
+        if (!first.isTriggeredByAbilityTriggering() || first.getTriggeringSpellSnapshot() == null
+                || other.getTriggeringSpellSnapshot() == null) {
+            return true;
+        }
+        return first.getTriggeringSpellSnapshot().getTargetableId()
+                .equals(other.getTriggeringSpellSnapshot().getTargetableId());
     }
 
     /** The players in turn order from the active player on (CR 101.4). */
@@ -1296,8 +1307,7 @@ public class TriggeredAbilityQueueService {
 
             if (pending.deferredTargeting() != null) {
                 // A graveyard target choice that waited for another choice to be made: the method that queued it
-                // begins it now, by its own rules.
-                gameData.pollPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
+                // takes it from the queue and begins it now, by its own rules.
                 pending.deferredTargeting().accept(gameData);
                 if (gameData.interaction.isAwaitingInput()) {
                     return;

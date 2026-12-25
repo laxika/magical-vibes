@@ -56,6 +56,11 @@ public record CombatTrigger(CombatEvent event, ObjectRelation relation, Permanen
         return filter == null ? this : new CombatTrigger(event, relation);
     }
 
+    @Override
+    public boolean triggersOnAbilityTriggering() {
+        return event == CombatEvent.ATTACKING_CREATURE_ABILITY_TRIGGERS;
+    }
+
     /**
      * What happens in combat that a {@link CombatTrigger} triggers on. The values without "one or more" trigger once
      * for each creature; those with it once for each declaration, however many creatures it

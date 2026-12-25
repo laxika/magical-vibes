@@ -356,6 +356,11 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
         this(List.of(condition), options, Arrays.stream(effects).map(EffectRegistration::new).toList());
     }
 
+    /** Whether this ability triggers on another ability triggering (CR 603.3b). */
+    public boolean triggersOnAbilityTriggering() {
+        return conditions.stream().anyMatch(condition -> condition.trigger().triggersOnAbilityTriggering());
+    }
+
     /** Whether {@code trigger} is one of this ability's trigger conditions. */
     public boolean hasTrigger(Trigger trigger) {
         return conditions.stream().anyMatch(condition -> condition.trigger().equals(trigger));

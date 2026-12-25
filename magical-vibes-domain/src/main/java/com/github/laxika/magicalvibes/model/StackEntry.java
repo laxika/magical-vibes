@@ -1101,6 +1101,11 @@ public class StackEntry {
      */
     @Setter private boolean inTriggerBatch;
     /**
+     * Whether this ability triggered on another ability triggering ({@link TriggeredAbility#triggersOnAbilityTriggering}):
+     * it goes on the stack above every ability of its batch that didn't (CR 603.3b).
+     */
+    @Setter private boolean triggeredByAbilityTriggering;
+    /**
      * Whether this object went on the stack while a spell or ability was resolving and no player has had priority
      * since: a spell cast or copied then is put there at once, below the abilities that triggered during the same
      * resolution, which wait until a player would receive priority (CR 603.3).
@@ -3229,6 +3234,41 @@ public class StackEntry {
                 && spell.isIdentifiedBy(triggeringSpellSnapshot.getTargetableId())
                 && spell.getStackTimestamp() == triggeringSpellSnapshot.getStackTimestamp()) {
             setTriggeringSpell(spell);
+        }
+    }
+
+    /**
+     * Whether this ability triggered on {@code parked} triggering, an ability the stack door parked for its choices, and
+     * hasn't been told yet which stack object that became ({@link #followTriggeringAbility}).
+     */
+    public boolean awaitsTriggeringAbility(StackEntry parked) {
+        return triggeredByAbilityTriggering && triggeringSpellSnapshot != null
+                && triggeringSpellSnapshot.isParkedAtStackDoor()
+                && triggeringSpellSnapshot.getTargetableId().equals(parked.getTargetableId());
+    }
+
+    /**
+     * Records that {@code parked}, the ability this one triggered on, went on the stack as {@code onStack}: "that
+     * ability" is that stack object from now on.
+     */
+    public void followTriggeringAbility(StackEntry parked, StackEntry onStack) {
+        if (parked.getTargetableId().equals(targetId)) {
+            targetId = onStack.getTargetableId();
+        }
+        if (parked.getTargetableId().equals(triggeringCardId)) {
+            triggeringCardId = onStack.getTargetableId();
+        }
+        setTriggeringSpell(onStack);
+    }
+
+    /**
+     * Records {@code ability}, a triggered ability that has just left the stack, as it last existed there (CR 608.2h)
+     * when this ability triggered on it triggering: its modes, targets and division were chosen after that.
+     */
+    public void refreshTriggeringAbility(StackEntry ability) {
+        if (triggeredByAbilityTriggering && ability != this && triggeringSpellSnapshot != null
+                && ability.getTargetableId().equals(triggeringSpellSnapshot.getTargetableId())) {
+            setTriggeringSpell(ability);
         }
     }
 

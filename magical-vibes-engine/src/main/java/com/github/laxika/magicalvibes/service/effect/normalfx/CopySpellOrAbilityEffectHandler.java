@@ -109,7 +109,14 @@ public class CopySpellOrAbilityEffectHandler implements NormalEffectHandlerBean 
         StackEntry snapshot = entry.getTriggeringSpellSnapshot();
         if (entry.getTriggeringActivatedAbility() != null
                 || snapshot != null && StackEntryType.ABILITIES.contains(snapshot.getEntryType())) {
-            return snapshot;
+            if (!entry.isTriggeredByAbilityTriggering()) {
+                return snapshot;
+            }
+            // Its modes, targets and division were chosen after it triggered; one removed for lack of a legal choice
+            // (CR 603.3d) leaves nothing to copy.
+            return gameData.stack.stream()
+                    .filter(onStack -> onStack.getTargetableId().equals(snapshot.getTargetableId())).findFirst()
+                    .orElse(snapshot.isParkedAtStackDoor() ? null : snapshot);
         }
         return CopySupport.triggeringSpell(gameData, entry);
     }

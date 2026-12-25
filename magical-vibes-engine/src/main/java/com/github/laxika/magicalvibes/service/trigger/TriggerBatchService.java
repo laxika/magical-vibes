@@ -19,7 +19,9 @@ import java.util.UUID;
 /**
  * Puts the triggered abilities that wait on the stack, before a player receives priority (CR 117.5, 603.3b). All that
  * wait once no state-based action is left to perform are one batch: each player in APNAP order chooses the modes and
- * targets of theirs, whatever kind of choice each is, and then their order. Only then are state-based actions checked
+ * targets of theirs, whatever kind of choice each is, and then their order. The abilities that triggered on another
+ * ability triggering are the batch's second part, chosen and ordered the same way, above the first. Only then are
+ * state-based actions checked
  * again (CR 704.3), and what triggered meanwhile, such as "whenever this becomes the target of an ability" and ward, is
  * the next batch, which goes above the whole one before it. This goes on until nothing waits.
  *
@@ -80,9 +82,11 @@ public class TriggerBatchService {
                 }
                 open(gameData);
             }
-            if (askNextChoice(gameData) || triggeredAbilityQueueService.beginTriggerOrder(gameData)) {
-                return true;
-            }
+            do {
+                if (askNextChoice(gameData) || triggeredAbilityQueueService.beginTriggerOrder(gameData)) {
+                    return true;
+                }
+            } while (takeIntoBatch(gameData, true));
             gameData.triggerBatchOpen = false;
             stateBasedActionService.performStateBasedActions(gameData);
             if (gameData.interaction.isAwaitingInput()) {
@@ -106,16 +110,36 @@ public class TriggerBatchService {
 
     private static void open(GameData gameData) {
         gameData.triggerBatchOpen = true;
+        takeIntoBatch(gameData, false);
+    }
+
+    /**
+     * Makes the waiting abilities of one part the batch's: the abilities that triggered on another ability triggering
+     * ({@code onAbilityTriggering}), once every other one is on the stack in its order, or those others (CR 603.3b).
+     *
+     * @return whether there were any
+     */
+    private static boolean takeIntoBatch(GameData gameData, boolean onAbilityTriggering) {
+        boolean taken = false;
         for (StackEntry entry : gameData.stack) {
             if (entry.isUnorderedTrigger()) {
-                entry.setInTriggerBatch(true);
+                taken |= takeIntoBatch(entry, onAbilityTriggering);
             }
         }
         for (PendingInteraction pending : gameData.pendingInteractions) {
             if (pending instanceof WaitingTrigger trigger && trigger.triggerRecord() != null) {
-                trigger.triggerRecord().setInTriggerBatch(true);
+                taken |= takeIntoBatch(trigger.triggerRecord(), onAbilityTriggering);
             }
         }
+        return taken;
+    }
+
+    private static boolean takeIntoBatch(StackEntry trigger, boolean onAbilityTriggering) {
+        if (trigger.isInTriggerBatch() || trigger.isTriggeredByAbilityTriggering() != onAbilityTriggering) {
+            return false;
+        }
+        trigger.setInTriggerBatch(true);
+        return true;
     }
 
     /** Asks the next mode or target of the batch, in APNAP order; an ability with nothing legal to choose is removed. */

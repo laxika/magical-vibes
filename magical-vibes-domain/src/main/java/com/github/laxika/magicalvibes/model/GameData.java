@@ -5600,7 +5600,8 @@ public class GameData {
         entry.setStackTimestamp(nextTimestamp());
     }
 
-    private int activeTriggeredAbilityCopies() {
+    /** How many times the ability being put toward the stack triggered (CR 603.2d). */
+    public int activeTriggeredAbilityCopies() {
         return activeTriggeredAbilityCopies;
     }
 
@@ -5627,6 +5628,7 @@ public class GameData {
      * changed about a spell that leaves without resolving ends with it: its card is a new object (CR 400.7).
      */
     private void recordSpellsLeftStack(List<StackEntry> leftStack) {
+        recordTriggeredAbilitiesLeftStack(leftStack);
         List<StackEntry> spells = leftStack.stream()
                 .filter(entry -> entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
                         && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY)
@@ -5647,6 +5649,24 @@ public class GameData {
         }
         for (StackEntry reader : everyPendingEntry()) {
             spells.forEach(reader::refreshTriggeringSpell);
+        }
+    }
+
+    /**
+     * Records each triggered ability of {@code leftStack} as it last existed on the stack on the abilities there, or
+     * resolving, that triggered on it triggering ("you may copy that ability", CR 608.2h).
+     */
+    private void recordTriggeredAbilitiesLeftStack(List<StackEntry> leftStack) {
+        for (StackEntry ability : leftStack) {
+            if (ability.getEntryType() != StackEntryType.TRIGGERED_ABILITY) {
+                continue;
+            }
+            for (StackEntry reader : stack) {
+                reader.refreshTriggeringAbility(ability);
+            }
+            if (pendingEffectResolutionEntry != null) {
+                pendingEffectResolutionEntry.refreshTriggeringAbility(ability);
+            }
         }
     }
 

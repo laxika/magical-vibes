@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.f;
 
-import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.b.BindingGeist;
 import com.github.laxika.magicalvibes.cards.c.CoalitionWarbrute;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.InfernoTitan;
+import com.github.laxika.magicalvibes.cards.i.IsshinTwoHeavensAsOne;
 import com.github.laxika.magicalvibes.cards.t.TeoSpiritedGlider;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -12,14 +14,18 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({FirebenderAscension.class, FireSages.class, FireNationRaider.class, TeoSpiritedGlider.class,
-        GrizzlyBears.class, CoalitionWarbrute.class})
+        GrizzlyBears.class, CoalitionWarbrute.class, InfernoTitan.class, IsshinTwoHeavensAsOne.class,
+        BindingGeist.class})
 class FirebenderAscensionTest extends BaseCardTest {
 
     @Test
@@ -184,5 +190,61 @@ class FirebenderAscensionTest extends BaseCardTest {
         // Enlist's "when you do" triggers on the enlist tap (CR 702.154a), not on the creature attacking.
         assertThat(PermanentGrants.powerBoostOf(gd, warbrute)).isEqualTo(2);
         assertThat(ascension.getCounterCount(CounterType.QUEST)).isZero();
+    }
+
+    @Test
+    @DisplayName("The copy has the division chosen for the attacking creature's ability")
+    void copiesTheAbilityWithItsDivision() {
+        Permanent ascension = harness.addToBattlefieldAndReturn(player1, new FirebenderAscension());
+        ascension.setCounterCount(CounterType.QUEST, 3);
+        addCreatureReady(player1, new InfernoTitan());
+        int life = gd.playerLifeTotals.get(player2.getId());
+        harness.declareDivision(Map.of(player2.getId(), 3));
+
+        declareAttackers(List.of(1));
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactly("Inferno Titan", "Firebender Ascension");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
+            harness.handleMayAbilityChosen(player1, false);
+        }
+        harness.passBothPriorities();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(life - 3);
+        harness.passUntil(TurnStep.END_OF_COMBAT);
+        // The original ability's 3 and the unblocked Titan's 6 combat damage.
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(life - 12);
+    }
+
+    @Test
+    @DisplayName("An attacking creature's ability that is removed for lack of a target has still triggered")
+    void abilityWithoutALegalTargetHasTriggered() {
+        Permanent ascension = harness.addToBattlefieldAndReturn(player1, new FirebenderAscension());
+        ascension.setCounterCount(CounterType.QUEST, 3);
+        addCreatureReady(player1, new BindingGeist());
+
+        declareAttackers(List.of(1));
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Firebender Ascension");
+        harness.passBothPriorities();
+        if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
+            harness.handleMayAbilityChosen(player1, true);
+        }
+
+        assertThat(ascension.getCounterCount(CounterType.QUEST)).isEqualTo(4);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An attacking creature's ability that triggers an additional time counts each time")
+    void eachAdditionalTimeTheAbilityTriggersCounts() {
+        Permanent ascension = harness.addToBattlefieldAndReturn(player1, new FirebenderAscension());
+        harness.addToBattlefield(player1, new IsshinTwoHeavensAsOne());
+        addCreatureReady(player1, new FireSages());
+
+        declareAttackers(List.of(2));
+        harness.passUntil(TurnStep.END_OF_COMBAT);
+
+        assertThat(ascension.getCounterCount(CounterType.QUEST)).isEqualTo(2);
     }
 }

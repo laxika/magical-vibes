@@ -15,6 +15,11 @@ public record FinalChapterTrigger(FinalChapterEvent event) implements Trigger {
         Objects.requireNonNull(event, "event");
     }
 
+    @Override
+    public boolean triggersOnAbilityTriggering() {
+        return event == FinalChapterEvent.TRIGGERS;
+    }
+
     /** What happens to the final chapter ability of a Saga you control. */
     public enum FinalChapterEvent {
         /** It triggers: it is put on the stack, before its targets are chosen. */

@@ -1,28 +1,41 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
 import com.github.laxika.magicalvibes.cards.a.AltarsReap;
+import com.github.laxika.magicalvibes.cards.e.EladamrisVineyard;
 import com.github.laxika.magicalvibes.cards.e.ElvishChampion;
+import com.github.laxika.magicalvibes.cards.e.ElvishVisionary;
 import com.github.laxika.magicalvibes.cards.f.Ferocification;
+import com.github.laxika.magicalvibes.cards.g.GetThePoint;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HistoriansBoon;
+import com.github.laxika.magicalvibes.cards.h.HistoryOfBenalia;
 import com.github.laxika.magicalvibes.cards.i.InfernoTitan;
+import com.github.laxika.magicalvibes.cards.k.KnightRampager;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MyrRetriever;
 import com.github.laxika.magicalvibes.cards.n.NiblisOfFrost;
 import com.github.laxika.magicalvibes.cards.p.PerilousMyr;
 import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.StrictProctor;
 import com.github.laxika.magicalvibes.cards.t.TarPitWarrior;
+import com.github.laxika.magicalvibes.cards.t.TriumphOfGerrard;
 import com.github.laxika.magicalvibes.cards.v.VenserShaperSavant;
 import com.github.laxika.magicalvibes.cards.w.WaterfallAerialist;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
+import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +48,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("Triggered abilities go on the stack in batches (CR 603.3b)")
 @CardUsed({PerilousMyr.class, TarPitWarrior.class, Pyroclasm.class, MyrRetriever.class, WaterfallAerialist.class,
         ElvishChampion.class, NiblisOfFrost.class, LlanowarElves.class, AltarsReap.class, InfernoTitan.class,
-        Ferocification.class, Shock.class, VenserShaperSavant.class})
+        Ferocification.class, Shock.class, VenserShaperSavant.class, HistoriansBoon.class, HistoryOfBenalia.class, TriumphOfGerrard.class,
+        EladamrisVineyard.class, StrictProctor.class, ElvishVisionary.class, KnightRampager.class, GetThePoint.class,
+        GrizzlyBears.class})
 class TriggerBatchTest extends BaseCardTest {
 
     private Permanent sturdy(Player player, Card creature) {
@@ -226,5 +241,92 @@ class TriggerBatchTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, entered.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
                 .contains(entered.getId()).doesNotContain(old.getId());
+    }
+
+    /** Brings {@code player}'s turn to its precombat main phase, where {@code saga} gets its last lore counter. */
+    private void finalChapterOf(Player player, Card saga) {
+        harness.addToBattlefieldAndReturn(player, saga).setCounterCount(CounterType.LORE, 2);
+        harness.forceActivePlayer(player);
+        harness.forceStep(TurnStep.DRAW);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("An ability that triggers on a final chapter triggering goes above it with nothing to order")
+    void triggerOnAnAbilityTriggeringGoesAboveThatAbility() {
+        harness.addToBattlefield(player1, new HistoriansBoon());
+        harness.setAutoOrderTriggers(player1, false);
+
+        finalChapterOf(player1, new HistoryOfBenalia());
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(stack()).containsExactly("History of Benalia", "Historian's Boon");
+    }
+
+    @Test
+    @DisplayName("The abilities that trigger on an ability triggering go above every player's others")
+    void triggerOnAnAbilityTriggeringGoesAboveTheOpponentsAbilities() {
+        harness.addToBattlefield(player1, new HistoriansBoon());
+        harness.addToBattlefield(player2, new EladamrisVineyard());
+
+        finalChapterOf(player1, new HistoryOfBenalia());
+
+        assertThat(stack()).containsExactly("History of Benalia", "Eladamri's Vineyard", "Historian's Boon");
+    }
+
+    @Test
+    @DisplayName("The abilities that trigger on an ability triggering wait for that ability's target")
+    void triggerOnAnAbilityTriggeringWaitsForTheTargetsOfTheOthers() {
+        harness.addToBattlefield(player1, new HistoriansBoon());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        finalChapterOf(player1, new TriumphOfGerrard());
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(stack()).containsExactly("Triumph of Gerrard", "Historian's Boon");
+    }
+
+    @Test
+    @DisplayName("The active player's Strict Proctor taxes the nonactive player's ability from above it")
+    void activePlayersTriggerOnTheNonactivePlayersAbility() {
+        harness.addToBattlefield(player1, new StrictProctor());
+        mainPhaseOf(player1);
+
+        harness.enterBattlefieldAndReturn(player2, new ElvishVisionary());
+        harness.beginTriggerChoices();
+
+        assertThat(stack()).containsExactly("Elvish Visionary", "Strict Proctor");
+    }
+
+    @Test
+    @DisplayName("A copied game picks a random target without touching the game it was copied from")
+    void randomTargetOfACopiedGameLeavesTheGameAlone() {
+        Permanent knight = harness.addToBattlefieldAndReturn(player2, new KnightRampager());
+        mainPhaseOf(player1);
+        harness.setHand(player1, List.of(new GetThePoint()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castAndResolveInstant(player1, 0, knight.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class)).isNotNull();
+        var waiting = gd.peekPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class);
+        assertThat(waiting.triggerRecord().isParkedAtStackDoor()).isTrue();
+
+        GameData copy = gd.simulationCopy();
+        copy.interaction.clearAwaitingInput();
+        copy.pendingEffectResolutionEntry = null;
+        copy.resolvingEntry = null;
+        GameTestEngineContext.get().getBean(GameMutationCoordinator.class).mutate(copy, () ->
+                GameTestEngineContext.get().getBean(TriggeredAbilityQueueService.class)
+                        .processNextSpellGraveyardTargetTrigger(copy));
+
+        assertThat(copy.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactly("Get the Point", "Knight Rampager");
+        assertThat(copy.stack.getLast()).isNotSameAs(waiting.triggerRecord());
+        assertThat(waiting.triggerRecord().isParkedAtStackDoor()).isTrue();
+        assertThat(waiting.triggerRecord().getTargetId()).isNull();
+        assertThat(stack()).containsExactly("Get the Point");
     }
 }

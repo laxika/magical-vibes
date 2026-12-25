@@ -2,18 +2,23 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.e.EidolonOfBlossoms;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.n.Nekrataal;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({StrictProctor.class, EidolonOfBlossoms.class, Forest.class, TurnToFrog.class})
+@CardUsed({StrictProctor.class, EidolonOfBlossoms.class, Forest.class, TurnToFrog.class, Nekrataal.class,
+        GrizzlyBears.class})
 class StrictProctorTest extends BaseCardTest {
 
     @Test
@@ -108,5 +113,22 @@ class StrictProctorTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         harness.assertInHand(player2, "Forest");
+    }
+
+    @Test
+    @DisplayName("An entering permanent's ability that chooses a target is taxed too")
+    void taxesAnAbilityThatChoosesATarget() {
+        harness.addToBattlefield(player1, new StrictProctor());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.forceActivePlayer(player2);
+
+        harness.castFromHand(player2, new Nekrataal(), "{2}{B}{B}");
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player2, bears.getId());
+
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactly("Nekrataal", "Strict Proctor");
+        resolveAllTriggers();
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
     }
 }

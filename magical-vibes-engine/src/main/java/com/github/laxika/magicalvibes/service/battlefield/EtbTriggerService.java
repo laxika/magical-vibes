@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.WaitingTrigger;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookToExileEffect;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -214,8 +215,9 @@ public class EtbTriggerService {
         }
 
         int stackSizeBeforeEntersTriggers = gameData.stack.size();
+        int queuedBeforeEntersTriggers = gameData.pendingInteractions.size();
         collectEntersTriggers(gameData, controllerId, card, true);
-        taxTriggeredAbilitiesTheEntryCaused(gameData, stackSizeBeforeEntersTriggers);
+        taxTriggeredAbilitiesTheEntryCaused(gameData, stackSizeBeforeEntersTriggers, queuedBeforeEntersTriggers);
     }
 
     public void processCreatureETBEffects(GameData gameData, UUID controllerId, Card card, UUID targetId, boolean wasCastFromHand, int etbMode, boolean kicked, List<UUID> targetIds) {
@@ -341,6 +343,7 @@ public class EtbTriggerService {
         }
 
         int stackSizeBeforeEntryAbilities = gameData.stack.size();
+        int queuedBeforeEntryAbilities = gameData.pendingInteractions.size();
         if (!gameQueryService.areOpponentPermanentETBTriggersSuppressed(gameData, controllerId)) {
             EtbEffectContext entryFacts = new EtbEffectContext(gameData, card, controllerId, wasCastFromHand, etbMode,
                     kicked, enteringPermanent != null && enteringPermanent.isEvoked(),
@@ -353,7 +356,7 @@ public class EtbTriggerService {
         }
 
         collectEntersTriggers(gameData, controllerId, card, false);
-        taxTriggeredAbilitiesTheEntryCaused(gameData, stackSizeBeforeEntryAbilities);
+        taxTriggeredAbilitiesTheEntryCaused(gameData, stackSizeBeforeEntryAbilities, queuedBeforeEntryAbilities);
     }
 
     /**
@@ -489,13 +492,19 @@ public class EtbTriggerService {
 
     /**
      * Taxes each triggered ability the entering permanent caused, its own and the others' (constellation, landfall,
-     * ...): each that reached the stack since {@code stackSizeBefore} is an {@link EntryCausedTriggerEvent} of its
-     * own, which "whenever a permanent entering causes a triggered ability to trigger" abilities (Strict Proctor)
+     * ...): each that reached the stack since {@code stackSizeBefore}, or was queued for its choices since
+     * {@code queuedBefore}, is an {@link EntryCausedTriggerEvent} of its own, which "whenever a permanent entering causes a triggered ability to trigger" abilities (Strict Proctor)
      * trigger on, after the ability that caused them.
      */
-    private void taxTriggeredAbilitiesTheEntryCaused(GameData gameData, int stackSizeBefore) {
+    private void taxTriggeredAbilitiesTheEntryCaused(GameData gameData, int stackSizeBefore, int queuedBefore) {
         List<StackEntry> causedTriggers = new ArrayList<>(gameData.stack.subList(
                 Math.min(stackSizeBefore, gameData.stack.size()), gameData.stack.size()));
+        if (gameData.pendingInteractions.size() > queuedBefore) {
+            gameData.pendingInteractions.stream().skip(queuedBefore)
+                    .filter(WaitingTrigger.class::isInstance).map(WaitingTrigger.class::cast)
+                    .map(WaitingTrigger::triggerRecord).filter(java.util.Objects::nonNull)
+                    .forEach(causedTriggers::add);
+        }
         for (StackEntry causedTrigger : causedTriggers) {
             if (causedTrigger.getEntryType() == StackEntryType.TRIGGERED_ABILITY) {
                 gameData.rulesEvents.occur(new EntryCausedTriggerEvent(causedTrigger));

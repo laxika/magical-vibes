@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -208,5 +209,17 @@ class TriggeredAbilityTest {
         assertThat(card.getTriggeredAbilities(Triggers.upkeep(ActivePlayer.YOU), Zone.BATTLEFIELD)).isEmpty();
         assertThat(card.getTriggeredAbilities(Triggers.upkeep(ActivePlayer.YOU))).containsExactly(upkeep);
         assertThat(card.getTriggeredAbilities(Triggers.endStep(ActivePlayer.YOU))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Only an ability that triggers on another ability triggering says so (CR 603.3b)")
+    void triggersOnAbilityTriggering() {
+        assertThat(java.util.stream.Stream.of(Triggers.finalChapterAbilityTriggers(),
+                Triggers.attackingCreatureYouControlAbilityTriggers(),
+                Triggers.permanentEnteringCausesAbilityToTrigger()))
+                .allMatch(trigger -> new TriggeredAbility(trigger, new DrawCardEffect(1)).triggersOnAbilityTriggering());
+        assertThat(java.util.stream.Stream.of(Triggers.finalChapterAbilityResolves(), Triggers.attacks(),
+                Triggers.becomesStationed()))
+                .noneMatch(trigger -> new TriggeredAbility(trigger, new DrawCardEffect(1)).triggersOnAbilityTriggering());
     }
 }

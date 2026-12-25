@@ -31,4 +31,12 @@ public sealed interface Trigger permits AbilityTrigger, AttachTrigger, ChapterTr
         return this;
     }
 
+    /**
+     * Whether what this triggers on is another ability triggering: such an ability goes on the stack after every other
+     * one that waits (CR 603.3b).
+     */
+    default boolean triggersOnAbilityTriggering() {
+        return false;
+    }
+
 }

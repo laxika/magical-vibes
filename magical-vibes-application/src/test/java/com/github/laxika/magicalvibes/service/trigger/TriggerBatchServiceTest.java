@@ -167,6 +167,30 @@ class TriggerBatchServiceTest {
     }
 
     @Test
+    @DisplayName("What triggered on an ability triggering joins once the others are ordered, before state-based actions")
+    void secondPartBeforeStateBasedActions() {
+        StackEntry onAbilityTriggering = trigger(active);
+        onAbilityTriggering.setTriggeredByAbilityTriggering(true);
+        StackEntry other = trigger(nonactive);
+        gameData.stack.add(onAbilityTriggering);
+        gameData.stack.add(other);
+        List<Boolean> joined = new ArrayList<>();
+        doAnswer(invocation -> {
+            joined.add(onAbilityTriggering.isInTriggerBatch());
+            gameData.stack.stream().filter(StackEntry::isInTriggerBatch)
+                    .forEach(entry -> entry.setTriggerOrderChosen(true));
+            return false;
+        }).when(triggeredAbilityQueueService).beginTriggerOrder(gameData);
+
+        assertThat(service.putWaitingTriggers(gameData)).isFalse();
+
+        assertThat(joined).containsExactly(false, true);
+        InOrder order = inOrder(triggeredAbilityQueueService, stateBasedActionService);
+        order.verify(triggeredAbilityQueueService, org.mockito.Mockito.times(2)).beginTriggerOrder(gameData);
+        order.verify(stateBasedActionService).performStateBasedActions(gameData);
+    }
+
+    @Test
     @DisplayName("A queued target choice is begun for the first player in turn order who has one")
     void queuedChoiceOfTheActivePlayerFirst() {
         PermanentChoiceContext.ETBSpellTargetTrigger ofNonactive = spellTarget(nonactive);

@@ -68,6 +68,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -960,6 +961,7 @@ public class TriggeredAbilityStackService extends StackDoor {
         entry.setGiftAbility(request.ability().options().giftAbility());
         entry.setGrantingPermanentId(request.ability().grantingPermanentId());
         entry.setGainLink(request.ability().gainLink());
+        entry.setTriggeredByAbilityTriggering(request.ability().triggersOnAbilityTriggering());
         entry.setTriggeredBySourceAttacking(request.attack() == TriggeredAbilityRequest.AttackCause.SOURCE_ATTACKED);
         if (request.ability().targetFilter() != null) {
             entry.setTargetFilter(request.ability().targetFilter());
@@ -1091,6 +1093,12 @@ public class TriggeredAbilityStackService extends StackDoor {
      */
     private void routeEntry(GameData gameData, StackEntry entry, List<CardEffect> effects, ConditionContext ifContext,
                             Permanent sourcePermanent, boolean entering) {
+        parkOrEnqueue(gameData, entry, effects, ifContext, sourcePermanent, entering);
+        notifyAttackingSourceTriggered(gameData, entry);
+    }
+
+    private void parkOrEnqueue(GameData gameData, StackEntry entry, List<CardEffect> effects,
+                               ConditionContext ifContext, Permanent sourcePermanent, boolean entering) {
         Card card = entry.getCard();
         UUID controllerId = entry.getControllerId();
         aimAtTriggeringSpell(gameData, entry, effects);
@@ -1171,8 +1179,8 @@ public class TriggeredAbilityStackService extends StackDoor {
             gameData.queueInteraction(new PermanentChoiceContext.SpellGraveyardTargetTrigger(card, controllerId,
                     effects, null, 0, entry.getXValue(), 0, null, false, null, entry.getSourcePermanentId())
                     .withTriggerRecord(entry)
-                    .deferring(game -> graveyardTargetingService.beginTargetPlayerGraveyardChoice(game, entry,
-                            choice)));
+                    .deferring(onParkedRecord((game, record) ->
+                            graveyardTargetingService.beginTargetPlayerGraveyardChoice(game, record, choice))));
         } else if (battlefieldAndGraveyardChoice(choosing) != null) {
             // Permanents and graveyard cards chosen in one selection across both zones ("up to three other target
             // creatures from the battlefield and/or creature cards from graveyards", Angel of Serenity; Savior of
@@ -1182,14 +1190,14 @@ public class TriggeredAbilityStackService extends StackDoor {
             gameData.queueInteraction(new PermanentChoiceContext.SpellGraveyardTargetTrigger(card, controllerId,
                     effects, null, 0, entry.getXValue(), 0, null, false, null, entry.getSourcePermanentId())
                     .withTriggerRecord(entry)
-                    .deferring(game -> graveyardTargetingService.beginBattlefieldAndGraveyardChoice(game, entry,
-                            choice)));
+                    .deferring(onParkedRecord((game, record) ->
+                            graveyardTargetingService.beginBattlefieldAndGraveyardChoice(game, record, choice))));
         } else if (randomGraveyardTarget != null) {
             putWithRandomPick(gameData, entry, effects,
-                    game -> putWithRandomGraveyardTarget(game, entry, randomGraveyardTarget));
+                    (game, ability) -> putWithRandomGraveyardTarget(game, ability, randomGraveyardTarget));
         } else if (choosing.stream().anyMatch(CardEffect::targetChosenAtRandom)) {
             putWithRandomPick(gameData, entry, effects,
-                    game -> putWithRandomTarget(game, sourcePermanent, entry, choosing));
+                    (game, ability) -> putWithRandomTarget(game, sourceOf(game, ability), ability, choosing));
         } else if (choosing.stream().anyMatch(effect -> choosesGraveyardCard(effect)
                 || choosesDeclaredGraveyardCards(card, effect))
                 && !targetGroupsOf(card, entry, choosing).isEmpty()
@@ -1253,7 +1261,6 @@ public class TriggeredAbilityStackService extends StackDoor {
             }
         } else {
             enqueue(gameData, entry);
-            notifyAttackingSourceTriggered(gameData, entry);
         }
     }
 
@@ -1283,7 +1290,9 @@ public class TriggeredAbilityStackService extends StackDoor {
 
     /**
      * Tells the "a creature you control attacking causes a triggered ability of that creature to trigger" watchers
-     * (Firebender Ascension) that {@code entry}, put on the stack, is such an ability of its still attacking source.
+     * (Firebender Ascension) that {@code entry} is such an ability of its still attacking source, once for each time it
+     * triggered. It has triggered whether or not its choices, still to be made when it is parked, can be made
+     * (CR 603.2); the stack object it then becomes is told to them by {@link #finishParked}.
      */
     private void notifyAttackingSourceTriggered(GameData gameData, StackEntry entry) {
         if (!entry.isTriggeredBySourceAttacking() || entry.getSourcePermanentId() == null) {
@@ -1291,8 +1300,36 @@ public class TriggeredAbilityStackService extends StackDoor {
         }
         Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (source != null && source.isAttacking()) {
-            attackTriggers.triggerAttackingSourceAbility(gameData, source, entry);
+            for (StackEntry triggered : triggeredObjects(gameData, entry)) {
+                attackTriggers.triggerAttackingSourceAbility(gameData, source, triggered);
+            }
         }
+    }
+
+    /** The ability of {@code entry} for each time it triggered: its stack objects, or {@code entry} each time while parked. */
+    private static List<StackEntry> triggeredObjects(GameData gameData, StackEntry entry) {
+        int copies = gameData.activeTriggeredAbilityCopies();
+        int index = copies == 1 ? -1 : gameData.stack.indexOf(entry);
+        return index >= 0 && index + copies <= gameData.stack.size()
+                ? List.copyOf(gameData.stack.subList(index, index + copies))
+                : java.util.Collections.nCopies(copies, entry);
+    }
+
+    /** The source of {@code ability} in {@code gameData}: the permanent, or as it last existed. */
+    private Permanent sourceOf(GameData gameData, StackEntry ability) {
+        Permanent source = ability.getSourcePermanentId() == null ? null
+                : gameQueryService.findPermanentById(gameData, ability.getSourcePermanentId());
+        return source != null ? source : ability.getSourcePermanentSnapshot();
+    }
+
+    /**
+     * A target choice that waits in the queue ({@code SpellGraveyardTargetTrigger.deferring}): it takes the waiting
+     * ability from the queue of the game it is begun in and hands {@code targeting} the record it holds there, as a
+     * copied game has a record of its own.
+     */
+    private static Consumer<GameData> onParkedRecord(BiConsumer<GameData, StackEntry> targeting) {
+        return game -> targeting.accept(game, game.pollPendingInteraction(
+                PermanentChoiceContext.SpellGraveyardTargetTrigger.class).triggerRecord());
     }
 
     /**
@@ -1423,9 +1460,9 @@ public class TriggeredAbilityStackService extends StackDoor {
      * ability is resolving, once that is over, so the pick is among what is legal then (CR 603.3, 603.3d).
      */
     private void putWithRandomPick(GameData gameData, StackEntry entry, List<CardEffect> effects,
-                                   java.util.function.Consumer<GameData> put) {
+                                   BiConsumer<GameData, StackEntry> put) {
         if (!gameData.isMidResolution()) {
-            put.accept(gameData);
+            put.accept(gameData, entry);
             return;
         }
         entry.setParkedAtStackDoor(true);
@@ -1433,10 +1470,14 @@ public class TriggeredAbilityStackService extends StackDoor {
                 entry.getControllerId(), effects, null, 0, entry.getXValue(), 0, null, false, null,
                 entry.getSourcePermanentId())
                 .withTriggerRecord(entry)
-                .deferring(game -> {
-                    entry.setParkedAtStackDoor(false);
-                    put.accept(game);
-                }));
+                .deferring(onParkedRecord((game, record) -> {
+                    StackEntry ability = record.copyForNewStackObject();
+                    ability.setParkedAtStackDoor(false);
+                    put.accept(game, ability);
+                    if (game.stack.contains(ability)) {
+                        tellTriggeringAbility(game, record, ability);
+                    }
+                })));
     }
 
     /**
@@ -1732,19 +1773,24 @@ public class TriggeredAbilityStackService extends StackDoor {
      * @return the stack entry put on the stack
      */
     public StackEntry finishParked(GameData gameData, StackEntry record, Consumer<StackEntry> choice) {
+        return finishParked(gameData, record, record, choice);
+    }
+
+    private StackEntry finishParked(GameData gameData, StackEntry record, StackEntry withChosenCard,
+                                    Consumer<StackEntry> choice) {
         if (!record.isParkedAtStackDoor()) {
             throw new IllegalStateException("Not parked at the stack door: " + record.getDescription());
         }
-        StackEntry entry = record.copyForNewStackObject();
+        StackEntry entry = withChosenCard.copyForNewStackObject();
         entry.setParkedAtStackDoor(false);
         choice.accept(entry);
         entry.tieTargetsToPlayers(targetId -> gameQueryService.findPermanentController(gameData, targetId));
         enqueue(gameData, entry);
-        if (entry.hasAnyTarget() &&!gameData.stack.isEmpty() && gameData.stack.getLast() == entry) {
+        tellTriggeringAbility(gameData, record, entry);
+        if (entry.hasAnyTarget() && !gameData.stack.isEmpty() && gameData.stack.getLast() == entry) {
             targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData);
             ActionEvents.crimeCommitted(gameData, entry);
         }
-        notifyAttackingSourceTriggered(gameData, entry);
         return entry;
     }
 
@@ -1757,10 +1803,21 @@ public class TriggeredAbilityStackService extends StackDoor {
         if (card == null || card == record.getCard()) {
             return finishParked(gameData, record, choice);
         }
-        if (!record.isParkedAtStackDoor()) {
-            throw new IllegalStateException("Not parked at the stack door: " + record.getDescription());
+        return finishParked(gameData, record, parkedOn(record, card), choice);
+    }
+
+    /**
+     * Tells an ability that triggered on {@code record} triggering ("copy that ability", "counter that ability unless
+     * its controller pays") that it went on the stack as {@code ability}: one that wasn't told yet, as {@code record}
+     * goes there once for each time it triggered.
+     */
+    private static void tellTriggeringAbility(GameData gameData, StackEntry record, StackEntry ability) {
+        for (StackEntry waiting : gameData.stack) {
+            if (waiting.awaitsTriggeringAbility(record)) {
+                waiting.followTriggeringAbility(record, ability);
+                return;
+            }
         }
-        return finishParked(gameData, parkedOn(record, card), choice);
     }
 
     /** Whether {@code record}, the record a choice was made with, belongs to an ability this door parked. */
