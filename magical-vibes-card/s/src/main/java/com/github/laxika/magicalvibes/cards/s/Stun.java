@@ -2,8 +2,9 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "10E", collectorNumber = "240")
@@ -13,7 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class Stun extends Card {
 
     public Stun() {
-        addSpellEffect(new CantBlockThisTurnEffect(Subjects.target()));
+        addSpellEffect(ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(), Subjects.target()));
         addSpellEffect(new DrawCardEffect());
     }
 }

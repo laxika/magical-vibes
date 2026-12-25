@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CascadeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -16,6 +17,6 @@ public class DemonicDread extends Card {
         addTrigger(Triggers.youCastThisSpell(), new CascadeEffect());
 
         // Target creature can't block this turn (target declared by the effect's own targetSpec()).
-        addSpellEffect(new CantBlockThisTurnEffect(Subjects.target()));
+        addSpellEffect(ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(), Subjects.target()));
     }
 }

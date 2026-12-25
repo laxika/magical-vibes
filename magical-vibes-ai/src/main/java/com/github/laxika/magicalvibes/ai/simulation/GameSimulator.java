@@ -36,7 +36,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDealingEffect;
@@ -620,7 +619,7 @@ public class GameSimulator {
                                 && extraCombat.followedByMainPhase())
                     && spellEvaluator.extraCombatDamageGain(gd, card, playerId) <= 0
                 || card.getSpellEffects().stream()
-                        .anyMatch(CantBlockThisTurnEffect.class::isInstance)
+                        .anyMatch(effect -> SpellEvaluator.keptFromBlocking(effect) != null)
                     && spellEvaluator.estimateSpellValue(gd, card, playerId) <= 0;
     }
 

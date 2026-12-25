@@ -2,9 +2,10 @@ package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -25,7 +26,8 @@ public class OrderChaos extends Card {
                 ).withManaCost("{3}{W}"),
                 new ChooseOneEffect.ChooseOneOption(
                         "Chaos — Creatures can't block this turn",
-                        new CantBlockThisTurnEffect(Subjects.controlledBy(Subjects.eachPlayer()))
+                        GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                                new CantBlockEffect(Subjects.controlledBy(Subjects.eachPlayer())))
                 ).withManaCost("{2}{R}")
         )));
     }

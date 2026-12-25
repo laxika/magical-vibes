@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.u;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ChangeTargetOfTargetSpellWithSingleTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -30,7 +31,7 @@ public class UntimelyMalfunction extends Card {
                                 "Target spell or ability must have a single target.")),
                 new ChooseOneEffect.ChooseOneOption(
                         "One or two target creatures can't block this turn",
-                        List.of(new CantBlockThisTurnEffect(Subjects.target())),
+                        List.of(ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(), Subjects.target())),
                         TargetFilters.creature(), null, 1, 2, false, null)
         )));
     }

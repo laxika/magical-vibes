@@ -1,14 +1,20 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.SpellsWithChosenNameCantBeCastEffect;
 import com.github.laxika.magicalvibes.model.effect.AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.LimitSpellsPerTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellLimitScope;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromTopOfLibraryEffect;
@@ -25,6 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -35,6 +42,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -171,5 +180,32 @@ class GrantStaticEffectToPlayerEffectHandlerTest {
         source.setName("Source");
         return new StackEntry(StackEntryType.SORCERY_SPELL, source, playerId, "Source",
                 new ArrayList<>(List.of(effect)), 0);
+    }
+
+    @Test
+    @DisplayName("A rule over a set is logged as what it says about whose creatures")
+    void logsWhatARuleOverASetSays() {
+        gd.playerIdToName.put(opponentId, "Opponent");
+        when(subjectResolutionService.lastingRule(any(), any(), any(), any(PermanentSubject.ControlledBy.class)))
+                .thenReturn(new PermanentIsCreaturePredicate());
+        when(subjectResolutionService.lastingRule(any(), any(), any(), any(PermanentSubject.Except.class)))
+                .thenReturn(new PermanentIsCreaturePredicate());
+        when(subjectResolutionService.players(any(), any(), any(), any())).thenReturn(List.of(opponentId));
+        var theirs = Subjects.controlledBy(Subjects.eachOpponent());
+        var log = ArgumentCaptor.forClass(GameLogEntry.class);
+
+        for (CardEffect rule : List.of(new CantBlockEffect(theirs), new CantAttackEffect(Subjects.allCreatures()),
+                new CantBlockEffect(Subjects.except(theirs, Subjects.source())),
+                new CantAttackEffect(Subjects.except(Subjects.allCreatures(), Subjects.source())))) {
+            var grant = GrantStaticEffectToPlayerEffect.untilEndOfTurn(rule);
+            handler.resolve(gd, entry(grant), grant);
+        }
+
+        verify(gameLogService, times(4)).append(any(), log.capture());
+        assertThat(log.getAllValues()).extracting(GameLogEntry::plainText).containsExactly(
+                "Creatures controlled by Opponent can't block until end of turn.",
+                "Matching creatures can't attack until end of turn.",
+                "Other creatures controlled by Opponent can't block until end of turn.",
+                "Other creatures can't attack until end of turn.");
     }
 }

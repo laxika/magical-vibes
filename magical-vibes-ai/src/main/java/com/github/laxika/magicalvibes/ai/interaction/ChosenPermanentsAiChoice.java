@@ -8,13 +8,15 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.ai.GrantSubjectShapes;
+import com.github.laxika.magicalvibes.ai.SpellEvaluator;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachAnyNumberOfControlledEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachCreatedTokensToHostsEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -171,8 +173,8 @@ final class ChosenPermanentsAiChoice {
                 case SacrificeSelfEffect sacrifice -> spares(sacrifice.subject(), chosen);
                 case ReturnToHandEffect bounce -> spares(bounce.subject(), chosen);
                 case PhaseOutEffect phaseOut -> spares(phaseOut.subject(), chosen);
-                case CantBlockThisTurnEffect restriction -> restriction.subject() instanceof PermanentSubject.Except except
-                        && chosen.equals(except.excluded());
+                case ApplyRuleToPermanentEffect ignored -> spares(SpellEvaluator.keptFromBlocking(effect), chosen);
+                case GrantStaticEffectToPlayerEffect ignored -> spares(SpellEvaluator.keptFromBlocking(effect), chosen);
                 case GrantKeywordEffect grant -> chosen.equals(grant.subject());
                 case CreateTokenCopyOfTargetPermanentEffect copy -> chosen.equals(copy.subject());
                 case PutCountersEffect counters -> chosen.equals(counters.subject())

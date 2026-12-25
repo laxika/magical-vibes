@@ -3,10 +3,11 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.OpponentDealtDamageThisTurn;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseManaValueParityAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlledPermanentsEnterWithAdditionalCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -25,8 +26,10 @@ public class TwinsOfDiscord extends Card {
     public TwinsOfDiscord() {
         addTrigger(Triggers.youAttack(), SequenceEffect.of(
                 new ChooseManaValueParityAtResolutionEffect(),
-                new CantBlockThisTurnEffect(Subjects.narrowed(Subjects.allCreatures(),
-                        new PermanentHasChosenParityPredicate(PermanentHasChosenParityPredicate.Quality.MANA_VALUE)))));
+                GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                        new CantBlockEffect(Subjects.narrowed(Subjects.allCreatures(),
+                                new PermanentHasChosenParityPredicate(
+                                        PermanentHasChosenParityPredicate.Quality.MANA_VALUE))))));
 
         addStaticEffect(new ConditionalEffect(new OpponentDealtDamageThisTurn(1),
                         new ControlledPermanentsEnterWithAdditionalCountersEffect(

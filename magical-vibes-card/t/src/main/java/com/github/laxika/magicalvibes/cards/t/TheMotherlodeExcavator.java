@@ -6,9 +6,10 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -64,7 +65,8 @@ public class TheMotherlodeExcavator extends Card {
                 UnlessPaysEffect.youMayPay(new PayEnergyCost(4),
                         new QueueReflexiveAbilityEffect(SequenceEffect.of(
                                 new DestroyTargetPermanentEffect(),
-                                new CantBlockThisTurnEffect(
-                                        Subjects.controlledBy(Subjects.eachPlayer(), DEFENDING_PLAYER_NONFLYING_CREATURE))))));
+                                GrantStaticEffectToPlayerEffect.untilEndOfTurn(new CantBlockEffect(
+                                        Subjects.controlledBy(
+                                                Subjects.eachPlayer(), DEFENDING_PLAYER_NONFLYING_CREATURE)))))));
     }
 }

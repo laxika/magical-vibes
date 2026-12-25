@@ -4,8 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.BasicLandTypesAmongControlledLands;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceActivatedAbilityCostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -31,7 +32,8 @@ public class RadhasFirebrand extends Card {
         target(new PermanentPredicateTargetFilter(
                 lowerPowerDefendingCreature,
                 "Target must be a creature defending player controls with power less than Radha's Firebrand's power"))
-                .addTrigger(Triggers.attacks(), new CantBlockThisTurnEffect(Subjects.target()));
+                .addTrigger(Triggers.attacks(), ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(),
+                        Subjects.target()));
 
         addStaticEffect(new ReduceActivatedAbilityCostEffect(
                 new PermanentIsSourcePermanentPredicate(),

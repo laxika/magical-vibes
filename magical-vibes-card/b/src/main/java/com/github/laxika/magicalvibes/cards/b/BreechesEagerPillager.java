@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
@@ -27,7 +28,7 @@ public class BreechesEagerPillager extends Card {
                                 "Create a Treasure token", CreateTokenEffect.ofTreasureToken(1)),
                         new ChooseOneEffect.ChooseOneOption(
                                 "Target creature can't block this turn",
-                                new CantBlockThisTurnEffect(Subjects.target()),
+                                ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(), Subjects.target()),
                                 TargetFilters.creature()),
                         new ChooseOneEffect.ChooseOneOption(
                                 "Exile the top card of your library. You may play it this turn.",

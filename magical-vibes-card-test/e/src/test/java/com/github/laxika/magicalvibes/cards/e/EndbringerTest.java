@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
-import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
 import com.github.laxika.magicalvibes.cards.h.Humility;
@@ -56,7 +56,7 @@ class EndbringerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantAttackThisTurnEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantAttackEffect.class)).isTrue();
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantBlockEffect.class)).isTrue();
         assertThat(als.canAttack(gd, target, player2.getId())).isFalse();
     }
@@ -159,7 +159,7 @@ class EndbringerTest extends BaseCardTest {
 
         advanceToNextTurn(player1);
 
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantAttackThisTurnEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantAttackEffect.class)).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantBlockEffect.class)).isFalse();
         assertThat(als.canAttack(gd, target, player2.getId())).isTrue();
     }

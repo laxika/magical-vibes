@@ -4,12 +4,15 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantEscapeToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.RedirectPlayerDamageToSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.RuleOverSetEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -26,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Floats the granted static effect on each player the grant names, for its duration; a source-linked duration keeps
@@ -89,10 +93,28 @@ public class GrantStaticEffectToPlayerEffectHandler implements NormalEffectHandl
                     grant.duration(),
                     0L));
         }
-        if (!names.isEmpty()) {
+        if (!names.isEmpty() && grant.staticEffect() instanceof RuleOverSetEffect overSet
+                && overSet.subject() != null) {
+            gameLogService.append(gameData, GameLog.text(ruleText(gameData, entry, effect, overSet)
+                    + durationText(grant.duration()) + "."));
+        } else if (!names.isEmpty()) {
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
                     " affects " + String.join(", ", names) + durationText(grant.duration()) + "."));
         }
+    }
+
+    /** "Creatures controlled by Alice can't block", "Matching creatures can't attack": what a rule over a set says. */
+    private String ruleText(GameData gameData, StackEntry entry, CardEffect effect, RuleOverSetEffect rule) {
+        boolean others = rule.subject() instanceof PermanentSubject.Except;
+        var set = (PermanentSubject.ControlledBy) (rule.subject() instanceof PermanentSubject.Except except
+                ? except.permanents() : rule.subject());
+        boolean everyones = set.players() instanceof PlayerSubject.Each each
+                && each.relation() == PlayerSubject.Relation.ALL;
+        String creatures = everyones ? others ? "Other creatures" : "Matching creatures"
+                : (others ? "Other creatures" : "Creatures") + " controlled by "
+                + subjectResolutionService.players(gameData, entry, effect, set.players()).stream()
+                .map(gameData.playerIdToName::get).collect(Collectors.joining(" and "));
+        return creatures + (rule instanceof CantAttackEffect ? " can't attack" : " can't block");
     }
 
     /** How long the grant lasts, as the log says it; the grant's durations are those of {@link GrantStaticEffectToPlayerEffect}. */

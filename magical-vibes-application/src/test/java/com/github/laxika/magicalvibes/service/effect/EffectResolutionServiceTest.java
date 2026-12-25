@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -13,6 +14,8 @@ import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -41,7 +44,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
@@ -276,7 +278,7 @@ class EffectResolutionServiceTest {
 
     // =========================================================================
     // ConditionalEffect
-    // (ConcussiveBolt: DealDamageEffect.to(targetPlayer(), 4) + ConditionalEffect(TargetPlayerCreaturesCantBlockThisTurnEffect))
+    // (ConcussiveBolt: DealDamageEffect.to(targetPlayer(), 4) + ConditionalEffect(a rule on that player's creatures))
     // =========================================================================
 
     @Nested
@@ -286,7 +288,9 @@ class EffectResolutionServiceTest {
         @Test
         @DisplayName("Skips wrapped effect when metalcraft is not met")
         void skipsWrappedEffectWhenMetalcraftNotMet() {
-            CardEffect wrapped = new CantBlockThisTurnEffect(Subjects.controlledBy(Subjects.targetPlayer()));
+            CardEffect wrapped = new
+                    GrantStaticEffectToPlayerEffect(new CantBlockEffect(Subjects.controlledBy(Subjects.targetPlayer())),
+                        Subjects.targetPlayer(), Duration.UNTIL_END_OF_TURN);
             CardEffect conditional = new ConditionalEffect(new Metalcraft(), wrapped);
             StackEntry entry = createEntry(createCard("Concussive Bolt"), player1Id, List.of(conditional));
 
@@ -300,7 +304,9 @@ class EffectResolutionServiceTest {
         @Test
         @DisplayName("Logs skip message when metalcraft is not met")
         void logsSkipMessageWhenMetalcraftNotMet() {
-            CardEffect wrapped = new CantBlockThisTurnEffect(Subjects.controlledBy(Subjects.targetPlayer()));
+            CardEffect wrapped = new
+                    GrantStaticEffectToPlayerEffect(new CantBlockEffect(Subjects.controlledBy(Subjects.targetPlayer())),
+                        Subjects.targetPlayer(), Duration.UNTIL_END_OF_TURN);
             CardEffect conditional = new ConditionalEffect(new Metalcraft(), wrapped);
             StackEntry entry = createEntry(createCard("Concussive Bolt"), player1Id, List.of(conditional));
 
@@ -316,7 +322,9 @@ class EffectResolutionServiceTest {
         @Test
         @DisplayName("Resolves wrapped effect when metalcraft is met")
         void resolvesWrappedEffectWhenMetalcraftMet() {
-            CardEffect wrapped = new CantBlockThisTurnEffect(Subjects.controlledBy(Subjects.targetPlayer()));
+            CardEffect wrapped = new
+                    GrantStaticEffectToPlayerEffect(new CantBlockEffect(Subjects.controlledBy(Subjects.targetPlayer())),
+                        Subjects.targetPlayer(), Duration.UNTIL_END_OF_TURN);
             CardEffect conditional = new ConditionalEffect(new Metalcraft(), wrapped);
             StackEntry entry = createEntry(createCard("Concussive Bolt"), player1Id, List.of(conditional));
 
@@ -331,7 +339,9 @@ class EffectResolutionServiceTest {
         @Test
         @DisplayName("Re-checks metalcraft condition at resolution time (intervening-if)")
         void rechecksMetalcraftConditionAtResolutionTime() {
-            CardEffect wrapped = new CantBlockThisTurnEffect(Subjects.controlledBy(Subjects.targetPlayer()));
+            CardEffect wrapped = new
+                    GrantStaticEffectToPlayerEffect(new CantBlockEffect(Subjects.controlledBy(Subjects.targetPlayer())),
+                        Subjects.targetPlayer(), Duration.UNTIL_END_OF_TURN);
             CardEffect conditional = new ConditionalEffect(new Metalcraft(), wrapped);
             StackEntry entry = createEntry(createCard("Concussive Bolt"), player1Id, List.of(conditional));
 
@@ -347,7 +357,9 @@ class EffectResolutionServiceTest {
         @Test
         @DisplayName("Logs skip message when metalcraft lost before resolution")
         void logsSkipMessageWhenMetalcraftLostBeforeResolution() {
-            CardEffect wrapped = new CantBlockThisTurnEffect(Subjects.controlledBy(Subjects.targetPlayer()));
+            CardEffect wrapped = new
+                    GrantStaticEffectToPlayerEffect(new CantBlockEffect(Subjects.controlledBy(Subjects.targetPlayer())),
+                        Subjects.targetPlayer(), Duration.UNTIL_END_OF_TURN);
             CardEffect conditional = new ConditionalEffect(new Metalcraft(), wrapped);
             StackEntry entry = createEntry(createCard("Concussive Bolt"), player1Id, List.of(conditional));
 
@@ -618,7 +630,9 @@ class EffectResolutionServiceTest {
         @DisplayName("All effects on a stack entry resolve in sequence")
         void allEffectsOnStackEntryResolveInSequence() {
             CardEffect damageEffect = DealDamageEffect.to(Subjects.targetPlayer(), 4);
-            CardEffect cantBlockEffect = new CantBlockThisTurnEffect(Subjects.controlledBy(Subjects.targetPlayer()));
+            CardEffect cantBlockEffect = new
+                    GrantStaticEffectToPlayerEffect(new CantBlockEffect(Subjects.controlledBy(Subjects.targetPlayer())),
+                        Subjects.targetPlayer(), Duration.UNTIL_END_OF_TURN);
             CardEffect conditional = new ConditionalEffect(new Metalcraft(), cantBlockEffect);
             StackEntry entry = createEntry(createCard("Concussive Bolt"), player1Id,
                     List.of(damageEffect, conditional));
@@ -638,7 +652,9 @@ class EffectResolutionServiceTest {
         @DisplayName("Non-metalcraft effects still resolve when metalcraft conditional is skipped")
         void nonMetalcraftEffectsStillResolveWhenMetalcraftSkips() {
             CardEffect damageEffect = DealDamageEffect.to(Subjects.targetPlayer(), 4);
-            CardEffect cantBlockEffect = new CantBlockThisTurnEffect(Subjects.controlledBy(Subjects.targetPlayer()));
+            CardEffect cantBlockEffect = new
+                    GrantStaticEffectToPlayerEffect(new CantBlockEffect(Subjects.controlledBy(Subjects.targetPlayer())),
+                        Subjects.targetPlayer(), Duration.UNTIL_END_OF_TURN);
             CardEffect conditional = new ConditionalEffect(new Metalcraft(), cantBlockEffect);
             StackEntry entry = createEntry(createCard("Concussive Bolt"), player1Id,
                     List.of(damageEffect, conditional));
@@ -752,7 +768,9 @@ class EffectResolutionServiceTest {
         @DisplayName("Clears pending state after multi-effect spell resolves")
         void clearsPendingStateAfterMultiEffectSpellResolves() {
             CardEffect damageEffect = DealDamageEffect.to(Subjects.targetPlayer(), 4);
-            CardEffect cantBlockEffect = new CantBlockThisTurnEffect(Subjects.controlledBy(Subjects.targetPlayer()));
+            CardEffect cantBlockEffect = new
+                    GrantStaticEffectToPlayerEffect(new CantBlockEffect(Subjects.controlledBy(Subjects.targetPlayer())),
+                        Subjects.targetPlayer(), Duration.UNTIL_END_OF_TURN);
             CardEffect conditional = new ConditionalEffect(new Metalcraft(), cantBlockEffect);
             StackEntry entry = createEntry(createCard("Concussive Bolt"), player1Id,
                     List.of(damageEffect, conditional));

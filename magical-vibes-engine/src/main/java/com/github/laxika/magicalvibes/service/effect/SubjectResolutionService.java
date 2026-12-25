@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueParityPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostControlledCreatureCountersPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerIdPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenParityPredicate;
@@ -1864,13 +1865,15 @@ public class SubjectResolutionService {
      * its players ({@code eachPlayer()} binds none), a {@link PermanentIsTargetCardPredicate} leaf becomes the
      * effect's target permanent ("other creatures that player controls"), and the values this resolution chose
      * ({@link #bindChosenValues(GameData, StackEntry, CardEffect, PermanentPredicate)}: "creatures with mana value of
-     * that quality", Twins of Discord). The returned predicate is judged later without a stack entry. {@code null} when
+     * that quality", Twins of Discord), and the number of counters on the creatures you control that a power is
+     * compared with (Rumbling Ruin). The returned predicate is judged later without a stack entry. {@code null} when
      * the set names no player.
      */
     public PermanentPredicate lastingRule(GameData gameData, StackEntry entry, CardEffect effect,
                                           PermanentSubject.ControlledBy set) {
         Context ctx = new Context(gameData, entry, effect, null, entry.getControllerId());
-        PermanentPredicate filter = bindChosenValues(gameData, entry, effect, bindTarget(ctx, set.filter()));
+        PermanentPredicate filter = bindCounterThreshold(ctx,
+                bindChosenValues(gameData, entry, effect, bindTarget(ctx, set.filter())));
         if (set.players() instanceof PlayerSubject.Each each && each.relation() == PlayerSubject.Relation.ALL) {
             return filter;
         }
@@ -1945,6 +1948,22 @@ public class SubjectResolutionService {
     }
 
     /** The target's power as it is, else as it last was (CR 608.2h); with no target, no permanent has less. */
+    /** {@code predicate} with a power compared with a number of counters compared with that number now. */
+    private PermanentPredicate bindCounterThreshold(Context ctx, PermanentPredicate predicate) {
+        return switch (predicate) {
+            case PermanentPowerAtMostControlledCreatureCountersPredicate counted -> {
+                GameData gameData = ctx.gameData();
+                yield new PermanentPowerAtMostPredicate(gameData.playerBattlefields
+                        .getOrDefault(ctx.entry().getControllerId(), List.of()).stream()
+                        .filter(controlled -> gameQueryService.isCreature(gameData, controlled))
+                        .mapToInt(controlled -> controlled.getCounterCount(counted.counterType())).sum());
+            }
+            case PermanentAllOfPredicate allOf -> new PermanentAllOfPredicate(allOf.predicates().stream()
+                    .map(part -> bindCounterThreshold(ctx, part)).toList());
+            default -> predicate;
+        };
+    }
+
     private PermanentPredicate lessThanTargetsPower(Context ctx) {
         for (UUID targetId : ids(ctx, Subjects.target())) {
             Permanent target = gameQueryService.findPermanentById(ctx.gameData(), targetId);

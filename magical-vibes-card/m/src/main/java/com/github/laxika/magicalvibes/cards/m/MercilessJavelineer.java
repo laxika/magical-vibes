@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -22,7 +23,7 @@ public class MercilessJavelineer extends Card {
                 List.of(
                         new DiscardCardTypeCost(null, null),
                         new PutCountersEffect(CounterType.MINUS_ONE_MINUS_ONE, 1),
-                        new CantBlockThisTurnEffect(Subjects.target())),
+                        ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(), Subjects.target())),
                 "{2}, Discard a card: Put a -1/-1 counter on target creature. That creature can't block this turn.",
                 TargetFilters.creature()));
     }

@@ -5,12 +5,13 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
@@ -47,7 +48,8 @@ public class Overencumbered extends Card {
                 Subjects.enchantedPlayer(),
                 PayManaCost.withGenericIncrease("{0}",
                         new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.ACTIVE_PLAYER)),
-                new CantAttackThisTurnEffect(Subjects.allCreatures(), Duration.UNTIL_END_OF_COMBAT)));
+                new GrantStaticEffectToPlayerEffect(new CantAttackEffect(Subjects.allCreatures()),
+                        Subjects.you(), Duration.UNTIL_END_OF_COMBAT)));
     }
 
     private static CreateTokenEffect junkToken() {

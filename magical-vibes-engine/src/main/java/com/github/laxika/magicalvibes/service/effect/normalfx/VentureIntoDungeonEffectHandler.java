@@ -242,7 +242,8 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
                 case 0 -> List.of(new GainLifeEffect(1));
                 case 1 -> List.of(new ScryEffect(1));
                 case 2 -> List.of(CreateTokenEffect.ofTreasureToken(1));
-                case 3 -> List.of(new com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect(
+                case 3 -> List.of(new com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect(
+                        new com.github.laxika.magicalvibes.model.effect.CantAttackEffect(),
                         com.github.laxika.magicalvibes.model.effect.Subjects.target(),
                         com.github.laxika.magicalvibes.model.effect.Duration.UNTIL_YOUR_NEXT_TURN));
                 case 4 -> List.of(new ScryEffect(2));

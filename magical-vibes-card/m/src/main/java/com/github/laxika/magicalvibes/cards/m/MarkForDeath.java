@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
@@ -25,9 +26,10 @@ public class MarkForDeath extends Card {
                 .addSpellEffect(ApplyRuleToPermanentEffect.untilEndOfTurn(new MustBlockEachCombatEffect(),
                         Subjects.target()))
                 .addSpellEffect(new UntapPermanentsEffect(Subjects.target()))
-                .addSpellEffect(new CantBlockThisTurnEffect(Subjects.controlledBy(
-                        Subjects.controllerOf(Subjects.target()),
-                        new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
-                                new PermanentNotPredicate(new PermanentIsTargetCardPredicate()))))));
+                .addSpellEffect(GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                        new CantBlockEffect(Subjects.controlledBy(
+                                Subjects.controllerOf(Subjects.target()),
+                                new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
+                                        new PermanentNotPredicate(new PermanentIsTargetCardPredicate())))))));
     }
 }

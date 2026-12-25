@@ -9,10 +9,13 @@ import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentFiltersFixedWhenFloatedEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayersFixedWhenFloatedEffect;
+import com.github.laxika.magicalvibes.model.effect.RuleOverSetEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellsWithChosenNameCantBeCastEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,7 +28,8 @@ import java.util.UUID;
  * has no stack entry to read later (CR 608.2h): the amounts of an {@link AmountsFixedWhenFloatedEffect}, the players
  * of a {@link PlayersFixedWhenFloatedEffect} that read the entry ("target opponent"), the values this resolution chose
  * in the filters of a {@link PermanentFiltersFixedWhenFloatedEffect}, the name a
- * {@link SpellsWithChosenNameCantBeCastEffect} is about, and what a {@link MustAttackEffect} has to be attacked.
+ * {@link SpellsWithChosenNameCantBeCastEffect} is about, what a {@link MustAttackEffect} has to be attacked, and what a
+ * {@link RuleOverSetEffect}'s set reads.
  */
 @Service
 @RequiredArgsConstructor
@@ -53,6 +57,14 @@ public class FloatedRuleFixingService {
                     ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()));
             fixed = withAmounts.withAmountsFixed(amount -> amount instanceof Fixed
                     ? amount : new Fixed(amountEvaluationService.evaluate(gameData, amount, context)));
+        }
+        if (fixed instanceof RuleOverSetEffect overSet && overSet.subject() != null) {
+            PermanentPredicate reached = overSet.subject() instanceof PermanentSubject.Except except
+                    ? subjectResolutionService.lastingRule(gameData, entry, effect, except)
+                    : subjectResolutionService.lastingRule(gameData, entry, effect,
+                            (PermanentSubject.ControlledBy) overSet.subject());
+            return reached == null ? null
+                    : overSet.withSubject(Subjects.controlledBy(Subjects.eachPlayer(), reached));
         }
         if (fixed instanceof PlayersFixedWhenFloatedEffect withPlayers) {
             boolean[] namesNobody = {false};

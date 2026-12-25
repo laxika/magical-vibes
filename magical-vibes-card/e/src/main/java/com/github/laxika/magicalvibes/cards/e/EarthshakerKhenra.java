@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -29,7 +30,8 @@ public class EarthshakerKhenra extends Card {
                         new PermanentPowerAtMostSourcePowerPredicate()
                 )),
                 "Target must be a creature with power less than or equal to Earthshaker Khenra's power"
-        )).addTrigger(Triggers.enters(ObjectRelation.THIS), new CantBlockThisTurnEffect(Subjects.target()));
+        )).addTrigger(Triggers.enters(ObjectRelation.THIS), ApplyRuleToPermanentEffect.untilEndOfTurn(
+                new CantBlockEffect(), Subjects.target()));
 
         // Eternalize {4}{R}{R} ({4}{R}{R}, Exile this card from your graveyard: Create a token that's a
         // copy of it, except it's a 4/4 black Zombie Jackal Warrior with no mana cost. Eternalize only

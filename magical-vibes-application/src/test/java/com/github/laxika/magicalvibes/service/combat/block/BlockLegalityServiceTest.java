@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.combat.block;
 
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.combat.CombatHelper;
+import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostSourcePowerPredicate;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.BlockabilityRestrictionEffect
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
 import com.github.laxika.magicalvibes.cards.a.AesthirGlider;
@@ -318,5 +320,21 @@ class BlockLegalityServiceTest extends BaseCardTest {
 
     private void rule(Permanent creature, BlockabilityRestrictionEffect rule) {
         gd.addEffectOnPermanent("test", null, player1.getId(), rule, creature.getId(), Duration.UNTIL_END_OF_TURN);
+    }
+
+    @Test
+    @DisplayName("\"Creatures your opponents control can't block\" stops one that arrives later, not the caster's, whatever abilities it lost")
+    void floatedRuleOverASetStopsLaterCreatures() {
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("test", null, player1.getId(),
+                new CantBlockEffect(Subjects.controlledBy(Subjects.eachPlayer(),
+                        new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()))),
+                player1.getId(), Duration.UNTIL_END_OF_TURN));
+
+        Permanent later = addCreatureReady(player2, new GrizzlyBears());
+        Permanent own = addCreatureReady(player1, new GrizzlyBears());
+        PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, later);
+
+        assertThat(bls.canBlock(gd, later)).isFalse();
+        assertThat(bls.canBlock(gd, own)).isTrue();
     }
 }

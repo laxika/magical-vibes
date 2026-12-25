@@ -4,8 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -42,8 +43,8 @@ public class TemurCharm extends Card {
                                 "Target must be a spell.")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Creatures with power 3 or less can't block this turn",
-                        new CantBlockThisTurnEffect(
-                                Subjects.controlledBy(Subjects.eachPlayer(), new PermanentPowerAtMostPredicate(3))))
+                        GrantStaticEffectToPlayerEffect.untilEndOfTurn(new CantBlockEffect(
+                                Subjects.controlledBy(Subjects.eachPlayer(), new PermanentPowerAtMostPredicate(3)))))
         )));
     }
 }

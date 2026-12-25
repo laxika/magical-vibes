@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.MonstrosityEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -29,10 +30,10 @@ public class StoneshockGiant extends Card {
                 "{6}{R}{R}: Monstrosity 3."
         ));
 
-        addTrigger(Triggers.becomesMonstrous(), new CantBlockThisTurnEffect(
-                Subjects.controlledBy(Subjects.eachPlayer(), new PermanentAllOfPredicate(List.of(
+        addTrigger(Triggers.becomesMonstrous(), GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                new CantBlockEffect(Subjects.controlledBy(Subjects.eachPlayer(), new PermanentAllOfPredicate(List.of(
                         new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()),
                         new PermanentNotPredicate(new PermanentHasKeywordPredicate(Keyword.FLYING))
-                )))));
+                ))))));
     }
 }

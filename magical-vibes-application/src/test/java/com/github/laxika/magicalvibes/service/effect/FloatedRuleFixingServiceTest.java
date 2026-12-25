@@ -6,15 +6,19 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.RuleOverSetEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasTypeChosenThisResolutionPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -28,6 +32,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
@@ -56,7 +61,7 @@ class FloatedRuleFixingServiceTest {
         gd.playerIds.add(playerId);
         entry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), playerId, "Source", new ArrayList<>(), 0);
         lenient().when(subjects.bindChosenValues(any(), any(), any(),
-                        any(com.github.laxika.magicalvibes.model.filter.PermanentPredicate.class)))
+                        any(PermanentPredicate.class)))
                 .thenAnswer(call -> call.getArgument(3));
     }
 
@@ -124,5 +129,44 @@ class FloatedRuleFixingServiceTest {
                 .thenReturn(playerId);
 
         assertThat(service.fixed(gd, entry, effect, rule, creature)).isEqualTo(MustAttackEffect.target(playerId));
+    }
+
+    @Test
+    @DisplayName("A \"can't block\" or \"can't attack\" rule over a set floats over what the set's words fix now; without a player, nothing")
+    void fixesTheSetOfARule() {
+        var set = (PermanentSubject.ControlledBy) Subjects.controlledBy(Subjects.targetPlayer());
+        var fixed = new PermanentIsCreaturePredicate();
+        for (RuleOverSetEffect rule : List.of(new CantBlockEffect(set), new CantAttackEffect(set))) {
+            when(subjects.lastingRule(gd, entry, rule, set)).thenReturn(fixed, (PermanentPredicate) null);
+
+            CardEffect floated = service.fixed(gd, entry, rule, rule);
+
+            assertThat(floated).isEqualTo(rule.withSubject(Subjects.controlledBy(Subjects.eachPlayer(), fixed)));
+            assertThat(((RuleOverSetEffect) floated).floatedOver()).isEqualTo(fixed);
+            assertThat(service.fixed(gd, entry, rule, rule)).isNull();
+        }
+    }
+
+    @Test
+    @DisplayName("A rule over a set but some permanents leaves out those named now")
+    void fixesTheExceptionOfARule() {
+        var others = (PermanentSubject.Except) Subjects.except(Subjects.allCreatures(), Subjects.source());
+        var fixed = new PermanentIsCreaturePredicate();
+        CardEffect rule = new CantAttackEffect(others);
+        when(subjects.lastingRule(gd, entry, rule, others)).thenReturn(fixed);
+
+        assertThat(service.fixed(gd, entry, rule, rule))
+                .isEqualTo(new CantAttackEffect(Subjects.controlledBy(Subjects.eachPlayer(), fixed)));
+    }
+
+    @Test
+    @DisplayName("\"Can't block\" on one creature needs nothing fixed and isn't about a set")
+    void leavesARuleOnOneCreatureAlone() {
+        CardEffect rule = new CantBlockEffect();
+
+        assertThat(service.fixed(gd, entry, rule, rule)).isEqualTo(rule);
+        assertThat(new CantBlockEffect().floatedOver()).isNull();
+        assertThatThrownBy(() -> new CantBlockEffect(Subjects.target())).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new CantAttackEffect(Subjects.source())).isInstanceOf(IllegalArgumentException.class);
     }
 }

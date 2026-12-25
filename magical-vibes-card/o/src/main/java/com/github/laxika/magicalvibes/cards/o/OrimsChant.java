@@ -3,8 +3,9 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
-import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestrictionEffect;
@@ -25,6 +26,7 @@ public class OrimsChant extends Card {
         addSpellEffect(PlayerRestrictionEffect.thisTurn(Subjects.targetPlayer(),
                 PlayerRestriction.castingSpells()));
         addSpellEffect(new ConditionalEffect(
-                new Kicked(), new CantAttackThisTurnEffect(Subjects.allCreatures())));
+                new Kicked(), GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                        new CantAttackEffect(Subjects.allCreatures()))));
     }
 }

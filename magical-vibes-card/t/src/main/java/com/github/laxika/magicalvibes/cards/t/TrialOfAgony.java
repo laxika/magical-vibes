@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -22,7 +23,7 @@ public class TrialOfAgony extends Card {
                                 "a creature to be dealt 5 damage; the other can't block this turn")
                         .chosenBy(Subjects.controllerOf(Subjects.allTargets())))
                 .addSpellEffect(DealDamageEffect.to(Subjects.thisWay(StepKind.CHOOSE), 5))
-                .addSpellEffect(new CantBlockThisTurnEffect(
+                .addSpellEffect(ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(),
                         Subjects.except(Subjects.allTargets(), Subjects.thisWay(StepKind.CHOOSE))));
         target(TargetFilters.creatureAnOpponentControls());
         setMultiTargetConstraint(MultiTargetConstraint.CONTROLLED_BY_FIRST_TARGET);

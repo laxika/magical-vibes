@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -24,7 +25,8 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class HawkeyeMasterMarksman extends Card {
 
     public HawkeyeMasterMarksman() {
-        CantBlockThisTurnEffect net = new CantBlockThisTurnEffect(Subjects.target());
+        ApplyRuleToPermanentEffect net = ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(),
+                Subjects.target());
         DealDamageEffect explosive =
                 DealDamageEffect.toTargetPlayerOrPlaneswalker(2);
         SequenceEffect boomerang = SequenceEffect.of(

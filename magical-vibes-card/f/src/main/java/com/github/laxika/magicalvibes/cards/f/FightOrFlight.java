@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.SeparateIntoPilesEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -18,8 +19,8 @@ public class FightOrFlight extends Card {
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.OPPONENT), SequenceEffect.of(
                 SeparateIntoPilesEffect.permanents(
                         Subjects.controlledBy(Subjects.activePlayer(), new PermanentIsCreaturePredicate()), "creatures"),
-                new CantAttackThisTurnEffect(Subjects.except(
+                GrantStaticEffectToPlayerEffect.untilEndOfTurn(new CantAttackEffect(Subjects.except(
                         Subjects.controlledBy(Subjects.activePlayer(), new PermanentIsCreaturePredicate()),
-                        Subjects.thisWay(StepKind.CHOOSE)))));
+                        Subjects.thisWay(StepKind.CHOOSE))))));
     }
 }

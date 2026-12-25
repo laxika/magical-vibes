@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
@@ -24,7 +26,9 @@ public class EmberGale extends Card {
 
     public EmberGale() {
         // Creatures target player controls can't block this turn.
-        addSpellEffect(new CantBlockThisTurnEffect(Subjects.controlledBy(Subjects.targetPlayer())));
+        addSpellEffect(
+                new GrantStaticEffectToPlayerEffect(new CantBlockEffect(Subjects.controlledBy(Subjects.targetPlayer())),
+                        Subjects.targetPlayer(), Duration.UNTIL_END_OF_TURN));
 
         // Ember Gale deals 1 damage to each white and/or blue creature that player controls.
         // Rides the shared player target from the can't-block effect above.

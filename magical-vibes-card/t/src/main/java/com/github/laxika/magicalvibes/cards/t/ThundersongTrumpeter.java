@@ -3,8 +3,9 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -19,8 +20,8 @@ public class ThundersongTrumpeter extends Card {
                 true,
                 null,
                 List.of(
-                        new CantAttackThisTurnEffect(Subjects.target()),
-                        new CantBlockThisTurnEffect(Subjects.target())
+                        ApplyRuleToPermanentEffect.untilEndOfTurn(new CantAttackEffect(), Subjects.target()),
+                        ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(), Subjects.target())
                 ),
                 "{T}: Target creature can't attack or block this turn.",
                 TargetFilters.creature()

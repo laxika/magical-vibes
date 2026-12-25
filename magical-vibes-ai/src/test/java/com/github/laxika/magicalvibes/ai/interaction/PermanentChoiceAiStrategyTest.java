@@ -11,11 +11,12 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -345,9 +346,9 @@ class PermanentChoiceAiStrategyTest {
             gameData.playerBattlefields.get(aiPlayerId).add(strong);
             when(gameQueryService.getEffectivePower(gameData, weak)).thenReturn(1);
             when(gameQueryService.getEffectivePower(gameData, strong)).thenReturn(5);
-            resolving(new CantBlockThisTurnEffect(Subjects.except(
+            resolving(GrantStaticEffectToPlayerEffect.untilEndOfTurn(new CantBlockEffect(Subjects.except(
                     Subjects.controlledBy(Subjects.targetPlayerDeclaredElsewhere(), new PermanentIsCreaturePredicate()),
-                    Subjects.thisWay(StepKind.CHOOSE))));
+                    Subjects.thisWay(StepKind.CHOOSE)))));
 
             strategy.answer(permanentChoice(aiPlayerId, List.of(weak.getId(), strong.getId()),
                     new PermanentChoiceContext.RecordChosenPermanents(choice)), context());

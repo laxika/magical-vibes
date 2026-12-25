@@ -4,10 +4,13 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardsCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinsCost;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentCreatesTokensCost;
 import com.github.laxika.magicalvibes.model.effect.OpponentGainsLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnOpponentCreatureCost;
@@ -108,7 +111,6 @@ import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RegenerationEffect;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -1152,8 +1154,9 @@ public class SpellEvaluator {
         // "Can't block this turn" (Panic Attack, Stun, …) — only useful when the AI can
         // attack into blockers. Empty board / no attackers → 0 so "up to N" optional
         // targeting never looks like a free cast.
-        if (effect instanceof CantBlockThisTurnEffect cantBlock) {
-            return evaluateCantBlockValue(gameData, card, cantBlock, aiPlayerId, opponentId,
+        PermanentSubject keptFromBlocking = keptFromBlocking(effect);
+        if (keptFromBlocking != null) {
+            return evaluateCantBlockValue(gameData, card, effect, keptFromBlocking, aiPlayerId, opponentId,
                     aiBattlefield, oppBattlefield);
         }
 
@@ -1583,6 +1586,16 @@ public class SpellEvaluator {
         return bestTargetThreat(gameData, card, null, oppBattlefield, opponentId, aiPlayerId) * 0.8;
     }
 
+    /** The creatures {@code effect} says can't block this turn or combat, {@code null} for any other effect. */
+    public static PermanentSubject keptFromBlocking(CardEffect effect) {
+        return switch (effect) {
+            case ApplyRuleToPermanentEffect apply when apply.rule() instanceof CantBlockEffect -> apply.subject();
+            case GrantStaticEffectToPlayerEffect grant when grant.staticEffect() instanceof CantBlockEffect cantBlock ->
+                    cantBlock.subject();
+            case null, default -> null;
+        };
+    }
+
     /**
      * Scores a "creatures can't block this turn" effect. Returns 0 when the AI has no
      * creatures that can attack this turn, or when no opponent blockers would be
@@ -1590,14 +1603,14 @@ public class SpellEvaluator {
      * subject is capped at the spell's max targets; a set scores every matching
      * untapped opposing creature.
      */
-    private double evaluateCantBlockValue(GameData gameData, Card card, CantBlockThisTurnEffect effect,
-                                          UUID aiPlayerId, UUID opponentId,
+    private double evaluateCantBlockValue(GameData gameData, Card card, CardEffect effect,
+                                          PermanentSubject subject, UUID aiPlayerId, UUID opponentId,
                                           List<Permanent> aiBattlefield, List<Permanent> oppBattlefield) {
         boolean hasAttacker = aiBattlefield.stream().anyMatch(p -> canAttackThisTurn(gameData, p));
         if (!hasAttacker) return 0;
 
         FilterContext filterContext = FilterContext.of(gameData).withSourceControllerId(aiPlayerId);
-        PermanentPredicate setFilter = effect.subject() instanceof PermanentSubject.ControlledBy set
+        PermanentPredicate setFilter = subject instanceof PermanentSubject.ControlledBy set
                 ? set.filter() : null;
         List<Permanent> blockers = oppBattlefield.stream()
                 .filter(p -> gameQueryService.isCreature(gameData, p) && !p.isTapped())
@@ -1610,7 +1623,7 @@ public class SpellEvaluator {
 
         // A target player's or every player's creatures: all of them; the rest of a target's controller's creatures
         // (Mark for Death) and an Aura's host are not scored.
-        int maxNeutralized = switch (effect.subject()) {
+        int maxNeutralized = switch (subject) {
             case PermanentSubject.Target ignored -> card != null && card.getMaxTargets() > 0 ? card.getMaxTargets() : 1;
             case PermanentSubject.ControlledBy set when !(set.players() instanceof PlayerSubject.ControllerOf) ->
                     blockers.size();
@@ -1618,7 +1631,7 @@ public class SpellEvaluator {
         };
         if (maxNeutralized <= 0) return 0;
 
-        Predicate<Permanent> reached = effect.subject() instanceof PermanentSubject.Target
+        Predicate<Permanent> reached = subject instanceof PermanentSubject.Target
                 ? legalTargets(gameData, card, effect, aiPlayerId) : p -> true;
         return blockers.stream()
                 .filter(reached)

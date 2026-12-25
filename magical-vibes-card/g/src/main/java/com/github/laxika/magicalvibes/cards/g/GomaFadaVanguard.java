@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -26,6 +27,7 @@ public class GomaFadaVanguard extends Card {
                         new PermanentPowerAtMostControlledSubtypeCountPredicate(CardSubtype.WARRIOR)
                 )),
                 "Target must be a creature an opponent controls with power less than or equal to the number of Warriors you control"
-        )).addTrigger(Triggers.attacks(), new CantBlockThisTurnEffect(Subjects.target()));
+        )).addTrigger(Triggers.attacks(), ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(),
+                Subjects.target()));
     }
 }

@@ -1,11 +1,12 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -22,6 +23,7 @@ public class BarrageOfBoulders extends Card {
         addSpellEffect(new ConditionalEffect(
                 new ControlsPermanent(new PermanentAllOfPredicate(java.util.List.of(
                         new PermanentIsCreaturePredicate(), new PermanentPowerAtLeastPredicate(4)))),
-                new CantBlockThisTurnEffect(Subjects.controlledBy(Subjects.eachPlayer()))));
+                GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                        new CantBlockEffect(Subjects.controlledBy(Subjects.eachPlayer())))));
     }
 }

@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
 import com.github.laxika.magicalvibes.cards.t.TimberpackWolf;
@@ -49,7 +49,7 @@ class AlchemistsVialTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Alchemist's Vial");
 
         Permanent locked = findPermanent(player2, "Timberpack Wolf");
-        assertThat(gd.hasFloatingEffectOnPermanent(locked.getId(), CantAttackThisTurnEffect.class)).isTrue();
+        assertThat(gd.hasFloatingEffectOnPermanent(locked.getId(), CantAttackEffect.class)).isTrue();
         assertThat(gd.hasFloatingEffectOnPermanent(locked.getId(), CantBlockEffect.class)).isTrue();
         assertThat(harness.getAttackLegalityService().canAttack(gd, locked, player2.getId())).isFalse();
     }
@@ -69,7 +69,7 @@ class AlchemistsVialTest extends BaseCardTest {
                 .filter(p -> !p.getId().equals(target.getId()))
                 .findFirst()
                 .orElseThrow();
-        assertThat(gd.hasFloatingEffectOnPermanent(other.getId(), CantAttackThisTurnEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(other.getId(), CantAttackEffect.class)).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(other.getId(), CantBlockEffect.class)).isFalse();
     }
 
@@ -84,7 +84,7 @@ class AlchemistsVialTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Alchemist's Vial");
         harness.assertInGraveyard(player1, "Alchemist's Vial");
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantAttackThisTurnEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantAttackEffect.class)).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantBlockEffect.class)).isFalse();
         assertThat(gd.stack).hasSize(1);
 
@@ -169,7 +169,7 @@ class AlchemistsVialTest extends BaseCardTest {
             harness.passBothPriorities();
 
             assertThat(gd.stack).isEmpty();
-            assertThat(gd.hasFloatingEffectOnPermanent(attacker.getId(), CantAttackThisTurnEffect.class)).isTrue();
+            assertThat(gd.hasFloatingEffectOnPermanent(attacker.getId(), CantAttackEffect.class)).isTrue();
             assertThat(attacker.isAttacking()).isTrue();
         });
         resolveCombat();
@@ -190,7 +190,7 @@ class AlchemistsVialTest extends BaseCardTest {
 
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantAttackThisTurnEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantAttackEffect.class)).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantBlockEffect.class)).isFalse();
         assertThat(als.canAttack(gd, target, player2.getId())).isTrue();
         assertThat(bls.canBlock(gd, target)).isTrue();

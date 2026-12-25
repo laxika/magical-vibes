@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.service.combat.attack;
 
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
 
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
-import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
 import com.github.laxika.magicalvibes.model.AttackDirection;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CombatAttackTarget;
@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackUnlessDefe
 import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackUnlessPredicateEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureCantAttackOrBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.GoadStatusEffect;
-import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.NoDefenderAttackPermissionEffect;
@@ -113,8 +112,7 @@ public class AttackLegalityService {
         // One that attacking would tap can't be tapped for mana after it is chosen (CR 508.1f, 508.1i).
         if (creature.isTapped() && (gameData.isTappedAsDeclared(creature)
                 || gameQueryService.attackingCausesTapping(gameData, creature))) return false;
-        if (isCantAttackByPlayerCreaturesRestriction(gameData, creature)) return false;
-        if (gameData.hasFloatingEffectOnPermanent(creature.getId(), CantAttackThisTurnEffect.class)) return false;
+        if (isStoppedFromAttacking(gameData, creature)) return false;
         if (gameQueryService.isLockedFromAttacking(gameData, creature.getId())) return false;
         if (gameQueryService.isPeaceTalksActive(gameData)) return false;
         if (creature.isSummoningSick() && !gameQueryService.hasKeyword(gameData, creature, Keyword.HASTE)
@@ -602,19 +600,20 @@ public class AttackLegalityService {
     }
 
     /**
-     * "Creatures target player controls can't attack this turn" (CR 611.2c): the restriction is on the player, and the
-     * set's filter is judged against the player's current creatures, so it covers creatures that came under that player's control after it
-     * resolved and no longer covers creatures that left.
+     * Whether a resolution's "can't attack" holds back {@code creature}: one on it, or one over a set that names it
+     * now, judged from the rule's controller, so it covers creatures that arrived later and no longer those that left
+     * the set (CR 611.2c).
      */
-    private boolean isCantAttackByPlayerCreaturesRestriction(GameData gameData, Permanent creature) {
-        UUID creatureController = gameData.findControllerOf(creature);
-        if (creatureController == null) {
-            return false;
+    private boolean isStoppedFromAttacking(GameData gameData, Permanent creature) {
+        for (FloatingContinuousEffect floating : gameData.floatingEffectsOfTypes(CantAttackEffect.class)) {
+            PermanentPredicate stopped = ((CantAttackEffect) floating.effect()).floatedOver();
+            if (creature.getId().equals(floating.affectedPermanentId()) || stopped != null
+                    && predicateEvaluationService.matchesPermanentPredicate(creature, stopped,
+                    FilterContext.of(gameData).withSourceControllerId(floating.controllerId()))) {
+                return true;
+            }
         }
-        return gameData.floatingPlayerEffects(creatureController, CantAttackThisTurnEffect.class).stream()
-                .map(CantAttackThisTurnEffect.class::cast)
-                .anyMatch(restriction -> restriction.subject() instanceof PermanentSubject.ControlledBy set
-                        && predicateEvaluationService.matchesPermanentPredicate(gameData, creature, set.filter()));
+        return false;
     }
 
     private boolean isCantAttackDueToGlobalRestriction(GameData gameData, Permanent creature) {

@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityContext;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
@@ -123,7 +122,7 @@ public class EasyAiDecisionEngine extends ScoredAiDecisionEngine {
             }
             // "Can't block this turn" is useless without attackers (Panic Attack is legal
             // with zero targets via "up to N").
-            if (effect instanceof CantBlockThisTurnEffect) {
+            if (SpellEvaluator.keptFromBlocking(effect) != null) {
                 boolean hasAttacker = false;
                 for (Permanent perm : gameData.playerBattlefields.getOrDefault(aiPlayer.getId(), List.of())) {
                     if (!gameQueryService.isCreature(gameData, perm)) continue;

@@ -3,9 +3,10 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
@@ -30,7 +31,7 @@ public class ChooseYourChampion extends Card {
                 Subjects.allOf(Subjects.you(), Subjects.playersThisWay(StepKind.CHOOSE)));
         addSpellEffect(new PlayerRestrictionEffect(others, PlayerRestriction.castingSpells(),
                 Duration.UNTIL_YOUR_NEXT_TURN));
-        addSpellEffect(new CantAttackThisTurnEffect(
-                Subjects.controlledBy(others, new PermanentIsCreaturePredicate()), Duration.UNTIL_YOUR_NEXT_TURN));
+        addSpellEffect(GrantStaticEffectToPlayerEffect.untilYourNextTurn(
+                new CantAttackEffect(Subjects.controlledBy(others, new PermanentIsCreaturePredicate()))));
     }
 }

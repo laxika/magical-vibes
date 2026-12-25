@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.service.spell;
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -52,7 +54,6 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
@@ -831,7 +832,7 @@ class SpellCastingServiceTest {
         Card front = createCreature("Test Creature", "{4}{R}");
         Card adventure = createSorcery("Test Adventure", "{2}{R}");
         adventure.target(TargetFilters.creature(), 0, 2)
-                .addSpellEffect(new CantBlockThisTurnEffect(Subjects.target()));
+                .addSpellEffect(ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(), Subjects.target()));
         front.setBackFaceCard(adventure);
         front.addCastingOption(new AdventureCast("{2}{R}"));
         setHand(player1Id, List.of(front));

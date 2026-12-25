@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
@@ -16,7 +18,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -89,7 +90,7 @@ public class KarlachRagingTiefling extends Card {
                     new SeekLibraryEffect(1, CardPredicateUtils.instantOrSorceryWithManaValueAtMost(3)),
                     new GrantFreeCastForNextMatchingSpellEffect(
                             new CardIsAmongCardsPredicate(Subjects.cardsThisWay(StepKind.SEEK))));
-            case RED -> new CantBlockThisTurnEffect(Subjects.target());
+            case RED -> ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(), Subjects.target());
             case GREEN -> BoostEffect.target(4, 4, anotherCreatureYouControl());
             case WHITE -> SequenceEffect.of(
                     new CreateTokenEffect(1, "Knight", 2, 2, CardColor.WHITE,

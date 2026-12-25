@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.StaticAbility;
@@ -19,8 +21,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.BidLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostTargetCreaturesByPositionEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -469,17 +469,14 @@ public class TargetPolarityClassifier {
         if (effect instanceof SkipNextUntapEffect skip) {
             return skip.subject() instanceof PermanentSubject.Target ? TargetPolarity.HARMFUL : null;
         }
-        if (effect instanceof CantAttackThisTurnEffect cantAttack) {
-            return cantAttack.subject() instanceof PermanentSubject.Target ? TargetPolarity.HARMFUL : null;
-        }
-        if (effect instanceof CantBlockThisTurnEffect cantBlock) {
-            // A set whose players come from a target shuts down that player's blockers: the target player's (Ember
-            // Gale, Concussive Bolt) or the rest of the target creature's controller's (Mark for Death), so it aims at
-            // the opponent just like a target creature does.
-            return cantBlock.subject() instanceof PermanentSubject.Target
-                    || cantBlock.subject() instanceof PermanentSubject.ControlledBy set && namesTargetsPlayer(set.players())
-                    ? TargetPolarity.HARMFUL
-                    : null;
+        // A set whose players come from a target shuts down that player's blockers: the target player's (Ember Gale,
+        // Concussive Bolt) or the rest of the target creature's controller's (Mark for Death), so it aims at the
+        // opponent just like a target creature does.
+        if (effect instanceof GrantStaticEffectToPlayerEffect grant
+                && grant.staticEffect() instanceof CantBlockEffect cantBlock
+                && cantBlock.subject() instanceof PermanentSubject.ControlledBy set
+                && namesTargetsPlayer(set.players())) {
+            return TargetPolarity.HARMFUL;
         }
         if (effect instanceof UntapPermanentsEffect untap) {
             return untap.subject() instanceof PermanentSubject.Target || untap.subject() instanceof PermanentSubject.AllTargets
@@ -845,6 +842,7 @@ public class TargetPolarityClassifier {
             entry("FightTargetsEffect", TargetPolarity.HARMFUL),
             entry("FightEffect", TargetPolarity.HARMFUL),
             // Perpetually granted by Traumatic Prank.
+            entry("CantAttackEffect", TargetPolarity.HARMFUL),
             entry("CantBlockEffect", TargetPolarity.HARMFUL),
             entry("LockTargetPermanentEffect", TargetPolarity.HARMFUL),
             entry("LoseAllCreatureTypesEffect", TargetPolarity.HARMFUL),

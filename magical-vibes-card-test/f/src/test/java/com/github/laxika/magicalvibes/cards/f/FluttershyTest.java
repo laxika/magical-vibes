@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
-import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -43,7 +43,7 @@ class FluttershyTest extends BaseCardTest {
         activate(fluttershy, List.of(player2.getId()));
 
         assertThat(gqs.getEffectivePower(gd, targetCreature)).isEqualTo(3);
-        assertThat(gd.hasFloatingEffectOnPermanent(targetCreature.getId(), CantAttackThisTurnEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(targetCreature.getId(), CantAttackEffect.class)).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(targetCreature.getId(), CantBlockEffect.class)).isFalse();
     }
 

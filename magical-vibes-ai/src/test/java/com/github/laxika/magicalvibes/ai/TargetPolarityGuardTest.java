@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeRegeneratedEffect;
 import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
@@ -600,6 +602,13 @@ class TargetPolarityGuardTest {
                 Subjects.target()), aiPlayerId)).isEqualTo(TargetPolarity.BENEFICIAL);
         assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(new GrantAdditionalBlockEffect(1),
                 Subjects.source()), aiPlayerId)).isNull();
+        assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(),
+                Subjects.target()), aiPlayerId)).isEqualTo(TargetPolarity.HARMFUL);
+        assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(new CantAttackEffect(),
+                Subjects.target()), aiPlayerId)).isEqualTo(TargetPolarity.HARMFUL);
+        assertThat(classifier.classify(gd, GrantStaticEffectToPlayerEffect.untilEndOfTurn(new CantBlockEffect(
+                Subjects.controlledBy(Subjects.controllerOf(Subjects.target())))), aiPlayerId))
+                .isEqualTo(TargetPolarity.HARMFUL);
         assertThat(classifier.classify(gd, ApplyRuleToPermanentEffect.untilEndOfTurn(
                 new MustAttackEffect().attacking(Subjects.you()), Subjects.target()), aiPlayerId))
                 .isEqualTo(TargetPolarity.HARMFUL);

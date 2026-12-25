@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.y;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinWinEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveTargetFromCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -22,6 +23,6 @@ public class YdwenEfreet extends Card {
                 TriggerOptions.ONE_OR_MORE,
                 new FlipCoinWinEffect(null, SequenceEffect.of(
                         new RemoveTargetFromCombatEffect(Subjects.source(), true),
-                        new CantBlockThisTurnEffect(Subjects.source()))));
+                        ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBlockEffect(), Subjects.source()))));
     }
 }

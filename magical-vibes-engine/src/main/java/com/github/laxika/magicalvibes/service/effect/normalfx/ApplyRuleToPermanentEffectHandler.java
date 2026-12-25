@@ -9,7 +9,9 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
 import com.github.laxika.magicalvibes.model.effect.CanBlockAnyNumberOfCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeRegeneratedEffect;
+import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantAdditionalBlockEffect;
@@ -75,6 +77,8 @@ public class ApplyRuleToPermanentEffectHandler implements NormalEffectHandlerBea
                     .text(" can't be blocked except by " + only.allowedBlockersDescription() + when + ".").build();
             case CanBlockAnyNumberOfCreaturesEffect ignored ->
                     line.ref(affected).text(" can block any number of creatures" + when + ".").build();
+            case CantAttackEffect ignored -> line.ref(affected).text(" can't attack" + when + ".").build();
+            case CantBlockEffect ignored -> line.ref(affected).text(" can't block" + when + ".").build();
             case CantBeRegeneratedEffect ignored ->
                     line.ref(affected).text(" can't be regenerated" + when + ".").build();
             case GrantAdditionalBlockEffect grant -> line.ref(affected)
@@ -112,6 +116,9 @@ public class ApplyRuleToPermanentEffectHandler implements NormalEffectHandlerBea
         }
         if (Duration.DURING_AFFECTED_CONTROLLERS_NEXT_COMBAT.equals(duration)) {
             return " during its controller's next combat phase";
+        }
+        if (Duration.UNTIL_YOUR_NEXT_TURN.equals(duration)) {
+            return " until its source's controller's next turn";
         }
         return Duration.UNTIL_END_OF_COMBAT.equals(duration) ? " this combat" : "";
     }

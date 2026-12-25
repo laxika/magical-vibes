@@ -1,14 +1,17 @@
 package com.github.laxika.magicalvibes.service.combat.attack;
 
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CantAttackThisTurnEffectHandler;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
+import com.github.laxika.magicalvibes.service.effect.normalfx.GrantStaticEffectToPlayerEffectHandler;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
-import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackPlayerEffect;
@@ -236,7 +239,7 @@ class AttackLegalityServiceTest extends BaseCardTest {
     void cantAttackThisTurnFlagStopsAttacking() {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
-                new CantAttackThisTurnEffect(Subjects.target()), bears.getId(), Duration.UNTIL_END_OF_TURN));
+                new CantAttackEffect(), bears.getId(), Duration.UNTIL_END_OF_TURN));
 
         assertThat(als.canAttack(gd, bears, player1.getId())).isFalse();
     }
@@ -244,11 +247,11 @@ class AttackLegalityServiceTest extends BaseCardTest {
     @Test
     @DisplayName("A resolved \"creatures can't attack this turn\" rule also stops a creature entering afterwards")
     void resolvedCantAttackRuleCoversLaterCreatures() {
-        var effect = new CantAttackThisTurnEffect(
-                Subjects.controlledBy(Subjects.eachPlayer(), new PermanentIsCreaturePredicate()));
+        var effect = GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                new CantAttackEffect(Subjects.controlledBy(Subjects.eachPlayer(), new PermanentIsCreaturePredicate())));
         StackEntry entry = TestStackDoor.triggered(new GrizzlyBears(), player2.getId(), "Test", List.of(effect),
                 null, (UUID) null);
-        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(CantAttackThisTurnEffectHandler.class)
+        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(GrantStaticEffectToPlayerEffectHandler.class)
                 .resolve(gd, entry, effect));
 
         Permanent later = addCreatureReady(player1, new GrizzlyBears());
@@ -261,10 +264,10 @@ class AttackLegalityServiceTest extends BaseCardTest {
     void globalCantAttackThisTurnRestrictionStopsAttacking() {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent giant = addCreatureReady(player2, new HillGiant());
-        var effect = new CantAttackThisTurnEffect(Subjects.allCreatures());
+        var effect = GrantStaticEffectToPlayerEffect.untilEndOfTurn(new CantAttackEffect(Subjects.allCreatures()));
         StackEntry entry = TestStackDoor.triggered(new GrizzlyBears(), player2.getId(), "Test", List.of(effect),
                 null, (UUID) null);
-        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(CantAttackThisTurnEffectHandler.class)
+        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(GrantStaticEffectToPlayerEffectHandler.class)
                 .resolve(gd, entry, effect));
 
         assertThat(als.canAttack(gd, bears, player1.getId())).isFalse();
@@ -417,11 +420,11 @@ class AttackLegalityServiceTest extends BaseCardTest {
 
         assertThat(als.canAttack(gd, other, player1.getId())).isTrue();
 
-        var effect = new CantAttackThisTurnEffect(
-                Subjects.except(Subjects.allCreatures(), Subjects.targetDeclaredElsewhere()));
+        var effect = GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                new CantAttackEffect(Subjects.except(Subjects.allCreatures(), Subjects.targetDeclaredElsewhere())));
         StackEntry entry = TestStackDoor.triggered(new GrizzlyBears(), player2.getId(), "Test", List.of(effect),
                 spared.getId(), (UUID) null);
-        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(CantAttackThisTurnEffectHandler.class)
+        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(GrantStaticEffectToPlayerEffectHandler.class)
                 .resolve(gd, entry, effect));
 
         assertThat(als.canAttack(gd, spared, player1.getId())).isTrue();
@@ -828,5 +831,20 @@ class AttackLegalityServiceTest extends BaseCardTest {
                 new GrantEffectEffect(new MustAttackEffect(), Subjects.target()), bears.getId(),
                 Duration.UNTIL_END_OF_TURN));
         assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("\"Creatures your opponents control can't attack\" stops one that arrives later, not the caster's, with no source left")
+    void floatedCantAttackRuleIsJudgedFromItsController() {
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("test", null, player2.getId(),
+                new CantAttackEffect(Subjects.controlledBy(Subjects.eachPlayer(),
+                        new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()))),
+                player2.getId(), Duration.UNTIL_END_OF_TURN));
+
+        Permanent later = addCreatureReady(player1, new GrizzlyBears());
+        Permanent casters = addCreatureReady(player2, new HillGiant());
+
+        assertThat(als.canAttack(gd, later, player1.getId())).isFalse();
+        assertThat(als.canAttack(gd, casters, player2.getId())).isTrue();
     }
 }

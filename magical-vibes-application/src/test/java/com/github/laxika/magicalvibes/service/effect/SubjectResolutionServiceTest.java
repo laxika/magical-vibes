@@ -59,6 +59,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTargetCardPredicate;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostControlledCreatureCountersPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesCreatureTypeWithTriggeringPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentOwnedBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -2115,6 +2117,21 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             assertThat(matches(rule, chosen)).isFalse();
             assertThat(matches(rule, other)).isTrue();
             assertThat(matches(rule, laterBears)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Counts the counters a power is compared with now, inside a compound filter too")
+        void bindsTheCounterThreshold() {
+            Permanent own = addCreatureReady(player1, new GrizzlyBears());
+            own.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+            var threshold = new PermanentPowerAtMostControlledCreatureCountersPredicate(CounterType.PLUS_ONE_PLUS_ONE);
+            StackEntry entry = entry(player1, null, null);
+
+            assertThat(rule(entry, controlledBy(eachPlayer(), threshold)))
+                    .isEqualTo(new PermanentPowerAtMostPredicate(2));
+            assertThat(rule(entry, controlledBy(eachPlayer(), new PermanentAllOfPredicate(
+                    List.of(new PermanentIsCreaturePredicate(), threshold))))).isEqualTo(new PermanentAllOfPredicate(
+                    List.of(new PermanentIsCreaturePredicate(), new PermanentPowerAtMostPredicate(2))));
         }
 
         @Test

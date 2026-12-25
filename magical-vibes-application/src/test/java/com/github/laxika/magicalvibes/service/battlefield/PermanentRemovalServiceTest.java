@@ -9,9 +9,8 @@ import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
-import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CantAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
@@ -808,7 +807,7 @@ class PermanentRemovalServiceTest {
         void endsFloatingEffectsOnTheDepartingPermanent() {
             Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
             var cantAttack = gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, player2Id,
-                    new CantAttackThisTurnEffect(Subjects.target()), bears.getId(), Duration.UNTIL_END_OF_TURN));
+                    new CantAttackEffect(), bears.getId(), Duration.UNTIL_END_OF_TURN));
 
             prs.removePermanentToHand(gd, bears);
 
@@ -822,10 +821,10 @@ class PermanentRemovalServiceTest {
             Permanent source = addPermanent(player1Id, createEnchantment("Leaving source"));
             Permanent victim = addPermanent(player2Id, createCreature("Victim"));
             var untilLeaves = gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Leaving source",
-                    source.getId(), player1Id, new CantAttackThisTurnEffect(Subjects.target()), victim.getId(),
+                    source.getId(), player1Id, new CantAttackEffect(), victim.getId(),
                     Duration.UNTIL_SOURCE_LEAVES));
             var untilEndOfTurn = gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Leaving source",
-                    source.getId(), player1Id, new CantAttackThisTurnEffect(Subjects.target()), victim.getId(),
+                    source.getId(), player1Id, new CantAttackEffect(), victim.getId(),
                     Duration.UNTIL_END_OF_TURN));
 
             prs.removePermanentToHand(gd, source);
