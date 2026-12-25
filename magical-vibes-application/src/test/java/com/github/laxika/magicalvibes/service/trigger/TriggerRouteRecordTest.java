@@ -7,6 +7,12 @@ import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureCause;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.Destination;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsBattlePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -90,6 +96,8 @@ import com.github.laxika.magicalvibes.model.rules.SagaEvent;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.PlayerRelation;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
@@ -319,13 +327,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
                     + "ability has one route",
             "creatureAttacksUnblocked", "read only for a delayed ability made by a resolving spell (BlockTriggers: "
                     + "Melee): no card's own ability has it, so a fixture never triggers, and the delayed "
-                    + "ability has one route",
-            "creatureDealsCombatDamageToThisPlaneswalker", "only a delayed ability made by a resolving planeswalker "
-                    + "ability waits for combat damage to that planeswalker (Vraska the Unseen): no card's own "
-                    + "ability has it, so a fixture never triggers, and the delayed ability has one route",
-            "creatureYouControlDealsCombatDamageToThatPlayer", "only a delayed ability about a player waits for "
-                    + "combat damage to that player (Great Train Heist): no card's own ability has it, so a fixture "
-                    + "never triggers, and the delayed ability has one route");
+                    + "ability has one route");
 
     /**
      * "This ability triggers only once each turn", for a watch whose targeted fixture would make its own event happen
@@ -418,8 +420,8 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         Triggers::enchantedCreatureDealsCombatDamageToPlayer, CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::equippedCreatureDealsCombatDamageToPlayer, CardSubtype.AURA),
                 watch("enchanted creature deals combat damage to an opponent",
-                        "enchantedCreatureDealsCombatDamageToOpponent",
-                        Triggers::enchantedCreatureDealsCombatDamageToOpponent, CardType.ENCHANTMENT,
+                        "enchantedCreatureDealsDamageToOpponent",
+                        () -> Triggers.enchantedCreatureDealsDamageToOpponent().withCombatDamageOnly(), CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::equippedCreatureDealsCombatDamageToPlayer, CardSubtype.AURA),
                 watch("deals combat damage to an opponent", "dealsCombatDamageToOpponent",
                         Triggers::dealsCombatDamageToOpponent, CardType.CREATURE,
@@ -587,7 +589,8 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         CardType.ENCHANTMENT, TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
                 watch("a creature deals combat damage to an opponent", "creatureDealsCombatDamageToOpponent", Triggers::creatureDealsCombatDamageToOpponent,
                         CardType.ENCHANTMENT, TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
-                watch("creatures you control deal damage to a player", "oneOrMoreSourcesYouControlDealDamageToPlayer", Triggers::oneOrMoreSourcesYouControlDealDamageToPlayer,
+                watch("creatures you control deal damage to a player", "sourceDealsDamage", () -> Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL)
+                                .to(Recipient.player(DamagedPlayer.ANY)).byOneOrMore(),
                         CardType.ENCHANTMENT, TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
                 watch("a source you control deals damage to an opponent", "sourceYouControlDealsDamageToOpponent",
                         Triggers::sourceYouControlDealsDamageToOpponent, CardType.ENCHANTMENT,
@@ -595,19 +598,24 @@ class TriggerRouteRecordTest extends BaseCardTest {
                 watch("a creature you control deals damage to a creature", "creatureYouControlDealsDamageToCreature",
                         Triggers::creatureYouControlDealsDamageToCreature, CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToCreature),
-                watch("a creature deals damage to a creature", "creatureDealsDamageToCreature", Triggers::creatureDealsDamageToCreature,
+                watch("a creature deals damage to a creature", "sourceDealsDamage", () -> Triggers.sourceDealsDamage(ObjectRelation.ANY)
+                                .withFilter(Triggers.CREATURE)
+                                .to(Recipient.permanent(ObjectRelation.ANY, Triggers.CREATURE)),
                         CardType.ENCHANTMENT, TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToAWall),
                 watch("you are dealt combat damage", "youAreDealtCombatDamage", Triggers::youAreDealtCombatDamage, CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::opponentCreatureDealsCombatDamageToYou),
                 watch("a creature deals combat damage to you", "creatureDealsCombatDamageToYou", Triggers::creatureDealsCombatDamageToYou,
                         CardType.ENCHANTMENT, TriggerRouteRecordTest::opponentCreatureDealsCombatDamageToYou),
-                watch("a source deals damage to you", "sourceDealsDamageToYou", Triggers::sourceDealsDamageToYou, CardType.ENCHANTMENT,
+                watch("a source deals damage to you", "sourceDealsDamage", () -> Triggers.sourceDealsDamage(ObjectRelation.ANY)
+                                .to(Recipient.player(DamagedPlayer.YOU)), CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::opponentCreatureDealsCombatDamageToYou),
-                watch("you are dealt damage by a source you control", "youAreDealtDamageBySourceYouControl", Triggers::youAreDealtDamageBySourceYouControl,
+                watch("you are dealt damage by a source you control", "sourceDealsDamage", () -> Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL)
+                                .to(Recipient.player(DamagedPlayer.YOU)),
                         CardType.ENCHANTMENT,
                         (test, cards) -> test.helperAbilityResolves(cards,
                                 DealDamageEffect.to(Subjects.you(), 1))),
-                watch("a player is dealt damage", "playerDealtDamage", Triggers::playerDealtDamage,
+                watch("a player is dealt damage", "sourceDealsDamage", () -> Triggers.sourceDealsDamage(ObjectRelation.ANY)
+                                .to(Recipient.player(DamagedPlayer.ANY)).byOneOrMore(),
                         CardType.ENCHANTMENT,
                         (test, cards) -> test.helperAbilityResolves(cards,
                                 DealDamageEffect.to(Subjects.eachOpponent(), 1))),
@@ -621,21 +629,23 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         Triggers::sourceYouControlDealsNoncombatDamageToOpponent, CardType.ENCHANTMENT,
                         (test, cards) -> test.helperAbilityResolves(cards,
                                 DealDamageEffect.to(Subjects.eachOpponent(), 1))),
-                watch("a source you control deals damage", "sourceYouControlDealsDamage", Triggers::sourceYouControlDealsDamage,
+                watch("a source you control deals damage", "sourceDealsDamage", () -> Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL),
                         CardType.ENCHANTMENT,
                         (test, cards) -> test.helperAbilityResolves(cards,
                                 DealDamageEffect.to(Subjects.eachOpponent(), 1))),
-                watch("one or more opponents are dealt noncombat damage", "opponentsDealtNoncombatDamage",
-                        Triggers::opponentsDealtNoncombatDamage,
+                watch("one or more opponents are dealt noncombat damage", "opponentDealtNoncombatDamage",
+                        () -> Triggers.opponentDealtNoncombatDamage().onceEachEvent(),
                         CardType.ENCHANTMENT,
                         (test, cards) -> test.helperAbilityResolves(cards,
                                 DealDamageEffect.to(Subjects.eachOpponent(), 1))),
-                watch("a source deals damage to an opponent", "sourceDealsDamageToOpponent", Triggers::sourceDealsDamageToOpponent, CardType.ENCHANTMENT,
+                watch("a source deals damage to an opponent", "sourceDealsDamage", () -> Triggers.sourceDealsDamage(ObjectRelation.ANY)
+                                .to(Recipient.player(DamagedPlayer.OPPONENT)), CardType.ENCHANTMENT,
                         (test, cards) -> test.helperAbilityResolves(cards,
                                 DealDamageEffect.to(Subjects.eachOpponent(), 1))),
                 watch("a source deals damage to this", "sourceDealsDamageToThis", Triggers::sourceDealsDamageToThis,
                         CardType.CREATURE, TriggerRouteRecordTest::fixturesAreDealtNoncombatDamage),
-                watch("is dealt noncombat damage", "dealtNoncombatDamage", Triggers::dealtNoncombatDamage, CardType.CREATURE,
+                watch("is dealt noncombat damage", "dealtDamage", () -> Triggers.dealtDamage()
+                                .withNoncombatDamageOnly(), CardType.CREATURE,
                         TriggerRouteRecordTest::fixturesAreDealtNoncombatDamage),
                 watch("is dealt damage, not in combat", "dealtDamage", Triggers::dealtDamage, CardType.CREATURE,
                         TriggerRouteRecordTest::fixturesAreDealtNoncombatDamage),
@@ -647,17 +657,24 @@ class TriggerRouteRecordTest extends BaseCardTest {
                 watch("a creature an opponent controls is dealt damage", "creatureOpponentControlsDealtDamage",
                         Triggers::creatureOpponentControlsDealtDamage, CardType.ENCHANTMENT,
                         (test, cards) -> test.opponentVictimIsDealtDamage(cards, 1)),
-                watch("a source you control deals noncombat damage to a creature", "sourceYouControlDealsNoncombatDamageToCreature",
-                        Triggers::sourceYouControlDealsNoncombatDamageToCreature, CardType.ENCHANTMENT,
+                watch("a source you control deals noncombat damage to a creature", "sourceDealsDamage",
+                        () -> Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL)
+                                .to(Recipient.permanent(ObjectRelation.ANY, Triggers.CREATURE))
+                                .withNoncombatDamageOnly(), CardType.ENCHANTMENT,
                         (test, cards) -> test.opponentVictimIsDealtDamage(cards, 1)),
-                watch("a creature an opponent controls is dealt excess damage", "creatureOrPlaneswalkerOpponentControlsDealtExcessDamage",
-                        Triggers::creatureOrPlaneswalkerOpponentControlsDealtExcessDamage, CardType.ENCHANTMENT,
+                watch("a creature an opponent controls is dealt excess damage", "sourceDealsDamage",
+                        () -> Triggers.sourceDealsDamage(ObjectRelation.ANY)
+                                .to(Recipient.permanent(ObjectRelation.OPPONENT_CONTROLS, Triggers.CREATURE_OR_PLANESWALKER))
+                                .byOneOrMore().withExcessDamageOnly(), CardType.ENCHANTMENT,
                         (test, cards) -> test.opponentVictimIsDealtDamage(cards, 6)),
-                watch("a creature an opponent controls is dealt excess noncombat damage", "creatureOrPlaneswalkerOpponentControlsDealtExcessNoncombatDamage",
-                        Triggers::creatureOrPlaneswalkerOpponentControlsDealtExcessNoncombatDamage,
+                watch("a creature an opponent controls is dealt excess noncombat damage", "sourceDealsDamage",
+                        () -> Triggers.sourceDealsDamage(ObjectRelation.ANY)
+                                .to(Recipient.permanent(ObjectRelation.OPPONENT_CONTROLS, Triggers.CREATURE_OR_PLANESWALKER))
+                                .byOneOrMore().withNoncombatDamageOnly().withExcessDamageOnly(),
                         CardType.ENCHANTMENT, (test, cards) -> test.opponentVictimIsDealtDamage(cards, 6)),
-                watch("creatures your opponents control are dealt excess noncombat damage", "creaturesOpponentsControlDealtExcessNoncombatDamage",
-                        Triggers::creaturesOpponentsControlDealtExcessNoncombatDamage, CardType.ENCHANTMENT,
+                watch("creatures your opponents control are dealt excess noncombat damage", "creatureOpponentControlsDealtDamage",
+                        () -> Triggers.creatureOpponentControlsDealtDamage().onceEachEvent().withNoncombatDamageOnly()
+                                .withExcessDamageOnly(), CardType.ENCHANTMENT,
                         (test, cards) -> test.opponentVictimIsDealtDamage(cards, 6)),
                 watch("damage to you is prevented", "damageToYouPrevented", Triggers::damageToYouPrevented, CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::damageToYouIsPrevented),
@@ -742,8 +759,9 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         Triggers::equippedCreatureDealsDamageToPlayer, CardType.ARTIFACT,
                         TriggerRouteRecordTest::equippedCreatureDealsCombatDamageToPlayer, CardSubtype.EQUIPMENT),
                 watch("a creature you control deals damage to a player or planeswalker",
-                        "creatureYouControlDealsDamageToPlayerOrPlaneswalker",
-                        Triggers::creatureYouControlDealsDamageToPlayerOrPlaneswalker, CardType.ENCHANTMENT,
+                        "sourceDealsDamage",
+                        () -> Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL).withFilter(Triggers.CREATURE)
+                                .to(Recipient.playerOr(DamagedPlayer.ANY, new PermanentIsPlaneswalkerPredicate())), CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
                 watch("enchanted creature deals damage", "enchantedCreatureDealsDamage", Triggers::enchantedCreatureDealsDamage,
                         CardType.ENCHANTMENT, TriggerRouteRecordTest::equippedCreatureDealsCombatDamageToPlayer,
@@ -764,32 +782,38 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         CardType.ENCHANTMENT, TriggerRouteRecordTest::anotherCreatureAttacks),
                 watch("deals combat damage to a player or battle", "dealsCombatDamageToPlayerOrBattle", Triggers::dealsCombatDamageToPlayerOrBattle,
                         CardType.CREATURE, TriggerRouteRecordTest::fixturesDealCombatDamageToPlayer),
-                watch("a creature you control deals combat damage to a player or battle", "creatureYouControlDealsCombatDamageToPlayerOrBattle",
-                        Triggers::creatureYouControlDealsCombatDamageToPlayerOrBattle, CardType.ENCHANTMENT,
+                watch("a creature you control deals combat damage to a player or battle", "creatureYouControlDealsCombatDamage",
+                        () -> Triggers.creatureYouControlDealsCombatDamage()
+                                .to(Recipient.playerOr(DamagedPlayer.ANY, new PermanentIsBattlePredicate())), CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
-                watch("equipped creature deals combat damage to a player or battle", "equippedCreatureDealsCombatDamageToPlayerOrBattle",
-                        Triggers::equippedCreatureDealsCombatDamageToPlayerOrBattle, CardType.ARTIFACT,
+                watch("equipped creature deals combat damage to a player or battle", "equippedCreatureDealsCombatDamage",
+                        () -> Triggers.equippedCreatureDealsCombatDamage()
+                                .to(Recipient.playerOr(DamagedPlayer.ANY, new PermanentIsBattlePredicate())), CardType.ARTIFACT,
                         TriggerRouteRecordTest::equippedCreatureDealsCombatDamageToPlayer, CardSubtype.EQUIPMENT),
-                watch("creatures you control deal damage to an opponent", "oneOrMoreSourcesYouControlDealDamageToOpponents",
-                        Triggers::oneOrMoreSourcesYouControlDealDamageToOpponents, CardType.ENCHANTMENT,
+                watch("creatures you control deal damage to an opponent", "sourceDealsDamage",
+                        () -> Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL)
+                                .to(Recipient.player(DamagedPlayer.OPPONENT)).onceEachEvent(), CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
-                watch("a source you control deals damage to a player", "sourceYouControlDealsDamageToPlayer", Triggers::sourceYouControlDealsDamageToPlayer,
+                watch("a source you control deals damage to a player", "sourceDealsDamage", () -> Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL)
+                                .to(Recipient.player(DamagedPlayer.ANY)),
                         CardType.ENCHANTMENT, TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
-                watch("a source deals damage", "sourceDealsDamage", Triggers::sourceDealsDamage, CardType.ENCHANTMENT,
+                watch("a source deals damage", "sourceDealsDamage", () -> Triggers.sourceDealsDamage(ObjectRelation.ANY), CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
-                watch("another source you control deals damage to a permanent or player", "anotherSourceYouControlDealsDamageToPermanentOrPlayer",
-                        Triggers::anotherSourceYouControlDealsDamageToPermanentOrPlayer, CardType.ENCHANTMENT,
+                watch("another source you control deals damage to a permanent or player", "sourceDealsDamage",
+                        () -> Triggers.sourceDealsDamage(ObjectRelation.ANOTHER_YOU_CONTROL).to(Recipient.ANYTHING), CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
                 watch("a permanent deals damage to you", "permanentDealsDamageToYou", Triggers::permanentDealsDamageToYou, CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::opponentCreatureDealsCombatDamageToYou),
-                watch("a creature deals damage to you or your permanent", "creatureDealsDamageToYouOrYourPermanent",
-                        Triggers::creatureDealsDamageToYouOrYourPermanent, CardType.ENCHANTMENT,
+                watch("a creature deals damage to you or your permanent", "sourceDealsDamage",
+                        () -> Triggers.sourceDealsDamage(ObjectRelation.ANY).withFilter(Triggers.CREATURE)
+                                .to(Recipient.YOU_OR_YOUR_PERMANENT), CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::opponentCreatureDealsCombatDamageToYou),
                 watch("you are dealt damage by a source an opponent controls", "youAreDealtDamageBySourceOpponentControls",
                         Triggers::youAreDealtDamageBySourceOpponentControls, CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::opponentCreatureDealsCombatDamageToYou),
-                watch("a source an opponent controls deals damage to you or your permanent", "sourceOpponentControlsDealsDamageToYouOrYourPermanent",
-                        Triggers::sourceOpponentControlsDealsDamageToYouOrYourPermanent, CardType.ENCHANTMENT,
+                watch("a source an opponent controls deals damage to you or your permanent", "sourceDealsDamage",
+                        () -> Triggers.sourceDealsDamage(ObjectRelation.OPPONENT_CONTROLS)
+                                .to(Recipient.YOU_OR_YOUR_PERMANENT), CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::opponentCreatureDealsCombatDamageToYou),
                 watch("you put counters on a creature you control", "youPutCountersOnCreatureYouControl", Triggers::youPutCountersOnCreatureYouControl,
                         CardType.ENCHANTMENT,
@@ -1359,8 +1383,9 @@ class TriggerRouteRecordTest extends BaseCardTest {
     /** The counter triggers the first lists don't have. */
     private static List<Watch> counterWatches() {
         return List.of(
-                watch("a creature deals damage to a player", "creatureDealsDamageToPlayers",
-                        Triggers::creatureDealsDamageToPlayers, CardType.PLANE,
+                watch("a creature deals damage to a player", "sourceDealsDamage",
+                        () -> Triggers.sourceDealsDamage(ObjectRelation.ANY).withFilter(Triggers.CREATURE)
+                                .to(Recipient.player(DamagedPlayer.ANY)).toOneOrMore(), CardType.PLANE,
                         TriggerRouteRecordTest::opponentCreatureDamagesItsController),
                 watch("a time counter is removed from this in exile", "timeCounterRemovedFromThisInExile",
                         Triggers::timeCounterRemovedFromThisInExile, CardType.CREATURE,
@@ -1889,8 +1914,9 @@ class TriggerRouteRecordTest extends BaseCardTest {
                 watch("this blocks two or more creatures", "blocksTwoOrMore", Triggers::blocksTwoOrMore,
                         CardType.CREATURE, TriggerRouteRecordTest::fixturesBlockTwo),
                 watch("a creature deals combat damage to enchanted player",
-                        "creatureDealsCombatDamageToEnchantedPlayer",
-                        Triggers::creatureDealsCombatDamageToEnchantedPlayer, CardType.ENCHANTMENT,
+                        "sourceDealsDamage",
+                        () -> Triggers.sourceDealsDamage(ObjectRelation.ANY).withFilter(Triggers.CREATURE)
+                                .to(Recipient.player(DamagedPlayer.ENCHANTED)).withCombatDamageOnly(), CardType.ENCHANTMENT,
                         (test, cards) -> {
                             for (Card card : cards) {
                                 card.setEnchantPlayer(true);
@@ -1910,11 +1936,13 @@ class TriggerRouteRecordTest extends BaseCardTest {
                 watch("creatures you control deal combat damage to one or more players", "creaturesYouControlDealCombatDamageToPlayers",
                         Triggers::creaturesYouControlDealCombatDamageToPlayers, CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
-                watch("creatures you control deal combat damage to your opponents", "creaturesYouControlDealCombatDamageToOpponents",
-                        Triggers::creaturesYouControlDealCombatDamageToOpponents, CardType.ENCHANTMENT,
+                watch("creatures you control deal combat damage to your opponents", "creatureYouControlDealsCombatDamageToOpponent",
+                        () -> Triggers.creatureYouControlDealsCombatDamageToOpponent().onceEachEvent(), CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
-                watch("creatures you control deal combat damage to a player or battle", "creaturesYouControlDealCombatDamageToPlayerOrBattle",
-                        Triggers::creaturesYouControlDealCombatDamageToPlayerOrBattle, CardType.ENCHANTMENT,
+                watch("creatures you control deal combat damage to a player or battle", "creatureYouControlDealsCombatDamage",
+                        () -> Triggers.creatureYouControlDealsCombatDamage()
+                                .to(Recipient.playerOr(DamagedPlayer.ANY, new PermanentIsBattlePredicate()))
+                                .byOneOrMore(), CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
                 watch("creatures deal combat damage to your opponents", "creaturesDealCombatDamageToOpponents",
                         Triggers::creaturesDealCombatDamageToOpponents, CardType.ENCHANTMENT,
@@ -1922,12 +1950,12 @@ class TriggerRouteRecordTest extends BaseCardTest {
                 watch("creatures deal combat damage to you", "creaturesDealCombatDamageToYou",
                         Triggers::creaturesDealCombatDamageToYou, CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::opponentCreatureDealsCombatDamageToYou),
-                watch("creatures deal combat damage to an opponent", "creaturesDealCombatDamageToOpponent",
-                        Triggers::creaturesDealCombatDamageToOpponent, CardType.ENCHANTMENT,
+                watch("creatures deal combat damage to an opponent", "creatureDealsCombatDamageToOpponent",
+                        () -> Triggers.creatureDealsCombatDamageToOpponent().byOneOrMore(), CardType.ENCHANTMENT,
                         TriggerRouteRecordTest::anotherCreatureDealsCombatDamageToPlayer),
                 watch("creatures you control deal combat damage to an opponent",
-                        "creaturesYouControlDealCombatDamageToOpponent",
-                        Triggers::creaturesYouControlDealCombatDamageToOpponent, CardType.EMBLEM,
+                        "creatureYouControlDealsCombatDamageToOpponent",
+                        () -> Triggers.creatureYouControlDealsCombatDamageToOpponent().byOneOrMore(), CardType.EMBLEM,
                         (test, cards) -> {
                             for (Card card : cards) {
                                 test.gd.emblems.add(new Emblem(test.player1.getId(), List.of(), card, List.of(),
@@ -1936,8 +1964,9 @@ class TriggerRouteRecordTest extends BaseCardTest {
                             test.addCreatureReady(test.player1, new GrizzlyBears()).setAttacking(true);
                             test.harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> test.resolveCombat());
                         }),
-                watch("a creature deals combat damage to its owner", "creatureDealsCombatDamageToItsOwner",
-                        Triggers::creatureDealsCombatDamageToItsOwner, CardType.ENCHANTMENT,
+                watch("a creature deals combat damage to its owner", "sourceDealsDamage",
+                        () -> Triggers.sourceDealsDamage(ObjectRelation.ANY).withFilter(Triggers.CREATURE)
+                                .to(Recipient.player(DamagedPlayer.SOURCE_OWNER)).withCombatDamageOnly(), CardType.ENCHANTMENT,
                         (test, cards) -> {
                             test.fixturePermanents(cards);
                             GrizzlyBears stolen = new GrizzlyBears();
@@ -1946,23 +1975,27 @@ class TriggerRouteRecordTest extends BaseCardTest {
                             test.harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> test.resolveCombat());
                         }),
                 watch("a creature you control deals combat damage to a player or planeswalker",
-                        "creatureYouControlDealsCombatDamageToPlayerOrPlaneswalker",
-                        Triggers::creatureYouControlDealsCombatDamageToPlayerOrPlaneswalker, CardType.CREATURE,
+                        "creatureYouControlDealsCombatDamage",
+                        () -> Triggers.creatureYouControlDealsCombatDamage()
+                                .to(Recipient.playerOr(DamagedPlayer.ANY, new PermanentIsPlaneswalkerPredicate())), CardType.CREATURE,
                         (test, cards) -> {
                             test.gd.playerGraveyards.get(test.player1.getId()).addAll(cards);
                             test.addCreatureReady(test.player1, new GrizzlyBears()).setAttacking(true);
                             test.harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> test.resolveCombat());
                         }).in(AbilityZones.GRAVEYARD),
-                watch("you or your planeswalker is dealt combat damage", "youOrYourPlaneswalkerDealtCombatDamage",
-                        Triggers::youOrYourPlaneswalkerDealtCombatDamage, CardType.CREATURE,
+                watch("you or your planeswalker is dealt combat damage", "sourceDealsDamage",
+                        () -> Triggers.sourceDealsDamage(ObjectRelation.ANY).to(Recipient.YOU_OR_YOUR_PERMANENT)
+                                .withDamagedFilter(new PermanentIsPlaneswalkerPredicate()).byOneOrMore()
+                                .withCombatDamageOnly(), CardType.CREATURE,
                         (test, cards) -> {
                             test.gd.playerGraveyards.get(test.player1.getId()).addAll(cards);
                             test.addCreatureReady(test.player2, new GrizzlyBears()).setAttacking(true);
                             test.harness.withAutoStop(TurnStep.COMBAT_DAMAGE,
                                     () -> test.resolveCombat(test.player2));
                         }).in(AbilityZones.GRAVEYARD),
-                watch("enchanted player is dealt damage", "enchantedPlayerDealtDamage",
-                        Triggers::enchantedPlayerDealtDamage, CardType.ENCHANTMENT,
+                watch("enchanted player is dealt damage", "sourceDealsDamage",
+                        () -> Triggers.sourceDealsDamage(ObjectRelation.ANY)
+                                .to(Recipient.player(DamagedPlayer.ENCHANTED)).byOneOrMore(), CardType.ENCHANTMENT,
                         (test, cards) -> {
                             for (Card card : cards) {
                                 card.setEnchantPlayer(true);
@@ -1973,8 +2006,8 @@ class TriggerRouteRecordTest extends BaseCardTest {
                             test.helperEntersAndItsAbilityResolves(
                                     DealDamageEffect.to(Subjects.eachOpponent(), 1));
                         }, CardSubtype.AURA),
-                watch("enchanted creature deals damage to you", "enchantedCreatureDealsDamageToYou",
-                        Triggers::enchantedCreatureDealsDamageToYou, CardType.ENCHANTMENT,
+                watch("enchanted creature deals damage to you", "enchantedCreatureDealsDamage",
+                        () -> Triggers.enchantedCreatureDealsDamage().to(Recipient.player(DamagedPlayer.YOU)), CardType.ENCHANTMENT,
                         (test, cards) -> {
                             Permanent attacker = test.addCreatureReady(test.player2, new GrizzlyBears());
                             attacker.setAttacking(true);
@@ -1991,22 +2024,28 @@ class TriggerRouteRecordTest extends BaseCardTest {
                 watch("equipped creature deals damage to a creature", "equippedCreatureDealsDamageToCreature",
                         Triggers::equippedCreatureDealsDamageToCreature, CardType.ARTIFACT,
                         TriggerRouteRecordTest::attachedCreatureDealsCombatDamageToAWall, CardSubtype.EQUIPMENT),
-                watch("an opponent is dealt damage by a red instant or sorcery spell you control", "opponentDealtDamageByRedInstantSorceryOrPlaneswalkerYouControl", Triggers::opponentDealtDamageByRedInstantSorceryOrPlaneswalkerYouControl, CardType.CREATURE,
+                watch("an opponent is dealt damage by a red instant or sorcery spell you control", "sourceDealsDamage", () -> Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL)
+                                .withDamageSourceFilter(new PermanentAllOfPredicate(List.of(new PermanentIsPlaneswalkerPredicate(), new PermanentColorInPredicate(Set.of(CardColor.RED)))))
+                                .withDamageSourceSpellFilter(new CardAllOfPredicate(List.of(new CardAnyOfPredicate(List.of(new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY))), new CardColorPredicate(CardColor.RED))))
+                                .to(Recipient.player(DamagedPlayer.OPPONENT)), CardType.CREATURE,
                         (test, cards) -> {
                             test.gd.playerGraveyards.get(test.player1.getId()).addAll(cards);
                             test.youShock(test.player2.getId());
                         }).in(AbilityZones.GRAVEYARD),
-                watch("an instant or sorcery spell you control deals damage to an opponent or battle", "instantOrSorceryYouControlDealsDamageToOpponentOrBattle", Triggers::instantOrSorceryYouControlDealsDamageToOpponentOrBattle, CardType.CREATURE,
+                watch("an instant or sorcery spell you control deals damage to an opponent or battle", "instantOrSorceryYouControlDealsDamage", () -> Triggers.instantOrSorceryYouControlDealsDamage()
+                                .to(Recipient.playerOr(DamagedPlayer.OPPONENT, new PermanentIsBattlePredicate())), CardType.CREATURE,
                         (test, cards) -> {
                             test.gd.playerGraveyards.get(test.player1.getId()).addAll(cards);
                             test.youShock(test.player2.getId());
                         }).in(AbilityZones.GRAVEYARD),
-                watch("an instant or sorcery spell you control deals damage to an opponent", "instantOrSorceryYouControlDealsDamageToOpponent", Triggers::instantOrSorceryYouControlDealsDamageToOpponent, CardType.ENCHANTMENT,
+                watch("an instant or sorcery spell you control deals damage to an opponent", "instantOrSorceryYouControlDealsDamage", () -> Triggers.instantOrSorceryYouControlDealsDamage()
+                                .to(Recipient.player(DamagedPlayer.OPPONENT)), CardType.ENCHANTMENT,
                         (test, cards) -> {
                             test.fixturePermanents(cards);
                             test.youShock(test.player2.getId());
                         }),
-                watch("an instant or sorcery spell you control deals damage to a player", "instantOrSorceryYouControlDealsDamageToPlayer", Triggers::instantOrSorceryYouControlDealsDamageToPlayer, CardType.ENCHANTMENT,
+                watch("an instant or sorcery spell you control deals damage to a player", "instantOrSorceryYouControlDealsDamage", () -> Triggers.instantOrSorceryYouControlDealsDamage()
+                                .to(Recipient.player(DamagedPlayer.ANY)), CardType.ENCHANTMENT,
                         (test, cards) -> {
                             test.fixturePermanents(cards);
                             test.youShock(test.player2.getId());
@@ -2016,23 +2055,28 @@ class TriggerRouteRecordTest extends BaseCardTest {
                             test.fixturePermanents(cards);
                             test.youShock(test.player2.getId());
                         }),
-                watch("an instant or sorcery spell you control deals damage to its only target creature", "instantOrSorceryYouControlDealsDamageToItsOnlyTargetCreature", Triggers::instantOrSorceryYouControlDealsDamageToItsOnlyTargetCreature, CardType.ENCHANTMENT,
+                watch("an instant or sorcery spell you control deals damage to its only target creature", "instantOrSorceryYouControlDealsDamage", () -> Triggers.instantOrSorceryYouControlDealsDamage()
+                                .to(new Recipient(ObjectRelation.ANY, Triggers.CREATURE, null, null, true)), CardType.ENCHANTMENT,
                         (test, cards) -> {
                             test.fixturePermanents(cards);
                             test.youShock(test.addCreatureReady(test.player2, card("Victim", CardType.CREATURE)).getId());
                         }),
-                watch("a creature you control deals damage to a planeswalker", "creatureYouControlDealsDamageToPlaneswalker", Triggers::creatureYouControlDealsDamageToPlaneswalker, CardType.ENCHANTMENT,
+                watch("a creature you control deals damage to a planeswalker", "sourceDealsDamage", () -> Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL)
+                                .withFilter(Triggers.CREATURE)
+                                .to(Recipient.permanent(ObjectRelation.ANY, new PermanentIsPlaneswalkerPredicate())), CardType.ENCHANTMENT,
                         (test, cards) -> {
                             test.fixturePermanents(cards);
                             test.creatureDealsCombatDamageToPlaneswalker(test.opponentPlaneswalker());
                         }),
-                watch("a creature you control deals combat damage to a planeswalker", "creatureYouControlDealsCombatDamageToPlaneswalker", Triggers::creatureYouControlDealsCombatDamageToPlaneswalker, CardType.ENCHANTMENT,
+                watch("a creature you control deals combat damage to a planeswalker", "creatureYouControlDealsCombatDamage", () -> Triggers.creatureYouControlDealsCombatDamage()
+                                .to(Recipient.permanent(ObjectRelation.ANY, new PermanentIsPlaneswalkerPredicate())), CardType.ENCHANTMENT,
                         (test, cards) -> {
                             test.fixturePermanents(cards);
                             test.creatureDealsCombatDamageToPlaneswalker(test.opponentPlaneswalker());
                         }),
-                watch("a creature deals damage to enchanted planeswalker", "creatureDealsDamageToEnchantedPlaneswalker",
-                        Triggers::creatureDealsDamageToEnchantedPlaneswalker, CardType.ENCHANTMENT,
+                watch("a creature deals damage to enchanted planeswalker", "sourceDealsDamage",
+                        () -> Triggers.sourceDealsDamage(ObjectRelation.ANY).withFilter(Triggers.CREATURE)
+                                .to(Recipient.permanent(ObjectRelation.ENCHANTED, new PermanentIsPlaneswalkerPredicate())), CardType.ENCHANTMENT,
                         (test, cards) -> {
                             Permanent walker = test.opponentPlaneswalker();
                             for (Card card : cards) {

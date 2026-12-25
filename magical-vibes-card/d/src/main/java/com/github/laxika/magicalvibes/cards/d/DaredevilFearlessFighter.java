@@ -8,6 +8,9 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
@@ -20,7 +23,8 @@ public class DaredevilFearlessFighter extends Card {
         PlayerPredicateTargetFilter opponent = new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent");
-        target(opponent).addTrigger(Triggers.youAreDealtDamageBySourceYouControl(),
+        target(opponent).addTrigger(Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL)
+                        .to(Recipient.player(DamagedPlayer.YOU)),
                 DealDamageEffect.to(Subjects.targetPlayer(), new EventValue()));
 
         addTrigger(Triggers.attacks(),

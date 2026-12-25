@@ -9,6 +9,9 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsBattlePredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -17,7 +20,8 @@ import java.util.List;
 public class ThorinCompanysLeader extends Card {
 
     public ThorinCompanysLeader() {
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayerOrBattle()
+        addTrigger(Triggers.creatureYouControlDealsCombatDamage()
+                        .to(Recipient.playerOr(DamagedPlayer.ANY, new PermanentIsBattlePredicate()))
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.DWARF)),
                 CreateTokenEffect.ofTreasureToken(2));
 

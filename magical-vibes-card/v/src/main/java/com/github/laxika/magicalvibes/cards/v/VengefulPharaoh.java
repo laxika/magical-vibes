@@ -7,7 +7,10 @@ import com.github.laxika.magicalvibes.model.condition.SourceCardInGraveyard;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PutSourceCardFromGraveyardIntoLibraryNFromTopEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -22,7 +25,9 @@ public class VengefulPharaoh extends Card {
         // ability does nothing if the card left the graveyard after the trigger, even if it has since
         // returned there as a new object (CR 400.7).
         CardEffect destroy = new DestroyTargetPermanentEffect();
-        addTrigger(new TriggerCondition(Triggers.youOrYourPlaneswalkerDealtCombatDamage(), AbilityZones.GRAVEYARD),
+        addTrigger(new TriggerCondition(Triggers.sourceDealsDamage(ObjectRelation.ANY)
+                        .to(Recipient.YOU_OR_YOUR_PERMANENT).withDamagedFilter(new PermanentIsPlaneswalkerPredicate())
+                        .byOneOrMore().withCombatDamageOnly(), AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceCardInGraveyard()),
                 destroy, new PutSourceCardFromGraveyardIntoLibraryNFromTopEffect(0));
         target(TargetFilters.attackingCreature()).bindEffect(destroy);

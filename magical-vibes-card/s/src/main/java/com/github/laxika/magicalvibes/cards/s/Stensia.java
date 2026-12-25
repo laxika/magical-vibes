@@ -9,6 +9,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -23,7 +26,8 @@ public class Stensia extends Card {
     public Stensia() {
         var putCounterOnDamagingCreature = new PutCountersEffect(
                 Subjects.triggering(), CounterType.PLUS_ONE_PLUS_ONE);
-        addTrigger(Triggers.creatureDealsDamageToPlayers(),
+        addTrigger(Triggers.sourceDealsDamage(ObjectRelation.ANY).withFilter(Triggers.CREATURE)
+                        .to(Recipient.player(DamagedPlayer.ANY)).toOneOrMore(),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN_FOR_EACH_CREATURE),
                 putCounterOnDamagingCreature);
 

@@ -13,6 +13,8 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -39,7 +41,8 @@ public class LilianasTalent extends Card {
                 Subjects.attached(),
                 new PermanentIsPlaneswalkerPredicate()));
 
-        addTrigger(Triggers.creatureDealsDamageToEnchantedPlaneswalker(),
+        addTrigger(Triggers.sourceDealsDamage(ObjectRelation.ANY).withFilter(Triggers.CREATURE)
+                        .to(Recipient.permanent(ObjectRelation.ENCHANTED, new PermanentIsPlaneswalkerPredicate())),
                 new DestroyTargetPermanentEffect(Subjects.triggering()));
     }
 }

@@ -8,6 +8,9 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "ZNR", collectorNumber = "241")
@@ -16,6 +19,8 @@ public class ZagrasThiefOfHeartbeats extends Card {
     public ZagrasThiefOfHeartbeats() {
         addStaticEffect(new ReduceOwnCastCostEffect(new PartySize()));
         addStaticEffect(new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.otherCreaturesYouControl()));
-        addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlaneswalker(), new DestroyTargetPermanentEffect());
+        addTrigger(Triggers.creatureYouControlDealsCombatDamage()
+                        .to(Recipient.permanent(ObjectRelation.ANY, new PermanentIsPlaneswalkerPredicate())),
+                new DestroyTargetPermanentEffect());
     }
 }

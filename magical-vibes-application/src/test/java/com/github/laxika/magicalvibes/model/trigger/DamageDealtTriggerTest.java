@@ -8,10 +8,13 @@ import com.github.laxika.magicalvibes.model.effect.DamageMatch.DamageKind;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsBattlePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerChosenBySourcePredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
 import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Per;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -61,14 +64,16 @@ class DamageDealtTriggerTest {
     @DisplayName("A filter needs a recipient of its kind, and excess damage a permanent")
     void rejectsFiltersOfARecipientItDoesNotHave() {
         PlayerChosenBySourcePredicate chosen = new PlayerChosenBySourcePredicate();
-        assertThat(Triggers.playerDealtDamage().withDamagedPlayerFilter(chosen).recipient().playerFilter())
+        assertThat(Triggers.sourceDealsDamage(ObjectRelation.ANY).to(Recipient.player(DamagedPlayer.ANY))
+                .byOneOrMore().withDamagedPlayerFilter(chosen).recipient().playerFilter())
                 .isEqualTo(chosen);
-        assertThatThrownBy(() -> Triggers.playerDealtDamage().withDamagedFilter(DRAGON))
+        assertThatThrownBy(() -> Triggers.sourceDealsDamage(ObjectRelation.ANY).to(Recipient.player(DamagedPlayer.ANY))
+                .byOneOrMore().withDamagedFilter(DRAGON))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> Triggers.dealtDamage().withDamagedPlayerFilter(chosen))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new DamageDealtTrigger(DamageDealtTrigger.Source.ANY,
-                Triggers.playerDealtDamage().recipient(), Triggers.playerDealtDamage().kind(), Per.RECIPIENT, true))
+                Recipient.player(DamagedPlayer.ANY), DamageKind.ALL, Per.RECIPIENT, true))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -82,9 +87,10 @@ class DamageDealtTriggerTest {
     @Test
     @DisplayName("A filter is on the source when the trigger names one, and on the damaged permanent otherwise")
     void aFilterIsOnWhatTheTriggerIsAbout() {
-        assertThat(Triggers.sourceYouControlDealsDamage().withFilter(DRAGON).source().permanent()).isEqualTo(DRAGON);
-        assertThat(Triggers.sourceDealsDamage().withFilter(DRAGON).source().permanent()).isEqualTo(DRAGON);
-        assertThat(Triggers.creatureDealsDamageToCreature().withFilter(DRAGON).source().permanent())
+        assertThat(Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL).withFilter(DRAGON).source().permanent()).isEqualTo(DRAGON);
+        assertThat(Triggers.sourceDealsDamage(ObjectRelation.ANY).withFilter(DRAGON).source().permanent()).isEqualTo(DRAGON);
+        assertThat(Triggers.sourceDealsDamage(ObjectRelation.ANY).withFilter(Triggers.CREATURE)
+                .to(Recipient.permanent(ObjectRelation.ANY, Triggers.CREATURE)).withFilter(DRAGON).source().permanent())
                 .isEqualTo(new PermanentAllOfPredicate(List.of(Triggers.CREATURE, DRAGON)));
         assertThat(Triggers.dealsDamageToCreature().withDamagedFilter(DRAGON).recipient().permanent())
                 .isEqualTo(new PermanentAllOfPredicate(List.of(Triggers.CREATURE, DRAGON)));
@@ -93,20 +99,22 @@ class DamageDealtTriggerTest {
     @Test
     @DisplayName("Narrowing the source of \"a source deals damage\" keeps it once for all that source deals")
     void aNarrowedSourceStillTriggersOnceForAllItDeals() {
-        assertThat(Triggers.sourceDealsDamage().withFilter(DRAGON).withDamageSourceSpellFilter(RED).per())
+        assertThat(Triggers.sourceDealsDamage(ObjectRelation.ANY).withFilter(DRAGON).withDamageSourceSpellFilter(RED).per())
                 .isEqualTo(Per.SOURCE);
-        assertThat(Triggers.sourceDealsDamageToYou().withFilter(DRAGON).withNonPermanentSourceFilter(RED).per())
+        assertThat(Triggers.sourceDealsDamage(ObjectRelation.ANY)
+                .to(Recipient.player(DamagedPlayer.YOU)).withFilter(DRAGON).withNonPermanentSourceFilter(RED).per())
                 .isEqualTo(Per.SOURCE_AND_RECIPIENT);
-        assertThat(Triggers.oneOrMoreSourcesYouControlDealDamageToPlayer().withFilter(DRAGON).per())
+        assertThat(Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL).to(Recipient.player(DamagedPlayer.ANY))
+                .byOneOrMore().withFilter(DRAGON).per())
                 .isEqualTo(Per.RECIPIENT);
     }
 
     @Test
     @DisplayName("A source that isn't a permanent has a spell filter or a nonpermanent-source filter, not both")
     void rejectsTwoFiltersOfANonpermanentSource() {
-        assertThatThrownBy(() -> Triggers.sourceDealsDamage().withDamageSourceSpellFilter(RED)
+        assertThatThrownBy(() -> Triggers.sourceDealsDamage(ObjectRelation.ANY).withDamageSourceSpellFilter(RED)
                 .withNonPermanentSourceFilter(RED)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Triggers.sourceDealsDamage().withNonPermanentSourceFilter(RED)
+        assertThatThrownBy(() -> Triggers.sourceDealsDamage(ObjectRelation.ANY).withNonPermanentSourceFilter(RED)
                 .withNonPermanentSourceFilter(RED)).isInstanceOf(IllegalStateException.class);
     }
 
@@ -115,5 +123,22 @@ class DamageDealtTriggerTest {
     void saysCombatDamageAndOneOrMoreRecipients() {
         assertThat(Triggers.dealsDamageToCreature().withCombatDamageOnly().kind()).isEqualTo(DamageKind.COMBAT);
         assertThat(Triggers.dealsDamageToCreature().toOneOrMore().per()).isEqualTo(Per.SOURCE);
+    }
+
+    @Test
+    @DisplayName("A trigger without a recipient takes one and triggers once for each source and recipient, or as it says")
+    void takesARecipientAndHowOftenItTriggers() {
+        DamageDealtTrigger toBattles = Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL)
+                .to(Recipient.playerOr(DamagedPlayer.OPPONENT, new PermanentIsBattlePredicate()));
+
+        assertThat(toBattles.per()).isEqualTo(Per.SOURCE_AND_RECIPIENT);
+        assertThat(toBattles.byOneOrMore().per()).isEqualTo(Per.RECIPIENT);
+        assertThat(toBattles.onceEachEvent().per()).isEqualTo(Per.EVENT);
+        assertThat(toBattles.withNoncombatDamageOnly().kind()).isEqualTo(DamageKind.NONCOMBAT);
+        assertThat(toBattles.withExcessDamageOnly().excess()).isTrue();
+        assertThatThrownBy(() -> toBattles.to(Recipient.YOU_OR_YOUR_PERMANENT))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> Triggers.opponentDealtDamage().withExcessDamageOnly())
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

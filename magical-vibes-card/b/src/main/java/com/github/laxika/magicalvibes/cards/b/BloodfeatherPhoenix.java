@@ -12,6 +12,9 @@ import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsBattlePredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -24,7 +27,9 @@ public class BloodfeatherPhoenix extends Card {
 
     public BloodfeatherPhoenix() {
         addStaticEffect(new CantBlockEffect());
-        addTrigger(new TriggerCondition(Triggers.instantOrSorceryYouControlDealsDamageToOpponentOrBattle(), AbilityZones.GRAVEYARD),
+        addTrigger(new TriggerCondition(Triggers.instantOrSorceryYouControlDealsDamage()
+                        .to(Recipient.playerOr(DamagedPlayer.OPPONENT, new PermanentIsBattlePredicate())),
+                        AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT,
                 UnlessPaysEffect.youMayPay("{R}", ReturnCardFromGraveyardEffect.builder()
                                 .destination(GraveyardChoiceDestination.BATTLEFIELD)

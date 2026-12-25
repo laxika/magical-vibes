@@ -20,7 +20,8 @@ public class MagmaticGalleon extends Card {
     public MagmaticGalleon() {
         target(TargetFilters.creatureAnOpponentControls())
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), DealDamageEffect.toTargetCreature(5));
-        addTrigger(Triggers.creaturesOpponentsControlDealtExcessNoncombatDamage(),
+        addTrigger(Triggers.creatureOpponentControlsDealtDamage().onceEachEvent().withNoncombatDamageOnly()
+                        .withExcessDamageOnly(),
                 CreateTokenEffect.ofTreasureToken(1));
         addActivatedAbility(new ActivatedAbility(
                 false,

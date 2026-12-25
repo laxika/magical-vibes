@@ -20,7 +20,8 @@ public class PuppetMasterStringPuller extends Card {
                         new GoadTargetCreatureUntilNextTurnEffect(),
                         new CantBlockThisTurnEffect(Subjects.target()));
 
-        addTrigger(Triggers.creaturesDealCombatDamageToOpponent().withFilter(new PermanentIsGoadedPredicate()),
+        addTrigger(Triggers.creatureDealsCombatDamageToOpponent()
+                        .byOneOrMore().withFilter(new PermanentIsGoadedPredicate()),
                 CreateTokenEffect.ofTreasureToken(1));
     }
 }

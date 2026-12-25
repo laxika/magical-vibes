@@ -15,7 +15,11 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -28,12 +32,15 @@ public class VraskaSwarmsEminence extends Card {
     public VraskaSwarmsEminence() {
         CardEffect putCounterOnDealer = new PutCountersEffect(
                 Subjects.triggering(), CounterType.PLUS_ONE_PLUS_ONE);
-        addTrigger(Triggers.creatureYouControlDealsDamageToPlayerOrPlaneswalker()
+        addTrigger(Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL).withFilter(Triggers.CREATURE)
+                        .to(Recipient.playerOr(DamagedPlayer.ANY, new PermanentIsPlaneswalkerPredicate()))
                         .withFilter(new PermanentHasKeywordPredicate(Keyword.DEATHTOUCH)),
                 putCounterOnDealer);
 
         List<Ability> assassinTokenEffects = List.of(
-                new TriggeredAbility(Triggers.creatureYouControlDealsDamageToPlaneswalker()
+                new TriggeredAbility(Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL)
+                        .withFilter(Triggers.CREATURE)
+                        .to(Recipient.permanent(ObjectRelation.ANY, new PermanentIsPlaneswalkerPredicate()))
                                 .withFilter(new PermanentIsSourcePermanentPredicate()),
                         new DestroyTargetPermanentEffect()));
         addActivatedAbility(new ActivatedAbility(

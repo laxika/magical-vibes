@@ -23,7 +23,7 @@ public class HordewingSkaab extends Card {
                 Subjects.otherCreaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE)));
 
-        addTrigger(Triggers.creaturesYouControlDealCombatDamageToOpponents()
+        addTrigger(Triggers.creatureYouControlDealsCombatDamageToOpponent().onceEachEvent()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE)),
                 new MayEffect(
                         SequenceEffect.of(

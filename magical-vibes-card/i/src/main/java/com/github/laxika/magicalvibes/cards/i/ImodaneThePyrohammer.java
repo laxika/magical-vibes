@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "WOE", collectorNumber = "137")
@@ -12,7 +14,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ImodaneThePyrohammer extends Card {
 
     public ImodaneThePyrohammer() {
-        addTrigger(Triggers.instantOrSorceryYouControlDealsDamageToItsOnlyTargetCreature(),
+        addTrigger(Triggers.instantOrSorceryYouControlDealsDamage()
+                        .to(new Recipient(ObjectRelation.ANY, Triggers.CREATURE, null, null, true)),
                 DealDamageEffect.to(Subjects.eachOpponent(), new EventValue()));
     }
 }

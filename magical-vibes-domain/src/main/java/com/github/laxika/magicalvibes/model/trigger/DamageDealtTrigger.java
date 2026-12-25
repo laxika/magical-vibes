@@ -114,6 +114,10 @@ public record DamageDealtTrigger(Source source, Recipient recipient, DamageKind 
         /** Whatever is dealt the damage. */
         public static final Recipient ANYTHING = new Recipient(ObjectRelation.ANY, null, DamagedPlayer.ANY, null);
 
+        /** You or a permanent you control. */
+        public static final Recipient YOU_OR_YOUR_PERMANENT =
+                new Recipient(ObjectRelation.YOU_CONTROL, null, DamagedPlayer.YOU, null);
+
         public Recipient {
             if (relation == null && player == null) {
                 throw new IllegalArgumentException("Damage is dealt to a permanent or a player");
@@ -143,6 +147,11 @@ public record DamageDealtTrigger(Source source, Recipient recipient, DamageKind 
             return new Recipient(null, null, player, null);
         }
 
+        /** A player or a permanent matching {@code filter}, whoever controls it: "a player or battle". */
+        public static Recipient playerOr(DamagedPlayer player, PermanentPredicate filter) {
+            return new Recipient(ObjectRelation.ANY, filter, player, null);
+        }
+
         private Recipient withPermanent(PermanentPredicate filter) {
             return new Recipient(relation, and(permanent, filter), player, playerFilter, onlyTarget);
         }
@@ -158,6 +167,35 @@ public record DamageDealtTrigger(Source source, Recipient recipient, DamageKind 
         }
     }
 
+    /**
+     * This trigger on damage dealt to {@code recipient}, once for each source and each such permanent and player:
+     * "whenever a source you control deals damage" with "to a player or battle". Only for a trigger that names no
+     * recipient yet; {@link #withDamagedFilter} narrows one it has.
+     */
+    public DamageDealtTrigger to(Recipient recipient) {
+        if (!this.recipient.equals(Recipient.ANYTHING)) {
+            throw new IllegalStateException("This damage trigger already says what is dealt the damage: " + this);
+        }
+        return new DamageDealtTrigger(source, recipient, kind, Per.SOURCE_AND_RECIPIENT, excess);
+    }
+
+    /**
+     * This trigger once for each permanent and player dealt damage, however many sources deal it: "whenever one or more
+     * creatures you control deal combat damage to a player", "whenever an opponent is dealt damage". The sources are
+     * the stack entry's triggering permanents when the trigger names them.
+     */
+    public DamageDealtTrigger byOneOrMore() {
+        return new DamageDealtTrigger(source, recipient, kind, Per.RECIPIENT, excess);
+    }
+
+    /**
+     * This trigger once for a damage event, however many sources and recipients: "whenever one or more creatures you
+     * control deal combat damage to one or more players".
+     */
+    public DamageDealtTrigger onceEachEvent() {
+        return new DamageDealtTrigger(source, recipient, kind, Per.EVENT, excess);
+    }
+
     /** This trigger once for each source of the damage: "whenever a source deals damage to this creature". */
     public DamageDealtTrigger forEachSource() {
         return new DamageDealtTrigger(source, recipient, kind, Per.SOURCE_AND_RECIPIENT, excess);
@@ -171,6 +209,16 @@ public record DamageDealtTrigger(Source source, Recipient recipient, DamageKind 
     /** This trigger for combat damage only: "whenever this creature deals combat damage to a creature". */
     public DamageDealtTrigger withCombatDamageOnly() {
         return new DamageDealtTrigger(source, recipient, DamageKind.COMBAT, per, excess);
+    }
+
+    /** This trigger for noncombat damage only: "whenever this creature is dealt noncombat damage". */
+    public DamageDealtTrigger withNoncombatDamageOnly() {
+        return new DamageDealtTrigger(source, recipient, DamageKind.NONCOMBAT, per, excess);
+    }
+
+    /** This trigger for excess damage only (CR 120.10), which only a permanent is dealt. */
+    public DamageDealtTrigger withExcessDamageOnly() {
+        return new DamageDealtTrigger(source, recipient, kind, per, true);
     }
 
     /**

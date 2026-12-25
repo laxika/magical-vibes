@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTriggeringPermanen
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -27,7 +29,9 @@ public class ToralfGodOfFury extends Card {
                 new PermanentNotPredicate(new PermanentIsTriggeringPermanentPredicate()),
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be other than the permanent dealt excess damage."))
-                .addTrigger(Triggers.creatureOrPlaneswalkerOpponentControlsDealtExcessNoncombatDamage(),
+                .addTrigger(Triggers.sourceDealsDamage(ObjectRelation.ANY)
+                        .to(Recipient.permanent(ObjectRelation.OPPONENT_CONTROLS, Triggers.CREATURE_OR_PLANESWALKER))
+                        .byOneOrMore().withNoncombatDamageOnly().withExcessDamageOnly(),
                         DealDamageEffect.toAnyTarget(new EventValue()));
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption("Toralf, God of Fury", List.of())

@@ -23,6 +23,8 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "OTJ", collectorNumber = "125")
@@ -52,7 +54,8 @@ public class GreatTrainHeist extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Choose target opponent. Whenever a creature you control deals combat damage to that player this turn, create a tapped Treasure token.",
                         new RegisterGlobalTriggeredAbilityEffect(new TriggeredAbility(
-                                Triggers.creatureYouControlDealsCombatDamageToThatPlayer(),
+                                Triggers.creatureYouControlDealsCombatDamage()
+                                        .to(Recipient.player(DamagedPlayer.THAT_PLAYER)),
                                 CreateTokenEffect.ofTappedTreasureToken(1))),
                         opponentFilter)
         )));

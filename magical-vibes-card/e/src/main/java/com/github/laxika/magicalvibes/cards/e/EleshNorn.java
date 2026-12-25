@@ -14,6 +14,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -26,7 +28,7 @@ public class EleshNorn extends Card {
     public EleshNorn() {
         setBackFaceCard(new TheArgentEtchings());
 
-        addTrigger(Triggers.sourceOpponentControlsDealsDamageToYouOrYourPermanent(),
+        addTrigger(Triggers.sourceDealsDamage(ObjectRelation.OPPONENT_CONTROLS).to(Recipient.YOU_OR_YOUR_PERMANENT),
                 UnlessPaysEffect.unlessPays(Subjects.controllerOf(Subjects.triggering()), "{1}",
                         new LoseLifeEffect(2, Subjects.controllerOf(Subjects.triggering()))));
 

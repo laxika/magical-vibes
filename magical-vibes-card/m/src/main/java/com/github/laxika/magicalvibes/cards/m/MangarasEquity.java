@@ -14,6 +14,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSourceChosenColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -32,7 +34,8 @@ public class MangarasEquity extends Card {
 
         // Whenever a creature of the chosen color deals damage to you or a white creature you
         // control, this enchantment deals that much damage to that creature.
-        addTrigger(Triggers.creatureDealsDamageToYouOrYourPermanent()
+        addTrigger(Triggers.sourceDealsDamage(ObjectRelation.ANY).withFilter(Triggers.CREATURE)
+                        .to(Recipient.YOU_OR_YOUR_PERMANENT)
                         .withFilter(new PermanentHasSourceChosenColorPredicate())
                         .withDamagedFilter(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),

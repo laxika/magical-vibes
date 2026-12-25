@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SmaugTheImpenetrable extends Card {
 
     public SmaugTheImpenetrable() {
-        addTrigger(Triggers.dealtNoncombatDamage(),
+        addTrigger(Triggers.dealtDamage().withNoncombatDamageOnly(),
                 CreateTokenEffect.ofTreasureToken(new EventValue()));
     }
 }

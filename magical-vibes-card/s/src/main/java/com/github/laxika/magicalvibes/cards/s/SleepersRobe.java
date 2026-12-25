@@ -16,7 +16,7 @@ public class SleepersRobe extends Card {
     public SleepersRobe() {
         target(TargetFilters.creature())
                 .addStaticEffect(new GrantKeywordEffect(Keyword.FEAR, Subjects.attachedCreature()))
-                .addTrigger(Triggers.enchantedCreatureDealsCombatDamageToOpponent(),
+                .addTrigger(Triggers.enchantedCreatureDealsDamageToOpponent().withCombatDamageOnly(),
                         new MayEffect(new DrawCardEffect(1), "Draw a card?"));
     }
 }

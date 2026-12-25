@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.PutCountersOnSourceCardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.Set;
@@ -15,7 +16,7 @@ import java.util.Set;
 public class TheRedTerror extends Card {
 
     public TheRedTerror() {
-        addTrigger(Triggers.sourceYouControlDealsDamage()
+        addTrigger(Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL)
                         .withFilter(new PermanentColorInPredicate(Set.of(CardColor.RED)))
                         .withNonPermanentSourceFilter(new CardColorPredicate(CardColor.RED)),
                 new PutCountersOnSourceCardEffect(CounterType.PLUS_ONE_PLUS_ONE));

@@ -2,6 +2,10 @@ package com.github.laxika.magicalvibes.service.trigger;
 
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.AbilityZones;
@@ -250,7 +254,8 @@ class CombatDamageCollectorAbilityStackObjectTest extends BaseCardTest {
     void curseCombatDamageAbilityIsOneStackObject() {
         Card card = attachment("Open Wound", CardType.ENCHANTMENT, CardSubtype.AURA, CardSubtype.CURSE);
         card.setEnchantPlayer(true);
-        card.addTrigger(Triggers.creatureDealsCombatDamageToEnchantedPlayer(), new DrawCardEffect(1),
+        card.addTrigger(Triggers.sourceDealsDamage(ObjectRelation.ANY).withFilter(Triggers.CREATURE)
+                .to(Recipient.player(DamagedPlayer.ENCHANTED)).withCombatDamageOnly(), new DrawCardEffect(1),
                 new GainLifeEffect(1));
         Permanent curse = addCreatureReady(player1, card);
         curse.setAttachedTo(player2.getId());
@@ -342,7 +347,8 @@ class CombatDamageCollectorAbilityStackObjectTest extends BaseCardTest {
     void twoGraveyardDealtCombatDamageAbilitiesAreTwoStackObjects() {
         Card card = creature("Buried Avenger");
         TriggerCondition dealtCombatDamage =
-                new TriggerCondition(Triggers.youOrYourPlaneswalkerDealtCombatDamage(), AbilityZones.GRAVEYARD);
+                new TriggerCondition(Triggers.sourceDealsDamage(ObjectRelation.ANY).to(Recipient.YOU_OR_YOUR_PERMANENT)
+                        .withDamagedFilter(new PermanentIsPlaneswalkerPredicate()).byOneOrMore().withCombatDamageOnly(), AbilityZones.GRAVEYARD);
         card.target(TargetFilters.attackingCreature())
                 .addTrigger(dealtCombatDamage, TriggerOptions.DEFAULT, new DestroyTargetPermanentEffect());
         card.target(TargetFilters.attackingCreature())

@@ -357,14 +357,19 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   only (CR 120.10), and how often one damage event triggers it (`Per`, CR 603.2c): `SOURCE_AND_RECIPIENT` ("this deals
   damage to a player", "a source deals damage to this"), `SOURCE` ("this deals damage", "a source deals damage":
   everything it deals), `RECIPIENT` ("this is dealt damage", "one or more Pirates you control deal damage to a player") or
-  `EVENT` ("one or more Pirates you control deal damage to your opponents"). New wordings are new `Triggers` factories
-  over the same record, never a new collector.
+  `EVENT` ("one or more Pirates you control deal damage to your opponents"). A wording a few
+  cards share has a `Triggers` factory; a rare one is composed on the card, never a new collector: start from
+  `sourceDealsDamage(relation)`, `instantOrSorceryYouControlDealsDamage()`, `creatureYouControlDealsCombatDamage()` or the
+  nearest factory, say what is dealt the damage with `.to(Recipient…)` (only on a trigger that names no recipient; once for
+  each source and recipient), then how often with `.byOneOrMore()` (`RECIPIENT`), `.onceEachEvent()` (`EVENT`) or
+  `.toOneOrMore()` (`SOURCE`), and `.withCombatDamageOnly()`, `.withNoncombatDamageOnly()`, `.withExcessDamageOnly()`. "A
+  creature you control deals damage to a planeswalker" is `sourceDealsDamage(YOU_CONTROL).withFilter(Triggers.CREATURE)
+  .to(Recipient.permanent(ANY, new PermanentIsPlaneswalkerPredicate()))`; "a player or battle" is `Recipient.playerOr`.
 - Filters: `withFilter` is on the source when the trigger names one, else on the damaged permanent; `withDamagedFilter` /
   `withDamagedPlayerFilter` on the recipient, `withDamageSourceFilter` on a permanent dealing it,
   `withDamageSourceSpellFilter` on a spell dealing the damage itself (CR 112.1; never an ability's card source, CR 113.7),
   `withNonPermanentSourceFilter` on any source that isn't a permanent (a spell, or a card dealing damage from another
-  zone: "a red source"). With a filter only for some kinds of source, no other kind matches. `withCombatDamageOnly()`;
-  `toOneOrMore()` ("deals damage to one or more creatures"). An Aura's or Equipment's trigger names the attached permanent
+  zone: "a red source"). With a filter only for some kinds of source, no other kind matches. An Aura's or Equipment's trigger names the attached permanent
   (`enchantedCreatureDealsDamageToPlayer()`), never "this".
 - `DamageDealtTriggers` matches them against all the hits (`DamageDealtEvent.Hit`, one per source and recipient) of one
   damage event at once. Combat: the step's. Noncombat: `GameData.pendingDamageDealt`, emitted as `DealtTogether` when
@@ -386,7 +391,8 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   as it last existed (No Mercy, CR 608.2h). 0 damage isn't dealt and triggers nothing (CR 120.8).
 - Damage to you being prevented is `DamagePreventedTrigger` (CR 615.1), read by `DamageTriggers`.
 - "One or more creatures" is the condition's `Per`: `creaturesYouControlDealCombatDamageToPlayer()` once for each damaged
-  player (`RECIPIENT`), `...ToPlayers()` / `...ToOpponents()` once for the event (`EVENT`). The dealers are all the entry's
+  player (`RECIPIENT`), `...ToPlayers()` once for the event (`EVENT`), as `.byOneOrMore()` and `.onceEachEvent()` make
+  any other trigger. The dealers are all the entry's
   triggering permanents (`Subjects.triggeringAll()`). `TriggerOptions.ONE_OR_MORE` is refused on a `DamageDealtTrigger`.
 - "This deals combat damage to a player" and "this is dealt damage" "for the first time each turn"
   (`TriggerLimit.FIRST_TIME_EACH_TURN`) are judged from the turn's damage history, so earlier damage counts even if this
@@ -398,8 +404,8 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   that leaves meanwhile is stamped on them with its last-known information (CR 608.2h,
   `stackEntriesAndTriggerRecords`), and the `AFTER_STATE_BASED_ACTIONS` stage puts them (`putHeld`) above what those
   actions triggered, choosing modes and targets then (CR 603.3c, 603.3d).
-- `anotherSourceYouControlDealsDamageToPermanentOrPlayer()`: "exactly 1 damage" (Ghyrson Starn) is an event condition on
-  the event value; its "that permanent or player" is dealt damage by `DealDamageEffect.toEventObject`. A declared "any
+- `Triggers.sourceDealsDamage(ObjectRelation.ANOTHER_YOU_CONTROL).to(Recipient.ANYTHING)`: "exactly 1 damage" (Ghyrson
+  Starn) is an event condition on the event value; its "that permanent or player" is dealt damage by `DealDamageEffect.toEventObject`. A declared "any
   target other than that permanent" (Toralf) is `PermanentIsTriggeringPermanentPredicate`.
 - "That creature deals that much damage" (CR 608.2h) is the entry's event damage source
   (`StackEntry.setEventDamageSource`, keywords recorded as it leaves), dealt through

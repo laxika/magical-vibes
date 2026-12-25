@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentToughnessEqualsEventValue;
 import com.github.laxika.magicalvibes.model.effect.BoostControllerDamageThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -15,7 +17,8 @@ import java.util.List;
 public class TaiiWakeenPerfectShot extends Card {
 
     public TaiiWakeenPerfectShot() {
-        addTrigger(Triggers.sourceYouControlDealsNoncombatDamageToCreature(),
+        addTrigger(Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL)
+                        .to(Recipient.permanent(ObjectRelation.ANY, Triggers.CREATURE)).withNoncombatDamageOnly(),
                 TriggerOptions.DEFAULT.withEventCondition(new TriggeringPermanentToughnessEqualsEventValue()),
                 new DrawCardEffect(1));
         addActivatedAbility(new ActivatedAbility(true, "{X}",

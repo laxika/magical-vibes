@@ -6,6 +6,9 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "SPG", collectorNumber = "2")
@@ -13,7 +16,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class MalcolmKeenEyedNavigator extends Card {
 
     public MalcolmKeenEyedNavigator() {
-        addTrigger(Triggers.oneOrMoreSourcesYouControlDealDamageToOpponents()
+        addTrigger(Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL).to(Recipient.player(DamagedPlayer.OPPONENT))
+                        .onceEachEvent()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.PIRATE))
                         .withDamageSourceSpellFilter(new CardSubtypePredicate(CardSubtype.PIRATE)),
                 CreateTokenEffect.ofTreasureToken(1));

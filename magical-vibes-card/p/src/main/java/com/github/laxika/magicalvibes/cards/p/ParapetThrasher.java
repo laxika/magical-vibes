@@ -23,7 +23,7 @@ import java.util.List;
 public class ParapetThrasher extends Card {
 
     public ParapetThrasher() {
-        addTrigger(Triggers.creaturesYouControlDealCombatDamageToOpponent()
+        addTrigger(Triggers.creatureYouControlDealsCombatDamageToOpponent().byOneOrMore()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.DRAGON)),
                 ChooseOneEffect.notYetChosenThisTurn(List.of(
                         new ChooseOneEffect.ChooseOneOption(

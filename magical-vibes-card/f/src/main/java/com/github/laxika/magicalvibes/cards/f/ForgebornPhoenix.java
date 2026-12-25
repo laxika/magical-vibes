@@ -20,7 +20,10 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEquippedPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -37,7 +40,9 @@ public class ForgebornPhoenix extends Card {
                 Duration.WHILE_ATTACHED));
 
         var returnTrigger = new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard()).enteringTapped();
-        var returnAbility = new TriggeredAbility(new TriggerCondition(Triggers.creatureYouControlDealsCombatDamageToPlayerOrPlaneswalker().withFilter(new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(), new PermanentIsEquippedPredicate()))),
+        var returnAbility = new TriggeredAbility(new TriggerCondition(Triggers.creatureYouControlDealsCombatDamage()
+                .to(Recipient.playerOr(DamagedPlayer.ANY, new PermanentIsPlaneswalkerPredicate()))
+                .withFilter(new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(), new PermanentIsEquippedPredicate()))),
                         AbilityZones.GRAVEYARD),
                 returnTrigger);
         // "It": the card the dying Phoenix or equipped creature became in the graveyard (CR 400.7e).

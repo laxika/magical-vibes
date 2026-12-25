@@ -11,8 +11,11 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -28,7 +31,9 @@ public class VraskaTheUnseen extends Card {
         addActivatedAbility(new ActivatedAbility(
                 +1,
                 List.of(RegisterGlobalTriggeredAbilityEffect.untilYourNextTurn(new TriggeredAbility(
-                        Triggers.creatureDealsCombatDamageToThisPlaneswalker(),
+                        Triggers.sourceDealsDamage(ObjectRelation.ANY).withFilter(Triggers.CREATURE)
+                                .to(Recipient.permanent(ObjectRelation.THIS, new PermanentIsPlaneswalkerPredicate()))
+                                .withCombatDamageOnly(),
                         new DestroyTargetPermanentEffect(Subjects.triggering())))),
                 "+1: Until your next turn, whenever a creature deals combat damage to Vraska, destroy that creature."
         ));

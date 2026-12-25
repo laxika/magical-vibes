@@ -13,6 +13,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSourceChosenColor
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "PLC", collectorNumber = "66")
@@ -21,7 +24,8 @@ public class CircleOfAffliction extends Card {
     public CircleOfAffliction() {
         addStaticEffect(new ChooseColorOnEnterEffect());
         target(new PlayerPredicateTargetFilter(new PlayerRelationPredicate(PlayerRelation.ANY),
-                "Target must be a player")).addTrigger(Triggers.sourceDealsDamageToYou()
+                "Target must be a player")).addTrigger(Triggers.sourceDealsDamage(ObjectRelation.ANY)
+                        .to(Recipient.player(DamagedPlayer.YOU))
                         .withFilter(new PermanentHasSourceChosenColorPredicate())
                         .withNonPermanentSourceFilter(new CardHasSourceChosenColorPredicate()),
                 UnlessPaysEffect.youMayPay("{1}", SequenceEffect.of(

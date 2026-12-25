@@ -126,46 +126,6 @@ handleLibraryCardChosen. Run the affected card tests by FQCN. Don't commit.
 
 ---
 
-## 85. Damage triggers are 36 hand-written shapes with their own collectors
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (triggers)
-
-**Problem.** `DamageTriggers` (3,532 lines) and `CombatDamageTriggers` (1,616 lines) have 62 public methods.
-`DamageTrigger.DamageEvent` has 36 fixed shapes (`DEALS_DAMAGE_TO_OPPONENT`,
-`OPPONENT_DEALT_NONCOMBAT_DAMAGE_BY_RED_INSTANT_SORCERY_OR_PLANESWALKER`, …), each with its own `check…Triggers`
-collector. `CombatDamageTriggers` calls about 21 of them directly instead of emitting events. Zone changes already use one
-declarative `ZoneChangeTrigger`, `TriggerIndex.observerCandidates` and `TriggerMatcher.matchedTrigger`.
-`DamageDealtEvent` has separate `CombatToPermanent`, `CombatToCreature` and `CombatToPlayer` variants, and
-`DamageTriggers.trigger` gives `CombatToPermanent` only `checkAnyPermanentDealtDamageTriggers`.
-
-**Why it matters.** Which objects can trigger depends on the shape:
-- 34 places scan the battlefields directly, which leaves out emblems and delayed triggered abilities.
-- 12 places use `eventAbilitySupport.watchers`, which includes them.
-- Planar sources are handled by about six methods of their own.
-
-For example, `checkOpponentDealtDamageTriggers` scans battlefields only while `checkOpponentCreatureDealtDamageTriggers`
-uses watchers. No card broken by this has been found yet. Every new damage trigger wording needs a new shape and
-collector.
-
-**Proposed direction.** Split `DamageTrigger` into a source relation and filter, a recipient kind, relation and filter,
-combat / noncombat / excess flags, and per-source versus once-per-batch. Emit one `DamageDealtEvent(source, recipient,
-amount, combat, excess)` per damage event, combat included, and match through `TriggerIndex` candidates and one generic
-matcher, as zone changes do. Best done after entry 87. Estimated 2,500–3,500 lines removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 85: move damage triggers onto the generic trigger index and matcher. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md, and grep agent-docs/architecture/triggers.md for the zone-change matcher and damage sections.
-Tabulate the 36 DamageTrigger.DamageEvent shapes: source relation, recipient, combat flag, batching, and how each
-collector finds watchers (battlefield scan vs watchers vs planar). Propose the declarative DamageTrigger fields and the
-single DamageDealtEvent, and show me. Then migrate shapes in batches, rewriting their cards' trigger declarations, and
-add a test that an emblem or delayed trigger with a damage condition fires. Run only the touched test classes by FQCN.
-Don't commit.
-```
-
----
-
 ## 86. Trigger target choices are named after where the trigger came from, and Sagas copy them
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (triggers)

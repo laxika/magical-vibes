@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.combat;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentIsBattlePredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
@@ -1546,7 +1549,8 @@ class CombatDamageServiceTest {
         void batchedAllyCreaturePlayerOrBattleTriggerFiresOnce() {
             stubDealerPredicate();
             Card watcherCard = createCard("Dragon watcher", 2, 2);
-            watcherCard.addTrigger(Triggers.creaturesYouControlDealCombatDamageToPlayerOrBattle(),
+            watcherCard.addTrigger(Triggers.creatureYouControlDealsCombatDamage()
+                    .to(Recipient.playerOr(DamagedPlayer.ANY, new PermanentIsBattlePredicate())).byOneOrMore(),
                     new DrawCardEffect(1));
             Permanent watcher = new Permanent(watcherCard);
             gameData.playerBattlefields.get(player1Id).add(watcher);

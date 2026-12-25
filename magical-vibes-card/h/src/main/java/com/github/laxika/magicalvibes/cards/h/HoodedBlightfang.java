@@ -8,6 +8,9 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "M21", collectorNumber = "104")
@@ -19,7 +22,8 @@ public class HoodedBlightfang extends Card {
                         .withFilter(new PermanentHasKeywordPredicate(Keyword.DEATHTOUCH)),
                 new LoseLifeEffect(1, Subjects.eachOpponent()),
                 new GainLifeEffect(1));
-        addTrigger(Triggers.creatureYouControlDealsDamageToPlaneswalker()
+        addTrigger(Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL).withFilter(Triggers.CREATURE)
+                        .to(Recipient.permanent(ObjectRelation.ANY, new PermanentIsPlaneswalkerPredicate()))
                         .withFilter(new PermanentHasKeywordPredicate(Keyword.DEATHTOUCH)),
                 new DestroyTargetPermanentEffect());
     }

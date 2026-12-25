@@ -15,6 +15,9 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "WHO", collectorNumber = "114")
@@ -33,7 +36,8 @@ public class TheBeastDeathlessPrince extends Card {
 
         addStaticEffect(new EntersTappedEffect());
         addStaticEffect(new EnterWithCountersEffect(CounterType.STUN, new Fixed(6)));
-        addTrigger(Triggers.creatureDealsCombatDamageToItsOwner(), SequenceEffect.of(
+        addTrigger(Triggers.sourceDealsDamage(ObjectRelation.ANY).withFilter(Triggers.CREATURE)
+                        .to(Recipient.player(DamagedPlayer.SOURCE_OWNER)).withCombatDamageOnly(), SequenceEffect.of(
                 new UntapPermanentsEffect(Subjects.source()),
                 new DrawCardEffect(1)));
     }

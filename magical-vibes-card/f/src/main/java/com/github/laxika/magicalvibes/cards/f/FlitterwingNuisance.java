@@ -11,6 +11,9 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 
@@ -27,7 +30,8 @@ public class FlitterwingNuisance extends Card {
                 List.of(
                         new RemoveCounterFromSourceCost(),
                         new RegisterGlobalTriggeredAbilityEffect(new TriggeredAbility(
-                                Triggers.creatureYouControlDealsCombatDamageToPlayerOrPlaneswalker(),
+                                Triggers.creatureYouControlDealsCombatDamage()
+                                        .to(Recipient.playerOr(DamagedPlayer.ANY, new PermanentIsPlaneswalkerPredicate())),
                                 new DrawCardEffect(1)))
                 ),
                 "{2}{U}, Remove a counter from this creature: Whenever a creature you control deals combat damage to a player or planeswalker this turn, draw a card."

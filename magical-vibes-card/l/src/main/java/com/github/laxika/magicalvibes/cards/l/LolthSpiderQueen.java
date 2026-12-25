@@ -53,7 +53,7 @@ public class LolthSpiderQueen extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -8,
                 List.of(new CreateEmblemEffect(new TriggeredAbility(
-                        Triggers.creaturesYouControlDealCombatDamageToOpponent(),
+                        Triggers.creatureYouControlDealsCombatDamageToOpponent().byOneOrMore(),
                         TriggerOptions.DEFAULT.withInterveningIf(
                                 new NotCondition(new TargetPlayerLostLifeThisTurn(8))),
                         new LoseLifeEffect(new Sum(new Fixed(8),

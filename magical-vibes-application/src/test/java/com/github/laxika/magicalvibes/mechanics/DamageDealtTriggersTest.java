@@ -24,6 +24,8 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -145,7 +147,9 @@ class DamageDealtTriggersTest extends BaseCardTest {
     @DisplayName("An ability of two effects is one stack object that names the damaged creature and the damage")
     void abilityOfTwoEffectsIsOneObjectNamingTheDamagedCreature() {
         Card watcher = watcher(Triggers.creatureOpponentControlsDealtDamage());
-        watcher.addTrigger(Triggers.creatureOrPlaneswalkerOpponentControlsDealtExcessDamage(),
+        watcher.addTrigger(Triggers.sourceDealsDamage(ObjectRelation.ANY)
+                .to(Recipient.permanent(ObjectRelation.OPPONENT_CONTROLS, Triggers.CREATURE_OR_PLANESWALKER))
+                .byOneOrMore().withExcessDamageOnly(),
                 new GainLifeEffect(new EventValue()), new DrawCardEffect(1));
         harness.addToBattlefield(player1, watcher);
         Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
@@ -283,7 +287,7 @@ class DamageDealtTriggersTest extends BaseCardTest {
     @Test
     @DisplayName("A source that deals damage to several creatures at once triggers \"a source deals damage\" once, with all of it")
     void sourceDealingDamageToSeveralTriggersOnce() {
-        Card watcher = watcher(Triggers.sourceDealsDamage());
+        Card watcher = watcher(Triggers.sourceDealsDamage(ObjectRelation.ANY));
         harness.addToBattlefield(player1, watcher);
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setHand(player2, List.of(new BlasphemousAct()));

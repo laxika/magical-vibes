@@ -7,6 +7,9 @@ import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEf
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingEnchantedPlayerPredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "VOW", collectorNumber = "152")
@@ -18,7 +21,8 @@ public class CurseOfHospitality extends Card {
                 Keyword.TRAMPLE,
                 Subjects.allCreatures(),
                 new PermanentIsAttackingEnchantedPlayerPredicate()));
-        addTrigger(Triggers.creatureDealsCombatDamageToEnchantedPlayer(),
+        addTrigger(Triggers.sourceDealsDamage(ObjectRelation.ANY).withFilter(Triggers.CREATURE)
+                        .to(Recipient.player(DamagedPlayer.ENCHANTED)).withCombatDamageOnly(),
                 new ExileTopCardMayPlayThisTurnEffect(1, false)
                         .fromLibraryOf(Subjects.triggeringPlayer())
                         .playableBy(Subjects.controllerOf(Subjects.triggering()))

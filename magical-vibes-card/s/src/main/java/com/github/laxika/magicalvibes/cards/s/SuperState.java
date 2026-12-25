@@ -22,7 +22,7 @@ public class SuperState extends Card {
                 .addStaticEffect(new GrantKeywordEffect(
                                 Set.of(Keyword.FLYING, Keyword.FIRST_STRIKE, Keyword.TRAMPLE, Keyword.HASTE),
                                 Subjects.attachedCreature()))
-                .addTrigger(Triggers.enchantedCreatureDealsCombatDamageToOpponent(),
+                .addTrigger(Triggers.enchantedCreatureDealsDamageToOpponent().withCombatDamageOnly(),
                         DealDamageEffect.to(Subjects.except(Subjects.eachOpponent(), Subjects.triggeringPlayer()),
                                 new EventValue()).byTriggeringPermanent());
     }

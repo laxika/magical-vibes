@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCreatureCardInHandEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -29,7 +31,8 @@ public class CrudeAbattoirUnsavoryKitchen extends Card {
 
         target(TargetFilters.creature()).addTrigger(Triggers.doorUnlocked(0), DealDamageEffect.toTargetCreature(2));
 
-        addTrigger(Triggers.sourceYouControlDealsNoncombatDamageToCreature(),
+        addTrigger(Triggers.sourceDealsDamage(ObjectRelation.YOU_CONTROL)
+                        .to(Recipient.permanent(ObjectRelation.ANY, Triggers.CREATURE)).withNoncombatDamageOnly(),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceRoomDoorUnlocked(1)),
                 new PerpetuallyBoostCreatureCardInHandEffect(2, Set.of(Keyword.HASTE)));
     }

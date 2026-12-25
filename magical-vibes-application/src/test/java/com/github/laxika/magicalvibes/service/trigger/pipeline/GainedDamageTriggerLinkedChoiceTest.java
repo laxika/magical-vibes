@@ -9,6 +9,9 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSourceChosenColorPredicate;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.DamagedPlayer;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -38,7 +41,8 @@ class GainedDamageTriggerLinkedChoiceTest extends BaseCardTest {
         card.setType(CardType.ENCHANTMENT);
         card.setManaCost("{1}");
         card.addTriggeredAbility(new TriggeredAbility(
-                Triggers.sourceDealsDamageToYou().withFilter(new PermanentHasSourceChosenColorPredicate()),
+                Triggers.sourceDealsDamage(ObjectRelation.ANY)
+                        .to(Recipient.player(DamagedPlayer.YOU)).withFilter(new PermanentHasSourceChosenColorPredicate()),
                 new GainLifeEffect(1)).withGainLink(GAIN_LINK));
         watcher = harness.addToBattlefieldAndReturn(player2, card);
         addCreatureReady(player1, new ProdigalPyromancer());
