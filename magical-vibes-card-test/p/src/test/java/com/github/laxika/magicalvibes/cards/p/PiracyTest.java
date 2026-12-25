@@ -29,7 +29,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
-import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsEffect;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
@@ -112,7 +112,7 @@ class PiracyTest extends BaseCardTest {
         castPiracy();
 
         assertThat(gd.hasFloatingEffectOnPlayer(player1.getId(),
-                MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect.class)).isTrue();
+                MayTapLandsYouDontControlForSpellsEffect.class)).isTrue();
     }
 
     @Test
@@ -286,7 +286,7 @@ class PiracyTest extends BaseCardTest {
         castPiracy();
 
         assertThat(gd.hasFloatingEffectOnPlayer(player1.getId(),
-                MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect.class)).isTrue();
+                MayTapLandsYouDontControlForSpellsEffect.class)).isTrue();
 
         harness.inMutationScope(() -> {
             GameTestEngineContext.get().getBean(TurnCleanupService.class).applyCleanupResets(gd);

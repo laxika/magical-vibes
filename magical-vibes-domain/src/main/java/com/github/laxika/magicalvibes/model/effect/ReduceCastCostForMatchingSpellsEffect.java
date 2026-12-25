@@ -21,7 +21,7 @@ import java.util.function.UnaryOperator;
  * The {@code amount} is evaluated against the source permanent, so source-relative amounts
  * ({@code CountersOnSource}) express "for each counter on this creature" wordings. Floated on a player by a resolution
  * ("spells you cast this turn cost {2} less", {@link GrantStaticEffectToPlayerEffect}),
-         the amount is fixed then and the
+ * the amount is fixed then and the
  * scope is judged from that player.
  *
  * <p>Examples:

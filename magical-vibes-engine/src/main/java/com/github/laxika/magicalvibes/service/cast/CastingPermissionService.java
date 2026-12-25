@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.effect.CantPlayChosenNameUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayFaceUpCardsFromExileThisTurnEffect;
@@ -249,7 +248,9 @@ public class CastingPermissionService {
     }
 
     public int getMaxSpellsPerTurn(GameData gameData, UUID playerId) {
-        int limit = gameData.spellLimitThisTurn(playerId);
+        int limit = floatedSpellLimits(gameData, playerId).stream()
+                .filter(spellLimit -> spellLimit.spellFilter() == null)
+                .mapToInt(LimitSpellsPerTurnEffect::maxSpells).min().orElse(Integer.MAX_VALUE);
         for (UUID pid : gameData.orderedPlayerIds) {
             List<Permanent> bf = gameData.playerBattlefields.get(pid);
             if (bf == null) continue;
@@ -282,10 +283,9 @@ public class CastingPermissionService {
      * Unfiltered limits count every spell; filtered limits count only matching spells.
      */
     public boolean isSpellLimitReached(GameData gameData, UUID playerId, Card card) {
-        if (gameData.getSpellsCastThisTurnCount(playerId) >= gameData.spellLimitThisTurn(playerId)) {
-            return true;
+        for (LimitSpellsPerTurnEffect spellLimit : floatedSpellLimits(gameData, playerId)) {
+            if (spellLimitReached(gameData, playerId, card, spellLimit, null)) return true;
         }
-
         for (UUID pid : gameData.orderedPlayerIds) {
             List<Permanent> bf = gameData.playerBattlefields.get(pid);
             if (bf == null) continue;
@@ -302,22 +302,42 @@ public class CastingPermissionService {
                     };
                     if (!applies) continue;
 
-                    CardPredicate filter = spellLimit.spellFilter();
-                    UUID sourceCardId = perm.getCard().getId();
-                    if (filter != null
-                            && !predicateEvaluationService.matchesCardPredicate(
-                            card, filter, sourceCardId, gameData, playerId)) {
-                        continue;
-                    }
-                    long matchingSpells = gameData.getCastsThisTurn(playerId).stream()
-                            .filter(cast -> predicateEvaluationService.matchesCast(
-                                    cast, filter, sourceCardId, gameData))
-                            .count();
-                    if (matchingSpells >= spellLimit.maxSpells()) return true;
+                    if (spellLimitReached(gameData, playerId, card, spellLimit, perm.getCard().getId())) return true;
                 }
             }
         }
         return false;
+    }
+
+    /**
+     * Whether {@code playerId} already cast as many spells {@code spellLimit} counts as it allows, {@code card} one
+     * more.
+     */
+    private boolean spellLimitReached(GameData gameData, UUID playerId, Card card, LimitSpellsPerTurnEffect spellLimit,
+                                      UUID sourceCardId) {
+        CardPredicate filter = spellLimit.spellFilter();
+        if (filter != null && !predicateEvaluationService.matchesCardPredicate(
+                card, filter, sourceCardId, gameData, playerId)) {
+            return false;
+        }
+        return gameData.getCastsThisTurn(playerId).stream()
+                .filter(cast -> predicateEvaluationService.matchesCast(cast, filter, sourceCardId, gameData))
+                .count() >= spellLimit.maxSpells();
+    }
+
+    /**
+     * The spell limits resolutions floated ("you can cast only one more spell this turn") that apply to
+     * {@code playerId}.
+     */
+    private static List<LimitSpellsPerTurnEffect> floatedSpellLimits(GameData gameData, UUID playerId) {
+        return gameData.floatingEffectsOfTypes(LimitSpellsPerTurnEffect.class).stream()
+                .filter(fe -> switch (((LimitSpellsPerTurnEffect) fe.effect()).scope()) {
+                    case EACH_PLAYER -> true;
+                    case CONTROLLER -> playerId.equals(fe.you());
+                    case ENCHANTED_PLAYER -> false;
+                })
+                .map(fe -> (LimitSpellsPerTurnEffect) fe.effect())
+                .toList();
     }
 
     /**
@@ -853,23 +873,19 @@ public class CastingPermissionService {
                 }
             }
         }
-        // Comply, Conjurer's Ban: until the namer's next turn, those players, or nobody, can cast spells so named.
-        for (FloatingContinuousEffect fe : gameData.floatingEffectsOnPlayer(castingPlayerId,
-                CantPlayChosenNameUntilNextTurnEffect.class)) {
-            forbidden.add(((CantPlayChosenNameUntilNextTurnEffect) fe.effect()).cardName());
+        // Comply, Conjurer's Ban: until the namer's next turn, their opponents, or nobody, can cast spells so named.
+        for (FloatingContinuousEffect fe : gameData.floatingEffectsOfTypes(
+                SpellsWithChosenNameCantBeCastEffect.class)) {
+            var rule = (SpellsWithChosenNameCantBeCastEffect) fe.effect();
+            if (!rule.opponentsOnly() || !castingPlayerId.equals(fe.you())) {
+                forbidden.add(rule.name());
+            }
         }
         // Reflector Mage: until its controller's next turn, the owner can't cast spells with the returned name.
         for (FloatingContinuousEffect fe : gameData.floatingEffectsOnPlayer(castingPlayerId,
                 ReturnTargetCreatureToHandAndOwnerCantCastSameNameUntilNextTurnEffect.class)) {
             forbidden.add(
                     ((ReturnTargetCreatureToHandAndOwnerCantCastSameNameUntilNextTurnEffect) fe.effect()).cardName());
-        }
-        for (FloatingContinuousEffect fe : gameData.floatingEffectsOfTypes(
-                CantPlayChosenNameUntilNextTurnEffect.class)) {
-            var rule = (CantPlayChosenNameUntilNextTurnEffect) fe.effect();
-            if (rule.landsToo()) {
-                forbidden.add(rule.cardName());
-            }
         }
         return forbidden;
     }
@@ -903,9 +919,9 @@ public class CastingPermissionService {
                 }
             }
         }
-        return gameData.floatingEffectsOfTypes(CantPlayChosenNameUntilNextTurnEffect.class).stream()
-                .map(fe -> (CantPlayChosenNameUntilNextTurnEffect) fe.effect())
-                .anyMatch(rule -> rule.landsToo() && card.hasName(rule.cardName()));
+        return gameData.floatingEffectsOfTypes(SpellsWithChosenNameCantBeCastEffect.class).stream()
+                .map(fe -> (SpellsWithChosenNameCantBeCastEffect) fe.effect())
+                .anyMatch(rule -> rule.landsToo() && card.hasName(rule.name()));
     }
 
     private Set<String> getNontokenPermanentNames(GameData gameData) {
@@ -1433,14 +1449,17 @@ public class CastingPermissionService {
     }
 
     /**
-     * Whether {@code grant}'s filter matches {@code card} as {@code playerId} would cast it. "You may cast Spirit
-     * spells as though they had flash" is about the spell, which its caster controls whoever owns the card (CR 112.2),
-     * so what reaches "creature spells you control" (Arcane Adaptation) is the caster's; "creature cards you own have
-     * flash" ({@link GrantFlashToCardTypeEffect#grantsKeyword}) is about the card, its owner's.
+     * Whether {@code grant}, which {@code grantHolderId} has, covers {@code card} as {@code playerId} would cast it.
+     * "You may cast Spirit spells as though they had flash" is about the spell, which its caster controls whoever owns
+     * the card (CR 112.2), so what reaches "creature spells you control" (Arcane Adaptation) is the caster's;
+     * "creature cards you own have flash" ({@link GrantFlashToCardTypeEffect#grantsKeyword}) is about the holder's own
+     * cards, whoever may cast them.
      */
-    private boolean flashGrantCovers(GameData gameData, UUID playerId, Card card, GrantFlashToCardTypeEffect grant) {
-        return predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData,
-                grant.grantsKeyword() && card.getOwnerId() != null ? card.getOwnerId() : playerId);
+    private boolean flashGrantCovers(GameData gameData, UUID playerId, UUID grantHolderId, Card card,
+                                     GrantFlashToCardTypeEffect grant) {
+        UUID cardPlayerId = grant.grantsKeyword() && card.getOwnerId() != null ? card.getOwnerId() : playerId;
+        return (grant.appliesToAllPlayers() || cardPlayerId.equals(grantHolderId))
+                && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData, cardPlayerId);
     }
 
     private boolean hasFlashGrantForCard(GameData gameData, UUID playerId, Card card) {
@@ -1450,7 +1469,8 @@ public class CastingPermissionService {
     private boolean hasFlashGrantForCard(GameData gameData, UUID playerId, Card card,
                                           boolean includeAlternativeCostFlash, int xValue) {
         if (gameData.floatingEffectsOnPlayer(playerId, GrantFlashToCardTypeEffect.class).stream()
-                .anyMatch(fe -> flashGrantCovers(gameData, playerId, card, (GrantFlashToCardTypeEffect) fe.effect()))) {
+                .anyMatch(fe -> flashGrantCovers(gameData, playerId, playerId, card,
+                        (GrantFlashToCardTypeEffect) fe.effect()))) {
             return true;
         }
         // Quicken: an unconsumed grant for the next spell of a given type this turn.
@@ -1481,8 +1501,7 @@ public class CastingPermissionService {
                             && (!grant.alternativeCostOnly() || includeAlternativeCostFlash
                             && mayUseFreeCastOf(gameData, perm.getId(), card, xValue))
                             && !gameQueryService.hasLostAllAbilities(gameData, perm)
-                            && (grant.appliesToAllPlayers() || ownerId.equals(playerId))
-                            && flashGrantCovers(gameData, playerId, card, grant)) {
+                            && flashGrantCovers(gameData, playerId, ownerId, card, grant)) {
                         return true;
                     }
                 }
@@ -1495,8 +1514,7 @@ public class CastingPermissionService {
                     if (effect instanceof GrantFlashToCardTypeEffect grant
                             && (!grant.alternativeCostOnly() || includeAlternativeCostFlash
                             && mayUseFreeCastOf(gameData, planar.getId(), card, xValue))
-                            && (grant.appliesToAllPlayers() || Objects.equals(planarControllerId, playerId))
-                            && flashGrantCovers(gameData, playerId, card, grant)) {
+                            && flashGrantCovers(gameData, playerId, planarControllerId, card, grant)) {
                         return true;
                     }
                 }

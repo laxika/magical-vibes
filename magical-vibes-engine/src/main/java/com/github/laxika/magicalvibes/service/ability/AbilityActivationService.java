@@ -77,7 +77,7 @@ import com.github.laxika.magicalvibes.model.effect.HandCardCost;
 import com.github.laxika.magicalvibes.model.effect.ImprintedCardXCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaEffect;
-import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -746,7 +746,7 @@ public class AbilityActivationService {
 
     /**
      * Taps a land the player does not control for mana (Piracy). Legal only while the player is marked in
-     * floating {@link MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect}. The produced mana carries the
+     * floating {@link MayTapLandsYouDontControlForSpellsEffect}. The produced mana carries the
      * {@link ManaRestriction.Spells} restriction, so it can be spent only to cast spells.
      *
      * @param gameData     the current game state
@@ -757,7 +757,7 @@ public class AbilityActivationService {
      */
     public void tapForeignLandForMana(GameData gameData, Player player, UUID permanentId) {
         UUID playerId = player.getId();
-        if (!gameData.hasFloatingEffectOnPlayer(playerId, MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect.class)) {
+        if (!gameData.hasFloatingEffectOnPlayer(playerId, MayTapLandsYouDontControlForSpellsEffect.class)) {
             throw new IllegalStateException("You may not tap lands you don't control");
         }
 

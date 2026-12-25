@@ -97,7 +97,7 @@ import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
-import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsEffect;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameActionException;
@@ -546,7 +546,7 @@ public class ResolutionCostPaymentService {
         }
         if (gameData.hasFloatingEffectOnPlayer(playerId, MayPayLifeForColorlessManaEffect.class)
                 || gameData.hasFloatingEffectOnPlayer(playerId,
-                MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect.class)) {
+                MayTapLandsYouDontControlForSpellsEffect.class)) {
             return true;
         }
         for (Map.Entry<UUID, List<Permanent>> battlefield : gameData.playerBattlefields.entrySet()) {

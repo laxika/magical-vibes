@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerCantGainLifeThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.LifeGainReplacedWithNothingEffect;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.LifeEvent;
 import com.github.laxika.magicalvibes.model.condition.PlayerMatches;
@@ -217,7 +217,7 @@ public class LifeSupport {
      * "can't gain life" it stops no exchange or other effect that would give them life (CR 614.1a).
      */
     private boolean lifeGainReplacedWithNothing(GameData gameData, UUID playerId) {
-        return gameData.hasFloatingEffectOnPlayer(playerId, TargetPlayerCantGainLifeThisTurnEffect.class);
+        return gameData.hasFloatingEffectOnPlayer(playerId, LifeGainReplacedWithNothingEffect.class);
     }
 
     /**

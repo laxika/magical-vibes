@@ -19,6 +19,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -182,6 +183,19 @@ class TheImmortalSunTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasLostPrintedAbilities(gd, sun)).isTrue();
+        harness.activateAbility(player1, 1, 0, null, null);
+
+        assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A face-down Immortal Sun doesn't stop loyalty abilities")
+    void faceDownSunDoesNotLockLoyaltyAbilities() {
+        Permanent sun = harness.addToBattlefieldAndReturn(player1, new TheImmortalSun());
+        sun.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+        Permanent jace = addReadyJace(player1);
+
         harness.activateAbility(player1, 1, 0, null, null);
 
         assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);

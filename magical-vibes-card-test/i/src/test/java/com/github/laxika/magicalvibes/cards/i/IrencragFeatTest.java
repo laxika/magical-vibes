@@ -1,9 +1,10 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.effect.SpellLimitScope;
+import com.github.laxika.magicalvibes.model.effect.LimitSpellsPerTurnEffect;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.LimitControllerToOneMoreSpellThisTurnEffect;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -26,11 +27,12 @@ class IrencragFeatTest extends BaseCardTest {
         addFeatMana();
 
         harness.castSorcery(player1, 0, 0);
-        assertThat(gd.spellLimitThisTurn(player1.getId())).isEqualTo(Integer.MAX_VALUE);
+        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player1.getId()))
+                .isEqualTo(Integer.MAX_VALUE);
 
         harness.passBothPriorities();
 
-        assertThat(gd.spellLimitThisTurn(player1.getId())).isEqualTo(2);
+        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player1.getId())).isEqualTo(2);
     }
 
     @Test
@@ -63,11 +65,13 @@ class IrencragFeatTest extends BaseCardTest {
     @DisplayName("Restriction is cleared at end of turn")
     void restrictionIsClearedAtEndOfTurn() {
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1.getId(),
-                new LimitControllerToOneMoreSpellThisTurnEffect(2), player1.getId(), Duration.UNTIL_END_OF_TURN));
+                new LimitSpellsPerTurnEffect(2, SpellLimitScope.CONTROLLER), player1.getId(),
+                Duration.UNTIL_END_OF_TURN));
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
-        assertThat(gd.spellLimitThisTurn(player1.getId())).isEqualTo(Integer.MAX_VALUE);
+        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player1.getId()))
+                .isEqualTo(Integer.MAX_VALUE);
     }
 
     @Test

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.PutCardsOnBottomOfLibraryInsteadOfGraveyardOrExileThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOnBottomOfLibraryInsteadOfGraveyardOrExileEffect;
 import com.github.laxika.magicalvibes.cards.i.InnerChamberGuard;
 import com.github.laxika.magicalvibes.cards.o.OboroPalaceInTheClouds;
 import com.github.laxika.magicalvibes.model.Card;
@@ -129,7 +129,7 @@ class RallyTheHordeTest extends BaseCardTest {
     void createsNoTokensWhenExilingIsReplacedWithPuttingCardsOnTheBottomOfTheLibrary() {
         // The replacement established by Yawgmoth's Testament applies for the rest of the turn.
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1.getId(),
-                new PutCardsOnBottomOfLibraryInsteadOfGraveyardOrExileThisTurnEffect(), player1.getId(),
+                new PutCardsOnBottomOfLibraryInsteadOfGraveyardOrExileEffect(), player1.getId(),
                 Duration.UNTIL_END_OF_TURN));
         List<Card> library = List.of(
                 new InnerChamberGuard(), new InnerChamberGuard(), new OboroPalaceInTheClouds());

@@ -64,9 +64,6 @@ class CardEffectTargetingConsistencyTest {
             // Marker: declares a target-group position consumed by a sibling effect and never
             // resolves or chooses a target itself.
             "TargetGroupMarkerEffect",
-            // Piggyback: reads the player-or-planeswalker target selected for the companion effect
-            // on Flames of the Blood Hand; it never contributes a target of its own.
-            "TargetPlayerCantGainLifeThisTurnEffect",
             // Piggyback: rides on the counterspell's existing spell target (Dream Fracture) — reads
             // the targeted spell from entry.getTargetId(); never contributes a chosen player target.
             "TargetSpellControllerDrawsCardEffect",

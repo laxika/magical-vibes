@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.SpellsWithChosenNameCantBeCastEffect;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.replacement.MoveRider;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
@@ -17,7 +19,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CantPlayChosenNameUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -617,7 +618,8 @@ class ColorChoiceAiStrategyTest {
         UUID opponentId = addOpponent();
         hideSecretAndShowSeen(opponentId);
 
-        assertThat(nameChosenFor(null, CantPlayChosenNameUntilNextTurnEffect.opponentsCantCast())).isEqualTo("Seen");
+        assertThat(nameChosenFor(null, GrantStaticEffectToPlayerEffect.untilYourNextTurn(
+                new SpellsWithChosenNameCantBeCastEffect(true)))).isEqualTo("Seen");
     }
 
     @Test

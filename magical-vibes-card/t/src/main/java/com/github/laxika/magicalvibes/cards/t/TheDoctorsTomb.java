@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ExileCreaturesInsteadOfDyingWithLifeLossEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCreaturesInsteadOfDyingEffect;
 import com.github.laxika.magicalvibes.model.effect.RedistributePlayerLifeTotalsEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -10,7 +11,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class TheDoctorsTomb extends Card {
 
     public TheDoctorsTomb() {
-        addStaticEffect(new ExileCreaturesInsteadOfDyingWithLifeLossEffect(2));
+        addStaticEffect(new ExileCreaturesInsteadOfDyingEffect(Subjects.eachPlayer(), 2));
         addTrigger(Triggers.chaosEnsues(), new RedistributePlayerLifeTotalsEffect());
     }
 }

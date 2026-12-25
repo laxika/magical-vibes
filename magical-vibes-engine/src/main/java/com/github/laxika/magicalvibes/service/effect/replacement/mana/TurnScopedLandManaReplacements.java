@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.replacement.mana;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.ReplaceColoredManaWithWhiteUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ReplaceColoredManaWithWhiteEffect;
 import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -30,7 +30,7 @@ class TurnScopedLandManaReplacements extends LandManaCandidateSource {
     @Override
     protected List<ReplacementOption> applicable(GameData gameData, LandManaEvent event, Permanent land) {
         List<ReplacementOption> options = new ArrayList<>();
-        if (gameData.hasFloatingEffectOnPlayer(event.playerId(), ReplaceColoredManaWithWhiteUntilEndOfTurnEffect.class)
+        if (gameData.hasFloatingEffectOnPlayer(event.playerId(), ReplaceColoredManaWithWhiteEffect.class)
                 && event.colors().stream().anyMatch(ManaColor.COLORS::contains)) {
             options.add(option(COLORED_TO_WHITE + event.playerId(), GameText.plain("Your colored mana becomes "
                     + manaText(ManaColor.WHITE) + " this turn")));

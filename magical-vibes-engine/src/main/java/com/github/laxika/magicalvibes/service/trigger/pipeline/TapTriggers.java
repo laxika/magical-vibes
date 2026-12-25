@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
-import com.github.laxika.magicalvibes.model.effect.LandsOfSubtypeAddExtraManaUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.LandsOfSubtypeAddExtraManaEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -374,7 +374,7 @@ public class TapTriggers {
     }
 
     /**
-     * Applies the {@link LandsOfSubtypeAddExtraManaUntilEndOfTurnEffect} floating effects: a turn-scoped "whenever a player taps a
+     * Applies the {@link LandsOfSubtypeAddExtraManaEffect} floating effects: a turn-scoped "whenever a player taps a
      * land of this subtype for mana, that player adds an additional {X}" granted by a resolved effect (Chaos Moon's odd
      * branch), or only the effect controller's taps when {@code youOnly} (Molten Tide). Each is a triggered mana ability the
      * effect's controller controls, collected as one ({@link #collect}).
@@ -382,7 +382,7 @@ public class TapTriggers {
     private void applyTurnScopedExtraLandTapMana(GameData gameData, UUID tappingPlayerId, UUID tappedLandId,
                                                  ProducedMana produced) {
         List<FloatingContinuousEffect> extraMana = gameData.floatingEffectsOfTypes(
-                LandsOfSubtypeAddExtraManaUntilEndOfTurnEffect.class);
+                LandsOfSubtypeAddExtraManaEffect.class);
         if (extraMana.isEmpty()) {
             return;
         }
@@ -392,7 +392,7 @@ public class TapTriggers {
         }
         Set<CardSubtype> types = gameQueryService.effectiveBasicLandTypes(gameData, tappedLand);
         for (FloatingContinuousEffect floating : extraMana) {
-            var bonus = (LandsOfSubtypeAddExtraManaUntilEndOfTurnEffect) floating.effect();
+            var bonus = (LandsOfSubtypeAddExtraManaEffect) floating.effect();
             if (types.contains(bonus.subtype())
                     && (!bonus.youOnly() || tappingPlayerId.equals(floating.controllerId()))) {
                 collect(gameData, new Source(null, floating.controllerId(),

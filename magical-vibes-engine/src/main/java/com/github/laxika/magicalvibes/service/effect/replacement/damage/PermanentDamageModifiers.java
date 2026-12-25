@@ -35,16 +35,13 @@ class PermanentDamageModifiers extends PermanentDamageCandidateSource {
         this.rules = List.of(
                 globalMultiplierRule(gameQueryService),
                 multiplierRule("SourceMultiplier", this::sourceMultipliers),
-                bonusRule("SourceBonus", ctx -> ctx.combat()
-                        ? gameQueryService.getCombatSourceDamageBonuses(ctx.gameData(), ctx.damageSource())
+                bonusRule("SourceBonus", ctx -> ctx.combat() ? List.of()
                         : gameQueryService.getDealingSourceDamageBonuses(ctx.gameData(), ctx.entry(), ctx.damageSource())),
                 spellDamageReductionRule(),
                 bonusRule("AdditionalDamageBonus", ctx -> gameQueryService.getAdditionalDamageBonuses(ctx.gameData(),
                         gameQueryService.additionalDamageEvent(ctx.entry(), ctx.damageSource(), ctx.sourceCard(),
                                 ctx.sourceControllerId(), ctx.dealtByStackEntry(), ctx.combat(),
                                 ctx.targetControllerId(), ctx.target()))),
-                bonusRule("ControllerNoncombatBonus", ctx -> ctx.combat() ? List.of()
-                        : gameQueryService.getControllerNoncombatDamageBonuses(ctx.gameData(), ctx.sourceControllerId())),
                 bonusRule("PerpetualNoncombatBonus", ctx -> ctx.combat() ? List.of()
                         : gameQueryService.getPerpetualNoncombatDamageBonuses(ctx.gameData(), ctx.entry())),
                 multiplierRule("RecipientMultiplier", this::recipientMultipliers),

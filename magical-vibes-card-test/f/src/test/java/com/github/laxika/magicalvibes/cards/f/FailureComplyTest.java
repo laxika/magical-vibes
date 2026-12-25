@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
-import com.github.laxika.magicalvibes.model.effect.CantPlayChosenNameUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.SpellsWithChosenNameCantBeCastEffect;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -161,7 +161,7 @@ class FailureComplyTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(aftermath);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(aftermath);
-        assertThat(playersAffectedBy(CantPlayChosenNameUntilNextTurnEffect.class)).isEmpty();
+        assertThat(playersAffectedBy(SpellsWithChosenNameCantBeCastEffect.class)).isEmpty();
     }
 
     @Test
@@ -203,9 +203,9 @@ class FailureComplyTest extends BaseCardTest {
     }
 
     private List<String> lockedNames(com.github.laxika.magicalvibes.model.Player opponent) {
-        return gd.floatingEffectsOnPlayer(opponent.getId(), CantPlayChosenNameUntilNextTurnEffect.class)
-                .stream()
-                .map(fe -> ((CantPlayChosenNameUntilNextTurnEffect) fe.effect()).cardName())
+        return gd.floatingEffectsOfTypes(SpellsWithChosenNameCantBeCastEffect.class).stream()
+                .filter(fe -> !opponent.getId().equals(fe.you()))
+                .map(fe -> ((SpellsWithChosenNameCantBeCastEffect) fe.effect()).name())
                 .toList();
     }
 }

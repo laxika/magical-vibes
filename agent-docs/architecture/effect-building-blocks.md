@@ -876,7 +876,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `thisWay(CHOOSE)`: these redirects, `DoubleNextDamageEffect`, `PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect`,
   `PreventDamageEffect` (`byChosenSource()`, or `andPrevent(...)` on the choice), `EyeForAnEyeEffect`.
 - Multipliers and plus-N: `DoubleDamageFromCreaturesEffect.fromSourcesYouControl` / `.onlyDoubling(DamageScope)`,
-  `DoubleDamageToOpponentsAndTheirPermanentsEffect`, `DoubleControllerDamageEffect`, `BoostControllerDamageThisTurnEffect`,
+  `DoubleDamageToOpponentsAndTheirPermanentsEffect`, `DoubleControllerDamageEffect`,
   `AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect`, read by `GameQueryService.getAdditionalDamageBonuses` (one option per
   instance); `GameQueryService.asDamageSourcePredicate` (Ghostly Flame, CR 609.7b). A resolved "[sources] deal double / triple
   [combat] damage to [recipients]" is `MultiplyDamageFromSourcesEffect` (`doubling`, `multiplying`, `.combatDamageOnly()`,

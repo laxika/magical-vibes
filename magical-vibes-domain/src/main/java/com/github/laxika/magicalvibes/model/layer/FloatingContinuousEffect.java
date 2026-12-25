@@ -72,6 +72,14 @@ public record FloatingContinuousEffect(
     }
 
     /**
+     * The player a rule floated on a player is judged for, its "you": the player it is on, or the effect's controller
+     * when it is on nobody.
+     */
+    public UUID you() {
+        return affectedPlayerId != null ? affectedPlayerId : controllerId;
+    }
+
+    /**
      * A rules-modifying effect on {@code playerId} (CR 611.2a), or on every player when {@code playerId} is
      * {@code null}: "you can't lose life this turn", "players can't gain life this turn". Its timestamp is stamped as
      * it is added.

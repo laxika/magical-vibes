@@ -1,9 +1,10 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.SpellsWithChosenNameCantBeCastEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.CantPlayChosenNameUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -22,7 +23,8 @@ public class AcademicProbation extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Choose a nonland card name. Until your next turn, opponents can't cast spells with the chosen name",
                         SequenceEffect.of(ChooseCardNameAtResolutionEffect.excluding(CardType.LAND),
-                                CantPlayChosenNameUntilNextTurnEffect.opponentsCantCast())),
+                                GrantStaticEffectToPlayerEffect.untilYourNextTurn(
+                                        new SpellsWithChosenNameCantBeCastEffect(true)))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Choose target nonland permanent. Until your next turn, it can't attack or block, and its activated abilities can't be activated",
                         new LockTargetPermanentEffect(

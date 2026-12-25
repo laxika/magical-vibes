@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 
 /**
  * Static replacement effect (CR 614.1a): "if a [quality] source [you control] would deal [noncombat] damage to
@@ -14,8 +15,8 @@ import java.util.Objects;
  * {@code GameQueryService.getAdditionalDamageBonuses}: a static ability of a permanent that lost its abilities or is
  * face down doesn't apply (CR 613.1f, 708.2a), and the source is judged as it deals damage (CR 609.7b), its colours
  * those it has for damage (Ghostly Flame) and a source that left the battlefield by its last known information
- * (CR 113.7a). A floated copy ({@link GrantStaticEffectToPlayerEffect}, "this turn") is the static ability of the
- * player it is floated on, who is its "you".
+ * (CR 113.7a). A floated copy ({@link GrantStaticEffectToPlayerEffect}, "this turn": The Flame of Keld, Taii Wakeen) is
+ * the static ability of the player it is floated on, who is its "you", with N fixed as it began (CR 608.2h).
  *
  * <p>Defaults: sources you control, any of them, combat and noncombat damage, to your opponents and the permanents
  * they control (Far Fortune, Fated Firepower).
@@ -41,7 +42,7 @@ import java.util.Objects;
 public record AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect(
         DynamicAmount amount, boolean noncombatOnly, boolean excludesSource, PlayerSubject sourceControllers,
         PermanentPredicate sourceFilter, boolean spellsOnly, PlayerSubject players, PermanentSubject permanents)
-        implements CardEffect {
+        implements AmountsFixedWhenFloatedEffect {
 
     public AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect {
         Objects.requireNonNull(amount, "amount");
@@ -126,6 +127,12 @@ public record AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect(
     /** "... would deal damage to a permanent or player". */
     public AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect toAnyPermanentOrPlayer() {
         return to(Subjects.eachPlayer(), Subjects.controlledBy(Subjects.eachPlayer()));
+    }
+
+    @Override
+    public CardEffect withAmountsFixed(UnaryOperator<DynamicAmount> fix) {
+        return new AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect(fix.apply(amount), noncombatOnly,
+                excludesSource, sourceControllers, sourceFilter, spellsOnly, players, permanents);
     }
 
     private static boolean isEachOpponentOrPlayer(PlayerSubject players) {

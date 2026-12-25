@@ -1,5 +1,12 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.SpellsWithChosenNameCantBeCastEffect;
+import com.github.laxika.magicalvibes.model.effect.AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.LimitSpellsPerTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.SpellLimitScope;
+import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -25,6 +32,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -103,6 +112,56 @@ class GrantStaticEffectToPlayerEffectHandlerTest {
         handler.resolve(gd, entry, grant);
 
         assertThat(gd.floatingEffectsOnPlayer(playerId, AllowCastFromTopOfLibraryEffect.class)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A rule about the chosen name is bound to the name this resolution chose")
+    void bindsTheChosenName() {
+        var grant = GrantStaticEffectToPlayerEffect.untilYourNextTurn(new SpellsWithChosenNameCantBeCastEffect(true));
+        StackEntry entry = entry(grant);
+        entry.setChosenCardName("Island");
+        when(subjectResolutionService.players(gd, entry, grant, Subjects.you())).thenReturn(List.of(playerId));
+
+        handler.resolve(gd, entry, grant);
+
+        assertThat(gd.floatingEffectsOnPlayer(playerId, SpellsWithChosenNameCantBeCastEffect.class))
+                .singleElement().satisfies(fe -> assertThat(fe.effect())
+                        .isEqualTo(new SpellsWithChosenNameCantBeCastEffect(true).about("Island")));
+    }
+
+    @Test
+    @DisplayName("A rule about the chosen name floats nothing when no name was chosen")
+    void floatsNothingWithoutAChosenName() {
+        var grant = GrantStaticEffectToPlayerEffect.untilYourNextTurn(new SpellsWithChosenNameCantBeCastEffect(true));
+
+        handler.resolve(gd, entry(grant), grant);
+
+        assertThat(gd.floatingEffectsOfTypes(SpellsWithChosenNameCantBeCastEffect.class)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The amounts of a damage bonus and of a spell limit are fixed as the effect begins")
+    void fixesAmounts() {
+        var bonus = new AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect(new XValue(), true)
+                .toAnyPermanentOrPlayer();
+        var limit = new LimitSpellsPerTurnEffect(new XValue(), SpellLimitScope.CONTROLLER);
+        for (var rule : List.of(bonus, limit)) {
+            var grant = GrantStaticEffectToPlayerEffect.untilEndOfTurn(rule);
+            StackEntry entry = entry(grant);
+            when(subjectResolutionService.players(gd, entry, grant, Subjects.you())).thenReturn(List.of(playerId));
+            when(amountEvaluationService.evaluate(eq(gd), eq(new XValue()), any(AmountContext.class))).thenReturn(3);
+
+            handler.resolve(gd, entry, grant);
+        }
+
+        assertThat(gd.floatingEffectsOnPlayer(playerId,
+                AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect.class))
+                .singleElement().satisfies(fe -> assertThat(fe.effect()).isEqualTo(
+                        new AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect(new Fixed(3), true)
+                                .toAnyPermanentOrPlayer()));
+        assertThat(gd.floatingEffectsOnPlayer(playerId, LimitSpellsPerTurnEffect.class))
+                .singleElement().satisfies(fe -> assertThat(((LimitSpellsPerTurnEffect) fe.effect()).maxSpells())
+                        .isEqualTo(3));
     }
 
     private StackEntry entry(GrantStaticEffectToPlayerEffect effect) {

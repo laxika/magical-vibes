@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
-import com.github.laxika.magicalvibes.model.effect.ReplaceColoredManaWithWhiteUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ReplaceColoredManaWithWhiteEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import java.util.Set;
@@ -163,7 +163,7 @@ class ManaChoiceContinuationsTest extends BaseCardTest {
         @DisplayName("Mana another player's ability adds follows that ability's controller, into the recipient's pool")
         void manaOfAnotherPlayersAbilityFollowsItsController() {
             gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("False Dawn", null, player2.getId(),
-                    new ReplaceColoredManaWithWhiteUntilEndOfTurnEffect(), null, Duration.UNTIL_END_OF_TURN));
+                    new ReplaceColoredManaWithWhiteEffect(), null, Duration.UNTIL_END_OF_TURN));
             begin(ChoiceContext.ManaColorChoice.builder().playerId(player1.getId()).amount(1)
                     .abilityControllerId(player2.getId()).build(), List.of("RED", "GREEN"));
 

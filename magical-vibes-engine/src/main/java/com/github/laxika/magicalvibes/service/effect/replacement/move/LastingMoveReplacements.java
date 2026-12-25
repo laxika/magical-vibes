@@ -4,17 +4,17 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.ExileControlledPermanentsInsteadOfDyingThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileControlledPermanentsInsteadOfDyingEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCreaturesDamagedBySourceInsteadOfDyingEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCreaturesInsteadOfDyingThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCreaturesInsteadOfDyingWithLifeLossEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileOwnCardsInsteadOfGraveyardUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardsOnBottomOfLibraryInsteadOfGraveyardOrExileThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCreaturesInsteadOfDyingEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileOwnCardsInsteadOfGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOnBottomOfLibraryInsteadOfGraveyardOrExileEffect;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.replacement.MoveRider;
 import com.github.laxika.magicalvibes.model.replacement.ZoneMoveEvent;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
@@ -41,7 +41,7 @@ class LastingMoveReplacements extends ZoneMoveCandidateSource {
         boolean toGraveyard = toGraveyard(event);
         if ((toGraveyard || event.destination() instanceof Destination.Exile)
                 && gameData.hasFloatingEffectOnPlayer(event.ownerId(),
-                PutCardsOnBottomOfLibraryInsteadOfGraveyardOrExileThisTurnEffect.class)
+                PutCardsOnBottomOfLibraryInsteadOfGraveyardOrExileEffect.class)
                 && !isToken(gameQueryService, gameData, event)) {
             into.add(new MoveReplacement("Lasting:bottom", "Put it on the bottom of its owner's library",
                     Destination.libraryBottom()));
@@ -50,7 +50,7 @@ class LastingMoveReplacements extends ZoneMoveCandidateSource {
             return;
         }
         if (gameData.hasFloatingEffectOnPlayer(event.ownerId(),
-                ExileOwnCardsInsteadOfGraveyardUntilEndOfTurnEffect.class)
+                ExileOwnCardsInsteadOfGraveyardEffect.class)
                 && !isToken(gameQueryService, gameData, event)
                 || gameData.exilesInsteadOfGraveyard(card.getId())) {
             into.add(MoveReplacement.exile("Lasting:cards"));
@@ -60,15 +60,15 @@ class LastingMoveReplacements extends ZoneMoveCandidateSource {
             return;
         }
         if (gameData.hasFloatingEffectOnPlayer(event.controllerId(),
-                ExileControlledPermanentsInsteadOfDyingThisTurnEffect.class)) {
+                ExileControlledPermanentsInsteadOfDyingEffect.class)) {
             into.add(new MoveReplacement("Lasting:permanents",
                     "Exile it and return it at the beginning of the next end step", Destination.exile(),
                     new MoveRider.ReturnAtNextEndStep()));
         }
         ExilingPlane plane = exilingPlane(gameData);
-        boolean creatureEffects = plane != null || creaturesExiledThisTurn(gameData, event.controllerId())
+        boolean exiledByRule = resolvedRuleExiles(gameData, event.controllerId())
                 || damagerExilesThisTurn(gameData, permanent);
-        if (!creatureEffects || !(gameData.leftAsCreature(permanent.getId())
+        if (plane == null && !exiledByRule || !(gameData.leftAsCreature(permanent.getId())
                 || gameQueryService.isCreature(gameData, permanent))) {
             return;
         }
@@ -76,16 +76,18 @@ class LastingMoveReplacements extends ZoneMoveCandidateSource {
             into.add(new MoveReplacement("Lasting:plane", GameText.plain(plane.card().getName()), Destination.exile(),
                     List.of(new MoveRider.LifeLoss(plane.effect().lifeLoss(), plane.card().getName()))));
         }
-        if (creaturesExiledThisTurn(gameData, event.controllerId()) || damagerExilesThisTurn(gameData, permanent)) {
+        if (exiledByRule) {
             into.add(MoveReplacement.exile("Lasting:creatures"));
         }
     }
 
-    /** The one that exiles every creature, or one that exiles only an opponent's, resolved by another player. */
-    private static boolean creaturesExiledThisTurn(GameData gameData, UUID controllerId) {
-        return gameData.floatingEffectsOfTypes(ExileCreaturesInsteadOfDyingThisTurnEffect.class).stream()
-                .anyMatch(fe -> !((ExileCreaturesInsteadOfDyingThisTurnEffect) fe.effect()).opponentsOnly()
-                        || !controllerId.equals(fe.affectedPlayerId()));
+    /**
+     * Whether a resolved "if a creature [an opponent controls] would die, exile it instead" covers this controller's.
+     */
+    private static boolean resolvedRuleExiles(GameData gameData, UUID controllerId) {
+        return gameData.floatingEffectsOfTypes(ExileCreaturesInsteadOfDyingEffect.class).stream()
+                .anyMatch(fe -> SubjectResolutionService.namesPlayer(null, fe.you(), controllerId,
+                        ((ExileCreaturesInsteadOfDyingEffect) fe.effect()).controllers()));
     }
 
     /**
@@ -99,7 +101,7 @@ class LastingMoveReplacements extends ZoneMoveCandidateSource {
                                 .and(DamageHistory.toPermanent(dying.getId())).and(DamageHistory.toCreature())));
     }
 
-    private record ExilingPlane(ExileCreaturesInsteadOfDyingWithLifeLossEffect effect, Card card) {
+    private record ExilingPlane(ExileCreaturesInsteadOfDyingEffect effect, Card card) {
     }
 
     private static ExilingPlane exilingPlane(GameData gameData) {
@@ -108,7 +110,7 @@ class LastingMoveReplacements extends ZoneMoveCandidateSource {
         }
         for (var planar : gameData.planechase.faceUp) {
             for (var effect : planar.getCard().getStaticEffects()) {
-                if (effect instanceof ExileCreaturesInsteadOfDyingWithLifeLossEffect exile) {
+                if (effect instanceof ExileCreaturesInsteadOfDyingEffect exile) {
                     return new ExilingPlane(exile, planar.getCard());
                 }
             }

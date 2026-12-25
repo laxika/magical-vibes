@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.e.EmptyTheWarrens;
 import com.github.laxika.magicalvibes.cards.f.Fortify;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -53,6 +54,40 @@ class TeferiMageOfZhalfirTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
+    }
+
+    @Test
+    @DisplayName("A creature card another player owns gets no flash from its caster's Teferi")
+    void doesNotGiveFlashToAnotherPlayersCard() {
+        harness.addToBattlefield(player1, new TeferiMageOfZhalfir());
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        handCardOwnedBy(player1, player2);
+
+        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not playable");
+    }
+
+    @Test
+    @DisplayName("A creature card you own doesn't escape your Teferi's sorcery timing for another player")
+    void anotherPlayerIsStillHeldToSorceryTiming() {
+        harness.addToBattlefield(player1, new TeferiMageOfZhalfir());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        handCardOwnedBy(player2, player1);
+
+        assertThatThrownBy(() -> harness.castCreature(player2, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not playable");
+    }
+
+    private void handCardOwnedBy(Player caster, Player owner) {
+        BenalishCavalry cavalry = new BenalishCavalry();
+        cavalry.setOwnerId(owner.getId());
+        harness.setHand(caster, List.of(cavalry));
+        harness.addMana(caster, ManaColor.WHITE, 2);
     }
 
     @Test

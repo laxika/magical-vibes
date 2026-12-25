@@ -53,7 +53,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileLookPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileAnyManaTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCastWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
-import com.github.laxika.magicalvibes.model.effect.LimitControllerToOneMoreSpellThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
@@ -6984,19 +6983,6 @@ public class GameData {
     }
 
     /**
-     * The most spells {@code playerId} may cast this turn under the limits the resolving "you can cast only one more
-     * spell this turn" effects made: the most restrictive of them, or {@link Integer#MAX_VALUE} when none applies.
-     */
-    public int spellLimitThisTurn(UUID playerId) {
-        int limit = Integer.MAX_VALUE;
-        for (FloatingContinuousEffect fe : floatingEffectsOnPlayer(playerId,
-                LimitControllerToOneMoreSpellThisTurnEffect.class)) {
-            limit = Math.min(limit, ((LimitControllerToOneMoreSpellThisTurnEffect) fe.effect()).maxSpells());
-        }
-        return limit;
-    }
-
-    /**
      * Prevents {@code playerId} from casting any further spells this turn ("you can't cast additional spells this
      * turn"): a floating "can't cast spells" restriction (CR 611.2a), made by the spell or ability named
      * {@code sourceName}. It stops every casting path, suspend and casts during a resolution included.
@@ -8714,7 +8700,7 @@ public class GameData {
     private boolean putOnBottomOfLibraryInsteadOfExile(UUID ownerId, Card card) {
         if (card.isToken()
                 || !hasFloatingEffectOnPlayer(ownerId,
-                com.github.laxika.magicalvibes.model.effect.PutCardsOnBottomOfLibraryInsteadOfGraveyardOrExileThisTurnEffect.class)) {
+                com.github.laxika.magicalvibes.model.effect.PutCardsOnBottomOfLibraryInsteadOfGraveyardOrExileEffect.class)) {
             return false;
         }
         List<Card> deck = playerDecks.get(ownerId);

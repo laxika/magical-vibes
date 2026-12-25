@@ -1,12 +1,13 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.SourceRoomDoorUnlocked;
 import com.github.laxika.magicalvibes.model.effect.AllowCastMatchingCardsFromGraveyardThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileOwnCardsInsteadOfGraveyardUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileOwnCardsInsteadOfGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayLandsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
@@ -32,6 +33,6 @@ public class WalkInClosetForgottenCellar extends Card {
         addTrigger(Triggers.doorUnlocked(1),
                 SequenceEffect.of(
                         new AllowCastMatchingCardsFromGraveyardThisTurnEffect(new CardTruePredicate()),
-                        new ExileOwnCardsInsteadOfGraveyardUntilEndOfTurnEffect()));
+                        GrantStaticEffectToPlayerEffect.untilEndOfTurn(new ExileOwnCardsInsteadOfGraveyardEffect())));
     }
 }

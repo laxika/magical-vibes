@@ -1,9 +1,10 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.effect.LandsOfSubtypeAddExtraManaUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.LandsOfSubtypeAddExtraManaEffect;
 
 /**
  * Molten Tide — the prepare spell of Pyre Rhymer // Molten Tide (FRA 91).
@@ -16,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.LandsOfSubtypeAddExtraManaUnt
 public class MoltenTide extends Card {
 
     public MoltenTide() {
-        addSpellEffect(LandsOfSubtypeAddExtraManaUntilEndOfTurnEffect.forYou(CardSubtype.MOUNTAIN, ManaColor.RED));
+        addSpellEffect(GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                LandsOfSubtypeAddExtraManaEffect.forYou(CardSubtype.MOUNTAIN, ManaColor.RED)));
     }
 }

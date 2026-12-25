@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.effect.PutCardsOnBottomOfLibraryInsteadOfGraveyardOrExileThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOnBottomOfLibraryInsteadOfGraveyardOrExileEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -38,7 +38,7 @@ public class ExileTopCardsRepeatIfLastNonlandCreateTokensEffectHandler implement
         boolean repeat = true;
 
         boolean bottomInsteadOfExile = gameData.hasFloatingEffectOnPlayer(entry.getControllerId(),
-                PutCardsOnBottomOfLibraryInsteadOfGraveyardOrExileThisTurnEffect.class);
+                PutCardsOnBottomOfLibraryInsteadOfGraveyardOrExileEffect.class);
 
         while (repeat && !library.isEmpty()) {
             int cardsToExile = Math.min(e.cardsPerIteration(), library.size());

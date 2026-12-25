@@ -13,10 +13,9 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  *
  * <p>{@code grantsKeyword}: the cards themselves have flash (Teferi, Mage of Zhalfir), so a matching land may be played
  * at that time as well, and they are its owner's; every other grant judges the spell as its caster's (CR 112.2),
-         whoever
- * owns the card. Floated on a player by a resolution ({@link GrantStaticEffectToPlayerEffect}: "you may cast creature
- * spells this turn as though they had flash", Winding Canyons),
-         it is that player's; "cast spells as though they had flash" plays no land (CR 305.1, 702.8a).
+ * whoever owns the card. Floated on a player by a resolution ({@link GrantStaticEffectToPlayerEffect}: "you may cast
+ * creature spells this turn as though they had flash", Winding Canyons),
+ * it is that player's; "cast spells as though they had flash" plays no land (CR 305.1, 702.8a).
  */
 public record GrantFlashToCardTypeEffect(CardPredicate filter, boolean appliesToAllPlayers,
                                          boolean alternativeCostOnly, boolean grantsKeyword) implements CardEffect {

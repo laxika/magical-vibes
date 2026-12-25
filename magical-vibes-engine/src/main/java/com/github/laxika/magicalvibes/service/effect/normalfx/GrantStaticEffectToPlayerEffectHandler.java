@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayersFixedWhenFloatedEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectPlayerDamageToSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.SpellsWithChosenNameCantBeCastEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -43,7 +44,8 @@ import java.util.UUID;
  * escape grant to graveyard cards ({@link GrantEscapeToGraveyardCardsEffect}, The Grim Captain's Locker) adds an
  * ability, so it modifies characteristics: the cards it reaches are the matching cards in each player's graveyard as it
  * begins, each in that graveyard stay, and a card put there later, or that leaves and comes back, doesn't gain escape
- * (CR 611.2c, 400.7).
+ * (CR 611.2c, 400.7). "Spells with the chosen name" ({@link SpellsWithChosenNameCantBeCastEffect}) are those with the
+ * name this resolution chose; with none chosen, nothing floats.
  */
 @Component
 @RequiredArgsConstructor
@@ -95,6 +97,13 @@ public class GrantStaticEffectToPlayerEffectHandler implements NormalEffectHandl
             if (namesNobody[0]) {
                 return;
             }
+        }
+        if (staticEffect instanceof SpellsWithChosenNameCantBeCastEffect rule) {
+            String chosenName = entry.getChosenCardName();
+            if (chosenName == null) {
+                return;
+            }
+            staticEffect = rule.about(chosenName);
         }
         List<String> names = new ArrayList<>();
         for (UUID playerId : subjectResolutionService.players(gameData, entry, effect, grant.player())) {

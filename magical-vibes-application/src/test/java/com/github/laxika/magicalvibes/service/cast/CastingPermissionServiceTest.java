@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.LimitControllerToOneMoreSpellThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -1022,7 +1021,7 @@ class CastingPermissionServiceTest {
         @DisplayName("Rejects spell when a resolution-time spell cap is reached")
         void rejectsWhenResolutionTimeSpellCapReached() {
             gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
-                new LimitControllerToOneMoreSpellThisTurnEffect(1), player1Id, Duration.UNTIL_END_OF_TURN));
+                new LimitSpellsPerTurnEffect(1, SpellLimitScope.CONTROLLER), player1Id, Duration.UNTIL_END_OF_TURN));
 
             Card dummy = new Card();
             dummy.setName("Dummy");
@@ -1035,6 +1034,53 @@ class CastingPermissionServiceTest {
             bolt.setManaCost("{R}");
 
             assertThat(svc.isSpellCastingAllowed(gd, player1Id, bolt)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A floated spell limit holds only its own player, and only for the spells it counts")
+        void floatedSpellLimitIsJudgedFromItsPlayer() {
+            Card earlier = new Card();
+            earlier.setName("Dummy");
+            earlier.setType(CardType.INSTANT);
+            castEarlierThisTurn(gd, player1Id, earlier);
+            castEarlierThisTurn(gd, player2Id, earlier);
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
+                    new LimitSpellsPerTurnEffect(2, SpellLimitScope.CONTROLLER), player1Id,
+                    Duration.UNTIL_END_OF_TURN));
+
+            assertThat(svc.getMaxSpellsPerTurn(gd, player1Id)).isEqualTo(2);
+            assertThat(svc.getMaxSpellsPerTurn(gd, player2Id)).isEqualTo(Integer.MAX_VALUE);
+            assertThat(svc.isSpellLimitReached(gd, player1Id, earlier)).isFalse();
+
+            castEarlierThisTurn(gd, player1Id, earlier);
+            castEarlierThisTurn(gd, player2Id, earlier);
+
+            assertThat(svc.isSpellLimitReached(gd, player1Id, earlier)).isTrue();
+            assertThat(svc.isSpellLimitReached(gd, player2Id, earlier)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A floated chosen name stops its player's opponents, or everybody and the land play too")
+        void floatedChosenName() {
+            Card bolt = new Card();
+            bolt.setName("Lightning Bolt");
+            bolt.setType(CardType.INSTANT);
+            Card forest = new Card();
+            forest.setName("Forest");
+            forest.setType(CardType.LAND);
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Comply", null, player1Id,
+                    new SpellsWithChosenNameCantBeCastEffect(true).about("Lightning Bolt"), player1Id,
+                    Duration.UNTIL_YOUR_NEXT_TURN));
+
+            assertThat(svc.isSpellCastingAllowed(gd, player1Id, bolt)).isTrue();
+            assertThat(svc.isSpellCastingAllowed(gd, player2Id, bolt)).isFalse();
+            assertThat(svc.isLandPlayForbiddenByChosenName(gd, forest)).isFalse();
+
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Conjurer's Ban", null, player1Id,
+                    SpellsWithChosenNameCantBeCastEffect.spellsAndLands().about("Forest"), player1Id,
+                    Duration.UNTIL_YOUR_NEXT_TURN));
+
+            assertThat(svc.isLandPlayForbiddenByChosenName(gd, forest)).isTrue();
         }
 
         @Test

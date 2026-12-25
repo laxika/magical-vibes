@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfChosenNam
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentAbilityLockEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantExtraLoyaltyActivationToPlaneswalkersEffect;
-import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapMultiplePermanentsCost;
@@ -165,7 +165,7 @@ public class ActivationLegality {
                                              ActivatedAbility ability) {
         return source.permanent() != null && ability.isManaAbility() && ability.isRequiresTap()
                 && gameQueryService.isLand(gameData, source.permanent())
-                && gameData.hasFloatingEffectOnPlayer(playerId, MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect.class);
+                && gameData.hasFloatingEffectOnPlayer(playerId, MayTapLandsYouDontControlForSpellsEffect.class);
     }
 
     /**

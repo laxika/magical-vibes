@@ -93,7 +93,6 @@ import com.github.laxika.magicalvibes.model.effect.BlockabilityRestrictionEffect
 import com.github.laxika.magicalvibes.model.effect.CombatAttackRequirementEffect;
 import com.github.laxika.magicalvibes.model.effect.GoadStatusEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeCounteredEffect;
-import com.github.laxika.magicalvibes.model.effect.BoostControllerDamageThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostCreaturesOfChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LethalDamageModifierEffect;
@@ -2586,12 +2585,7 @@ public class GameQueryService {
                                                                          Class<T> type,
                                                                          Function<T, PlayerSubject> players) {
         return gameData.shieldEffects(type).stream().anyMatch(floating -> SubjectResolutionService.namesPlayer(
-                null, holderOf(floating), playerId, players.apply(type.cast(floating.effect()))));
-    }
-
-    /** The player a floated rule's "you" is: the one it is on, or the effect's controller when it is on nobody. */
-    private static UUID holderOf(FloatingContinuousEffect floating) {
-        return floating.affectedPlayerId() != null ? floating.affectedPlayerId() : floating.controllerId();
+                null, floating.you(), playerId, players.apply(type.cast(floating.effect()))));
     }
 
     /**
@@ -10693,7 +10687,7 @@ public class GameQueryService {
                         && (effect.minimumManaValue() == null || manaValue >= effect.minimumManaValue());
         return gameData.shieldEffects(ControllerSpellsCantBeCounteredEffect.class).stream().anyMatch(floating -> {
             var effect = (ControllerSpellsCantBeCounteredEffect) floating.effect();
-            return SubjectResolutionService.namesPlayer(null, holderOf(floating), controllerId, effect.players())
+            return SubjectResolutionService.namesPlayer(null, floating.you(), controllerId, effect.players())
                     && matches.test(effect);
         }) || activeStaticEffects(gameData, ControllerSpellsCantBeCounteredEffect.class).stream()
                 .anyMatch(active -> SubjectResolutionService.namesPlayer(active.source(), active.controllerId(),
@@ -12436,7 +12430,7 @@ public class GameQueryService {
         }
         for (FloatingContinuousEffect floating : floated) {
             var bonus = (AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect) floating.effect();
-            UUID you = floating.affectedPlayerId() != null ? floating.affectedPlayerId() : floating.controllerId();
+            UUID you = floating.you();
             if (addsDamage(gameData, bonus, null, you, event, damageColors)) {
                 int amount = amountEvaluationService.evaluate(gameData, bonus.amount(),
                         AmountContext.forStaticEffect(null, you));
@@ -12714,35 +12708,7 @@ public class GameQueryService {
         return effectiveControllerId;
     }
 
-    /**
-     * The damage {@code entry} would deal after every multiplier and "+N" bonus for its source,
-     * applied in a fixed order: bonuses first, then multipliers. Damage dealt to a player or a
-     * permanent gets these as replacement effects its recipient orders (CR 616.1), so this is
-     * only a prediction, for the AI and for effects that read an amount without dealing it.
-     *
-     * @param entry the stack entry representing the damage source; used to check controller
-     *              and to evaluate stack-entry predicates on controller damage effects
-     */
-    public int applyDamageMultiplier(GameData gameData, int damage, StackEntry entry) {
-        int bonus = damage > 0 && entry != null ? getDealingSourceDamageBonus(gameData, entry) : 0;
-        return (damage + bonus) * getDamageMultiplier(gameData) * getDealingSourceDamageMultiplier(gameData, entry);
-    }
-
     /** The source permanent of {@code entry} on the battlefield, or its last known information. */
-    /**
-     * The colors a damage source has now: a permanent source on the battlefield uses its effective
-     * colors (a source changed to another color by a color-changing effect no longer counts as its
-     * printed color), anything else uses the colors of {@code sourceCard} where it is now
-     * ({@link #getEffectiveCardColors}: a spell Painter's Servant colors has that color too).
-     */
-    private List<CardColor> damageSourceColors(GameData gameData, Permanent source, Card sourceCard) {
-        if (source != null && sourceCard != null && source.getCard() == sourceCard
-                && findPermanentById(gameData, source.getId()) != null) {
-            return List.copyOf(getEffectiveColors(gameData, source));
-        }
-        return sourceCard != null ? List.copyOf(getEffectiveCardColors(gameData, sourceCard)) : List.of();
-    }
-
     private Permanent dealingSourcePermanent(GameData gameData, StackEntry entry) {
         Permanent source = entry != null && entry.getSourcePermanentId() != null
                 ? findPermanentById(gameData, entry.getSourcePermanentId())
@@ -12763,15 +12729,10 @@ public class GameQueryService {
     }
 
     /**
-     * The "deals that much damage plus N" bonuses for noncombat damage {@code entry} deals, whoever
-     * is dealt it: the turn's colour and controller bonuses and the controller's Pyromancer's Gauntlet-style bonuses;
-     * the static "plus N" abilities are {@link #getAdditionalDamageBonuses}, judged with the recipient.
+     * The "deals that much damage plus N" bonuses for noncombat damage {@code entry} deals, whoever is dealt it, one
+     * per effect: the controller's Pyromancer's Gauntlet-style bonuses. The other "plus N" effects are
+     * {@link #getAdditionalDamageBonuses}, judged with the recipient.
      */
-    public int getDealingSourceDamageBonus(GameData gameData, StackEntry entry) {
-        return totalBonus(getDealingSourceDamageBonuses(gameData, entry));
-    }
-
-    /** {@link #getDealingSourceDamageBonus}, one entry per effect. */
     public List<DamageBonus> getDealingSourceDamageBonuses(GameData gameData, StackEntry entry) {
         return getDealingSourceDamageBonuses(gameData, entry, null);
     }
@@ -12785,26 +12746,16 @@ public class GameQueryService {
                                                            Permanent damageSource) {
         Permanent source = damageSource != null ? damageSource : dealingSourcePermanent(gameData, entry);
         UUID controllerId = dealingSourceController(gameData, entry, source);
-        List<DamageBonus> bonuses = new ArrayList<>();
-        bonuses.addAll(getColorSourceDamageBonusesThisTurn(gameData, controllerId,
-                damageSourceColors(gameData, source, entry.getCard())));
-        bonuses.addAll(getControllerDamageBonusesThisTurn(gameData, controllerId));
         boolean dealtByEntry = damageSource == null
                 || entry.getSourcePermanentId() != null && damageSource.getId().equals(entry.getSourcePermanentId());
         if (dealtByEntry) {
-            bonuses.addAll(getControllerDamageBonuses(gameData, entry, controllerId,
-                    source != null ? source.getId() : entry.getSourcePermanentId(), false));
-        } else {
-            bonuses.addAll(getControllerDamageBonuses(gameData, entry, controllerId,
-                    source != null ? source.getId() : null, true));
+            return getControllerDamageBonuses(gameData, entry, controllerId,
+                    source != null ? source.getId() : entry.getSourcePermanentId(), false);
         }
-        return bonuses;
+        return getControllerDamageBonuses(gameData, entry, controllerId,
+                source != null ? source.getId() : null, true);
     }
 
-    /**
-     * The multipliers for noncombat damage {@code entry} deals, apart from the global ones
-     * ({@link #getDamageMultiplier}): the controller's and the source's doublings.
-     */
     /**
      * The multipliers for noncombat damage that {@code explicitSource} deals while {@code entry} is
      * the stack entry causing it (a fight, where the other creature deals the damage back): the
@@ -12831,21 +12782,10 @@ public class GameQueryService {
         return multipliers;
     }
 
-    public int getDealingSourceDamageMultiplier(GameData gameData, StackEntry entry) {
-        return product(getDealingSourceDamageMultipliers(gameData, entry));
-    }
-
     /**
-     * {@link #getDealingSourceDamageMultiplier}, one entry per effect: the controller's and the source's doublings,
-     * each a replacement effect of its own (CR 616.1).
-     */
-    public List<DamageMultiplier> getDealingSourceDamageMultipliers(GameData gameData, StackEntry entry) {
-        return getDealingSourceDamageMultipliers(gameData, entry, null, null);
-    }
-
-    /**
-     * {@link #getDealingSourceDamageMultipliers} for damage dealt to {@code recipientPermanent}, or to the player
-     * {@code recipientPlayerId} when that is null; with neither, the recipient is unknown (a prediction).
+     * The multipliers for noncombat damage {@code entry} deals to {@code recipientPermanent}, or to the player
+     * {@code recipientPlayerId} when that is null, apart from the global ones ({@link #getDamageMultiplier}): the
+     * controller's and the source's doublings, each a replacement effect of its own (CR 616.1).
      */
     public List<DamageMultiplier> getDealingSourceDamageMultipliers(GameData gameData, StackEntry entry,
                                                                     Permanent recipientPermanent,
@@ -13175,24 +13115,6 @@ public class GameQueryService {
         return multipliers;
     }
 
-    /** The "deals that much damage plus N" bonuses for combat damage {@code source} deals, whoever is dealt it. */
-    public int getCombatSourceDamageBonus(GameData gameData, Permanent source) {
-        return totalBonus(getCombatSourceDamageBonuses(gameData, source));
-    }
-
-    /** {@link #getCombatSourceDamageBonus}, one entry per effect. */
-    public List<DamageBonus> getCombatSourceDamageBonuses(GameData gameData, Permanent source) {
-        UUID controllerId = findPermanentController(gameData, source.getId());
-        if (controllerId == null) {
-            return List.of();
-        }
-        List<DamageBonus> bonuses = new ArrayList<>();
-        bonuses.addAll(getColorSourceDamageBonusesThisTurn(gameData, controllerId,
-                damageSourceColors(gameData, source, source.getCard())));
-        bonuses.addAll(getControllerDamageBonusesThisTurn(gameData, controllerId));
-        return bonuses;
-    }
-
     /**
      * The multipliers for combat damage {@code source} deals to {@code recipientPermanent}, or to the
      * player {@code recipientPlayerId}, apart from the global ones and the recipient's own: the
@@ -13226,68 +13148,6 @@ public class GameQueryService {
     /** {@link #getCombatDamageToCreatureMultiplier}, one entry per effect. */
     public List<DamageMultiplier> getCombatDamageToCreatureMultipliers(GameData gameData, Permanent target) {
         return equippedCreatureCombatDamageMultipliers(gameData, target);
-    }
-
-    /**
-     * Returns the additive damage bonus for sources of matching color controlled by the given
-     * player this turn (e.g. The Flame of Keld Chapter III). Returns the sum of all matching
-     * color bonuses. Returns 0 if no bonus applies.
-     */
-    int getColorSourceDamageBonus(GameData gameData, UUID controllerId, List<CardColor> sourceColors) {
-        return totalBonus(getColorSourceDamageBonusesThisTurn(gameData, controllerId, sourceColors));
-    }
-
-    private List<DamageBonus> getColorSourceDamageBonusesThisTurn(GameData gameData, UUID controllerId,
-                                                                  List<CardColor> sourceColors) {
-        if (controllerId == null || sourceColors == null || sourceColors.isEmpty()) {
-            return List.of();
-        }
-        List<DamageBonus> bonuses = new ArrayList<>();
-        for (FloatingContinuousEffect floating
-                : gameData.floatingEffectsOnPlayer(controllerId, BoostControllerDamageThisTurnEffect.class)) {
-            BoostControllerDamageThisTurnEffect boost = (BoostControllerDamageThisTurnEffect) floating.effect();
-            if (boost.color() != null && boost.fixedBonus() != 0 && sourceColors.contains(boost.color())) {
-                bonuses.add(new DamageBonus(String.valueOf(floating.id()),
-                        FaceDownVisibility.effectSource(gameData, floating), boost.fixedBonus()));
-            }
-        }
-        return bonuses;
-    }
-
-    /** The damage bonuses this turn for all sources controlled by {@code controllerId}, one per effect. */
-    private List<DamageBonus> getControllerDamageBonusesThisTurn(GameData gameData, UUID controllerId) {
-        if (controllerId == null) {
-            return List.of();
-        }
-        List<DamageBonus> bonuses = new ArrayList<>();
-        for (FloatingContinuousEffect floating
-                : gameData.floatingEffectsOnPlayer(controllerId, BoostControllerDamageThisTurnEffect.class)) {
-            BoostControllerDamageThisTurnEffect boost = (BoostControllerDamageThisTurnEffect) floating.effect();
-            int amount = boost.fixedBonus();
-            if (boost.color() == null && !boost.noncombatOnly() && amount != 0) {
-                bonuses.add(new DamageBonus(String.valueOf(floating.id()),
-                        FaceDownVisibility.effectSource(gameData, floating), amount));
-            }
-        }
-        return bonuses;
-    }
-
-    /** The noncombat damage bonuses this turn for sources controlled by {@code controllerId}, one per effect. */
-    public List<DamageBonus> getControllerNoncombatDamageBonuses(GameData gameData, UUID controllerId) {
-        if (controllerId == null) {
-            return List.of();
-        }
-        List<DamageBonus> bonuses = new ArrayList<>();
-        for (FloatingContinuousEffect floating : gameData.floatingEffectsOnPlayer(controllerId,
-                BoostControllerDamageThisTurnEffect.class)) {
-            BoostControllerDamageThisTurnEffect boost = (BoostControllerDamageThisTurnEffect) floating.effect();
-            int amount = boost.fixedBonus();
-            if (boost.noncombatOnly() && amount != 0) {
-                bonuses.add(new DamageBonus(String.valueOf(floating.id()),
-                        FaceDownVisibility.effectSource(gameData, floating), amount));
-            }
-        }
-        return bonuses;
     }
 
     /** The perpetual noncombat damage bonuses granted to the resolving spell card, one per grant. */

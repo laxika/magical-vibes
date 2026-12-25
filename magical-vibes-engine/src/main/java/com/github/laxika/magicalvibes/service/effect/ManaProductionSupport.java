@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.ReplaceColoredManaWithWhiteUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ReplaceColoredManaWithWhiteEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceLandManaWithColorEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
@@ -22,7 +22,7 @@ public final class ManaProductionSupport {
     public static ManaColor effectiveColor(GameData gameData, UUID sourceControllerId, ManaColor color) {
         if (color != null && color != ManaColor.COLORLESS && sourceControllerId != null
                 && gameData.hasFloatingEffectOnPlayer(sourceControllerId,
-                ReplaceColoredManaWithWhiteUntilEndOfTurnEffect.class)) {
+                ReplaceColoredManaWithWhiteEffect.class)) {
             return ManaColor.WHITE;
         }
         return color;

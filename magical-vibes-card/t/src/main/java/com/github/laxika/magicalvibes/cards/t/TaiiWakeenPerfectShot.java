@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentToughnessEqualsEventValue;
-import com.github.laxika.magicalvibes.model.effect.BoostControllerDamageThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger.Recipient;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -22,7 +24,9 @@ public class TaiiWakeenPerfectShot extends Card {
                 TriggerOptions.DEFAULT.withEventCondition(new TriggeringPermanentToughnessEqualsEventValue()),
                 new DrawCardEffect(1));
         addActivatedAbility(new ActivatedAbility(true, "{X}",
-                List.of(BoostControllerDamageThisTurnEffect.noncombatPlusX()),
+                List.of(GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                        new AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect(new XValue(), true)
+                                .toAnyPermanentOrPlayer())),
                 "{X}, {T}: If a source you control would deal noncombat damage to a permanent or player this turn, it deals that much damage plus X instead."));
     }
 }

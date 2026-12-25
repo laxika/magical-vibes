@@ -101,7 +101,7 @@ tests per card.
 
 ```
 Do missing-features-to-do.md entry 115: offer Wheel of Sun and Moon, Yawgmoth's Testament, the turn-long
-ExileOwnCardsInsteadOfGraveyardUntilEndOfTurnEffect and GameData's per-card exile-instead-of-graveyard as outcomes in
+ExileOwnCardsInsteadOfGraveyardEffect and GameData's per-card exile-instead-of-graveyard as outcomes in
 StackResolutionService.resolvingSpellReplacementOptions when the spell has a replacement of its own, as entry 110 did
 for GraveyardExileReplacementEffect (GraveyardService.resolvingSpellGraveyardExiles). Read AGENTS.md and
 agent-docs/ARCHITECTURE.md first. Verify every CR number with get_rule. Add tests with rebound against each. Run only

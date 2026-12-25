@@ -78,7 +78,6 @@ import com.github.laxika.magicalvibes.model.effect.DamageSourcesOfColorsAreColor
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.effect.AdditionalControllerDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.BoostControllerDamageThisTurnEffect;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageToOpponentsAndTheirPermanentsEffect;
@@ -3023,7 +3022,8 @@ class GameQueryServiceTest {
                     null,
                     source.getId());
 
-            assertThat(gqs.applyDamageMultiplier(gd, 3, entry)).isEqualTo(6);
+            assertThat(GameQueryService.product(gqs.getDealingSourceDamageMultipliers(gd, entry, null, player2Id)))
+                    .isEqualTo(2);
         }
     }
 
@@ -3286,6 +3286,45 @@ class GameQueryServiceTest {
             assertThat(gqs.getAdditionalDamageBonuses(gd, gqs.additionalDamageEvent(ability, null, redCard,
                     player2Id, true, false, player1Id, null))).isEmpty();
             assertThat(combatBonus(addPermanent(player2Id, redCard), player2Id, player1Id)).isZero();
+        }
+
+        private void floatBonus(String sourceName, UUID playerId,
+                                AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect bonus) {
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer(sourceName, null, playerId, bonus, playerId,
+                    Duration.UNTIL_END_OF_TURN));
+        }
+
+        @Test
+        @DisplayName("A floated colour bonus adds to its player's matching sources, to anyone and in combat too")
+        void floatedColorBonus() {
+            floatBonus("The Flame of Keld", player1Id, TORBRAN.toAnyPermanentOrPlayer());
+            Card red = createCreature("Red Goblin", 2, 1, CardColor.RED);
+            Card redAndGreen = createCreature("Gruul Goblin", 2, 1, CardColor.RED);
+            redAndGreen.setColors(List.of(CardColor.RED, CardColor.GREEN));
+
+            assertThat(bonusFromSpell(red, player1Id, player2Id)).isEqualTo(2);
+            assertThat(bonusFromSpell(red, player1Id, player1Id)).isEqualTo(2);
+            assertThat(bonusFromSpell(redAndGreen, player1Id, player2Id)).isEqualTo(2);
+            assertThat(bonusFromSpell(createCreature("Bears", 2, 2, CardColor.GREEN), player1Id, player2Id)).isZero();
+            assertThat(bonusFromSpell(red, player2Id, player1Id)).isZero();
+            assertThat(combatBonus(addPermanent(player1Id, red), player1Id, player2Id)).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("Each floated noncombat bonus is listed on its own, and none adds to combat damage")
+        void listsEachFloatedNoncombatBonus() {
+            floatBonus("Taii Wakeen, Perfect Shot", player1Id,
+                    new AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect(new Fixed(1), true)
+                            .toAnyPermanentOrPlayer());
+            floatBonus("Taii Wakeen, Perfect Shot", player1Id,
+                    new AdditionalControllerDamageToOpponentsAndTheirPermanentsEffect(new Fixed(2), true)
+                            .toAnyPermanentOrPlayer());
+            Card shock = createCreature("Shock", 0, 0, CardColor.RED);
+
+            assertThat(gqs.getAdditionalDamageBonuses(gd, gqs.additionalDamageEvent(spell(shock, player1Id), null,
+                    shock, player1Id, true, false, player2Id, null)))
+                    .extracting(GameQueryService.DamageBonus::amount).containsExactly(1, 2);
+            assertThat(combatBonus(addPermanent(player1Id, shock), player1Id, player2Id)).isZero();
         }
 
         @Test
@@ -3744,130 +3783,6 @@ class GameQueryServiceTest {
             assertThat(gqs.getControllerDamageBonus(gd, entry)).isEqualTo(1);
         }
     }
-
-    // ===== getColorSourceDamageBonus =====
-
-    @Nested
-    @DisplayName("getColorSourceDamageBonus")
-    class ColorSourceDamageBonus {
-
-        private void setBonus(UUID playerId, CardColor color, int bonus) {
-            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("The Flame of Keld", null, playerId,
-                    BoostControllerDamageThisTurnEffect.fromSourcesOfColor(color, bonus), playerId, Duration.UNTIL_END_OF_TURN));
-        }
-
-        @Test
-        @DisplayName("returns 0 when no bonus set")
-        void returnsZeroByDefault() {
-            assertThat(gqs.getColorSourceDamageBonus(gd, player1Id, List.of(CardColor.RED))).isZero();
-        }
-
-        @Test
-        @DisplayName("returns bonus for matching color source")
-        void returnsBonusForMatchingColor() {
-            setBonus(player1Id, CardColor.RED, 2);
-
-            assertThat(gqs.getColorSourceDamageBonus(gd, player1Id, List.of(CardColor.RED))).isEqualTo(2);
-        }
-
-        @Test
-        @DisplayName("returns 0 for non-matching color source")
-        void returnsZeroForNonMatchingColor() {
-            setBonus(player1Id, CardColor.RED, 2);
-
-            assertThat(gqs.getColorSourceDamageBonus(gd, player1Id, List.of(CardColor.GREEN))).isZero();
-        }
-
-        @Test
-        @DisplayName("returns bonus for multicolored source including matching color")
-        void returnsBonusForMulticolorWithMatch() {
-            setBonus(player1Id, CardColor.RED, 2);
-
-            assertThat(gqs.getColorSourceDamageBonus(gd, player1Id, List.of(CardColor.RED, CardColor.GREEN))).isEqualTo(2);
-        }
-
-        @Test
-        @DisplayName("returns 0 for different controller")
-        void returnsZeroForDifferentController() {
-            setBonus(player1Id, CardColor.RED, 2);
-
-            assertThat(gqs.getColorSourceDamageBonus(gd, player2Id, List.of(CardColor.RED))).isZero();
-        }
-
-        @Test
-        @DisplayName("returns 0 for null colors")
-        void returnsZeroForNullColors() {
-            setBonus(player1Id, CardColor.RED, 2);
-
-            assertThat(gqs.getColorSourceDamageBonus(gd, player1Id, null)).isZero();
-        }
-
-        @Test
-        @DisplayName("sums every matching grant")
-        void sumsEveryMatchingGrant() {
-            setBonus(player1Id, CardColor.RED, 2);
-            setBonus(player1Id, CardColor.RED, 3);
-            setBonus(player1Id, CardColor.GREEN, 1);
-
-            assertThat(gqs.getColorSourceDamageBonus(gd, player1Id, List.of(CardColor.RED))).isEqualTo(5);
-        }
-
-        @Test
-        @DisplayName("lists each noncombat grant as its own bonus")
-        void listsEachNoncombatGrantSeparately() {
-            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Taii Wakeen, Perfect Shot", null, player1Id,
-                    new BoostControllerDamageThisTurnEffect(new Fixed(1), null, true), player1Id, Duration.UNTIL_END_OF_TURN));
-            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Taii Wakeen, Perfect Shot", null, player1Id,
-                    new BoostControllerDamageThisTurnEffect(new Fixed(2), null, true), player1Id, Duration.UNTIL_END_OF_TURN));
-
-            assertThat(gqs.getControllerNoncombatDamageBonuses(gd, player1Id))
-                    .extracting(GameQueryService.DamageBonus::amount).containsExactly(1, 2);
-            assertThat(gqs.getControllerNoncombatDamageBonuses(gd, player2Id)).isEmpty();
-        }
-
-        @Test
-        @DisplayName("applyDamageMultiplier includes color bonus for matching spell")
-        void applyDamageMultiplierIncludesBonus() {
-            setBonus(player1Id, CardColor.RED, 2);
-
-            Card redSpell = new Card();
-            redSpell.setName("Red Spell");
-            redSpell.setColors(List.of(CardColor.RED));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, redSpell, player1Id,
-                    "Red Spell", new ArrayList<>(), null);
-
-            // 3 base + 2 bonus = 5
-            assertThat(gqs.applyDamageMultiplier(gd, 3, entry)).isEqualTo(5);
-        }
-
-        @Test
-        @DisplayName("applyDamageMultiplier does not add bonus for non-matching spell")
-        void applyDamageMultiplierNoBonusForNonMatching() {
-            setBonus(player1Id, CardColor.RED, 2);
-
-            Card greenSpell = new Card();
-            greenSpell.setName("Green Spell");
-            greenSpell.setColors(List.of(CardColor.GREEN));
-            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, greenSpell, player1Id,
-                    "Green Spell", new ArrayList<>(), null);
-
-            assertThat(gqs.applyDamageMultiplier(gd, 3, entry)).isEqualTo(3);
-        }
-
-        @Test
-        @DisplayName("Combat damage from a matching creature gets the color bonus")
-        void combatSourceDamageBonusIncludesColorBonus() {
-            setBonus(player1Id, CardColor.RED, 2);
-
-            Card redCreature = createCreature("Red Goblin", 2, 1, CardColor.RED);
-            redCreature.setColors(List.of(CardColor.RED));
-            Permanent perm = addPermanent(player1Id, redCreature);
-
-            assertThat(gqs.getCombatSourceDamageBonus(gd, perm)).isEqualTo(2);
-        }
-    }
-
-    // ===== isEnchanted =====
 
     @Nested
     @DisplayName("isEnchanted")

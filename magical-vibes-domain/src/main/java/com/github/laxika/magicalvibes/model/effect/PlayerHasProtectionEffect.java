@@ -22,7 +22,7 @@ public record PlayerHasProtectionEffect(Quality from) implements CardEffect {
         /**
          * Everything (CR 702.16j; "you gain protection from everything until your next turn", Teferi's Protection). No
          * permanent prints it,
-                 and only a floated copy is read ({@code GameQueryService.playerHasProtectionFromEverything}).
+         * and only a floated copy is read ({@code GameQueryService.playerHasProtectionFromEverything}).
          */
         EVERYTHING,
         /**

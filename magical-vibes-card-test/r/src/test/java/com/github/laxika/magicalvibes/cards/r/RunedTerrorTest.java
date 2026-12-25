@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.effect.SpellLimitScope;
+import com.github.laxika.magicalvibes.model.effect.LimitSpellsPerTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
@@ -27,7 +29,6 @@ import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageToOpponentsAndTheirPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.LimitControllerToOneMoreSpellThisTurnEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.a.AbandonThePost;
@@ -1036,14 +1037,16 @@ class RunedTerrorTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castSorcery(player2, 0);
         harness.passBothPriorities();
-        assertThat(gd.spellLimitThisTurn(player2.getId())).isEqualTo(2);
+        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player2.getId())).isEqualTo(2);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.spellLimitThisTurn(player2.getId())).isEqualTo(2);
+        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player2.getId())).isEqualTo(2);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.spellLimitThisTurn(player1.getId())).isEqualTo(Integer.MAX_VALUE);
-        assertThat(gd.spellLimitThisTurn(player2.getId())).isEqualTo(Integer.MAX_VALUE);
+        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player1.getId()))
+                .isEqualTo(Integer.MAX_VALUE);
+        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player2.getId()))
+                .isEqualTo(Integer.MAX_VALUE);
     }
 
     @Test
@@ -1052,18 +1055,22 @@ class RunedTerrorTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1.getId(),
-                new LimitControllerToOneMoreSpellThisTurnEffect(1), player1.getId(), Duration.UNTIL_END_OF_TURN));
+                new LimitSpellsPerTurnEffect(1, SpellLimitScope.CONTROLLER), player1.getId(),
+                Duration.UNTIL_END_OF_TURN));
         gs.advanceStep(gd);
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1.getId(),
-                new LimitControllerToOneMoreSpellThisTurnEffect(3), player1.getId(), Duration.UNTIL_END_OF_TURN));
-        assertThat(gd.spellLimitThisTurn(player1.getId())).isEqualTo(1);
+                new LimitSpellsPerTurnEffect(3, SpellLimitScope.CONTROLLER), player1.getId(),
+                Duration.UNTIL_END_OF_TURN));
+        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player1.getId())).isEqualTo(1);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.spellLimitThisTurn(player1.getId())).isEqualTo(3);
+        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player1.getId())).isEqualTo(3);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.spellLimitThisTurn(player1.getId())).isEqualTo(Integer.MAX_VALUE);
-        assertThat(gd.spellLimitThisTurn(player2.getId())).isEqualTo(Integer.MAX_VALUE);
+        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player1.getId()))
+                .isEqualTo(Integer.MAX_VALUE);
+        assertThat(harness.getCastingPermissionService().getMaxSpellsPerTurn(gd, player2.getId()))
+                .isEqualTo(Integer.MAX_VALUE);
     }
 
     @Test

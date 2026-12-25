@@ -1,10 +1,11 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.effect.LandsOfSubtypeAddExtraManaUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.LandsOfSubtypeAddExtraManaEffect;
 
 @CardRegistration(set = "ME1", collectorNumber = "35")
 @CardRegistration(set = "VMA", collectorNumber = "73")
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.LandsOfSubtypeAddExtraManaUnt
 public class HighTide extends Card {
 
     public HighTide() {
-        addSpellEffect(new LandsOfSubtypeAddExtraManaUntilEndOfTurnEffect(CardSubtype.ISLAND, ManaColor.BLUE));
+        addSpellEffect(GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                new LandsOfSubtypeAddExtraManaEffect(CardSubtype.ISLAND, ManaColor.BLUE)));
     }
 }

@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.model.effect.CantPlayChosenNameUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.SpellsWithChosenNameCantBeCastEffect;
 import com.github.laxika.magicalvibes.cards.f.FlamescrollCelebrant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -266,9 +266,9 @@ class AcademicProbationTest extends BaseCardTest {
     }
 
     private List<String> lockedNames(com.github.laxika.magicalvibes.model.Player opponent) {
-        return gd.floatingEffectsOnPlayer(opponent.getId(), CantPlayChosenNameUntilNextTurnEffect.class)
-                .stream()
-                .map(fe -> ((CantPlayChosenNameUntilNextTurnEffect) fe.effect()).cardName())
+        return gd.floatingEffectsOfTypes(SpellsWithChosenNameCantBeCastEffect.class).stream()
+                .filter(fe -> !opponent.getId().equals(fe.you()))
+                .map(fe -> ((SpellsWithChosenNameCantBeCastEffect) fe.effect()).name())
                 .toList();
     }
 }

@@ -1,12 +1,13 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayMatchingCardsFromGraveyardThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileOwnCardsInsteadOfGraveyardUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileOwnCardsInsteadOfGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 
 import java.util.List;
@@ -16,7 +17,7 @@ public class GaeasWill extends Card {
 
     public GaeasWill() {
         addSpellEffect(new AllowPlayMatchingCardsFromGraveyardThisTurnEffect(new CardTruePredicate()));
-        addSpellEffect(new ExileOwnCardsInsteadOfGraveyardUntilEndOfTurnEffect());
+        addSpellEffect(GrantStaticEffectToPlayerEffect.untilEndOfTurn(new ExileOwnCardsInsteadOfGraveyardEffect()));
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
                 false,
                 "{G}",

@@ -35,9 +35,8 @@ class PlayerDamageModifiers extends PlayerDamageCandidateSource {
         List<Rule<PlayerDamageContext>> all = new ArrayList<>();
         all.add(globalMultiplierRule(gameQueryService));
         all.add(multiplierRule("SourceMultiplier", this::sourceMultipliers));
-        all.add(bonusRule("SourceBonus", ctx -> ctx.combat()
-                ? gameQueryService.getCombatSourceDamageBonuses(ctx.gameData(), combatSource(ctx))
-                : gameQueryService.getDealingSourceDamageBonuses(ctx.gameData(), ctx.entry())));
+        all.add(bonusRule("SourceBonus", ctx -> ctx.combat() ? List.of()
+                        : gameQueryService.getDealingSourceDamageBonuses(ctx.gameData(), ctx.entry())));
         all.add(DamageCandidateSource.<PlayerDamageContext>multiplierRule("EnchantedPlayerMultiplier",
                 ctx -> gameQueryService.getEnchantedPlayerDamageMultipliers(ctx.gameData(), ctx.playerId())).whole());
         all.add(multiplierRule("RecipientMultiplier", ctx -> gameQueryService.getDamageToRecipientMultipliers(
@@ -45,8 +44,6 @@ class PlayerDamageModifiers extends PlayerDamageCandidateSource {
         all.add(bonusRule("AdditionalDamageBonus", ctx -> gameQueryService.getAdditionalDamageBonuses(ctx.gameData(),
                 gameQueryService.additionalDamageEvent(ctx.entry(), ctx.sourcePermanent(), ctx.source(),
                         ctx.sourceControllerId(), true, ctx.combat(), ctx.playerId(), null))));
-        all.add(bonusRule("ControllerNoncombatBonus", ctx -> ctx.combat() ? List.of()
-                : gameQueryService.getControllerNoncombatDamageBonuses(ctx.gameData(), ctx.sourceControllerId())));
         all.add(bonusRule("PerpetualNoncombatBonus", ctx -> ctx.combat() ? List.of()
                 : gameQueryService.getPerpetualNoncombatDamageBonuses(ctx.gameData(), ctx.entry())));
         all.add(spellDamageReductionRule());
