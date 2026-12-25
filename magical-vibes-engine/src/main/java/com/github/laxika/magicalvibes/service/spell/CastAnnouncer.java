@@ -732,8 +732,8 @@ public class CastAnnouncer {
      * from outside the game gives one (Your Wish Is My Command), as the cast itself reads it
      * ({@link SpellCastingService#withAdditionalMode}), so the modes chosen are encoded as it decodes them.
      */
-    private static ChooseOneEffect modalAsCast(GameData gameData, Card face, ChooseOneEffect modal,
-                                               CastSource source) {
+    static ChooseOneEffect modalAsCast(GameData gameData, Card face, ChooseOneEffect modal,
+                                       CastSource source) {
         return source instanceof CastSource.OutsideGame outside && !modesChooseCharacteristics(face)
                 && gameData.mayChooseAdditionalModeFromOutsideGame(outside.cardId())
                 ? SpellCastingService.withAdditionalMode(modal) : modal;

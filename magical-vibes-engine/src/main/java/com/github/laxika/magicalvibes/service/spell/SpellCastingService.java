@@ -12290,7 +12290,7 @@ public class SpellCastingService {
             }
         }
         List<CostEffect> costs = new ArrayList<>(face.getCastingCosts());
-        costs.addAll(chosenModeCosts(face, request));
+        costs.addAll(chosenModeCosts(gameData, playerId, face, request));
         if (costs.stream().noneMatch(SpellCastingService::asksForUnnamedCost)) {
             return null;
         }
@@ -12309,8 +12309,9 @@ public class SpellCastingService {
     }
 
     /** The costs inside the modes {@code request} chose of {@code face}, a modal spell (Kazuul's Fury's sacrifice). */
-    private static List<CostEffect> chosenModeCosts(Card face, CastRequest request) {
+    private static List<CostEffect> chosenModeCosts(GameData gameData, UUID playerId, Card face, CastRequest request) {
         return face.getSpellEffects().stream().filter(ChooseOneEffect::isCastersModal).map(ChooseOneEffect.class::cast)
+                .map(modal -> CastAnnouncer.modalAsCast(gameData, face, modal, gameData.castSourceOf(playerId)))
                 .flatMap(modal -> modal.decodeModeIndices(request.xValue()).stream()
                         .filter(mode -> mode < modal.options().size())
                         .flatMap(mode -> modal.options().get(mode).effectsForSelection().stream()))
