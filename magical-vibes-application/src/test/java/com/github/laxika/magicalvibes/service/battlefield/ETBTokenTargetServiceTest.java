@@ -271,7 +271,7 @@ class ETBTokenTargetServiceTest {
         card.setMultiTargetConstraint(MultiTargetConstraint.CONTROLLED_BY_FIRST_TARGET);
         gd.queueInteraction(new PermanentChoiceContext.ETBTokenMultiTargetTrigger(
                 card, player1Id, List.of(handEffect, creatureEffect), UUID.randomUUID(),
-                List.of(player2Id), 1, 0, List.of(1)));
+                List.of(player2Id), 1, 0, List.of(1), 0, List.of()));
 
         service.processNextETBTokenMultiTargetTrigger(gd);
 
@@ -320,7 +320,7 @@ class ETBTokenTargetServiceTest {
         card.target(null, 1, 1).addTrigger(Triggers.enters(ObjectRelation.THIS), secondEffect);
         gd.queueInteraction(new PermanentChoiceContext.ETBTokenMultiTargetTrigger(
                 card, player1Id, List.of(firstEffect, secondEffect), UUID.randomUUID(),
-                List.of(candidate.getId()), 1, 0, List.of(1)));
+                List.of(candidate.getId()), 1, 0, List.of(1), 0, List.of()));
 
         service.processNextETBTokenMultiTargetTrigger(gd);
 

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.input.choice;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -14,11 +13,9 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.input.choice.TriggerTargetQueueSupport.TriggerTargetQueue;
 import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
-import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -35,7 +32,6 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @DisplayName("Permanent choice continuations: trigger targets at the stack door and a parked resolution's target")
@@ -47,9 +43,8 @@ class TriggerTargetChoiceContinuationsTest {
     private TriggeredAbilityQueueService triggeredAbilityQueueService;
     private ETBTokenTargetService etbTokenTargetService;
     private PlayerInputService playerInputService;
-    private TurnProgressionService turnProgressionService;
     private GameQueryService gameQueryService;
-    private TriggerTargetQueueSupport queueSupport;
+    private ChosenTargetNames chosenTargetNames;
 
     @BeforeEach
     void setUp() {
@@ -65,10 +60,8 @@ class TriggerTargetChoiceContinuationsTest {
         triggeredAbilityQueueService = mock(TriggeredAbilityQueueService.class);
         etbTokenTargetService = mock(ETBTokenTargetService.class);
         playerInputService = mock(PlayerInputService.class);
-        turnProgressionService = mock(TurnProgressionService.class);
         gameQueryService = mock(GameQueryService.class);
-        queueSupport = new TriggerTargetQueueSupport(triggeredAbilityQueueService, etbTokenTargetService,
-                playerInputService, turnProgressionService, gameQueryService);
+        chosenTargetNames = new ChosenTargetNames(gameQueryService);
     }
 
     private static Card card(String name) {
@@ -86,88 +79,10 @@ class TriggerTargetChoiceContinuationsTest {
         return new PermanentChoiceContext.DayNightTransformAttachment(UUID.randomUUID(), alice.getId());
     }
 
-    @Nested
-    @DisplayName("Going on to the next queued choice")
-    class QueueSupport {
-
-        @Test
-        @DisplayName("Begins the next ability waiting in the first queue that holds one and ends there")
-        void beginsNextQueuedChoice() {
-            gameData.queueInteraction(dayNightAttachment());
-
-            Epilogue ending = queueSupport.continueQueuedChoices(gameData, true, Epilogue.FINISH,
-                    TriggerTargetQueue.SAGA_CHAPTER, TriggerTargetQueue.DAY_NIGHT_ATTACHMENT);
-
-            assertThat(ending).isEqualTo(Epilogue.NONE);
-            verify(triggeredAbilityQueueService).processNextDayNightTriggerTarget(gameData);
-            verify(triggeredAbilityQueueService).beginStackDoorChoices(gameData);
-            verify(triggeredAbilityQueueService, never()).processNextSagaChapterTarget(any());
-        }
-
-        @Test
-        @DisplayName("Asks the next queued \"you may\" when no queue holds an ability and that is asked for")
-        void asksQueuedMayWhenNothingQueued() {
-            gameData.pendingMayAbilities.add(mock(PendingMayAbility.class));
-
-            Epilogue ending = queueSupport.continueQueuedChoices(gameData, true, Epilogue.FINISH,
-                    TriggerTargetQueue.ETB_SPELL_TARGET);
-
-            assertThat(ending).isEqualTo(Epilogue.NONE);
-            verify(playerInputService).processNextMayAbility(gameData);
-        }
-
-        @Test
-        @DisplayName("Ends with the given epilogue when nothing is queued and no \"you may\" is to be asked")
-        void endsWithGivenEpilogue() {
-            gameData.pendingMayAbilities.add(mock(PendingMayAbility.class));
-
-            Epilogue ending = queueSupport.continueQueuedChoices(gameData, false,
-                    Epilogue.FINISH, TriggerTargetQueue.SPELL_GRAVEYARD_TARGET);
-
-            assertThat(ending).isEqualTo(Epilogue.FINISH);
-            verifyNoInteractions(playerInputService, triggeredAbilityQueueService);
-        }
-
-        @Test
-        @DisplayName("A multi-target enters ability that asked nothing lets the epilogue run")
-        void multiTargetEntersAbilityThatAskedNothingFallsThrough() {
-            gameData.queueInteraction(mock(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class));
-
-            Epilogue ending = queueSupport.continueQueuedChoices(gameData, false, Epilogue.FINISH,
-                    TriggerTargetQueue.ETB_TOKEN_MULTI_TARGET);
-
-            assertThat(ending).isEqualTo(Epilogue.FINISH);
-            verify(etbTokenTargetService).processNextETBTokenMultiTargetTrigger(gameData);
-        }
-
-        @Test
-        @DisplayName("A multi-target enters ability that asked for its target ends there")
-        void multiTargetEntersAbilityThatAskedEnds() {
-            gameData.queueInteraction(mock(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class));
-            doAnswer(invocation -> {
-                awaitSomething();
-                return null;
-            }).when(etbTokenTargetService).processNextETBTokenMultiTargetTrigger(gameData);
-
-            Epilogue ending = queueSupport.continueQueuedChoices(gameData, false, Epilogue.FINISH,
-                    TriggerTargetQueue.ETB_TOKEN_MULTI_TARGET);
-
-            assertThat(ending).isEqualTo(Epilogue.NONE);
-        }
-
-        @Test
-        @DisplayName("Puca's Mischief's queue begins its next ability through the turn's step triggers")
-        void pucasMischiefQueueBeginsThroughTurnProgression() {
-            queueSupport.beginNext(gameData, TriggerTargetQueue.PUCAS_MISCHIEF);
-
-            verify(turnProgressionService).processNextPucasMischiefTarget(gameData);
-        }
-
-        @Test
-        @DisplayName("Names a player target by the player's name")
-        void namesPlayerTarget() {
-            assertThat(queueSupport.targetDisplayName(gameData, bob.getId()).toString()).contains("Bob");
-        }
+    @Test
+    @DisplayName("Names a player target by the player's name")
+    void namesPlayerTarget() {
+        assertThat(chosenTargetNames.of(gameData, bob.getId()).toString()).contains("Bob");
     }
 
     @Nested
@@ -182,7 +97,7 @@ class TriggerTargetChoiceContinuationsTest {
         void setUp() {
             graveyardTargetingService = mock(GraveyardTargetingService.class);
             stackedModalTriggerService = mock(StackedModalTriggerService.class);
-            continuation = new TriggerTargetChoiceContinuation(queueSupport, triggeredAbilityQueueService,
+            continuation = new TriggerTargetChoiceContinuation(chosenTargetNames, triggeredAbilityQueueService,
                     mock(TriggeredAbilityStackService.class), etbTokenTargetService,
                     mock(PermanentChoiceTriggerHandlerService.class), stackedModalTriggerService,
                     graveyardTargetingService, mock(TargetabilityService.class), playerInputService,
@@ -249,17 +164,6 @@ class TriggerTargetChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A target player with no matching card lets the next graveyard-target ability be asked")
-        void targetPlayerWithNoMatchingCardsBeginsNextGraveyardTrigger() {
-            gameData.queueInteraction(mock(PermanentChoiceContext.SpellGraveyardTargetTrigger.class));
-
-            Epilogue ending = continuation.apply(gameData, alice, graveyardCardsTrigger(), bob.getId());
-
-            assertThat(ending).isEqualTo(Epilogue.NONE);
-            verify(triggeredAbilityQueueService).processNextSpellGraveyardTargetTrigger(gameData);
-        }
-
-        @Test
         @DisplayName("A target player whose graveyard cards are then chosen ends with that choice")
         void targetPlayerWithMatchingCardsAsksForCards() {
             doAnswer(invocation -> {
@@ -293,12 +197,34 @@ class TriggerTargetChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A day/night Aura's player attachment asks the next queued attachment")
+        @DisplayName("An attack trigger's target ends the answer when nothing queued behind it asks anything")
+        void attackTriggerTargetEndsWithAnotherQueued() {
+            var target = new PermanentChoiceContext.AttackTriggerTarget(card("Source"), alice.getId(), List.of(),
+                    null, null, null, null, null);
+            gameData.queueInteraction(target);
+
+            assertThat(continuation.apply(gameData, alice, target, bob.getId())).isEqualTo(Epilogue.FINISH);
+        }
+
+        @Test
+        @DisplayName("A day/night Aura's player attachment asks the next queued attachment before anything else")
         void dayNightAttachmentAsksNext() {
-            gameData.queueInteraction(dayNightAttachment());
+            doAnswer(invocation -> {
+                awaitSomething();
+                return null;
+            }).when(triggeredAbilityQueueService).processNextDayNightTriggerTarget(gameData);
 
             assertThat(continuation.apply(gameData, alice, dayNightAttachment(), bob.getId()))
                     .isEqualTo(Epilogue.NONE);
+        }
+
+        @Test
+        @DisplayName("A day/night Aura's player attachment ends when the next queued attachment asks nothing")
+        void dayNightAttachmentEndsWhenTheNextAsksNothing() {
+            gameData.queueInteraction(dayNightAttachment());
+
+            assertThat(continuation.apply(gameData, alice, dayNightAttachment(), bob.getId()))
+                    .isEqualTo(Epilogue.FINISH);
             verify(triggeredAbilityQueueService).processNextDayNightTriggerTarget(gameData);
         }
 
@@ -322,7 +248,7 @@ class TriggerTargetChoiceContinuationsTest {
 
         @BeforeEach
         void setUp() {
-            continuation = new ParkedResolutionTargetContinuation(queueSupport,
+            continuation = new ParkedResolutionTargetContinuation(chosenTargetNames,
                     gameQueryService, mock(GameLogService.class));
         }
 

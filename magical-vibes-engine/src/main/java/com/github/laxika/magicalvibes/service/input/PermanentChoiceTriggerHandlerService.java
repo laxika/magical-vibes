@@ -9,9 +9,8 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
+import com.github.laxika.magicalvibes.service.input.choice.ChosenTargetNames;
 import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
-import com.github.laxika.magicalvibes.service.input.choice.TriggerTargetQueueSupport;
-import com.github.laxika.magicalvibes.service.input.choice.TriggerTargetQueueSupport.TriggerTargetQueue;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,8 +24,7 @@ import org.springframework.stereotype.Service;
 /**
  * What the answers to a triggered ability's target choices share between the single-permanent continuation
  * ({@code TriggerTargetChoiceContinuation}) and the multi-permanent choices: the message for a refused target, the
- * attack-trigger and multi-target enters queues that follow an answer, and the multi-permanent target answers
- * themselves, which end through their {@link Epilogue}.
+ * next slot of a multi-target enters ability, and the multi-permanent target answers themselves.
  */
 @Slf4j
 @Service
@@ -37,7 +35,7 @@ public class PermanentChoiceTriggerHandlerService {
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final InputCompletionService inputCompletionService;
     private final ETBTokenTargetService etbTokenTargetService;
-    private final TriggerTargetQueueSupport queueSupport;
+    private final ChosenTargetNames chosenTargetNames;
     private final TargetabilityService targetabilityService;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -80,15 +78,6 @@ public class PermanentChoiceTriggerHandlerService {
         return restriction == null ? message : message + ". " + restriction;
     }
 
-    /**
-     * What follows an attack trigger's target choice: the next queued attack trigger target choice, then a queued
-     * multi-target enters ability, then {@link Epilogue#FINISH}.
-     */
-    public Epilogue continueAfterAttackTrigger(GameData gameData) {
-        return queueSupport.continueQueuedChoices(gameData, false, Epilogue.FINISH,
-                TriggerTargetQueue.ATTACK_TRIGGER, TriggerTargetQueue.ETB_TOKEN_MULTI_TARGET);
-    }
-
     /** Finishes an attack trigger the stack door parked for several targets with {@code targetIds}. */
     public void handleAttackTrigger(GameData gameData, List<UUID> targetIds,
                                      MultiPermanentChoiceContext.AttackTriggerTargets context) {
@@ -101,13 +90,13 @@ public class PermanentChoiceTriggerHandlerService {
         });
         gameLogService.append(gameData, GameLog.builder().card(att.sourceCard()).text("'s ability targets "
                 + targetIds.size() + " permanent" + (targetIds.size() == 1 ? "" : "s") + ".").build());
-        inputCompletionService.end(gameData, continueAfterAttackTrigger(gameData));
+        inputCompletionService.finish(gameData);
     }
 
     /**
      * Adds {@code chosenId} to the current target group of a multi-target ETB trigger, or ends the
      * group when it is {@code null}, then prompts for the next slot or puts the ability on the stack. Returns how the
-     * answer ends: nothing when a prompt was begun, else the queues and epilogue that follow it.
+     * answer ends: nothing when a prompt was begun.
      */
     public Epilogue advanceETBTokenMultiTargetTrigger(GameData gameData,
                                                    PermanentChoiceContext.ETBTokenMultiTargetTrigger etbMtt,
@@ -133,7 +122,7 @@ public class PermanentChoiceTriggerHandlerService {
             updatedChosen.add(chosenId);
             nextGroupIdx = groupIdx;
             nextChosenInGroup = chosenInGroup + 1;
-            GameText targetName = queueSupport.targetDisplayName(gameData, chosenId);
+            GameText targetName = chosenTargetNames.of(gameData, chosenId);
 
             gameLogService.append(gameData, GameLog.builder().card(etbMtt.sourceCard())
                     .text("'s ETB ability — target " + (groupIdx + 1) + ": ").text(targetName).text(".").build());
@@ -149,16 +138,7 @@ public class PermanentChoiceTriggerHandlerService {
 
         etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
 
-        if (gameData.interaction.isAwaitingInput()) {
-            return Epilogue.NONE;
-        }
-
-        if (etbMtt.resumesParkedResolution()) {
-            return Epilogue.FINISH;
-        }
-
-        return queueSupport.continueQueuedChoices(gameData, true, Epilogue.FINISH,
-                TriggerTargetQueue.ETB_SPELL_TARGET);
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
     }
 
     /** Completes a multi-target enters ability's player target group with {@code targets}. */

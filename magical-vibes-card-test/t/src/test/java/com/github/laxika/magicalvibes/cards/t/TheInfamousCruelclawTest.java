@@ -139,8 +139,7 @@ class TheInfamousCruelclawTest extends BaseCardTest {
                 GameText.plain("You may cast Counsel of the Soratami by discarding a card."), secondHit.getId()));
         harness.inMutationScope(() -> harness.getPlayerInputService().beginDiscardChoice(gd, player1.getId(),
                 List.of(0, 1), "Choose a card to discard.", 1,
-                DiscardFollowUp.thenEffect(cruelclaw, new CastExiledCardWithoutPayingManaCostEffect(spell.getId()))
-                        .withSameResolutionContinuation(true)));
+                DiscardFollowUp.thenEffect(cruelclaw, new CastExiledCardWithoutPayingManaCostEffect(spell.getId()))));
 
         harness.handleCardChosen(player1, 0);
 

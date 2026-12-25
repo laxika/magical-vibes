@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.AsEntersDiscardEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,28 +13,16 @@ import java.util.UUID;
  * replacing the per-mechanic {@code pending*} fields {@code GameData} used to hold. Build one with
  * the static factories and the {@code with*} copies; the canonical constructor is for them only.
  *
- * @param rummageDrawCount                  draws that many cards afterwards ("discard, then draw")
  * @param remainingEachPlayerDiscards       the APNAP remainder of an "each player discards" flow, advanced by
  *                                          {@code PlayerInteractionSupport.startNextEachPlayerDiscard} after each
  *                                          player finishes
  * @param eachPlayerControllerId            the controller of that flow; non-null marks the follow-up as part of it
  * @param eachPlayerAmount                  how many cards each chooser of that flow discards
  * @param targetOpponentsDiscardThenDraw    the queue is the target opponents of a "discard, then draw" spell
- * @param thenEffectSourceCard              the card whose reflexive effect follows the discard
- * @param thenEffect                        pushed as a reflexive triggered ability afterwards ("discard a
- *                                          [matching] card. When you do, [effect]")
- * @param thenEffectCondition               the discarded card must also match it for {@code thenEffect}
- * @param thenEffectTargetId                a pre-bound permanent reference kept for the reflexive effect
- * @param thenEffectSourcePermanentId       the source permanent of the entry that asked for the discard
- * @param thenEffectSourcePermanentSnapshot that source as it last existed
- * @param thenEffectEventValue              the asking entry's event value, kept for the reflexive effect
- * @param thenEffectTriggeringPlayerId      the player the reflexive effect's trigger event was about ("that player
- *                                          controls"), which its target choice and stack entry carry as their
- *                                          triggering player
- * @param resolveThenDuringSameResolution   continue the current resolution after the discard instead of
- *                                          creating a trigger
- * @param collectsDiscardedCards            whether {@link #withDiscardedCard(UUID)} records each discarded card
- * @param discardedCardIds                  the cards discarded so far, when {@code collectsDiscardedCards}
+ * @param sourceCard                       the card whose ability asked for the discard {@code thenEffect} follows
+ * @param thenEffect                       what the ability that asked for the discard goes on with
+ * @param asEntersEntry                    the entry whose permanent has these cards discarded "as it enters"
+ * @param discardedCardIds                 the cards discarded so far for {@code asEntersEntry}
  * @param entryRequest                      the entry of a permanent that waits for its controller to discard
  * @param castCostReplay                    a cast stopped before paying anything to ask which card its discard cost
  *                                          discards: the choice names that card and nothing is discarded until the
@@ -43,16 +31,11 @@ import java.util.UUID;
  *                                          spell's own discard (a {@link CostKey.Group#ADDITIONAL} key) or a
  *                                          discard of its cast permission (a {@link CostKey.Group#PERMISSION} key)
  */
-public record DiscardFollowUp(int rummageDrawCount,
-                              List<UUID> remainingEachPlayerDiscards, UUID eachPlayerControllerId,
+public record DiscardFollowUp(List<UUID> remainingEachPlayerDiscards, UUID eachPlayerControllerId,
                               int eachPlayerAmount,
                               boolean targetOpponentsDiscardThenDraw,
-                              Card thenEffectSourceCard, CardEffect thenEffect, CardPredicate thenEffectCondition,
-                              UUID thenEffectTargetId,
-                              UUID thenEffectSourcePermanentId, Permanent thenEffectSourcePermanentSnapshot,
-                              int thenEffectEventValue, UUID thenEffectTriggeringPlayerId,
-                              boolean resolveThenDuringSameResolution,
-                              boolean collectsDiscardedCards, List<UUID> discardedCardIds,
+                              Card sourceCard, CardEffect thenEffect,
+                              AsEntersDiscardEntry asEntersEntry, List<UUID> discardedCardIds,
                               BattlefieldEntryRequest entryRequest,
                               GameData.SpellCastReplay castCostReplay,
                               CostKey castCostKey) {
@@ -79,40 +62,18 @@ public record DiscardFollowUp(int rummageDrawCount,
         return b.build();
     }
 
-    /**
-     * Push {@code thenEffect} onto the stack as a reflexive triggered ability once the discard
-     * completes ("discard a [matching] card. When you do, [effect]").
-     */
+    /** Goes on with {@code thenEffect}, as part of the ability of {@code sourceCard} that asks for the discard. */
     public static DiscardFollowUp thenEffect(Card sourceCard, CardEffect thenEffect) {
-        return thenEffect(sourceCard, thenEffect, null, null);
-    }
-
-    /**
-     * Pushes {@code thenEffect} after the discard, only when the discarded card also matches {@code condition}
-     * (when non-null), preserving a pre-bound non-targeting permanent reference through the interactive
-     * discard choice.
-     */
-    public static DiscardFollowUp thenEffect(Card sourceCard, CardEffect thenEffect,
-                                              CardPredicate condition, UUID thenEffectTargetId) {
         Builder b = new Builder();
-        b.thenEffectSourceCard = sourceCard;
+        b.sourceCard = sourceCard;
         b.thenEffect = thenEffect;
-        b.thenEffectCondition = condition;
-        b.thenEffectTargetId = thenEffectTargetId;
         return b.build();
     }
 
-    /** Pushes a reflexive effect and retains every card discarded in the event for that effect. */
-    public static DiscardFollowUp thenEffectWithEventValueAndDiscardedCards(
-            Card sourceCard, CardEffect thenEffect, int eventValue, UUID sourcePermanentId,
-            Permanent sourcePermanentSnapshot) {
+    /** Goes on with {@code entry} once every card discarded as its permanent enters is chosen. */
+    public static DiscardFollowUp asEnters(AsEntersDiscardEntry entry) {
         Builder b = new Builder();
-        b.thenEffectSourceCard = sourceCard;
-        b.thenEffect = thenEffect;
-        b.thenEffectSourcePermanentId = sourcePermanentId;
-        b.thenEffectSourcePermanentSnapshot = sourcePermanentSnapshot;
-        b.thenEffectEventValue = eventValue;
-        b.collectsDiscardedCards = true;
+        b.asEntersEntry = entry;
         return b.build();
     }
 
@@ -142,24 +103,6 @@ public record DiscardFollowUp(int rummageDrawCount,
         return b.build();
     }
 
-    /** Selects whether the discard rider continues the current spell resolution. */
-    public DiscardFollowUp withSameResolutionContinuation(boolean enabled) {
-        Builder b = toBuilder();
-        b.resolveThenDuringSameResolution = enabled;
-        return b.build();
-    }
-
-    /**
-     * The same follow-up for a reflexive ability whose trigger event was about {@code playerId} ("destroy target
-     * creature that player controls", Dokuchi Silencer): the reflexive target is chosen with that player as the
-     * filter context's triggering player, and the reflexive stack entry keeps it for the resolution recheck.
-     */
-    public DiscardFollowUp withTriggeringPlayer(UUID playerId) {
-        Builder b = toBuilder();
-        b.thenEffectTriggeringPlayerId = playerId;
-        return b.build();
-    }
-
     /** The same follow-up with the each-player remainder advanced past the current chooser. */
     public DiscardFollowUp withRemainingEachPlayer(List<UUID> remaining) {
         Builder b = toBuilder();
@@ -168,7 +111,7 @@ public record DiscardFollowUp(int rummageDrawCount,
     }
 
     public DiscardFollowUp withDiscardedCard(UUID cardId) {
-        if (!collectsDiscardedCards) return this;
+        if (asEntersEntry == null) return this;
         Builder b = toBuilder();
         List<UUID> updatedCardIds = new ArrayList<>(discardedCardIds);
         updatedCardIds.add(cardId);
@@ -178,21 +121,13 @@ public record DiscardFollowUp(int rummageDrawCount,
 
     private Builder toBuilder() {
         Builder b = new Builder();
-        b.rummageDrawCount = rummageDrawCount;
         b.remainingEachPlayerDiscards = remainingEachPlayerDiscards;
         b.eachPlayerControllerId = eachPlayerControllerId;
         b.eachPlayerAmount = eachPlayerAmount;
         b.targetOpponentsDiscardThenDraw = targetOpponentsDiscardThenDraw;
-        b.thenEffectSourceCard = thenEffectSourceCard;
+        b.sourceCard = sourceCard;
         b.thenEffect = thenEffect;
-        b.thenEffectCondition = thenEffectCondition;
-        b.thenEffectTargetId = thenEffectTargetId;
-        b.thenEffectSourcePermanentId = thenEffectSourcePermanentId;
-        b.thenEffectSourcePermanentSnapshot = thenEffectSourcePermanentSnapshot;
-        b.thenEffectEventValue = thenEffectEventValue;
-        b.thenEffectTriggeringPlayerId = thenEffectTriggeringPlayerId;
-        b.resolveThenDuringSameResolution = resolveThenDuringSameResolution;
-        b.collectsDiscardedCards = collectsDiscardedCards;
+        b.asEntersEntry = asEntersEntry;
         b.discardedCardIds = discardedCardIds;
         b.entryRequest = entryRequest;
         b.castCostReplay = castCostReplay;
@@ -205,39 +140,22 @@ public record DiscardFollowUp(int rummageDrawCount,
      * each sets only the components it changes and {@link #build()} is the one canonical-constructor call.
      */
     private static final class Builder {
-        private int rummageDrawCount;
         private List<UUID> remainingEachPlayerDiscards = List.of();
         private UUID eachPlayerControllerId;
         private int eachPlayerAmount;
         private boolean targetOpponentsDiscardThenDraw;
-        private Card thenEffectSourceCard;
+        private Card sourceCard;
         private CardEffect thenEffect;
-        private CardPredicate thenEffectCondition;
-        private UUID thenEffectTargetId;
-        private UUID thenEffectSourcePermanentId;
-        private Permanent thenEffectSourcePermanentSnapshot;
-        private int thenEffectEventValue;
-        private UUID thenEffectTriggeringPlayerId;
-        private boolean resolveThenDuringSameResolution;
-        private boolean collectsDiscardedCards;
+        private AsEntersDiscardEntry asEntersEntry;
         private List<UUID> discardedCardIds = List.of();
         private BattlefieldEntryRequest entryRequest;
         private GameData.SpellCastReplay castCostReplay;
         private CostKey castCostKey;
 
         private DiscardFollowUp build() {
-            return new DiscardFollowUp(rummageDrawCount,
-                    remainingEachPlayerDiscards, eachPlayerControllerId,
-                    eachPlayerAmount,
-                    targetOpponentsDiscardThenDraw,
-                    thenEffectSourceCard, thenEffect, thenEffectCondition,
-                    thenEffectTargetId,
-                    thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot,
-                    thenEffectEventValue, thenEffectTriggeringPlayerId,
-                    resolveThenDuringSameResolution,
-                    collectsDiscardedCards, discardedCardIds,
-                    entryRequest,
-                    castCostReplay, castCostKey);
+            return new DiscardFollowUp(remainingEachPlayerDiscards, eachPlayerControllerId, eachPlayerAmount,
+                    targetOpponentsDiscardThenDraw, sourceCard, thenEffect, asEntersEntry, discardedCardIds,
+                    entryRequest, castCostReplay, castCostKey);
         }
     }
 }

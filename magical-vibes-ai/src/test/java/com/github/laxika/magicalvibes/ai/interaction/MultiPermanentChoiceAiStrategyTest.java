@@ -710,7 +710,7 @@ class MultiPermanentChoiceAiStrategyTest {
         source.setName("Graveyard-targeting source");
         source.setMultiTargetConstraint(constraint);
         var pending = new PermanentChoiceContext.ETBTokenMultiTargetTrigger(source, aiPlayerId, List.of(),
-                UUID.randomUUID(), List.of(), 0, 0, List.of(), 0, List.of(), false, null, null);
+                UUID.randomUUID(), List.of(), 0, 0);
         return new PendingInteraction.MultiPermanentChoice(
                 aiPlayerId, List.of(), List.of(), cardIds, cardIds.size(),
                 new MultiPermanentChoiceContext.EtbGraveyardCardTargetGroup(pending),

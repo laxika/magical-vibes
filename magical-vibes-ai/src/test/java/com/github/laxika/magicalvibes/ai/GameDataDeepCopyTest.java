@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.s.StealTheShow;
 import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.model.rules.AttackEvent;
 import com.github.laxika.magicalvibes.model.rules.CombatHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
@@ -2757,5 +2759,42 @@ class GameDataDeepCopyTest {
 
         assertThat(gd.turnRecords.departedPermanentOwnerIds).containsEntry(departedId, player1.getId());
         assertThat(gd.simulationCopy().turnRecords.departedPermanentOwnerIds).containsEntry(departedId, player1.getId());
+    }
+
+    @Test
+    @DisplayName("A copy taken in the middle of a spell's choices finishes the spell as the live game does")
+    void copyMidChoiceFinishesTheSpellAsTheLiveGame() {
+        harness.setHand(player1, List.of(new StealTheShow()));
+        harness.setHand(player2, List.of(new GrizzlyBears(), new SerraAngel()));
+        harness.setLibrary(player2, List.of(new SerraAngel(), new GrizzlyBears(), new GrizzlyBears()));
+        harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.RED, 3);
+        harness.castModalSorceryWithModes(player1, 0, 1, 2, new int[]{0}, List.of(player2.getId()), null);
+        harness.passBothPriorities();
+        harness.handleXValueChosen(player2, 2);
+        harness.handleCardChosen(player2, 0);
+
+        GameData copy = gd.simulationCopy();
+        harness.getGameService().handleInteractionAnswer(copy, player2, new InteractionAnswer.CardIndexChosen(0));
+
+        assertThat(names(copy.playerHands.get(player2.getId()))).containsExactly("Serra Angel", "Grizzly Bears");
+        assertThat(copy.stack).isEmpty();
+        assertThat(copy.pendingEffectResolutionEntry).isNull();
+        assertThat(copy.interaction.isAwaitingInput()).isFalse();
+        assertThat(names(gd.playerHands.get(player2.getId()))).hasSize(1);
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(names(copy.playerHands.get(player2.getId())))
+                .isEqualTo(names(gd.playerHands.get(player2.getId())));
+        assertThat(names(copy.playerGraveyards.get(player1.getId())))
+                .isEqualTo(names(gd.playerGraveyards.get(player1.getId())));
+        assertThat(copy.playerDecks.get(player2.getId())).hasSameSizeAs(gd.playerDecks.get(player2.getId()));
+        assertThat(copy.currentStep).isEqualTo(gd.currentStep);
+        assertThat(copy.priorityPassedBy).isEqualTo(gd.priorityPassedBy);
+    }
+
+    private static List<String> names(List<Card> cards) {
+        return cards.stream().map(Card::getName).toList();
     }
 }

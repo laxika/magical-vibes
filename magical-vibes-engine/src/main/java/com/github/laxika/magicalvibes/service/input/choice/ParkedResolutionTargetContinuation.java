@@ -25,7 +25,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ParkedResolutionTargetContinuation implements PermanentChoiceContinuation<PermanentChoiceContext> {
 
-    private final TriggerTargetQueueSupport queueSupport;
+    private final ChosenTargetNames chosenTargetNames;
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
 
@@ -52,7 +52,7 @@ public class ParkedResolutionTargetContinuation implements PermanentChoiceContin
                     gameData.rerunCurrentEffectAfterInteraction = false;
             case PermanentChoiceContext.RandomOpponentDamageChoice choice ->
                     gameLogService.append(gameData, GameLog.builder().text(choice.sourceCard().getName()
-                            + " chooses ").text(queueSupport.targetDisplayName(gameData, chosenId)).text(".").build());
+                            + " chooses ").text(chosenTargetNames.of(gameData, chosenId)).text(".").build());
             case PermanentChoiceContext.ResolvingModalTarget modal -> logModalTarget(gameData, chosenId, modal);
             default -> throw new IllegalStateException("Not a parked resolution's target choice: " + context);
         }

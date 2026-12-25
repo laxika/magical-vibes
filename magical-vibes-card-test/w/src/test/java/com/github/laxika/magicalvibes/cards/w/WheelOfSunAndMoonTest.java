@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.m.MindRot;
 import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
+import com.github.laxika.magicalvibes.cards.s.StealTheShow;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -533,6 +534,31 @@ class WheelOfSunAndMoonTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(second, first);
         harness.assertLife(player2, 15);
         harness.assertLife(player1, 25);
+    }
+
+    @Test
+    @CardUsed({StealTheShow.class, Forest.class})
+    @DisplayName("Drawing as many as were discarded waits for the bottom order")
+    void drawingThatManyWaitsForTheOrder() {
+        placeWheelOnPlayer(player1, player2);
+        GrizzlyBears first = new GrizzlyBears();
+        RuleOfLaw second = new RuleOfLaw();
+        harness.setLibrary(player2, List.of(new Forest()));
+        harness.setHand(player2, List.of(first, second));
+        harness.setHand(player1, List.of(new StealTheShow()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castModalSorceryWithModes(player1, 0, 1, 2, new int[]{0}, List.of(player2.getId()), null);
+        harness.passBothPriorities();
+        harness.handleXValueChosen(player2, 2);
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 0);
+
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        orderBottomReversed(first, second);
+        assertThat(gd.playerHands.get(player2.getId())).extracting(Card::getName)
+                .containsExactly("Forest", "Rule of Law");
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(first);
     }
 
     private void orderBottomReversed(Card first, Card second) {

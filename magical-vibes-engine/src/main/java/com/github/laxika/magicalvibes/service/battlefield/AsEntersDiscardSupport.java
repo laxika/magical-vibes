@@ -115,8 +115,7 @@ public class AsEntersDiscardSupport {
         playerInputService.beginDiscardChoice(gameData, controllerId, validIndices,
                 GameText.builder().ref(FaceDownVisibility.ref(gameData, entering))
                         .text(" — choose a creature card to discard as it enters.").build(), count,
-                DiscardFollowUp.thenEffectWithEventValueAndDiscardedCards(
-                        entering.getCard(), entry, count, null, null));
+                DiscardFollowUp.asEnters(entry));
     }
 
     /** Finishes the replacement once the chosen cards have been discarded and resumes the entry. */

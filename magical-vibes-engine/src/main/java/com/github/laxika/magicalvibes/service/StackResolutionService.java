@@ -253,7 +253,7 @@ public class StackResolutionService {
             return;
         }
 
-        if (resumeWordOfCommandIfReady(gameData)) {
+        if (effectResolutionService.resumeWordOfCommandIfReady(gameData)) {
             if (!gameData.pendingMayAbilities.isEmpty() || gameData.interaction.isAwaitingInput()) {
                 if (!gameData.interaction.isAwaitingInput() && !gameData.pendingMayAbilities.isEmpty()) {
                     playerInputService.processNextMayAbility(gameData);
@@ -322,36 +322,6 @@ public class StackResolutionService {
             entry.setDeclaredTargetIds(List.of());
         }
         resolvePermanentSpell(gameData, entry);
-    }
-
-    /** Completes Word of Command after the card it controlled has finished resolving. */
-    private boolean resumeWordOfCommandIfReady(GameData gameData) {
-        StackEntry pendingEntry = gameData.wordOfCommandPendingResolutionEntry;
-        if (pendingEntry == null || gameData.wordOfCommandCastingCard) {
-            return false;
-        }
-        if (gameData.wordOfCommandAwaitingCardResolution
-                && gameData.stack.stream().anyMatch(entry -> entry.getCard() != null
-                && gameData.wordOfCommandCardId != null
-                && gameData.wordOfCommandCardId.equals(entry.getCard().getId()))) {
-            return false;
-        }
-
-        gameData.wordOfCommandAwaitingCardResolution = false;
-        gameData.wordOfCommandPendingResolutionEntry = null;
-        gameData.wordOfCommandCardId = null;
-        if (gameData.wordOfCommandControllerPlayerId != null && gameData.wordOfCommandControlledPlayerId != null) {
-            gameData.endPlayerControl(gameData.wordOfCommandControllerPlayerId,
-                    gameData.wordOfCommandControlledPlayerId);
-        }
-        gameData.wordOfCommandControllerPlayerId = null;
-        gameData.wordOfCommandControlledPlayerId = null;
-        gameData.pendingEffectResolutionEntry = pendingEntry;
-        gameData.pendingEffectResolutionIndex = gameData.wordOfCommandPendingResolutionIndex;
-        gameData.wordOfCommandPendingResolutionIndex = 0;
-        effectResolutionService.resolveEffectsFrom(gameData, pendingEntry,
-                gameData.pendingEffectResolutionIndex);
-        return true;
     }
 
     /** CR 702.146 / siege defeat: while cast transformed, the spell has back-face characteristics. */

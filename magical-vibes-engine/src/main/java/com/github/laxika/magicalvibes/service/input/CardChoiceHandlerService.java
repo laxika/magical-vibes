@@ -38,7 +38,6 @@ import com.github.laxika.magicalvibes.model.effect.DiscardToTopOfLibraryInsteadE
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayCardFromHandByWordOfCommandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
@@ -63,7 +62,6 @@ import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
 import com.github.laxika.magicalvibes.service.effect.EffectHandler;
 import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
-import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
@@ -164,7 +162,6 @@ public class CardChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.target.TargetLegalityService targetLegalityService;
 
 
-    private final com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService triggeredAbilityStackService;
 
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -722,10 +719,10 @@ public class CardChoiceHandlerService {
             if (followUp.entryRequest() != null) {
                 gameData.interaction.clearAwaitingInput();
                 battlefieldEntryService.completeEntryCost(gameData, followUp.entryRequest(), false);
-                resumeRemainingEffectsAfterDiscard(gameData);
+                inputCompletionService.finish(gameData);
             } else {
                 discardChosenCards(gameData, player);
-                finishDiscardChoice(gameData, player, player.getId(), followUp, null);
+                finishDiscardChoice(gameData, player.getId(), followUp, null);
             }
             return;
         }
@@ -767,7 +764,7 @@ public class CardChoiceHandlerService {
             gameData.interaction.clearAwaitingInput();
             gameData.eachPlayerDiscardSelections.add(new EachPlayerRummageState.SelectedDiscard(
                     playerId, card.getId(), onLibrary));
-            finishDiscardChoice(gameData, player, playerId, discardChoice.followUp(), card);
+            finishDiscardChoice(gameData, playerId, discardChoice.followUp(), card);
             return;
         }
         // A card put on top of the library isn't revealed: its characteristics are undefined (CR 701.9c), so it doesn't
@@ -813,7 +810,7 @@ public class CardChoiceHandlerService {
                 return;
             }
         }
-        finishDiscardChoice(gameData, player, playerId, followUp, card);
+        finishDiscardChoice(gameData, playerId, followUp, card);
     }
 
     /**
@@ -942,7 +939,7 @@ public class CardChoiceHandlerService {
         List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
         if (cardIndex == -1 && discardChoice.declinable()) {
             gameData.interaction.clearAwaitingInput();
-            resumeRemainingEffectsAfterDiscard(gameData);
+            inputCompletionService.finish(gameData);
             return;
         }
         if (!discardChoice.validIndices().contains(cardIndex) || cardIndex < 0 || cardIndex >= hand.size()) {
@@ -969,7 +966,7 @@ public class CardChoiceHandlerService {
                     discardChoice.stopAfterDiscardingType(), false);
             return;
         }
-        resumeRemainingEffectsAfterDiscard(gameData);
+        inputCompletionService.finish(gameData);
     }
 
     /**
@@ -1025,8 +1022,6 @@ public class CardChoiceHandlerService {
         gameData.interaction.clearAwaitingInput();
         gameData.eachPlayerDiscardSelections.add(new EachPlayerRummageState.SelectedDiscard(
                 playerId, card.getId(), onLibrary));
-        // Carries the pick to "then" riders that count the cards discarded this way.
-        DiscardFollowUp followUp = discardChoice.followUp().withDiscardedCard(card.getId());
 
         int remainingDiscards = discardChoice.remainingCount() - 1;
         List<Integer> remainingValidIndices = discardChoice.validIndices().stream()
@@ -1035,10 +1030,10 @@ public class CardChoiceHandlerService {
         if (remainingDiscards > 0 && !remainingValidIndices.isEmpty()) {
             inputCompletionService.publishStateAfterInput(gameData);
             playerInputService.beginDiscardChoice(gameData, playerId, remainingValidIndices,
-                    discardChoice.prompt(), remainingDiscards, followUp);
+                    discardChoice.prompt(), remainingDiscards, discardChoice.followUp());
             return;
         }
-        finishDiscardChoice(gameData, player, playerId, followUp, null);
+        finishDiscardChoice(gameData, playerId, discardChoice.followUp(), null);
     }
 
     /**
@@ -1168,13 +1163,13 @@ public class CardChoiceHandlerService {
         return discardedCounts;
     }
 
-    private void finishDiscardChoice(GameData gameData, Player player, UUID playerId,
+    private void finishDiscardChoice(GameData gameData, UUID playerId,
                                     DiscardFollowUp followUp, Card discardedCard) {
         gameData.interaction.clearAwaitingInput();
         gameData.finishDiscardEvent();
 
-        if (followUp.thenEffect() instanceof com.github.laxika.magicalvibes.model.effect.AsEntersDiscardEntry entry) {
-            asEntersDiscardSupport.complete(gameData, entry, followUp.discardedCardIds());
+        if (followUp.asEntersEntry() != null) {
+            asEntersDiscardSupport.complete(gameData, followUp.asEntersEntry(), followUp.discardedCardIds());
             return;
         }
 
@@ -1210,151 +1205,19 @@ public class CardChoiceHandlerService {
         // A card put into the library unrevealed has undefined characteristics (CR 701.9c).
         boolean unrevealed = gameData.isDiscardedIntoLibrary(playerId, discardedCard);
 
-        // Draw cards after "discard up to N, then draw that many" completes
-        if (followUp.rummageDrawCount() > 0) {
-            int drawCount = followUp.rummageDrawCount();
-            UUID drawPlayerId = playerId;
-            for (int i = 0; i < drawCount; i++) {
-                drawService.resolveDrawCard(gameData, drawPlayerId);
-            }
-            String drawPlayerName = gameData.playerIdToName.get(drawPlayerId);
-            gameLogService.append(gameData, GameLog.text(drawPlayerName + " draws " + drawCount + " card" + (drawCount != 1 ? "s" : "") + "."));
+        StackEntry parked = gameData.pendingEffectResolutionEntry;
+        if (discardedCard != null && !unrevealed && parked != null && parked.getDiscardedCardSnapshot() == null) {
+            parked.setDiscardedCardSnapshot(discardedCard.createCardCopy());
         }
-
-        // Self-discard triggers (e.g. Guerrilla Tactics) are processed after the rummage draw above;
-        // a triggered ability is put on the stack only at the next priority point (CR 603.3).
-
-        // Push the "if you do" rider of a discard follow-up
-        CardEffect selectedThenEffect = followUp.thenEffect();
-        if (discardedCard != null && !unrevealed && gameData.pendingEffectResolutionEntry != null
-                && gameData.pendingEffectResolutionEntry.getDiscardedCardSnapshot() == null) {
-            gameData.pendingEffectResolutionEntry.setDiscardedCardSnapshot(discardedCard.createCardCopy());
-        }
-        boolean thenEffectConditionMet = followUp.thenEffectCondition() == null
-                || discardedCard != null && !unrevealed && predicateEvaluationService.matchesCardPredicate(
-                        discardedCard, followUp.thenEffectCondition(), followUp.thenEffectSourceCard().getId(), gameData);
-        if (thenEffectConditionMet && selectedThenEffect != null && followUp.thenEffectSourceCard() != null) {
-            CardEffect thenEffect = selectedThenEffect;
-            Card sourceCard = followUp.thenEffectSourceCard();
-
-            // Discard follow-ups that belong to the resolving spell or ability resume that
-            // resolution after the discard completes.
-            if (followUp.resolveThenDuringSameResolution()
-                    && gameData.pendingEffectResolutionEntry != null) {
-                StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-                copyDiscardFollowUpContext(gameData, pendingEntry, discardedCard, followUp);
-                if (discardedCard != null) {
-                    // "The discarded card" of the follow-up is the card just discarded.
-                    pendingEntry.setDiscardedCardSnapshot(discardedCard.createCardCopy());
-                }
-                pendingEntry.setTriggeringCards(discardedCards(gameData, followUp));
-                pendingEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(thenEffect));
-                resumeRemainingEffectsAfterDiscard(gameData);
-                return;
-            }
-            // A cast paid for by this discard (The Infamous Cruelclaw) happens as the original ability
-            // resolves, not as a separate reflexive trigger.
-            if (followUp.resolveThenDuringSameResolution()
-                    && thenEffect instanceof com.github.laxika.magicalvibes.model.effect.CastExiledCardWithoutPayingManaCostEffect) {
-                StackEntry inlineEntry = StackEntry.carrier(sourceCard, playerId,
-                        sourceCard.getName() + "'s effect", List.of(thenEffect));
-                effectResolutionService.resolveNestedInParkedResolution(gameData, inlineEntry);
-                if (!gameData.interaction.isAwaitingInput()) {
-                    inputCompletionService.finish(gameData);
-                }
-                return;
-            }
-            boolean hasPreboundTarget = followUp.thenEffectTargetId() != null;
-            if (hasPreboundTarget && thenEffect instanceof MayEffect && gameData.pendingEffectResolutionEntry != null) {
-                gameData.pendingEffectResolutionEntry.insertEffectsToResolve(
-                        gameData.pendingEffectResolutionIndex, List.of(thenEffect));
-                inputCompletionService.finish(gameData);
-                return;
-            }
-            // "When you do" is an ability of its own (CR 603.12): it records what the resolving entry was about and
-            // the card discarded, and goes on the stack through the stack door, which chooses its targets as it goes
-            // there (CR 603.3d).
-            StackEntry record = discardFollowUpRecord(gameData, sourceCard, playerId, thenEffect, discardedCard,
-                    followUp);
-            if (hasPreboundTarget) {
-                // The object the effect that asked for the discard named, which the ability acts on.
-                record.setTargetId(followUp.thenEffectTargetId());
-                StackEntry resolvingEntry = gameData.pendingEffectResolutionEntry;
-                if (resolvingEntry != null && resolvingEntry.getCard() == sourceCard) {
-                    // A back face cast from a DFC is still the front card physically (e.g. "return
-                    // this spell to its owner's hand" must find the front card in the graveyard).
-                    record.setPhysicalCard(resolvingEntry.getPhysicalCard());
-                }
-                record.setNonTargeting(true);
-                triggeredAbilityStackService.putDelayed(gameData, record);
+        if (followUp.thenEffect() != null) {
+            if (parked != null) {
+                parked.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(followUp.thenEffect()));
             } else {
-                triggeredAbilityStackService.putMade(gameData, record);
+                effectResolutionService.resolveNestedInParkedResolution(gameData, StackEntry.carrier(
+                        followUp.sourceCard(), playerId, followUp.sourceCard().getName() + "'s effect",
+                        List.of(followUp.thenEffect())));
             }
-            log.info("Game {} - {} discard-then rider pushed for {}",
-                    gameData.id, player.getUsername(), sourceCard.getName());
         }
-
-        resumeRemainingEffectsAfterDiscard(gameData);
-    }
-
-    /**
-     * The entry of the discard follow-up's reflexive ability when it chooses nothing: what the entry that asked for
-     * the discard was about ({@link ReflexiveAbilitySupport#recordFor}), the source as the follow-up kept it, and
-     * the card discarded as its triggering card.
-     */
-    private StackEntry discardFollowUpRecord(GameData gameData, Card sourceCard, UUID controllerId,
-                                             CardEffect thenEffect, Card discardedCard, DiscardFollowUp followUp) {
-        StackEntry record = ReflexiveAbilitySupport.recordFor(gameData,
-                ReflexiveAbilitySupport.resolvingEntryOf(gameData, sourceCard, followUp.thenEffectSourcePermanentId()),
-                sourceCard, controllerId, List.of(thenEffect), sourceCard.getName() + "'s effect",
-                followUp.thenEffectSourcePermanentId());
-        if (followUp.thenEffectSourcePermanentSnapshot() != null) {
-            record.setSourcePermanentSnapshot(followUp.thenEffectSourcePermanentSnapshot());
-        }
-        if (followUp.thenEffectEventValue() > 0) {
-            record.setEventValue(followUp.thenEffectEventValue());
-        }
-        if (followUp.thenEffectTriggeringPlayerId() != null) {
-            record.setTriggeringPlayerId(followUp.thenEffectTriggeringPlayerId());
-        }
-        copyDiscardFollowUpContext(gameData, record, discardedCard, followUp);
-        if (discardedCard != null) {
-            // "That card's mana value" and its card types are the discarded card's as it was discarded, whatever is
-            // discarded before the ability resolves.
-            record.setDiscardedCardSnapshot(discardedCard.createCardCopy());
-        }
-        return record;
-    }
-
-    private void copyDiscardFollowUpContext(GameData gameData, StackEntry entry, Card discardedCard,
-                                            DiscardFollowUp followUp) {
-        StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-        if (pendingEntry != null) {
-            entry.setSourcePermanentSnapshot(pendingEntry.getSourcePermanentSnapshot());
-        }
-        if (discardedCard != null) {
-            entry.setTriggeringCardId(discardedCard.getId());
-            entry.setTriggeringCardGraveyardEntryVersion(
-                    gameData.graveyardEntryVersion(discardedCard.getId()));
-        }
-        if (!followUp.discardedCardIds().isEmpty()) {
-            entry.setTriggeringCards(discardedCards(gameData, followUp));
-        }
-    }
-
-    /** The cards the follow-up's discard put into a graveyard (or exile, for madness), found by id just after it. */
-    private List<Card> discardedCards(GameData gameData, DiscardFollowUp followUp) {
-        return followUp.discardedCardIds().stream()
-                .map(cardId -> gameQueryService.findCardById(gameData, cardId))
-                .filter(java.util.Objects::nonNull)
-                .toList();
-    }
-
-    /**
-     * Resumes the parked spell/ability once a discard flow has fully finished, then ends the
-     * input through {@link InputCompletionService}.
-     */
-    private void resumeRemainingEffectsAfterDiscard(GameData gameData) {
         inputCompletionService.finish(gameData);
     }
 

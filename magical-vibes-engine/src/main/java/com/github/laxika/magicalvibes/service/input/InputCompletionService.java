@@ -138,7 +138,7 @@ public class InputCompletionService {
      * Resolves the rest of {@code parked}, the parked resolution, from the index it resumes at. A mana ability that
      * finishes has added all its mana, so the abilities its permanent's tap triggered go on (CR 106.12a).
      */
-    private void resumeResolution(GameData gameData, StackEntry parked) {
+    public void resumeResolution(GameData gameData, StackEntry parked) {
         effectResolutionService.resolveEffectsFrom(gameData, parked, gameData.pendingEffectResolutionIndex);
         if (parked.isManaAbility() && gameData.pendingEffectResolutionEntry != parked) {
             manaChoiceSupport.finishManaAbilityResolvedInSteps(gameData, parked);
@@ -335,7 +335,7 @@ public class InputCompletionService {
                 return;
             }
 
-            if (gameData.pendingEffectResolutionEntry == null && resumeWordOfCommandIfReady(gameData)) {
+            if (gameData.pendingEffectResolutionEntry == null && effectResolutionService.resumeWordOfCommandIfReady(gameData)) {
                 if (!gameData.pendingMayAbilities.isEmpty() || gameData.interaction.isAwaitingInput()) {
                     if (!gameData.interaction.isAwaitingInput() && !gameData.pendingMayAbilities.isEmpty()) {
                         playerInputService.processNextMayAbility(gameData);
@@ -446,36 +446,6 @@ public class InputCompletionService {
         StackEntry parked = gameData.pendingEffectResolutionEntry;
         return parked != null && parked.isManaAbility()
                 && gameData.pendingMayAbilities.size() > parked.getMayAbilitiesWaitingBefore();
-    }
-
-    /** Resumes Word of Command after the selected card's action and any resulting spell resolve. */
-    private boolean resumeWordOfCommandIfReady(GameData gameData) {
-        StackEntry pendingEntry = gameData.wordOfCommandPendingResolutionEntry;
-        if (pendingEntry == null || gameData.wordOfCommandCastingCard) {
-            return false;
-        }
-        if (gameData.wordOfCommandAwaitingCardResolution
-                && gameData.stack.stream().anyMatch(entry -> entry.getCard() != null
-                && gameData.wordOfCommandCardId != null
-                && gameData.wordOfCommandCardId.equals(entry.getCard().getId()))) {
-            return false;
-        }
-
-        gameData.wordOfCommandAwaitingCardResolution = false;
-        gameData.wordOfCommandPendingResolutionEntry = null;
-        gameData.wordOfCommandCardId = null;
-        if (gameData.wordOfCommandControllerPlayerId != null && gameData.wordOfCommandControlledPlayerId != null) {
-            gameData.endPlayerControl(gameData.wordOfCommandControllerPlayerId,
-                    gameData.wordOfCommandControlledPlayerId);
-        }
-        gameData.wordOfCommandControllerPlayerId = null;
-        gameData.wordOfCommandControlledPlayerId = null;
-        gameData.pendingEffectResolutionEntry = pendingEntry;
-        gameData.pendingEffectResolutionIndex = gameData.wordOfCommandPendingResolutionIndex;
-        gameData.wordOfCommandPendingResolutionIndex = 0;
-        effectResolutionService.resolveEffectsFrom(gameData, pendingEntry,
-                gameData.pendingEffectResolutionIndex);
-        return true;
     }
 
     /**

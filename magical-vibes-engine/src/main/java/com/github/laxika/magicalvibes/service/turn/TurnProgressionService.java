@@ -893,10 +893,6 @@ public class TurnProgressionService {
         turnCleanupService.applyCleanupResets(gameData);
     }
 
-    public void processNextPucasMischiefTarget(GameData gameData) {
-        stepTriggerService.processNextPucasMischiefTarget(gameData);
-    }
-
     private UUID nextPlayerInTurnOrder(GameData gameData) {
         List<UUID> ids = new ArrayList<>(gameData.orderedPlayerIds);
         UUID currentActive = gameData.lastNormalTurnPlayerId != null

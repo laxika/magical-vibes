@@ -86,6 +86,7 @@ public class ToymakersTrapEffectHandler implements NormalEffectHandlerBean {
     public void completeOpponentChoice(GameData gameData, UUID chosenOpponentId,
                                        PermanentChoiceContext.ToymakersTrapOpponentChoice context) {
         if (!opponentsOf(gameData, context.controllerId()).contains(chosenOpponentId)) {
+            inputCompletionService.finish(gameData);
             return;
         }
         beginGuessChoice(gameData,
@@ -99,6 +100,7 @@ public class ToymakersTrapEffectHandler implements NormalEffectHandlerBean {
                               int guessedNumber) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
         if (entry == null) {
+            inputCompletionService.finish(gameData);
             return;
         }
 

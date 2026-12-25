@@ -1106,12 +1106,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                       int currentGroupIndex, int chosenInCurrentGroup,
                                       List<Integer> groupSizes, int xValue,
                                       List<String> repeatedAdditionalCosts,
-                                      boolean resumesParkedResolution,
-                                      UUID triggeringCardId,
-                                      UUID triggeringPermanentId,
                                       int eventValue,
-                                      com.github.laxika.magicalvibes.model.planar.PlanarObject planarSource,
-                                      int stateTriggerEffectIndex,
                                       StackEntry triggerRecord,
                                       GroupCandidates groupCandidates)
             implements PermanentChoiceContext {
@@ -1130,117 +1125,28 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             }
         }
 
+        public ETBTokenMultiTargetTrigger {
+            effects = List.copyOf(effects);
+            chosenTargetsSoFar = List.copyOf(chosenTargetsSoFar);
+            groupSizes = List.copyOf(groupSizes);
+            repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
+        }
+
         public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                           UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
-                                          int currentGroupIndex, int chosenInCurrentGroup,
-                                          List<Integer> groupSizes, int xValue,
-                                          List<String> repeatedAdditionalCosts,
-                                          boolean resumesParkedResolution,
-                                          UUID triggeringCardId,
-                                          UUID triggeringPermanentId) {
+                                          int currentGroupIndex, int chosenInCurrentGroup) {
             this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
-                    triggeringPermanentId, 0, null, -1);
+                    currentGroupIndex, chosenInCurrentGroup, List.of(), 0, List.of());
         }
 
         public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                           UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
                                           int currentGroupIndex, int chosenInCurrentGroup,
                                           List<Integer> groupSizes, int xValue,
-                                          List<String> repeatedAdditionalCosts,
-                                          boolean resumesParkedResolution,
-                                          UUID triggeringCardId,
-                                          UUID triggeringPermanentId,
-                                          int eventValue) {
+                                          List<String> repeatedAdditionalCosts) {
             this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
-                    triggeringPermanentId, eventValue, null, -1);
-        }
-
-        public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                          UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
-                                          int currentGroupIndex, int chosenInCurrentGroup,
-                                          List<Integer> groupSizes, int xValue,
-                                          List<String> repeatedAdditionalCosts,
-                                          boolean resumesParkedResolution,
-                                          UUID triggeringCardId,
-                                          UUID triggeringPermanentId,
-                                          int eventValue,
-                                          com.github.laxika.magicalvibes.model.planar.PlanarObject planarSource) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
-                    triggeringPermanentId, eventValue, planarSource, -1);
-        }
-
-        public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                          UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
-                                          int currentGroupIndex, int chosenInCurrentGroup,
-                                          List<Integer> groupSizes, int xValue,
-                                          List<String> repeatedAdditionalCosts,
-                                          boolean resumesParkedResolution,
-                                          UUID triggeringCardId,
-                                          UUID triggeringPermanentId,
-                                          int eventValue,
-                                          com.github.laxika.magicalvibes.model.planar.PlanarObject planarSource,
-                                          int stateTriggerEffectIndex) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
-                    triggeringPermanentId, eventValue, planarSource, stateTriggerEffectIndex, null);
-        }
-
-        public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                          UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
-                                          int currentGroupIndex, int chosenInCurrentGroup,
-                                          List<Integer> groupSizes, int xValue,
-                                          List<String> repeatedAdditionalCosts,
-                                          boolean resumesParkedResolution,
-                                          UUID triggeringCardId,
-                                          UUID triggeringPermanentId,
-                                          int eventValue,
-                                          com.github.laxika.magicalvibes.model.planar.PlanarObject planarSource,
-                                          int stateTriggerEffectIndex,
-                                          StackEntry triggerRecord) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
-                    triggeringPermanentId, eventValue, planarSource, stateTriggerEffectIndex, triggerRecord, null);
-        }
-
-        public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                          UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
-                                          int currentGroupIndex, int chosenInCurrentGroup,
-                                          List<Integer> groupSizes, int xValue,
-                                          List<String> repeatedAdditionalCosts,
-                                          boolean resumesParkedResolution,
-                                          UUID triggeringCardId,
-                                          UUID triggeringPermanentId,
-                                          int eventValue,
-                                          com.github.laxika.magicalvibes.model.planar.PlanarObject planarSource,
-                                          int stateTriggerEffectIndex,
-                                          StackEntry triggerRecord,
-                                          GroupCandidates groupCandidates) {
-            this.sourceCard = sourceCard;
-            this.controllerId = controllerId;
-            this.effects = List.copyOf(effects);
-            this.sourcePermanentId = sourcePermanentId;
-            this.chosenTargetsSoFar = List.copyOf(chosenTargetsSoFar);
-            this.currentGroupIndex = currentGroupIndex;
-            this.chosenInCurrentGroup = chosenInCurrentGroup;
-            this.groupSizes = List.copyOf(groupSizes);
-            this.xValue = xValue;
-            this.repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
-            this.resumesParkedResolution = resumesParkedResolution;
-            this.triggeringCardId = triggeringCardId;
-            this.triggeringPermanentId = triggeringPermanentId;
-            this.eventValue = eventValue;
-            this.planarSource = planarSource;
-            this.stateTriggerEffectIndex = stateTriggerEffectIndex;
-            this.triggerRecord = triggerRecord;
-            this.groupCandidates = groupCandidates;
+                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue, repeatedAdditionalCosts, 0, null,
+                    null);
         }
 
         /** This choice with {@code candidates} as the permanents its current target group may choose. */
@@ -1248,8 +1154,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             return new ETBTokenMultiTargetTrigger(
                     sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
                     currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
-                    triggeringPermanentId, eventValue, planarSource, stateTriggerEffectIndex, triggerRecord,
+                    repeatedAdditionalCosts, eventValue, triggerRecord,
                     candidates);
         }
 
@@ -1261,9 +1166,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             return new ETBTokenMultiTargetTrigger(
                     sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
                     currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
-                    triggeringPermanentId, eventValue, planarSource, stateTriggerEffectIndex,
-                    record, groupCandidates);
+                    repeatedAdditionalCosts, eventValue, record, groupCandidates);
         }
 
         /**
@@ -1277,8 +1180,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             return new ETBTokenMultiTargetTrigger(
                     sourceCard, controllerId, effects, sourcePermanentId, chosenTargets,
                     groupIndex, chosenInGroup, finishedGroupSizes, xValue,
-                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
-                    triggeringPermanentId, eventValue, planarSource, stateTriggerEffectIndex, triggerRecord,
+                    repeatedAdditionalCosts, eventValue, triggerRecord,
                     groupIndex == currentGroupIndex ? groupCandidates : null);
         }
 
@@ -1287,75 +1189,8 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             return new ETBTokenMultiTargetTrigger(
                     sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
                     currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId,
-                    triggeringPermanentId, eventValue, planarSource, stateTriggerEffectIndex, triggerRecord,
+                    repeatedAdditionalCosts, eventValue, triggerRecord,
                     groupCandidates);
-        }
-
-        public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                          UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
-                                          int currentGroupIndex, int chosenInCurrentGroup) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, List.of(), 0, List.of(), false, null, null);
-        }
-
-        public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                          UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
-                                          int currentGroupIndex, int chosenInCurrentGroup,
-                                          List<Integer> groupSizes) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, 0, List.of(), false, null, null);
-        }
-
-        public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                          UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
-                                          int currentGroupIndex, int chosenInCurrentGroup,
-                                          List<Integer> groupSizes, int xValue) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue, List.of(), false, null, null);
-        }
-
-        public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                          UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
-                                          int currentGroupIndex, int chosenInCurrentGroup,
-                                          List<Integer> groupSizes, int xValue,
-                                          boolean resumesParkedResolution) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue, List.of(),
-                    resumesParkedResolution, null, null);
-        }
-
-        public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                          UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
-                                          int currentGroupIndex, int chosenInCurrentGroup,
-                                          List<Integer> groupSizes, int xValue,
-                                          List<String> repeatedAdditionalCosts) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, false, null, null);
-        }
-
-        public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                          UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
-                                          int currentGroupIndex, int chosenInCurrentGroup,
-                                          List<Integer> groupSizes, int xValue,
-                                          List<String> repeatedAdditionalCosts,
-                                          boolean resumesParkedResolution) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumesParkedResolution, null, null);
-        }
-
-        public ETBTokenMultiTargetTrigger(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                          UUID sourcePermanentId, List<UUID> chosenTargetsSoFar,
-                                          int currentGroupIndex, int chosenInCurrentGroup,
-                                          List<Integer> groupSizes, int xValue,
-                                          List<String> repeatedAdditionalCosts,
-                                          boolean resumesParkedResolution,
-                                          UUID triggeringCardId) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumesParkedResolution, triggeringCardId, null);
         }
     }
 

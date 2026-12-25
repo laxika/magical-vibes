@@ -850,14 +850,6 @@ public class ETBTokenTargetService {
 
     private void pushMultiTargetETBStackEntry(GameData gameData,
                                                PermanentChoiceContext.ETBTokenMultiTargetTrigger pending) {
-        if (pending.resumesParkedResolution()) {
-            StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-            if (pendingEntry != null) {
-                pendingEntry.setDeclaredTargetIds(pending.chosenTargetsSoFar());
-                pendingEntry.setTargetGroupSizes(List.copyOf(pending.groupSizes()));
-            }
-            return;
-        }
         Card card = pending.sourceCard();
         DistributeCountersAmongTargetsEffect counterDistribution =
                 findChosenCounterDistribution(pending.effects());

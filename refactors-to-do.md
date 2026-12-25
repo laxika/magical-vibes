@@ -416,46 +416,6 @@ Don't commit.
 
 ---
 
-## 106. Choice answers end in inconsistent ways, and some resume the parked resolution first
-
-**Status:** open · **Found:** 2026-12-22, refactors entry 80 (decisions D3, D4)
-
-**Problem.** Entry 80 moved every list, permanent and multi-permanent choice onto a continuation that names its
-`Epilogue`, keeping each ending exactly as it was. Those endings disagree for the same kind of answer:
-- `UntapChosenPermanent` ends SBA-keeping-passes but `UntapChosenPermanents` keeps passes without SBA;
-  `ReturnTargetPermanentsToHand` keeps passes, `ForcedReturnToHand` runs SBA; resolution-cost payments end S or SP by
-  half; Clone's copy choice runs a hand-rolled `performStateBasedActions` then the plain epilogue where an Aura choice
-  returns `SBA_MAY_THEN_AUTO_PASS`. About 15 continuations still call `performStateBasedActions` and return
-  `MAY_THEN_AUTO_PASS`, which skips the SBA epilogue's suspended-prompt and departure resumption.
-- 24 sites resume the parked resolution before the epilogue's prelude, now through
-  `InputCompletionService.resumeParkedResolutionThen` (80z). Some do so on purpose (a may ability finishes the
-  resolution that asked before other queued "you may"s, CR 603.3); for the rest it was never decided.
-- `TriggerTargetQueueSupport.continueQueuedChoices` starts the next queued choice and ends with nothing even when that
-  choice asked nothing (a possible stall). `ToymakersTrapEffectHandler.completeGuess` ends with nothing when no
-  resolution is parked. `StackResolutionService.resumeWordOfCommandIfReady` repeats ICS's and `SubgameService` calls
-  `resolveEffectsFrom` directly, outside the ratchet.
-- `CardChoiceHandlerService`'s `hasPreboundTarget` branch is dead: `DiscardFollowUp.thenEffectTargetId` is never set.
-
-**Why it matters.** Whether SBA run, priority passes are kept or the parked resolution resumes before other pending
-choices decides when triggers go on the stack and who gets priority (CR 117.5, 603.3, 704.3).
-
-**Proposed direction.** Decide per family which ending the rules call for, with a test for each change; replace the
-hand-rolled SBA-then-epilogue with `SBA_MAY_THEN_AUTO_PASS` where equal; decide each `resumeParkedResolutionThen` caller
-(resume first, or end through the plain epilogue); end the queue-drain tail through an epilogue when nothing was asked;
-delete the dead branch.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 106: make choice endings consistent. Read AGENTS.md and agent-docs/architecture/
-resolution.md (epilogue kinds, resumeParkedResolutionThen). List every continuation in service/input/choice whose
-Epilogue differs from its siblings', every hand-rolled performStateBasedActions followed by an epilogue, and every
-resumeParkedResolutionThen caller; for each say which ending CR 117.5, 603.3 and 704.3 call for and which card test
-shows the difference. Show me before changing behaviour. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 108. One Hard AI search iteration costs about 0.5 s of CPU, against the 18-28 ms its Javadoc assumes
 
 **Found:** 2026-12-24, while measuring the simulation copy (entry 92)

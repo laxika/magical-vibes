@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.input.choice.TriggerTargetQueueSupport.TriggerTargetQueue;
 import com.github.laxika.magicalvibes.service.target.TargetSource;
 import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService;
@@ -40,10 +39,8 @@ import java.util.UUID;
 
 /**
  * The target, attachment or chooser picked for a triggered ability or spell waiting at the stack door, as it is put
- * on the stack (CR 603.3d): the answer finishes the parked ability (or records the choice on the stacked object), and
- * then the next ability waiting in the same queue is asked about, else the next queued "you may", else the answer ends
- * with {@link Epilogue#FINISH}
- * ({@link TriggerTargetQueueSupport#continueQueuedChoices}). A two-step choice (Puca's Mischief's own permanent, a
+ * on the stack (CR 603.3d): the answer finishes the parked ability (or records the choice on the stacked object) and
+ * ends, and the ending begins the next ability's choice. A two-step choice (Puca's Mischief's own permanent, a
  * multi-target enters ability's next slot, a target player's graveyard cards) asks its next step instead.
  */
 @Slf4j
@@ -51,7 +48,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuation<PermanentChoiceContext> {
 
-    private final TriggerTargetQueueSupport queueSupport;
+    private final ChosenTargetNames chosenTargetNames;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
     private final ETBTokenTargetService etbTokenTargetService;
@@ -98,22 +95,20 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
         return switch (context) {
             case PermanentChoiceContext.AttackTriggerTarget att -> {
                 finishParkedTarget(gameData, chosenId, att);
-                yield permanentChoiceTriggerHandlerService.continueAfterAttackTrigger(gameData);
+                yield Epilogue.FINISH;
             }
             case PermanentChoiceContext.ChooseOpponentToChooseTriggerTarget chooser -> {
                 gameData.queueInteractionFirst(chooser.target().withChoosingPlayer(chosenId));
                 triggeredAbilityQueueService.processNextAttackTriggerTarget(gameData);
-                yield gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
+                yield endUnlessAsking(gameData);
             }
             case PermanentChoiceContext.EntersTriggerTarget ett -> {
                 finishEntersTrigger(gameData, chosenId, ett);
-                yield queueSupport.continueQueuedChoices(gameData, false, Epilogue.FINISH,
-                        TriggerTargetQueue.ENTERS_TRIGGER);
+                yield Epilogue.FINISH;
             }
             case PermanentChoiceContext.ETBSpellTargetTrigger etbStt -> {
                 finishETBSpellTargetTrigger(gameData, chosenId, etbStt);
-                yield queueSupport.continueQueuedChoices(gameData, true, Epilogue.FINISH,
-                        TriggerTargetQueue.ETB_SPELL_TARGET);
+                yield Epilogue.FINISH;
             }
             case PermanentChoiceContext.ETBTokenMultiTargetTrigger etbMtt -> {
                 // Once the group's minimum has been met, a response equal to the controller's own player ID means
@@ -128,31 +123,28 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
             }
             case PermanentChoiceContext.DayNightTransformAttachment dnta -> {
                 attachDayNightAura(gameData, chosenId, dnta);
-                yield queueSupport.continueQueuedChoices(gameData, true, Epilogue.FINISH,
-                        TriggerTargetQueue.DAY_NIGHT_ATTACHMENT);
+                // Each is attached as it transforms, before a resolution that transformed several goes on.
+                triggeredAbilityQueueService.processNextDayNightTriggerTarget(gameData);
+                yield endUnlessAsking(gameData);
             }
             case PermanentChoiceContext.PucasMischiefOwnTarget pmot -> beginPucasMischiefOpponentTarget(gameData,
                     chosenId, pmot);
             case PermanentChoiceContext.PucasMischiefOpponentTarget pmot -> {
                 finishPucasMischief(gameData, chosenId, pmot);
-                yield continueAfterPucasMischief(gameData);
+                yield Epilogue.FINISH;
             }
             case PermanentChoiceContext.SagaChapterTarget sct -> sct.targetGroups().isEmpty()
                     ? finishSagaChapterTarget(gameData, chosenId, sct)
                     : advanceSagaChapterMultiTarget(gameData, chosenId, sct);
             case PermanentChoiceContext.SagaChapterPlayerTarget scpt -> {
                 finishSagaChapterPlayerTarget(gameData, chosenId, scpt);
-                yield queueSupport.continueQueuedChoices(gameData, false, Epilogue.FINISH,
-                        TriggerTargetQueue.SAGA_CHAPTER_PLAYER, TriggerTargetQueue.SAGA_CHAPTER);
+                yield Epilogue.FINISH;
             }
             case PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger playerTarget -> {
                 graveyardTargetingService.chooseTargetPlayersGraveyardCards(gameData, chosenId, playerTarget);
                 // With no matching card the ability went on the stack targeting the player alone: it ends as its
                 // card choice would have.
-                yield gameData.interaction.isAwaitingInput() ? Epilogue.NONE
-                        : queueSupport.continueQueuedChoices(gameData, false,
-                        Epilogue.FINISH, TriggerTargetQueue.SAGA_CHAPTER_GRAVEYARD,
-                        TriggerTargetQueue.SPELL_GRAVEYARD_TARGET);
+                yield endUnlessAsking(gameData);
             }
             case PermanentChoiceContext.StackedModalTriggerTarget stackedModalTarget -> {
                 stackedModalTriggerService.recordTargetChosen(gameData, chosenId, stackedModalTarget);
@@ -164,6 +156,11 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
             }
             default -> throw new IllegalStateException("Not a trigger target choice: " + context);
         };
+    }
+
+    /** The ending of an answer that went on to its next step: none when that asks a player. */
+    private static Epilogue endUnlessAsking(GameData gameData) {
+        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.FINISH;
     }
 
     /**
@@ -210,7 +207,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
             }
         });
         gameLogService.append(gameData, GameLog.builder().card(att.sourceCard())
-                .text("'s ability targets ").text(queueSupport.targetDisplayName(gameData, chosenId)).text(".")
+                .text("'s ability targets ").text(chosenTargetNames.of(gameData, chosenId)).text(".")
                 .build());
     }
 
@@ -239,7 +236,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
             if (declined) {
                 gameLogService.append(gameData, GameLog.cardThen(ett.sourceCard(), "'s ability targets nothing."));
             } else {
-                GameText targetName = queueSupport.targetDisplayName(gameData, permanentId);
+                GameText targetName = chosenTargetNames.of(gameData, permanentId);
                 gameLogService.append(gameData, GameLog.builder().card(ett.sourceCard())
                         .text("'s ability targets ").text(targetName).text(".").build());
             }
@@ -301,7 +298,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
             permanent.setAttachedTo(chosenId);
             permanent.setTimestamp(gameData.nextTimestamp());
             gameLogService.append(gameData, GameLog.builder().card(permanent.getCard()).text(" attaches to ")
-                    .text(queueSupport.targetDisplayName(gameData, chosenId)).text(".").build());
+                    .text(chosenTargetNames.of(gameData, chosenId)).text(".").build());
         }
     }
 
@@ -344,7 +341,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
             // No legal opponent permanent — the trigger does nothing (should not happen after
             // the step-1 pre-filter, but guarded for safety).
             log.info("Game {} - {} has no legal opponent target", gameData.id, pmot.sourceCard().getName());
-            return continueAfterPucasMischief(gameData);
+            return Epilogue.FINISH;
         }
 
         playerInputService.beginPermanentChoice(gameData, pmot.controllerId(), validOpponentTargets,
@@ -384,11 +381,6 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
                 gameData.id, pmot.sourceCard().getName(), ownName, oppName);
     }
 
-    private Epilogue continueAfterPucasMischief(GameData gameData) {
-        return queueSupport.continueQueuedChoices(gameData, true, Epilogue.FINISH,
-                TriggerTargetQueue.PUCAS_MISCHIEF);
-    }
-
     /**
      * Finishes a Saga chapter ability with a single "up to one" target: the chosen permanent, or no target when its
      * controller chose themselves (declined) or the target no longer exists.
@@ -415,17 +407,13 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
                     entry.setTargetFilter(chapterFilter);
                 }
             });
-            GameText targetName = queueSupport.targetDisplayName(gameData, chosenId);
+            GameText targetName = chosenTargetNames.of(gameData, chosenId);
             gameLogService.append(gameData, GameLog.builder().card(sct.sourceCard())
                     .text("'s chapter " + sct.chapterName() + " targets ").text(targetName).text(".").build());
             log.info("Game {} - {} chapter {} targets {}", gameData.id, sct.sourceCard().getName(), sct.chapterName(),
                     targetName);
         }
-        if (gameData.interaction.isAwaitingInput()) {
-            return Epilogue.NONE;
-        }
-        return queueSupport.continueQueuedChoices(gameData, false, Epilogue.FINISH,
-                TriggerTargetQueue.SAGA_CHAPTER);
+        return Epilogue.FINISH;
     }
 
     /**
@@ -454,11 +442,7 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
                         ? sct.completedGroupTargetCounts()
                         : sct.closeCurrentGroup(chosenTargets.size())));
         triggeredAbilityQueueService.processNextSagaChapterTarget(gameData);
-        if (gameData.interaction.isAwaitingInput()) {
-            return Epilogue.NONE;
-        }
-        return queueSupport.continueQueuedChoices(gameData, false, Epilogue.FINISH,
-                TriggerTargetQueue.SAGA_CHAPTER);
+        return endUnlessAsking(gameData);
     }
 
     /** Finishes a Saga chapter ability the stack door parked for its target player. */

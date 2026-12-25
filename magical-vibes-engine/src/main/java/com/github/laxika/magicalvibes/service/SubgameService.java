@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
-import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -22,7 +21,6 @@ public class SubgameService {
     private final GameMutationCoordinator mutations;
     private final GameSetupService setup;
     private final GameLogService logs;
-    private final EffectResolutionService effects;
     private final InputCompletionService completion;
     private final InteractionHandlerRegistry interactions;
     private final GameOutcomeService outcomes;
@@ -187,7 +185,7 @@ public class SubgameService {
             parent.pendingMayAbilities.clear();
             PendingInteraction ancestorChoice = parent.interaction.activeInteraction();
             if (ancestorChoice != null) parent.interaction.clearAwaitingInput();
-            effects.resolveEffectsFrom(parent, entry, parent.pendingEffectResolutionIndex);
+            completion.resumeResolution(parent, entry);
             parent.stack.addAll(parent.suspendedZoneTriggers);
             parent.suspendedZoneTriggers.clear();
             parent.pendingMayAbilities.addAll(ancestorMayAbilities);

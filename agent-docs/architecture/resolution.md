@@ -50,13 +50,13 @@ Why: elsewhere (unmarked handlers, dispatched payloads, another prompt pending, 
 ## Parked resolutions and prompts
 
 ### A completion handler ends through the epilogue
-A handler answering an interaction ends via an `InputCompletionService` epilogue, never a direct `resolveAutoPass` or `resolveEffectsFrom`. An answer that changed the game ends with `finish`, which finds out itself what is left: queued prompts and events, the next "you may", the parked resolution, then state-based actions (only once nothing is left of the resolution, CR 704.3, 704.4), triggered abilities' choices, and priority with the old passes cleared (CR 117.4). So a handler checks no state-based actions before ending.
+A handler answering an interaction ends via an `InputCompletionService` epilogue, never a direct `resolveAutoPass` or `resolveEffectsFrom`. An answer that changed the game ends with `finish`, which finds out itself what is left: queued prompts and events, the next "you may", the parked resolution, then state-based actions (only once nothing is left of the resolution, CR 704.3, 704.4), triggered abilities' choices, and priority with the old passes cleared (CR 117.4). So a handler checks no state-based actions and begins no other queued trigger choice before ending. It reads only `GameData`, so an AI simulation copied mid-choice ends the same way.
 Owner: `InputCompletionService` (`InputHandlerEpilogueRatchetTest`, `BaseCardTest`).
 Why: else `GameData.pendingEffectResolutionEntry` stays parked: remaining effects are dropped, no player can lose.
 
 ### The effect that asked goes on first only through ICS.finishAskingEffect
 Every answer goes through `finish`, which asks the queued work and "you may"s before it resumes the parked resolution. Two answers are themselves half of the effect that asked, so that effect goes on first, then `finish`: an effect's "you may" (`resolvedMayAccepted` is read by the next effect that resolves) and the Ring-bearer. They call `finishAskingEffect`; a continuation that does so returns `Epilogue.NONE`.
-Owner: `InputCompletionService` (`InputHandlerEpilogueRatchetTest`: no `resolveEffectsFrom(` in `service/input`, `service/interaction` or `service/effect` outside it and `EffectResolutionService`).
+Owner: `InputCompletionService` (`InputHandlerEpilogueRatchetTest`: no `resolveEffectsFrom(` in any service outside it and `EffectResolutionService`; a finished subgame resumes through `ICS.resumeResolution`).
 Why: what an answer's own event queued belongs to that instruction and comes before the next one (CR 608.2c).
 
 ### A choice answer is validated, cleared, applied and ended in one place

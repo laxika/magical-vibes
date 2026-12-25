@@ -193,7 +193,7 @@ class ModeChoiceContinuationsTest {
             playerInputService = mock(PlayerInputService.class);
             battlefieldEntryService = mock(BattlefieldEntryService.class);
             continuation = new ChooseModeChoiceContinuation(gameQueryService, mock(GameLogService.class),
-                    playerInputService, mock(TriggerTargetCollector.class), mock(ETBTokenTargetService.class),
+                    playerInputService, mock(TriggerTargetCollector.class),
                     battlefieldEntryService);
         }
 

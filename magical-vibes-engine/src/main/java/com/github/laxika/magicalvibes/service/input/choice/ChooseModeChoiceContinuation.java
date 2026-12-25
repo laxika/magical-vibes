@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
@@ -54,7 +53,6 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final TriggerTargetCollector triggerTargetCollector;
-    private final ETBTokenTargetService etbTokenTargetService;
     private final BattlefieldEntryService battlefieldEntryService;
 
     @Override
@@ -262,30 +260,13 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
         log.info("Game {} - {} chooses modes {} for {}", gameData.id, player.getUsername(), chosenLabels,
                 ctx.sourceCard().getName());
 
-        boolean hasTargets = selectedEffects.stream().anyMatch(effect ->
-                effect.targetSpec().admits(TargetPredicate.Kind.PLAYER)
-                        || effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT));
-        if (hasTargets && ctx.sourceCard().getTargetGroups().isEmpty()) {
-            TargetFilter targetFilter = ctx.effect().options().stream()
-                    .filter(option -> chosenLabels.contains(option.label()))
-                    .map(ChooseOneEffect.ChooseOneOption::targetFilter)
-                    .filter(Objects::nonNull)
-                    .findFirst().orElse(null);
-            if (beginResolvingModalTargetChoice(gameData, ctx, selectedEffects, targetFilter)) {
-                return Epilogue.NONE;
-            }
-        }
-        if (hasTargets && !ctx.sourceCard().getTargetGroups().isEmpty()) {
-            gameData.queueInteraction(new PermanentChoiceContext.ETBTokenMultiTargetTrigger(
-                    ctx.sourceCard(), ctx.controllerId(), selectedEffects, ctx.sourcePermanentId(),
-                    List.of(), 0, 0, List.of(), 0, true));
-            etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return Epilogue.NONE;
-            }
-        }
-
-        return Epilogue.FINISH;
+        TargetFilter targetFilter = ctx.effect().options().stream()
+                .filter(option -> chosenLabels.contains(option.label()))
+                .map(ChooseOneEffect.ChooseOneOption::targetFilter)
+                .filter(Objects::nonNull)
+                .findFirst().orElse(null);
+        return beginResolvingModalTargetChoice(gameData, ctx, selectedEffects, targetFilter)
+                ? Epilogue.NONE : Epilogue.FINISH;
     }
 
     /**

@@ -1695,4 +1695,27 @@ class EffectResolutionServiceTest {
             assertThat(gd.parkedOuterResolutions).isEmpty();
         }
     }
+
+    @Test
+    @DisplayName("Word of Command goes on once the card it chose has left the stack, and ends its control")
+    void wordOfCommandResumesOnceTheChosenCardHasResolved() {
+        CardEffect rest = new DrawCardEffect(1);
+        StackEntry wordOfCommand = createEntry(createCard("Word of Command"), player1Id, List.of(rest));
+        StackEntry chosen = createEntry(createCard("Chosen spell"), player2Id, List.of());
+        EffectHandler handler = stubHandler(rest);
+        gd.wordOfCommandPendingResolutionEntry = wordOfCommand;
+        gd.wordOfCommandAwaitingCardResolution = true;
+        gd.wordOfCommandCardId = chosen.getCard().getId();
+        gd.stack.add(chosen);
+
+        assertThat(effectResolutionService.resumeWordOfCommandIfReady(gd)).isFalse();
+        verify(handler, never()).resolve(any(), any(), any());
+
+        gd.stack.clear();
+
+        assertThat(effectResolutionService.resumeWordOfCommandIfReady(gd)).isTrue();
+        verify(handler).resolve(gd, wordOfCommand, rest);
+        assertThat(gd.wordOfCommandPendingResolutionEntry).isNull();
+        assertThat(effectResolutionService.resumeWordOfCommandIfReady(gd)).isFalse();
+    }
 }

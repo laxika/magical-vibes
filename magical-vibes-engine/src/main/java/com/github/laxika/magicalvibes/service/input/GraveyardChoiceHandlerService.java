@@ -46,7 +46,6 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.DrawService;
-import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
@@ -106,7 +105,6 @@ public class GraveyardChoiceHandlerService {
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
     private final TargetTriggers targetTriggers;
-    private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final PlayerInputService playerInputService;
     private final LifeSupport lifeSupport;
     private final ExileService exileService;
@@ -1508,18 +1506,6 @@ public class GraveyardChoiceHandlerService {
                             : "'s ability triggers targeting " + String.join(", ", targetNames) + ".").build());
             log.info("Game {} - {} triggered ability pushed onto stack with {} graveyard targets", gameData.id,
                     pendingCard.getName(), cardIds.size());
-        }
-
-        // Process any remaining pending saga chapter graveyard targets before auto-pass
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterGraveyardTarget.class)) {
-            triggeredAbilityQueueService.processNextSagaChapterGraveyardTarget(gameData);
-            return;
-        }
-
-        // Process any remaining pending graveyard-target triggers before auto-pass
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class)) {
-            triggeredAbilityQueueService.processNextSpellGraveyardTargetTrigger(gameData);
-            return;
         }
 
         inputCompletionService.finish(gameData);

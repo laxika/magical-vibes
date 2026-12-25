@@ -172,6 +172,38 @@ public class EffectResolutionService {
     }
 
     /**
+     * Resumes Word of Command once the card it chose has been played and, as a spell, has left the stack. Returns
+     * whether it did.
+     */
+    public boolean resumeWordOfCommandIfReady(GameData gameData) {
+        StackEntry pendingEntry = gameData.wordOfCommandPendingResolutionEntry;
+        if (pendingEntry == null || gameData.wordOfCommandCastingCard) {
+            return false;
+        }
+        if (gameData.wordOfCommandAwaitingCardResolution
+                && gameData.stack.stream().anyMatch(entry -> entry.getCard() != null
+                && gameData.wordOfCommandCardId != null
+                && gameData.wordOfCommandCardId.equals(entry.getCard().getId()))) {
+            return false;
+        }
+
+        gameData.wordOfCommandAwaitingCardResolution = false;
+        gameData.wordOfCommandPendingResolutionEntry = null;
+        gameData.wordOfCommandCardId = null;
+        if (gameData.wordOfCommandControllerPlayerId != null && gameData.wordOfCommandControlledPlayerId != null) {
+            gameData.endPlayerControl(gameData.wordOfCommandControllerPlayerId,
+                    gameData.wordOfCommandControlledPlayerId);
+        }
+        gameData.wordOfCommandControllerPlayerId = null;
+        gameData.wordOfCommandControlledPlayerId = null;
+        gameData.pendingEffectResolutionEntry = pendingEntry;
+        gameData.pendingEffectResolutionIndex = gameData.wordOfCommandPendingResolutionIndex;
+        gameData.wordOfCommandPendingResolutionIndex = 0;
+        resolveEffectsFrom(gameData, pendingEntry, gameData.pendingEffectResolutionIndex);
+        return true;
+    }
+
+    /**
      * Resumes resolving effects on the given stack entry starting from the specified index.
      *
      * <p>Called after an asynchronous player input (e.g. proliferate choice, X value selection)

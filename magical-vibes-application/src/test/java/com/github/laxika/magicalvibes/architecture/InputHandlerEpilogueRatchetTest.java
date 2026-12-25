@@ -7,185 +7,117 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
-import java.util.TreeSet;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Ratchet against hand-rolled completion epilogues in the input handler services.
+ * An answer to a player's choice ends through {@code InputCompletionService}, which resumes the resolution parked in
+ * {@code GameData.pendingEffectResolutionEntry}, checks state-based actions once nothing of it is left, and gives
+ * priority. A handler that does one of these itself can leave the parked entry behind: the spell's remaining effects
+ * are dropped and {@code GameData.deferPlayerLossCheck} stays set, so no player can lose.
  *
- * <p>Every input-completion handler that finishes a choice begun mid-resolution must end via an
- * {@code InputCompletionService} epilogue ({@code finish} /
- * {@code finish}): those resume the stack entry parked in
- * {@code GameData.pendingEffectResolutionEntry}. A handler that instead calls
- * {@code turnProgressionService.resolveAutoPass(...)} directly can leave the parked entry
- * dangling — the spell's remaining effects are silently dropped and
- * {@code GameData.deferPlayerLossCheck} stays wedged (the Fleshbag Marauder bug class).
- *
- * <p>This test counts direct {@code resolveAutoPass(} call sites per file across every package that
- * answers player input — {@code service/input/} (with its {@code choice/} continuations) and
- * {@code service/interaction/}, plus the effect handlers under {@code service/effect/}, which complete
- * the answers to the prompts they begin, and the input-answer dispatchers that live elsewhere
- * ({@link #EXTRA_FILES}) — excluding {@code InputCompletionService}, the sanctioned owner. It fails when
- * any file's count exceeds its baseline, or silently drops below it, so the baseline stays honest as
- * remaining hand-rolled tails are converted.
- *
- * <p>The same files may not resume a parked resolution by calling {@code resolveEffectsFrom(} either:
- * an answer that goes on with the rest of the resolving spell or ability before its epilogue does so
- * through {@code InputCompletionService.finish}. Only
- * {@code EffectResolutionService}, which defines it, is exempt.
- *
- * <p>The scan originally covered {@code service/input/} alone, which is exactly why the dangling
- * parks in {@code ExileSupport} (Mirror of Fate) and {@code PermanentAuctionService} (Thieves'
- * Auction) went unnoticed: both answer player input from outside that package.
+ * <p>The scan covers the packages that answer player input, the effect handlers, which complete the answers to the
+ * prompts they begin, and the dispatchers that live elsewhere ({@link #EXTRA_FILES}).
  */
 class InputHandlerEpilogueRatchetTest {
 
-    private static final String ENGINE_SRC =
-            "magical-vibes-engine/src/main/java/com/github/laxika/magicalvibes";
+    private static final String SERVICES =
+            "magical-vibes-engine/src/main/java/com/github/laxika/magicalvibes/service";
 
-    /**
-     * Package trees whose files answer player input: the input and interaction packages, and the effect handlers,
-     * which complete the answers to the prompts they begin.
-     */
+    /** Package trees whose files answer player input. */
     private static final List<String> SCANNED_PKGS = List.of(
-            ENGINE_SRC + "/service/input",
-            ENGINE_SRC + "/service/interaction",
-            ENGINE_SRC + "/service/effect");
+            SERVICES + "/input", SERVICES + "/interaction", SERVICES + "/effect");
 
     /**
      * Input-answer dispatchers outside the scanned packages. Add a file here when it grows a
      * {@code handle...Choice}/{@code applyPick}-style entry point reached from player input.
      */
-    private static final List<String> EXTRA_FILES = List.of(
-            ENGINE_SRC + "/service/PermanentAuctionService.java",
-            ENGINE_SRC + "/service/effect/normalfx/ExileSupport.java");
+    private static final List<String> EXTRA_FILES = List.of(SERVICES + "/PermanentAuctionService.java");
 
-    /** The one file allowed to call resolveAutoPass freely: it IS the shared epilogue. */
-    private static final Set<String> SANCTIONED_FILES = Set.of("InputCompletionService.java");
-    private static final Pattern RESOLVE_AUTO_PASS_RE = Pattern.compile("\\bresolveAutoPass\\s*\\(");
-    private static final Pattern RESOLVE_EFFECTS_FROM_RE = Pattern.compile("\\bresolveEffectsFrom\\s*\\(");
+    /** The ending itself, which alone does what the other files may not. */
+    private static final String ENDING = "InputCompletionService.java";
 
-    /** The one scanned file besides {@code InputCompletionService} that may call resolveEffectsFrom: it defines it. */
+    /** The file that defines {@code resolveEffectsFrom} and resolves entries with it. */
     private static final String RESOLUTION_OWNER = "EffectResolutionService.java";
-    private static final Pattern INVALIDATE_ALL_PLAYER_VIEWS_RE =
-            Pattern.compile("\\binvalidateAllPlayerViews\\s*\\(");
 
     /**
-     * Direct resolveAutoPass call sites per file as of the 2026-07 epilogue unification.
-     * Counts may only go DOWN (convert the tail to an InputCompletionService epilogue and
-     * lower the entry) — never up.
+     * The files that check state-based actions themselves: the two attack declarations, no part of a resolution, before
+     * combat goes on, and the resolution loop, which checks them for a nested resolution.
      */
-    private static final Map<String, Integer> BASELINE = Map.of();
+    private static final Set<String> CHECK_STATE_BASED_ACTIONS = Set.of("CombatMultiChoiceContinuation.java",
+            "AttackerDeclarationInteractionHandler.java", RESOLUTION_OWNER);
 
     @Test
-    @DisplayName("No input handler file gains a hand-rolled resolveAutoPass epilogue")
-    void resolveAutoPassCountsMatchBaseline() throws IOException {
-        Map<String, Integer> current = new TreeMap<>();
-        for (Path path : scannedFiles()) {
-            Matcher m = RESOLVE_AUTO_PASS_RE.matcher(Files.readString(path, StandardCharsets.UTF_8));
-            int count = 0;
-            while (m.find()) {
-                count++;
-            }
-            if (count > 0) {
-                current.put(path.getFileName().toString(), count);
-            }
-        }
-
-        List<String> messages = new java.util.ArrayList<>();
-        Set<String> allFiles = new TreeSet<>();
-        allFiles.addAll(current.keySet());
-        allFiles.addAll(BASELINE.keySet());
-
-        for (String file : allFiles) {
-            int now = current.getOrDefault(file, 0);
-            int was = BASELINE.getOrDefault(file, 0);
-            if (now > was) {
-                messages.add(String.format(
-                        "%s gained a direct resolveAutoPass call (was %d, now %d). Do NOT hand-roll a "
-                                + "completion epilogue: end the handler with InputCompletionService."
-                                + "finish, which resumes the stack entry parked in GameData.pendingEffectResolutionEntry. "
-                                + "A bare resolveAutoPass tail leaves the parked entry dangling: the spell's "
-                                + "remaining effects are silently dropped and deferPlayerLossCheck stays wedged.",
-                        file, was, now));
-            } else if (now < was) {
-                messages.add(String.format(
-                        "Good news: %s dropped from %d to %d direct resolveAutoPass calls. Lower its entry "
-                                + "in this test's BASELINE so the ratchet locks in the improvement.",
-                        file, was, now));
-            }
-        }
-
-        assertThat(messages)
-                .withFailMessage(() -> "Input-handler epilogue ratchet failed:\n  " + String.join("\n  ", messages))
-                .isEmpty();
+    @DisplayName("No file that answers player input gives priority itself")
+    void noHandlerGivesPriorityItself() throws IOException {
+        assertNoCalls("resolveAutoPass", answeringFiles(), Set.of(ENDING));
     }
 
     @Test
-    @DisplayName("No input handler resumes a parked resolution by calling resolveEffectsFrom itself")
-    void noDirectResolveEffectsFromOutsideTheCompletionService() throws IOException {
-        List<String> failures = new java.util.ArrayList<>();
-        for (Path path : scannedFiles()) {
-            if (path.getFileName().toString().equals(RESOLUTION_OWNER)) {
-                continue;
-            }
-            if (RESOLVE_EFFECTS_FROM_RE.matcher(Files.readString(path, StandardCharsets.UTF_8)).find()) {
-                failures.add(path.getFileName() + " calls resolveEffectsFrom directly; resume the parked resolution "
-                        + "through InputCompletionService.finish");
-            }
-        }
+    @DisplayName("No file that answers player input checks state-based actions itself")
+    void noHandlerChecksStateBasedActionsItself() throws IOException {
+        List<Path> files = answeringFiles();
+        assertNoCalls("performStateBasedActions", files,
+                Stream.concat(Stream.of(ENDING), CHECK_STATE_BASED_ACTIONS.stream()).collect(Collectors.toSet()));
+        assertThat(filesCalling("performStateBasedActions", files)).containsAll(CHECK_STATE_BASED_ACTIONS);
+    }
 
-        assertThat(failures)
-                .withFailMessage(() -> "Direct resume ratchet failed:\n  " + String.join("\n  ", failures))
-                .isEmpty();
+    @Test
+    @DisplayName("Only the ending resumes a parked resolution, wherever the service lives")
+    void onlyTheEndingResumesAParkedResolution() throws IOException {
+        assertNoCalls("resolveEffectsFrom", javaFiles(SERVICES), Set.of(ENDING, RESOLUTION_OWNER));
     }
 
     @Test
     @DisplayName("Files that answer player input publish state only through InputCompletionService")
-    void genericInputInvalidationsUseTheSharedCompletionEpilogue() throws IOException {
-        List<String> failures = new java.util.ArrayList<>();
-        for (Path path : scannedFiles()) {
-            if (INVALIDATE_ALL_PLAYER_VIEWS_RE.matcher(Files.readString(path, StandardCharsets.UTF_8)).find()) {
-                failures.add(path.getFileName()
-                        + " records state directly instead of using InputCompletionService");
-            }
-        }
+    void statePublishedOnlyByTheEnding() throws IOException {
+        assertNoCalls("invalidateAllPlayerViews", answeringFiles(), Set.of(ENDING));
+    }
 
-        assertThat(failures)
-                .withFailMessage(() -> "Generic input completion ownership regressed:\n  "
-                        + String.join("\n  ", failures))
+    private static void assertNoCalls(String method, List<Path> files, Set<String> exempt) throws IOException {
+        List<String> callers = filesCalling(method, files).stream().filter(file -> !exempt.contains(file)).toList();
+        assertThat(callers)
+                .withFailMessage(() -> callers + " call " + method
+                        + "; end the answer through InputCompletionService.finish instead")
                 .isEmpty();
     }
 
-    /** Every scanned source file: the input-answering package trees plus {@link #EXTRA_FILES}. */
-    private static List<Path> scannedFiles() throws IOException {
-        Path root = locateRepoRoot();
-        List<Path> paths = new java.util.ArrayList<>();
-        for (String pkg : SCANNED_PKGS) {
-            Path dir = root.resolve(pkg);
-            assertThat(dir).isDirectory();
-            try (Stream<Path> files = Files.walk(dir)) {
-                files.filter(Files::isRegularFile)
-                        .filter(file -> file.toString().endsWith(".java"))
-                        .filter(file -> !SANCTIONED_FILES.contains(file.getFileName().toString()))
-                        .sorted()
-                        .forEach(paths::add);
+    private static List<String> filesCalling(String method, List<Path> files) throws IOException {
+        Pattern call = Pattern.compile("\\b" + method + "\\s*\\(");
+        List<String> callers = new ArrayList<>();
+        for (Path file : files) {
+            if (call.matcher(Files.readString(file, StandardCharsets.UTF_8)).find()) {
+                callers.add(file.getFileName().toString());
             }
         }
+        return callers;
+    }
+
+    private static List<Path> answeringFiles() throws IOException {
+        List<Path> paths = new ArrayList<>();
+        for (String pkg : SCANNED_PKGS) {
+            paths.addAll(javaFiles(pkg));
+        }
         for (String extra : EXTRA_FILES) {
-            Path file = root.resolve(extra);
+            Path file = locateRepoRoot().resolve(extra);
             assertThat(file).isRegularFile();
             paths.add(file);
         }
         return paths;
+    }
+
+    private static List<Path> javaFiles(String directory) throws IOException {
+        Path dir = locateRepoRoot().resolve(directory);
+        assertThat(dir).isDirectory();
+        try (Stream<Path> files = Files.walk(dir)) {
+            return files.filter(file -> file.toString().endsWith(".java")).sorted().toList();
+        }
     }
 
     /** Walk up from the test working directory until a Gradle settings file is found. */

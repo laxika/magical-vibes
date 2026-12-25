@@ -154,17 +154,6 @@ The owner arranges cards put into one position of a library at the same time (CR
 go to the bottom in the order they are processed. Likely fix: collect them with the `discardCard` overload that takes a list, and ask once the
 cost is paid; the question comes in the middle of a cast or activation, so that flow has to be able to wait for it.
 
-## 692. "Discard, then draw that many" draws before the owner orders the cards Wheel of Sun and Moon put on the bottom
-
-**Found:** 2026-12-24, from reading the code (no test run yet)
-
-Cards of one discard that go to the bottom of a library are arranged by their owner (CR 401.4) as they are put there, so before anything the
-effect does next. Where the discard is a choice that is followed at once by "draw that many cards", the draws still happen before
-`GraveyardService.orderDiscardedAtLibraryBottom` asks. It shows only when the library has fewer other cards than are drawn. Likely fix: let
-the draws of that choice wait for the order like the rest of the spell does.
-
----
-
 ## 693. A cast creature's enters trigger asks for its target before state-based actions are checked
 
 **Found:** 2026-12-24, splicing a card onto an instant creature.

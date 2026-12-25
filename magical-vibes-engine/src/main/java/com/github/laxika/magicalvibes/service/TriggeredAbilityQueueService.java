@@ -2053,7 +2053,7 @@ public class TriggeredAbilityQueueService {
      * Begins the next choice the stack door queued (CR 603.3c, 603.3d): its mode, its targets in one choice or group by
      * group, its graveyard cards; nothing while a choice is awaited. It runs where an action or a resolution that made
      * abilities trigger begins their choices: a spell cast, an ability activated, either targeted, the
-     * trigger-target choices of the other routes. The answer's handler begins the one after it. While a spell or
+     * trigger-target choices of the other routes. The answer's ending begins the one after it. While a spell or
      * ability is resolving it begins none: what triggered goes on the stack the next time a player would receive
      * priority (CR 603.3), so its targets are chosen among what the whole resolution left, and the choices begin as the
      * resolution ends ({@code StackResolutionService}, {@code InputCompletionService}).
